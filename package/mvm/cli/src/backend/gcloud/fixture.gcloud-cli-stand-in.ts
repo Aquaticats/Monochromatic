@@ -15,12 +15,8 @@
  */
 
 import {
-  randomUUID,
-} from 'node:crypto';
-import {
   appendFile,
   readFile,
-  rename,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -40,6 +36,7 @@ import {
   LAST_RESORT_MS,
 } from '../../fixture.test-limits-values.ts';
 import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
+import { changeJsonStateFile, } from '../../fixture.json-state-file.ts';
 
 /**
  Exit status OpenSSH ends with when the connection itself failed, as `man ssh` says.
@@ -195,6 +192,12 @@ type StandInFamilyQuotaRefusal = {
 };
 
 /**
+ How one listing's text arrives: whole in small pieces over a while, or half of
+ it and then the end of the command by a signal, by exit status 0, or never.
+ */
+type StandInListArrival = 'cut' | 'hangs' | 'killed' | 'pieces';
+
+/**
  One scenario the stand-in answers from.
  */
 type StandInWorld = {
@@ -260,7 +263,7 @@ type StandInWorld = {
   /**
    How the list of each next `compute machine-types list` arrives, one word used up by each call, then whole.
    */
-  readonly machineTypesArrivals?: readonly ('cut' | 'hangs' | 'killed' | 'pieces')[];
+  readonly machineTypesArrivals?: readonly StandInListArrival[];
   /**
    Characters of a `description` each listed machine type carries, so a list can have the size of a real one.
    */
@@ -394,23 +397,32 @@ async function readWorld(): Promise<StandInWorld> {
 }
 
 /**
- Writes the world back.
+ Reads the current world under its lock, applies one change, and writes it
+ back before the lock is released.
 
- @param world - the world to write
+ @param change - applies this invocation's change to the current world and answers the world to write and what to return
+
+ @returns what the change answered
  */
-async function writeWorld(world: StandInWorld,): Promise<void> {
-  /**
-   Temporary path beside the world file, renamed over it once whole.
-   */
-  const temporaryPath = `${worldPath}.${randomUUID()}.tmp`;
-  await writeFile(
-    temporaryPath,
-    JSON.stringify(world,),
-  );
-  await rename(
-    temporaryPath,
-    worldPath,
-  );
+async function changeWorld<Result>(
+  change: (current: StandInWorld,) => readonly [StandInWorld, Result],
+): Promise<Result> {
+  return await changeJsonStateFile({
+    change,
+    path: worldPath,
+    read: readWorld,
+  },);
+}
+
+/**
+ Applies one change to the current world.
+
+ @param change - the world the change leaves
+ */
+async function editWorld(change: (current: StandInWorld,) => StandInWorld,): Promise<void> {
+  await changeWorld(function applyChange(current,) {
+    return [change(current,), undefined,] as const;
+  },);
 }
 
 /**
@@ -683,13 +695,23 @@ async function listInstances({
   if (world.instanceListNeverAnswers === true) {
     await heldUntilReleased(stateDirectory,);
   }
-  if ((world.instanceListHangsTimes ?? 0) > 0) {
-    await writeWorld({
-      ...world,
-      instanceListHangsTimes: (world.instanceListHangsTimes ?? 0) - 1,
-    },);
+  /**
+   Whether this call takes the one planned hang and stands open until the case releases it.
+   */
+  const hangs = await changeWorld(function takeOneHang(current,) {
+    /**
+     Hangs left before this call.
+     */
+    const left = current.instanceListHangsTimes ?? 0;
+    if (left <= 0)
+      return [current, false,] as const;
+    return [{
+      ...current,
+      instanceListHangsTimes: left - 1,
+    }, true,] as const;
+  },);
+  if (hangs)
     await heldUntilReleased(stateDirectory,);
-  }
   answerJson([
     ...(world.instances ?? [])
       .filter(function inZones(instance,) {
@@ -768,17 +790,19 @@ async function listDisks({
     return;
   }
   if (world.diskListsBeforeGone !== undefined) {
-    /**
-     Listings left before the disks drop.
-     */
-    const before = world.diskListsBeforeGone;
-    if (before > 0) {
-      await writeWorld({
-        ...world,
+    await editWorld(function countDiskListing(current,) {
+      /**
+       Listings left before the disks drop.
+       */
+      const before = current.diskListsBeforeGone;
+      if ((before === undefined) || (before <= 0))
+        return current;
+      return {
+        ...current,
         diskListsBeforeGone: before - 1,
         ...((before === 1) ? { disks: [], } : {}),
-      },);
-    }
+      };
+    },);
   }
   answerJson((world.disks ?? [])
     .filter(function inZones(disk,) {
@@ -854,31 +878,30 @@ async function written(text: string,): Promise<void> {
  Writes one listing the way the case says the next one arrives.
 
  @param records - records of the whole list
-
- @param world - the scenario's world
  */
 async function answerList({
   records,
-  world,
 }: {
   readonly records: readonly unknown[];
-  readonly world: StandInWorld;
 },): Promise<void> {
   /**
-   How this call's list arrives, and how the later ones do.
+   How this call's list arrives, taken from the world as it stands.
    */
-  const [
-    arrival,
-    ...later
-  ] = world.machineTypesArrivals ?? [];
+  let arrival: StandInListArrival | undefined;
+  await changeWorld(function takeArrival(current,) {
+    const [first, ...later,] = current.machineTypesArrivals ?? [];
+    arrival = first;
+    if (first === undefined)
+      return [current, undefined,] as const;
+    return [{
+      ...current,
+      machineTypesArrivals: later,
+    }, undefined,] as const;
+  },);
   if (arrival === undefined) {
     answerJson(records,);
     return;
   }
-  await writeWorld({
-    ...world,
-    machineTypesArrivals: later,
-  },);
   /**
    The whole list as printed.
    */
@@ -1006,7 +1029,6 @@ async function listMachineTypes({
             ] as const;
           },),);
       },),
-    world,
   },);
   warnZoneFailures({
     world,
@@ -1183,18 +1205,20 @@ async function createRouter({
     return;
   }
   if (world.routerCreateAlreadyExists === true) {
-    await writeWorld({
-      ...world,
-      routerCreateAlreadyExists: false,
-      routers: [
-        ...routers,
-        {
-          name,
-          network,
-          nats: [],
-          region,
-        },
-      ],
+    await editWorld(function addExistingRouter(current,) {
+      return {
+        ...current,
+        routerCreateAlreadyExists: false,
+        routers: [
+          ...routersOf(current,),
+          {
+            name,
+            network,
+            nats: [],
+            region,
+          },
+        ],
+      };
     },);
     fail(`(gcloud.compute.routers.create) Could not fetch resource: - The resource 'projects/${project}/regions/${region}/routers/${name}' already exists`,);
     return;
@@ -1209,17 +1233,19 @@ async function createRouter({
     fail(`(gcloud.compute.routers.create) Could not fetch resource: - Quota 'ROUTERS' exceeded. Limit: ${String(routerQuotaLimitOf(world,),)}.0`,);
     return;
   }
-  await writeWorld({
-    ...world,
-    routers: [
-      ...routers,
-      {
-        name,
-        network,
-        nats: [],
-        region,
-      },
-    ],
+  await editWorld(function addRouter(current,) {
+    return {
+      ...current,
+      routers: [
+        ...routersOf(current,),
+        {
+          name,
+          network,
+          nats: [],
+          region,
+        },
+      ],
+    };
   },);
   answerJson({
     kind: 'compute#operation',
@@ -1329,23 +1355,23 @@ async function createNat({
     fail(`(gcloud.compute.routers.nats.create) Could not fetch resource: - The resource 'projects/stand-in/regions/${region}/routers/${routerName}/nats/${name}' already exists`,);
     return;
   }
-  await writeWorld({
-    ...world,
-    natCreateAlreadyExists: false,
-    routers: routers.map(function withNat(
-      candidate,
-      index,
-    ) {
-      return (index === routerIndex)
-        ? {
-          ...candidate,
-          nats: [
-            ...nats,
-            newNat,
-          ],
-        }
-        : candidate;
-    },),
+  await editWorld(function addNat(current,) {
+    return {
+      ...current,
+      natCreateAlreadyExists: false,
+      routers: routersOf(current,)
+        .map(function withNat(candidate,) {
+          return ((candidate.name === routerName) && (candidate.region === region))
+            ? {
+              ...candidate,
+              nats: [
+                ...(candidate.nats ?? []),
+                newNat,
+              ],
+            }
+            : candidate;
+        },),
+    };
   },);
   if (world.natCreateAlreadyExists === true) {
     fail(`(gcloud.compute.routers.nats.create) Could not fetch resource: - The resource 'projects/stand-in/regions/${region}/routers/${routerName}/nats/${name}' already exists`,);
@@ -1422,21 +1448,21 @@ async function deleteNat({
     fail(`(gcloud.compute.routers.nats.delete) Could not fetch resource: - The resource was not found: ${name}`,);
     return;
   }
-  await writeWorld({
-    ...world,
-    routers: routers.map(function withoutNat(
-      candidate,
-      index,
-    ) {
-      return (index === routerIndex)
-        ? {
-          ...candidate,
-          nats: nats.filter(function keepsOther(nat,) {
-            return nat.name !== name;
-          },),
-        }
-        : candidate;
-    },),
+  await editWorld(function removeNat(current,) {
+    return {
+      ...current,
+      routers: routersOf(current,)
+        .map(function withoutNat(candidate,) {
+          return ((candidate.name === routerName) && (candidate.region === region))
+            ? {
+              ...candidate,
+              nats: (candidate.nats ?? []).filter(function keepsOther(nat,) {
+                return nat.name !== name;
+              },),
+            }
+            : candidate;
+        },),
+    };
   },);
   answerJson({
     kind: 'compute#operation',
@@ -1487,11 +1513,14 @@ async function deleteRouter({
     fail(`(gcloud.compute.routers.delete) Could not fetch resource: - Resource in use by another resource`,);
     return;
   }
-  await writeWorld({
-    ...world,
-    routers: routers.filter(function keepsOther(candidate,) {
-      return !((candidate.name === name) && (candidate.region === region));
-    },),
+  await editWorld(function removeRouter(current,) {
+    return {
+      ...current,
+      routers: routersOf(current,)
+        .filter(function keepsOther(candidate,) {
+          return !((candidate.name === name) && (candidate.region === region));
+        },),
+    };
   },);
   answerJson({
     kind: 'compute#operation',
@@ -1610,29 +1639,33 @@ async function deleteInstance({
     return;
   }
   if ((world.deleteFailsTimes ?? 0) > 0) {
-    await writeWorld({
-      ...world,
-      deleteFailsTimes: (world.deleteFailsTimes ?? 0) - 1,
+    await editWorld(function countDeleteRefusal(current,) {
+      return {
+        ...current,
+        deleteFailsTimes: Math.max(0, (current.deleteFailsTimes ?? 0) - 1,),
+      };
     },);
     fail(`(gcloud.compute.instances.delete) Could not fetch resource: - ${world.deleteFails ?? 'delete refused'}`,);
     return;
   }
-  await writeWorld({
-    ...world,
-    ...((world.deleteLeavesDisk === true)
-      ? {}
-      : {
-        disks: (world.disks ?? []).filter(function keepsDisk(disk,) {
-          if (disk.zone !== target.zone)
-            return true;
-          if (argv.includes('--delete-disks=all',) && (target.disks ?? []).includes(disk.name,))
-            return false;
-          return disk.name !== name;
-        },),
-      }),
-    instances: (world.instances ?? []).filter(function keepsOther(instance,) {
-      return !((instance.name === name) && (instance.zone === target.zone));
-    },),
+  await editWorld(function removeInstance(current,) {
+    return {
+      ...current,
+      ...((current.deleteLeavesDisk === true)
+        ? {}
+        : {
+          disks: (current.disks ?? []).filter(function keepsDisk(disk,) {
+            if (disk.zone !== target.zone)
+              return true;
+            if (argv.includes('--delete-disks=all',) && (target.disks ?? []).includes(disk.name,))
+              return false;
+            return disk.name !== name;
+          },),
+        }),
+      instances: (current.instances ?? []).filter(function keepsOther(instance,) {
+        return !((instance.name === name) && (instance.zone === target.zone));
+      },),
+    };
   },);
   answerJson({
     kind: 'compute#operation',
@@ -1945,11 +1978,22 @@ async function createInstance({
     fail(`(gcloud.compute.instances.create) Could not fetch resource: - The resource 'projects/${project}/zones/${zone}/machineTypes/${machineType}' was not found`,);
     return;
   }
-  if ((world.createQuotaRefusals ?? 0) > 0) {
-    await writeWorld({
-      ...world,
-      createQuotaRefusals: (world.createQuotaRefusals ?? 0) - 1,
-    },);
+  /**
+   Whether this create takes one project quota refusal.
+   */
+  const quotaRefused = await changeWorld(function takeProjectQuotaRefusal(current,) {
+    /**
+     Refusals left before this call.
+     */
+    const left = current.createQuotaRefusals ?? 0;
+    if (left <= 0)
+      return [current, false,] as const;
+    return [{
+      ...current,
+      createQuotaRefusals: left - 1,
+    }, true,] as const;
+  },);
+  if (quotaRefused) {
     fail("(gcloud.compute.instances.create) Could not fetch resource: - Quota 'CPUS_ALL_REGIONS' exceeded. Limit: 32.0",);
     return;
   }
@@ -1961,35 +2005,42 @@ async function createInstance({
   /**
    Family-quota entry this attempt matches, when one is still refusing.
    */
-  const familyRefusal = (world.familyQuotaRefusals ?? [])
-    .find(function sameQuota(entry,) {
-      /**
-       Metric the entry refuses, before upper-casing.
-       */
-      const { metric: rawMetric, } = entry;
-      /**
-       Upper-cased metric the entry refuses.
-       */
-      const metric = rawMetric.toUpperCase();
-      return (metric === familyMetric)
-        && (entry.region === regionOfZone(zone,))
-        && ((entry.times === undefined) || (entry.times > 0));
-    },);
-  if (familyRefusal !== undefined) {
-    if (familyRefusal.times !== undefined) {
-      await writeWorld({
-        ...world,
-        familyQuotaRefusals: (world.familyQuotaRefusals ?? [])
-          .map(function oneFewer(entry,) {
-            return (entry === familyRefusal)
-              ? {
-                ...entry,
-                times: (entry.times ?? 0) - 1,
-              }
-              : entry;
-          },),
+  let familyRefusal: StandInFamilyQuotaRefusal | undefined;
+  await changeWorld(function takeFamilyQuotaRefusal(current,) {
+    /**
+     Matching entry in the current world, before it counts down.
+     */
+    const found = (current.familyQuotaRefusals ?? [])
+      .find(function sameQuota(entry,) {
+        /**
+         Metric the entry refuses, before upper-casing.
+         */
+        const { metric: rawMetric, } = entry;
+        /**
+         Upper-cased metric the entry refuses.
+         */
+        const metric = rawMetric.toUpperCase();
+        return (metric === familyMetric)
+          && (entry.region === regionOfZone(zone,))
+          && ((entry.times === undefined) || (entry.times > 0));
       },);
-    }
+    familyRefusal = found;
+    if ((found === undefined) || (found.times === undefined))
+      return [current, undefined,] as const;
+    return [{
+      ...current,
+      familyQuotaRefusals: (current.familyQuotaRefusals ?? [])
+        .map(function oneFewer(entry,) {
+          return (entry === found)
+            ? {
+              ...entry,
+              times: (entry.times ?? 0) - 1,
+            }
+            : entry;
+        },),
+    }, undefined,] as const;
+  },);
+  if (familyRefusal !== undefined) {
     // Measured Google Cloud answer of 2026-12-23 quoted in this round's brief:
     // Quota 'C3_CPUS' exceeded. Limit: 24.0 in region asia-south2
     fail(`(gcloud.compute.instances.create) Could not fetch resource: - Quota '${familyRefusal.metric}' exceeded. Limit: ${String(familyRefusal.limit ?? 24,)}.0 in region ${familyRefusal.region}`,);
@@ -2137,49 +2188,55 @@ async function createInstance({
   }
   if (world.createFails !== undefined) {
     if (world.createLeavesInstanceOnFailure === true) {
-      await writeWorld({
-        ...world,
-        disks: [
-          ...(world.disks ?? []),
-          newDisk,
-        ],
-        instances: [
-          ...(world.instances ?? []),
-          newInstance,
-        ],
+      await editWorld(function addFailedInstance(current,) {
+        return {
+          ...current,
+          disks: [
+            ...(current.disks ?? []),
+            newDisk,
+          ],
+          instances: [
+            ...(current.instances ?? []),
+            newInstance,
+          ],
+        };
       },);
     }
     fail(`(gcloud.compute.instances.create) Could not fetch resource: - ${world.createFails}`,);
     return;
   }
   if (world.createUnreadable === true) {
-    await writeWorld({
-      ...world,
-      disks: [
-        ...(world.disks ?? []),
-        newDisk,
-      ],
-      instances: [
-        ...(world.instances ?? []),
-        newInstance,
-      ],
+    await editWorld(function addUnreadableInstance(current,) {
+      return {
+        ...current,
+        disks: [
+          ...(current.disks ?? []),
+          newDisk,
+        ],
+        instances: [
+          ...(current.instances ?? []),
+          newInstance,
+        ],
+      };
     },);
     process.stdout
       .write('not json at all\n',);
     return;
   }
-  await writeWorld({
-    ...world,
-    disks: (attachedDiskName === '')
-      ? [
-        ...(world.disks ?? []),
-        newDisk,
-      ]
-      : (world.disks ?? []),
-    instances: [
-      ...(world.instances ?? []),
-      newInstance,
-    ],
+  await editWorld(function addInstance(current,) {
+    return {
+      ...current,
+      disks: (attachedDiskName === '')
+        ? [
+          ...(current.disks ?? []),
+          newDisk,
+        ]
+        : (current.disks ?? []),
+      instances: [
+        ...(current.instances ?? []),
+        newInstance,
+      ],
+    };
   },);
   answerJson({
     id: '1234567890123456789',
@@ -2233,11 +2290,9 @@ function listImages({
 async function createDisk({
   argv,
   world,
-  writeWorld: writeWorldForCase,
 }: {
   readonly argv: readonly string[];
   readonly world: StandInWorld;
-  readonly writeWorld: (world: StandInWorld,) => Promise<void>;
 },): Promise<void> {
   /**
    Where `create` stands among the words.
@@ -2277,17 +2332,24 @@ async function createDisk({
    */
   const region = regionOfZone(zone,);
   /**
-   Disk quota refusals this region still answers.
+   Whether this disk create takes one quota refusal of its region.
    */
-  const refusalsLeft = world.diskQuotaRefusalsLeft?.[region];
-  if ((refusalsLeft !== undefined) && (refusalsLeft > 0)) {
-    await writeWorldForCase({
-      ...world,
+  const quotaRefused = await changeWorld(function takeDiskQuotaRefusal(current,) {
+    /**
+     Refusals left in this region before this call.
+     */
+    const left = current.diskQuotaRefusalsLeft?.[region];
+    if ((left === undefined) || (left <= 0))
+      return [current, false,] as const;
+    return [{
+      ...current,
       diskQuotaRefusalsLeft: {
-        ...world.diskQuotaRefusalsLeft,
-        [region]: refusalsLeft - 1,
+        ...current.diskQuotaRefusalsLeft,
+        [region]: left - 1,
       },
-    },);
+    }, true,] as const;
+  },);
+  if (quotaRefused) {
     fail(`(gcloud.compute.disks.create) Could not fetch resource:
  - Quota 'HDB_TOTAL_GB' exceeded.  Limit: 500.0 in region ${region}.`,);
     return;
@@ -2317,28 +2379,35 @@ message: The zone 'projects/stand-in/zones/${zone}' does not have
   again later.`,);
     return;
   }
-  if ((world.disks ?? []).some(function same(disk,) {
-    return (disk.name === name) && (disk.zone === zone);
-  },)) {
+  /**
+   What adding this disk found in the world as it stood under the lock.
+   */
+  const outcome = await changeWorld(function addDisk(current,) {
+    if ((current.disks ?? []).some(function same(disk,) {
+      return (disk.name === name) && (disk.zone === zone);
+    },))
+      return [current, 'exists',] as const;
+    return [{
+      ...current,
+      disks: [
+        ...(current.disks ?? []),
+        {
+          creationTimestamp: new Date().toISOString(),
+          labels: labelsFromArgs(argv,),
+          name,
+          type: flagValue({
+            argv,
+            name: 'type',
+          },) || 'hyperdisk-balanced',
+          zone,
+        },
+      ],
+    }, 'added',] as const;
+  },);
+  if (outcome === 'exists') {
     fail(`(gcloud.compute.disks.create) Could not fetch resource: - The resource 'projects/stand-in/zones/${zone}/disks/${name}' already exists`,);
     return;
   }
-  await writeWorld({
-    ...world,
-    disks: [
-      ...(world.disks ?? []),
-      {
-        creationTimestamp: new Date().toISOString(),
-        labels: labelsFromArgs(argv,),
-        name,
-        type: flagValue({
-          argv,
-          name: 'type',
-        },) || 'hyperdisk-balanced',
-        zone,
-      },
-    ],
-  },);
   answerJson({
     kind: 'compute#operation',
     status: 'DONE',
@@ -2414,19 +2483,21 @@ async function updateDisk({
     fail(`The resource was not found: ${name} in ${zone}`,);
     return;
   }
-  await writeWorld({
-    ...world,
-    disks: (world.disks ?? []).map(function withLabels(disk,) {
-      return ((disk.name === name) && ((zone === '') || (disk.zone === zone)))
-        ? {
-          ...disk,
-          labels: {
-            ...disk.labels,
-            ...extra,
-          },
-        }
-        : disk;
-    },),
+  await editWorld(function labelDisk(current,) {
+    return {
+      ...current,
+      disks: (current.disks ?? []).map(function withLabels(disk,) {
+        return ((disk.name === name) && ((zone === '') || (disk.zone === zone)))
+          ? {
+            ...disk,
+            labels: {
+              ...disk.labels,
+              ...extra,
+            },
+          }
+          : disk;
+      },),
+    };
   },);
   answerJson({
     kind: 'compute#operation',
@@ -2467,11 +2538,13 @@ async function deleteDisk({
     fail(`(gcloud.compute.disks.delete) Could not fetch resource: - ${world.disksDeleteFails}`,);
     return;
   }
-  await writeWorld({
-    ...world,
-    disks: (world.disks ?? []).filter(function keepsOther(disk,) {
-      return !((disk.name === name) && ((zone === '') || (disk.zone === zone)));
-    },),
+  await editWorld(function removeDisk(current,) {
+    return {
+      ...current,
+      disks: (current.disks ?? []).filter(function keepsOther(disk,) {
+        return !((disk.name === name) && ((zone === '') || (disk.zone === zone)));
+      },),
+    };
   },);
   answerJson({
     kind: 'compute#operation',
@@ -2506,12 +2579,14 @@ async function snapshotCommand({
       fail(`(gcloud.compute.snapshots.create) Could not fetch resource: - ${world.snapshotFails}`,);
       return;
     }
-    await writeWorld({
-      ...world,
-      snapshots: [
-        ...(world.snapshots ?? []),
-        { name, },
-      ],
+    await editWorld(function addSnapshot(current,) {
+      return {
+        ...current,
+        snapshots: [
+          ...(current.snapshots ?? []),
+          { name, },
+        ],
+      };
     },);
     answerJson({
       name,
@@ -2524,11 +2599,13 @@ async function snapshotCommand({
       fail(`(gcloud.compute.snapshots.delete) Could not fetch resource: - ${world.snapshotDeleteFails}`,);
       return;
     }
-    await writeWorld({
-      ...world,
-      snapshots: (world.snapshots ?? []).filter(function keepsOther(snapshot,) {
-        return snapshot.name !== name;
-      },),
+    await editWorld(function removeSnapshot(current,) {
+      return {
+        ...current,
+        snapshots: (current.snapshots ?? []).filter(function keepsOther(snapshot,) {
+          return snapshot.name !== name;
+        },),
+      };
     },);
     answerJson({
       kind: 'compute#operation',
@@ -2649,16 +2726,18 @@ async function haltGuest({
    Machine name after the login account.
    */
   const [, name = '',] = (argv[2] ?? '').split('@',);
-  await writeWorld({
-    ...world,
-    instances: (world.instances ?? []).map(function halted(instance,) {
-      return (instance.name === name)
-        ? {
-          ...instance,
-          halted: true,
-        }
-        : instance;
-    },),
+  await editWorld(function markGuestHalted(current,) {
+    return {
+      ...current,
+      instances: (current.instances ?? []).map(function halted(instance,) {
+        return (instance.name === name)
+          ? {
+            ...instance,
+            halted: true,
+          }
+          : instance;
+      },),
+    };
   },);
 }
 
@@ -2697,12 +2776,14 @@ async function serialPortOutput({
    */
   const pending = world.serialReadsBeforeHalted ?? 0;
   if ((target.halted !== true) || (pending > 0)) {
-    await writeWorld({
-      ...world,
-      serialReadsBeforeHalted: Math.max(
-        0,
-        pending - 1,
-      ),
+    await editWorld(function countSerialRead(current,) {
+      return {
+        ...current,
+        serialReadsBeforeHalted: Math.max(
+          0,
+          (current.serialReadsBeforeHalted ?? 0) - 1,
+        ),
+      };
     },);
     process.stdout
       .write('[   60.000000] systemd-shutdown[1]: Syncing filesystems and block devices.\n',);
@@ -2760,17 +2841,19 @@ async function createImage({
    Labels the image carries.
    */
   const labels = labelsFromArgs(argv,);
-  await writeWorld({
-    ...world,
-    images: [
-      ...(world.images ?? []),
-      {
-        ...((Object.keys(labels,)
-          .length
-          === 0) ? {} : { labels, }),
-        name,
-      },
-    ],
+  await editWorld(function addImage(current,) {
+    return {
+      ...current,
+      images: [
+        ...(current.images ?? []),
+        {
+          ...((Object.keys(labels,)
+            .length
+            === 0) ? {} : { labels, }),
+          name,
+        },
+      ],
+    };
   },);
   answerJson({
     kind: 'compute#operation',
@@ -2810,11 +2893,13 @@ async function deleteImage({
     fail(`The resource was not found: ${name}`,);
     return;
   }
-  await writeWorld({
-    ...world,
-    images: (world.images ?? []).filter(function keepsOther(image,) {
-      return image.name !== name;
-    },),
+  await editWorld(function removeImage(current,) {
+    return {
+      ...current,
+      images: (current.images ?? []).filter(function keepsOther(image,) {
+        return image.name !== name;
+      },),
+    };
   },);
   answerJson({
     kind: 'compute#operation',
@@ -2861,8 +2946,16 @@ async function computeSsh({
    */
   const command = (commandWord === undefined) ? '' : commandWord.slice('--command='.length,);
   if ((world.sshCommandHeldContains !== undefined)
-    && command.includes(world.sshCommandHeldContains,))
+    && command.includes(world.sshCommandHeldContains,)) {
+    await writeFile(
+      join(
+        stateDirectory,
+        'held-ssh-command',
+      ),
+      '',
+    );
     await heldUntilReleased(stateDirectory,);
+  }
   if (world.sshContainsReplies !== undefined) {
     /**
      Reply matching this command, when one is scripted.
@@ -2908,11 +3001,18 @@ async function computeSsh({
   }
   if (world.sshHeld === true)
     await heldUntilReleased(stateDirectory,);
-  if ((world.sshTransientFailures ?? 0) > 0) {
-    await writeWorld({
-      ...world,
-      sshTransientFailures: (world.sshTransientFailures ?? 0) - 1,
-    },);
+  if (await changeWorld(function takeTransientFailure(current,) {
+    /**
+     Transient refusals left before this call.
+     */
+    const left = current.sshTransientFailures ?? 0;
+    if (left <= 0)
+      return [current, false,] as const;
+    return [{
+      ...current,
+      sshTransientFailures: left - 1,
+    }, true,] as const;
+  },)) {
     /**
      Warning lines of the case's length, none when it names none.
      */
@@ -2939,9 +3039,11 @@ async function computeSsh({
   },);
   if (readinessProbe) {
     if (world.machineVanishesAfterReadinessProbe === true) {
-      await writeWorld({
-        ...world,
-        instances: [],
+      await editWorld(function vanishAfterProbe(current,) {
+        return {
+          ...current,
+          instances: [],
+        };
       },);
     }
     return;
@@ -2958,9 +3060,11 @@ async function computeSsh({
     }
     if (world.guestFolder !== undefined) {
       if (world.guestVanishesWithTheCommand === true) {
-        await writeWorld({
-          ...world,
-          instances: [],
+        await editWorld(function vanishWithCommand(current,) {
+          return {
+            ...current,
+            instances: [],
+          };
         },);
       }
       await answerStandInGuestCommand({
@@ -3013,9 +3117,11 @@ async function computeSsh({
       return;
     }
     if (world.guestVanishesWithTheCommand === true) {
-      await writeWorld({
-        ...world,
-        instances: [],
+      await editWorld(function vanishWithCommand(current,) {
+        return {
+          ...current,
+          instances: [],
+        };
       },);
     }
   }
@@ -3122,9 +3228,11 @@ const worldAtStart = await readWorld();
  */
 const commandLine = argv.join(' ',);
 if (((worldAtStart.signalledOnce ?? '') !== '') && commandLine.includes(worldAtStart.signalledOnce ?? '',)) {
-  await writeWorld({
-    ...worldAtStart,
-    signalledOnce: '',
+  await editWorld(function clearSignalWord(current,) {
+    return {
+      ...current,
+      signalledOnce: '',
+    };
   },);
   process.kill(
     process.pid,
@@ -3228,7 +3336,6 @@ else if ((argv[0] === 'compute')
   await createDisk({
     argv,
     world,
-    writeWorld,
   },);
 }
 else if ((argv[0] === 'compute')

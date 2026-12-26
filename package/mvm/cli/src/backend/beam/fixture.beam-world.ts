@@ -12,7 +12,6 @@
 import {
   mkdir,
   readFile,
-  writeFile,
 } from 'node:fs/promises';
 import {
   dirname,
@@ -21,6 +20,10 @@ import {
 
 import { DEFAULT_TTL_SECONDS, } from '../../../dist/final/node/index.mjs';
 import type { Sandbox, } from '../../fixture.cli-harness.ts';
+import {
+  changeJsonStateFile,
+  writeJsonStateFile,
+} from '../../fixture.json-state-file.ts';
 import { standInPauseEnvironment, } from '../../fixture.stand-in-pause.ts';
 
 /**
@@ -323,16 +326,16 @@ export async function prepareBeamWorld({
     state,
     { recursive: true, },
   );
-  await writeFile(
-    join(
+  await writeJsonStateFile({
+    path: join(
       state,
       'world.json',
     ),
-    JSON.stringify({
+    value: {
       machines,
       ...scenario,
-    },),
-  );
+    },
+  },);
   return state;
 }
 
@@ -415,6 +418,39 @@ export async function readBeamWorld({ state, }: { readonly state: string; },): P
   if (!isBeamWorld(parsed,))
     throw new Error('the stand-in world file holds no machines object',);
   return parsed;
+}
+
+/**
+ Applies one change to the world a case's stand-in holds, under its lock.
+
+ @param state - state directory of the case
+
+ @param change - the world the change leaves
+
+ @example
+ ```ts
+ await updateBeamWorld({ state, change: world => ({ ...world, machines: {} }) });
+ ```
+ */
+export async function updateBeamWorld({
+  state,
+  change,
+}: {
+  readonly state: string;
+  readonly change: (current: BeamWorld,) => BeamWorld;
+},): Promise<void> {
+  await changeJsonStateFile({
+    change: function applyChange(current,) {
+      return [change(current,), undefined,] as const;
+    },
+    path: join(
+      state,
+      'world.json',
+    ),
+    read: async function readWorld(): Promise<BeamWorld> {
+      return await readBeamWorld({ state, },);
+    },
+  },);
 }
 
 /**

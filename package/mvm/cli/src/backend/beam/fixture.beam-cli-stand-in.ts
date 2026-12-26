@@ -15,7 +15,6 @@
  */
 
 import {
-  randomUUID,
   createHash,
 } from 'node:crypto';
 import {
@@ -23,7 +22,6 @@ import {
   mkdir,
   readdir,
   readFile,
-  rename,
   rm,
   stat,
   writeFile,
@@ -40,6 +38,7 @@ import {
 } from 'node:zlib';
 import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
+import { changeJsonStateFile, } from '../../fixture.json-state-file.ts';
 
 //region State
 
@@ -335,23 +334,32 @@ async function readWorld(): Promise<StandInWorld> {
 }
 
 /**
- Writes the world back.
+ Reads the current world under its lock, applies one change, and writes it
+ back before the lock is released.
 
- @param world - the world to write
+ @param change - applies this invocation's change to the current world and answers the world to write and what to return
+
+ @returns what the change answered
  */
-async function writeWorld(world: StandInWorld,): Promise<void> {
-  /**
-   Temporary path beside the world file, renamed over it once whole.
-   */
-  const temporaryPath = `${worldPath}.${randomUUID()}.tmp`;
-  await writeFile(
-    temporaryPath,
-    JSON.stringify(world,),
-  );
-  await rename(
-    temporaryPath,
-    worldPath,
-  );
+async function changeWorld<Result>(
+  change: (current: StandInWorld,) => readonly [StandInWorld, Result],
+): Promise<Result> {
+  return await changeJsonStateFile({
+    change,
+    path: worldPath,
+    read: readWorld,
+  },);
+}
+
+/**
+ Applies one change to the current world.
+
+ @param change - the world the change leaves
+ */
+async function editWorld(change: (current: StandInWorld,) => StandInWorld,): Promise<void> {
+  await changeWorld(function applyChange(current,) {
+    return [change(current,), undefined,] as const;
+  },);
 }
 
 /**
@@ -816,12 +824,18 @@ async function vmNew(args: readonly string[],): Promise<void> {
    Remaining account processor quota refusals this scenario answers before a
    create has room.
    */
-  const quotaRefusals = world.quotaRefusalsBeforeRoom ?? 0;
-  if (quotaRefusals > 0) {
-    await writeWorld({
-      ...world,
-      quotaRefusalsBeforeRoom: quotaRefusals - 1,
-    },);
+  if (await changeWorld(function takeQuotaRefusal(current,) {
+    /**
+     Refusals left before this create.
+     */
+    const left = current.quotaRefusalsBeforeRoom ?? 0;
+    if (left <= 0)
+      return [current, false,] as const;
+    return [{
+      ...current,
+      quotaRefusalsBeforeRoom: left - 1,
+    }, true,] as const;
+  },)) {
     // Copied from the real Beam answer captured on 2026-12-17 in
     // `package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md`.
     process.stderr
@@ -883,12 +897,14 @@ async function vmNew(args: readonly string[],): Promise<void> {
     tier: words.tier,
     ttl: words.ttl,
   },);
-  await writeWorld({
-    ...world,
-    machines: {
-      ...world.machines,
-      [words.name]: machine,
-    },
+  await editWorld(function addMachine(current,) {
+    return {
+      ...current,
+      machines: {
+        ...current.machines,
+        [words.name]: machine,
+      },
+    };
   },);
   if (endsInError !== undefined) {
     if (endsInError.exitStatus === 0) {
@@ -989,17 +1005,19 @@ async function vmTemplate({
      Template name to remove.
      */
     const name = args[1] ?? '';
-    /**
-     Templates left after removal.
-     */
-    const templates: Record<string, boolean | StandInTemplate> = { ...world.templates, };
-    Reflect.deleteProperty(
-      templates,
-      name,
-    );
-    await writeWorld({
-      ...world,
-      templates,
+    await editWorld(function removeTemplate(current,) {
+      /**
+       Templates left after removal.
+       */
+      const templates: Record<string, boolean | StandInTemplate> = { ...current.templates, };
+      Reflect.deleteProperty(
+        templates,
+        name,
+      );
+      return {
+        ...current,
+        templates,
+      };
     },);
     answerJson({ value: { name, }, },);
     return;
@@ -1023,15 +1041,17 @@ async function vmTemplate({
      Description text passed after the option, empty when none was.
      */
     const description = (descriptionAt === (-1)) ? '' : (args[descriptionAt + 1] ?? '');
-    await writeWorld({
-      ...world,
-      templates: {
-        ...world.templates,
-        [name]: {
-          createdAtMs: Date.now(),
-          ...((description === '') ? {} : { description, }),
+    await editWorld(function saveTemplate(current,) {
+      return {
+        ...current,
+        templates: {
+          ...current.templates,
+          [name]: {
+            createdAtMs: Date.now(),
+            ...((description === '') ? {} : { description, }),
+          },
         },
-      },
+      };
     },);
     answerJson({ value: { name, }, },);
     return;
@@ -1082,19 +1102,21 @@ async function vmRemove({
   }
   if (world.rmHeld === true)
     await heldUntilReleased(stateDirectory,);
-  /**
-   Machines left after this remove.
-   */
-  const machines: Record<string, StandInMachine> = { ...world.machines, };
-  for (const name of args) {
-    Reflect.deleteProperty(
+  await editWorld(function removeMachines(current,) {
+    /**
+     Machines left after this remove.
+     */
+    const machines: Record<string, StandInMachine> = { ...current.machines, };
+    for (const name of args) {
+      Reflect.deleteProperty(
+        machines,
+        name,
+      );
+    }
+    return {
+      ...current,
       machines,
-      name,
-    );
-  }
-  await writeWorld({
-    ...world,
-    machines,
+    };
   },);
   process.stdout
     .write('Removing VM...\n✓ VM removed\n',);
@@ -1223,15 +1245,23 @@ async function vmExec({
       process.exitCode = 1;
       return;
     }
-    await writeWorld({
-      ...world,
-      machines: {
-        ...world.machines,
-        [name]: {
-          ...target,
-          status: 'running',
+    await editWorld(function resumeMachine(current,) {
+      /**
+       Current record of the machine this exec wakes.
+       */
+      const held = current.machines[name];
+      if (held === undefined)
+        return current;
+      return {
+        ...current,
+        machines: {
+          ...current.machines,
+          [name]: {
+            ...held,
+            status: 'running',
+          },
         },
-      },
+      };
     },);
   }
   /**
@@ -1624,12 +1654,14 @@ async function vmFork(args: readonly string[],): Promise<void> {
     id: 'vm-standin-forked-0123456789ab',
     name: destination,
   };
-  await writeWorld({
-    ...world,
-    machines: {
-      ...world.machines,
-      [destination]: forked,
-    },
+  await editWorld(function addFork(current,) {
+    return {
+      ...current,
+      machines: {
+        ...current.machines,
+        [destination]: forked,
+      },
+    };
   },);
   answerJson({ value: forked, },);
 }
@@ -1728,19 +1760,21 @@ async function containerStop({
     process.exitCode = 1;
     return;
   }
-  /**
-   Containers left after this stop.
-   */
-  const containers: Record<string, StandInContainer> = { ...world.containers, };
-  for (const id of args) {
-    Reflect.deleteProperty(
+  await editWorld(function stopContainers(current,) {
+    /**
+     Containers left after this stop.
+     */
+    const containers: Record<string, StandInContainer> = { ...current.containers, };
+    for (const id of args) {
+      Reflect.deleteProperty(
+        containers,
+        id,
+      );
+    }
+    return {
+      ...current,
       containers,
-      id,
-    );
-  }
-  await writeWorld({
-    ...world,
-    containers,
+    };
   },);
 }
 
@@ -1902,24 +1936,26 @@ async function containerThroughTheHandler(): Promise<void> {
     ?? ((world.containerTiersWithoutRoom ?? []).includes(ask.tier,)
       ? 'no_spare_capacity: the container did not start in time'
       : undefined);
-  await writeWorld({
-    ...world,
-    containerAsks: [
-      ...world.containerAsks ?? [],
-      ask,
-    ],
-    ...((refusal === undefined)
-      ? {
-        containers: {
-          ...world.containers,
-          [containerId]: {
-            container_id: containerId,
-            name: ask.name,
-            status: 'RUNNING',
+  await editWorld(function recordContainerAsk(current,) {
+    return {
+      ...current,
+      containerAsks: [
+        ...current.containerAsks ?? [],
+        ask,
+      ],
+      ...((refusal === undefined)
+        ? {
+          containers: {
+            ...current.containers,
+            [containerId]: {
+              container_id: containerId,
+              name: ask.name,
+              status: 'RUNNING',
+            },
           },
-        },
-      }
-      : {}),
+        }
+        : {}),
+    };
   },);
   await writeFile(
     resolve('answer.json',),
@@ -1969,18 +2005,24 @@ async function imageBuild(args: readonly string[],): Promise<void> {
    The world as it stood.
    */
   const world = await readWorld();
-  await writeWorld({
-    ...world,
-    imageBuilds: [
-      ...world.imageBuilds ?? [],
-      {
-        contextNames: await readdir(dirname(dockerfile,),),
-        dockerfile,
-        handler,
-        mode: mode & 0o777,
-        text,
-      },
-    ],
+  /**
+   Names beside the Containerfile, read once for this build.
+   */
+  const contextNames = await readdir(dirname(dockerfile,),);
+  await editWorld(function recordImageBuild(current,) {
+    return {
+      ...current,
+      imageBuilds: [
+        ...current.imageBuilds ?? [],
+        {
+          contextNames,
+          dockerfile,
+          handler,
+          mode: mode & 0o777,
+          text,
+        },
+      ],
+    };
   },);
   /**
    Why the build fails: Beam's Python step when nothing switched it off, or

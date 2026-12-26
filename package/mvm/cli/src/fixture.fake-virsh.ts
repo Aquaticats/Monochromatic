@@ -20,16 +20,12 @@
  */
 
 import { spawn, } from 'node:child_process';
-import {
-  randomUUID,
-} from 'node:crypto';
 import { once, } from 'node:events';
 import {
   appendFile,
   mkdir,
   readdir,
   readFile,
-  rename,
   rm,
   writeFile,
 } from 'node:fs/promises';
@@ -45,6 +41,7 @@ import {
 } from './fixture.fake-guest-files.ts';
 import { SESSION_DAEMON_UNIT_MARKER, } from './fixture.fake-systemd-run.ts';
 import { pauseStandIn, } from './fixture.stand-in-pause.ts';
+import { changeJsonStateFile, } from './fixture.json-state-file.ts';
 
 //region Shapes
 
@@ -382,22 +379,41 @@ async function readState(scenario: Scenario,): Promise<State> {
 }
 
 /**
- Persists the simulator state for the next invocation.
+ Reads the current state under its lock, applies one change, and writes it
+ back before the lock is released.
 
- @param state - State to store
+ @param scenario - Scenario whose stale entries seed a fresh state
+
+ @param change - applies this invocation's change to the current state and answers the state to write and what to return
+
+ @returns what the change answered
  */
-async function writeState(state: State,): Promise<void> {
-  /**
-   Temporary path beside the state file, renamed over it once whole.
-   */
-  const temporaryPath = `${statePath}.${randomUUID()}.tmp`;
-  await writeFile(
-    temporaryPath,
-    JSON.stringify(state,),
-  );
-  await rename(
-    temporaryPath,
-    statePath,
+async function changeState<Result>(
+  scenario: Scenario,
+  change: (current: State,) => readonly [State, Result],
+): Promise<Result> {
+  return await changeJsonStateFile({
+    change,
+    path: statePath,
+    read: async function readCurrent(): Promise<State> {
+      return await readState(scenario,);
+    },
+  },);
+}
+
+/**
+ Applies one change to the current state.
+
+ @param scenario - Scenario whose stale entries seed a fresh state
+
+ @param change - the state the change leaves
+ */
+async function editState(scenario: Scenario, change: (current: State,) => State,): Promise<void> {
+  await changeState(
+    scenario,
+    function applyChange(current,) {
+      return [change(current,), undefined,] as const;
+    },
   );
 }
 
@@ -580,17 +596,13 @@ async function runGuestProgram({
  @param request - Arguments of the agent command
 
  @param scenario - Scenario for this invocation
-
- @param state - Simulator state before the launch
  */
 async function guestExec({
   request,
   scenario,
-  state,
 }: {
   readonly request: Readonly<Record<string, unknown>>;
   readonly scenario: Scenario;
-  readonly state: State;
 },): Promise<void> {
   /**
    Scripted launch failure, when the scenario asks for one.
@@ -601,12 +613,24 @@ async function guestExec({
     return;
   }
   /**
+   Position of this launch in the scenario's lists, taken atomically.
+   */
+  const launchIndex = await changeState(
+    scenario,
+    function takeLaunchIndex(current,) {
+      return [{
+        ...current,
+        launches: current.launches + 1,
+      }, current.launches,] as const;
+    },
+  );
+  /**
    Process ID for this launch: scripted when the scenario lists one, else counting up.
    */
   const pid = numberOr({
-    fallback: 1_000 + state.launches,
+    fallback: 1_000 + launchIndex,
     value: elementAt({
-      index: state.launches,
+      index: launchIndex,
       value: scenario.pids,
     },),
   },);
@@ -632,7 +656,7 @@ async function guestExec({
    for the status the program exited with.
    */
   const listedExitCode = elementAt({
-    index: state.launches,
+    index: launchIndex,
     value: scenario.execExitCodes,
   },);
   /**
@@ -652,23 +676,27 @@ async function guestExec({
       ...outcome,
       exitcode: scriptedExitCode,
     };
-  await writeState({
-    ...state,
-    launches: state.launches + 1,
-    processes: scenario.loseLaunchedEntry === true
-      ? state.processes
-      : [
-        ...state.processes,
-        {
-          ...reported,
-          pid,
-          runningPolls: numberOr({
-            fallback: 0,
-            value: scenario.runningPolls,
-          },),
-        },
-      ],
-  },);
+  await editState(
+    scenario,
+    function addLaunchedEntry(current,) {
+      return {
+        ...current,
+        processes: scenario.loseLaunchedEntry === true
+          ? current.processes
+          : [
+            ...current.processes,
+            {
+              ...reported,
+              pid,
+              runningPolls: numberOr({
+                fallback: 0,
+                value: scenario.runningPolls,
+              },),
+            },
+          ],
+      };
+    },
+  );
   reply({ pid, },);
 }
 
@@ -678,80 +706,94 @@ async function guestExec({
  @param pid - Process ID asked about
 
  @param scenario - Scenario for this invocation
-
- @param state - Simulator state before the read
  */
 async function guestExecStatus({
   pid,
   scenario,
-  state,
 }: {
   readonly pid: number;
   readonly scenario: Scenario;
-  readonly state: State;
 },): Promise<void> {
   /**
-   State with this read counted; every branch stores a variant of it.
+   What this status read came to, decided under the state lock.
    */
-  const counted = {
-    ...state,
-    statusReads: state.statusReads + 1,
-  };
-  /**
-   Scripted failure for this read, when the scenario still has one.
-   */
-  const failure = elementAt({
-    index: state.statusReads,
-    value: scenario.statusFailures,
-  },);
-  if ((typeof failure) === 'string') {
-    await writeState(counted,);
-    fail(failure,);
+  const result = await changeState(
+    scenario,
+    function readStatus(current,) {
+      /**
+       State with this read counted; every branch stores a variant of it.
+       */
+      const counted = {
+        ...current,
+        statusReads: current.statusReads + 1,
+      };
+      /**
+       Scripted failure for this read, when the scenario still has one.
+       */
+      const failure = elementAt({
+        index: current.statusReads,
+        value: scenario.statusFailures,
+      },);
+      if ((typeof failure) === 'string')
+        return [counted, { kind: 'failed', message: failure, },] as const;
+      /**
+       Position of the oldest entry with this process ID.
+       */
+      const index = current.processes
+        .findIndex(function hasPid(entry,) {
+          return entry.pid === pid;
+        },);
+      /**
+       Oldest entry with this process ID, when one exists.
+       */
+      const entry = current.processes[index];
+      if (entry === undefined) {
+        return [counted, {
+          kind: 'failed',
+          message:
+            `error: guest agent command failed: unable to execute QEMU agent command 'guest-exec-status': PID ${
+              String(pid,)
+            } does not exist`,
+        },] as const;
+      }
+      if (entry.runningPolls > 0) {
+        return [{
+          ...counted,
+          processes: current.processes
+            .with(
+            index,
+            {
+              ...entry,
+              runningPolls: entry.runningPolls - 1,
+            },
+            ),
+        }, { kind: 'running', },] as const;
+      }
+      return [{
+        ...counted,
+        processes: current.processes
+          .toSpliced(
+          index,
+          1,
+          ),
+      }, {
+        entry,
+        kind: 'exited',
+      },] as const;
+    },
+  );
+  if (result.kind === 'failed') {
+    fail(result.message,);
     return;
   }
-  /**
-   Position of the oldest entry with this process ID.
-   */
-  const index = state.processes
-    .findIndex(function hasPid(entry,) {
-      return entry.pid === pid;
-    },);
-  /**
-   Oldest entry with this process ID, when one exists.
-   */
-  const entry = state.processes[index];
-  if (entry === undefined) {
-    await writeState(counted,);
-    fail(
-      `error: guest agent command failed: unable to execute QEMU agent command 'guest-exec-status': PID ${
-        String(pid,)
-      } does not exist`,
-    );
-    return;
-  }
-  if (entry.runningPolls > 0) {
-    await writeState({
-      ...counted,
-      processes: state.processes
-        .with(
-        index,
-        {
-          ...entry,
-          runningPolls: entry.runningPolls - 1,
-        },
-        ),
-    },);
+  if (result.kind === 'running') {
     reply({ exited: false, },);
     return;
   }
-  await writeState({
-    ...counted,
-    processes: state.processes
-      .toSpliced(
-      index,
-      1,
-      ),
-  },);
+  /**
+   Entry whose exit is reported now.
+   */
+  const { entry, } = result;
   reply({
     exited: true,
     ...(entry.exitcode === undefined ? {} : { exitcode: entry.exitcode, }),
@@ -812,10 +854,6 @@ async function agentCommand({
    Arguments of the guest agent command; empty when it takes none.
    */
   const request = isRecord(message.arguments,) ? message.arguments : {};
-  /**
-   Simulator state before this command.
-   */
-  const state = await readState(scenario,);
   if (execute === 'guest-ping') {
     reply({},);
     return;
@@ -832,7 +870,6 @@ async function agentCommand({
     await guestExec({
       request,
       scenario,
-      state,
     },);
     return;
   }
@@ -840,7 +877,6 @@ async function agentCommand({
     await guestExecStatus({
       pid: Number(request.pid,),
       scenario,
-      state,
     },);
     return;
   }
@@ -1427,13 +1463,18 @@ async function runDomainCommand({
   const scripted = (subcommand === 'destroy') ? scenario.stopFailure : scenario.undefineFailure;
   if ((typeof scripted) === 'string') {
     if ((subcommand === 'undefine') && (scenario.undefineDropsDefinition === true)) {
-      await writeState({
-        ...state,
-        removedDefinitions: [
-          ...state.removedDefinitions,
-          domain,
-        ],
-      },);
+      await editState(
+        scenario,
+        function removeDefinition(current,) {
+          return {
+            ...current,
+            removedDefinitions: [
+              ...current.removedDefinitions,
+              domain,
+            ],
+          };
+        },
+      );
     }
     fail(scripted,);
     return;
@@ -1452,13 +1493,18 @@ async function runDomainCommand({
     }
   }
   else {
-    await writeState({
-      ...state,
-      removedDefinitions: [
-        ...state.removedDefinitions,
-        domain,
-      ],
-    },);
+    await editState(
+      scenario,
+      function removeDefinition(current,) {
+        return {
+          ...current,
+          removedDefinitions: [
+            ...current.removedDefinitions,
+            domain,
+          ],
+        };
+      },
+    );
   }
 
   process.stdout
@@ -1610,13 +1656,18 @@ else if (subcommand === 'define') {
    removed before stands again.
    */
   const definedName = await defineDomain(String(tokens[0],),);
-  await writeState({
-    ...state,
-    removedDefinitions: state.removedDefinitions
-      .filter(function stillRemoved(name,) {
-        return name !== definedName;
-      },),
-  },);
+  await editState(
+    scenario,
+    function keepDefined(current,) {
+      return {
+        ...current,
+        removedDefinitions: current.removedDefinitions
+          .filter(function stillRemoved(name,) {
+            return name !== definedName;
+          },),
+      };
+    },
+  );
 }
 else if (subcommand === 'start') {
   await startDomain({
@@ -1650,18 +1701,26 @@ else if (subcommand === 'domstats') {
    */
   const {writtenBytes} = scenario;
   /**
+   Position of this stats read, taken atomically before it answers.
+   */
+  const readIndex = await changeState(
+    scenario,
+    function takeStatsRead(current,) {
+      return [{
+        ...current,
+        statsReads: current.statsReads + 1,
+      }, current.statsReads,] as const;
+    },
+  );
+  /**
    Position of the total answering this call: the next one, or the last.
    */
   const index = Array.isArray(writtenBytes,)
     ? Math.min(
-      state.statsReads,
+      readIndex,
       writtenBytes.length - 1,
     )
     : 0;
-  await writeState({
-    ...state,
-    statsReads: state.statsReads + 1,
-  },);
   // The layout `virshDomainStatsPrintRecord` prints (libvirt `tools/virsh-domain-monitor.c`).
   process.stdout
     .write(`Domain: '${String(tokens.at(-1,),)}'\n  block.count=1\n  block.0.name=vda\n  block.0.wr.bytes=${
