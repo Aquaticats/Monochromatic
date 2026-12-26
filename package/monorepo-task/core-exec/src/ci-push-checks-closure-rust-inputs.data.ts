@@ -45,15 +45,9 @@ export const CLOSURE_RUST_SHARED_INPUT_PATTERNS: readonly string[] = [
   'package/linter/monochromatic-lint-closure/Cargo.lock',
   'package/linter/monochromatic-lint-closure/Cargo.toml',
   'package/linter/monochromatic-lint-closure/rust-toolchain.toml',
-  // The library sources `lib.rs` declares outside `#[cfg(test)]`, which `cargo dylint` compiles into the cdylib.
-  'package/linter/monochromatic-lint-closure/src/capture.rs',
-  'package/linter/monochromatic-lint-closure/src/declaration.rs',
-  'package/linter/monochromatic-lint-closure/src/diagnostic.rs',
-  'package/linter/monochromatic-lint-closure/src/lib.rs',
-  'package/linter/monochromatic-lint-closure/src/message.rs',
-  'package/linter/monochromatic-lint-closure/src/own_source.rs',
-  'package/linter/monochromatic-lint-closure/src/placement.rs',
-  'package/linter/monochromatic-lint-closure/src/static_bound.rs',
+  // The library's sources, which `cargo dylint` compiles. The folder and not each file, so that a source added later
+  // counts at once; its few test files select every package as well.
+  'package/linter/monochromatic-lint-closure/src/',
   // The job's programs and everything they import under this folder are read from the commit by
   // `ci-push-checks-job-files-as-shared-inputs.ts`; without that reader the whole folder stays a shared input.
   'package/monorepo-task/',

@@ -366,6 +366,7 @@ await describe({
               'package/linter/monochromatic-lint-closure/src/own_source.rs',
               'package/linter/monochromatic-lint-closure/src/placement.rs',
               'package/linter/monochromatic-lint-closure/src/static_bound.rs',
+              'package/linter/monochromatic-lint-closure/src/a_source_added_later.rs',
               'package/monorepo-task/core-exec/src/ci-push-checks-closure-changed.ts',
             ]) {
               const selection = selectionOfPath({ path, },);
@@ -441,24 +442,18 @@ await describe({
           },
         },),
         it({
-          name: 'selects only the library package for a change of its test modules',
+          name: 'selects only the library package for a change of the programs its tests lint',
           fn: async () => {
             const library = 'package/linter/monochromatic-lint-closure';
-            for (const path of [
-              `${library}/src/message_tests.rs`,
-              `${library}/src/ui_tests.rs`,
-              `${library}/tests/ui/kept_by_callee.rs`,
-            ]) {
-              expect(selectClosurePackages({
-                changed: pushRangeOf({ paths: [path,], },),
-                graph: NO_DECLARATIONS,
-                cargoFolders: new Set([library, 'package/a/core',],),
-                redPackages: [],
-              },),).toStrictEqual({
-                all: false,
-                packages: [library,],
-              },);
-            }
+            expect(selectClosurePackages({
+              changed: pushRangeOf({ paths: [`${library}/tests/ui/kept_by_callee.rs`,], },),
+              graph: NO_DECLARATIONS,
+              cargoFolders: new Set([library, 'package/a/core',],),
+              redPackages: [],
+            },),).toStrictEqual({
+              all: false,
+              packages: [library,],
+            },);
           },
         },),
         it({
