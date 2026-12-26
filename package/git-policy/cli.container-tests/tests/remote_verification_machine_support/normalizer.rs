@@ -56,7 +56,10 @@ impl Normalizer {
             (pins.lint.release, String::from("<lockedLintRelease>")),
             (pins.lint.tarball_sha256, String::from("<lockedLintSha256>")),
             (pins.pants.release, String::from("<lockedPantsRelease>")),
-            (pins.pants.tarball_sha256, String::from("<lockedPantsSha256>")),
+            (
+                pins.pants.tarball_sha256,
+                String::from("<lockedPantsSha256>"),
+            ),
         ]);
         if let Some(value) = token {
             replacements.push((value.to_owned(), String::from("<callToken>")));
