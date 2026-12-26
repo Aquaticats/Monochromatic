@@ -239,8 +239,10 @@ fn a_typed_add_takes_the_claim_from_a_held_try_and_finishes() {
 }
 
 /// An add typed again refuses and keeps the tracked edit and the new file a person wrote in the slot
-/// after the fill's marker and before the exchange was prepared,
+/// after the fill's marker and before the leave-out,
 /// when a try wrote `cloned` and gave way.
+/// The stop before the leave-out is the moment `marker_is_ours` decides whether to prove the tree;
+/// a stop after the leave-out lets the leave-out's own second-trash refusal keep the edits instead.
 #[test]
 fn an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way() {
     if !guest() {
@@ -250,7 +252,21 @@ fn an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way() {
     fixture.prepare_the_real_handler();
     let name: &str = "unfinished-kept-edits";
     fixture.clear_the_slot(name);
-    an_add_killed_after(&fixture, name, "leave-outs");
+    let held: PathBuf = PathBuf::from("/root/zfs-unfinished-kept-marker-release");
+    let _stale: std::io::Result<()> = std::fs::remove_file(held.with_extension("waiting"));
+    let mut first: Command = fixture.add_command(name, None);
+    first
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "marker-published")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", held.as_os_str());
+    let first_child: Child = spawn_owned(&mut first).expect("the add starts");
+    fixture.serve_the_real_handler_until("the marker hold", &|| {
+        return held.with_extension("waiting").exists();
+    });
+    first_child
+        .kill()
+        .expect("the add is killed after its marker and before its leave-outs");
+    let killed: Output = output_of_the_started_child(first_child);
+    assert_eq!(killed.status.signal(), Some(libc::SIGKILL));
     let slot: PathBuf = fixture.slot(name);
     let tracked: PathBuf = slot.join("plain.txt");
     let edited: &[u8] = b"edited by a person after the marker\n";
@@ -287,6 +303,10 @@ fn an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way() {
     assert!(
         !finished.status.success(),
         "the add refuses and keeps the tree instead of filling over the person's changes: {said}"
+    );
+    assert!(
+        said.contains("the add cannot prove that the worktree"),
+        "the add refuses because it cannot prove the edited tree: {said}"
     );
     fixture.clear_the_slot(name);
 }

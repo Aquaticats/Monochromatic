@@ -20,7 +20,6 @@ const HELD_FILL_RELEASE: &str = "/root/zfs-claims-held-fill-release";
 
 /// Mount one clone with the kernel's mount at the slot.
 fn mount_the_clone(
-    fixture: &Fixture,
     slot: &std::path::Path,
     clone: &str,
 ) {
@@ -35,7 +34,6 @@ fn mount_the_clone(
         slot.display(),
         String::from_utf8_lossy(output.stderr.as_slice())
     );
-    let _ = fixture;
 }
 
 /// Remove stale release files for one arm.
@@ -110,7 +108,14 @@ fn kill_a_held_copies_fill(
         "the holder's namespace copies the clone's mount at the slot"
     );
     std::fs::write(release.as_path(), b"release\n").expect("the control releases the proof hold");
-    fixture.serve_the_real_handler_until_end(&child);
+    let _third: String = fixture.serve_the_real_handler_until_the_next_hold(
+        &child,
+        release.as_path(),
+        second.as_str(),
+    );
+    child
+        .kill()
+        .expect("the held clone's fill is killed at leave-outs");
     let killed = output_of_the_started_child(child);
     assert_eq!(
         killed.status.signal(),
@@ -214,6 +219,10 @@ fn a_persons_edit_in_a_held_copies_resumed_fill_keeps_the_tree() {
         !finished.status.success(),
         "the resumed held fill refuses and keeps the changed tree: {said}"
     );
+    assert!(
+        said.contains("the add cannot prove that the worktree"),
+        "the resumed held fill refuses because the tree cannot be proved: {said}"
+    );
     fixture.end_a_mount_namespace_holder(holder);
     fixture.clear_the_slot(name);
 }
@@ -290,7 +299,7 @@ fn a_whole_worktree_recorded_cloned_keeps_a_persons_edit() {
         fixture.dataset_stands(clone.as_str()),
         "the exchanged clone stands"
     );
-    mount_the_clone(&fixture, slot.as_path(), clone.as_str());
+    mount_the_clone(slot.as_path(), clone.as_str());
     assert_eq!(
         std::fs::read(written.as_path()).expect("the person's file stands"),
         bytes,
@@ -319,7 +328,7 @@ fn a_whole_worktree_recorded_cloned_is_recorded_filled() {
     });
     let clone: String = fixture.clone(name);
     let slot: PathBuf = fixture.slot(name);
-    mount_the_clone(&fixture, slot.as_path(), clone.as_str());
+    mount_the_clone(slot.as_path(), clone.as_str());
     let status = fixture.run_wrapper_at_with_handler(slot.as_path(), &["status", "--porcelain"]);
     let said: String = String::from_utf8_lossy(status.stderr.as_slice()).into_owned();
     assert!(
