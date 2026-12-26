@@ -81,12 +81,19 @@ The test was then changed to copy the built service and the built empty control 
 into a temporary folder under `C:\Program Files`,
 where Windows owns the ancestors and Program Files with trusted accounts.
 The folder and both copied programs receive an Administrators owner and a protected DACL in
-`apply_admin_sddl` and `SafeProgramFolder::new`
-in `package/windows-firewall/service-app/tests/how_fast_the_wfwc_service_answers.rs`.
-The test removes the folder in `SafeProgramFolder::drop` after the last turn.
+`apply_admin_sddl` (`package/windows-firewall/service-app/tests/how_fast_the_wfwc_service_answers.rs:599`)
+and `SafeProgramFolder::new` (`package/windows-firewall/service-app/tests/how_fast_the_wfwc_service_answers.rs:687`).
+The test removes the folder in `SafeProgramFolder::drop`
+(`package/windows-firewall/service-app/tests/how_fast_the_wfwc_service_answers.rs:722`) after the last turn.
 
 Run `51879793218` started the copied service successfully from that folder
-and printed its speed measurements on the same runner.
+and printed its speed measurements on the same runner:
+
+```text
+# GitHub run 51879793218, cargo nextest output
+package/windows-firewall/service-app: Summary [  15.285s] 314 tests run: 314 passed, 1 skipped
+```
+
 The test passed and left no service,
 rule or process running.
 
