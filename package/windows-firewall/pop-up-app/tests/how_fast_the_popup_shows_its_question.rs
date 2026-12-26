@@ -198,6 +198,20 @@ use monochromatic_speed_comparison_in_turns::judging_the_turns::Bounds;
 /// ```
 use monochromatic_speed_comparison_in_turns::judging_the_turns::Figure;
 
+/// Import the verdict values the shared comparison returns.
+/// What:
+///     `Verdict` says whether the subject stayed within its bound,
+///     took more than allowed,
+///     or the run said nothing because the control differed from itself.
+/// Why:
+///     The test fails on a subject over its bound and on a run that learned nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Verdict } from '@monochromatic-dev/speed-comparison-in-turns/judging';
+/// ```
+use monochromatic_speed_comparison_in_turns::judging_the_turns::Verdict;
+
 /// Import the sentences the window shows.
 /// What:
 ///     `wfwc_rule_core` is the library of this project that holds every sentence a person reads,
@@ -415,6 +429,17 @@ const MOST_SPREAD_OF_THE_EMPTY_WINDOW: f64 = 1.25;
 /// const MOST_TIMES_OF_AN_EMPTY_WINDOW = 2.8;
 /// ```
 const MOST_TIMES_OF_AN_EMPTY_WINDOW: f64 = 2.8;
+
+/// What:
+///     The number of measurements one run takes.
+/// Why:
+///     Five measurements in one GitHub run give the highest ratio and the spread the bound is set from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MEASUREMENTS = 5;
+/// ```
+const MEASUREMENTS: usize = 5;
 
 /// What:
 ///     `fn question_line() -> String` builds the one JSON line the service sends,
@@ -1356,45 +1381,87 @@ impl TimeASide for PopupAndAnEmptyWindow {
 /// ```
 #[test]
 fn the_pop_up_shows_its_question_about_as_soon_as_an_empty_slint_window() {
-    // What: Make the value the comparison asks for turns.
-    // Why: The shared comparison needs a value it can ask for each arm's turn.
+    // What: Take five measurements in one run.
+    // Why: The bound is set from five measurements on GitHub's Windows runner.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const programs = new PopupAndAnEmptyWindow();
+    // for (let measurement = 0; measurement < MEASUREMENTS; measurement += 1) { ... }
     // ```
-    let mut programs = PopupAndAnEmptyWindow {
-        printed_subject: false,
-        printed_control: false,
-    };
-    // What: Compare the pop-up against the empty window.
-    // Why: Its report carries every counted turn, the ratio and the control's spread.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const judged = compareTwoPrograms(programs, rounds, bounds);
-    // ```
-    let judged = compare_two_programs(
-        &mut programs,
-        Rounds {
-            warm_up: WARM_UP_ROUNDS,
-            at_least: COUNTED_ROUNDS,
-            at_most: COUNTED_ROUNDS_AT_MOST,
-        },
-        Bounds {
-            figure: Figure::Fastest,
-            most_times: MOST_TIMES_OF_AN_EMPTY_WINDOW,
-            most_control_spread: MOST_SPREAD_OF_THE_EMPTY_WINDOW,
-        },
-    );
-    // What: Print the report line and stop the test unless the pop-up is within its bound.
-    // Why: A pass leaves every counted turn in the log, so the bound can be set again from those lines.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // judged.expectWithin('SPEED wfwc-popup | question window against an empty Slint window | processor cycles');
-    // ```
-    judged.expect_within(
-        "SPEED wfwc-popup | question window against an empty Slint window | processor cycles",
-    );
+    for measurement in 0..MEASUREMENTS {
+        // What: Make the value the comparison asks for turns.
+        // Why: Every measurement starts its own comparison.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const programs = new PopupAndAnEmptyWindow();
+        // ```
+        let mut programs = PopupAndAnEmptyWindow {
+            printed_subject: false,
+            printed_control: false,
+        };
+        // What: Compare the pop-up against the empty window.
+        // Why: Its report carries every counted turn, the ratio and the control's spread.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const judged = compareTwoPrograms(programs, rounds, bounds);
+        // ```
+        let judged = compare_two_programs(
+            &mut programs,
+            Rounds {
+                warm_up: WARM_UP_ROUNDS,
+                at_least: COUNTED_ROUNDS,
+                at_most: COUNTED_ROUNDS_AT_MOST,
+            },
+            Bounds {
+                figure: Figure::Fastest,
+                most_times: MOST_TIMES_OF_AN_EMPTY_WINDOW,
+                most_control_spread: MOST_SPREAD_OF_THE_EMPTY_WINDOW,
+            },
+        );
+        // What: Name the report this measurement prints.
+        // Why: Each line names the program, what was measured and the unit.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const what = 'SPEED wfwc-popup | question window against an empty Slint window | processor cycles';
+        // ```
+        let what =
+            "SPEED wfwc-popup | question window against an empty Slint window | processor cycles";
+        // What: Print this measurement's line.
+        // Why: The run's log keeps the numbers the bound is set from.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // console.log(`MEASUREMENT ${measurement + 1} | ${judged.line(what)}`);
+        // ```
+        let line = judged.line(what);
+        println!("MEASUREMENT {} | {line}", measurement + 1);
+        // What: Stop the test when the run learned nothing.
+        // Why: A control that differs from itself must not read as either verdict.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (judged.verdict === Verdict.SaysNothing) throw new Error(line);
+        // ```
+        assert!(
+            judged.verdict != Verdict::SaysNothing,
+            "MEASUREMENT {} | {what}: this run says nothing about it, because the control differs from itself or a turn took no time; run it again\n{line}",
+            measurement + 1,
+        );
+        // What: Stop the test when the pop-up took more than its bound.
+        // Why: The test fails red when a start step costs more than the bound allows.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (judged.verdict !== Verdict.Within) throw new Error(line);
+        // ```
+        assert!(
+            judged.verdict == Verdict::Within,
+            "MEASUREMENT {} | {what}: it takes {:.2} times what the control takes, which is over its bound\n{line}",
+            measurement + 1,
+            judged.ratio,
+        );
+    }
 }
