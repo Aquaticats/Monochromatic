@@ -80,7 +80,7 @@ export {
   PROCESSOR_PEAK_WINDOW_SECONDS,
   parseGuestMetrics,
   runUsageFromGuestMetrics,
-  secondsFromMilliseconds,
   type GuestMetricsReading,
   type RunUsage,
 } from './run-usage.ts';
+export { secondsFromMilliseconds, } from './command-spans.ts';

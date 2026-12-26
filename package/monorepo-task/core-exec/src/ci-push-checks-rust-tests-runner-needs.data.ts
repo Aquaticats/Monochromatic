@@ -220,6 +220,15 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: WINDOW_TEST_REASON,
   },
   {
+    folder: 'package/system-monitor/app',
+    needs: [
+      ...WINDOW_TEST_NEEDS,
+      'apt:libvulkan1',
+      'apt:mesa-vulkan-drivers',
+    ],
+    reason: 'its window test starts the built program in the nested compositor, and the program draws with Vulkan alone, for which Mesa has a software driver',
+  },
+  {
     folder: 'package/terminal/app',
     needs: [
       ...WINDOW_TEST_NEEDS,

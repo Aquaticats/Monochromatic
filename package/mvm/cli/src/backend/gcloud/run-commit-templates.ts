@@ -151,6 +151,60 @@ export async function listGcloudRunCommitTemplates({
 }
 
 /**
+ Finds one named worktree template disk among disks a listing already gave.
+
+ @param disks - disks a listing returned
+
+ @param templateName - template name to find
+
+ @param zones - ordered zones searched
+
+ @returns the disk, or {@link NO_RUN_COMMIT_TEMPLATE_DISK} when none holds the name
+
+ @example
+ ```ts
+ const disk = findRunCommitTemplateDiskAmong({ disks, templateName: 'wt-0123456789ab', zones });
+ ```
+ */
+export function findRunCommitTemplateDiskAmong({
+  disks,
+  templateName,
+  zones,
+}: {
+  readonly disks: readonly GcloudDisk[];
+  readonly templateName: string;
+  readonly zones: readonly string[];
+},): GcloudDisk | typeof NO_RUN_COMMIT_TEMPLATE_DISK {
+  /**
+   Time this find ages kept disks at.
+   */
+  const nowMs = Date.now();
+  /**
+   Matching disks, in the zone order the caller gave.
+   */
+  const matches = disks.filter(function sameName(disk,) {
+    return (disk.status
+      .toUpperCase()
+      !== 'DELETING')
+      && (disk.labels
+        .mvm
+        === 'true')
+      && (disk.labels[RUN_COMMIT_TEMPLATE_LABEL] === templateName)
+      && (!isExpiredKeptTemplateDisk({
+        disk,
+        nowMs,
+      },));
+  },);
+  for (const zone of zones) {
+    for (const disk of matches) {
+      if (disk.zone === zone)
+        return disk;
+    }
+  }
+  return matches[0] ?? NO_RUN_COMMIT_TEMPLATE_DISK;
+}
+
+/**
  Finds one named worktree template disk among the selected zones.
 
  @param templateName - template name to find
@@ -176,29 +230,17 @@ export async function findGcloudRunCommitTemplateDisk({
   readonly zones: readonly string[];
 },): Promise<GcloudDisk | typeof NO_RUN_COMMIT_TEMPLATE_DISK> {
   /**
-   Time this find ages kept disks at.
-   */
-  const nowMs = Date.now();
-  /**
    Matching disks, in the zone order the caller gave.
    */
-  const matches = (await listRunCommitTemplateDisks({
+  const disks = await listRunCommitTemplateDisks({
     project,
     zones,
-  },)).filter(function sameName(disk,) {
-    return (disk.labels[RUN_COMMIT_TEMPLATE_LABEL] === templateName)
-      && (!isExpiredKeptTemplateDisk({
-        disk,
-        nowMs,
-      },));
   },);
-  for (const zone of zones) {
-    for (const disk of matches) {
-      if (disk.zone === zone)
-        return disk;
-    }
-  }
-  return matches[0] ?? NO_RUN_COMMIT_TEMPLATE_DISK;
+  return findRunCommitTemplateDiskAmong({
+    disks,
+    templateName,
+    zones,
+  },);
 }
 
 /**

@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T00:55-05:00.
+as of 2026-12-26T01:58-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -67,8 +67,7 @@ Being worked on:
   from a run in which it was red and stopped early,
   so the longest crate shared its leg with two more and that leg took 33.5 minutes.
   It holds the times of 2026-12-25 since 2026-12-26T00:45-05:00.
-  A brief for renewing all of them each night is written
-  and waits for the branch that says which files judge a package.
+  A writer lets the daily update renew all of them.
 - `perf/push-checks-the-parts-of-a-divided-package-take-about-the-same-time`:
   since 2026-12-26T00:25-05:00 the test files of a large package are divided over machines,
   every file in exactly one part,
@@ -78,35 +77,43 @@ Being worked on:
   The reckoning counts files with a known time in another unit than those without one,
   so the parts are uneven.
   A writer mends that.
-- `perf/push-checks-the-typescript-tests-look-at-the-packages-that-import-a-changed-file`:
-  the tests ran for every user of a changed package,
-  over any number of steps,
-  so one new helper file in `test-harness/core` ran those of 248 of 265 packages.
-  They follow the files a package really imports now,
-  and a `package.json` with only a new version chooses nothing.
-  At its check on GitHub together with the next branch.
-- `perf/push-checks-only-what-judges-a-package-chooses-every-package`:
-  a step that only reads out a job's results no longer counts like the programs that judge a package,
-  a list with one entry for each package chooses the packages of its changed entries,
-  and a list of measured times chooses none.
-  At its check on GitHub.
-  With both,
-  fourteen recorded pushes of `main` choose 5,
-  32,
-  54,
-  79 and 221 packages of about 230,
-  and all of them nine times:
-  in five of these only because a program the test job loads changed,
-  and in four because the rest of the push reaches nearly every package by itself.
 - **A changed program that runs the tests is tried on a sample**,
   as the owner chose on 2026-12-26
   ([the decision](../decision/a-changed-program-that-runs-the-tests-is-tried-on-a-sample.md)).
-  A brief is written;
-  it starts when both branches are on `main`.
-- `feat/push-checks-the-plan-names-the-file-that-chose-every-package`:
-  a run that goes over every package says which files made it do so,
-  where finding that out took a comparison by hand each time.
   With a writer.
+- `perf/push-checks-the-test-compositor-is-built-once-for-each-version-of-its-source`:
+  every machine with window tests builds the nested compositor,
+  2 to 3.5 minutes each and four times in run 51897793452.
+  With a writer.
+- `perf/browser-selector-desktop-app-the-window-test-builds-in-half-the-time`:
+  its window test compiled 6 minutes 46 seconds for 57 seconds of tests,
+  in the job that ended last.
+  With a writer.
+- `fix/monorepo-task-core-exec-the-update-reports-a-package-only-while-it-is-red`:
+  the daily update opened four issues on 2026-12-26 for packages mended the evening before.
+  Those and seven older ones are closed,
+  each with the run that passes the package.
+  With a writer.
+
+Since 2026-12-26T01:55-05:00 the plan of a run names the files that made it go over every package,
+the first three by path and how many more there are,
+and for a lock file what in it changed.
+
+Since 2026-12-26T01:30-05:00 a push tests what it reaches:
+the TypeScript tests follow the files a package really imports
+(before,
+one new helper file in `test-harness/core` ran those of 248 of 265 packages),
+a `package.json` with only a new version chooses nothing,
+a step that only reads out a job's results does not count like the programs that judge a package,
+a list with one entry for each package chooses the packages of its changed entries,
+and a list of measured times chooses none.
+Fourteen recorded pushes of `main` choose 5,
+32,
+54,
+79 and 221 packages of about 230 with it,
+and all of them nine times:
+in five of these only because a program the test job loads changed,
+and in four because the rest of the push reaches nearly every package by itself.
 
 Since 2026-12-26T00:19-05:00 the daily update takes the plugin bundles GitHub built for its commit,
 builds none on the owner's computer,
@@ -206,20 +213,22 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   Run 51706823465 is the first with this evening's new checks,
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
-- **What was red on `main`**,
-  by its run 51897793452 (commit of 2026-12-25T23:38-05:00),
-  is mended since:
-  - the committed bundles of four plugins,
-    left behind when `type-guard-core` dropped its library;
-    brought up to date at 00:07;
-  - `ide/app`,
-    two findings of style from the landing of its speed test;
-    mended at 00:23.
-
-  From 23:48 to 00:19 a test of `core-exec` was red:
-  the Android player had begun to use `sound-engine/core-rust`,
-  which the list of what its release is built from did not name.
-  No run of `main` has judged a commit with all of these mended yet.
+- **What is red on `main`**,
+  by its run 51904811099 (commit of 2026-12-26T00:45-05:00),
+  which goes over every package and every crate,
+  because the daily update moved the Rust toolchain.
+  Of its 41 jobs 38 are green,
+  all TypeScript tests,
+  Oxlint and the closure rule among them,
+  and one still runs:
+  - `sound-engine/core-rust`,
+    two places of its layout;
+    mended since;
+  - `git-policy/cli`,
+    one test of 3,359:
+    a recorded text holds the version of pnpm,
+    so every update of pnpm turns it red.
+    With its session.
 - **A whole push run of `main` takes 25 to 39 minutes** from its first job to its last
   (25 in run 51895578045 with 269 machine-minutes,
   30 in 51872324308),

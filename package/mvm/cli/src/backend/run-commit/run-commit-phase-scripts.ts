@@ -44,6 +44,13 @@ export const RUN_COMMIT_GIT_CONFIG_PATH: string = `${RUN_COMMIT_PHASE_MARKER_DIR
  */
 export const RUN_COMMIT_SETUP_MARKER: string = 'mvm-run-commit-setup-phase';
 
+/**
+ Bytes at which the kernel starts writing dirty pages out in the background
+ when the setup lowers `vm.dirty_background_bytes`; the run-record page records
+ the measured effect on a Google Cloud guest.
+ */
+export const GUEST_EARLY_WRITEBACK_BYTES = 16_777_216;
+
 //endregion Constants
 
 //region Shapes
@@ -124,7 +131,7 @@ export function runCommitEnvironmentLinesOf({
     `export HOME=${phaseQuotedWord(home,)}`,
     `export CARGO_HOME=${phaseQuotedWord(`${home}/.cargo`,)}`,
     `export RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME}`,
-    `export PATH=/usr/local/bin:/opt/mvm-dev-tools/bin:${phaseQuotedWord(`${home}/.local/bin`,)}:${phaseQuotedWord(`${repositoryDir}/node_modules/.bin`,)}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
+    `export PATH=${phaseQuotedWord(`${home}/.local/bin`,)}:${phaseQuotedWord(`${repositoryDir}/node_modules/.bin`,)}:/usr/local/bin:/opt/mvm-dev-tools/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin`,
     `export GIT_CONFIG_GLOBAL=${phaseQuotedWord(gitConfigPath,)}`,
     'export GIT_CONFIG_NOSYSTEM=1',
     'export GIT_TERMINAL_PROMPT=0',
@@ -161,6 +168,7 @@ export function runCommitEnvironmentLinesOf({
  ```
  */
 export function runCommitSetupScriptOf({
+  earlyWriteback = false,
   freshTemporary,
   preparation = [],
   source,
@@ -168,6 +176,7 @@ export function runCommitSetupScriptOf({
   gitConfigPath = RUN_COMMIT_GIT_CONFIG_PATH,
   home = '/root',
 }: {
+  readonly earlyWriteback?: boolean;
   readonly freshTemporary?: FreshTemporaryFolder;
   readonly preparation?: readonly string[];
   readonly source: CommitSource;
@@ -211,6 +220,13 @@ export function runCommitSetupScriptOf({
     ];
   return [
     'set -eu',
+    ...((earlyWriteback)
+      ? [
+        'if [ "$(id --user)" -eq 0 ] && [ -w /proc/sys/vm/dirty_background_bytes ]; then',
+        `  printf '%s\\n' ${String(GUEST_EARLY_WRITEBACK_BYTES,)} > /proc/sys/vm/dirty_background_bytes 2>/dev/null || true`,
+        'fi',
+      ]
+      : []),
     `: ${RUN_COMMIT_SETUP_MARKER}`,
     `trap 'status=$?; if [ "$status" -eq 75 ]; then exit 75; fi; if [ "$status" -ne 0 ]; then exit ${String(RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS,)}; fi' EXIT`,
     ...freshTemporaryLines,
@@ -264,7 +280,6 @@ export function runCommitSetupScriptOf({
       names: exportedNamesOf(preparation,),
       path: phaseQuotedWord(exportedValuesPathOf(gitConfigPath,),),
     },),
-    'sync',
     '',
   ].join('\n',);
 }
@@ -291,11 +306,13 @@ export function runCommitSetupScriptOf({
  ```
  */
 export function runCommitCommandScriptOf({
+  flush = false,
   words,
   repositoryDir = RUN_COMMIT_REPOSITORY_DIR,
   gitConfigPath = RUN_COMMIT_GIT_CONFIG_PATH,
   home = '/root',
 }: {
+  readonly flush?: boolean;
   readonly words: readonly string[];
   readonly repositoryDir?: string;
   readonly gitConfigPath?: string;
@@ -341,7 +358,16 @@ export function runCommitCommandScriptOf({
     '  read -r mvm_command_end_up mvm_command_end_rest 2>/dev/null < /proc/uptime || true',
     String.raw`  printf '%s\n' "$mvm_command_end_up" 2>/dev/null > "$mvm_command_end_path" || true`,
     'fi',
-    'sync || true',
+    ...((flush)
+      ? [
+        'sync || true',
+        'if [ -n "$mvm_command_end_path" ]; then',
+        '  mvm_metrics_sync_end_up=0.00',
+        '  read -r mvm_metrics_sync_end_up mvm_metrics_sync_end_rest 2>/dev/null < /proc/uptime || true',
+        String.raw`  printf '%s\n' "$mvm_metrics_sync_end_up" 2>/dev/null > "$mvm_command_end_path.sync-end" || true`,
+        'fi',
+      ]
+      : []),
     'exit "$run_commit_status"',
     '',
   ].join('\n',);

@@ -388,7 +388,7 @@ function isPackageList(name: string,): boolean {
 
  @example
  ```ts
- everything('the root BUILD cannot be read as targets');
+ everything('BUILD cannot be read as targets');
  ```
  */
 function everything(reason: string,): RootBuildImpact {
@@ -441,11 +441,11 @@ export function rootBuildImpactOf({
    The file under test.
    */
   const later = readRootOf(after,);
-  if ((!earlier.present) || (!later.present)) return everything('the root BUILD cannot be read as targets',);
+  if ((!earlier.present) || (!later.present)) return everything('BUILD cannot be read as targets',);
   if (earlier.value
     .unnamed
     !== later.value
-      .unnamed) return everything('the root BUILD changed a declaration with no name',);
+      .unnamed) return everything('BUILD changed a declaration with no name',);
   /**
    The targets that differ.
    */
@@ -492,7 +492,7 @@ export function rootBuildImpactOf({
     return own.rootNames
       .has(name,);
   },);
-  if (run !== undefined) return everything(`the root BUILD changed ${run}, which the job itself runs`,);
+  if (run !== undefined) return everything(`BUILD changed target ${run}, which the job itself runs`,);
   /**
    What each package's run reaches.
    */
