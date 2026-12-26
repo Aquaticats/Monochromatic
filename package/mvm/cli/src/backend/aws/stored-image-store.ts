@@ -28,8 +28,10 @@ import {
   at,
   listAt,
 } from './records.ts';
-import { readAws, } from './read-aws.ts';
-import { tellAws, } from './runner.ts';
+import {
+  runAws,
+  tellAws,
+} from './runner.ts';
 
 //region Constants
 
@@ -258,7 +260,7 @@ export async function listAwsStoredImages(region: string,): Promise<readonly Aws
   /**
    What the image listing answered.
    */
-  const answer = await readAws({
+  const answer = await runAws({
     args: [
       'ec2',
       'describe-images',
@@ -313,7 +315,7 @@ export async function describeAwsStoredImage({
     /**
      What `ec2 describe-images` answered.
      */
-    const answer = await readAws({
+    const answer = await runAws({
       args: [
         'ec2',
         'describe-images',

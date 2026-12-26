@@ -2,8 +2,8 @@
  What the AWS backend reads from the environment, and how it runs the `aws`
  command.
 
- The backend's reads go over HTTPS and its writes through the AWS CLI; either
- way the sign-in stays in the CLI's own files and this backend never reads it.
+ The backend drives the AWS CLI rather than the HTTP APIs, so the sign-in stays
+ in the CLI's own files and this backend never reads it.
 
  @module
  */

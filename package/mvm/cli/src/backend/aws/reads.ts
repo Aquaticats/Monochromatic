@@ -40,7 +40,7 @@ import {
   regionNamesOf,
   type AwsInstanceType,
 } from './records.ts';
-import { readAws, } from './read-aws.ts';
+import { runAws, } from './runner.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -82,7 +82,7 @@ export const SPOT_STANDARD_QUOTA_CODE = 'L-34B43A08';
  ```
  */
 export async function readRegions(): Promise<readonly string[]> {
-  return regionNamesOf(await readAws({
+  return regionNamesOf(await runAws({
     args: [
       'ec2',
       'describe-regions',
@@ -121,7 +121,7 @@ async function limitOf({
   /**
    The applied value the account's list carries, when it does.
    */
-  const applied = quotaValuesOf(await readAws({
+  const applied = quotaValuesOf(await runAws({
     args: [
       'service-quotas',
       'list-service-quotas',
@@ -132,7 +132,7 @@ async function limitOf({
     ],
     region,
   },),);
-  return applied.get(code,) ?? defaultQuotaValueOf(await readAws({
+  return applied.get(code,) ?? defaultQuotaValueOf(await runAws({
     args: [
       'service-quotas',
       'get-aws-default-service-quota',
@@ -279,7 +279,7 @@ export async function readInstanceTypes(now: Date,): Promise<readonly AwsInstanc
     /**
      The types Amazon answered.
      */
-    const types = instanceTypesOf(await readAws({
+    const types = instanceTypesOf(await runAws({
       args: [
         'ec2',
         'describe-instance-types',
