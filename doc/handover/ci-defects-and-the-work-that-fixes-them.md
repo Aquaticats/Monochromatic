@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T04:49-05:00.
+as of 2026-12-26T04:59-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -112,7 +112,11 @@ Being worked on:
 - `perf/ide-app-its-tests-and-its-window-test-build-the-program-once`:
   25 minutes build the source navigator twice for 73 seconds of tests,
   in the longest job of a run over every crate.
-  With a writer.
+  Written:
+  on a rented machine its tests took 11.4 minutes with everything built anew,
+  and the window test after them 15 seconds,
+  where the two took 19 and 10.6 on GitHub.
+  Its run on GitHub decides.
 
 Since 2026-12-26T04:10-05:00 a changed program that runs the TypeScript tests calls for the packages the push reaches
 and ten packages at most,
@@ -292,6 +296,14 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   run 51915183329 shows it with a limit no connection can meet.
   The four jobs that ask for their files only after the fetch have no limit,
   because the action tries that part only once.
+  In run 51928558014 that part crawled for 654 seconds in the quick checks.
+  So the plan and the quick checks,
+  which take every file that way,
+  get a first try with the limit and a second one without it:
+  run 51931179259 shows the second one finish after a first one that could not
+  (`fix/push-checks-a-crawling-download-of-the-files-starts-over-in-the-plan-and-the-quick-checks`,
+  run 51931224930 decides).
+  The other two take a few folders only.
   On `main` since 2026-12-26T03:16-05:00.
   The same double build in the browser picker was measured and left as it is
   ([why](../planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md)).
