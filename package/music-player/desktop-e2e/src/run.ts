@@ -226,6 +226,15 @@ export async function runChosenSessions<Context,>(
 }
 
 /**
+ The session group prefixes the refusal message names.
+ */
+const SESSION_PREFIXES: readonly string[] = SESSION_RULES.flatMap(function prefixesOf(
+  rule,
+): readonly string[] {
+  return rule.prefixes;
+},);
+
+/**
  Lists the sessions the filter selects, refusing a non-empty filter that selects none instead of running nothing green.
  
  @param only - the check filter; empty for every session
@@ -235,9 +244,14 @@ export async function runChosenSessions<Context,>(
  @throws CheckFailureError when a non-empty filter selects no session
  */
 function sessionsToRun(only: string,): readonly SessionName[] {
+  /**
+   The sessions the filter selects.
+   */
   const names = sessionsFor({ only, },);
   if ((only !== '') && (names.length === 0))
-    throw new CheckFailureError(`the filter "${only}" selects no session; use a check id or one of the session prefixes: ${SESSION_RULES.flatMap((rule,) => rule.prefixes,).join(', ',)}`,);
+    throw new CheckFailureError(
+      `the filter "${only}" selects no session; use a check id or one of the session prefixes: ${SESSION_PREFIXES.join(', ',)}`,
+    );
   return names;
 }
 
