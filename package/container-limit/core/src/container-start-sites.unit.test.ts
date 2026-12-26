@@ -242,6 +242,9 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   { path: 'package/monorepo-task/core-exec/src/record-rust-toolchain-of-container-image.ts', role: 'starts' as const, },
   // The step of playwright-image.yml that starts the freshly built image before it is pushed, with the helper's bounds.
   { path: 'package/monorepo-task/core-exec/src/playwright-image-start-check.ts', role: 'starts' as const, },
+  // The step that prepares a Namespace machine names `podman` as an Ubuntu package to install and starts no container.
+  { path: '.github/actions/namespace-machine-setup/action.yml', role: 'reads' as const, },
+  { path: 'package/monorepo-task/core-exec/src/namespace-machine-setup-machine.ts', role: 'reads' as const, },
   // Task files and scripts that start containers with the limits spelled in the file or taken from a helper.
   ...[
     'BUILD',
