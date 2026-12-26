@@ -62,9 +62,6 @@ export async function hyperVPushFile({
     note,
   } = await readyNoteOf({ name, },);
   if (isWindowsMachineNote(note,)) {
-    if (note.state !== 'ready') {
-      throw new Error(`machine ${name} on host ${alias} has an unfinished create note, so Windows cannot be reached yet`,);
-    }
     return await windowsMachinePushFile({
       alias,
       guestPath,
@@ -167,9 +164,6 @@ export async function hyperVPullFile({
     note,
   } = await readyNoteOf({ name, },);
   if (isWindowsMachineNote(note,)) {
-    if (note.state !== 'ready') {
-      throw new Error(`machine ${name} on host ${alias} has an unfinished create note, so Windows cannot be reached yet`,);
-    }
     return await windowsMachinePullFile({
       alias,
       guestPath,

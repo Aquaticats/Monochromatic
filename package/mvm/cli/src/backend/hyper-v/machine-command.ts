@@ -150,9 +150,6 @@ export async function hyperVExec({
     note,
   } = await readyNoteOf({ name, },);
   if (isWindowsMachineNote(note,)) {
-    if (note.state !== 'ready') {
-      throw new Error(`machine ${name} on host ${alias} has an unfinished create note, so Windows cannot be reached yet`,);
-    }
     return await windowsMachineExec({
       alias,
       name,
@@ -238,9 +235,6 @@ export async function hyperVStreamExec({
   if (signal !== undefined)
     signal.throwIfAborted();
   if (isWindowsMachineNote(note,)) {
-    if (note.state !== 'ready') {
-      throw new Error(`machine ${name} on host ${alias} has an unfinished create note, so Windows cannot be reached yet`,);
-    }
     /**
      Captured Windows command result, forwarded as it is.
      */

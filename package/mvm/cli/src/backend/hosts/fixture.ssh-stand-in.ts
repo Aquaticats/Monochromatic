@@ -1271,7 +1271,7 @@ function standInGuestFile(guestPath: string,): string {
       '',
     )
     .replace(
-      /^\/+/, 
+      /^\/+/,
       '',
     );
   return join(
@@ -1984,7 +1984,7 @@ async function runPowerShellScript({
         /**
          Attempt identifier on this line.
          */
-         const attemptMatch = /\+ '((?:''|[^'])*)'/.exec(line,);
+        const attemptMatch = /\+ '((?:''|[^'])*)'/.exec(line,);
         /**
          Attempt identifier.
          */

@@ -370,7 +370,7 @@ export function windowsMachineCommandBody({ words, }: { readonly words: readonly
   /**
    Whether the line names cmd directly.
    */
-  const cmdMatch = /^cmd(?:\.exe)?\s+(.*)$/is.exec(line,);
+  const cmdMatch = /^cmd(?:\.exe)?\s+(?:\/[ck]\s+)?(.*)$/is.exec(line,);
   /**
    Body PowerShell runs.
    */
