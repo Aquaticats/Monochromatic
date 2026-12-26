@@ -79,6 +79,18 @@ internal class PageEntries(private val indices: IntArray, private val names: Lis
     override fun hashCode(): Int = super.hashCode()
 }
 
+// What:     `fun List<PageEntry>.sharesDataWith(other)` tells whether two lists are views of the same rows.
+// Why:      two page lists that stand on the same rows need no entry-by-entry comparison, and one over another
+//           page's rows is a different list without reading any.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function sharesDataWith(a: readonly PageEntry[], b: readonly PageEntry[]): boolean
+// ```
+/** Whether [other] reads the same rows as this list, told without looking at an entry. */
+internal fun List<PageEntry>.sharesDataWith(other: List<PageEntry>): Boolean =
+    if (this is PageEntries && other is PageEntries) sharesDataWith(other) else this === other
+
 // What:     `fun List<PageEntry>.name()` adds a method to a type from outside (an extension); inside it `this` is the
 //           list. TS would write a plain function taking the list.
 // Why:      callers hold a `List<PageEntry>`, which a test may make with `listOf`. These two ask a page about its
