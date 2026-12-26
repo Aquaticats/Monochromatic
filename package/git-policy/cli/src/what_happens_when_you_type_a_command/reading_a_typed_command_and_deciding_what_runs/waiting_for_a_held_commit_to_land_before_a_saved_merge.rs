@@ -46,7 +46,8 @@ pub(crate) fn wait_for_a_held_commit_being_landed(
         for (held, outcome) in &settled {
             if let Settled::WaitsForLocks(standing) = outcome {
                 let index_lock: std::path::PathBuf = lock_path_of(held.index.as_path());
-                let reference_stands: bool = standing.iter().any(|lock| *lock != index_lock);
+                let only_the_index: bool = standing.len() == 1 && standing[0] == index_lock;
+                let reference_stands: bool = !only_the_index;
                 if !reference_stands {
                     if began.elapsed() >= MERGE_LOCK_CEILING {
                         return;
