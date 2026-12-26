@@ -7533,10 +7533,6 @@
         "kind": "workspace",
         "path": "package/test-harness/core"
       },
-      "@sindresorhus/is": {
-        "kind": "store",
-        "version": "8.1.0"
-      },
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"

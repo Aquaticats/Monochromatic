@@ -59,9 +59,9 @@ use windows::Win32::Foundation::HWND;
 /// ```
 use windows::Win32::UI::WindowsAndMessaging::{
     IsIconic,
+    SW_RESTORE,
     SetForegroundWindow,
     ShowWindow,
-    SW_RESTORE,
 };
 
 /// What:

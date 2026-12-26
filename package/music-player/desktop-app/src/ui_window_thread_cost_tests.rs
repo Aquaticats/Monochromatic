@@ -82,7 +82,8 @@ unsafe impl GlobalAlloc for CountingAllocator {
         layout: Layout,
     ) {
         count(0, -(layout.size() as i64));
-        let _ending: Result<(), std::thread::AccessError> = FREES.try_with(|cell| cell.set(cell.get() + 1));
+        let _ending: Result<(), std::thread::AccessError> =
+            FREES.try_with(|cell| cell.set(cell.get() + 1));
         // SAFETY: the pointer came from the system allocator through this type.
         unsafe { System.dealloc(pointer, layout) };
     }
@@ -137,9 +138,14 @@ struct List {
 /// Only the part that is not shown grows,
 /// so whatever grows with it is work on the whole library.
 fn two_folders(others: usize) -> List {
-    let mut names: Vec<String> = (0..10).map(|track| return format!("A/{track}.flac")).collect();
+    let mut names: Vec<String> = (0..10)
+        .map(|track| return format!("A/{track}.flac"))
+        .collect();
     names.extend((0..others).map(|track| return format!("B/{track}.flac")));
-    let tracks: Vec<PathBuf> = names.iter().map(|name| return PathBuf::from("/library").join(name)).collect();
+    let tracks: Vec<PathBuf> = names
+        .iter()
+        .map(|name| return PathBuf::from("/library").join(name))
+        .collect();
     return List {
         tracks: Arc::new(tracks),
         names,
@@ -218,8 +224,14 @@ fn a_new_list_is_shared_with_the_window_and_not_copied() {
     let first_name: *const String = queue.as_ptr();
     apply_update(&app, &Update::Queue(queue));
     let state = read_screen();
-    assert!(std::ptr::eq(state.paths.as_ptr(), list.tracks.as_ptr()), "the paths were copied");
-    assert!(std::ptr::eq(state.names.as_ptr(), first_name), "the names were copied");
+    assert!(
+        std::ptr::eq(state.paths.as_ptr(), list.tracks.as_ptr()),
+        "the paths were copied"
+    );
+    assert!(
+        std::ptr::eq(state.names.as_ptr(), first_name),
+        "the names were copied"
+    );
 }
 
 /// The folder of the engine's lists in these tests.
@@ -238,7 +250,10 @@ pub(crate) fn engine_queue(tracks: &[PathBuf]) -> Queue {
 /// The two messages a new list reaches the window with.
 fn new_list(tracks: &[PathBuf]) -> [Update; 2] {
     let queue: Queue = engine_queue(tracks);
-    return [Update::Library(queue.shared_tracks()), Update::Queue(queue.names())];
+    return [
+        Update::Library(queue.shared_tracks()),
+        Update::Queue(queue.names()),
+    ];
 }
 
 /// What the window's thread asks of the allocator and gives back to it for the new list in `updates`,
@@ -264,9 +279,18 @@ fn the_names_and_the_page_index_of_an_engine_list_are_held_once() {
     apply_update(&app, &Update::Library(queue.shared_tracks()));
     apply_update(&app, &Update::Queue(queue.names()));
     let state = read_screen();
-    assert_eq!(*state.names, list.names, "the engine's names are the display names");
-    assert!(std::ptr::eq(state.names.as_ptr(), queue.names().as_ptr()), "the window holds names of its own");
-    assert!(Arc::ptr_eq(&state.page_index, &queue.names().pages()), "the window holds a page index of its own");
+    assert_eq!(
+        *state.names, list.names,
+        "the engine's names are the display names"
+    );
+    assert!(
+        std::ptr::eq(state.names.as_ptr(), queue.names().as_ptr()),
+        "the window holds names of its own"
+    );
+    assert!(
+        Arc::ptr_eq(&state.page_index, &queue.names().pages()),
+        "the window holds a page index of its own"
+    );
 }
 
 #[test]

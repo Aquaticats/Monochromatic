@@ -184,13 +184,13 @@ fn a_folder_that_comes_back_opens_paused_at_its_track() {
     wait_for(&updates, says_away);
     put_track(&root);
     wait_for(&updates, |update| {
-        matches!(
+        return matches!(
             update,
             Update::NowPlaying {
                 index: Some(0),
                 ..
             }
-        )
+        );
     });
     wait_for(&updates, |update| matches!(update, Update::Playing(false)));
     engine.quit();
@@ -246,13 +246,13 @@ fn a_denied_saved_folder_is_said_to_be_denied_and_opens_once_it_may_be_read() {
     );
     drop(locked);
     wait_for(&updates, |update| {
-        matches!(
+        return matches!(
             update,
             Update::NowPlaying {
                 index: Some(0),
                 ..
             }
-        )
+        );
     });
     engine.quit();
     assert_eq!(
@@ -402,7 +402,7 @@ fn a_folder_that_does_not_answer_is_said_to_be_not_answering() {
         playback_mode: PlaybackMode::InOrder,
     });
     let update = wait_for(&updates, |update| {
-        matches!(update, Update::FolderAway { .. })
+        return matches!(update, Update::FolderAway { .. });
     });
     assert!(matches!(
         update,
@@ -478,13 +478,13 @@ fn a_folder_back_under_another_path_opens_at_its_saved_place() {
     let (engine, updates) = engine();
     start(&engine, &before);
     wait_for(&updates, |update| {
-        matches!(
+        return matches!(
             update,
             Update::NowPlaying {
                 index: Some(0),
                 ..
             }
-        )
+        );
     });
     wait_for(&updates, |update| matches!(update, Update::Playing(false)));
     engine.quit();
@@ -540,13 +540,13 @@ fn a_folder_with_nothing_to_compare_opens_as_it_did() {
     let (engine, updates) = engine();
     start(&engine, &before);
     wait_for(&updates, |update| {
-        matches!(
+        return matches!(
             update,
             Update::NowPlaying {
                 index: Some(0),
                 ..
             }
-        )
+        );
     });
     engine.quit();
     assert_eq!(Session::load().source_root, Some(root));
@@ -565,13 +565,13 @@ fn a_folder_whose_mark_is_gone_opens() {
     let (engine, updates) = engine();
     start(&engine, &before);
     wait_for(&updates, |update| {
-        matches!(
+        return matches!(
             update,
             Update::NowPlaying {
                 index: Some(0),
                 ..
             }
-        )
+        );
     });
     engine.quit();
     assert_eq!(Session::load().position_secs, 1.0);

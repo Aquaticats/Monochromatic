@@ -763,6 +763,27 @@ the player copies into that same trash itself
 also from another drive:
 such a track takes room on the home drive until the trash is emptied.
 
+A second start inside the Flatpak was tried on a rented Ubuntu 24.04 machine
+with `Xvfb` and `SLINT_BACKEND=software`
+([the record](../../../doc/audit/music-player-desktop-second-start-inside-the-flatpak-2026-12-26.md)).
+A second start with no song or one song goes to the running player in 18 to 105 ms;
+two starts at the same moment or while the first is still starting leave one player;
+a start right after `SIGKILL` takes over;
+and MPRIS play,
+pause and next work inside the sandbox.
+One `Open` with up to 200 songs from the desktop entry Exec line works:
+20 songs in 86 ms and 200 songs in 225 ms,
+with the first named song playing.
+`gio open` with many files sends one single-URI `Open` per file;
+rapid calls stalled one holder because a read-ahead thread waited for the document portal's FUSE filesystem to answer the first piece of a lent song
+([the portal trial](../../../doc/troubleshooting/xdg-document-portal-a-read-that-is-never-answered.md)).
+The player ends that wait separately;
+a standalone reader did not hang the portal in 200 rounds each outside and inside the sandbox.
+**Written by Claude**:
+the session says `gio open` with many files stays as it is,
+since that is how that command works.
+The native player beside the Flatpak one was not measured.
+
 ## Alpine Linux
 
 The player builds and runs on Alpine Linux (musl libc),

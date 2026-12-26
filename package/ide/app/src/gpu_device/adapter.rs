@@ -21,20 +21,27 @@ pub const POWER_VALUES: &str = "low, high, none";
 
 /// What:
 ///  Whether a kind of adapter is a candidate:
-///  only discrete and integrated GPUs are.
+///  discrete and integrated GPUs,
+///  and the CPU kind too only when the `cpu-vulkan-for-tests` feature is built.
 /// Why:
 ///  Every other kind
-///  (the CPU kind above all,
-///  but also virtual and unknown ones) is refused,
-///  so no CPU adapter is ever chosen.
+///  (virtual and unknown ones) is refused,
+///  and the shipped build refuses the CPU kind too,
+///  so no CPU adapter is ever chosen by an ordinary build.
+///  The first-picture speed test builds the feature on a runner with no graphics card,
+///  where Mesa's llvmpipe is the only Vulkan adapter.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function isHardware(kind: DeviceType): boolean {
-///   return kind === 'DiscreteGpu' || kind === 'IntegratedGpu';
+///   return kind === 'DiscreteGpu' || kind === 'IntegratedGpu'
+///     || (CPU_VULKAN_FOR_TESTS && kind === 'Cpu');
 /// }
 /// ```
 pub(super) fn is_hardware(kind: wgpu::DeviceType) -> bool {
+    if cfg!(feature = "cpu-vulkan-for-tests") && kind == wgpu::DeviceType::Cpu {
+        return true;
+    }
     return kind == wgpu::DeviceType::DiscreteGpu || kind == wgpu::DeviceType::IntegratedGpu;
 }
 

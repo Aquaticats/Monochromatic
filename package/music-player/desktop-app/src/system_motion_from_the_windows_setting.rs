@@ -25,19 +25,42 @@ use std::sync::mpsc;
 
 /// The window,
 /// message and result types of the Windows interface.
-use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM};
+use windows::Win32::Foundation::{
+    HINSTANCE,
+    HWND,
+    LPARAM,
+    LRESULT,
+    WPARAM,
+};
 /// The call that answers where this program is loaded.
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 /// Making a window,
 /// running its messages and reading a system parameter.
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DispatchMessageW, GWLP_USERDATA, GetMessageW, GetWindowLongPtrW, MSG,
-    RegisterClassW, SPI_GETCLIENTAREAANIMATION, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SetWindowLongPtrW,
-    SystemParametersInfoW, WM_SETTINGCHANGE, WNDCLASSW, WS_EX_TOOLWINDOW, WS_OVERLAPPED,
+    CreateWindowExW,
+    DefWindowProcW,
+    DispatchMessageW,
+    GWLP_USERDATA,
+    GetMessageW,
+    GetWindowLongPtrW,
+    MSG,
+    RegisterClassW,
+    SPI_GETCLIENTAREAANIMATION,
+    SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
+    SetWindowLongPtrW,
+    SystemParametersInfoW,
+    WM_SETTINGCHANGE,
+    WNDCLASSW,
+    WS_EX_TOOLWINDOW,
+    WS_OVERLAPPED,
 };
 /// A fixed text in Windows' 16-bit characters,
 /// its truth value and the result of a call.
-use windows::core::{BOOL, Result, w};
+use windows::core::{
+    BOOL,
+    Result,
+    w,
+};
 
 /// Nothing is kept here:
 /// the listening thread holds all it needs.
@@ -112,7 +135,11 @@ fn listen_on_a_thread(
     let started = std::thread::Builder::new()
         .name("system-motion".to_owned())
         .spawn(move || {
-            let listener = Listener { read: Box::new(read), tell: Box::new(tell), told: Cell::new(None) };
+            let listener = Listener {
+                read: Box::new(read),
+                tell: Box::new(tell),
+                told: Cell::new(None),
+            };
             if let Err(error) = listen(listener, &opened) {
                 tracing::warn!(%error, "changes of the motion setting will not be heard");
             }
@@ -129,7 +156,10 @@ fn listen_on_a_thread(
 /// # Errors
 ///
 /// Windows refuses to make the window.
-fn listen(listener: Listener, opened: &mpsc::Sender<usize>) -> Result<()> {
+fn listen(
+    listener: Listener,
+    opened: &mpsc::Sender<usize>,
+) -> Result<()> {
     let window = open_window()?;
     // What:     `Box::leak` gives up ownership and returns a reference that stays valid for the whole run.
     // Why:      Windows calls the window procedure with the window alone, so the listener hangs on the window,
@@ -200,7 +230,12 @@ fn open_window() -> Result<HWND> {
 /// The window's procedure:
 /// a changed setting is asked about,
 /// and everything goes on to Windows' own handling.
-unsafe extern "system" fn on_message(window: HWND, message: u32, word: WPARAM, long: LPARAM) -> LRESULT {
+unsafe extern "system" fn on_message(
+    window: HWND,
+    message: u32,
+    word: WPARAM,
+    long: LPARAM,
+) -> LRESULT {
     if message == WM_SETTINGCHANGE {
         // The value is 0 until `listen` stores the listener, and then a reference that is never freed.
         let stored = unsafe { GetWindowLongPtrW(window, GWLP_USERDATA) } as *const Listener;
