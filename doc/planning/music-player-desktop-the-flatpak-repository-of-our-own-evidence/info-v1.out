@@ -1,0 +1,20 @@
++ sudo --non-interactive --user=consumer --set-home -- env HOME=/home/consumer XDG_RUNTIME_DIR=/home/consumer/runtime XDG_DATA_HOME=/home/consumer/.local/share XDG_CACHE_HOME=/home/consumer/.cache XDG_CONFIG_HOME=/home/consumer/.config flatpak info --user dev.monochromatic.musicplayer
+
+Music Player - Plays the music in a folder
+
+          ID: dev.monochromatic.musicplayer
+         Ref: app/dev.monochromatic.musicplayer/x86_64/stable
+        Arch: x86_64
+      Branch: stable
+     Version: 0.1.21
+     License: LGPL-3.0-or-later
+      Origin: music-player
+  Collection: 
+Installation: user
+   Installed: 43.1 MB
+     Runtime: org.freedesktop.Platform/x86_64/26.08
+         Sdk: org.freedesktop.Sdk/x86_64/26.08
+
+      Commit: 8b1bb3cec78d4b0b0e9c98cba2cb8939e7ee86275c45cf5eebb1afce2845a170
+     Subject: commit dfe33c8b188ea9ba1567ae0690dc570e5841e91b
+        Date: 2026-12-25 04:35:51 +0000

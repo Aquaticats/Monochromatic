@@ -1,0 +1,2 @@
+127.0.0.1 [26/Dec/2026:01:01:21 +0000] "GET /repo/summary.idx HTTP/1.1" 200 1817 range="-" ua="Flatpak 1.14.6"
+127.0.0.1 [26/Dec/2026:01:01:21 +0000] "GET /repo/summaries/651ca14db25bce0c6e82669085a5030172356610f19e6a62dd3d05fa22b7124d.idx.sig HTTP/1.1" 200 592 range="-" ua="Flatpak 1.14.6"

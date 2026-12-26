@@ -81,7 +81,10 @@ impl SearchIndexParts {
             return false;
         }
         // Share the built parts and their answers under the new number.
-        let next: IndexSnapshot = built.snapshot.load().with_generation_keeping_answers(generation);
+        let next: IndexSnapshot = built
+            .snapshot
+            .load()
+            .with_generation_keeping_answers(generation);
         // Publish only if the pointer still names the snapshot read.
         return self.publish_snapshot(&read, next);
     }

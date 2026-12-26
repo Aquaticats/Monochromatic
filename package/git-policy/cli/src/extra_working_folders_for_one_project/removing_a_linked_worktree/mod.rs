@@ -308,6 +308,11 @@
 //!   the conditions a removal answers before anything is destroyed,
 //!   one function each,
 //!   and the ending each of them answers.
+//! - `worktree_remove_what_the_conditions_allow_before_the_hold.rs`:
+//!   the conditions a removal asks before it holds the worktree,
+//!   and the registration,
+//!   cut-off flag,
+//!   destroy decision and foreign volumes it goes on with.
 //! - `worktree_remove_when_every_condition_holds.rs`:
 //!   the checks one removal makes before anything is destroyed,
 //!   in order,
@@ -330,6 +335,16 @@
 //!   the processes that keep it,
 //!   the complete list of them the service's log records,
 //!   and the queued landing that no longer stands.
+//! - `worktree_remove_hand_over_the_worktree_a_second_look_judges.rs`:
+//!   the worktree a service removal goes on with to its second look,
+//!   the path checks,
+//!   the registration,
+//!   the branch,
+//!   the pool,
+//!   the Git setup,
+//!   the held commits,
+//!   the creation and the queued landing,
+//!   or the verdict that ends it before the look.
 //! - `worktree_remove_hand_over_service_removal.rs`:
 //!   the service's own removal of a whole worktree with Git,
 //!   and the choice of which destroy a record asks for.
@@ -462,6 +477,11 @@ pub(crate) mod worktree_remove_hand_over_or_destroy_the_subvolume;
 #[cfg(target_os = "linux")]
 pub mod worktree_remove_the_conditions_before_the_destroy;
 
+/// The conditions a removal asks before it holds the worktree,
+/// and the facts it goes on with to that hold.
+#[cfg(target_os = "linux")]
+pub(crate) mod worktree_remove_what_the_conditions_allow_before_the_hold;
+
 /// The checks one removal makes before anything is destroyed,
 /// in order,
 /// and the destroy or the hand-over that follows them.
@@ -541,6 +561,10 @@ pub mod worktree_remove_hand_over_service_git_and_pool;
 pub mod worktree_remove_hand_over_git_or_cut_off_add_removal;
 
 pub(crate) mod worktree_remove_hand_over_reasons_to_keep_after_the_look;
+
+/// The worktree a service removal goes on with to its second look,
+/// or the verdict that ends it before the look.
+pub(crate) mod worktree_remove_hand_over_the_worktree_a_second_look_judges;
 
 pub mod worktree_remove_hand_over_service_removal;
 

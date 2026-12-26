@@ -23,6 +23,8 @@ import {
 import { pathExists, } from './chromapm-lock-fetch.ts';
 import {
   CAPABILITIES_KEY,
+  DROP_TARGET_CLSID_KEY,
+  DROP_TARGET_KEY,
   OPEN_WITH_PROGIDS_KEY,
   PROGID_KEY,
   REGISTERED_APPLICATION_NAME,
@@ -221,11 +223,26 @@ export async function smokeTestWindowsSetup(
     key: OPEN_WITH_PROGIDS_KEY,
     valueName: SONG_PROGID,
   },);
+  /**
+   Whether the COM drop target class was registered.
+   */
+  const dropTargetClassPresent = await registryHas({
+    key: DROP_TARGET_CLSID_KEY,
+  },);
+  /**
+   Whether the open verb names the drop target class.
+   */
+  const dropTargetVerbPresent = await registryHas({
+    key: DROP_TARGET_KEY,
+    valueName: 'CLSID',
+  },);
   if (!(progIdPresent && capabilitiesPresent
     && registeredPresent
-    && flacPresent)) {
+    && flacPresent
+    && dropTargetClassPresent
+    && dropTargetVerbPresent)) {
     failWith({
-      message: `::error::The setup left the Windows registration incomplete: ProgID=${String(progIdPresent,)}, Capabilities=${String(capabilitiesPresent,)}, RegisteredApplications=${String(registeredPresent,)}, .flac OpenWithProgids=${String(flacPresent,)}.`,
+      message: `::error::The setup left the Windows registration incomplete: ProgID=${String(progIdPresent,)}, Capabilities=${String(capabilitiesPresent,)}, RegisteredApplications=${String(registeredPresent,)}, .flac OpenWithProgids=${String(flacPresent,)}, drop target class=${String(dropTargetClassPresent,)}, drop target verb=${String(dropTargetVerbPresent,)}.`,
       status: 1,
     },);
   }
@@ -375,6 +392,21 @@ export async function smokeTestWindowsSetup(
   },)) {
     failWith({
       message: '::error::The uninstaller left the .flac OpenWithProgids value.',
+      status: 1,
+    },);
+  }
+  if (await registryHas({ key: DROP_TARGET_CLSID_KEY, })) {
+    failWith({
+      message: '::error::The uninstaller left the drop target class registry key.',
+      status: 1,
+    },);
+  }
+  if (await registryHas({
+    key: DROP_TARGET_KEY,
+    valueName: 'CLSID',
+  },)) {
+    failWith({
+      message: '::error::The uninstaller left the drop target verb CLSID value.',
       status: 1,
     },);
   }

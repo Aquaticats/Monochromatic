@@ -695,9 +695,12 @@ await describe({
                 },
               }),
               it({
-                name: 'the check binaries tell which crates publish GitHub release archives',
+                name: 'a program has archives of its binaries on GitHub, and a library that has a release has its source package',
                 fn: async () => {
-                  expect(entry.checkBins.length > 0).toBe(entry.publishSettings.githubRelease !== undefined);
+                  const release = entry.publishSettings.githubRelease;
+                  expect(entry.checkBins.length > 0).toBe((release?.builds.length ?? 0) > 0);
+                  if ((entry.checkBins.length === 0) && (release !== undefined))
+                    expect(release.sourcePackage).toBe(true);
                 },
               }),
               it({

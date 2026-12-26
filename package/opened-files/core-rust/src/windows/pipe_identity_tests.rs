@@ -14,6 +14,18 @@ use super::pipe_identity::{
     address_of,
     token_user_storage,
 };
+/// Imports the owned handle wrapper and UTF-16 pointer.
+/// What:
+///     `OwnedHandle` closes the token handle;
+///     `PWSTR` receives allocated SID and DACL text.
+/// Why:
+///     The test frees native allocations on every path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native Win32 handle and string output.
+/// ```
+use super::pipe_io::OwnedHandle;
 /// Imports the listening-pipe creator so the real OS DACL can be read back.
 /// What:
 ///     `create_listening_pipe` creates the pipe with the address's security descriptor.
@@ -26,6 +38,7 @@ use super::pipe_identity::{
 /// import { createListeningPipe } from './server';
 /// ```
 use super::server::create_listening_pipe;
+use windows::Win32::Foundation::HANDLE;
 /// Imports the Win32 calls that read the pipe's DACL and its access entry.
 /// What:
 ///     `GetSecurityInfo` reads the kernel object's DACL;
@@ -43,6 +56,7 @@ use windows::Win32::Foundation::{
     HLOCAL,
     LocalFree,
 };
+use windows::Win32::Security::Authorization::ConvertSidToStringSidW;
 use windows::Win32::Security::Authorization::{
     ConvertStringSidToSidW,
     GetSecurityInfo,
@@ -76,26 +90,12 @@ use windows::Win32::Security::{
     TOKEN_USER,
     TokenUser,
 };
-use windows::Win32::Security::Authorization::ConvertSidToStringSidW;
 use windows::Win32::System::RemoteDesktop::ProcessIdToSessionId;
 use windows::Win32::System::Threading::{
     GetCurrentProcess,
     GetCurrentProcessId,
     OpenProcessToken,
 };
-/// Imports the owned handle wrapper and UTF-16 pointer.
-/// What:
-///     `OwnedHandle` closes the token handle;
-///     `PWSTR` receives allocated SID and DACL text.
-/// Why:
-///     The test frees native allocations on every path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 handle and string output.
-/// ```
-use super::pipe_io::OwnedHandle;
-use windows::Win32::Foundation::HANDLE;
 use windows::core::{
     HSTRING,
     PCWSTR,
@@ -452,7 +452,10 @@ fn the_pipe_permission_list_allows_only_this_person() {
     // ```ts
     // expect(ace.header.aceType).toBe(ACCESS_ALLOWED_ACE_TYPE);
     // ```
-    assert_eq!(ace.Header.AceType, ACCESS_ALLOWED_ACE_TYPE, "the entry allows this person");
+    assert_eq!(
+        ace.Header.AceType, ACCESS_ALLOWED_ACE_TYPE,
+        "the entry allows this person"
+    );
     // What:     `ace_sid` points at the SID inside the ACE record.
     // Why:      `EqualSid` compares it with the current token's SID.
     //

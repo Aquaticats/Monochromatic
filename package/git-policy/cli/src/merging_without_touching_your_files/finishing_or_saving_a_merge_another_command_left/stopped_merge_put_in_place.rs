@@ -308,7 +308,10 @@ pub(crate) fn install(
     for name in STATE_FILES {
         let from: PathBuf = private.join(name);
         let part: PathBuf = private.join(format!("{name}.part"));
-        match std::fs::copy(from.as_path(), part.as_path()) {
+        match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing(
+            from.as_path(),
+            part.as_path(),
+        ) {
             Ok(_) => told(
                 std::fs::rename(part.as_path(), place.git_dir.join(name)),
                 "a file of the merge could not be put in place",

@@ -17,7 +17,8 @@ fn build_script_names_the_crate_folder_cache_swap_and_build_log() {
         "if ! swapon --show | grep --quiet /swapfile; then fallocate --length {SWAP_GIBIBYTES} /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi"
     )));
     assert!(script.contains(&format!(
-        "CARGO_BUILD_JOBS={BUILD_JOBS} cargo test --release --lib --no-run --locked --features test-only-switches > /root/propagation-build.log 2>&1"
+        "{} cargo test --release --lib --no-run --locked --features test-only-switches > /root/propagation-build.log 2>&1",
+        crate::guest_build_shell_words::guest_build_words()
     )));
     assert!(script.ends_with("tail --lines=3 /root/propagation-build.log"));
 }

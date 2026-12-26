@@ -211,9 +211,14 @@ impl ReadAt for SlowReadAt {
     ) -> std::io::Result<()> {
         let mut done = 0;
         while done < buf.len() {
-            let got = self.slow.read_at(&self.file, offset + done as u64, &mut buf[done..])?;
+            let got = self
+                .slow
+                .read_at(&self.file, offset + done as u64, &mut buf[done..])?;
             if got == 0 {
-                return Err(std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "short read"));
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::UnexpectedEof,
+                    "short read",
+                ));
             }
             done += got;
         }
@@ -253,7 +258,8 @@ impl Drive for GatedDrive {
             let mut released = lock.lock().expect("gate");
             let end = Instant::now() + PATIENCE;
             while !*released && Instant::now() < end {
-                let wait = Duration::from_millis(10).min(end.saturating_duration_since(Instant::now()));
+                let wait =
+                    Duration::from_millis(10).min(end.saturating_duration_since(Instant::now()));
                 released = signalled.wait_timeout(released, wait).expect("gate").0;
             }
             if !*released {
@@ -301,13 +307,19 @@ fn a_held_file_is_found_by_the_same_open_file_and_not_by_a_changed_one() {
         Some(bytes.len() as u64),
         Some(identity),
     );
-    assert!(joined_for_file(&second).is_some(), "the same open file finds the held bytes");
+    assert!(
+        joined_for_file(&second).is_some(),
+        "the same open file finds the held bytes"
+    );
 
     // Rewriting the file gives it new bytes, size and time; a new open must not match.
     let path_copy = path.clone();
     std::fs::write(&path_copy, vec![9_u8; 5000]).expect("the file is rewritten");
     let changed = File::open(&path_copy).expect("the changed file opens");
-    assert!(joined_for_file(&changed).is_none(), "a changed file does not find the old held bytes");
+    assert!(
+        joined_for_file(&changed).is_none(),
+        "a changed file does not find the old held bytes"
+    );
     std::fs::remove_file(&path_copy).expect("the fixture is removed");
 }
 
@@ -345,12 +357,22 @@ fn a_held_estimate_reads_no_second_copy_and_agrees_with_the_whole_file() {
     let bytes_before = slow.bytes.load(Ordering::SeqCst);
     let policy: Policy = default_policy();
     let from_held = probe_inputs_from_reader(&NeverRead, Some(&held), &policy);
-    assert_eq!(slow.bytes.load(Ordering::SeqCst), bytes_before, "the held estimate reads no drive byte");
+    assert_eq!(
+        slow.bytes.load(Ordering::SeqCst),
+        bytes_before,
+        "the held estimate reads no drive byte"
+    );
     let (whole_provenance, whole_bones) = probe_inputs_from_bytes(&bytes, &policy);
     let (held_provenance, held_bones) = from_held;
-    assert_eq!(held_provenance, whole_provenance, "an Opus file has the same provenance");
+    assert_eq!(
+        held_provenance, whole_provenance,
+        "an Opus file has the same provenance"
+    );
     assert!(held_provenance == TrackProvenance::unknown());
-    assert_eq!(held_bones, whole_bones, "an Opus file has no bones either way");
+    assert_eq!(
+        held_bones, whole_bones,
+        "an Opus file has no bones either way"
+    );
 
     // The control: with no held file, the whole descriptor is read again.
     let reader = SlowReadAt {
@@ -374,7 +396,10 @@ fn a_held_estimate_reads_no_second_copy_and_agrees_with_the_whole_file() {
 fn an_unfinished_held_flac_gives_no_bones_without_waiting_for_the_whole_file() {
     let bytes = synthetic_flac(&[200_000, 300]);
     let length = bytes.len() as u64;
-    assert!(length > PIECE_BYTES as u64, "the fixture has more than one piece");
+    assert!(
+        length > PIECE_BYTES as u64,
+        "the fixture has more than one piece"
+    );
     let (path, first, second) = two_opens(&bytes);
     std::fs::remove_file(&path).expect("the fixture is removed at once");
     let identity = FileIdentity::of_file(&first).expect("identity");
@@ -397,30 +422,50 @@ fn an_unfinished_held_flac_gives_no_bones_without_waiting_for_the_whole_file() {
     );
     let start = Instant::now();
     while !entered.load(Ordering::SeqCst) {
-        assert!(start.elapsed() < PATIENCE, "the held file asked for its second piece");
+        assert!(
+            start.elapsed() < PATIENCE,
+            "the held file asked for its second piece"
+        );
         std::thread::sleep(Duration::from_millis(1));
     }
     let policy: Policy = default_policy();
-    let (provenance, bones) = crate::service_jni_support::probe_inputs_from_fd(second.as_raw_fd(), length);
+    let (provenance, bones) =
+        crate::service_jni_support::probe_inputs_from_fd(second.as_raw_fd(), length);
     let held = joined_for_file(&second).expect("the held file is found");
-    assert!(!held.is_whole(), "the estimate returned before the held file was whole");
-    assert!(provenance.lossless, "a FLAC file is lossless from its first bytes");
+    assert!(
+        !held.is_whole(),
+        "the estimate returned before the held file was whole"
+    );
+    assert!(
+        provenance.lossless,
+        "a FLAC file is lossless from its first bytes"
+    );
     assert!(bones.is_none(), "an unfinished held FLAC has no bones yet");
     let (whole_provenance, whole_bones) = probe_inputs_from_bytes(&bytes, &policy);
     assert!(whole_provenance.lossless);
-    assert!(whole_bones.is_some(), "the whole synthetic FLAC walks to bones");
+    assert!(
+        whole_bones.is_some(),
+        "the whole synthetic FLAC walks to bones"
+    );
 
     let (lock, signalled) = &*gate;
     *lock.lock().expect("gate") = true;
     signalled.notify_all();
     let whole_start = Instant::now();
     while !held.is_whole() {
-        assert!(whole_start.elapsed() < PATIENCE, "the held FLAC became whole");
+        assert!(
+            whole_start.elapsed() < PATIENCE,
+            "the held FLAC became whole"
+        );
         std::thread::sleep(Duration::from_millis(1));
     }
-    let (whole_held_provenance, whole_held_bones) = probe_inputs_from_reader(&NeverRead, Some(&held), &policy);
+    let (whole_held_provenance, whole_held_bones) =
+        probe_inputs_from_reader(&NeverRead, Some(&held), &policy);
     assert_eq!(whole_held_provenance, whole_provenance);
-    assert_eq!(whole_held_bones, whole_bones, "a whole held FLAC gives the whole-file bones");
+    assert_eq!(
+        whole_held_bones, whole_bones,
+        "a whole held FLAC gives the whole-file bones"
+    );
 }
 
 /// The measuring of a song that plays now opens its source from the held bytes,
@@ -450,7 +495,8 @@ fn a_song_that_plays_now_is_measured_from_its_held_bytes() {
         std::thread::sleep(Duration::from_millis(1));
     }
 
-    let mut private = crate::decode::open_borrowed_fd(on_disk.as_raw_fd()).expect("the private opener opens");
+    let mut private =
+        crate::decode::open_borrowed_fd(on_disk.as_raw_fd()).expect("the private opener opens");
     let private_samples = private.next_chunk().expect("the private opener decodes");
     assert!(
         private_samples.iter().any(|sample| return *sample < 0.0),
@@ -531,7 +577,10 @@ fn tap_song(use_held: bool) -> TapRun {
     let mut answer = None;
     let deadline = Instant::now() + PATIENCE;
     while answer.is_none() || first_sound_ms.is_none() {
-        assert!(Instant::now() < deadline, "the tapped song did not sound and estimate");
+        assert!(
+            Instant::now() < deadline,
+            "the tapped song did not sound and estimate"
+        );
         if first_sound_ms.is_none()
             && let Some(block) = speaker.pull(64)
             && block.iter().any(|sample| return *sample != 0.0)
@@ -582,16 +631,31 @@ fn a_tapped_song_asks_its_slow_drive_once_and_estimates_before_it_is_whole() {
             after.bytes_asked,
             after.bytes_at_estimate,
         );
-        assert_eq!(before.bytes_asked, before.length * 2, "the old path reads the file twice");
-        assert_eq!(after.bytes_asked, after.length, "the held path reads the file once");
+        assert_eq!(
+            before.bytes_asked,
+            before.length * 2,
+            "the old path reads the file twice"
+        );
+        assert_eq!(
+            after.bytes_asked, after.length,
+            "the held path reads the file once"
+        );
         assert!(
             after.bytes_at_estimate < after.length,
             "the estimate answered before the whole file: {} of {}",
             after.bytes_at_estimate,
             after.length,
         );
-        assert!(after.first_sound_ms < 2000.0, "the first sound waited {:.3} ms", after.first_sound_ms);
-        assert!(after.first_estimate_ms < 2000.0, "the first estimate waited {:.3} ms", after.first_estimate_ms);
+        assert!(
+            after.first_sound_ms < 2000.0,
+            "the first sound waited {:.3} ms",
+            after.first_sound_ms
+        );
+        assert!(
+            after.first_estimate_ms < 2000.0,
+            "the first estimate waited {:.3} ms",
+            after.first_estimate_ms
+        );
     }
 }
 

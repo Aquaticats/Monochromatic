@@ -49,7 +49,10 @@ fn close_and_wait(roots: &[PathBuf]) -> usize {
 #[test]
 fn the_open_files_of_one_volume_are_closed_and_no_other() {
     let card = volume("CARD");
-    let other = card.with_file_name(format!("{}-2", card.file_name().expect("a name").to_string_lossy()));
+    let other = card.with_file_name(format!(
+        "{}-2",
+        card.file_name().expect("a name").to_string_lossy()
+    ));
     std::fs::create_dir_all(&other).expect("the other volume's folder is made");
     std::fs::write(card.join("track"), b"music").expect("a file on the card");
     std::fs::write(other.join("track"), b"music").expect("a file beside it");
@@ -59,12 +62,26 @@ fn the_open_files_of_one_volume_are_closed_and_no_other() {
 
     assert_eq!(close_and_wait(std::slice::from_ref(&card)), 2);
 
-    assert_eq!(target_of(on_card.as_raw_fd()), Some(PathBuf::from("/dev/null")));
-    assert_eq!(target_of(written.as_raw_fd()), Some(PathBuf::from("/dev/null")));
+    assert_eq!(
+        target_of(on_card.as_raw_fd()),
+        Some(PathBuf::from("/dev/null"))
+    );
+    assert_eq!(
+        target_of(written.as_raw_fd()),
+        Some(PathBuf::from("/dev/null"))
+    );
     let mut bytes = Vec::new();
-    assert!(on_card.read_to_end(&mut bytes).is_err(), "reading must fail and not look like the end");
-    assert!(written.write_all(b"half a record").is_err(), "writing must fail and not be swallowed");
-    beside.read_to_end(&mut bytes).expect("the other volume's file is read");
+    assert!(
+        on_card.read_to_end(&mut bytes).is_err(),
+        "reading must fail and not look like the end"
+    );
+    assert!(
+        written.write_all(b"half a record").is_err(),
+        "writing must fail and not be swallowed"
+    );
+    beside
+        .read_to_end(&mut bytes)
+        .expect("the other volume's file is read");
     assert_eq!(bytes, b"music");
     std::fs::remove_dir_all(&card).expect("cleared");
     std::fs::remove_dir_all(&other).expect("cleared");
@@ -76,12 +93,21 @@ fn a_decoder_whose_file_was_closed_answers_an_error_and_not_the_end() {
     let samples = vec![1000_i16; 2_000_000];
     let track = wav_track(&samples);
     let mut source = open_borrowed_fd(track.as_raw_fd()).expect("the track opens");
-    assert!(!source.next_chunk().expect("the first chunk decodes").is_empty());
+    assert!(
+        !source
+            .next_chunk()
+            .expect("the first chunk decodes")
+            .is_empty()
+    );
     let path = target_of(track.as_raw_fd()).expect("the track is open");
     // The test track's name is already removed, which the system marks behind the path; the folder still matches.
     let folder = path.parent().expect("a folder").to_path_buf();
 
-    assert_eq!(close_and_wait(&[folder]), 2, "the lent descriptor and the decoder's own");
+    assert_eq!(
+        close_and_wait(&[folder]),
+        2,
+        "the lent descriptor and the decoder's own"
+    );
 
     let failed = loop {
         match source.next_chunk() {
@@ -90,7 +116,10 @@ fn a_decoder_whose_file_was_closed_answers_an_error_and_not_the_end() {
             Err(_) => break true,
         }
     };
-    assert!(failed, "the decoder took the closed file for the end of the track");
+    assert!(
+        failed,
+        "the decoder took the closed file for the end of the track"
+    );
 }
 
 // The paths are the two the system listed for one card on an Android 17 emulator, in the volume service's log.
@@ -108,6 +137,9 @@ fn a_card_is_known_under_each_path_android_shows_it_at() {
         "/mnt/user/0/emulated/0/a.flac",
         "/data/CEAD-B0B7/a.flac",
     ] {
-        assert!(!is_on_volume(std::path::Path::new(target), card), "{target}");
+        assert!(
+            !is_on_volume(std::path::Path::new(target), card),
+            "{target}"
+        );
     }
 }

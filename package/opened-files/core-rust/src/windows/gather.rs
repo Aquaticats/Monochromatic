@@ -360,6 +360,7 @@ impl Gather {
         return Some(Request {
             paths,
             start_playing,
+            complete: false,
         });
     }
 }

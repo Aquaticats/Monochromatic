@@ -75,11 +75,13 @@ await describe({
           publishWaitsFor: [],
           heldWhenADependencyStateFails: false,
           notTestedBecause: '',
+          keepsOlderVersions: false,
           githubRelease: {
             builds: [{
               target: 'x86_64-unknown-linux-gnu',
               runner: 'ubuntu-24.04',
             }],
+            sourcePackage: false,
             platforms: '',
             title: '',
             notesSubject: '',
@@ -99,7 +101,18 @@ await describe({
       },
     }),
     it({
-      name: 'gives a library no release',
+      name: 'lets a release hold the source package alone, or beside the archives of binaries',
+      fn: async () => {
+        const alone = parseCrateRegistry(registryWith({ githubRelease: { sourcePackage: true } })).get('a')?.publishSettings.githubRelease;
+        expect(alone?.sourcePackage).toBe(true);
+        expect(alone?.builds).toEqual([]);
+        const both = parseCrateRegistry(registryWith({ githubRelease: { sourcePackage: true, builds } })).get('a')?.publishSettings.githubRelease;
+        expect(both?.sourcePackage).toBe(true);
+        expect(both?.builds).toHaveLength(1);
+      },
+    }),
+    it({
+      name: 'gives a crate whose entry names none no release',
       fn: async () => {
         expect(parseCrateRegistry(registryWith({})).get('a')?.publishSettings.githubRelease).toBeUndefined();
       },

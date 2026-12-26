@@ -39,6 +39,16 @@ use std::io::{
 /// ```
 use symphonia::core::formats::probe::Hint;
 /// What:
+///     `FORMAT_ID_ISOMP4` is the constant symphonia gives the MP4 (`.m4a`) container.
+/// Why:
+///     Only its reader has to be opened again after it reached the end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FORMAT_ID_ISOMP4: FormatId;
+/// ```
+use symphonia::core::formats::well_known::FORMAT_ID_ISOMP4;
+/// What:
 ///     The demuxer types:
 ///     its options,
 ///     its interface,
@@ -56,16 +66,6 @@ use symphonia::core::formats::{
     SeekMode,
     SeekTo,
 };
-/// What:
-///     `FORMAT_ID_ISOMP4` is the constant symphonia gives the MP4 (`.m4a`) container.
-/// Why:
-///     Only its reader has to be opened again after it reached the end.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const FORMAT_ID_ISOMP4: FormatId;
-/// ```
-use symphonia::core::formats::well_known::FORMAT_ID_ISOMP4;
 /// What:
 ///     The options for reading tags.
 /// Why:
@@ -117,10 +117,14 @@ use truepeak_core::seek_to_the_place::{
 /// ```ts
 /// function formatOf(format?: FormatReader): FormatReader
 /// ```
-pub(super) fn format_of(format: &Option<Box<dyn FormatReader>>) -> Result<&dyn FormatReader, PlayerError> {
+pub(super) fn format_of(
+    format: &Option<Box<dyn FormatReader>>
+) -> Result<&dyn FormatReader, PlayerError> {
     return match format.as_deref() {
         Some(reader) => Ok(reader),
-        None => Err(PlayerError::Unsupported("seek: the file is not open".to_string())),
+        None => Err(PlayerError::Unsupported(
+            "seek: the file is not open".to_string(),
+        )),
     };
 }
 
@@ -253,7 +257,16 @@ pub(crate) fn seek_format(
     }
     let (_, rate) = place_of(format, track_id, 0.0, None)?;
     // `&mut ByFrame { ... }` lends a freshly built record; `?` hands a refusal on.
-    seek_to_before_the_place(place, rate, start, highest, &mut ByFrame { format, track_id })?;
+    seek_to_before_the_place(
+        place,
+        rate,
+        start,
+        highest,
+        &mut ByFrame {
+            format,
+            track_id,
+        },
+    )?;
     return Ok(());
 }
 
@@ -271,7 +284,9 @@ pub(crate) fn seek_format(
 /// ```ts
 /// function reopenAfterTheEnd(holder: { format?: FormatReader }): void
 /// ```
-pub(super) fn reopen_after_the_end(holder: &mut Option<Box<dyn FormatReader>>) -> Result<(), PlayerError> {
+pub(super) fn reopen_after_the_end(
+    holder: &mut Option<Box<dyn FormatReader>>
+) -> Result<(), PlayerError> {
     // Other containers can seek after their end.
     if format_of(holder)?.format_info().format != FORMAT_ID_ISOMP4 {
         return Ok(());

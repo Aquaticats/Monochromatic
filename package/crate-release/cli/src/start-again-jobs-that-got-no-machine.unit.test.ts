@@ -561,6 +561,7 @@ await describe({
                 userAgent: 'agent',
                 maxTimeSeconds: 30,
                 shipsReleaseArchives: false,
+                olderVersions: { yanked: false, reason: 'the fixture keeps them' },
               },
               run: async function run(call) {
                 calls.push(call);

@@ -89,7 +89,13 @@ impl ActorState {
         // ```ts
         // this.gainRanking.record(this.gainTable, trackGainKey(uri), gain, kind, false);
         // ```
-        self.gain_ranking.record(&mut self.gain_table, track_gain_key(&uri), gain, kind, false);
+        self.gain_ranking.record(
+            &mut self.gain_table,
+            track_gain_key(&uri),
+            gain,
+            kind,
+            false,
+        );
     }
 
     /// Remove one track's table entry after its measurement was forgotten.
@@ -115,7 +121,8 @@ impl ActorState {
         // ```ts
         // this.gainRanking.forget(this.gainTable, trackGainKey(uri));
         // ```
-        self.gain_ranking.forget(&mut self.gain_table, track_gain_key(&uri));
+        self.gain_ranking
+            .forget(&mut self.gain_table, track_gain_key(&uri));
     }
 
     /// Drop stale entries and restart the fill when a view's listing changed.
@@ -163,13 +170,15 @@ impl ActorState {
                 let mut same_file: bool = false;
                 let unchanged: bool = match self.views.get(unit) {
                     Some(view) => match view.index_of_uri(old_uri) {
-                        Some(now_index) => match (view.listed.get(now_index), view.page_of_index(now_index)) {
-                            (Some(listed), Some(page)) => {
-                                same_file = same_listed_metadata(old_listed, listed);
-                                same_file && old_page == page
+                        Some(now_index) => {
+                            match (view.listed.get(now_index), view.page_of_index(now_index)) {
+                                (Some(listed), Some(page)) => {
+                                    same_file = same_listed_metadata(old_listed, listed);
+                                    same_file && old_page == page
+                                }
+                                _ => false,
                             }
-                            _ => false,
-                        },
+                        }
                         None => false,
                     },
                     None => false,
@@ -185,7 +194,11 @@ impl ActorState {
                     // A file that only moved to another page keeps the level the music folder gave:
                     // the table is the only place that level is held, and nothing gives it again.
                     let key: TrackGainKey = track_gain_key(old_uri);
-                    if !same_file || !self.gain_ranking.keeps_missing_decision(&self.gain_table, key) {
+                    if !same_file
+                        || !self
+                            .gain_ranking
+                            .keeps_missing_decision(&self.gain_table, key)
+                    {
                         stale.push(key);
                     }
                 }
@@ -554,7 +567,8 @@ impl ActorState {
         // this.gainTable = GainsOfTracksHeldInMemory.withEntryCapacity(maxEntries);
         // this.gainTableReader = this.gainTable.reader();
         // ```
-        self.gain_table = truepeak_core::GainsOfTracksHeldInMemory::with_entry_capacity(max_entries);
+        self.gain_table =
+            truepeak_core::GainsOfTracksHeldInMemory::with_entry_capacity(max_entries);
         self.gain_table_reader = self.gain_table.reader();
         // What:     Re-apply the startable keys to the new table.
         // Why:      The test's startable request expects the replacement table to prefer those tracks.

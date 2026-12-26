@@ -204,7 +204,10 @@ fn copy_dependencies(
         } else if metadata.is_dir() {
             copy_dependencies(source_root, destination_root, from.as_path(), to.as_path())?;
         } else if metadata.is_file() {
-            if let Err(error) = std::fs::copy(from.as_path(), to.as_path()) {
+            if let Err(error) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing(
+                from.as_path(),
+                to.as_path(),
+            ) {
                 return Err(format!("cannot copy {}: {error}", from.display()));
             }
             if let Err(error) = std::fs::set_permissions(to.as_path(), metadata.permissions()) {

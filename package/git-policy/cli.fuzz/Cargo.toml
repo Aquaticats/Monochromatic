@@ -204,6 +204,13 @@ panic = "unwind"
 [profile.release.build-override]
 opt-level = 3
 
+# The packages this crate only uses, the wrapper's library among them, are built with no debug information.
+# cargo-fuzz sets `profile.release.debug = "line-tables-only"`, and a package override wins over that top-level
+# setting. Debug information in dependencies was most of what a build wrote and a large part of its memory
+# (doc/what-makes-one-build-four-gigabytes.md in cli.container-tests); this crate's own units keep their line tables.
+[profile.release.package."*"]
+debug = false
+
 [profile.dev.build-override]
 opt-level = 3
 

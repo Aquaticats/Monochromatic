@@ -253,7 +253,10 @@ fn prepare(
     )?;
     told(std::fs::create_dir(private.join("info")), what.as_str())?;
     for name in FILES_GIT_READS {
-        match std::fs::copy(merge.git_dir.join(name), private.join(name)) {
+        match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing(
+            merge.git_dir.join(name).as_path(),
+            private.join(name).as_path(),
+        ) {
             Ok(_) => {}
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
             Err(error) => return Err(format!("{what}: {error}")),

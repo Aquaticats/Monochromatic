@@ -13,10 +13,10 @@ use super::{
     read_ahead_window::PendingReadAhead,
     track_measured,
 };
-/// Import the shared cache's listed row type.
-use truepeak_core::PrivacyCacheListed;
 /// Import the page answer sent over the service handle.
 use crate::service::PageReply;
+/// Import the shared cache's listed row type.
+use truepeak_core::PrivacyCacheListed;
 
 /// Report whether a screen window holds at least one row.
 fn screen_has_rows(screen: &(usize, usize)) -> bool {
@@ -154,7 +154,13 @@ impl ActorState {
                 Some(view) => view.note_screen_window(&page_key, screen_start),
                 None => true,
             };
-            self.schedule_read_ahead(unit, listed, &clusters, Some((screen_start, screen_count)), down);
+            self.schedule_read_ahead(
+                unit,
+                listed,
+                &clusters,
+                Some((screen_start, screen_count)),
+                down,
+            );
         } else {
             self.pending_read_ahead = None;
         }

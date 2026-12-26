@@ -694,8 +694,7 @@ impl LateGainChange {
         // ```ts
         // const movedGain = this.changeStartGain * this.stepFactor ** remainingFrames;
         // ```
-        let moved_gain = self.change_start_gain
-            * self.step_factor.powf(remaining_frames as f64);
+        let moved_gain = self.change_start_gain * self.step_factor.powf(remaining_frames as f64);
         // What:     `if self.target_gain > self.change_start_gain` checks whether the change
         //           rises; a rising change's level never goes above its target.
         // Why:      Frames spent settled at the target must rewind inside that plateau until the
@@ -889,7 +888,8 @@ impl LateGainChange {
             // ```ts
             // this.changeFrames = Math.min(MAX_SAFE_INTEGER, this.changeFrames + completeFramesLen / channels);
             // ```
-            self.change_frames = self.change_frames
+            self.change_frames = self
+                .change_frames
                 .saturating_add((complete_frames_len / channels) as u64);
             return;
         }

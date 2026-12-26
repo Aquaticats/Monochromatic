@@ -91,7 +91,12 @@ impl FormatReader for FailingFormat {
             2 => vec![1],
             _ => return Err(Error::IoError(std::io::Error::other("the card is gone"))),
         };
-        return Ok(Some(Packet::new(1, Timestamp::new(0), Duration::new(0), bytes)));
+        return Ok(Some(Packet::new(
+            1,
+            Timestamp::new(0),
+            Duration::new(0),
+            bytes,
+        )));
     }
 
     // Returns an empty media stream; unused by this test.
@@ -99,10 +104,7 @@ impl FormatReader for FailingFormat {
     where
         Self: 's,
     {
-        return MediaSourceStream::new(
-            Box::new(Cursor::new(Vec::<u8>::new())),
-            Default::default(),
-        );
+        return MediaSourceStream::new(Box::new(Cursor::new(Vec::<u8>::new())), Default::default());
     }
 }
 
@@ -134,7 +136,9 @@ impl AudioDecoder for OneFrameDecoder {
         packet: &PacketRef<'_>,
     ) -> Result<GenericAudioBufferRef<'_>, Error> {
         if packet.data.is_empty() {
-            return Err(Error::IoError(std::io::Error::from(std::io::ErrorKind::UnexpectedEof)));
+            return Err(Error::IoError(std::io::Error::from(
+                std::io::ErrorKind::UnexpectedEof,
+            )));
         }
         return Ok(GenericAudioBufferRef::F32(&self.buffer));
     }
@@ -164,10 +168,7 @@ fn a_damaged_packet_is_skipped_and_a_failed_source_ends_the_track() {
         long_name: "test",
         profiles: &[],
     };
-    let mut buffer = AudioBuffer::new(
-        SymphoniaAudioSpec::new(44100, Channels::Discrete(1)),
-        1,
-    );
+    let mut buffer = AudioBuffer::new(SymphoniaAudioSpec::new(44100, Channels::Discrete(1)), 1);
     buffer.render_silence(None);
     let format = FailingFormat {
         format_info: FormatInfo {
@@ -210,8 +211,5 @@ fn a_damaged_packet_is_skipped_and_a_failed_source_ends_the_track() {
         .decode_next_raw()
         .expect_err("the error of the card must be returned");
 
-    assert!(matches!(
-        error,
-        PlayerError::Decode(Error::IoError(_))
-    ));
+    assert!(matches!(error, PlayerError::Decode(Error::IoError(_))));
 }

@@ -16,6 +16,7 @@ import {
   PageRequestedOutsideBuiltFilesError,
 } from './block-requests-outside-a-built-page.ts';
 import { closeAResourceAtScopeEnd, } from './close-a-resource-at-scope-end.ts';
+import type { RequestPrefixServedFromFolder, } from './serve-page-requests-from-folders.ts';
 import { waitForAPageToDraw, } from './wait-for-a-page-to-draw.ts';
 
 //region Constants
@@ -104,13 +105,15 @@ async function pageProcessorTimeMs(session: CDPSession,): Promise<number> {
 
  @param what - what was timed, in the words the error uses
 
+ @param servedFolders - remote URL prefixes whose requests a local folder answers instead of the network
+
  @returns milliseconds of page processor time the turn took
 
  @throws PageRequestedOutsideBuiltFilesError when the page requested anything outside its built files
 
  @example
  ```ts
- const ms = await pageTurnMs({ browser, targetUrl, allowedFolders, allowedOrigins, answerFirstUse, what, },);
+ const ms = await pageTurnMs({ browser, targetUrl, allowedFolders, allowedOrigins, answerFirstUse, what, servedFolders, },);
  ```
  */
 export async function pageTurnMs({
@@ -120,6 +123,7 @@ export async function pageTurnMs({
   allowedOrigins = [],
   answerFirstUse,
   what,
+  servedFolders,
 }: {
   readonly browser: Browser;
   readonly targetUrl: string;
@@ -127,6 +131,7 @@ export async function pageTurnMs({
   readonly allowedOrigins?: readonly string[];
   readonly answerFirstUse?: (page: Page,) => Promise<void>;
   readonly what: string;
+  readonly servedFolders: readonly RequestPrefixServedFromFolder[];
 },): Promise<number> {
   /**
    Context of this turn, fresh so no cache from an earlier turn hides work.
@@ -154,6 +159,7 @@ export async function pageTurnMs({
     allowedFolders,
     allowedOrigins,
     urlsRequestedElsewhere,
+    servedFolders,
   },);
   /**
    CDP session of this page, carrying Chromium's own performance counters.
