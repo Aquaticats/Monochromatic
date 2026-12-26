@@ -64,7 +64,6 @@ export {
 
  @internal
  */
-export * from './backend/hyper-v/index.ts';
 export { resolveHetznerImage, } from './backend/hetzner/images.ts';
 /**
  Hetzner creation with location fallback, exposed for built-artifact verification.

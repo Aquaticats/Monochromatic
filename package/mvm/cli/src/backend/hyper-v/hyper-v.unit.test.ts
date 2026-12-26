@@ -21,6 +21,7 @@ import {
   isSameMakerProcess,
   makerIdentityFirstActScript,
   makerIdentityPath,
+  NOT_MAKER_IDENTITY,
   parseCutOffCreateOutcome,
   parseDeadlineTaskSettings,
   parseMakerIdentity,
@@ -68,11 +69,11 @@ await describe({
           pid: 42,
           startTime: '2026-12-25T21:00:00.0000000Z',
         },);
-        expect(parseMakerIdentity('{"startTime":"t"}',),).toBe(false,);
-        expect(parseMakerIdentity('{"pid":0,"startTime":"t"}',),).toBe(false,);
-        expect(parseMakerIdentity('{"pid":1.5,"startTime":"t"}',),).toBe(false,);
-        expect(parseMakerIdentity('{"pid":4,"startTime":""}',),).toBe(false,);
-        expect(parseMakerIdentity('not json',),).toBe(false,);
+        expect(parseMakerIdentity('{"startTime":"t"}',),).toBe(NOT_MAKER_IDENTITY,);
+        expect(parseMakerIdentity('{"pid":0,"startTime":"t"}',),).toBe(NOT_MAKER_IDENTITY,);
+        expect(parseMakerIdentity('{"pid":1.5,"startTime":"t"}',),).toBe(NOT_MAKER_IDENTITY,);
+        expect(parseMakerIdentity('{"pid":4,"startTime":""}',),).toBe(NOT_MAKER_IDENTITY,);
+        expect(parseMakerIdentity('not json',),).toBe(NOT_MAKER_IDENTITY,);
       },
     },),
     it({

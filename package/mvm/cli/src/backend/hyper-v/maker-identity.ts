@@ -39,6 +39,11 @@ export type MakerIdentity = {
   readonly startTime: string;
 };
 
+/**
+ Unique sentinel a parse answers when the text is not a maker identity.
+ */
+export const NOT_MAKER_IDENTITY: unique symbol = Symbol('not a maker identity',);
+
 //endregion Types
 
 //region Paths
@@ -75,7 +80,7 @@ export function makerIdentityPath(folder: string,): string {
  parseMakerIdentity('{"pid":42,"startTime":"2026-12-25T21:00:00.0000000Z"}');
  ```
  */
-export function parseMakerIdentity(text: string,): MakerIdentity | false {
+export function parseMakerIdentity(text: string,): MakerIdentity | typeof NOT_MAKER_IDENTITY {
   /**
    Parsed file value, or undefined when it is not JSON.
    */
@@ -89,23 +94,23 @@ export function parseMakerIdentity(text: string,): MakerIdentity | false {
         l,
       },)
         .warn(`the maker identity file is damaged: ${caughtValueText(error,)}`,);
-      return false;
+      return NOT_MAKER_IDENTITY;
     }
   })();
   if (((typeof parsed) !== 'object') || (parsed === null)) {
-    return false;
+    return NOT_MAKER_IDENTITY;
   }
   if ((!('pid' in parsed)) || ((typeof parsed.pid) !== 'number')) {
-    return false;
+    return NOT_MAKER_IDENTITY;
   }
   if ((!Number.isInteger(parsed.pid,)) || (parsed.pid <= 0)) {
-    return false;
+    return NOT_MAKER_IDENTITY;
   }
   if ((!('startTime' in parsed)) || ((typeof parsed.startTime) !== 'string')) {
-    return false;
+    return NOT_MAKER_IDENTITY;
   }
   if (parsed.startTime === '') {
-    return false;
+    return NOT_MAKER_IDENTITY;
   }
   return {
     pid: parsed.pid,

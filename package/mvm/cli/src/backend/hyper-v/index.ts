@@ -15,6 +15,7 @@ export {
   MAKER_IDENTITY_FILE,
   makerIdentityFirstActScript,
   makerIdentityPath,
+  NOT_MAKER_IDENTITY,
   parseMakerIdentity,
   powerShellSingleQuoted,
   type MakerIdentity,

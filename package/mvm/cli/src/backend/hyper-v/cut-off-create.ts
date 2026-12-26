@@ -212,7 +212,9 @@ export function parseCutOffCreateOutcome(stdout: string,): CutOffCreateOutcome {
 export function cutOffCreateCleared(outcome: CutOffCreateOutcome,): boolean {
   if (!outcome.makerGone)
     return false;
-  return outcome.machines.length === 0;
+  if (outcome.machines.length > 0)
+    return false;
+  return true;
 }
 
 //endregion Deciding
