@@ -212,7 +212,7 @@ await describe({
               metric: 'C3_CPUS',
               region: 'us-central1',
             },);
-            expect(optionQuotaRefusalOf(answer,),).not.toBe(NO_OPTION_QUOTA_REFUSAL,);
+            expect(optionQuotaRefusalOf(answer,) === NO_OPTION_QUOTA_REFUSAL,).toBe(false,);
           },
         },);
         expect(await fixture.calls(),).toEqual([],);
@@ -276,8 +276,8 @@ await describe({
                 '--quiet',
               ],
             },);
-            expect(answer.status,).not.toBe(0,);
-            expect(answer.stderr,).toContain('notFound',);
+            expect(answer.status === 0,).toBe(false,);
+            expect(answer.stderr.includes('notFound',),).toBe(true,);
             expect(standIn.state.disks.size,).toBe(0,);
           },
         },);
