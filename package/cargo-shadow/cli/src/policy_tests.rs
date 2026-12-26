@@ -97,6 +97,33 @@ fn the_way_back_stands_once_after_several_release_age_findings() {
     assert!(problems[2].contains("package/x/y/Cargo.lock"));
 }
 
+/// What:
+/// A check of several crate roots prints the way back in two lines,
+/// whatever number of roots it looked at.
+/// Why:
+/// The repository's own check looks at every lock,
+/// and one pair of lines for each of them hides the finding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(problems[1].split('\n')).toHaveLength(2);
+/// ```
+#[test]
+fn the_way_back_of_several_crate_roots_stays_two_lines() {
+    let mut problems: Vec<String> =
+        release_age_problems("a", "1.0.1", "2026-10-29T10:00:00Z", &settings(), now());
+    let locks: [String; 3] = ["one", "two", "three"]
+        .map(|root| return format!("package/{root}/{}", crate::constants::LOCKFILE_NAME));
+    add_way_back_to_release_age_findings(&mut problems, &locks);
+    assert_eq!(problems.len(), 2, "{problems:?}");
+    assert_eq!(problems[1].lines().count(), 2, "{}", problems[1]);
+    assert!(
+        problems[1].contains("\"git log -- '*Cargo.lock'\""),
+        "{}",
+        problems[1]
+    );
+}
+
 #[test]
 fn an_excluded_version_skips_the_age_rule() {
     let mut with_exclude: Settings = settings();

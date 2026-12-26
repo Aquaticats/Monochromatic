@@ -151,18 +151,24 @@ pub fn release_age_problems(
 }
 
 /// What:
-/// `pub(crate) fn way_back_lines(lock_path: &str) -> String` is the two-line way back to an older release with one real lock path.
+/// `pub(crate) fn way_back_lines(lock: &str, git_path: &str) -> String` is the two-line way back to an older release:
+/// the lock to look into,
+/// and the path to hand to `git log`,
+/// which are the same text for one crate root.
 /// Why:
 /// A refusal prints the way back once after all findings and in the indirect `--precise` refusal,
 /// in the same words and with the path the reader can copy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const wayBackLines = (lockPath: string): string => `To go back ...: ${lockPath} ...`;
+/// const wayBackLines = (lock: string, gitPath: string): string => `To go back ...: ${lock} ... git log -- ${gitPath} ...`;
 /// ```
-pub(crate) fn way_back_lines(lock_path: &str) -> String {
+pub(crate) fn way_back_lines(
+    lock: &str,
+    git_path: &str,
+) -> String {
     return format!(
-        "To go back to an older release instead: CARGO_SHADOW_TRUST_BASE=<commit> cargo check\n<commit>: any commit whose {lock_path} does not hold it yet; \"git log -- {lock_path}\" lists them."
+        "To go back to an older release instead: CARGO_SHADOW_TRUST_BASE=<commit> cargo check\n<commit>: any commit whose {lock} does not hold it yet; \"git log -- {git_path}\" lists them."
     );
 }
 
@@ -172,10 +178,13 @@ pub(crate) fn way_back_lines(lock_path: &str) -> String {
 /// Five young crates must print the advice once,
 /// not five times,
 /// and only where a local command can act on it.
+/// A check of every crate root of the repository prints two lines too:
+/// a finding does not say whose lock holds the crate,
+/// so the lines then name the locks by a pattern Git expands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const addWayBackToReleaseAgeFindings = (problems, lockPaths): void => { if (problems.some(isAge)) problems.push(lockPaths.map(wayBackLines).join('\n')); };
+/// const addWayBackToReleaseAgeFindings = (problems, lockPaths): void => { if (problems.some(isAge)) problems.push(lockPaths.length === 1 ? wayBackLines(lockPaths[0], lockPaths[0]) : wayBackLines('Cargo.lock', "'*Cargo.lock'")); };
 /// ```
 pub(crate) fn add_way_back_to_release_age_findings(
     problems: &mut Vec<String>,
@@ -191,11 +200,21 @@ pub(crate) fn add_way_back_to_release_age_findings(
     if !has_age || lock_paths.is_empty() {
         return;
     }
-    let mut lines: Vec<String> = Vec::new();
-    for path in lock_paths {
-        lines.push(way_back_lines(path));
-    }
-    problems.push(lines.join("\n"));
+    // What:     `match` on the slice: `[only]` is the pattern of exactly one element, `_` is every other length.
+    // Why:      One root has a path to copy, and several have the pattern.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // problems.push(lockPaths.length === 1 ? wayBackLines(lockPaths[0], lockPaths[0]) : wayBackLines('Cargo.lock', "'*Cargo.lock'"));
+    // ```
+    let lines: String = match lock_paths {
+        [only] => way_back_lines(only.as_str(), only.as_str()),
+        _ => way_back_lines(
+            crate::constants::LOCKFILE_NAME,
+            format!("'*{}'", crate::constants::LOCKFILE_NAME).as_str(),
+        ),
+    };
+    problems.push(lines);
 }
 
 /// What:
