@@ -9,6 +9,15 @@ import {
 import type {
   StandingMachine,
 } from './the-add-suite-standing-machines.ts';
+import {
+  ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
+} from './building-the-add-tests-on-a-rented-machine.ts';
+import {
+  PREPARE_BUILD_TIMEOUT_MS,
+  PREPARE_PACKAGES_TIMEOUT_MS,
+  PREPARE_TOOLCHAIN_TIMEOUT_MS,
+  SUITE_TIMEOUT_MS,
+} from './the-guest-and-openzfs-paths.ts';
 import type {
   Options,
 } from './the-options-a-guest-run-names.ts';
@@ -17,7 +26,61 @@ import type {
   GuestShareResult,
 } from './one-add-suite-guest-share.ts';
 
+//region Constants
+
+/**
+ Milliseconds in one second, for the machine's end written in seconds.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
+ The longest a suite guest has work, as `mvm create --delete-after` takes it: every bound its own steps already have,
+ one after the other, with the wait for the archive between them.
+ */
+const LONGEST_WORK_OF_A_SUITE_GUEST: string = `${
+  Math.ceil(
+    (PREPARE_PACKAGES_TIMEOUT_MS
+      + PREPARE_BUILD_TIMEOUT_MS
+      + PREPARE_TOOLCHAIN_TIMEOUT_MS
+      + ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS
+      + SUITE_TIMEOUT_MS)
+      / MILLISECONDS_PER_SECOND,
+  )
+}s`;
+
+//endregion Constants
+
 //region Guest-share helpers
+
+/**
+ The option that has the provider delete a suite guest whatever happens here, or none where it has no such setting.
+ A run that is killed destroys no guest: three machines of one stood idle for an hour on 2026-12-26.
+
+ @param options - the run's options
+
+ @returns the caller's own time, else the longest work of a suite guest at Google Cloud
+
+ @example
+ ```ts
+ endOfASuiteGuest({ options }); // { deleteAfter: '9000s' }
+ ```
+ */
+export function endOfASuiteGuest({
+  options,
+}: {
+  readonly options: Pick<Options, 'backend' | 'deleteAfter'>;
+},): Pick<Options, 'deleteAfter'> {
+  /**
+   The caller's own time and the backend this run's guests are made on.
+   */
+  const {
+    backend,
+    deleteAfter,
+  } = options;
+  if (deleteAfter !== undefined)
+    return { deleteAfter, };
+  return (backend.kind === 'gcloud') ? { deleteAfter: LONGEST_WORK_OF_A_SUITE_GUEST, } : {};
+}
 
 /**
  This guest's assigned test names, or none for the account-only guest.
