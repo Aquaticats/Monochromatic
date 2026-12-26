@@ -153,7 +153,8 @@ fn take_flag_value(
             "{flag} needs a value after it"
         )));
     };
-    let _removed: std::vec::Drain<'_, String> = words.drain(at..at.saturating_add(2));
+    let removed: std::vec::Drain<'_, String> = words.drain(at..at.saturating_add(2));
+    drop(removed);
     if words.iter().any(|word| return word == flag) {
         return Err(RentedMachineError::new(format!(
             "{flag} was given twice, and one call names one prefix"
