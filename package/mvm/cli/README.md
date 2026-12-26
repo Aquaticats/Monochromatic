@@ -1951,11 +1951,11 @@ signed with Signature Version 4:
 - the answers are the CLI's own JSON shapes,
   every page followed,
   and the kept offers file keeps the form it had;
-- a read the direct path does not know,
-  arguments it does not understand,
+- a read the direct path does not know goes to `aws` without a word;
+- arguments it does not understand,
   keys it cannot obtain,
   or an answer it cannot read
-  falls back to `aws` with one line on standard error saying why;
+  fall back to `aws` with one line on standard error saying why;
 - a refusal of Amazon's (no right,
   an ended sign-in,
   a throttling that outlasted its attempts)

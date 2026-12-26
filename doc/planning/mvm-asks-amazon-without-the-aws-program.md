@@ -613,8 +613,11 @@ and the on-demand price list:
   6.401 s wall,
   259,412 KiB peak memory.
 
-That is the read work one cold `sizes` does,
-which today starts 94 `aws` programs for 23 regions (`2 + 4R`),
+That is the read work one cold `sizes` does but for the price list,
+of which the trial read only the first page of each region
+(2300 of the 19,199 products a cold `sizes` reads),
+so its wall time is no figure for a whole `sizes`.
+Before the switch a cold `sizes` starts 94 `aws` programs for 23 regions (`2 + 4R`),
 about 85 s of processor time in all,
 94 times the CLI's measured 0.9 s each.
 The README measured 41 s wall for 70 starts over 17 regions on 2026-12-25.
@@ -802,14 +805,16 @@ unapproved and non-final.
   IAM,
   STS and `ec2 wait`** stay on the `aws` program,
   for steps 4 and 5.
-- **The way back** to the program,
-  with one warn line naming the read and why,
-  is for a call the direct path does not know (such as `describe-security-groups`,
+- **A call the direct path does not know** (such as `describe-security-groups`,
   `describe-vpcs`,
   `describe-images`,
   `describe-launch-templates`,
-  `scheduler list-schedules`),
-  arguments it does not understand,
+  `scheduler list-schedules`)
+  goes to the program without a word,
+  because a rental makes several of them each time and nobody can act on it.
+- **The way back** to the program,
+  with one warn line naming the read and why,
+  is for arguments it does not understand,
   keys it cannot obtain,
   and an answer it cannot read.
   A refusal of Amazon's,

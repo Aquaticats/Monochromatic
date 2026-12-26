@@ -29,7 +29,7 @@ await describe({
     //region Falling back to the program
 
     it({
-      name: 'a call the direct path does not know falls back to aws with one line saying why',
+      name: 'a call the direct path does not know goes to aws without a word',
       fn: async () => {
         await using testCase = await directCase();
         /**
@@ -37,8 +37,7 @@ await describe({
          */
         const result = await testCase.mvm(['leftovers',],);
         expect(result.exitCode,).toBe(0,);
-        expect(result.stderr,).toContain('the Amazon read ec2 describe-security-groups in us-east-1 cannot go over HTTPS (the direct Amazon path does not know this call), so aws runs it',);
-        expect(result.stderr,).toContain('the Amazon read ec2 describe-images in us-east-1 cannot go over HTTPS (the direct Amazon path does not know this call), so aws runs it',);
+        expect(result.stderr,).not.toContain('so aws runs it',);
         expect((await testCase.programs()).some(function isCall(args,) {
           return (args[0] === 'ec2') && (args[1] === 'describe-security-groups');
         },),).toBe(true,);

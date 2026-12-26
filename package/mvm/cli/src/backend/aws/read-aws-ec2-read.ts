@@ -32,22 +32,6 @@ import {
 /**
  The direct reader of one EC2 read, or why there is none.
 
- `ec2ReadOf` translates `describe-regions`, `describe-instance-types`,
- `describe-spot-price-history` and `describe-instances` into their readers, and
- says `not-known` or `not-understood` for anything else, which sends the read
- back to the `aws` command.
-
- @param args - the call's words after service and operation
-
- @param region - region asked
-
- @param signal - abort signal that ends the read
-
- @returns the reader, or that the call or its arguments are not translated
- */
-/**
- The direct reader of one EC2 read, or why there is none.
-
  @param args - the call's words after service and operation
 
  @param region - region asked
