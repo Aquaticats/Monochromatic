@@ -373,7 +373,10 @@ impl ServiceCore {
             let (folder_program_count, folder_new_today): (Option<u32>, u32) = match &rule.target {
                 Target::Folder {
                     ..
-                } => (counts.program_count[rule_index], counts.new_today[rule_index]),
+                } => (
+                    counts.program_count[rule_index],
+                    counts.new_today[rule_index],
+                ),
                 Target::Program {
                     ..
                 }

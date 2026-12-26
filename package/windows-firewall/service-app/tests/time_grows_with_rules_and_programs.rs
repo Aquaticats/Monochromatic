@@ -262,8 +262,7 @@ fn present_programs(
         // `for program_index in 0..programs_per_folder` visits each program in this folder once.
         for program_index in 0..programs_per_folder {
             // `format!(...)` builds one program path inside the folder.
-            let file_text: String =
-                format!(r"{folder_text}\program{program_index:02}.exe");
+            let file_text: String = format!(r"{folder_text}\program{program_index:02}.exe");
             // `WindowsPath::new(...)` wraps the path text in the comparison type.
             let path: WindowsPath = WindowsPath::new(file_text.as_str());
             // `PresentFile { ... }` records the path as found and real with an unchecked signature.
@@ -306,8 +305,7 @@ fn input_of(
     // ```ts
     // const files = presentPrograms(MEASURED_FOLDER_ANSWERS, programsPerFolder);
     // ```
-    let files: Vec<PresentFile> =
-        present_programs(MEASURED_FOLDER_ANSWERS, programs_per_folder);
+    let files: Vec<PresentFile> = present_programs(MEASURED_FOLDER_ANSWERS, programs_per_folder);
     // `for file in &files` marks every found path new today as well.
     for file in &files {
         data.new_programs_today.push(file.path.clone());
@@ -367,8 +365,8 @@ fn list_answers(input: &mut RulesAndProgramsInput) {
     // `assert_eq!` checks the reply holds one answer per folder slot the input built.
     assert_eq!(list.answers.len(), input.answered_folders);
     // `expected_programs` is the per-folder count as the `u32` the reply uses.
-    let expected_programs: u32 = u32::try_from(input.programs_per_folder)
-        .expect("the program count fits u32");
+    let expected_programs: u32 =
+        u32::try_from(input.programs_per_folder).expect("the program count fits u32");
     // `for (folder_index, answer) in list.answers.iter().enumerate()` visits each slot with its number.
     for (folder_index, answer) in list.answers.iter().enumerate() {
         // What:     A slot below the measured folder count holds programs,

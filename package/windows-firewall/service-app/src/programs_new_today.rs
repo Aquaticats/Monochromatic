@@ -11,20 +11,6 @@
 //! export function newTodayIn(folder: WindowsPath): number
 //! ```
 
-/// Import the map type that remembers which new programs were seen today.
-/// What:
-///     `std::collections::HashMap` is the standard library's hash table,
-///     and `HashSet` is its sibling holding only keys.
-/// Why:
-///     `new_programs_today` is a list,
-/// and asking whether one path is in it checked every entry;
-///     a set answers each question in one step.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: `new Set<string>()`.
-/// ```
-use std::collections::HashSet;
 /// What:
 ///     `crate::core::ServiceCore` is the state of the service,
 ///     with the programs it knows and those that are new today.
@@ -47,6 +33,20 @@ use crate::core::ServiceCore;
 /// import { checkTimeFor } from './folders.ts';
 /// ```
 use crate::folders::check_time_for;
+/// Import the map type that remembers which new programs were seen today.
+/// What:
+///     `std::collections::HashMap` is the standard library's hash table,
+///     and `HashSet` is its sibling holding only keys.
+/// Why:
+///     `new_programs_today` is a list,
+/// and asking whether one path is in it checked every entry;
+///     a set answers each question in one step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `new Set<string>()`.
+/// ```
+use std::collections::HashSet;
 /// What:
 ///     `wfwc_rule_core::{ PresentFile, Target, WindowsPath }` are a program found on the disk,
 ///     the part of an answer that names its folder,
@@ -226,14 +226,14 @@ impl ServiceCore {
         // const programs = data.rules.map(() => new Set<WindowsPath>());
         // const newPrograms = data.rules.map(() => new Set<WindowsPath>());
         // ```
-        let mut programs: Vec<std::collections::BTreeSet<&WindowsPath>> = (0
-            ..self.data.rules.len())
-            .map(|_index| return std::collections::BTreeSet::new())
-            .collect();
-        let mut new_programs: Vec<std::collections::BTreeSet<&WindowsPath>> = (0
-            ..self.data.rules.len())
-            .map(|_index| return std::collections::BTreeSet::new())
-            .collect();
+        let mut programs: Vec<std::collections::BTreeSet<&WindowsPath>> =
+            (0..self.data.rules.len())
+                .map(|_index| return std::collections::BTreeSet::new())
+                .collect();
+        let mut new_programs: Vec<std::collections::BTreeSet<&WindowsPath>> =
+            (0..self.data.rules.len())
+                .map(|_index| return std::collections::BTreeSet::new())
+                .collect();
         // What:     `new_paths` holds every path marked new today as an owned `WindowsPath`.
         // Why:      Membership in the persisted list would scan every new path for each found program.
         //
@@ -241,12 +241,8 @@ impl ServiceCore {
         // ```ts
         // const newPaths = new Set(data.newProgramsToday);
         // ```
-        let new_paths: std::collections::BTreeSet<WindowsPath> = self
-            .data
-            .new_programs_today
-            .iter()
-            .cloned()
-            .collect();
+        let new_paths: std::collections::BTreeSet<WindowsPath> =
+            self.data.new_programs_today.iter().cloned().collect();
         // `for file in &self.data.present` visits every known program once.
         for file in &self.data.present {
             // What:     `file.path.as_str().split(['\\', '/']).filter(...).collect()` lists the non-empty path parts.
@@ -284,11 +280,7 @@ impl ServiceCore {
             // ```ts
             // for (let position = 0; position < parts.length - 1; position += 1) { ... }
             // ```
-            for (position, part) in parts
-                .iter()
-                .enumerate()
-                .take(parts.len() - 1)
-            {
+            for (position, part) in parts.iter().enumerate().take(parts.len() - 1) {
                 // `if position > 0 { prefix.push('\\'); }` separates later parts.
                 if position > 0 {
                     prefix.push('\\');
