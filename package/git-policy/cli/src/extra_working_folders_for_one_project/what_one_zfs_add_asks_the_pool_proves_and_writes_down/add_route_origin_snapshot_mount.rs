@@ -29,7 +29,7 @@ use super::add_route_steps_facts_and_refusal::{
     StepRefusal,
     Steps,
 };
-use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::the_checkout_dataset_of_a_held_folder_root_copy_version::ROOT_COPY_PATH;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::installed_root_copy_version::ROOT_COPY_PATH;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::{
     POLL_INTERVAL,
     the_mount_wait,
