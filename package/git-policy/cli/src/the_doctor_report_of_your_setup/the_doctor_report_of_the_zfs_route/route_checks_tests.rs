@@ -16,7 +16,7 @@
 //! ```
 
 use super::route_checks;
-use super::route_checks_facts::RouteFacts;
+use super::super::route_checks_facts::RouteFacts;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::check_outcome::{
     Check,
     CheckReport,

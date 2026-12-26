@@ -14,6 +14,7 @@
 use super::*;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ADD_STANDING_NOTICE_AFTER;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice::step_sentence;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing;
 
 use std::path::PathBuf;
 use std::sync::mpsc::{

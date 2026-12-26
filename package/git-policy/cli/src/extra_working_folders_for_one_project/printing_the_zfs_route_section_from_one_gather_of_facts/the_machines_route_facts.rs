@@ -129,10 +129,6 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     Check,
     CheckReport,
 };
-/// One clone's request and the receipt that answers it.
-
-/// One dataset's role and what its read answered.
-
 /// The checkout record the route's boot gate reads,
 /// as one read of its own path answered it.
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::checkout_record_checks::CheckoutRecordFacts;

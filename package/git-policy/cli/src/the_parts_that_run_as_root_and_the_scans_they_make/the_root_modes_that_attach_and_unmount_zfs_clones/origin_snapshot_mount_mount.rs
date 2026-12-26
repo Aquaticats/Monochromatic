@@ -162,12 +162,12 @@ pub(super) fn mount_for_request(
             // removeDir(base, nonce); removeRecord(dataset);
             // ```
             let base_id: Option<u64> = calls.mount_id(&base).ok();
-            let mounted: bool = match calls.mount_id(&folder) {
+            let mount_stands: bool = match calls.mount_id(&folder) {
                 Ok(folder_id) => base_id != Some(folder_id),
                 Err(_unreadable) => true,
             };
             let mut unmount_failed: Option<String> = None;
-            if mounted {
+            if mount_stands {
                 match open_standing_parent(&base, request.nonce.as_str()) {
                     Ok(Some(parent)) => {
                         if let Err((_errno, why)) = calls.unmount(&parent, MOUNT_POINT_NAME) {

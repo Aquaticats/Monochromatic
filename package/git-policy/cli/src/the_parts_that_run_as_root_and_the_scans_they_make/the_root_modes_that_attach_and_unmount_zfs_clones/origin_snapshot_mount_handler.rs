@@ -127,16 +127,16 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
                     }
                 },
             };
-            let Some(mounted_id) = mounted_id else {
+            let Some(live_mount_id) = mounted_id else {
                 continue;
             };
-            if mounted_id == 0 {
+            if live_mount_id == 0 {
                 let _ = remove_record(places, dataset);
                 let _ = calls.remove_dir(&base, record.nonce.as_str());
                 continue;
             }
             let mut updated: OriginSnapshotMountRecord = record.clone();
-            updated.mount_id = Some(mounted_id);
+            updated.mount_id = Some(live_mount_id);
             if let Err(said) = write_record(places, &updated) {
                 warn(TAG, said.as_str());
                 continue;
@@ -147,7 +147,7 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
                 nonce: record.nonce.clone(),
                 outcome: ReceiptOutcome::Done,
                 mount: Some(ReceiptMountIdentity {
-                    mount_id: mounted_id,
+                    mount_id: live_mount_id,
                     device: 0,
                     inode: 0,
                     source: record.source.clone(),
