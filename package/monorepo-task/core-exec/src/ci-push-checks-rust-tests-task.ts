@@ -268,6 +268,8 @@ export async function crateTestTaskIn({
 
  @param limitMilliseconds - how long it may run, where the usual limit of a task is too short
 
+ @param write - where the task's output goes, or the step's streams when left out
+
  @returns the task's status and output
 
  @example
@@ -279,10 +281,12 @@ export async function runCrateTest({
   folder,
   cwd,
   limitMilliseconds,
+  write,
 }: {
   readonly folder: string;
   readonly cwd: string;
   readonly limitMilliseconds?: number;
+  readonly write?: (text: string,) => void;
 },): Promise<PackageTestRun> {
   return await runStreamed({
     file: PANTS_PROGRAM,
@@ -292,6 +296,7 @@ export async function runCrateTest({
     },), },),
     cwd,
     ...(limitMilliseconds === undefined ? {} : { limitMilliseconds, }),
+    ...(write === undefined ? {} : { write, }),
   },);
 }
 

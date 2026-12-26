@@ -38,7 +38,7 @@ export const RUST_TESTS_SETUP_MILLISECONDS: number = 130_000;
  16 processors on 2026-12-26 with nothing built before (run 51965926356), and the longest of GitHub's ten legs took 31
  that night (run 51937708363).
  */
-export const RUST_TESTS_TIMES_FASTER_ON_NAMESPACE: number = 1;
+export const RUST_TESTS_TIMES_FASTER_ON_NAMESPACE: number = 8;
 
 //endregion The measured shard sizing
 
