@@ -172,7 +172,7 @@ export const BACKENDS: Record<BackendKind, BackendEntry> = {
   },
   utm: {
     meta: {
-      description: 'UTM and our program for the rest, on a Mac named in ~/.config/mvm/hosts.jsonc, reached over SSH (any platform; list and leftovers are built)',
+      description: 'UTM and our program for the rest, on a Mac named in ~/.config/mvm/hosts.jsonc, reached over SSH (any platform; create, exec, push, pull, list, destroy, leftovers and run-commit for Linux are built)',
       platforms: 'all',
     },
     load: async function loadUtm(): Promise<Backend> {

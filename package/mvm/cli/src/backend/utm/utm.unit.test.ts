@@ -11,6 +11,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  stat,
   utimes,
   writeFile,
 } from 'node:fs/promises';
@@ -26,6 +27,7 @@ import {
 
 import {
   basePrepareCommand,
+  DEFAULT_LINUX_DISK_GIB,
   HOST_ROOT_FOLDER_ENV,
   HOSTS_FILE_ENV,
   makeUtmMachine,
@@ -40,6 +42,7 @@ import {
   utmBackend,
   utmScreenshot,
   utmBaseBuildScript,
+  UTM_COPY_RESIZE_COMMAND,
   utmCopyMakerScript,
   runUtmctl,
   utmDataDir,
@@ -156,6 +159,7 @@ async function withWorld<T>(
   world: World,
   fn: () => Promise<T>,
   waitMs: number = ANSWERING_MAC_WAIT_MS,
+  extraEnv: Readonly<Record<string, string>> = {},
 ): Promise<T> {
   const env: Readonly<Record<string, string>> = {
     MVM_FAKE_HOST_ALIAS: world.alias,
@@ -172,6 +176,7 @@ async function withWorld<T>(
     MVM_UTM_DATA_DIR: join(world.state, 'utm-data',),
     PATH: `${world.bin}:${process.env.PATH ?? ''}`,
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
+    ...extraEnv,
   };
   const prior = new Map<string, string>();
   for (const [key, value,] of Object.entries(env,)) {
@@ -299,7 +304,8 @@ async function writeBaseReady(world: World,): Promise<void> {
    Base bundle folder.
    */
   const bundle = join(baseFolder, 'mvm-base.utm',);
-  await mkdir(bundle, { recursive: true, },);
+  await mkdir(join(bundle, 'Data',), { recursive: true, },);
+  await writeFile(join(bundle, 'Data', 'disk.raw',), 'base disk',);
   await writeFile(
     join(baseFolder, 'base.json',),
     JSON.stringify({
@@ -922,7 +928,87 @@ await describe({
         const hdiutilAt = script.indexOf('hdiutil makehybrid',);
         expect(removedAt,).toBeGreaterThanOrEqual(0,);
         expect(hdiutilAt,).toBeGreaterThan(removedAt,);
+        expect(script,).toContain('mkdir -p "$folder/seed"',);
+        expect(script,).toContain('> "$folder/seed/user-data"',);
+        /**
+         Line that makes the seed ISO, which names the folder it is made of.
+         */
+        const [hdiutilLine,] = script.slice(hdiutilAt,)
+          .split('\n',);
+        expect(hdiutilLine,).toContain('"$folder/seed"',);
       },
+    },),
+    it({
+      name: 'grows each copy to the shared default disk, leaves the base as it was, and grows the guest partition and filesystem',
+      fn: async () => {
+        /**
+         Guest stand-in program path, shared with the Hyper-V run-commit tests.
+         */
+        const guestStandIn = join(
+          import.meta.dirname,
+          '../host-run-commit/fixture.run-commit-guest-ssh-stand-in.ts',
+        );
+        /**
+         World with the base ready and the guest stand-in logging its calls.
+         */
+        const world = await makeWorld();
+        await writeBaseReady(world,);
+        /**
+         Base disk path on the stand-in Mac.
+         */
+        const baseDisk = join(world.root, 'base', 'mvm-base.utm', 'Data', 'disk.raw',);
+        /**
+         Base disk size before the create.
+         */
+        const baseBefore = await readFile(baseDisk,);
+        /**
+         Guest calls the stand-in logged.
+         */
+        const guestLog = join(world.state, 'guest-calls.jsonl',);
+        await withWorld(world, async () => {
+          await utmBackend.create({
+            host: world.alias,
+            name: 'grown',
+          },);
+          const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
+          const note = notes.find(function named(entry,) {
+            return entry.name === 'grown';
+          },);
+          expect(note,).toBeDefined();
+          /**
+           Directory entries of the attempt folder, naming the bundle folder.
+           */
+          const copiedDisk = await stat(
+            join(note?.folder ?? '', 'grown.utm', 'Data', 'disk.raw',),
+          );
+          /**
+           Bytes in one gibibyte.
+           */
+          const bytesPerGibibyte = 1_073_741_824;
+          expect(copiedDisk.size,).toBe(DEFAULT_LINUX_DISK_GIB * bytesPerGibibyte,);
+          const baseAfter = await readFile(baseDisk,);
+          expect(baseAfter.equals(baseBefore,),).toBe(true,);
+          const guestCalls = (await readFile(guestLog, 'utf8',))
+            .split('\n',)
+            .filter(Boolean,)
+            .map(function parsed(line,) {
+              return JSON.parse(line,) as { readonly remoteCommand: string; };
+            },);
+          const grewPartition = guestCalls.some(function resized(call,) {
+            return call.remoteCommand.includes('growpart');
+          },);
+          const grewFilesystem = guestCalls.some(function resized(call,) {
+            return call.remoteCommand.includes('resize2fs');
+          },);
+          expect(grewPartition,).toBe(true,);
+          expect(grewFilesystem,).toBe(true,);
+          expect(UTM_COPY_RESIZE_COMMAND,).toContain('growpart /dev/vda 1',);
+        }, ANSWERING_MAC_WAIT_MS, {
+          MVM_GUEST_SSH_LOG: guestLog,
+          MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, guestStandIn,],),
+        },);
+      },
+      timeout: 60_000,
     },),
     it({
       name: 'reports a failed maker script and never starts the half-made copy',

@@ -160,6 +160,24 @@ else if ((longMarker !== '') && remoteCommand.includes(longMarker,)) {
   writeOut('long started\n',);
   await delay(LONG_COMMAND_MILLISECONDS,);
 }
-else if ((pullFile !== '') && remoteCommand.includes('cat',)) {
-  writeOut(await readFile(pullFile,),);
+else if ((pullFile !== '') && (remoteCommand.includes('cat',) || remoteCommand.includes('base64',))) {
+  /**
+   Bytes of the file the pull asks for.
+   */
+  const bytes = await readFile(pullFile,);
+  if (remoteCommand.includes('base64',)) {
+    /**
+     Base64 text wrapped at the width GNU and BSD base64 print, one line at a
+     time with its newline.
+     */
+    const encoded = bytes.toString('base64',);
+    for (let at = 0; at < encoded.length; at += 76) {
+      writeOut(`${encoded.slice(
+        at,
+        at + 76
+      )}\n`,);
+    }
+  }
+  else
+    writeOut(bytes,);
 }
