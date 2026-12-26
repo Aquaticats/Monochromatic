@@ -211,12 +211,6 @@ pub fn remove_with(
     request: &RemoveRequest<'_>,
 ) -> RemoveOutcome {
     let target: &Path = request.plan.target.as_path();
-    if !request.plan.force
-        && let Some(outcome) =
-            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree_resume::resume_a_recorded_plain_removal(request)
-    {
-        return outcome;
-    }
     // What:     what the conditions before the hold allow, or the ending that stops the removal here.
     // Why:      the checks from the registration through the volumes below are read in their fixed order
     //           in one step, and the hold and destroy go on with the facts it answers.
