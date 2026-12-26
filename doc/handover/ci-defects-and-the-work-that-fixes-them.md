@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T20:12-05:00.
+as of 2026-12-25T20:16-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -84,8 +84,8 @@ Being worked on:
   `plasma/systemtray-two-rows`,
   `gradle/switch-library-sites`,
   `windows-firewall/service-app` together with `windows-access-rust`,
-  and `windows-firewall/pop-up-app`.
-  `zfs/request-to-openzfs-kernel-device` is written and lands when its run is green.
+  `windows-firewall/pop-up-app`,
+  and both packages of `browser-selector`.
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
@@ -323,11 +323,10 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **15 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
-  counted at 2026-12-25T20:08-05:00.
-  Each of them has a writer,
-  or belongs to work of another session:
-  both of `browser-selector`,
+- **14 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted at 2026-12-25T20:16-05:00.
+  Ten have a writer,
+  and four belong to work of other sessions:
   `chromapm/cli`,
   `git-policy/cli`,
   and `music-player/design` and `music-player/search-core`.
