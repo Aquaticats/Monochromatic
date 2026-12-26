@@ -169,4 +169,51 @@ class FolderPlaceRestoreBeforeListTest {
         assertFalse(controller.hasPendingSavedSelection())
         assertEquals(emptyList<UnplayableReport>(), reports)
     }
+
+    @Test(timeout = 10_000L)
+    fun anEarlyLoadFailingAfterTheListStandsLoadsItsRowOnceAndASecondFailureIsReported() = runBlocking {
+        /** Engine that records loads and seeks. */
+        val engine = ReportingAudioEngine()
+        /** Controller whose early saved load fails after the list stands. */
+        val controller = PlayerController(engine)
+        /** Reports of unplayable files. */
+        val reports: MutableList<UnplayableReport> = mutableListOf()
+        controller.onUnplayableFiles = { report -> reports.add(report) }
+        /** The saved song. */
+        val saved = Track(uri = SAVED_URI, displayPath = SAVED_DISPLAY)
+        controller.beginLoad()
+        restoreBeforeList(controller)
+        controller.finishLoad(listOf(saved), Session())
+        engine.reportFailure(LoadFailure.TIMED_OUT)
+        assertEquals("the song loads once more by its row", listOf(SAVED_URI to false, SAVED_URI to false), engine.loads)
+        assertEquals("the saved second is sought again", listOf(SAVED_SECOND, SAVED_SECOND), engine.seeks)
+        assertEquals("the saved row is selected", 0, controller.uiState.currentIndex)
+        assertEquals(saved.uri, controller.loadedUriSnapshot())
+        assertEquals("the early failure says nothing", emptyList<UnplayableReport>(), reports)
+        engine.reportFailure(LoadFailure.TIMED_OUT)
+        assertEquals(
+            "the second failure is reported once",
+            listOf(UnplayableReport(listOf(SAVED_DISPLAY), timedOut = true)),
+            reports,
+        )
+    }
+
+    @Test(timeout = 10_000L)
+    fun anEarlyLoadFailingAfterAListWithoutTheSongStaysSilent() = runBlocking {
+        /** Engine that records loads. */
+        val engine = ReportingAudioEngine()
+        /** Controller whose early saved load fails after a list without the song stands. */
+        val controller = PlayerController(engine)
+        /** Reports of unplayable files, which must stay empty. */
+        val reports: MutableList<UnplayableReport> = mutableListOf()
+        controller.onUnplayableFiles = { report -> reports.add(report) }
+        controller.beginLoad()
+        restoreBeforeList(controller)
+        controller.finishLoad(listOf(Track(uri = OTHER_URI, displayPath = "Other.flac")), Session())
+        engine.reportFailure(LoadFailure.TIMED_OUT)
+        assertEquals("no other song loaded", listOf(SAVED_URI to false), engine.loads)
+        assertEquals("nothing was reported", emptyList<UnplayableReport>(), reports)
+        assertNull("nothing is selected", controller.uiState.currentIndex)
+        assertNull(controller.loadedUriSnapshot())
+    }
 }

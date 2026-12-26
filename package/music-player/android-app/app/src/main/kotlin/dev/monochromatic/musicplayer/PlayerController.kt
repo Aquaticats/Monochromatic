@@ -943,20 +943,26 @@ class PlayerController(private val engine: AudioEngine) {
             val early: Session? = if (uri == loadedUri) earlySavedRestore else null
             if (early != null) {
                 // What:     `earlySavedRestore = null`, `pendingSavedSelection = early` and `forgetLoadedTrack()`
-                //           forget the early load and restore that same saved session to waiting.
-                // Why:      the list or the ended walk decides whether that song comes back, and nothing is reported.
+                //           forget the early load and restore that same saved session to waiting;
+                //           `restorePendingSavedSelection()` asks for it at once once the list stands.
+                // Why:      the list or the ended walk decides whether that song comes back, and nothing is reported;
+                //           a list already standing must not leave the adopted row waiting.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
                 // this.earlySavedRestore = null;
                 // this.pendingSavedSelection = early;
                 // this.forgetLoadedTrack();
+                // if (!this.isLoading) this.restorePendingSavedSelection();
                 // this.refresh(followCurrent = true);
                 // return;
                 // ```
                 earlySavedRestore = null
                 pendingSavedSelection = early
                 forgetLoadedTrack()
+                if (!isLoading) {
+                    restorePendingSavedSelection()
+                }
                 refresh(followCurrent = true)
                 return@setOnLoadFailed
             }
