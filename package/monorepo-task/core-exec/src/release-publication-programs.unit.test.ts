@@ -28,6 +28,7 @@ import {
   compilersSentence,
   ideReleaseNotes,
   shellWordAsPrintfQ,
+  systemMonitorReleaseNotes,
 } from '../dist/final/node/testing-release-step-programs.mjs';
 import { createStepFixture, } from './github-actions-step-fixture.ts';
 import type { StepFixture, } from './github-actions-step-fixture-types.ts';
@@ -386,6 +387,71 @@ await describe({
               x64: 'rustc 1',
               arm64: 'rustc 2',
             },),).toBe('rustc 1 (x86_64) and rustc 2 (arm64)',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: systemMonitorReleaseNotes.name,
+      children: [
+        it({
+          name: 'fills every placeholder, puts the Slint badge before Downloads, and links the untested section at the tag',
+          fn: async function fills() {
+            const notes = systemMonitorReleaseNotes({
+              version: '1.2.3',
+              sha: 'commit',
+              runUrl: 'https://example.invalid/run',
+              tag: 'system-monitor-v1.2.3',
+              repository: 'owner/repository',
+            },);
+            expect(notes.startsWith('Monochromatic System Monitor 1.2.3, a **pre-release**.',),).toBe(true,);
+            const badge = '[![#MadeWithSlint](https://raw.githubusercontent.com/slint-ui/slint/7577a165d15b7a097789cb7c417691ed3f8c1bcf/logo/MadeWithSlint-logo-whitebg.png)](https://slint.dev)';
+            expect(notes,).toContain(badge,);
+            expect(notes.indexOf(badge,),).toBeLessThan(notes.indexOf('## Downloads',),);
+            expect(notes,).toContain('LGPL-3.0-or-later',);
+            expect(notes,).toContain('Slint Royalty-free Desktop, Mobile, and Web Applications License, version 2.0',);
+            expect(notes,).toContain('Nobody has started the ARM64 build on real hardware.',);
+            expect(notes,).toContain('https://github.com/owner/repository/blob/system-monitor-v1.2.3/package/system-monitor/app/README.md#what-is-not-tested',);
+            expect(notes,).not.toContain('@',);
+            expect(notes.endsWith('sha256sum --check --ignore-missing SHA256SUMS\n```\n',),).toBe(true,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'write-system-monitor-release-notes',
+      children: [
+        it({
+          name: 'writes and prints notes.md from the run values',
+          fn: async function step() {
+            await using fixture = await createStepFixture();
+            const env = {
+              VERSION: '1.2.3',
+              SHA: 'commit',
+              RUN_URL: 'https://example.invalid/run',
+              TAG: 'system-monitor-v1.2.3',
+              REPO: 'owner/repository',
+            };
+            const without = await runStepProgram({
+              fixture,
+              program: 'write-system-monitor-release-notes.ts',
+              env: {},
+            },);
+            expect(without.status,).toBe(1,);
+            const run = await runStepProgram({
+              fixture,
+              program: 'write-system-monitor-release-notes.ts',
+              env,
+            },);
+            expect(run.status,).toBe(0,);
+            expect(run.stdout,).toContain('Nobody has started the ARM64 build on real hardware.',);
+            expect(await readFile(
+              join(
+                fixture.checkout,
+                'notes.md',
+              ),
+              'utf8',
+            ),).toBe(run.stdout,);
           },
         },),
       ],

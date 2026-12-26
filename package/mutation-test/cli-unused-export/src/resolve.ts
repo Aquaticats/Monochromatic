@@ -48,7 +48,7 @@ function firstPresent({
 }: Readonly<{
   candidates: readonly string[];
   fileSet: ReadonlySet<string>;
-  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Feeds the yuku-analyzer resolve contract, whose external-module sentinel is the literal `null`.
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Feeds the yuku `Project` resolve contract, whose value for a specifier no project file answers is the literal `null`.
 }>,): string | null {
   for (const candidate of candidates) {
     if (fileSet.has(candidate,))
@@ -62,7 +62,7 @@ function firstPresent({
 //region Resolver
 
 /**
- Creates the yuku-analyzer resolver for one discovered workspace.
+ Creates the yuku `Project` resolver for one discovered workspace.
  
  Relative specifiers resolve against the importer with extension and
  index probing. Built-dist specifiers and bare workspace package names
@@ -90,12 +90,12 @@ export function workspaceResolver({
 }>,): (
   specifier: string,
   importerPath: string,
-  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors the yuku-analyzer resolve contract, whose external-module sentinel is the literal `null`.
+  // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors the yuku `Project` resolve contract, whose value for a specifier no project file answers is the literal `null`.
 ) => string | null {
   return function resolveSpecifier(
     specifier: string,
     importerPath: string,
-    // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors the yuku-analyzer resolve contract, whose external-module sentinel is the literal `null`.
+    // oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors the yuku `Project` resolve contract, whose value for a specifier no project file answers is the literal `null`.
   ): string | null {
     if (specifier.startsWith('.',)) {
       /**

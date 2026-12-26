@@ -12,6 +12,17 @@
 //! ```
 
 /// What:
+/// Pairs that are sorted by their first part.
+/// Why:
+/// Each secret has one master key.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `new Map<SecretName, MasterKeyName>()`.
+/// ```
+use std::collections::BTreeMap;
+
+/// What:
 /// Import the standard library's part for turning values into text.
 /// Why:
 /// A problem with a file is shown to a person.
@@ -95,8 +106,29 @@ use crate::keeping_secrets_in_files::names_of_secrets::SecretName;
 use crate::keeping_secrets_in_files::the_key::{
     KeyForWriting,
     OpeningProblem,
-    TheKey,
 };
+
+/// What:
+/// Something that may have the key for a secret.
+/// Why:
+/// The file name says which master key is needed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { HasKeys } from './master_keys.ts';
+/// ```
+use crate::keeping_secrets_in_files::master_keys::HasKeys;
+
+/// What:
+/// The checked name of a master key.
+/// Why:
+/// It is the middle part of a file name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MasterKeyName } from './names_of_master_keys.ts';
+/// ```
+use crate::keeping_secrets_in_files::names_of_master_keys::MasterKeyName;
 
 /// What:
 /// Replacing a file at once,
@@ -184,6 +216,8 @@ pub struct WhatIsThere {
     /// The secrets,
     /// in the order of the alphabet.
     pub names: Vec<SecretName>,
+    /// The master key that each of them is locked with.
+    pub locked_with: BTreeMap<SecretName, MasterKeyName>,
     /// Everything else,
     /// except unfinished files.
     pub other_files: Vec<String>,
@@ -229,6 +263,20 @@ pub enum SecretProblem {
         /// The secret it holds.
         SecretName,
     ),
+    /// It stays with the master key that it has.
+    KeptWithAnother {
+        /// The secret that was to be set.
+        name: SecretName,
+        /// The master key that it has.
+        master: MasterKeyName,
+    },
+    /// Its master key is not at hand.
+    NoMasterKey {
+        /// The secret that was to be opened.
+        name: SecretName,
+        /// The master key that is missing.
+        master: MasterKeyName,
+    },
     /// The file is not what was once written.
     Damaged {
         /// The secret it held.
@@ -276,6 +324,20 @@ impl fmt::Display for SecretProblem {
             SecretProblem::OtherKey(name) => write!(
                 out,
                 "{name} was encrypted with another key, so it needs that key or a new value"
+            ),
+            SecretProblem::KeptWithAnother {
+                name,
+                master,
+            } => write!(
+                out,
+                "{name} is locked with the master key {master} and stays with it; to lock it with another one, type: secret remove {name}, and then: secret set {name}"
+            ),
+            SecretProblem::NoMasterKey {
+                name,
+                master,
+            } => write!(
+                out,
+                "{name} is locked with the master key {master}, which this computer cannot open now; to see what to do, type: secret check"
             ),
             SecretProblem::Damaged {
                 name,
@@ -352,21 +414,12 @@ impl FolderOfSecrets {
     pub fn what_is_there(&self) -> Result<WhatIsThere, SecretProblem> {
         let mut found: WhatIsThere = WhatIsThere::default();
         for file_name in self.file_names()? {
-            // What:
-            // `strip_suffix` gives the text without its ending,
-            // or `None` when it ends differently.
-            // Why:
-            // What is left has to be a name that `set` would accept.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const name = fileName.endsWith(ENDING) ? fileName.slice(0, -ENDING.length) : undefined;
-            // ```
-            let without_ending: Option<&str> = file_name.strip_suffix(ENDING);
-            if let Some(text) = without_ending
-                && let Ok(name) = SecretName::from_text(text)
+            // A second file for the same secret is never used, so it is told with the other files.
+            if let Some((name, master)) = parts_of(&file_name)
+                && !found.locked_with.contains_key(&name)
             {
-                found.names.push(name);
+                found.names.push(name.clone());
+                found.locked_with.insert(name, master);
                 continue;
             }
             if file_name.starts_with('.') && file_name.ends_with(UNFINISHED) {
@@ -396,6 +449,17 @@ impl FolderOfSecrets {
         value: &[u8],
         key: &KeyForWriting,
     ) -> Result<SetResult, SecretProblem> {
+        // Moving to another master key would need two steps, and a power loss between them two files.
+        let there_before: bool = match self.file_of(name)? {
+            Some((_, master)) if master != key.master => {
+                return Err(SecretProblem::KeptWithAnother {
+                    name: name.clone(),
+                    master,
+                });
+            }
+            Some(_) => true,
+            None => false,
+        };
         let encrypted: Vec<u8> = match key.lock(value) {
             Ok(encrypted) => encrypted,
             Err(problem) => {
@@ -406,11 +470,7 @@ impl FolderOfSecrets {
             }
         };
         self.remove_unfinished(name)?;
-        let path: PathBuf = self.path_of(name);
-        let there_before: bool = match path.try_exists() {
-            Ok(answer) => answer,
-            Err(cause) => return Err(file_problem("look for", &path, cause)),
-        };
+        let path: PathBuf = self.path_of(name, &key.master);
         // The number of this process keeps two changes at the same time apart.
         let temporary: PathBuf = self
             .path
@@ -433,14 +493,22 @@ impl FolderOfSecrets {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// async read(name: SecretName, key: TheKey): Promise<Uint8Array>
+    /// async read(name: SecretName, keys: HasKeys): Promise<Uint8Array>
     /// ```
     pub fn read(
         &self,
         name: &SecretName,
-        key: &TheKey,
+        keys: &impl HasKeys,
     ) -> Result<Zeroizing<Vec<u8>>, SecretProblem> {
-        let path: PathBuf = self.path_of(name);
+        let Some((path, master)) = self.file_of(name)? else {
+            return Err(SecretProblem::NotThere(name.clone()));
+        };
+        let Some(key) = keys.find(&master) else {
+            return Err(SecretProblem::NoMasterKey {
+                name: name.clone(),
+                master,
+            });
+        };
         let encrypted: Vec<u8> = match fs::read(&path) {
             Ok(encrypted) => encrypted,
             Err(cause) if cause.kind() == io::ErrorKind::NotFound => {
@@ -475,7 +543,9 @@ impl FolderOfSecrets {
         name: &SecretName,
     ) -> Result<(), SecretProblem> {
         self.remove_unfinished(name)?;
-        let path: PathBuf = self.path_of(name);
+        let Some((path, _)) = self.file_of(name)? else {
+            return Err(SecretProblem::NotThere(name.clone()));
+        };
         if let Err(cause) = fs::remove_file(&path) {
             if cause.kind() == io::ErrorKind::NotFound {
                 return Err(SecretProblem::NotThere(name.clone()));
@@ -489,6 +559,103 @@ impl FolderOfSecrets {
     }
 
     /// What:
+    /// Sets a secret whose master key is lost,
+    /// with another master key.
+    /// Why:
+    /// Its old file can never be opened again,
+    /// so nothing is lost when it goes.
+    /// If the computer stops before the old file is gone,
+    /// the secret has to be set again.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// async setInPlaceOfALostOne(name: SecretName, value: Uint8Array, key: KeyForWriting): Promise<SetResult>
+    /// ```
+    pub fn set_in_place_of_a_lost_one(
+        &self,
+        name: &SecretName,
+        value: &[u8],
+        key: &KeyForWriting,
+    ) -> Result<SetResult, SecretProblem> {
+        let Some((path, master)) = self.file_of(name)? else {
+            return self.set(name, value, key);
+        };
+        if master != key.master
+            && let Err(cause) = fs::remove_file(&path)
+        {
+            return Err(file_problem("remove", &path, cause));
+        }
+        self.set(name, value, key)?;
+        return Ok(SetResult::Changed);
+    }
+
+    /// What:
+    /// Gives the files of one master key the name of another one.
+    /// The answer is whose files these were.
+    /// Why:
+    /// A lost master key gets a new name,
+    /// because a new one takes over the old name.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// async callTheMasterKey(present: MasterKeyName, other: MasterKeyName): Promise<SecretName[]>
+    /// ```
+    pub fn call_the_master_key(
+        &self,
+        present: &MasterKeyName,
+        other: &MasterKeyName,
+    ) -> Result<Vec<SecretName>, SecretProblem> {
+        let mut renamed: Vec<SecretName> = Vec::new();
+        for (name, master) in self.what_is_there()?.locked_with {
+            if master != *present {
+                continue;
+            }
+            self.rename(&self.path_of(&name, present), &self.path_of(&name, other))?;
+            renamed.push(name);
+        }
+        return Ok(renamed);
+    }
+
+    /// What:
+    /// Adds the name of a master key to files that have none.
+    /// Why:
+    /// Older versions had a single key,
+    /// and called a file `GH_TOKEN.age`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// async nameTheMasterKeyOfOlderFiles(master: MasterKeyName): Promise<void>
+    /// ```
+    pub fn name_the_master_key_of_older_files(
+        &self,
+        master: &MasterKeyName,
+    ) -> Result<(), SecretProblem> {
+        for file_name in self.what_is_there()?.other_files {
+            if let Some(text) = file_name.strip_suffix(ENDING)
+                && let Ok(name) = SecretName::from_text(text)
+            {
+                self.rename(&self.path.join(&file_name), &self.path_of(&name, master))?;
+            }
+        }
+        return Ok(());
+    }
+
+    /// Renames one file.
+    fn rename(
+        &self,
+        from: &Path,
+        to: &Path,
+    ) -> Result<(), SecretProblem> {
+        if let Err(cause) = fs::rename(from, to) {
+            return Err(file_problem("rename", from, cause));
+        }
+        return match remember_the_folder(to) {
+            Ok(()) => Ok(()),
+            Err(cause) => Err(file_problem("save the new name of", to, cause)),
+        };
+    }
+
+    /// What:
     /// The path of the file that holds a secret.
     /// Why:
     /// The name was checked,
@@ -496,13 +663,38 @@ impl FolderOfSecrets {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// #pathOf(name: SecretName): string
+    /// #pathOf(name: SecretName, master: MasterKeyName): string
     /// ```
     fn path_of(
         &self,
         name: &SecretName,
+        master: &MasterKeyName,
     ) -> PathBuf {
-        return self.path.join(format!("{name}{ENDING}"));
+        return self.path.join(format!("{name}.{master}{ENDING}"));
+    }
+
+    /// What:
+    /// The file of a secret that is there,
+    /// and the master key that it is locked with.
+    /// Why:
+    /// Only the name of the file says which master key that is.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// #fileOf(name: SecretName): [string, MasterKeyName] | undefined
+    /// ```
+    fn file_of(
+        &self,
+        name: &SecretName,
+    ) -> Result<Option<(PathBuf, MasterKeyName)>, SecretProblem> {
+        for file_name in self.file_names()? {
+            if let Some((own_name, master)) = parts_of(&file_name)
+                && own_name == *name
+            {
+                return Ok(Some((self.path.join(&file_name), master)));
+            }
+        }
+        return Ok(None);
     }
 
     /// What:
@@ -569,8 +761,32 @@ impl FolderOfSecrets {
                 Err(cause) => return Err(file_problem("list", &self.path, cause)),
             }
         }
+        // With two files for one secret everybody has to take the same one.
+        names.sort();
         return Ok(names);
     }
+}
+
+/// What:
+/// Takes a file name such as `GH_TOKEN.with-a-copy.age` apart.
+/// `split_once` cuts at the first dot,
+/// and the name of a secret has none.
+/// Why:
+/// Listing secrets and finding one must read file names in the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function partsOf(fileName: string): [SecretName, MasterKeyName] | undefined
+/// ```
+fn parts_of(file_name: &str) -> Option<(SecretName, MasterKeyName)> {
+    let (name, master) = file_name.strip_suffix(ENDING)?.split_once('.')?;
+    return match (
+        SecretName::from_text(name),
+        MasterKeyName::from_text(master),
+    ) {
+        (Ok(secret), Ok(key)) => Some((secret, key)),
+        _ => None,
+    };
 }
 
 /// What:

@@ -66,9 +66,11 @@ export {
 export {
   type Ending,
   endReasonOfRun,
+} from './take-the-first-prompt.ts';
+export {
   firstPromptOfARun,
   scratchFolderLineOf,
-} from './take-the-first-prompt.ts';
+} from './the-first-prompt-of-a-run.ts';
 export {
   makeTemporaryFolderOfARun,
   TEMPORARY_FOLDER_MODE,

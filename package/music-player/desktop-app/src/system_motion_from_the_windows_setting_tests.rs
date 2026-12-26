@@ -10,8 +10,6 @@ use std::sync::atomic::{
 };
 /// Where the told answers are collected.
 use std::sync::mpsc;
-/// How long an answer may take before the test gives up.
-use std::time::Duration;
 
 /// The parts of a message.
 use windows::Win32::Foundation::{
@@ -40,7 +38,7 @@ fn what_windows_answers_is_told_at_once_and_at_every_change() {
     let system = Arc::new(AtomicBool::new(true));
     let answered = Arc::clone(&system);
     let (told, heard) = mpsc::channel::<bool>();
-    let wait = Duration::from_secs(10);
+    let wait = crate::time_limits_for_tests::A_HANG;
     let number = listen_on_a_thread(
         move || return answered.load(Ordering::SeqCst),
         move |less| {

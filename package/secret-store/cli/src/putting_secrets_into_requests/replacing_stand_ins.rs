@@ -97,7 +97,7 @@ use crate::keeping_secrets_in_files::one_file_for_each_secret::{
 /// ```ts
 /// import type { TheKey } from '../keeping_secrets_in_files/the_key.ts';
 /// ```
-use crate::keeping_secrets_in_files::the_key::TheKey;
+use crate::keeping_secrets_in_files::master_keys::MasterKeys;
 
 /// What:
 /// Finding stand-ins and what each is worth.
@@ -386,7 +386,7 @@ impl std::error::Error for SwapProblem {}
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Swap { rules: SecretRule[]; standIns: StandIns; secrets: FolderOfSecrets; key: TheKey; refusals: Refusal[] = []; }
+/// class Swap { rules: SecretRule[]; standIns: StandIns; secrets: FolderOfSecrets; keys: MasterKeys; refusals: Refusal[] = []; }
 /// ```
 pub struct Swap<'a> {
     /// The rules of the secrets that this site may get.
@@ -396,7 +396,7 @@ pub struct Swap<'a> {
     /// Where the values are.
     secrets: &'a FolderOfSecrets,
     /// What opens them.
-    key: &'a TheKey,
+    keys: &'a MasterKeys,
     /// The stand-ins that were left where they are.
     pub refusals: Vec<Refusal>,
 }
@@ -419,19 +419,19 @@ impl<'a> Swap<'a> {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// constructor(rules: SecretRule[], standIns: StandIns, secrets: FolderOfSecrets, key: TheKey)
+    /// constructor(rules: SecretRule[], standIns: StandIns, secrets: FolderOfSecrets, keys: MasterKeys)
     /// ```
     pub fn new(
         rules: Vec<&'a SecretRule>,
         stand_ins: &'a StandIns,
         secrets: &'a FolderOfSecrets,
-        key: &'a TheKey,
+        keys: &'a MasterKeys,
     ) -> Swap<'a> {
         return Swap {
             rules,
             stand_ins,
             secrets,
-            key,
+            keys,
             refusals: Vec::new(),
         };
     }
@@ -556,7 +556,7 @@ impl<'a> Swap<'a> {
         &self,
         name: &SecretName,
     ) -> Result<Zeroizing<String>, SwapProblem> {
-        let bytes: Zeroizing<Vec<u8>> = match self.secrets.read(name, self.key) {
+        let bytes: Zeroizing<Vec<u8>> = match self.secrets.read(name, self.keys) {
             Ok(bytes) => bytes,
             Err(problem) => return Err(SwapProblem::Secret(problem)),
         };

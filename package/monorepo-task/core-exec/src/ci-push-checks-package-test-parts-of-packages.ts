@@ -1,6 +1,6 @@
 /**
  One package's unit test files as the package tests check runs them: which files a package holds, their last known or
- average times, and the work items that are whole packages or parts of a package divided by time.
+ shared file-run times, and the work items that are whole packages or parts of a package divided by time.
 
  Imports only `node:` modules and sibling files that do, because the plan and the job run it with the runner's own Node.
 
@@ -19,22 +19,16 @@ import {
   type PackageTestPartition,
 } from './ci-push-checks-package-test-parts.ts';
 import {
+  fileMillisecondsOf,
+  testedPackageMillisecondsOf,
+  TYPE_CHECK_MILLISECONDS,
+} from './ci-push-checks-package-test-file-times.ts';
+import {
   TESTED_PACKAGE_FILE_MILLISECONDS,
 } from './ci-push-checks-tested-package-file-times.data.ts';
 import {
-  DEFAULT_TESTED_PACKAGE_MILLISECONDS,
-  TESTED_PACKAGE_MILLISECONDS,
-} from './ci-push-checks-tested-package-times.data.ts';
-
-//region Constants
-
-/**
- What one package's type check adds to its estimated time: the median Pants run of a type check target in the legs of run
- 51696884631, about a fifth of it the compiler and the rest Pants. The measured package times hold none of it.
- */
-export const TYPE_CHECK_MILLISECONDS: number = 2_200;
-
-//endregion Constants
+  PACKAGE_TESTS_RUNNER_PROCESSORS,
+} from './root-unit-test-discovery-workers.ts';
 
 //region Reading one package's unit test files and times
 
@@ -121,107 +115,6 @@ export function unitTestFilesOfPackage({
 }
 
 /**
- The measured time of one package's builds and tests, without its type check.
-
- @param folder - the package folder
-
- @returns the time in milliseconds
-
- @example
- ```ts
- packageMeasuredMillisecondsOf({ folder: 'package/mvm/cli' });
- ```
- */
-export function packageMeasuredMillisecondsOf({ folder, }: { readonly folder: string; },): number {
-  return TESTED_PACKAGE_MILLISECONDS.get(folder,) ?? DEFAULT_TESTED_PACKAGE_MILLISECONDS;
-}
-
-/**
- The measured time of one package's build and tests, or the default for a package no run has measured, with its type
- check.
-
- @param folder - the package folder
-
- @returns the time in milliseconds
-
- @example
- ```ts
- testedPackageMillisecondsOf({ folder: 'package/a/core' });
- ```
- */
-export function testedPackageMillisecondsOf({ folder, }: { readonly folder: string; },): number {
-  return packageMeasuredMillisecondsOf({ folder, },) + TYPE_CHECK_MILLISECONDS;
-}
-
-/**
- The average file time of one package: its measured build and test time divided by how many unit test files it holds.
-
- @param folder - the package folder
-
- @param fileCount - how many unit test files the package holds
-
- @returns the average file time in milliseconds
-
- @example
- ```ts
- averageFileMillisecondsOf({ folder: 'package/a/core', fileCount: 2 });
- ```
- */
-export function averageFileMillisecondsOf({
-  folder,
-  fileCount,
-}: {
-  readonly folder: string;
-  readonly fileCount: number;
-},): number {
-  return Math.round(packageMeasuredMillisecondsOf({ folder, },) / Math.max(
-    1,
-    fileCount,
-  ),);
-}
-
-/**
- One file's estimated time: its last known time, or the average file time of its package when no run has measured it.
-
- @param folder - the package folder
-
- @param file - the test file relative to the package folder
-
- @param fileCount - how many unit test files the package holds
-
- @param fileTimes - the last known file times by package folder and file
-
- @returns the time in milliseconds
-
- @example
- ```ts
- fileMillisecondsOf({ folder: 'package/a/core', file: 'src/a.unit.test.ts', fileCount: 2 });
- ```
- */
-export function fileMillisecondsOf({
-  folder,
-  file,
-  fileCount,
-  fileTimes = TESTED_PACKAGE_FILE_MILLISECONDS,
-}: {
-  readonly folder: string;
-  readonly file: string;
-  readonly fileCount: number;
-  readonly fileTimes?: ReadonlyMap<string, ReadonlyMap<string, number>>;
-},): number {
-  /**
-   The measured time of this file, when a run measured it.
-   */
-  const measured = fileTimes.get(folder,)
-    ?.get(file,);
-  if (measured !== undefined) return measured;
-  return averageFileMillisecondsOf({
-    folder,
-    fileCount,
-  },);
-}
-
-/**
  One package's unit test files and how they are divided, computed together so the times are read once.
 
  @param folder - the package folder
@@ -230,7 +123,9 @@ export function fileMillisecondsOf({
 
  @param fileTimes - the last known file times by package folder and file
 
- @param targetMilliseconds - the wall time one part aims for
+ @param targetMilliseconds - the file time one part aims for
+
+ @param filesAtATime - processors the discovery program may use on the job's machine
 
  @returns the package's files and its partition
 
@@ -245,12 +140,14 @@ export function packageTestPartitionOf({
   fileTimes = TESTED_PACKAGE_FILE_MILLISECONDS,
   targetMilliseconds = PACKAGE_PART_TARGET_MILLISECONDS,
   partitionOf = partitionOfPackageTestFiles,
+  filesAtATime = PACKAGE_TESTS_RUNNER_PROCESSORS,
 }: {
   readonly folder: string;
   readonly cwd: string;
   readonly fileTimes?: ReadonlyMap<string, ReadonlyMap<string, number>>;
   readonly targetMilliseconds?: number;
   readonly partitionOf?: typeof partitionOfPackageTestFiles;
+  readonly filesAtATime?: number;
 },): {
   readonly folder: string;
   readonly files: readonly string[];
@@ -275,10 +172,12 @@ export function packageTestPartitionOf({
           file,
           fileCount: files.length,
           fileTimes,
+          filesAtATime,
         },);
       },
       nonFileMilliseconds: TYPE_CHECK_MILLISECONDS,
       targetMilliseconds,
+      filesAtATime,
     },),
   };
 }
@@ -312,7 +211,8 @@ export type PackageTestWork = {
    */
   readonly includesOtherWork: boolean;
   /**
-   The part's estimated time for the machine that runs it, in milliseconds.
+   The part's estimated time for the machine that runs it: the package's measured time for a whole package, or the
+   part's reckoned clock time for a part, in milliseconds.
    */
   readonly milliseconds: number;
   /**
@@ -335,7 +235,9 @@ export type PackageTestWork = {
 
  @param fileTimes - the last known file times by package folder and file
 
- @param targetMilliseconds - the wall time one part aims for
+ @param targetMilliseconds - the file time one part aims for
+
+ @param filesAtATime - processors the discovery program may use on the job's machine
 
  @returns one whole work item, or one for each part
 
@@ -350,12 +252,14 @@ export function packageTestWorksOf({
   fileTimes = TESTED_PACKAGE_FILE_MILLISECONDS,
   targetMilliseconds = PACKAGE_PART_TARGET_MILLISECONDS,
   partitionOf,
+  filesAtATime = PACKAGE_TESTS_RUNNER_PROCESSORS,
 }: {
   readonly folder: string;
   readonly cwd: string;
   readonly fileTimes?: ReadonlyMap<string, ReadonlyMap<string, number>>;
   readonly targetMilliseconds?: number;
   readonly partitionOf?: typeof partitionOfPackageTestFiles;
+  readonly filesAtATime?: number;
 },): readonly PackageTestWork[] {
   /**
    The package's files and their partition.
@@ -368,6 +272,7 @@ export function packageTestWorksOf({
     cwd,
     fileTimes,
     targetMilliseconds,
+    filesAtATime,
     ...(partitionOf === undefined ? {} : { partitionOf, }),
   },);
   if (!partition.split) {
@@ -386,6 +291,7 @@ export function packageTestWorksOf({
             file,
             fileCount: files.length,
             fileTimes,
+            filesAtATime,
           },),
         };
       },)
@@ -463,7 +369,9 @@ export function workKeyOf(work: Pick<PackageTestWork, 'folder' | 'partIndex' | '
 
  @param fileTimes - the last known file times by package folder and file
 
- @param targetMilliseconds - the wall time one part aims for
+ @param targetMilliseconds - the file time one part aims for
+
+ @param filesAtATime - processors the discovery program may use on the job's machine
 
  @returns each work item
 
@@ -477,11 +385,13 @@ export function packageTestWorksOfSelection({
   cwd,
   fileTimes = TESTED_PACKAGE_FILE_MILLISECONDS,
   targetMilliseconds = PACKAGE_PART_TARGET_MILLISECONDS,
+  filesAtATime = PACKAGE_TESTS_RUNNER_PROCESSORS,
 }: {
   readonly folders: readonly string[];
   readonly cwd: string;
   readonly fileTimes?: ReadonlyMap<string, ReadonlyMap<string, number>>;
   readonly targetMilliseconds?: number;
+  readonly filesAtATime?: number;
 },): readonly PackageTestWork[] {
   return folders.flatMap(function worksOfFolder(folder: string,): readonly PackageTestWork[] {
     return packageTestWorksOf({
@@ -489,6 +399,7 @@ export function packageTestWorksOfSelection({
       cwd,
       fileTimes,
       targetMilliseconds,
+      filesAtATime,
     },);
   },);
 }
@@ -506,7 +417,9 @@ export function packageTestWorksOfSelection({
 
  @param fileTimes - the last known file times by package folder and file
 
- @param targetMilliseconds - the wall time one part aims for
+ @param targetMilliseconds - the file time one part aims for
+
+ @param filesAtATime - processors the discovery program may use on the job's machine
 
  @returns the work item
 
@@ -524,6 +437,7 @@ export function packageTestWorkPartOf({
   partCount,
   fileTimes = TESTED_PACKAGE_FILE_MILLISECONDS,
   targetMilliseconds = PACKAGE_PART_TARGET_MILLISECONDS,
+  filesAtATime = PACKAGE_TESTS_RUNNER_PROCESSORS,
 }: {
   readonly folder: string;
   readonly cwd: string;
@@ -531,6 +445,7 @@ export function packageTestWorkPartOf({
   readonly partCount: number;
   readonly fileTimes?: ReadonlyMap<string, ReadonlyMap<string, number>>;
   readonly targetMilliseconds?: number;
+  readonly filesAtATime?: number;
 },): PackageTestWork {
   /**
    The work items the package makes now.
@@ -540,6 +455,7 @@ export function packageTestWorkPartOf({
     cwd,
     fileTimes,
     targetMilliseconds,
+    filesAtATime,
   },);
   /**
    The work item this part names.

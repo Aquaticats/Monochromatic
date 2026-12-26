@@ -89,6 +89,17 @@ use age::secrecy::ExposeSecret;
 use zeroize::Zeroizing;
 
 /// What:
+/// The checked name of a master key.
+/// Why:
+/// What is locked says with which one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MasterKeyName } from './names_of_master_keys.ts';
+/// ```
+use crate::keeping_secrets_in_files::names_of_master_keys::MasterKeyName;
+
+/// What:
 /// The whole key.
 /// `age::pq` is the kind of key that the `age` program makes by default.
 /// Its older sibling is `age::x25519`.
@@ -118,6 +129,8 @@ pub struct TheKey {
 /// type KeyForWriting = { recipient: string }; // 'age1pq1...'
 /// ```
 pub struct KeyForWriting {
+    /// The name of the master key that it belongs to.
+    pub(crate) master: MasterKeyName,
     /// The public half as the `age` library holds it.
     recipient: age::pq::Recipient,
 }
@@ -338,7 +351,25 @@ impl TheKey {
     /// forWriting(): KeyForWriting
     /// ```
     pub fn for_writing(&self) -> KeyForWriting {
+        return self.for_writing_as(MasterKeyName::this_computer());
+    }
+
+    /// What:
+    /// The half that can only lock,
+    /// with the name of the master key.
+    /// Why:
+    /// The name becomes a part of the file name of a secret.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// forWritingAs(master: MasterKeyName): KeyForWriting
+    /// ```
+    pub fn for_writing_as(
+        &self,
+        master: MasterKeyName,
+    ) -> KeyForWriting {
         return KeyForWriting {
+            master,
             recipient: self.identity.to_public(),
         };
     }

@@ -55,7 +55,8 @@ fn send(
 /// Lets the window's own timers run until no picker is being made,
 /// as the event loop does.
 fn wait(app: &AppWindow) {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    // Only a picker that hangs ends this wait: beside other tests on two processors one took over a minute.
+    let deadline = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
     while crate::ui_picker::building() {
         assert!(
             std::time::Instant::now() < deadline,

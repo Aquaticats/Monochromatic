@@ -14,7 +14,6 @@ import {
 } from './ci-push-checks-package-tests-inputs.data.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import { toolRowsOf, } from './ci-push-checks-tool-lock-rows.ts';
-import { CHECK_CATALOGUE_DATA_PATH, } from './ci-push-checks-what-a-catalogue-change-reaches.ts';
 
 export {
   PACKAGE_TESTS_INPUTS_READ_BY_CONTENT,
@@ -48,15 +47,13 @@ export const INPUTS_READ_BY_CONTENT: ReadonlySet<string> = new Set([
 ],);
 
 /**
- Every input that selects every package's tests for one range: the check's shared paths, the files the job runs without
- the check catalogue when its change was read by content, and, for a check that keeps them, the inputs the root `BUILD`
- gives every test that are not read by their content.
+ Every input that selects every package's tests for one range: the check's shared paths and, for a check that keeps them,
+ the inputs the root `BUILD` gives every test that are not read by their content. The files the job runs are no longer
+ shared inputs: a change to one selects the job's own package and the sample instead.
 
  @param sharedInputPatterns - the paths that select every package
 
- @param testable - what the check can test, with the root's inputs and the job's files
-
- @param catalogueWasRead - whether the range's change of the check catalogue was read by content
+ @param testable - what the check can test, with the root's inputs
 
  @param rootInputsShared - whether the inputs the root `BUILD` gives every test select every package, as the browser tests
    check keeps them
@@ -65,18 +62,16 @@ export const INPUTS_READ_BY_CONTENT: ReadonlySet<string> = new Set([
 
  @example
  ```ts
- sharedPatternsOfPackageTests({ sharedInputPatterns: ['BUILD'], testable, catalogueWasRead: false, rootInputsShared: false });
+ sharedPatternsOfPackageTests({ sharedInputPatterns: ['BUILD'], testable, rootInputsShared: false });
  ```
  */
 export function sharedPatternsOfPackageTests({
   sharedInputPatterns,
   testable,
-  catalogueWasRead,
   rootInputsShared = false,
 }: {
   readonly sharedInputPatterns: readonly string[];
-  readonly testable: Pick<TestablePackages, 'sharedInputs' | 'jobFiles'>;
-  readonly catalogueWasRead: boolean;
+  readonly testable: Pick<TestablePackages, 'sharedInputs'>;
   readonly rootInputsShared?: boolean;
 },): readonly string[] {
   return [
@@ -87,10 +82,6 @@ export function sharedPatternsOfPackageTests({
           return !INPUTS_READ_BY_CONTENT.has(input,);
         },)
       : []),
-    ...testable.jobFiles
-      .filter(function isStillShared(path: string,): boolean {
-        return (!catalogueWasRead) || (path !== CHECK_CATALOGUE_DATA_PATH);
-      },),
   ];
 }
 
