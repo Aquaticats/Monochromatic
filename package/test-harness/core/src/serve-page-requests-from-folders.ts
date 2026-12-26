@@ -128,7 +128,12 @@ function servedFilePathOf({
   /**
    Length of the matched prefix removed from the requested URL.
    */
-  const prefixLength = servedFolder.urlPrefix.length;
+  const prefixLength = servedFolder
+    .urlPrefix
+    .length;
+  /**
+   URL path after the matched prefix, before any query or fragment.
+   */
   const relativeUrl = url
     .slice(
     prefixLength,
