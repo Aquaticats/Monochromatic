@@ -1454,6 +1454,18 @@ pub mod music_folder_cache;
 mod test_scratch;
 
 /// What:
+/// `mod test_fixture;` finds a committed fixture file under the package (`src/test_fixture.rs`).
+/// Why:
+/// the fixture tones are read from the package folder whatever the working directory of the test process is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as testFixture from "./test_fixture";
+/// ```
+#[cfg(test)]
+mod test_fixture;
+
+/// What:
 /// `mod folder_rights_and_links_for_tests;` holds what a test does to a real folder so that the system refuses it
 /// or gives no answer about it (`src/folder_rights_and_links_for_tests.rs`).
 /// Why:
