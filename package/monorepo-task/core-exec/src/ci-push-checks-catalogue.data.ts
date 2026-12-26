@@ -1064,6 +1064,8 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   'package/monorepo-task/core-exec/src/processor-allowance.ts',
   'package/monorepo-task/core-exec/src/root-unit-test-discovery.ts',
   'package/monorepo-task/core-exec/src/root-unit-test-discovery-workers.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-measured-time.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-measured-times-config.data.json',
   // The unit test runner ends a file with everything it started and passes its output on in whole lines through these.
   'package/monorepo-task/core-exec/src/end-a-process-and-everything-below-it.ts',
   'package/monorepo-task/core-exec/src/pass-a-stream-on-in-whole-lines.ts',
