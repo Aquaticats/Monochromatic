@@ -128,6 +128,34 @@ with the answer the command gives:
   `the windows-sandbox backend does not open a shell in a machine yet: hosts, their kept connection, notes, holds, list and leftovers stand ready first`.
 
 
+### Windows machines on Hyper-V
+
+With the `hyper-v` backend and `--image windows`,
+mvm keeps a read-only Windows Server 2025 Standard Evaluation base under its base folder on the Windows host,
+installed without a person and without a click from Microsoft's evaluation ISO.
+The ISO is kept on the host as the base's source,
+`windows-server-2025-eval.iso` beside the base disks,
+so a renewal downloads nothing again;
+a download of the several gigabytes happens once.
+The base disk is `windows-server-2025-eval-<UTC timestamp>.vhdx` with its `.json` record,
+set read-only and never started itself;
+Linux bases in the same folder are matched by their own name prefix and left alone.
+The base keeps the date it was made:
+a base older than 30 days is renewed,
+and a base older than Microsoft's 180 evaluation days is refused with a line naming the date,
+because a copy inherits that clock.
+The answer file for the unattended install is a temporary ISO on the host that is removed once the base stands;
+its password is made per base,
+24 characters with every class Windows asks for,
+written to `windows-credentials.json` in the base folder by `icacls` readable only by the account that runs mvm and SYSTEM,
+and passed to host PowerShell scripts on standard input alone,
+never on a command line and never printed.
+What works so far is the Windows base itself:
+`mvm --backend hyper-v create <name> --image windows` makes or renews the base and then refuses without creating a machine,
+naming the base path and saying that creating and running a Windows machine from it is open.
+Without `--image windows` the Linux path changes in no way.
+The stand-in tests are in `src/backend/hyper-v/windows-base.unit.test.ts`.
+
 ### macOS machines on the Mac
 
 With the `utm` backend on a Mac,
