@@ -4450,18 +4450,21 @@ Which branches a merge landed depends on which of two branches was made from the
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_branch_which_was_made_from_which.rs`,
 issue 7271).
 A merge run in branch R that newly contains branch M landed M only when M was made from R,
-or when R is the main branch,
-and never when the merge was a fast-forward onto a branch other than main:
-the fast-forward moves an older branch onto M's tip,
-so R is catching up and M is still the front of the work.
+or when R is the main branch.
+Whether Git writes a merge commit or only moves R forward does not change that.
 It never landed M when M is the main branch,
 or when R was made from M:
 then R was only brought up to date and nothing of M is removed,
 recorded or retried.
-A branch whose history contains M's tip is also asked,
-including one whose own tip has moved past it
-(`branches_that_contain` in
-`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_branch_tips_merged_into_a_destination.rs`).
+A branch whose history contains M's tip,
+and which is neither R nor collected by the same merge,
+is still built on:
+M's worktree stays and the kept line names that branch.
+A branch holding only an earlier commit of M does not count,
+nor does a branch whose work already landed on main or on R,
+nor a branch merely made at the tip that no branch moved onto
+(`branches_that_contain` and `a_branch_builds_on_tip` in
+`src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_landed_removal_landed_branches.rs`).
 The main branch is the one `HEAD` of the common Git directory names,
 which is the main checkout's,
 unless its reflog says it was made from something other than its own copy at a remote;

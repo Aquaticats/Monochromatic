@@ -100,11 +100,6 @@ pub(crate) fn candidates_landed_by_merge(
     // What: `format!` builds the full reference name from the short one.
     // Why:  the listing names branches in full.
     let receiving: String = format!("refs/heads/{landed_branch}");
-    let receiving_is_main: bool = lineage.is_main_branch(receiving.as_str());
-    let landed_references: HashSet<&str> = landed
-        .iter()
-        .map(|one| return one.reference.as_str())
-        .collect();
     let mut candidates: Vec<Landing> = Vec::new();
     for one in &landed {
         if earlier.contains(one.reference.as_str()) {
@@ -119,34 +114,11 @@ pub(crate) fn candidates_landed_by_merge(
         if !lineage.landed(one.reference.as_str(), receiving.as_str()) {
             continue;
         }
-        // A fast-forward that moves a branch other than main onto this one's tip is that branch catching up:
-        // the landed branch is still the front of the work and keeps its worktree.
-        if !receiving_is_main && now == one.tip.as_str() {
-            continue;
-        }
         if !holds_its_own_commits(lineage, one.reference.as_str(), one.tip.as_str()) {
             continue;
         }
-        // A branch built on this tip and gone on from it is another branch's work, not a landing:
-        // ask every branch that contains the tip on a branch other than main, including one whose own tip has moved past it.
-        let others: Vec<Landing> = match receiving_is_main {
-            true => landed.clone(),
-            false => {
-                let containing: Vec<Landing> =
-                    branches_that_contain(context, cwd, one.tip.as_str())?;
-                let mut outside: Vec<Landing> = Vec::new();
-                for other in containing {
-                    if other.reference != receiving
-                        && !landed_references.contains(other.reference.as_str())
-                    {
-                        outside.push(other);
-                    }
-                }
-                outside
-            }
-        };
         if another_branch_took_the_tip(
-            others.as_slice(),
+            landed.as_slice(),
             lineage,
             one.reference.as_str(),
             one.tip.as_str(),
@@ -155,7 +127,6 @@ pub(crate) fn candidates_landed_by_merge(
                 before,
                 now,
             },
-            receiving_is_main,
         ) {
             continue;
         }
@@ -315,7 +286,6 @@ pub(crate) fn another_branch_took_the_tip(
     reference: &str,
     tip: &str,
     this_merge: ThisMerge<'_>,
-    receiving_is_main: bool,
 ) -> bool {
     for other in landed {
         if other.reference == reference {
@@ -329,16 +299,78 @@ pub(crate) fn another_branch_took_the_tip(
                 }),
                 false => None,
             };
-        // On a branch other than main, a branch whose tip went on past this tip contains only part of its history here:
-        // its work built on this branch.
-        if !receiving_is_main && other.tip != tip {
-            return true;
-        }
         if lineage.moved_onto(other.reference.as_str(), tip, merge_move) {
             return true;
         }
     }
     return false;
+}
+
+/// What:
+///  The branches that have finished on the receiving branch or on main.
+/// Why:
+///  A branch whose work already landed on the receiving branch or on main is no working branch building on another.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const finished = finishedBranches(context, cwd, lineage, 'integration');
+/// ```
+pub(crate) fn finished_branches(
+    context: &GitContext,
+    cwd: &Path,
+    lineage: &Lineage<'_>,
+    receiving_branch: &str,
+) -> Result<HashSet<String>, String> {
+    let mut finished: HashSet<String> = HashSet::new();
+    let receiving: String = format!("refs/heads/{receiving_branch}");
+    finished.insert(receiving.clone());
+    for one in branches_merged_into(context, cwd, receiving.as_str())? {
+        finished.insert(one.reference);
+    }
+    if let Some(main) = lineage.main_branch() {
+        finished.insert(main.to_owned());
+        for one in branches_merged_into(context, cwd, main)? {
+            finished.insert(one.reference);
+        }
+    }
+    return Ok(finished);
+}
+
+/// What:
+///  Another branch that still builds on `tip`,
+///  or nothing.
+/// Why:
+///  A branch whose tip another branch contains and which is neither the receiving branch nor finished
+///  is still built on:
+///  its worktree stays,
+///  and the reason names that other branch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const builder = aBranchBuildsOnTip(context, cwd, lineage, reference, tip, 'integration', finished);
+/// ```
+pub(crate) fn a_branch_builds_on_tip(
+    context: &GitContext,
+    cwd: &Path,
+    lineage: &Lineage<'_>,
+    reference: &str,
+    tip: &str,
+    receiving_branch: &str,
+    finished: &HashSet<String>,
+) -> Result<Option<String>, String> {
+    let receiving: String = format!("refs/heads/{receiving_branch}");
+    for other in branches_that_contain(context, cwd, tip)? {
+        if other.reference == reference || other.reference == receiving {
+            continue;
+        }
+        if finished.contains(other.reference.as_str()) {
+            continue;
+        }
+        if other.tip != tip || lineage.moved_onto(other.reference.as_str(), tip, None) {
+            return Ok(Some(other.reference));
+        }
+    }
+    return Ok(None);
 }
 
 /// Controls of the candidates where the ref store is moved to a path.

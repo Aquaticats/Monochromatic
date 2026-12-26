@@ -2218,10 +2218,16 @@ so which of the two branches was made from the other decides what landed:
 - a branch merged into the branch it was made from,
    directly or through branches made from one another,
    has landed there,
-   except that a fast-forward which moves a branch other than main onto the merged branch's tip
-   is that branch catching up:
-   the merged branch is still the front of the work and keeps its worktree,
-   and so do branches built on its tip and gone on from it;
+   whether Git writes a merge commit or only moves that branch forward;
+- a branch whose tip another working branch contains,
+   and which is neither the branch that received the merge nor collected by the same merge,
+   is still built on:
+   its worktree stays and the reason names that other branch;
+   a branch that holds only an earlier commit of it does not count,
+   nor does a branch whose work already landed on main or on the receiving branch,
+   nor a branch merely made at the tip that no branch moved onto;
+   a branch moved onto the same tip keeps the worktree,
+   because Git records no owner of a commit;
 - the other way round,
    `git merge <base>` in a branch made from `<base>` only brings the branch up to date,
    so the base's worktree and branches made from the base beside it stay;
@@ -2260,8 +2266,9 @@ A landed worktree is removed provided all of these hold:
    because Git records no owner of a commit,
    and a landed worktree whose tip another branch's history passed through stays the same way,
    with the notice saying so;
-   every branch whose history contains the tip is asked,
-   including one whose own tip has moved on past it;
+   a branch whose history contains the tip,
+   including one whose own tip has moved on past it,
+   keeps the worktree unless its work landed on main or on the receiving branch;
 - no commit only its own records name is left named by nothing,
    except that the lines of `FETCH_HEAD` proven to come from a network remote
    (`https://`,

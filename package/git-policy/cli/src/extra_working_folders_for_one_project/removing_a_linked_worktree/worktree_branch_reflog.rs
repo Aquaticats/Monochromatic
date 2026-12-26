@@ -325,51 +325,6 @@ impl<'a> BranchReflogs<'a> {
     }
 
     /// What:
-    ///  Whether the reflog of `reference` records a fast-forward move onto `commit`,
-    ///  from its remembered whole text or a whole read of it.
-    /// Why:
-    ///  A record an earlier release wrote for a fast-forward onto a branch other than main must be dropped,
-    ///  and the destination branch may have moved on since.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// reflogs.movedOntoByFastForward('refs/heads/older', 'dfc6c4e...')
-    /// ```
-    pub(crate) fn moved_onto_by_fast_forward(
-        &self,
-        reference: &str,
-        commit: &str,
-    ) -> bool {
-        let path: PathBuf = self.path_of(reference);
-        let Some(stamp) = stamp_of(path.as_path()) else {
-            self.learnt.borrow_mut().remove(reference);
-            return false;
-        };
-        {
-            let learnt = self.learnt.borrow();
-            if let Some(knowledge) = learnt.get(reference)
-                && knowledge.stamp == stamp
-                && let ReflogText::Whole(text) = &knowledge.text
-            {
-                return moved_onto_fast_forward_in_text(text.as_slice(), commit);
-            }
-        }
-        self.learnt.borrow_mut().remove(reference);
-        let Ok(text) = read_plain_file(path.as_path(), REFLOG_LIMIT) else {
-            return false;
-        };
-        let answer: bool = moved_onto_fast_forward_in_text(text.as_slice(), commit);
-        self.learnt.borrow_mut().insert(
-            reference.to_owned(),
-            LearntReflog {
-                stamp,
-                text: ReflogText::Whole(text),
-            },
-        );
-        return answer;
-    }
-
-    /// What:
     ///  Whether the reflog of `reference` records a move onto `commit`,
     ///  from its remembered whole text or a whole read of it.
     /// Why:
@@ -648,45 +603,6 @@ pub(crate) fn branch_moved_onto(
 /// ```ts
 /// function movedOntoInText(text: Buffer, commit: string, mergeMove?: MergeMove): boolean;
 /// ```
-/// What:
-///  Whether any line of this reflog text records a fast-forward merge onto `commit`.
-/// Why:
-///  The reflog message says whether the branch was fast-forwarded or took a merge commit of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function movedOntoFastForwardInText(text: Buffer, commit: string): boolean;
-/// ```
-fn moved_onto_fast_forward_in_text(
-    text: &[u8],
-    commit: &str,
-) -> bool {
-    let wanted: &[u8] = commit.as_bytes();
-    for line in text.split(is_line_end) {
-        let Some((old, next)) = moved_between(line) else {
-            continue;
-        };
-        if next != wanted || old == next || is_no_commit(old) {
-            continue;
-        }
-        let message: &[u8] = match line.iter().position(|byte| return *byte == b'\t') {
-            Some(at) => match line.get(at + 1..) {
-                Some(rest) => rest,
-                None => continue,
-            },
-            None => continue,
-        };
-        let words: &[u8] = b": Fast-forward";
-        if message
-            .windows(words.len())
-            .any(|window| return window == words)
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
 fn moved_onto_in_text(
     text: &[u8],
     commit: &str,

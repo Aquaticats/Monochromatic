@@ -186,12 +186,24 @@ pub(crate) fn check_queued_landing(
             record.branch, record.destination, record.destination, record.destination
         ));
     }
-    if !lineage.is_main_branch(destination.as_str())
-        && lineage.moved_onto_by_fast_forward(destination.as_str(), record.tip.as_str())
-    {
+    let finished = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::finished_branches(
+        context,
+        common_dir,
+        &lineage,
+        record.destination.as_str(),
+    )?;
+    if let Some(builder) = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::a_branch_builds_on_tip(
+        context,
+        common_dir,
+        &lineage,
+        record.branch.as_str(),
+        record.tip.as_str(),
+        record.destination.as_str(),
+        &finished,
+    )? {
         return Err(format!(
-            "the branch {} was fast-forwarded onto the tip of {}, so {} is still the front of the work and the worktree stays",
-            record.destination, record.branch, record.branch
+            "the branch {builder} contains the tip of {}, so {} is still built on and the worktree stays",
+            record.branch, record.branch
         ));
     }
     return Ok(());

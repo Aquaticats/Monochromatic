@@ -25,7 +25,11 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     OutcomeOfOne,
     record_examined,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::tip_of_branch;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::{
+    a_branch_builds_on_tip,
+    finished_branches,
+    tip_of_branch,
+};
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_one_candidate::{
     Examined,
     examine_and_remove,
@@ -268,18 +272,62 @@ pub(super) fn retry_remembered(
         }
         // A record an earlier release wrote can name a base that was only brought into a branch made from it
         // (issue 7271), so the direction is asked again, and such a record is dropped.
-        let destination: String = format!("refs/heads/{}", remembered.destination);
-        if !lineage.landed(remembered.branch.as_str(), destination.as_str()) {
+        if !lineage.landed(
+            remembered.branch.as_str(),
+            format!("refs/heads/{}", remembered.destination).as_str(),
+        ) {
             forget_kept(place.common_dir, remembered.worktree.as_path());
             continue;
         }
-        // A fast-forward onto a branch other than main left the merged branch as the front of the work,
-        // so a record an earlier release wrote there is dropped.
-        if !lineage.is_main_branch(destination.as_str())
-            && lineage.moved_onto_by_fast_forward(destination.as_str(), remembered.tip.as_str())
-        {
-            forget_kept(place.common_dir, remembered.worktree.as_path());
-            continue;
+        let finished: HashSet<String> = match finished_branches(
+            place.context,
+            place.common_dir,
+            lineage,
+            remembered.destination.as_str(),
+        ) {
+            Ok(found) => found,
+            Err(reason) => {
+                sweep.kept.push(KeptWorktree {
+                    worktree: one.worktree.clone(),
+                    branch: remembered.branch.clone(),
+                    why: format!(
+                        "the branches that finished on {} could not be read ({reason}), so a later sweep will check again",
+                        remembered.destination
+                    ),
+                });
+                continue;
+            }
+        };
+        match a_branch_builds_on_tip(
+            place.context,
+            place.common_dir,
+            lineage,
+            remembered.branch.as_str(),
+            remembered.tip.as_str(),
+            remembered.destination.as_str(),
+            &finished,
+        ) {
+            Ok(Some(builder)) => {
+                sweep.kept.push(KeptWorktree {
+                    worktree: one.worktree.clone(),
+                    branch: remembered.branch.clone(),
+                    why: format!(
+                        "the branch {builder} contains its tip and is still built on, so the worktree stays"
+                    ),
+                });
+                continue;
+            }
+            Ok(None) => {}
+            Err(reason) => {
+                sweep.kept.push(KeptWorktree {
+                    worktree: one.worktree.clone(),
+                    branch: remembered.branch.clone(),
+                    why: format!(
+                        "the branches that contain its tip could not be read ({reason}), so a later sweep will check again"
+                    ),
+                });
+                continue;
+            }
         }
         let examined: Examined = examine_and_remove(
             place,
