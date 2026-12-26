@@ -131,9 +131,7 @@ pub(crate) trait TheAddsSnapshot {
     /// const moment = (second: number | undefined) => second === undefined ? undefined : { second, nanosecond: 0 };
     /// ```
     fn moment(&self) -> Option<AddMoment> {
-        let Some(second) = self.second() else {
-            return None;
-        };
+        let second: i64 = self.second()?;
         return Some(AddMoment {
             second,
             nanosecond: 0,
