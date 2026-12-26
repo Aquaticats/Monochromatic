@@ -1691,7 +1691,8 @@ impl Fixture {
             let _unmounted: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
                 .expect("the cleanup unmount runs and answers within the arm's ceiling");
         }
-        let _destroyed: Output = self.zfs(&["destroy", clone.as_str()]);
+        // A clone the control killed may carry a temporary `cli-git-changed` snapshot of its proof.
+        let _destroyed: Output = self.zfs(&["destroy", "-r", "-f", clone.as_str()]);
         let snapshots: Output = self.zfs(&[
             "list",
             "-H",
