@@ -263,14 +263,44 @@ fn a_file_of_a_folder_put_in_place_of_its_folder_is_named() {
 }
 
 #[test]
-fn a_file_kept_while_a_later_name_joins_its_folder_keeps_nothing() {
+fn a_file_in_a_folder_that_gained_a_later_name_is_named() {
     let scene: Scene = scene("unchanged-sibling-added", keep_the_folder_listed);
     write(
         worktree_join(&scene, "local/sibling.txt").as_path(),
         "a later sibling\n",
     );
     let found: AloneHere = alone(&scene);
-    assert!(found.is_empty(), "{found:?}");
+    assert_eq!(found.shown, vec![String::from(DRAFT)], "{found:?}");
+}
+
+#[test]
+fn a_file_of_an_older_folder_moved_into_place_and_touched_is_named() {
+    let scene: Scene = scene("unchanged-folder-moved-in-and-touched", |worktree: &Path| {
+        keep_the_folder_listed(worktree);
+        write(
+            worktree.join("incoming/draft.secret").as_path(),
+            "older moved file\n",
+        );
+        write(worktree.join("incoming/note.txt").as_path(), "a note\n");
+    });
+    write(
+        scene.main.join("local/nested/draft.secret").as_path(),
+        "the compared checkout's file\n",
+    );
+    std::fs::rename(
+        scene.worktree.join("incoming"),
+        scene.worktree.join("local/nested"),
+    )
+    .expect("the older folder takes the ignored path");
+    let swap: PathBuf = scene.worktree.join("local/nested/swap");
+    write(swap.as_path(), "temporary\n");
+    std::fs::remove_file(swap.as_path()).expect("the temporary name goes");
+    let found: AloneHere = alone(&scene);
+    assert_eq!(
+        found.shown,
+        vec![String::from("local/nested/draft.secret")],
+        "{found:?}"
+    );
 }
 
 /// One path below the scene's worktree.

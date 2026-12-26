@@ -1,6 +1,6 @@
 //! What:
 //!  Whether nothing changed one file of a worktree,
-//!  or renamed a folder above it,
+//!  or any folder above it,
 //!  since the moment the add finished giving the worktree its bytes.
 //! Why:
 //!  A ZFS clone and an ordinary add both keep every file's change time (`ctime`):
@@ -10,13 +10,17 @@
 //!  No program can set that time;
 //!  a program can only set the modification time,
 //!  and doing so moves the change time to now.
-//!  So a change time before that moment says the file's own bytes are the ones the add gave.
+//!  So a change time before that moment says the file's own bytes are the ones the add gave,
+//!  but only while no folder above it changed since that moment.
 //!  Renaming a folder moves that folder's change time and no change time below it,
-//!  so every folder between the worktree and the file is asked too.
-//!  A folder also gets a new change time and a new modification time when a name in it is added or removed,
-//!  as a package relink or a sibling file does:
-//!  that leaves the file as the add gave it,
-//!  while a folder moved into place keeps its modification time before the moment and only its change time moves.
+//!  and adding or removing a name in a folder moves both its change and modification times.
+//!  A file of a moved folder keeps its old change time under either,
+//!  so age alone proves nothing
+//!  once a folder above the file changed:
+//!  the file counts as given by the add only where the compared
+//!  checkout holds the same content,
+//!  which is checked before this question is asked.
+//!  Folders that did not change keep the cheap age proof for their whole subtree.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -93,16 +97,15 @@ fn before(
 ///  Whether `inside`,
 ///  a path below `worktree`,
 ///  kept its own change time before `moment`
-///  and no folder between the two was moved into place after it.
+///  and no folder between the two changed after it.
 /// Why:
 ///  A file whose change time is not before `moment` was written or renamed after the add,
 ///  so it keeps the worktree.
-///  A folder whose change time moved after `moment` while its modification time stayed before was renamed
-///  or had a mode change and no name added or removed,
-///  which can put an old file at another path,
-///  so it keeps the worktree.
-///  A folder whose name was added to or removed from gets both times moved:
-///  that is a relink or a sibling file and leaves this file as the add gave it.
+///  A folder whose change time is not before `moment` was renamed,
+///  had its mode changed,
+///  or gained or lost a name after the add,
+///  and any of those can leave an old file at another path,
+///  so age alone proves nothing below it and it keeps the worktree.
 ///  Any question the filesystem does not answer is `false`,
 ///  which keeps the worktree.
 ///
@@ -137,15 +140,8 @@ pub(crate) fn unchanged_since(
         let Ok(entry) = std::fs::symlink_metadata(path) else {
             return false;
         };
-        let changed_since_moment: bool = !before(entry.ctime(), entry.ctime_nsec(), moment);
-        if path == inside {
-            if changed_since_moment {
-                return false;
-            }
-            continue;
-        }
-        // `&&` keeps a folder whose entries changed but whose modification time moved, such as a relink.
-        if changed_since_moment && before(entry.mtime(), entry.mtime_nsec(), moment) {
+        // A changed file or folder above it may have put an older file here, so age alone proves nothing.
+        if !before(entry.ctime(), entry.ctime_nsec(), moment) {
             return false;
         }
     }
