@@ -18,6 +18,7 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 use crate::running_the_real_git_program::what_one_ignored_file_copy_is_handed_and_answers::worktree_copy::Invocation;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward_linked_worktree_note_questions::{
     commit_of,
+    is_a_branch,
     linked_head_start,
     names_only_this_worktree,
 };
@@ -25,7 +26,10 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     AddRequest,
     read_add_request,
 };
-use std::ffi::OsString;
+use std::ffi::{
+    OsStr,
+    OsString,
+};
 use std::path::Path;
 
 #[cfg(unix)]
@@ -34,7 +38,6 @@ fn word_bytes(word: &OsString) -> Vec<u8> {
 }
 
 #[cfg(unix)]
-#[cfg(unix)]
 fn is_dash_word(word: &[u8]) -> bool {
     return word == b"--";
 }
@@ -42,6 +45,33 @@ fn is_dash_word(word: &[u8]) -> bool {
 #[cfg(unix)]
 fn quoted_word(word: &[u8]) -> String {
     return monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(word);
+}
+
+/// What:
+///  The typed words that are neither an operand nor the mark that ends the options,
+///  in their order.
+/// Why:
+///  Git takes options after the folder too (`git worktree add <folder> -b <branch>`),
+///  so the written command collects them in front of its own `--`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const options = words.filter((word, at) => !operandPositions.includes(at) && !endsOptions(word));
+/// ```
+#[cfg(unix)]
+fn options_of(
+    words: &[OsString],
+    operand_positions: &[usize],
+) -> Vec<Vec<u8>> {
+    let mut options: Vec<Vec<u8>> = Vec::new();
+    for (at, word) in words.iter().enumerate() {
+        let bytes: Vec<u8> = word_bytes(word);
+        if operand_positions.contains(&at) || is_dash_word(&bytes) || bytes == b"--end-of-options" {
+            continue;
+        }
+        options.push(bytes);
+    }
+    return options;
 }
 
 /// What:
@@ -123,9 +153,8 @@ fn linked_worktree_command_when_main_served(
     let Some(AddRequest::Create(parsed)) = read_add_request(words) else {
         return None;
     };
-    let destination_at: usize = *parsed.operand_positions.first()?;
-    let mut rewritten: Vec<Vec<u8>> = words.iter().map(word_bytes).collect();
-    rewritten[destination_at] = destination.as_os_str().as_encoded_bytes().to_vec();
+    let mut options: Vec<Vec<u8>> = options_of(words, parsed.operand_positions.as_slice());
+    let mut operands: Vec<Vec<u8>> = vec![destination.as_os_str().as_encoded_bytes().to_vec()];
     if let Some(target_at) = parsed.operand_positions.get(1).copied() {
         let word: &[u8] = words[target_at].as_os_str().as_encoded_bytes();
         if names_only_this_worktree(
@@ -142,26 +171,32 @@ fn linked_worktree_command_when_main_served(
             ) else {
                 return Some(None);
             };
-            rewritten[target_at] = commit;
+            operands.push(commit);
+        } else {
+            operands.push(word.to_vec());
         }
-        rewritten.insert(destination_at, b"--".to_vec());
-        return Some(Some(rewritten));
+    } else if !parsed.orphan {
+        // Without a commit-ish,
+        // Git checks out the branch named like the folder when there is one,
+        // and otherwise starts at the HEAD of the worktree the add was typed in.
+        // An orphan branch starts at no commit,
+        // and Git refuses one that names a start.
+        let git_names_the_branch: bool = parsed.new_branch.is_none() && !parsed.detach;
+        let name: &OsStr = destination.file_name()?;
+        if !git_names_the_branch || !is_a_branch(invocation, worktree_root.as_path(), name) {
+            let Some(start) = linked_head_start(invocation, worktree_root.as_path()) else {
+                return Some(None);
+            };
+            operands.push(start);
+            if git_names_the_branch {
+                options.insert(0, name.as_encoded_bytes().to_vec());
+                options.insert(0, b"-b".to_vec());
+            }
+        }
     }
-    let Some(start) = linked_head_start(invocation, worktree_root.as_path()) else {
-        return Some(None);
-    };
-    rewritten.insert(destination_at, b"--".to_vec());
-    if parsed.new_branch.is_none() && !parsed.detach {
-        let Some(name) = destination.file_name() else {
-            return Some(None);
-        };
-        let mut with_branch: Vec<Vec<u8>> = vec![b"-b".to_vec(), name.as_encoded_bytes().to_vec()];
-        with_branch.extend(rewritten);
-        with_branch.push(start);
-        return Some(Some(with_branch));
-    }
-    rewritten.push(start);
-    return Some(Some(rewritten));
+    options.push(b"--".to_vec());
+    options.extend(operands);
+    return Some(Some(options));
 }
 
 /// What:

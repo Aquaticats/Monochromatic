@@ -20,6 +20,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_workt
     begin_on_route,
     end_step,
     note,
+    note_value,
     remove_note,
     set_no_clone_reason,
 };
@@ -124,7 +125,8 @@ where
             None
         }
         Err(failure) => {
-            if !failure.message.is_empty() {
+            let clone_made: bool = note_value("cloneMade").as_deref() == Some("yes");
+            if !failure.message.is_empty() && !clone_made {
                 note(
                     "whyNoClone",
                     format!(

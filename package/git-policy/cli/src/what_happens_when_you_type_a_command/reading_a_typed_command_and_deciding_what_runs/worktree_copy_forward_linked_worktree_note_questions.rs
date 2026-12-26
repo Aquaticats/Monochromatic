@@ -98,6 +98,27 @@ pub(super) fn commit_of(
 }
 
 /// What:
+///  Whether the repository has a local branch of this name.
+/// Why:
+///  An add that names only a folder checks out the branch named like it,
+///  and Git refuses to make a branch that exists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const exists = isABranch(invocation, linkedRoot, name);
+/// ```
+#[cfg(unix)]
+pub(super) fn is_a_branch(
+    invocation: &Invocation,
+    linked_root: &Path,
+    name: &OsStr,
+) -> bool {
+    let mut full: Vec<u8> = b"refs/heads/".to_vec();
+    full.extend_from_slice(name.as_encoded_bytes());
+    return commit_of(invocation, linked_root, OsStr::from_bytes(&full)).is_some();
+}
+
+/// What:
 ///  Whether a word is a branch,
 ///  tag,
 ///  remote or commit id that names the same commit everywhere.
