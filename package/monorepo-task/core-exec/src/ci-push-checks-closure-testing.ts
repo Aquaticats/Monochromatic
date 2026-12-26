@@ -25,6 +25,15 @@ export {
   type ClosureSelection,
 } from './ci-push-checks-closure-package-selection.ts';
 export {
+  CLOSURE_RUST_SHARED_INPUT_PATTERNS,
+  CLOSURE_RUST_TOOL_LOCK_ROWS,
+} from './ci-push-checks-closure-rust-inputs.data.ts';
+export {
+  closureToolLockChangeOfRange,
+  closureToolLockChangedOfRange,
+  closureToolLockRowsOf,
+} from './ci-push-checks-closure-tool-lock.ts';
+export {
   decideClosureRustCheck,
   type ClosureDecision,
 } from './ci-push-checks-closure-check-decision.ts';
