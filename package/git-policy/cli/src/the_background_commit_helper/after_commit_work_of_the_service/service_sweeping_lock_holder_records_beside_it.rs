@@ -377,22 +377,7 @@ pub(crate) fn start_sweeping_finished_records_beside_the_service(
 /// function workDirectoriesToSweep(commonDir: string): string[]
 /// ```
 fn work_directories_to_sweep(common_dir: &Path) -> Vec<PathBuf> {
-    let mut directories: Vec<PathBuf> = vec![work_directory(common_dir)];
-    let folder: PathBuf = common_dir.join("worktrees");
-    let Ok(listing) = std::fs::read_dir(folder.as_path()) else {
-        return directories;
-    };
-    let mut linked: Vec<PathBuf> = listing.flatten().map(|entry| return entry.path()).collect();
-    linked.sort();
-    for admin in linked {
-        let Ok(metadata) = std::fs::symlink_metadata(admin.as_path()) else {
-            continue;
-        };
-        if metadata.is_dir() {
-            directories.push(work_directory(admin.as_path()));
-        }
-    }
-    return directories;
+    return vec![work_directory(common_dir)];
 }
 
 /// What:
