@@ -22,7 +22,10 @@ use std::collections::BTreeSet;
 /// ```ts
 /// import path from 'node:path';
 /// ```
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///     The record's file name,
@@ -48,7 +51,9 @@ const RECORD_FILE: &str = "folders-that-refused-writes.json";
 /// const keyOf = (folder: string): bigint => hash(folder);
 /// ```
 fn key_of(folder: &Path) -> u64 {
-    return u64::from_le_bytes(truepeak_core::track_gain_key_from_bytes(folder.as_os_str().as_encoded_bytes()));
+    return u64::from_le_bytes(truepeak_core::track_gain_key_from_bytes(
+        folder.as_os_str().as_encoded_bytes(),
+    ));
 }
 
 /// What:
@@ -99,12 +104,19 @@ pub(crate) fn refused(folder: &Path) -> bool {
 /// ```ts
 /// function remember(folder: string, hasRefused: boolean): void
 /// ```
-pub(crate) fn remember(folder: &Path, has_refused: bool) {
+pub(crate) fn remember(
+    folder: &Path,
+    has_refused: bool,
+) {
     let Some((file, mut keys)) = load() else {
         return;
     };
     let key: u64 = key_of(folder);
-    let changed: bool = if has_refused { keys.insert(key) } else { keys.remove(&key) };
+    let changed: bool = if has_refused {
+        keys.insert(key)
+    } else {
+        keys.remove(&key)
+    };
     if !changed {
         return;
     }
@@ -124,7 +136,10 @@ pub(crate) fn remember(folder: &Path, has_refused: bool) {
 /// ```ts
 /// function writeKeys(file: string, keys: Set<bigint>): void
 /// ```
-fn write_keys(file: &Path, keys: &BTreeSet<u64>) -> std::io::Result<()> {
+fn write_keys(
+    file: &Path,
+    keys: &BTreeSet<u64>,
+) -> std::io::Result<()> {
     let data: Vec<u8> = serde_json::to_vec(keys).map_err(std::io::Error::other)?;
     if let Some(parent) = file.parent() {
         std::fs::create_dir_all(parent)?;

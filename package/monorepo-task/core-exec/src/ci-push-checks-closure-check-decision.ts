@@ -28,6 +28,7 @@ import {
   type ChangedPaths,
   type RecordState,
 } from './ci-push-checks-types.ts';
+import { workflowJobChangeOfRange, } from './ci-push-checks-what-a-workflow-change-reaches.ts';
 import {
   rootBuildOfRange,
   type RootBuildImpactReader,
@@ -221,6 +222,12 @@ export async function decideClosureRustCheck({
         changed: requestChanged,
         ...jobReader,
       },)),
+      ...(await workflowJobChangeOfRange({
+        changed: requestChanged,
+        checkId: CLOSURE_RUST_CHECK_ID,
+        headCommit,
+        textAt,
+      },)),
     },);
     /**
      The selected folders, space-separated.
@@ -308,6 +315,12 @@ export async function decideClosureRustCheck({
     ...(await jobFilesOfRange({
       changed,
       ...jobReader,
+    },)),
+    ...(await workflowJobChangeOfRange({
+      changed,
+      checkId: CLOSURE_RUST_CHECK_ID,
+      headCommit,
+      textAt,
     },)),
   },);
   /**

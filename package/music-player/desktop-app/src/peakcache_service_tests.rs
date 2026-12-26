@@ -56,7 +56,10 @@ fn actor_stores_and_reads_decisions_by_path_without_decisions_db() {
         found.push(get_rx.recv().expect("get answered"));
     }
     assert_eq!(found[0], Some(sample_decision(0.5)));
-    assert!(found.iter().all(Option::is_some), "each written track is found again");
+    assert!(
+        found.iter().all(Option::is_some),
+        "each written track is found again"
+    );
     assert!(!dir.join("decisions.db").exists());
     assert!(cache_dir.join("gen-0000000000000001").exists());
     drop(read_tx);

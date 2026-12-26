@@ -5,18 +5,24 @@
 use super::*;
 /// What the window asks the engine for.
 use crate::command::Command;
+/// A drive that answers late.
+use crate::folder_question::hung_drive::SlowDrive;
 /// The private cache.
 use crate::peakcache::CacheHandle;
 /// A throwaway folder.
 use crate::refresh_test_support::TempTree;
-/// A drive that answers late.
-use crate::folder_question::hung_drive::SlowDrive;
 /// File paths.
 use std::path::PathBuf;
 /// Lets the sink be shared with the test.
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    Arc,
+    Mutex,
+};
 /// Bounds every wait.
-use std::time::{Duration, Instant};
+use std::time::{
+    Duration,
+    Instant,
+};
 /// A machine without a keyring.
 use truepeak_core::KeystoreAnswer;
 
@@ -56,10 +62,19 @@ impl Rig {
     }
 
     /// Open a folder and wait until its whole list is there.
-    fn open_whole(&mut self, root: PathBuf, songs: usize) {
-        self.controller.handle_command(Command::OpenRoot { root, select: None, play: false });
+    fn open_whole(
+        &mut self,
+        root: PathBuf,
+        songs: usize,
+    ) {
+        self.controller.handle_command(Command::OpenRoot {
+            root,
+            select: None,
+            play: false,
+        });
         self.poll_until("the folder was not opened", |rig| {
-            return rig.controller.folder_questions.is_idle() && rig.controller.queue.len() == songs;
+            return rig.controller.folder_questions.is_idle()
+                && rig.controller.queue.len() == songs;
         });
     }
 
@@ -68,7 +83,12 @@ impl Rig {
     fn current_row_among_the_walked(&self) -> Option<Option<usize>> {
         let updates = self.updates.lock().expect("the sink is not poisoned");
         for update in updates.iter().rev() {
-            if let Update::WalkedList { current, walking: true, .. } = update {
+            if let Update::WalkedList {
+                current,
+                walking: true,
+                ..
+            } = update
+            {
                 return Some(*current);
             }
         }
@@ -100,7 +120,11 @@ impl Rig {
             cache,
         );
         controller.folder_questions.answers_are_polled_in_a_test = true;
-        return Rig { tree, controller, updates };
+        return Rig {
+            tree,
+            controller,
+            updates,
+        };
     }
 
     fn root(&self) -> PathBuf {
@@ -115,7 +139,10 @@ impl Rig {
     }
 
     /// A drive that takes `each` for each listing and does not answer for the held folder.
-    fn drive_taking(&self, each: Duration) -> SlowDrive {
+    fn drive_taking(
+        &self,
+        each: Duration,
+    ) -> SlowDrive {
         let held: PathBuf = self.root().join(LATER_FOLDERS[HELD]);
         return SlowDrive::new(&self.root(), each, &held);
     }
@@ -123,13 +150,18 @@ impl Rig {
     fn open(&mut self) {
         crate::folder_listing::reset_listing_counts();
         let root: PathBuf = self.root();
-        self.controller.handle_command(Command::OpenRoot { root, select: None, play: false });
+        self.controller.handle_command(Command::OpenRoot {
+            root,
+            select: None,
+            play: false,
+        });
     }
 
     fn restart(&mut self) {
         crate::folder_listing::reset_listing_counts();
         let root: PathBuf = self.root();
-        self.controller.begin_restore_now(root, None, 0.0, crate::command::PlaybackMode::InOrder);
+        self.controller
+            .begin_restore_now(root, None, 0.0, crate::command::PlaybackMode::InOrder);
     }
 
     fn poll(&mut self) {
@@ -138,7 +170,11 @@ impl Rig {
         self.controller.poll_private_listing();
     }
 
-    fn poll_until(&mut self, what: &str, done: impl Fn(&Rig) -> bool) {
+    fn poll_until(
+        &mut self,
+        what: &str,
+        done: impl Fn(&Rig) -> bool,
+    ) {
         let deadline = Instant::now() + PROMPT;
         while !done(self) {
             assert!(Instant::now() < deadline, "{what}");
@@ -153,7 +189,15 @@ impl Rig {
         let updates = self.updates.lock().expect("the sink is not poisoned");
         for update in updates.iter().rev() {
             match update {
-                Update::Queue(names) | Update::Reconciled { names, .. } | Update::WalkedList { names, .. } => {
+                Update::Queue(names)
+                | Update::Reconciled {
+                    names,
+                    ..
+                }
+                | Update::WalkedList {
+                    names,
+                    ..
+                } => {
                     return names.clone().shared().len();
                 }
                 _ => {}
@@ -175,7 +219,10 @@ impl Rig {
         // Folders are read ahead of the walk,
         // so every folder may have been asked for by now,
         // each once: the root, the first folder and the later ones.
-        assert!(asked <= 2 + LATER_FOLDERS.len(), "{asked} folders were asked for before the first song");
+        assert!(
+            asked <= 2 + LATER_FOLDERS.len(),
+            "{asked} folders were asked for before the first song"
+        );
     }
 
     fn whole_list_arrives(&mut self) {

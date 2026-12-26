@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T23:05-05:00.
+as of 2026-12-25T23:27-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -106,13 +106,19 @@ Being worked on:
   and lists with one entry for each package count as a whole;
   the check catalogue alone changed in 116 commits in seven days.
   A writer mends both.
-- two follow-ups of the narrow lists,
-  a writer each:
-  a new version number in the `package.json` of a lint plugin no longer makes Oxlint check all 227 packages,
-  which it did in at least five of ten ranges,
-  and a change of `push-checks.yml` counts for a check only when it touches the check's own job.
-- the speed test of `ide/app`,
-  written and to be made green on GitHub.
+- `perf/push-checks-a-change-to-another-jobs-lines-chooses-no-package`:
+  a change of `push-checks.yml` counts for a check only when it touches the check's own job
+  or a setting at the top that reaches every job.
+  At its last check on GitHub.
+- `fix/desktop-notification-core-the-bus-goes-only-after-the-last-post-was-answered`:
+  one test took the bus away when the service had recorded the last post,
+  which is before the program that posted has its answer;
+  it waits for the answer now.
+  At its last check on GitHub.
+
+Since 2026-12-25T23:12-05:00 a `package.json` that changed only its version chooses no package for Oxlint.
+Alone that narrows little:
+in nine of ten recorded ranges that chose more than a few packages something else chose them too.
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
@@ -200,21 +206,17 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
 - **What is red on `main`**,
-  by its runs 51879146274 and 51887156602 (commits of 2026-12-25T20:23-05:00 and 21:57):
-  - `pi-shared/subagent-driver`:
-    one test gave a run two seconds
-    and expected the message of its last stretch,
-    which a run whose start took four fifths of its clock never gets.
-    It waits for the message since 22:20;
-  - the repository lint:
-    eight findings in `git-policy/cli.e2e` and sixteen in `opened-files/core-rust`,
-    all mended on `main` by 22:21.
-    The long files and folder links of `git-policy/cli` are exempt and go with its next release;
-  - `opened-files` (unused imports on Windows) and a long file of the music player's Windows setup:
-    both mended on `main` since;
+  by its run 51891607757 (commit of 2026-12-25T22:39-05:00),
+  in which the quick checks passed for the first time since that afternoon:
   - two lock files held `proc-macro2` 1.0.108,
     which was some hours old where a day is asked for;
     both hold 1.0.107 again since 22:46;
+  - `monorepo-task/core-exec`:
+    a test held a recorded range of commits to the crates that use the changed ones today,
+    and a new user of one turned it red;
+    mended at 23:19;
+  - `desktop-notification/core`:
+    the test named under "Where the work stands";
   - `mvm/cli`,
     at its limit of time in some runs,
     until its test files run on several machines.
@@ -356,10 +358,9 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **5 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
-  counted at 2026-12-25T22:52-05:00.
-  `ide/app` has a writer,
-  and four belong to work of other sessions:
+- **Four packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted at 2026-12-25T23:24-05:00,
+  all in the work of other sessions:
   `chromapm/cli`,
   `git-policy/cli`,
   and `music-player/design` and `music-player/search-core`.

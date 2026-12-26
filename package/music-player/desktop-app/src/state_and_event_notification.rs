@@ -185,7 +185,9 @@ impl StateAndEventNotificationConfig {
         return StateAndEventNotificationConfig {
             identity,
             #[cfg(target_os = "linux")]
-            connect: Box::new(monochromatic_desktop_notification::linux::dbus_step_bound::connect_session),
+            connect: Box::new(
+                monochromatic_desktop_notification::linux::dbus_step_bound::connect_session,
+            ),
             unlock: Arc::new(unlock),
         };
     }
