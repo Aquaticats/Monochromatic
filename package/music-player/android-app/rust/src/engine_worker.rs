@@ -1113,6 +1113,9 @@ fn open_output<O: AudioOutput>(
     // const flag = { value: false };
     // ```
     let flag = Arc::new(AtomicBool::new(false));
+    // A new output gets its own full second before it can be called stalled.
+    state.asks_seen = control.callback_asks.load(Ordering::Relaxed);
+    state.asks_unchanged_since = None;
     // What:     `let stream = state.output.open(rate, channels, flag, move |out: &mut [f32]| { ... })?;`.
     //           `move |out| { ... }` is a closure (an arrow function) that takes ownership of `ring`,
     //           `callback_control` and `callback_gain`; `out: &mut [f32]` is the lent block to fill,
@@ -1131,6 +1134,10 @@ fn open_output<O: AudioOutput>(
         channels,
         Arc::clone(&flag),
         move |out: &mut [f32]| {
+            // One relaxed add per requested block: no lock, no clock and no allocation on the audio thread.
+            callback_control
+                .callback_asks
+                .fetch_add(1, Ordering::Relaxed);
             // What:     `render_block(&mut cons, out, &callback_control, callback_channels, &mut callback_gain);`
             //           lends each captured value and the block to the function that fills it.
             // Why:      All that sounds is decided in one place the host tests run.

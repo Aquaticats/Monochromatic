@@ -90,7 +90,7 @@ impl Rig {
         }));
         controller.handle_command(Command::OpenRoot { root: root.clone(), select: None, play: true });
         controller.tend_drive_watch();
-        assert!(controller.playing, "the folder opened and plays");
+        assert!(controller.audio.is_playing(), "the folder opened and plays");
         return Rig {
             tree,
             gone,
@@ -167,7 +167,7 @@ fn an_eject_pauses_an_unfinished_track_keeps_its_place_and_answers_with_nothing_
     rig.unfinished();
     let answered = rig.eject();
     assert!(SweepGate::shared().is_drive_leaving(), "the measuring is held");
-    assert!(!rig.controller.playing, "playing paused");
+    assert!(!rig.controller.audio.is_playing(), "playing paused");
     assert!(rig.controller.source.is_none(), "the decoder is gone");
     assert_eq!(answered.recv_timeout(ANSWER_WITHIN).expect("answered"), 0, "no file was open at the answer");
     let session = crate::session::Session::load();
@@ -193,7 +193,7 @@ fn a_whole_track_goes_on_playing() {
     let mut rig = Rig::new("eject-whole");
     rig.until_whole();
     let answered = rig.eject();
-    assert!(rig.controller.playing, "it sounds on");
+    assert!(rig.controller.audio.is_playing(), "it sounds on");
     assert!(rig.controller.source.is_some());
     assert_eq!(answered.recv_timeout(PATIENCE).expect("answered"), 0);
 }
@@ -210,7 +210,7 @@ fn a_called_off_eject_goes_on_as_before_and_a_second_notice_is_answered_too() {
     assert!(first.recv_timeout(PATIENCE).is_ok() && second.recv_timeout(PATIENCE).is_ok(), "both answered");
     rig.tell(0, DriveNotice::RemovalCancelled);
     assert!(!SweepGate::shared().is_drive_leaving(), "the measuring goes on");
-    assert!(rig.controller.playing, "playing again");
+    assert!(rig.controller.audio.is_playing(), "playing again");
     assert!((rig.controller.audible_secs() - PLACE).abs() < 0.1, "at the place");
 }
 
@@ -224,7 +224,7 @@ fn a_called_off_eject_leaves_a_paused_track_paused() {
     assert!(rig.controller.source.is_none(), "taken out although paused");
     rig.tell(0, DriveNotice::RemovalCancelled);
     assert!(rig.controller.source.is_some(), "loaded again");
-    assert!(!rig.controller.playing, "still paused");
+    assert!(!rig.controller.audio.is_playing(), "still paused");
 }
 
 /// A notice for a folder that was left changes nothing.
@@ -238,7 +238,7 @@ fn a_notice_about_the_folder_before_changes_nothing() {
     assert!(!rig.tell(0, notice), "nobody listens to the old watch");
     assert!(answered.recv_timeout(QUIET).is_err());
     assert!(!SweepGate::shared().is_drive_leaving());
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
 }
 
 /// A notice that comes before the folder is listed holds the opening back from its files.
@@ -274,7 +274,7 @@ fn a_removed_drive_is_a_gone_folder_without_a_look() {
     rig.unfinished();
     rig.tell(0, DriveNotice::Removed);
     assert!(rig.controller.music_folder_start.folder_gone);
-    assert!(!rig.controller.playing);
+    assert!(!rig.controller.audio.is_playing());
     assert_eq!(*rig.gone.lock().expect("not poisoned"), [false], "a pulled drive is told as before");
 }
 
@@ -439,7 +439,7 @@ fn the_track_that_is_gone_takes_nothing_with_it(tag: &str, back: fn(&mut Rig)) {
         rig.controller.poll_folder_wait();
         std::thread::sleep(Duration::from_millis(5));
     }
-    assert!(!rig.controller.playing, "nothing plays on its own");
+    assert!(!rig.controller.audio.is_playing(), "nothing plays on its own");
     assert!(rig.controller.source.is_none(), "no other track is loaded in its place");
     // The row stays until the list is compared with the drive, which takes it out and selects none.
     assert!(rig.controller.queue.current_path().is_none_or(|path| return path == &track), "no other is selected");
@@ -608,7 +608,7 @@ fn playing_through_ffmpeg(tag: &str) -> Option<(Rig, PathBuf)> {
     std::fs::copy("fixture/tone.he-aac.m4a", folder.join("b.m4a")).expect("the fixture is copied");
     rig.controller.handle_command(Command::OpenRoot { root: folder.clone(), select: None, play: true });
     rig.controller.tend_drive_watch();
-    assert!(rig.controller.playing, "the HE-AAC track plays");
+    assert!(rig.controller.audio.is_playing(), "the HE-AAC track plays");
     let real: PathBuf = folder.canonicalize().expect("the folder");
     until("FFmpeg decodes the track", || return ffmpeg_children("b.m4a") > 0);
     return Some((rig, real));
@@ -625,7 +625,7 @@ fn an_eject_ends_the_ffmpeg_that_decodes_the_track() {
     assert_eq!(answered.recv_timeout(PATIENCE).expect("answered"), 0, "no file was open at the answer");
     assert_eq!(ffmpeg_children(""), 0, "every FFmpeg is ended and collected");
     rig.tell(1, DriveNotice::RemovalCancelled);
-    assert!(rig.controller.playing, "it plays again");
+    assert!(rig.controller.audio.is_playing(), "it plays again");
     until("another FFmpeg decodes it", || return ffmpeg_children("b.m4a") > 0);
 }
 

@@ -1,10 +1,49 @@
 //! Path fixtures for the drop target tests.
 
+/// Imports the operating system's own kind of text.
+/// What:
+///     `OsString` is owned text that may hold what no UTF-8 string can;
+///     its siblings are the borrowed `OsStr` and the always valid `String`.
+/// Why:
+///     A path with half of a surrogate pair,
+///     which Windows allows in a file name,
+///     is built in one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A TS string may hold such a half as it is.
+/// type OsString = string;
+/// ```
 use std::ffi::OsString;
+/// Imports the way between Windows text and its UTF-16 units.
+/// What:
+///     `OsStrExt::encode_wide` reads the exact units of a text;
+///     `OsStringExt::from_wide` makes a text of such units.
+/// Why:
+///     A fixture is written as units and the delivered path is compared as units,
+///     so nothing in between can repair a broken pair unseen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const units = Array.from(text, (c) => c.charCodeAt(0));
+/// const text = String.fromCharCode(...units);
+/// ```
 use std::os::windows::ffi::{
     OsStrExt,
     OsStringExt,
 };
+/// Imports the two kinds of file path.
+/// What:
+///     `PathBuf` owns a path and `Path` is one that is only lent.
+/// Why:
+///     `path_from_units` makes a new path,
+///     and `units_of` only looks at one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // TS has one kind of string for both.
+/// type Path = string;
+/// ```
 use std::path::{
     Path,
     PathBuf,

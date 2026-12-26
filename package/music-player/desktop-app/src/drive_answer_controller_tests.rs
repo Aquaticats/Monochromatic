@@ -90,7 +90,7 @@ impl Rig {
         let playing: PathBuf = tree.path("library/sub/a.flac");
         controller.handle_command(Command::OpenRoot { root: tree.path("library"), select: Some(playing), play: true });
         controller.await_folder_answers_in_a_test();
-        assert!(controller.playing && controller.queue.tracks().len() == 3, "opened and playing");
+        assert!(controller.audio.is_playing() && controller.queue.tracks().len() == 3, "opened and playing");
         return Rig { tree, controller, updates };
     }
 
@@ -123,7 +123,7 @@ impl Rig {
     fn assert_untouched(&self, what: &str) {
         assert_eq!(self.controller.queue.tracks().len(), 3, "{what}");
         assert_eq!(self.controller.queue.current_path().cloned(), Some(self.tree.path("library/sub/a.flac")), "{what}");
-        assert!(self.controller.playing, "{what}");
+        assert!(self.controller.audio.is_playing(), "{what}");
         assert_eq!(self.file_gone(), 0, "{what}");
     }
 
@@ -257,7 +257,7 @@ fn a_walk_without_an_answer_from_one_folder_keeps_its_playing_track() {
     let relisted = crate::folder_question::relist(listed, &root, Vec::new(), &[sub]);
     rig.controller.apply_walk(relisted, Vec::new(), Vec::new(), Default::default());
     assert_eq!(rig.controller.queue.tracks().len(), 2);
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
     assert_eq!(rig.file_gone(), 0);
 }
 

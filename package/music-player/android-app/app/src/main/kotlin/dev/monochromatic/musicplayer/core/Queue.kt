@@ -562,6 +562,8 @@ class Queue private constructor(private val rng: Random) {
         val previousPageIdentity: String? = previousPage?.let { page ->
             pageIdentity(previousPages[page])
         }
+        /** Label of the prior page, or null. */
+        val previousPageLabel: String? = previousPage?.let { page -> previousPages[page].label }
         // What:     `tracks = newTracks` reassigns the `var` field to the new list.
         //           Plain assignment; no special punctuation.
         // Why:      Adopt the new track list.
@@ -578,7 +580,7 @@ class Queue private constructor(private val rng: Random) {
         val rebuiltPages: List<Page> = pages()
         /** Identity match, or numeric fallback when prior page was removed. */
         val rebuiltPage: Page? = rebuiltPages
-            .firstOrNull { page -> pageIdentity(page) == previousPageIdentity }
+            .firstOrNull { page -> page.label == previousPageLabel && pageIdentity(page) == previousPageIdentity }
             ?: previousPage?.let { page -> rebuiltPages.getOrNull(minOf(page, rebuiltPages.size - 1)) }
         pageScope = rebuiltPage?.let { page -> indicesOfPage(page) } ?: LoadOrderIndices.NONE
         // What:     `rebuildScopeOrder(0)` calls the private helper with the literal
@@ -1223,8 +1225,15 @@ class Queue private constructor(private val rng: Random) {
      * Int32Array.from({ length: page.entries.length }, (_, position) => trackIndexAt(page.entries, position))
      * ```
      */
-    private fun indicesOfPage(page: Page): LoadOrderIndices =
-        LoadOrderIndices(IntArray(page.entries.size) { position -> page.entries.trackIndexAt(position) })
+    private fun indicesOfPage(page: Page): LoadOrderIndices {
+        /** The entries of the page, whose own array is shared when it has one. */
+        val entries: List<PageEntry> = page.entries
+        return if (entries is PageEntries) {
+            entries.loadOrderIndices()
+        } else {
+            LoadOrderIndices(IntArray(entries.size) { position -> entries.trackIndexAt(position) })
+        }
+    }
 
     // What:     `private fun pickNextShuffle(current: Int): Int { ... }` declares a
     //           private instance method taking the CURRENT track's load-order index
