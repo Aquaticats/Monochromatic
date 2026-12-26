@@ -866,7 +866,27 @@ the request or the process receives `SIGINT` or `SIGTERM`,
 while `--quota-wait-seconds 0` fails at once on the refusal.
 When the wait starts it prints one line naming the account's 30 vCPUs and the
 vCPUs the request needs,
+it prints another line at once when the reason or the place changes and
+otherwise one every three minutes,
 and when Beam accepts the request it prints one line saying the machine is made.
+Each waiting line comes from the same words every backend uses
+(`src/backend/quota-wait-report.ts`):
+the first line names the full quota and where it is full,
+what this create asks for,
+how long the wait has lasted and how many tries it made,
+how many vCPUs each provider's running mvm machines hold and how many of them carry the caller's prefix
+(or which provider is not known when its listing cannot be read),
+and the ways out a person can type (`--backend auto`,
+one other backend that is not the one already chosen,
+neither of them when `auto` was chosen because it asks every place already,
+fewer processors with `--vcpus` and the request's own number when it asks for more than one,
+or a deadline with `--quota-wait-seconds`).
+Lines after the first are short:
+tries,
+elapsed time,
+who holds how many now,
+the refusal words only when they changed,
+and `ways out: see the first line`.
 A wait ends on `SIGINT` or `SIGTERM` as a create does,
 and a create still running at its deadline fails with the account's refusal,
 how many running machines stand under the caller's prefix and under mvm's `mvm-` prefix,
@@ -2034,6 +2054,15 @@ the create waits for room or refuses at once at `--quota-wait-seconds 0`,
 repeats all options until one is accepted,
 and says in its waiting line when other options had no place,
 reading the quota through `gcloud quotas info describe` and counting running machines.
+Its waiting lines are the shared ones,
+the first full and the rest short,
+printed at the start,
+at once when the reason or place changes and otherwise every three minutes;
+they report the processors mvm's running machines hold and how many carry the caller's prefix,
+or say which count is not known.
+The line saying a Google Cloud write went over HTTPS is printed for the first try only,
+not on every retry of a wait,
+and the accepted line says how many tries were refused.
 `MVM_GCLOUD_QUOTA_RETRY_MS`,
 `MVM_GCLOUD_DESTROY_POLL_MS` and `MVM_GCLOUD_SSH_READY_POLL_MS` override the 20-second quota retry interval,
 the one-second destroy listing poll interval and the two-second SSH readiness
@@ -2570,6 +2599,17 @@ so no provider is waited for while another has room.
 - `--quota-wait-seconds` bounds that whole wait,
   and `--quota-wait-seconds 0` ends the run after one pass.
   Without it the run waits until it receives `SIGINT` or `SIGTERM`.
+- The wait prints its lines in the same shared words,
+  the first full and the rest short,
+  at the start,
+  at once when the reason or place changes and otherwise every three minutes,
+  naming the processors each cloud provider's running mvm machines hold
+  and how many carry the caller's prefix,
+  and saying which provider is not known when its listing cannot be read
+  while naming what the others hold.
+  Every pass asks the cloud offers again in price order,
+  Google Cloud included whenever its offer still stands among them,
+  so a run waiting at another place does come back to Google Cloud while it waits.
 - The refusal names every provider asked,
   with its refusal,
   and every one passed over,
