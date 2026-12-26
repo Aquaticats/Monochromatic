@@ -376,7 +376,7 @@ await describe({
         }
         expect(jobsOf(LINES,).map(function jobName(job,) {
           return job.id;
-        },),).toEqual(['detect', 'proof', 'build-desktop', 'build-flatpak', 'build-android', 'android-fresh-runner', 'checksums', 'release',],);
+        },),).toEqual(['detect', 'proof', 'build-desktop', 'build-flatpak', 'build-android', 'android-fresh-runner', 'checksums', 'release', 'publish-flatpak',],);
       },
     },),
 
