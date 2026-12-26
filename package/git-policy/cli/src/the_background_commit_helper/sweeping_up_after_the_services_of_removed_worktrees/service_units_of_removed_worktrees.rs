@@ -74,7 +74,7 @@ use crate::the_background_commit_helper::sweeping_up_after_the_services_of_remov
 use crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_instances_with_units_and_their_survey::survey;
 use crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::UnitFolders;
 use crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::UnitWorktree;
-use crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone;
+use crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone_for;
 use crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::worktree_of;
 
 //endregion
@@ -229,7 +229,7 @@ pub fn stop_units_of_a_gone_worktree(
     // ```ts
     // if (!worktreeIsGone(gitDir)) return false;
     // ```
-    if !worktree_is_gone(git_dir.as_path()) {
+    if !worktree_is_gone_for(folders, instance, git_dir.as_path()) {
         return Ok(false);
     }
     if !has_units(folders, instance) {

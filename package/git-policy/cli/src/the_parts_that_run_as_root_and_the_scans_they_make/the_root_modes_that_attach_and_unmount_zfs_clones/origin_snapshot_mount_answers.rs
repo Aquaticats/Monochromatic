@@ -29,6 +29,9 @@ use super::origin_snapshot_mount_proof::refuse_with_receipt;
 use super::origin_snapshot_mount_proof::prove_request;
 use super::origin_snapshot_mount_mount::mount_for_request;
 use super::origin_snapshot_mount_answers_unmount::unmount_for_request;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::MountRequest;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReceiptStanding;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::standing_of;
 
 /// Answer one clone's origin snapshot mount property.
 /// Returns nothing when the clone carries no local request.
@@ -68,12 +71,26 @@ pub(crate) fn answer_origin_snapshot_request(
         }
         RequestReading::Request(request) => request,
     };
-    // What: an ended add's property with no record left is answered with nothing.
-    // Why:  the property stays on the clone after the add finishes, and a refusal receipt for it would warn on every later sweep and spend the pass budget.
+    // What: a request whose add process this root namespace cannot see to run, with no record left, is answered with one refusal per boot.
+    // Why:  the property stays on the clone after the add finishes and after a reboot, so an add in another process namespace would wait its whole bound and every event of that clone would count the request unanswered until a receipt stands for this boot; a standing receipt keeps later sweeps silent.
     if !owner_still_runs(request.owner_pid, request.owner_birth.as_str())
         && read_record(places, verified.dataset)?.is_none()
     {
-        return Ok(None);
+        let expected: MountRequest = MountRequest {
+            dataset: verified.dataset.clone(),
+            operation: request.operation,
+            nonce: request.nonce.clone(),
+            boot: String::from(boot),
+        };
+        let answered: bool = match places.receipts.read(verified.dataset) {
+            Ok(Some(receipt)) => {
+                matches!(standing_of(&expected, &receipt), ReceiptStanding::Answer(_))
+            }
+            _ => false,
+        };
+        if answered {
+            return Ok(None);
+        }
     }
     if let Err((step, said)) = prove_request(
         &request,

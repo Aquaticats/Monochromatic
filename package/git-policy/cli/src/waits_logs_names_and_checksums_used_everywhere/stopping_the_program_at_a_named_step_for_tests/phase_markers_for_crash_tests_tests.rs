@@ -52,6 +52,8 @@ fn phases_are_named_in_transaction_order() {
             "service-sent-back",
             "kept-references-listed",
             "zfs-slot-record-before-end",
+            "origin-snapshot-before-claim",
+            "origin-snapshot-before-act",
         ]
     );
     for retired in [

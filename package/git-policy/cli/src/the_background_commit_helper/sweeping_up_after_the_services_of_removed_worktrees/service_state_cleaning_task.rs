@@ -211,7 +211,10 @@ pub(crate) fn start_cleaning_beside_the_service(
             .await;
             // `if let Err(error)` runs only when the job did not finish.
             if let Err(error) = ran {
-                warn(format!("a pass over the state folders did not finish: {error}").as_str());
+                crate::the_background_commit_helper::sweeping_up_after_the_services_of_removed_worktrees::service_state_cleaning_place::say_failure_once(
+                    "passDidNotFinish",
+                    format!("a pass over the state folders did not finish: {error}"),
+                );
             }
         }
     });
