@@ -17,7 +17,7 @@ import {
 /**
  The value a YAML null scalar holds, distinct from a missing value.
  */
-export const YAML_NULL: unique symbol = Symbol('YAML null',);
+export const YAML_NULL: unique symbol = Symbol('YAML document null scalar value',);
 
 /**
  One value a workflow YAML document holds.
@@ -51,7 +51,13 @@ export type TextWalk = {
 
 //region Character scans
 
+/**
+ How many hexadecimal digits a unicode escape holds.
+ */
 const UNICODE_ESCAPE_DIGITS = 4;
+/**
+ The radix a hexadecimal number is read in.
+ */
 const HEX_RADIX = 16;
 
 /**

@@ -416,7 +416,7 @@ function mappingOf({
     /**
      The previous pending text.
      */
-    const pending = state.pending;
+    const { pending, } = state;
     /**
      The entry's own text.
      */
