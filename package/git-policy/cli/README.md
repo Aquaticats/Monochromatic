@@ -14506,13 +14506,6 @@ and `otherMs` is the rest of `totalMs`),
 the tools' repairs and the source checks run side by side,
 so a name's sum can exceed the step that waited for it),
 and `notes.route` names the rung that served the add.
-Every add carries `notes.cloneMade` (`yes` or `no`),
-and an add that made no clone carries `notes.whyNoClone` with the reason,
-including a ZFS route decline that sent the add to the ordinary checkout.
-A `git worktree add` typed in a linked worktree is cloned from the main checkout's snapshot
-when its destination is a slot under the main checkout's `.claude/worktrees` folder;
-when the linked worktree holds an ignored root the main checkout does not,
-the clone is declined and the ordinary add copies the linked worktree's ignored state instead.
 
 For a managed ZFS add,
 look for `notes.route` equal to `zfs`.
