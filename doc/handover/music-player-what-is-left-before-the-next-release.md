@@ -1,6 +1,6 @@
 # Music player: what is left before the next release
 
-State of 2026-12-26 00:30 (UTC-05:00).
+State of 2026-12-26 01:05 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -13,7 +13,8 @@ the steps in [the release runbook](../runbook/release-the-music-player.md).
 D178 names four pieces that are tried together first.
 Three are on main (many songs at once from Explorer,
 a folder read only once at a start,
-the README pictures).
+the README pictures,
+the last eight of them since 2026-12-26 01:01).
 The fourth is the trial with a million songs on Android:
 
 - The second trial is done:
@@ -24,33 +25,18 @@ The fourth is the trial with a million songs on Android:
   Figures:
   [`plan-a-million-tracks-on-android.md`](../../package/music-player/design/plan-a-million-tracks-on-android.md),
   its last section.
-- It showed faults that are mended before the release (**Written by Claude**):
-  - a tapped song sounded after 2.4 s to 4.3 s,
-    for folders whose program names songs by numbers and not by paths
+- It showed faults that are mended and on main,
+  to be measured in the third trial,
+  which runs since 2026-12-26 01:03 (unit `mp-million-six`):
+  - a tapped song sounded after 2.4 s to 4.3 s in folders whose program names songs by numbers
     (cloud drives,
-    Android's media store;
-    the phone's own storage gives paths and is not affected):
-    the main thread walks the whole list several times per tap to find the song that was loaded.
-    `perf/music-player-android-app-a-song-of-a-numbered-provider-is-found-without-walking-the-list`,
-    read,
-    in its whole check;
-  - the page of the list is read again about 75 times a second while songs are measured:
-    `perf/music-player-android-app-only-a-measured-song-on-the-page-reads-the-page-again`,
-    read,
-    in its whole check.
-- Measuring begins a minute after it was asked for,
-  and the first minute of a start computes far more than it must:
-  for every row the address is built,
-  taken apart and looked up again.
-  `perf/music-player-android-app-a-row-is-asked-by-its-place-and-not-by-its-address`,
-  read,
-  in its whole check.
-  The release does not wait for it (**Written by Claude**).
-
-Mended and on main,
-to be measured in the next trial with a million songs:
-the last song comes back as soon as the list stands,
-no longer after a minute.
+    Android's media store);
+  - the page of the list was read again about 75 times a second while songs are measured;
+  - measuring began a minute after it was asked for,
+    because every row's address was built,
+    taken apart and looked up again;
+  - the last song came back after a minute,
+    now as soon as the list stands.
 
 Then the four are tried together,
 the owner is told once more in the session,
@@ -100,8 +86,11 @@ the session reads its whole difference before it lands.
   a button during a hung seek made the engine spin,
   Next could end the song it had just asked for,
   and a click on the bar dropped a song that was opening.
+  Its first whole check was red in 5 of 2,513 desktop tests,
+  all new ones.
   Left:
-  the tests of these and the real player on a file system that hangs.
+  these,
+  and the real player on a file system that hangs.
   The release takes this along.
 - Flatpak,
   the repository of our own at Cloudflare (D181):
@@ -115,14 +104,6 @@ the session reads its whole difference before it lands.
   the program in front of it,
   the signing key with its encrypted backup and the secrets of the release environment.
   The release does not wait for it.
-
-## Next
-
-- Four README pictures of Android again
-  (Search on the opened Fold in light and dark,
-  the opened deck on a phone held sideways in light and dark),
-  second round since 00:14:
-  `docs/music-player-android-app-four-readme-pictures-again`.
 
 ## On the owner's phone, running
 
