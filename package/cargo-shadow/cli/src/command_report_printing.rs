@@ -237,6 +237,17 @@ pub fn print_update_report(
     }
 }
 
+/// What:
+/// `#[cfg(test)] mod command_report_printing_tests;` declares the tests in `src/command_report_printing_tests.rs`;
+/// the attribute compiles it only for test builds (a TS test file that production code never imports).
+/// Why:
+/// The header of that file names what it pins,
+/// so the behavior of the printing is pinned where a change shows up as a red test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // command_report_printing_tests.test.ts, run by the test runner only
+/// ```
 #[cfg(test)]
 #[path = "command_report_printing_tests.rs"]
 mod command_report_printing_tests;

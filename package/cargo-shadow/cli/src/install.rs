@@ -478,7 +478,7 @@ pub fn install_rust_lockfiles(request: &InstallRequest) -> Result<InstallReport,
         // [...slice]
         // ```
         let release_age_refused: bool = outcome.release_age_refused;
-        let mut problems: Vec<String> = outcome.problems;
+        let problems: Vec<String> = outcome.problems;
         let mut lock_paths: Vec<String> = Vec::new();
         for crate_dir in request.crate_dirs {
             let path: String =
@@ -491,8 +491,10 @@ pub fn install_rust_lockfiles(request: &InstallRequest) -> Result<InstallReport,
                 lock_paths.push(path);
             }
         }
-        let way_back: Option<String> =
-            crate::policy::way_back_after_release_age_finding(release_age_refused, &lock_paths);
+        let way_back: Option<String> = crate::policy_way_back::way_back_after_release_age_finding(
+            release_age_refused,
+            &lock_paths,
+        );
         return Ok(InstallReport {
             crate_dirs: request.crate_dirs.to_vec(),
             problems,

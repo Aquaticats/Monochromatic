@@ -20,16 +20,14 @@ fn one_finding_and_the_way_back_stay_separate() {
     let lines: Vec<String> = finding_lines(HEADING, &problems, Some(WAY_BACK));
     let joined: String = lines.join("\n");
 
-    assert_eq!(
-        lines[0],
-        format!("{HEADING}: 1 finding(s)."),
-        "{lines:?}"
-    );
+    assert_eq!(lines[0], format!("{HEADING}: 1 finding(s)."), "{lines:?}");
     assert_eq!(lines.len(), 3, "{lines:?}");
     assert!(lines[1].starts_with("- dep@1.0.1"), "{lines:?}");
     assert_eq!(lines[2], WAY_BACK, "{lines:?}");
     assert_eq!(
-        joined.matches("To go back to an older release instead").count(),
+        joined
+            .matches("To go back to an older release instead")
+            .count(),
         1,
         "{joined}"
     );
@@ -49,17 +47,15 @@ fn several_findings_count_only_the_findings_and_print_the_way_back_once() {
     let lines: Vec<String> = finding_lines(HEADING, &problems, Some(WAY_BACK));
     let joined: String = lines.join("\n");
 
-    assert_eq!(
-        lines[0],
-        format!("{HEADING}: 2 finding(s)."),
-        "{lines:?}"
-    );
+    assert_eq!(lines[0], format!("{HEADING}: 2 finding(s)."), "{lines:?}");
     assert_eq!(lines.len(), 4, "{lines:?}");
     assert!(lines[1].starts_with("- dep@1.0.1"), "{lines:?}");
     assert!(lines[2].starts_with("- other@1.0.1"), "{lines:?}");
     assert_eq!(lines[3], WAY_BACK, "{lines:?}");
     assert_eq!(
-        joined.matches("To go back to an older release instead").count(),
+        joined
+            .matches("To go back to an older release instead")
+            .count(),
         1,
         "{joined}"
     );
@@ -69,17 +65,16 @@ fn several_findings_count_only_the_findings_and_print_the_way_back_once() {
 /// A refusal with no young release has no way back at all.
 #[test]
 fn a_refusal_without_a_young_release_has_no_way_back() {
-    let problems: Vec<String> = vec!["dep@1.0.1 has trust level 1, below an earlier release's 3"
-        .to_string()];
+    let problems: Vec<String> =
+        vec!["dep@1.0.1 has trust level 1, below an earlier release's 3".to_string()];
     let lines: Vec<String> = finding_lines(HEADING, &problems, None);
     let joined: String = lines.join("\n");
 
-    assert_eq!(
-        lines[0],
-        format!("{HEADING}: 1 finding(s)."),
+    assert_eq!(lines[0], format!("{HEADING}: 1 finding(s)."), "{lines:?}");
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    assert!(
+        lines[1].starts_with("- dep@1.0.1 has trust level 1"),
         "{lines:?}"
     );
-    assert_eq!(lines.len(), 2, "{lines:?}");
-    assert!(lines[1].starts_with("- dep@1.0.1 has trust level 1"), "{lines:?}");
     assert!(!joined.contains("To go back"), "{joined}");
 }

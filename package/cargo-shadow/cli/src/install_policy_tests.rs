@@ -949,12 +949,9 @@ fn a_frozen_install_reports_the_refused_entry_and_changes_nothing() {
     assert_eq!(findings, 1, "{:?}", report.problems);
     assert_eq!(report.problems.len(), 1, "{:?}", report.problems);
     assert!(
-        report
-            .way_back
-            .as_deref()
-            .is_some_and(|advice| {
-                return advice.starts_with("To go back to an older release instead");
-            }),
+        report.way_back.as_deref().is_some_and(|advice| {
+            return advice.starts_with("To go back to an older release instead");
+        }),
         "{:?}",
         report.way_back
     );
@@ -1397,7 +1394,9 @@ fn a_frozen_refusal_with_one_young_release_counts_one_finding() {
     assert_eq!(report.problems.len(), 1, "{:?}", report.problems);
     let advice: &String = report.way_back.as_ref().expect("the way back");
     assert_eq!(
-        advice.matches("To go back to an older release instead").count(),
+        advice
+            .matches("To go back to an older release instead")
+            .count(),
         1,
         "{advice}"
     );
@@ -1419,7 +1418,9 @@ fn a_frozen_refusal_with_several_young_releases_counts_only_the_findings() {
     assert_eq!(report.problems.len(), 2, "{:?}", report.problems);
     let advice: &String = report.way_back.as_ref().expect("the way back");
     assert_eq!(
-        advice.matches("To go back to an older release instead").count(),
+        advice
+            .matches("To go back to an older release instead")
+            .count(),
         1,
         "{advice}"
     );
@@ -1444,7 +1445,11 @@ fn a_frozen_refusal_with_several_crate_roots_names_the_lock_pattern_once() {
     let first_lock: String = lock_with_packages(&[("dep", "1.0.1")]);
     let second_lock: String = lock_with_packages(&[("other", "1.0.1")]);
     fs::write(root.path().join(&first_dir).join("Cargo.lock"), &first_lock).expect("first lock");
-    fs::write(root.path().join(&second_dir).join("Cargo.lock"), &second_lock).expect("second lock");
+    fs::write(
+        root.path().join(&second_dir).join("Cargo.lock"),
+        &second_lock,
+    )
+    .expect("second lock");
     let dirs: Vec<String> = vec![first_dir, second_dir];
     let runner: FakeCargo = cargo(&first_lock, false);
     let registry: FakeRegistry = registry_for_crates(&["dep", "other"]);
@@ -1455,12 +1460,11 @@ fn a_frozen_refusal_with_several_crate_roots_names_the_lock_pattern_once() {
     assert_eq!(report.problems.len(), 2, "{:?}", report.problems);
     let advice: &String = report.way_back.as_ref().expect("the way back");
     assert_eq!(advice.lines().count(), 2, "{advice}");
-    assert!(
-        advice.contains("\"git log -- '*Cargo.lock'\""),
-        "{advice}"
-    );
+    assert!(advice.contains("\"git log -- '*Cargo.lock'\""), "{advice}");
     assert_eq!(
-        advice.matches("To go back to an older release instead").count(),
+        advice
+            .matches("To go back to an older release instead")
+            .count(),
         1,
         "{advice}"
     );

@@ -13,8 +13,8 @@ use crate::policy::{
     release_age_problems,
     trust_level,
     trust_problems,
-    way_back_after_release_age_finding,
 };
+use crate::policy_way_back::way_back_after_release_age_finding;
 use crate::time_text::parse_rfc3339_millis;
 
 /// The repository's defaults.
@@ -90,7 +90,12 @@ fn the_way_back_stands_once_after_several_release_age_findings() {
         way_back_after_release_age_finding(true, &["package/x/y/Cargo.lock".to_string()])
             .expect("the way back");
     assert_eq!(problems.len(), 2);
-    assert_eq!(advice.matches("To go back to an older release instead").count(), 1);
+    assert_eq!(
+        advice
+            .matches("To go back to an older release instead")
+            .count(),
+        1
+    );
     assert!(advice.contains("package/x/y/Cargo.lock"));
 }
 

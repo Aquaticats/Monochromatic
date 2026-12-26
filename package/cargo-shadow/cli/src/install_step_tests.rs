@@ -3095,7 +3095,10 @@ fn young_registry(names: &[&str]) -> FakeRegistry {
 }
 
 /// A refusal over young releases counts the findings alone and prints the way back once without a bullet.
-fn refusal_over_young_releases(packages: &[(&str, &str)], names: &[&str]) -> String {
+fn refusal_over_young_releases(
+    packages: &[(&str, &str)],
+    names: &[&str],
+) -> String {
     let lock: String = young_lock(packages);
     let root = repository(&lock);
     fs::write(
@@ -3124,8 +3127,7 @@ fn a_refusal_with_one_young_release_counts_one_finding_and_prints_the_way_back_a
     let lines: Vec<&str> = message.lines().collect();
 
     assert_eq!(
-        lines[0],
-        "Install refused; no Cargo.lock was left changed: 1 finding(s).",
+        lines[0], "Install refused; no Cargo.lock was left changed: 1 finding(s).",
         "{message}"
     );
     assert_eq!(
@@ -3139,7 +3141,9 @@ fn a_refusal_with_one_young_release_counts_one_finding_and_prints_the_way_back_a
         "{message}"
     );
     assert_eq!(
-        message.matches("To go back to an older release instead").count(),
+        message
+            .matches("To go back to an older release instead")
+            .count(),
         1,
         "{message}"
     );
@@ -3170,8 +3174,7 @@ fn a_refusal_with_several_young_releases_counts_only_the_findings() {
     let lines: Vec<&str> = message.lines().collect();
 
     assert_eq!(
-        lines[0],
-        "Install refused; no Cargo.lock was left changed: 2 finding(s).",
+        lines[0], "Install refused; no Cargo.lock was left changed: 2 finding(s).",
         "{message}"
     );
     assert_eq!(
@@ -3185,7 +3188,9 @@ fn a_refusal_with_several_young_releases_counts_only_the_findings() {
         "{message}"
     );
     assert_eq!(
-        message.matches("To go back to an older release instead").count(),
+        message
+            .matches("To go back to an older release instead")
+            .count(),
         1,
         "{message}"
     );
