@@ -30,6 +30,9 @@ The full derivation and the behavioral differences against the original are reco
    and the tidy tree layout
   (`src/strip.ts`,
    a TypeScript port of the original's `model.rs`) guarantees the flow margins between them are never negative.
+- A directory pane builds its first 200 rows before the first render pass
+  and appends the remaining rows in later turns of 500,
+  so a folder with many entries does not hold the first picture for every row.
 
 ## Interaction model
 

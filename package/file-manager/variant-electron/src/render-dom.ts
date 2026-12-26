@@ -24,6 +24,21 @@ import {
   type Strip,
 } from './strip.js';
 
+//region First-paint row budget
+
+/**
+ How many rows of one directory listing are built before the first render pass, so a folder with many entries does
+ not hold the first picture while every row is created.
+ */
+const FIRST_PAINT_ENTRY_ROWS = 200;
+
+/**
+ How many further rows one later turn builds, so the remaining rows arrive without starving input between turns.
+ */
+const LATER_ENTRY_ROWS_PER_TURN = 500;
+
+//endregion First-paint row budget
+
 //region Renderer stores and pane handlers
 
 /**
@@ -291,9 +306,13 @@ function fillPaneListing(
    */
   const list = paneElement.querySelector<HTMLUListElement>('.pane-list',);
 
-  if ((!(list instanceof HTMLUListElement)) || (list.dataset
-    .filled
-    === '1'))
+  if ((!(list instanceof HTMLUListElement))
+    || (list.dataset
+      .filled
+      === '1')
+    || (list.dataset
+      .filling
+      === '1'))
     return;
 
   /**
@@ -306,33 +325,105 @@ function fillPaneListing(
     return;
 
   list.dataset
-    .filled = '1';
-  entries.forEach(function appendEntry(
-    entry,
-    index,
-  ): void {
+    .filling = '1';
+  /**
+   Next listing index whose row has not been built yet.
+   */
+  let nextIndex = 0;
+  /**
+   Selected row of this pane, defaulting to the first entry.
+   */
+  const selected = stores.selections
+    .get(pane.id,)
+    ?? 0;
+  /**
+   Builds rows up to one index, marking the selected one.
+
+   @param end - first index not built by this call.
+
+   @example
+   ```ts
+   appendRowsUpTo(200);
+   ```
+   */
+  function appendRowsUpTo(end: number,): void {
     /**
-     One listing row.
+     First index not built by this call.
      */
-    const item = document.createElement('li',);
-    item.className = 'entry';
-    item.dataset
-      .index = String(index,);
-    item.dataset
-      .kind = entry.kind;
-    item.textContent = entry.name;
-    item.addEventListener(
-      'click',
-      function openFromPointer(event,): void {
-        handlers.onEntryOpen({
-          entry,
-          forceDuplicate: event.ctrlKey,
-          paneId: pane.id,
-        },);
-      },
-    );
-    list.append(item,);
-  },);
+    const stop = Math.min(end, entries.length,);
+    /**
+     Index of the first row of this batch, for its data attribute.
+     */
+    const startIndex = nextIndex;
+    entries
+      .slice(startIndex, stop,)
+      .forEach(function appendEntry(entry, offset,): void {
+        /**
+         Listing index of this row.
+         */
+        const index = startIndex + offset;
+        /**
+         One listing row.
+         */
+        const item = document.createElement('li',);
+        item.className = 'entry';
+        item.dataset
+          .index = String(index,);
+        item.dataset
+          .kind = entry.kind;
+        item.textContent = entry.name;
+        item.toggleAttribute(
+          'data-selected',
+          index === selected,
+        );
+        item.addEventListener(
+          'click',
+          function openFromPointer(event,): void {
+            handlers.onEntryOpen({
+              entry,
+              forceDuplicate: event.ctrlKey,
+              paneId: pane.id,
+            },);
+          },
+        );
+        list.append(item,);
+      },);
+    nextIndex = stop;
+  }
+  appendRowsUpTo(FIRST_PAINT_ENTRY_ROWS,);
+  if (nextIndex >= entries.length) {
+    list.dataset
+      .filled = '1';
+    list.dataset
+      .filling = '0';
+    return;
+  }
+  /**
+   Builds one more turn's rows and schedules the next turn while entries remain.
+
+   @example
+   ```ts
+   appendLaterRows();
+   ```
+   */
+  function appendLaterRows(): void {
+    appendRowsUpTo(nextIndex + LATER_ENTRY_ROWS_PER_TURN,);
+    if (nextIndex < entries.length) {
+      globalThis.setTimeout(
+        appendLaterRows,
+        0,
+      );
+      return;
+    }
+    list.dataset
+      .filled = '1';
+    list.dataset
+      .filling = '0';
+  }
+  globalThis.setTimeout(
+    appendLaterRows,
+    0,
+  );
 }
 
 //endregion Pane element construction

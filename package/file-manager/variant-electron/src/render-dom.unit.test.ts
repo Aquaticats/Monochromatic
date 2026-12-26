@@ -9,6 +9,8 @@
  @module
  */
 
+import { setTimeout as wait, } from 'node:timers/promises';
+
 import {
   describe,
   expect,
@@ -651,7 +653,60 @@ await describe({
             },),).toEqual([false, false, true,],);
           },
         },),
+        it({
+          name: 'builds only the first rows before the first render and appends the rest later',
+          fn: async (): Promise<void> => {
+            using dom = installFakeDom();
+            const root = openFixtureRoot();
+            const stores = createRendererStores();
+            /**
+             More entries than one first-paint batch holds, so the deferred path runs.
+             */
+            const manyEntries: readonly BridgeFileEntry[] = Array.from(
+              { length: 250, },
+              function entryAt(_, index,): BridgeFileEntry {
+                return {
+                  kind: 'file',
+                  name: `entry-${String(index,)}`,
+                  path: `/home/entry-${String(index,)}`,
+                };
+              },
+            );
+            stores.listings
+              .set(
+              root.id,
+              manyEntries,
+              );
+            stores.selections
+              .set(
+              root.id,
+              210,
+              );
+            const stripElement = dom.createStripElement();
+
+            renderStrip({
+              handlers: NOOP_HANDLERS,
+              stores,
+              strip: root.strip,
+              stripElement: stripElement as unknown as HTMLElement,
+            },);
+            const pane = paneElementOf({
+              id: root.id,
+              stores,
+            },);
+            expect(pane.querySelectorAll<FakeElement>('.entry',),).toHaveLength(200,);
+
+            await wait(20,);
+
+            const appended = pane.querySelectorAll<FakeElement>('.entry',);
+            expect(appended,).toHaveLength(manyEntries.length,);
+            expect(appended[210]?.dataset
+              .index,).toBe('210',);
+            expect(Object.hasOwn(appended[210]?.dataset
+              ?? {}, 'selected',),).toBe(true,);
+          },
+        }),
       ],
-    },),
+    }),
   ],
 },);
