@@ -151,8 +151,12 @@ export async function destroyAfterFailedAttempt({
      What the destroy child said about the remaining machine.
      */
     const words = String(destroyFailure,);
+    standingMachines.push({
+      name: share.name,
+      backendKind: backend.kind,
+    },);
     console.error(`zfs add suite: destroying '${share.name}' after a failed attempt also failed: ${words}`,);
-    return '';
+    return words;
   }
 }
 
