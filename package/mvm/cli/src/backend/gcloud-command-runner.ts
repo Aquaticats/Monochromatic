@@ -96,8 +96,10 @@ const HTTPS_READ_VERBS: ReadonlyMap<string, readonly string[]> = new Map([
       'list',
     ]
   ],
-  ['regions', ['describe',]],
-  ['routers', ['list',]],
+  [
+    'regions',
+    ['describe',]
+  ],
   [
     'zones',
     [
@@ -156,7 +158,7 @@ function asksGcloudHttpsRead(args: readonly string[],): boolean {
   /**
    Verbs allowed for this resource.
    */
-  const verbs = HTTPS_READ_VERBS.get(args[1] ?? '',);
+  const verbs = (args[1] === 'routers') ? ['list',] : HTTPS_READ_VERBS.get(args[1] ?? '',);
   return (verbs !== undefined) && verbs.includes(args[2] ?? '',);
 }
 

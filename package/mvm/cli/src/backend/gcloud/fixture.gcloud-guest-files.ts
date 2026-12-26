@@ -205,10 +205,20 @@ export function standInGuestHostPath({
 },): string {
   if (guestPath.startsWith(`${folder}/`,))
     return guestPath;
-  if (guestPath.startsWith(GUEST_ROOT_PREFIX,))
-    return join(folder, guestPath,);
-  if (guestPath.startsWith(GUEST_HOME_PREFIX,))
-    return join(folder, 'home', 'ubuntu', guestPath.slice(GUEST_HOME_PREFIX.length,),);
+  if (guestPath.startsWith(GUEST_ROOT_PREFIX,)) {
+    return join(
+      folder,
+      guestPath,
+    );
+  }
+  if (guestPath.startsWith(GUEST_HOME_PREFIX,)) {
+    return join(
+      folder,
+      'home',
+      'ubuntu',
+      guestPath.slice(GUEST_HOME_PREFIX.length,),
+    );
+  }
   return guestPath;
 }
 
@@ -244,7 +254,10 @@ export async function runStandInGuestCommand({
   /**
    Where the guest's temporary files go.
    */
-  const temporary = join(folder, 'tmp',);
+  const temporary = join(
+    folder,
+    'tmp',
+  );
   /**
    The command's process.
    */
@@ -260,7 +273,10 @@ export async function runStandInGuestCommand({
     {
       cwd: temporary,
       env: {
-        PATH: `${join(folder, 'bin',)}:/usr/bin:/bin`,
+        PATH: `${join(
+          folder,
+          'bin',
+        )}:/usr/bin:/bin`,
         TMPDIR: temporary,
       },
       stdio: [
@@ -278,30 +294,47 @@ export async function runStandInGuestCommand({
    Chunks of standard error.
    */
   const err: Buffer[] = [];
-  child.stdout?.on('data', function printed(chunk: Buffer,) {
-    out.push(chunk,);
-  },);
-  child.stderr?.on('data', function complained(chunk: Buffer,) {
-    err.push(chunk,);
-  },);
+  const stdout = child.stdout;
+  stdout?.on(
+    'data',
+    function printed(chunk: Buffer,) {
+      out.push(chunk,);
+    },
+  );
+  const stderr = child.stderr;
+  stderr?.on(
+    'data',
+    function complained(chunk: Buffer,) {
+      err.push(chunk,);
+    },
+  );
   if (input !== undefined) {
-    child.stdin?.on('error', function ignoreClosedInput() {
-      // A command that reads nothing may have ended before its input is written.
-    },);
-    child.stdin?.end(input,);
+    const stdin = child.stdin;
+    stdin?.on(
+      'error',
+      function ignoreClosedInput() {
+        // A command that reads nothing may have ended before its input is written.
+      },
+    );
+    stdin?.end(input,);
   }
   /**
    What the close event carried.
    */
-  const closed: unknown[] = await once(child, 'close',);
+  const closed: unknown[] = await once(
+    child,
+    'close',
+  );
   /**
    Exit status.
    */
   const [code,] = closed;
+  const stderrBytes = Buffer.concat(err,);
+  const stdoutBytes = Buffer.concat(out,);
   return {
     status: ((typeof code) === 'number') ? code : 1,
-    stderr: Buffer.concat(err,).toString('utf8',),
-    stdout: Buffer.concat(out,).toString('utf8',),
+    stderr: stderrBytes.toString('utf8',),
+    stdout: stdoutBytes.toString('utf8',),
   };
 }
 

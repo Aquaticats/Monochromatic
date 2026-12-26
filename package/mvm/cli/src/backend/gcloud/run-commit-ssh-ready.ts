@@ -16,10 +16,14 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import { gcloudGuestAccountOf, } from './cachyos-guest.ts';
 import { maskGcloudText, } from './masking.ts';
-import { type GcloudAnswer, runGcloud, } from './runner.ts';
+import {
+  type GcloudAnswer,
+  runGcloud,
+} from './runner.ts';
 import {
   resolveGcloudTarget,
   targetSshArgs,
+  type GcloudTarget,
 } from './target.ts';
 
 //region Constants
@@ -141,6 +145,54 @@ function probeOperands(destination: string,): readonly string[] {
 }
 
 /**
+ Answers one readiness probe through the kept connection when one can stand, else through `gcloud compute ssh`.
+
+ @param deadlineMs - longest the probe may run
+
+ @param name - machine name without mvm's prefix
+
+ @param signal - abort signal ending the probe, when any
+
+ @param target - resolved machine and its connection facts
+
+ @returns the probe's answer
+ */
+async function readinessProbeAnswer({
+  deadlineMs,
+  name,
+  signal,
+  target,
+}: {
+  readonly deadlineMs: number;
+  readonly name: string;
+  readonly signal?: AbortSignal;
+  readonly target: GcloudTarget;
+},): Promise<GcloudAnswer> {
+  const direct = await runOnGcloudMachine({
+    deadlineMs,
+    forwardStdin: false,
+    name,
+    operands: probeOperands,
+    program: 'ssh',
+  },);
+  if (direct.kind === 'answer')
+    return direct.answer;
+  return await runGcloud({
+    args: [
+      'compute',
+      'ssh',
+      `${gcloudGuestAccountOf(target.machine
+        .labels,)}@${VM_PREFIX}${name}`,
+      ...targetSshArgs(target,),
+      '--command=true',
+    ],
+    deadlineMs,
+    formatJson: false,
+    ...(signal === undefined ? {} : { signal, }),
+  },);
+}
+
+/**
  Waits until one fresh Google Cloud machine answers `true` through
  `gcloud compute ssh`, retrying transient boot and IAP errors until the
  deadline.
@@ -215,10 +267,10 @@ export async function waitForGcloudRunCommitSsh({
     }
     state.attempts += 1;
     /**
-     How the direct SSH probe of this machine stands, or that only gcloud can make the connection.
+     What one `ssh -- true` probe answered, through the kept connection when one can stand, else through gcloud.
      */
     // oxlint-disable-next-line no-await-in-loop -- one bounded readiness probe at a time
-    const direct = await runOnGcloudMachine({
+    const answer = await readinessProbeAnswer({
       deadlineMs: Math.min(
         READY_PROBE_TIMEOUT_MS,
         Math.max(
@@ -226,43 +278,10 @@ export async function waitForGcloudRunCommitSsh({
           remainingMs,
         ),
       ),
-      forwardStdin: false,
       name,
-      operands: probeOperands,
-      program: 'ssh',
+      ...(signal === undefined ? {} : { signal, }),
+      target,
     },);
-    /**
-     What one `ssh -- true` probe answered, through the kept connection when one can stand, else through gcloud.
-     */
-    /**
-     What the readiness probe answered.
-     */
-    let answer: GcloudAnswer;
-    if (direct.kind === 'answer')
-      answer = direct.answer;
-    else {
-      // oxlint-disable-next-line no-await-in-loop -- one bounded readiness probe at a time
-      answer = await runGcloud({
-        args: [
-          'compute',
-          'ssh',
-          `${gcloudGuestAccountOf(target.machine
-            .labels,)}@${VM_PREFIX}${name}`,
-          ...targetSshArgs(target,),
-          '--command=true',
-        ],
-        // A probe started inside the readiness wait gets no longer than what is left of that wait.
-        deadlineMs: Math.min(
-          READY_PROBE_TIMEOUT_MS,
-          Math.max(
-            1,
-            remainingMs,
-          ),
-        ),
-        formatJson: false,
-        ...(signal === undefined ? {} : { signal, }),
-      },);
-    }
     if (wasAborted(signal,)) {
       throw new Error(`the SSH readiness wait for ${VM_PREFIX}${name} was interrupted`,);
     }
