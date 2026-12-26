@@ -222,14 +222,24 @@ the others that of 2026-12-25 13:20.
   joined into the next release.
   A constant moved on 2026-12-25 had broken `cli.fuzz`,
   and alpha.147 passed the gate all the same.
-- **The service of a deleted repository runs on for three hours** (task 286).
-  On 2026-12-26 at 11:00 thirty of them stood,
-  1.27 GiB together,
-  left by tests of another package:
-  an empty folder may be a drive that is not mounted,
-  so the service never calls its repository gone.
-  They also write thousands of journal lines about nothing.
-  An author mends both on `fix/git-policy-cli-a-service-ends-when-its-repository-is-deleted`.
+- **State of the parts of the next release,
+  2026-12-26 at 12:00.**
+  Each is joined into `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills`
+  only after its own whole suite.
+  In that last run:
+  a repeated add takes its claim from the service (task 282),
+  the linter's findings (task 285,
+  its root lines are read by hand),
+  the service of a deleted repository ends within a minute (task 286;
+  it remembers the device and the unique mount number),
+  the quick way to an add typed in a worktree (task 265).
+  Still being mended:
+  the leave-out list (task 254),
+  whose control `a_typed_removal_succeeds_while_a_try_to_settle_is_held_open` is red on a real pool since alpha.147;
+  held commits (task 268),
+  where two finishers landed one saved merge under two names,
+  so one pull made three merges.
+  Held commits wait for the release after when the others are ready first.
 - **What the first reads of the next release found** (tasks 287 and 288).
   Its finished parts are read while the others are still made
   (two Claude Sonnet readers,
