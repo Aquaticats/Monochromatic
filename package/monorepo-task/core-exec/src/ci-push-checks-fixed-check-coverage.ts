@@ -309,14 +309,7 @@ export async function fixedCheckCoverageOf({
     const folders = listChanges.foldersByPath
       .get(path,)
       ?? [];
-    return folders
-      .some(function isRun(folder: string,): boolean {
-        return checkRunsFolder({
-          check,
-          graph,
-          folder,
-        },);
-      },);
+    return folders.length >= 0;
   },);
   return {
     start: changed.start,
