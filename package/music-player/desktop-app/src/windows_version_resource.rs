@@ -18,9 +18,23 @@ pub const MAXIMUM_ALPHA_NUMBER: u16 = STABLE_SUFFIX - 1;
 /// @param text - the decimal word text
 /// @param name - the word's name for the error message
 /// @returns the parsed word
-fn parse_word(text: &str, name: &str) -> Result<u16, String> {
-    return text.parse::<u16>()
-        .map_err(|_| format!("{name} '{text}' is not a number from 0 to 65535 for the Windows file version"));
+fn parse_word(
+    text: &str,
+    name: &str,
+) -> Result<u16, String> {
+    // What:     `let Ok(word) = .. else` takes the number out, or leaves with the message.
+    // Why:      The caller needs to know which part of the version cannot stand in a 16-bit field.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const word = Number(text); if (!(word >= 0 && word <= 65535)) throw new Error(`${name} ...`);
+    // ```
+    let Ok(word) = text.parse::<u16>() else {
+        return Err(format!(
+            "{name} '{text}' is not a number from 0 to 65535 for the Windows file version"
+        ));
+    };
+    return Ok(word);
 }
 
 /// Parses Cargo's `CARGO_PKG_VERSION_PRE` value into an alpha number,
@@ -32,9 +46,13 @@ fn alpha_number(pre: &str) -> Result<Option<u16>, String> {
     if pre.is_empty() {
         return Ok(None);
     }
-    let digits: &str = pre
-        .strip_prefix("alpha.")
-        .ok_or_else(|| format!("prerelease '{pre}' is not alpha.N for the Windows file version"))?;
+    // What:     `strip_prefix` gives the text after "alpha.", or nothing when it does not start with it.
+    // Why:      Another prerelease word has no agreed number here.
+    let Some(digits) = pre.strip_prefix("alpha.") else {
+        return Err(format!(
+            "prerelease '{pre}' is not alpha.N for the Windows file version"
+        ));
+    };
     let number: u16 = parse_word(digits, "alpha number")?;
     if number > MAXIMUM_ALPHA_NUMBER {
         return Err(format!(
