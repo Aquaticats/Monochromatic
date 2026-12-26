@@ -301,16 +301,21 @@ export async function runGate(
   ),);
   if (!isBaseline(baseline,))
     throw new CoverageGateError(`${baselinePath} is not a coverage baseline`,);
+  if (current.coveredLines < baseline.coveredLines) {
+    if (baseline.version !== version) {
+      throw new CoverageGateError(
+        `Baseline is for deepmerge-ts@${baseline.version}, installed is ${version}; covered lines fell from ${String(baseline.coveredLines,)} to ${String(current.coveredLines,)}; review coverage and rerun with --write`,
+      );
+    }
+    throw new CoverageGateError(
+      `Covered lines fell from ${String(baseline.coveredLines,)} to ${String(current.coveredLines,)}`,
+    );
+  }
   if (baseline.version !== version) {
     console.log(
       `deepmerge-ts@${version} keeps the coverage floor of deepmerge-ts@${baseline.version}; rerun with --write to renew the baseline version`,
     );
     return;
-  }
-  if (current.coveredLines < baseline.coveredLines) {
-    throw new CoverageGateError(
-      `Covered lines fell from ${String(baseline.coveredLines,)} to ${String(current.coveredLines,)}`,
-    );
   }
   if (current.coveredLines > baseline.coveredLines)
     console.log('coverage grew; rerun with --write to ratchet the baseline',);
