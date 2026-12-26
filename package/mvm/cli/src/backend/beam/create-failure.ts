@@ -361,6 +361,8 @@ const MEBIBYTES_PER_GIBIBYTE = 1_024;
 
  @param fullName - full machine name Beam knows the machine by
 
+ @param metadata - repeatable metadata key=value entries Beam shows in its listing
+
  @param template - saved VM root to boot from, or omitted for Beam's base image
 
  @param tier - CPU tier to ask for
@@ -376,12 +378,14 @@ export function beamNewArgs({
   allocation,
   beamImage,
   fullName,
+  metadata = [],
   template,
   tier,
 }: {
   readonly allocation: BeamAllocation;
   readonly beamImage?: string;
   readonly fullName: string;
+  readonly metadata?: readonly string[];
   readonly template?: string;
   readonly tier: BeamTier;
 },): readonly string[] {
@@ -409,6 +413,12 @@ export function beamNewArgs({
       '--image',
       beamImage,
     ]),
+    ...metadata.flatMap(function pairOf(entry,) {
+      return [
+        '--metadata',
+        entry,
+      ];
+    },),
     fullName,
   ];
 }

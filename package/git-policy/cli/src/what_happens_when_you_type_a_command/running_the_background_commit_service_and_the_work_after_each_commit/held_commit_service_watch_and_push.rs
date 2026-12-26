@@ -17,20 +17,36 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
     WorkItem,
     work_directory,
 };
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::OPEN_EXTENSION;
+use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::list_intents;
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_the_intent_of_a_batch::{
     finished_of,
     intent_of,
 };
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::branch_value_now;
+use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::{
+    HolderIdentity,
+    WaitingState,
+};
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::locks_now;
-use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_lock_watch::WatchDirectory;
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_lock_watch::{
+    HeldWatch,
+    WatchDirectory,
+};
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_holding_the_verdicts_and_the_promotion::promote;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
+    Held,
+    list,
+};
 use std::collections::HashMap;
 use std::os::unix::ffi::OsStrExt;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::time::Duration;
 
 /// What a held commit's branch and locks looked like at one look.
 /// Why:
@@ -176,4 +192,86 @@ pub(super) fn promote_push_of(
         }
     }
     return promoted;
+}
+
+/// What a waiting held commit looked like at its last look.
+#[derive(Clone)]
+pub(super) struct WaitingSeen {
+    /// The branch,
+    /// lock files and PID-file holder seen at that look.
+    pub(super) state: WaitingState,
+    /// The live Git writer found once by a scan,
+    /// kept so the next look asks that process instead of the whole table.
+    pub(super) live_holder: Option<HolderIdentity>,
+}
+
+/// Whether `seen` names the same lock files and PID holder as `state`.
+pub(super) fn locks_match(
+    seen: Option<&WaitingSeen>,
+    state: &WaitingState,
+) -> bool {
+    let Some(found) = seen else {
+        return false;
+    };
+    return found.state.files == state.files && found.state.pid_holder == state.pid_holder;
+}
+
+/// What one look at the held commits found.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type HeldWait = { hasHeld: boolean; watch?: HeldWatch; fallbackPause: number };
+/// ```
+pub(crate) struct HeldWait {
+    /// Whether a held record still stands after the look.
+    pub(crate) has_held: bool,
+    /// Whether a held record still waits for its lock to go.
+    pub(crate) has_waiting: bool,
+    /// The watch to sleep on,
+    /// nothing when no record stands or no watch could be set.
+    pub(crate) watch: Option<HeldWatch>,
+    /// The pause to wait before looking again while a record waits for its lock.
+    pub(crate) fallback_pause: Duration,
+}
+
+/// What:
+///  The held records of the worktree this service serves.
+/// Why:
+///  A service named for a worktree reads its own Git directory;
+///  a development run without one reads the worktrees its open journal batches name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recordsOf(context, instance, ownGitDir)
+/// ```
+pub(super) fn records_of(
+    context: &LandContext,
+    instance: Option<&str>,
+    own_git_dir: Option<&Path>,
+) -> Vec<Held> {
+    if let Some(git_dir) = own_git_dir {
+        return list(git_dir).0;
+    }
+    let mut directories: Vec<PathBuf> = Vec::new();
+    for (_, found) in list_intents(context.journal.as_path(), OPEN_EXTENSION) {
+        let Some(intent) = found else {
+            continue;
+        };
+        if let Some(named) = instance
+            && crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
+                intent.git_dir.as_path(),
+            ) != named
+        {
+            continue;
+        }
+        if !directories.contains(&intent.git_dir) {
+            directories.push(intent.git_dir.clone());
+        }
+    }
+    let mut records: Vec<Held> = Vec::new();
+    for directory in directories {
+        records.extend(list(directory.as_path()).0);
+    }
+    records.sort_by_key(|held| return held.seq);
+    return records;
 }

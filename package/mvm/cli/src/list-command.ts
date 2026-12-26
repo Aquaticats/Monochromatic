@@ -6,12 +6,30 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import type { ReadonlyDeep, } from 'type-fest';
 
+import { createProviderRecordStore, } from './backend/provider-records.ts';
 import type { Backend, } from './backend/types.ts';
 import { IncompleteListingError, } from './incomplete-listing.ts';
 import type { VmInfo, } from './list.ts';
 import { machinesOfRound, } from './machines-of-round.ts';
+import { isAbsentPathError, } from './path-exists.ts';
+
+/**
+ Smallest column width for aligned machine names.
+ */
+const NAME_COL_WIDTH = 24;
+
+/**
+ Columns kept free beside the name column for state, size and the rest.
+ */
+const OTHER_COLUMNS_WIDTH = 50;
+
+/**
+ Terminal width assumed when standard output is not a terminal.
+ */
+const DEFAULT_TERMINAL_COLUMNS = 120;
 
 /**
  Apply the same prefix and identity rules to full and partial lists.
@@ -26,10 +44,12 @@ function showRows({
   vms,
   prefix,
   complete,
+  worktrees,
 }: {
   readonly vms: readonly VmInfo[];
   readonly prefix?: string;
   readonly complete: boolean;
+  readonly worktrees: ReadonlyMap<string, string>;
 },): void {
   /**
    This round's own machines and the count left out: a round that names its own
@@ -57,9 +77,34 @@ function showRows({
   }
   else {
     /**
-     Column width for aligned output.
+     Widest machine name in this listing plus one space.
      */
-    const NAME_COL_WIDTH = 24;
+    const naturalWidth = Math.max(
+      ...shown.map(function nameWidthOf(vm,) {
+        /**
+         Name of this machine.
+         */
+        const { name, } = vm;
+        return name.length + 1;
+      },),
+    );
+    /**
+     Terminal width this listing may use, or the default when output is not a terminal.
+     */
+    const { columns, } = process.stdout;
+    /**
+     Terminal width this listing may use.
+     */
+    const terminalColumns = columns ?? DEFAULT_TERMINAL_COLUMNS;
+    /**
+     Column width used: never wider than the terminal leaves room for, and one space when narrow.
+     */
+    const nameColWidth = (terminalColumns >= (naturalWidth + OTHER_COLUMNS_WIDTH))
+      ? Math.max(
+        NAME_COL_WIDTH,
+        naturalWidth,
+      )
+      : 1;
     /**
      How many rows of this listing carry each name, so a row whose name another
      row also holds can say which machine it is and no other row does.
@@ -105,9 +150,30 @@ function showRows({
        remains the row's first word.
        */
       const provider = (vm.provider === undefined) ? '' : ` ${vm.provider}`;
+      /**
+       Who made the machine, printed when the backend records it.
+       */
+      const owner = (vm.owner === undefined) ? '' : `  made by ${vm.owner}`;
+      /**
+       Worktree whose record names this machine, empty when no record of this computer names it.
+       */
+      const worktree = worktrees.get(vm.name,);
+      /**
+       Clause naming the worktree whose record names this machine, empty when none does.
+       */
+      const fromWorktree = (worktree === undefined) ? '' : `  made in ${worktree}`;
+      /**
+       Machine name this row starts with.
+       */
+      const { name, } = vm;
+      /**
+       Name cell, padded in a wide terminal and one space wide in a narrow one.
+       */
+      const nameCell = (nameColWidth === 1)
+        ? `${name} `
+        : name.padEnd(nameColWidth,);
       console.log(
-        `${vm.name
-          .padEnd(NAME_COL_WIDTH,)} ${vm.state}${provider}${(size === '') ? '' : `  (${size})`}${region}${goneAt}${identifier}`,
+        `${nameCell}${vm.state}${provider}${(size === '') ? '' : `  (${size})`}${region}${goneAt}${fromWorktree}${owner}${identifier}`,
       );
     },);
     if (listing.leftOut > 0) {
@@ -136,20 +202,44 @@ function showRows({
  */
 export async function printListing({
   backend,
+  host,
   prefix,
 }: {
   readonly backend: Backend;
+  readonly host?: string;
   readonly prefix?: string;
 },): Promise<void> {
   /**
    Keep the display filter identical on success and failure.
    */
   const filter = prefix === undefined ? {} : { prefix, };
+  /**
+   Worktree name each local provider record carries, by machine name.
+   */
+  const worktrees = new Map<string, string>();
+  try {
+    for (const record of await createProviderRecordStore()
+      .list()) {
+      if (record.worktree !== undefined)
+        worktrees.set(
+          record.name,
+          record.worktree,
+        );
+    }
+  }
+  catch (error: unknown) {
+    // The annotation is optional and must never hide or replace the listing itself.
+    if (!isAbsentPathError(error)) {
+      process.stderr
+        .write(`mvm: could not read the provider records for the listing: ${caughtValueText(error,)}\n`,);
+    }
+  }
   try {
     showRows({
-      vms: await backend.list(),
+      vms: await backend.list(host === undefined ? {} : { host, },),
       ...filter,
       complete: true,
+      worktrees,
     },);
   }
   catch (error: unknown) {
@@ -159,6 +249,7 @@ export async function printListing({
       vms: error.machines,
       ...filter,
       complete: false,
+      worktrees,
     },);
     if (prefix !== undefined) {
       // A provider's detailed error can include another round's machine names.

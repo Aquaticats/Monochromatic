@@ -14,6 +14,7 @@
 //! - `starting_a_shell.rs`
 //! - `running_a_program.rs`
 //! - `looking_at_the_store.rs`
+//! - `whether_another_secret_comes_first.rs`
 //! - `checking_the_store.rs`
 //! - `reading_a_hidden_value.rs`
 //! - `changing_a_secret.rs`
@@ -32,6 +33,7 @@
 //! export * from './starting_a_shell';
 //! export * from './running_a_program';
 //! export * from './looking_at_the_store';
+//! export * from './whether_another_secret_comes_first';
 //! export * from './checking_the_store';
 //! export * from './reading_a_hidden_value';
 //! export * from './changing_a_secret';
@@ -63,6 +65,9 @@ pub mod running_a_program;
 
 /// `secret list` and `secret status`.
 pub mod looking_at_the_store;
+
+/// Whether something else could start when a person types `secret`.
+pub mod whether_another_secret_comes_first;
 
 /// `secret check`.
 pub mod checking_the_store;

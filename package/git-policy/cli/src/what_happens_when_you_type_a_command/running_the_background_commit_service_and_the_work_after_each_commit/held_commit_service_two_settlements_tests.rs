@@ -1,7 +1,15 @@
 //! Controls for two settlements of one held record meeting at once:
 //!  the commit lands once.
 use super::*;
-use super::support_tests::*;
+use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::Wake;
+use std::sync::Arc;
+use std::sync::atomic::AtomicUsize;
+use std::time::Duration;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
+use tokio::sync::mpsc::{
+    UnboundedReceiver,
+    UnboundedSender,
+};
 use crate::the_background_commit_helper::landing_commits::service_journal::{
     write_intent,
     write_start,
@@ -24,6 +32,13 @@ use std::path::{
     Path,
     PathBuf,
 };
+
+/// How long the two sides of the race are given to meet at their barrier.
+const A_BARRIER_IS_MET_WITHIN: Duration = Duration::from_secs(30);
+
+fn met_at_the_barrier(barrier: Arc<std::sync::Barrier>) -> Option<std::sync::BarrierWaitResult> {
+    return finished_within_at(A_BARRIER_IS_MET_WITHIN, move || return barrier.wait());
+}
 
 /// The file the held commit changes.
 const EDITED: &str = "a.txt";
@@ -120,7 +135,7 @@ fn two_settlements_of_one_record_at_once_land_it_once() {
         reflog: b"commit: held".as_slice(),
     };
     let _held: Held = hold(holding).expect("the held record");
-    let barrier: std::sync::Barrier = std::sync::Barrier::new(2);
+    let barrier: Arc<std::sync::Barrier> = Arc::new(std::sync::Barrier::new(2));
     std::thread::scope(|scope| {
         let service_side = scope.spawn(|| {
             let mut service: HeldService = HeldService::at_start(&[]);
@@ -128,7 +143,10 @@ fn two_settlements_of_one_record_at_once_land_it_once() {
                 tokio::sync::mpsc::unbounded_channel();
             let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
             let mut counted: bool = false;
-            barrier.wait();
+            assert!(
+                met_at_the_barrier(Arc::clone(&barrier)).is_some(),
+                "the service side met the barrier within {A_BARRIER_IS_MET_WITHIN:?}"
+            );
             let _wait: HeldWait = service.look(
                 &context,
                 None,
@@ -140,7 +158,10 @@ fn two_settlements_of_one_record_at_once_land_it_once() {
             let _ = receiver.try_recv();
         });
         let command_side = scope.spawn(|| {
-            barrier.wait();
+            assert!(
+                met_at_the_barrier(Arc::clone(&barrier)).is_some(),
+                "the command side met the barrier within {A_BARRIER_IS_MET_WITHIN:?}"
+            );
             let (records, _) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path());
             for held in records {
                 let _ = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::one(

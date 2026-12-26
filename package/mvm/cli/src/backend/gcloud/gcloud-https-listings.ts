@@ -128,6 +128,134 @@ export async function readAllPages({
   }
 }
 
+
+/**
+ Reads every page of one aggregated list, flattening each scope's routers into
+ one list.
+
+ @param context - read context
+
+ @param label - gcloud operation label
+
+ @param path - resource path below the API root
+
+ @returns every router in scope and page order, or the answer that ends the read
+
+ @example
+ ```ts
+ await readAggregatedRouters({ context, label, path });
+ ```
+ */
+export async function readAggregatedRouters({
+  context,
+  label,
+  path,
+}: {
+  readonly context: ReadContext;
+  readonly label: string;
+  readonly path: string;
+},): Promise<{ readonly items: readonly unknown[]; } | {
+  readonly kind: 'stop';
+  readonly answer: GcloudAnswer
+}> {
+  /**
+   Routers of every page read so far.
+   */
+  const items: unknown[] = [];
+  /**
+   Token of the next page, absent for the first.
+   */
+  const state = { pageToken: '', };
+  /**
+   Tokens already followed, so a server repeating one cannot loop the read.
+   */
+  const seenTokens = new Set<string>();
+  for (;;) {
+    /**
+     Query of this page.
+     */
+    const search = new URLSearchParams();
+    search.set(
+      'maxResults',
+      MAX_RESULTS_PER_PAGE,
+    );
+    if (state.pageToken !== '')
+      search.set(
+        'pageToken',
+        state.pageToken,
+      );
+    /**
+     Outcome of this page request.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one page follows the page before it
+    const outcome = await requestUrl({
+      context,
+      label,
+      url: `${context.baseUrl}${path}?${search.toString()}`,
+    },);
+    if (isStop(outcome))
+      return outcome;
+    if (outcome.kind === 'refusal') {
+      return {
+        answer: {
+          status: 1,
+          stderr: outcome.stderr,
+          stdout: '',
+          timedOut: false,
+        },
+        kind: 'stop',
+      };
+    }
+    if (!isRecord(outcome.value)) {
+      return {
+        answer: {
+          status: 0,
+          stderr: '',
+          stdout: JSON.stringify(outcome.value,),
+          timedOut: false,
+        },
+        kind: 'stop',
+      };
+    }
+    /**
+     Parsed body of this page.
+     */
+    const { value: page, } = outcome;
+    /**
+     Scope records this page carries.
+     */
+    const pageItems = page.items;
+    if (isRecord(pageItems,)) {
+      /**
+       Routers grouped by scope.
+       */
+      const scopes = Object.values(pageItems,);
+      for (const scope of scopes) {
+        if (isRecord(scope) && Array.isArray(scope.routers)) {
+          /**
+           Routers one scope carries.
+           */
+          const routers: readonly unknown[] = scope.routers;
+          for (const router of routers)
+            items.push(router,);
+        }
+      }
+    }
+    /**
+     Token of the next page, empty when this was the last.
+     */
+    const token = page.nextPageToken;
+    /**
+     Token to follow, empty at the last page.
+     */
+    const next = ((typeof token) === 'string') ? token : '';
+    if ((next === '') || seenTokens.has(next,))
+      return { items, };
+    seenTokens.add(next,);
+    state.pageToken = next;
+  }
+}
+
 //endregion Requests
 
 //region Zone listings

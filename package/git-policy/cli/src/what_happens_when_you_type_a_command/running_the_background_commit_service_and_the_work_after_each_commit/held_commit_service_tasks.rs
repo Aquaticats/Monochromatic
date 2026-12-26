@@ -25,8 +25,8 @@ use crate::what_happens_when_you_type_a_command::running_the_background_commit_s
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_settling::{
     HELD_LOCK_POLL_FIRST,
     HeldService,
-    HeldWait,
 };
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_watch_and_push::HeldWait;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
@@ -149,7 +149,7 @@ impl<'a> HeldTasks<'a> {
                 // The lock file may stand while the Git that holds it ends, and that changes no file to watch:
                 //  the growing pause bounds how long a held commit waits for a look at its state again,
                 //  watch or no watch.
-                self.service.grow();
+                self.service.grow(self.wait.watch.is_some());
                 self.service.pause_due();
                 self.wait.fallback_pause = self.service.fallback;
                 Received::Item(Job::Activity)

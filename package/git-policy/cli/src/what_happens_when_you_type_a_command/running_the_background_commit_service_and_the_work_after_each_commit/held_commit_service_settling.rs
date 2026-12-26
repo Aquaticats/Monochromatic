@@ -29,11 +29,16 @@ use crate::the_background_commit_helper::landing_commits::held_commit_settle_out
     settled_words,
 };
 use crate::the_background_commit_helper::landing_commits::service_journal::Recovery;
-use crate::the_background_commit_helper::landing_commits::service_journal_file_names::OPEN_EXTENSION;
-use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::list_intents;
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::one;
-use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing;
+use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::{
+    Clearing,
+    HolderIdentity,
+    WaitingState,
+    holder_alive,
+    live_git_holder,
+    waiting_state_now,
+};
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::service_land_finish::{
     Handled,
     RecoveryReport,
@@ -41,14 +46,17 @@ use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_a
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_lock_watch::HeldWatch;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_watch_and_push::{
     Fingerprint,
+    HeldWait,
+    WaitingSeen,
+    records_of,
     fingerprint_of,
+    locks_match,
     promote_push_of,
     watch_directories,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
     Held,
-    list,
     path_of,
 };
 use std::collections::{
@@ -80,44 +88,49 @@ use tokio::sync::mpsc::UnboundedSender;
 /// ```
 pub(crate) const HELD_LOCK_POLL_FIRST: Duration = Duration::from_millis(50);
 
-/// The longest pause between looks at a held commit's lock while the branch write waits.
+/// The longest pause between looks at a waiting held commit while a watch works.
 /// Why this number:
-///  the watch sees the lock go straight away,
-/// so the pause is only for a Git that ended without touching its lock;
-///  doubling to 2 s keeps such an end seen within two seconds while a long-lived held commit costs
-///  one look every two seconds and no more.
-///  It was not measured on a file system that refuses inotify,
-///  as none served this round.
+///  the watch sees every lock removal at once,
+///  so the pause is only for a Git that ended without touching its lock;
+///  thirty seconds keeps such an end noticed while a long-lived held commit costs one look every
+///  thirty seconds and no more.
+/// Measured on 2026-12-26 in a guest with about 2,000 sleeping
+///  processes:
+/// one look at the same lock with the same holder starts no program and writes and
+///  syncs nothing;
+/// cost is one ref read,
+/// stat calls on the lock and pid files and one /proc/pid
+///  read of the holder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const HELD_LOCK_POLL_LARGEST = 2000;
+/// const HELD_LOCK_POLL_LARGEST_WITH_WATCH = 30000;
 /// ```
-pub(crate) const HELD_LOCK_POLL_LARGEST: Duration = Duration::from_secs(2);
+pub(crate) const HELD_LOCK_POLL_LARGEST_WITH_WATCH: Duration = Duration::from_secs(30);
 
-/// What one look at the held commits found.
+/// The longest pause between looks at a waiting held commit where no watch works.
+/// Why this number:
+///  without a watch the pause is also how a lock removal is noticed;
+///  two seconds keeps that quick while a long-lived held commit costs one look every two seconds
+///  and no more.
+/// Measured on 2026-12-26 in a guest with about 2,000 sleeping processes:
+/// one
+///  look at the same lock with the same holder starts no program and writes and syncs nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type HeldWait = { hasHeld: boolean; watch?: HeldWatch; fallbackPause: number };
+/// const HELD_LOCK_POLL_LARGEST_WITHOUT_WATCH = 2000;
 /// ```
-pub(crate) struct HeldWait {
-    /// Whether a held record still stands after the look.
-    pub(crate) has_held: bool,
-    /// Whether a held record still waits for its lock to go.
-    pub(crate) has_waiting: bool,
-    /// The watch to sleep on,
-    /// nothing when no record stands or no watch could be set.
-    pub(crate) watch: Option<HeldWatch>,
-    /// The pause to wait before looking again while a record waits for its lock.
-    pub(crate) fallback_pause: Duration,
-}
+pub(crate) const HELD_LOCK_POLL_LARGEST_WITHOUT_WATCH: Duration = Duration::from_secs(2);
 
 /// The service's memory of the held commits it looked at.
 pub(crate) struct HeldService {
     /// The branch value and locks each record was last tried at.
     last: HashMap<(PathBuf, u64), Fingerprint>,
-    /// The pause between two looks where no watch can be set.
+    /// What a waiting record looked like at its last try and the live holder it waits for,
+    /// so the same lock with the same holder starts no settlement.
+    waiting_seen: HashMap<(PathBuf, u64), WaitingSeen>,
+    /// The pause between two looks while a lock is waited for.
     pub(crate) fallback: Duration,
     /// The records whose last outcome was waiting for locks,
     /// tried again at every look because a lock a living Git holds can be freed without the file changing.
@@ -150,6 +163,7 @@ impl HeldService {
         }
         return Self {
             last: HashMap::new(),
+            waiting_seen: HashMap::new(),
             waiting: HashSet::new(),
             fallback: HELD_LOCK_POLL_FIRST,
             skip,
@@ -166,8 +180,16 @@ impl HeldService {
     /// ```ts
     /// service.grow() // fallback = min(fallback * 2, LARGEST)
     /// ```
-    pub(crate) fn grow(&mut self) {
-        self.fallback = self.fallback.saturating_mul(2).min(HELD_LOCK_POLL_LARGEST);
+    pub(crate) fn grow(
+        &mut self,
+        watched: bool,
+    ) {
+        let largest: Duration = if watched {
+            HELD_LOCK_POLL_LARGEST_WITH_WATCH
+        } else {
+            HELD_LOCK_POLL_LARGEST_WITHOUT_WATCH
+        };
+        self.fallback = self.fallback.saturating_mul(2).min(largest);
     }
 
     /// What:
@@ -208,7 +230,7 @@ impl HeldService {
         busy: &Arc<AtomicUsize>,
         counted: &mut bool,
     ) -> HeldWait {
-        let records: Vec<Held> = self.records_of(context, instance, own_git_dir);
+        let records: Vec<Held> = records_of(context, instance, own_git_dir);
         let pause: bool = std::mem::take(&mut self.pause);
         let watch: Option<HeldWatch> = if records.is_empty() {
             None
@@ -217,18 +239,58 @@ impl HeldService {
         };
         let mut woke: Vec<PathBuf> = Vec::new();
         let mut present: HashSet<(PathBuf, u64)> = HashSet::new();
+        let mut live_scans: HashMap<PathBuf, Option<HolderIdentity>> = HashMap::new();
         for held in &records {
             let key: (PathBuf, u64) = (held.git_dir.clone(), held.seq);
             present.insert(key.clone());
+            let cheap: WaitingState = waiting_state_now(held);
+            let seen: Option<WaitingSeen> = self.waiting_seen.get(&key).cloned();
+            let same_locks: bool = locks_match(seen.as_ref(), &cheap);
             let fingerprint: Fingerprint = fingerprint_of(context, held);
-            let same: bool = self.last.get(&key) == Some(&fingerprint);
             if self.skip.contains(&held.seq) {
                 self.last.insert(key.clone(), fingerprint);
-                self.waiting.insert(key);
+                self.waiting.insert(key.clone());
+                self.waiting_seen.insert(
+                    key,
+                    WaitingSeen {
+                        state: cheap,
+                        live_holder: None,
+                    },
+                );
                 continue;
             }
-            if same && !(pause && self.waiting.contains(&key)) {
+            let was_waiting: bool = self.waiting.contains(&key);
+            let same: bool = self.last.get(&key) == Some(&fingerprint);
+            if !was_waiting && same {
                 continue;
+            }
+            let standing: bool = !cheap.locks.is_empty();
+            if standing {
+                let holder: Option<HolderIdentity> = cheap.pid_holder.clone().or_else(|| {
+                    return seen
+                        .as_ref()
+                        .and_then(|found| return found.live_holder.clone());
+                });
+                let known: Option<HolderIdentity> = match holder {
+                    Some(found) => Some(found),
+                    None if seen.is_none() || !same_locks => live_scans
+                        .entry(held.index.clone())
+                        .or_insert_with(|| return live_git_holder(held))
+                        .clone(),
+                    None => None,
+                };
+                self.waiting_seen.insert(
+                    key.clone(),
+                    WaitingSeen {
+                        state: cheap.clone(),
+                        live_holder: known.clone(),
+                    },
+                );
+                self.waiting.insert(key.clone());
+                self.last.insert(key.clone(), fingerprint);
+                if known.is_none() || known.as_ref().is_some_and(holder_alive) || !pause {
+                    continue;
+                }
             }
             let settled: Settled = one(&context.git, held, Clearing::Proved);
             if !same {
@@ -249,13 +311,30 @@ impl HeldService {
                     }
                     self.last.remove(&key);
                     self.waiting.remove(&key);
+                    self.waiting_seen.remove(&key);
                     if promote_push_of(held, commit.as_str()) {
                         woke.push(held.git_dir.clone());
                     }
                 }
                 Settled::WaitsForLocks(_) => {
-                    let now: Fingerprint = fingerprint_of(context, held);
-                    self.last.insert(key.clone(), now);
+                    let now: WaitingState = waiting_state_now(held);
+                    let live_holder: Option<HolderIdentity> = if now.pid_holder.is_none() {
+                        live_scans
+                            .entry(held.index.clone())
+                            .or_insert_with(|| return live_git_holder(held))
+                            .clone()
+                    } else {
+                        None
+                    };
+                    self.waiting_seen.insert(
+                        key.clone(),
+                        WaitingSeen {
+                            state: now,
+                            live_holder,
+                        },
+                    );
+                    let now_fingerprint: Fingerprint = fingerprint_of(context, held);
+                    self.last.insert(key.clone(), now_fingerprint);
                     self.waiting.insert(key);
                 }
                 Settled::Conflicts {
@@ -267,6 +346,7 @@ impl HeldService {
                     let now: Fingerprint = fingerprint_of(context, held);
                     self.last.insert(key.clone(), now);
                     self.waiting.remove(&key);
+                    self.waiting_seen.remove(&key);
                 }
             }
         }
@@ -274,6 +354,8 @@ impl HeldService {
             let _sent = work.send((directory, None));
         }
         self.last.retain(|key, _| return present.contains(key));
+        self.waiting_seen
+            .retain(|key, _| return present.contains(key));
         self.waiting.retain(|key| return present.contains(key));
         self.skip.clear();
         let has_held: bool = records.iter().any(|held| {
@@ -310,49 +392,6 @@ impl HeldService {
             fallback_pause: self.fallback,
         };
     }
-
-    /// What:
-    ///  The held records of the worktree this service serves.
-    /// Why:
-    ///  A service named for a worktree reads its own Git directory;
-    ///  a development run without one reads the worktrees its open journal batches name.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// service.recordsOf(context, instance, ownGitDir)
-    /// ```
-    fn records_of(
-        &self,
-        context: &LandContext,
-        instance: Option<&str>,
-        own_git_dir: Option<&Path>,
-    ) -> Vec<Held> {
-        if let Some(git_dir) = own_git_dir {
-            return list(git_dir).0;
-        }
-        let mut directories: Vec<PathBuf> = Vec::new();
-        for (_, found) in list_intents(context.journal.as_path(), OPEN_EXTENSION) {
-            let Some(intent) = found else {
-                continue;
-            };
-            if let Some(named) = instance
-                && crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
-                    intent.git_dir.as_path(),
-                ) != named
-            {
-                continue;
-            }
-            if !directories.contains(&intent.git_dir) {
-                directories.push(intent.git_dir.clone());
-            }
-        }
-        let mut records: Vec<Held> = Vec::new();
-        for directory in directories {
-            records.extend(list(directory.as_path()).0);
-        }
-        records.sort_by_key(|held| return held.seq);
-        return records;
-    }
 }
 
 /// Controls stay out of the release executable.
@@ -369,6 +408,21 @@ mod support_tests;
 #[cfg(test)]
 #[path = "held_commit_service_pause_tests.rs"]
 mod pause_tests;
+
+/// Controls for a look while a reference lock stands stay out of the release executable.
+#[cfg(test)]
+#[path = "held_commit_service_reference_lock_look_tests.rs"]
+mod reference_lock_look_tests;
+
+/// Controls for a long wait stay out of the release executable.
+#[cfg(test)]
+#[path = "held_commit_service_long_wait_tests.rs"]
+mod long_wait_tests;
+
+/// Controls for several records sharing a live-Git scan stay out of the release executable.
+#[cfg(test)]
+#[path = "held_commit_service_many_records_tests.rs"]
+mod many_records_tests;
 
 /// Controls for two settlements of one record at once stay out of the release executable.
 #[cfg(test)]

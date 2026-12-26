@@ -57,7 +57,16 @@ Only these fields were normalized:
 - the repository checkout root is written as `<root>`;
 - the fixed preparation call token is written as `<callToken>`;
 - the Rust release `chromapm.lock.json` pins is written as `<lockedRust>`,
-  because the daily toolchain update moves it.
+  because the daily toolchain update moves it;
+- the cargo-nextest release `chromapm.lock.json` pins is written as `<lockedNextestRelease>`;
+- the pnpm release and Linux archive digest `chromapm.lock.json` pins are written as `<lockedPnpmRelease>`
+  and `<lockedPnpmSha256>`;
+- the Node release and Linux archive digest `chromapm.lock.json` pins are written as `<lockedNodeRelease>`
+  and `<lockedNodeSha256>`;
+- the linter release and Linux archive digest `chromapm.lock.json` pins are written as `<lockedLintRelease>`
+  and `<lockedLintSha256>`;
+- the Pants release and Linux archive digest `chromapm.lock.json` pins are written as `<lockedPantsRelease>`
+  and `<lockedPantsSha256>`.
 
 No clock reading,
 host name or absolute scratch path appears in `cases.json`.

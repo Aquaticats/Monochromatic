@@ -35,6 +35,7 @@ export type RemovableLeftoverKind = Exclude<LeftoverKind, 'aws-kept'>;
  */
 export const LEFTOVER_KINDS: readonly RemovableLeftoverKind[] = [
   'aws-left-by-create',
+  'host-leftover',
   'iap-nat-pair',
   'machine-folder',
   'run-commit-template',
@@ -72,6 +73,10 @@ export type LeftoverRemover = {
  */
 export const LEFTOVER_REMOVERS: Readonly<Record<string, LeftoverRemover>> = {
   'aws-left-by-create': {
+    method: 'destroy',
+    subcommand: 'destroy',
+  },
+  'host-leftover': {
     method: 'destroy',
     subcommand: 'destroy',
   },
@@ -172,7 +177,13 @@ export function leftoverRemovalCommand({
 export function leftoverLine(entry: Leftover,): string {
   if (entry.kind === 'aws-kept')
     return `kept on purpose: ${entry.display}; it costs nothing, and mvm does not remove it (the AWS console does)`;
-  return `${entry.display}; remove it with \`${leftoverRemovalCommand(entry)}\``;
+  /**
+   The command that removes this entry, naming its host when it lies on one.
+   */
+  const removal = leftoverRemovalCommand(entry,);
+  return entry.host === undefined
+    ? `${entry.display}; remove it with \`${removal}\``
+    : `${entry.display}; remove it with \`${removal} --host ${entry.host}\``;
 }
 
 /**
