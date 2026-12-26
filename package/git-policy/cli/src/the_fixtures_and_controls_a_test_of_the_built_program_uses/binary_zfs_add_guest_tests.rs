@@ -762,6 +762,14 @@ impl Fixture {
         &self,
         named: Option<String>,
     ) {
+        // What: every simulated history event gets a sweep window of its own.
+        // Why:  the arm polls the handler far faster than ZFS events arrive, and a spent budget would make the sweep refuse an add's pending origin snapshot request.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // forgetTheSweepWindow(); runHandler(named);
+        // ```
+        super::zfs_sweep_guest::forget_the_sweep_window();
         let binary: PathBuf =
             super::support_installed_name::installed_name_for("add-handler", &self.wrapper);
         let mut command: Command = Command::new(binary);
@@ -7108,6 +7116,15 @@ impl Fixture {
             "plain\n",
             "the worktree holds the commit the add asked for, not what the live checkout holds now"
         );
+        // What: the add may leave its unmount request for the next event-driven sweep, as the event service serves it in real use.
+        // Why:  the add ends before the next handler pass, and the mount may stand only until that sweep takes it away.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // runHandler(cloneMadeLast()); // the next event service pass
+        // expect(noMountRowFor(nonce)).toBe(true);
+        // ```
+        self.run_the_real_handler();
         let table: String =
             std::fs::read_to_string("/proc/self/mountinfo").expect("the mount table");
         let prefix: String = format!("{ORIGIN_SNAPSHOT_MOUNTS_FOLDER}/{}/", record.nonce.as_str());
@@ -7122,7 +7139,7 @@ impl Fixture {
             .collect();
         assert!(
             left.is_empty(),
-            "the origin snapshot mount is gone after the add proved its clone: {left:?}"
+            "the origin snapshot mount may stand only until the next handler sweep, and that sweep took it away: {left:?}"
         );
         let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
         self.clear_the_slot(name.as_str());

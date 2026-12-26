@@ -578,6 +578,16 @@ fn a_kill_at_each_new_step_then_the_same_add_leaves_a_good_worktree_and_no_lefto
             "the same add after the {step} kill ends in a good worktree: {said}"
         );
         let record: BindingRecord = assert_good_worktree(&fixture, name.as_str());
+        // What: serve the next event-driven sweep, which takes away any snapshot mount the add left until then.
+        // Why:  the mount may stand only until that sweep, and no mount may remain when the worktree is removed later.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // fixture.runTheRealHandler();
+        // assertNoOriginSnapshotMount(record.nonce);
+        // ```
+        fixture.run_the_real_handler();
+        assert_no_origin_snapshot_mount(record.nonce.as_str());
         fixture.clear_the_slot(name.as_str());
         assert!(
             !fixture.dataset_stands(fixture.clone(name.as_str()).as_str()),
@@ -591,7 +601,6 @@ fn a_kill_at_each_new_step_then_the_same_add_leaves_a_good_worktree_and_no_lefto
             !fixture.mounted_at(fixture.slot(name.as_str()).as_path()),
             "no clone mount is left over after the {step} arm"
         );
-        assert_no_origin_snapshot_mount(record.nonce.as_str());
         restore.forget();
     }
 }
@@ -646,7 +655,67 @@ fn the_capture_records_the_origin_snapshots_private_path_as_its_source() {
         "the add whose capture source was read ends in a good worktree: {said}"
     );
     let finished: BindingRecord = assert_good_worktree(&fixture, name);
-    fixture.clear_the_slot(name);
+    // What: serve the next event-driven sweep before removal, as real use does.
+    // Why:  the add may leave its unmount request until that sweep, and a standing snapshot mount would keep the origin snapshot busy when the worktree is removed later.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fixture.runTheRealHandler(); assertNoOriginSnapshotMount(finished.nonce);
+    // ```
+    fixture.run_the_real_handler();
     assert_no_origin_snapshot_mount(finished.nonce.as_str());
+    fixture.clear_the_slot(name);
+    _restore.forget();
+}
+
+/// Removing a worktree after an add that read its facts from the snapshot leaves no snapshot mount holding the origin snapshot busy.
+#[test]
+fn a_worktree_removed_after_the_add_destroys_its_origin_snapshot_with_no_mount_holding_it_busy() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some("removal-after-snapshot-facts"));
+    let name: &str = "removal-after-snapshot-facts";
+    fixture.clear_the_slot(name);
+    fixture.prepare_the_real_handler();
+    let mut command: Command = fixture.add_command(name, None);
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let output: Output = output_of_the_started_child(child);
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(
+        output.status.success(),
+        "the add that read its facts from the snapshot ended in a good worktree: {said}"
+    );
+    let record: BindingRecord = assert_good_worktree(&fixture, name);
+    // What: serve the next sweep so any snapshot mount the add left until then is taken away before removal.
+    // Why:  a mount of the origin snapshot would make the removal's destroy of that snapshot fail busy.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fixture.runTheRealHandler(); assertNoOriginSnapshotMount(record.nonce);
+    // ```
+    fixture.run_the_real_handler();
+    assert_no_origin_snapshot_mount(record.nonce.as_str());
+    let mut removal: Command = fixture.remove_command(name);
+    let removal_child: Child = spawn_owned(&mut removal).expect("the removal starts");
+    fixture.serve_the_real_handler_until_end(&removal_child);
+    let removed: Output = output_of_the_started_child(removal_child);
+    let removed_said: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(removed.stdout.as_slice()),
+        String::from_utf8_lossy(removed.stderr.as_slice())
+    );
+    assert!(
+        removed.status.success(),
+        "the worktree removal after the snapshot-facts add succeeds: {removed_said}"
+    );
+    assert!(
+        !fixture.snapshot_stands(record.origin_snapshot.as_str()),
+        "the removal destroyed the origin snapshot without a mount holding it busy: {removed_said}"
+    );
+    assert_no_origin_snapshot_mount(record.nonce.as_str());
+    fixture.clear_the_slot(name);
     _restore.forget();
 }

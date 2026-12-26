@@ -87,6 +87,7 @@ export const asRoot = [
   'old_roots_and_kills::giving_up_keeps_a_foreign_clone_and_snapshot_of_the_same_names_and_says_so',
   'old_roots_and_kills::a_kill_at_each_new_step_then_the_same_add_leaves_a_good_worktree_and_no_leftover',
   'old_roots_and_kills::the_capture_records_the_origin_snapshots_private_path_as_its_source',
+  'old_roots_and_kills::a_worktree_removed_after_the_add_destroys_its_origin_snapshot_with_no_mount_holding_it_busy',
   'a_refused_settle_leaves_a_state_the_next_add_continues',
   'a_refused_settle_leaves_a_state_git_worktree_remove_clears',
   'a_person_write_into_a_half_filled_worktree_is_kept_and_named',

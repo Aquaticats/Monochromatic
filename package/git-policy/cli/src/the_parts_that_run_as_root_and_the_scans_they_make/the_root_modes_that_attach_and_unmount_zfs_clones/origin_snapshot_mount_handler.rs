@@ -233,6 +233,24 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
             Err(error) => return Err(error.to_string()),
         };
+        // What: a mount standing at the snapshot mount point must refuse before any folder goes.
+        // Why:  removing a folder while its mount stands hides the mount from later unmount paths and keeps the origin snapshot busy.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const point = openMountPoint(parent);
+        // if (point && mountId(point) !== mountId(base)) throw new Error('still mounted');
+        // ```
+        if let Some(point) = open_mount_point(&parent)? {
+            let base_id: u64 = mount_id_of(base).map_err(|error| return error.to_string())?;
+            let point_id: u64 =
+                mount_id_of(&point).map_err(|error| return error.to_string())?;
+            if point_id != base_id {
+                return Err(format!(
+                    "the snapshot mount in `{name}` still stands as mount {point_id}, so its folder stays"
+                ));
+            }
+        }
         match rustix::fs::unlinkat(
             &parent,
             OsStr::new(MOUNT_POINT_NAME),
@@ -876,8 +894,46 @@ fn mount_for_request(
     let mount_id: u64 = match mounted {
         Ok(id) => id,
         Err(said) => {
-            let _ = calls.remove_dir(&base, request.nonce.as_str());
-            let _ = remove_record(places, verified.dataset);
+            // What: a mount the attach placed before its refusal is unmounted before any folder goes.
+            // Why:  a failed mount call can still leave the mount standing, and removing its folder would keep the origin snapshot busy.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (mountStanding(base, folder)) await unmountItsParent();
+            // if (!unmounted) return refuseWithReceipt(...); // keep folder and record for the next sweep
+            // removeDir(base, nonce); removeRecord(dataset);
+            // ```
+            let base_id: Option<u64> = calls.mount_id(&base).ok();
+            let mounted: bool = match calls.mount_id(&folder) {
+                Ok(folder_id) => base_id != Some(folder_id),
+                Err(_unreadable) => true,
+            };
+            let mut unmount_failed: Option<String> = None;
+            if mounted {
+                match open_standing_parent(&base, request.nonce.as_str()) {
+                    Ok(Some(parent)) => {
+                        if let Err((_errno, why)) = calls.unmount(&parent, MOUNT_POINT_NAME) {
+                            unmount_failed = Some(why);
+                        }
+                    }
+                    Ok(None) => {}
+                    Err(why) => unmount_failed = Some(why),
+                }
+            }
+            if let Some(why) = unmount_failed {
+                warn(
+                    TAG,
+                    format!(
+                        "the refused origin snapshot mount of `{}` at {} is still mounted, so its folder and record stay for the next sweep: {why}",
+                        verified.dataset_name,
+                        places.mount_path(&request.nonce).display()
+                    )
+                    .as_str(),
+                );
+            } else {
+                let _ = calls.remove_dir(&base, request.nonce.as_str());
+                let _ = remove_record(places, verified.dataset);
+            }
             return refuse_with_receipt(
                 places,
                 verified,
@@ -1248,14 +1304,35 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
                     continue;
                 }
             };
-            let mounted_id: u64 = match parent
-                .as_ref()
-                .and_then(|held| return open_mount_point(held).ok().flatten())
-                .as_ref()
-                .map(|target| return calls.mount_id(target))
-            {
-                Some(Ok(id)) if id != base_id => id,
-                _ => 0,
+            // What: only a proved absence of the mount allows the folder and record to go.
+            // Why:  an unreadable mount number is not proof the mount is gone, and removing its folder while the mount stands keeps the snapshot busy.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const mounted = try { mountIdOfPoint } catch { undefined };
+            // if (mounted === undefined) continue; // wait for the next sweep
+            // if (mounted === 0) { removeRecord(); removeDir(); continue; }
+            // ```
+            let mounted_id: Option<u64> = match parent.as_ref() {
+                None => Some(0),
+                Some(held) => match open_mount_point(held) {
+                    Ok(None) => Some(0),
+                    Ok(Some(target)) => match calls.mount_id(&target) {
+                        Ok(id) if id == base_id => Some(0),
+                        Ok(id) => Some(id),
+                        Err(said) => {
+                            warn(TAG, said.as_str());
+                            None
+                        }
+                    },
+                    Err(said) => {
+                        warn(TAG, said.as_str());
+                        None
+                    }
+                },
+            };
+            let Some(mounted_id) = mounted_id else {
+                continue;
             };
             if mounted_id == 0 {
                 let _ = remove_record(places, dataset);

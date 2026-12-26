@@ -198,9 +198,6 @@ fn canonical_count(text: &str) -> Option<u64> {
 }
 
 /// The value text one request is written as.
-/// Why:
-/// the account half of the next task writes this text into the request property.
-#[allow(dead_code)]
 pub(crate) fn request_text(request: &OriginSnapshotMountRequest) -> String {
     return format!(
         "{VALUE_VERSION}{sep}{nonce}{sep}{operation}{sep}{dataset}{sep}{snapshot}{sep}{createtxg}{sep}{account}{sep}{pid}{sep}{birth}",
@@ -347,9 +344,6 @@ pub(crate) fn read_request(
 }
 
 /// What an account half says when the installed root half does not know this request.
-/// Why:
-/// the account half of the next task calls this when the installed root half's help lacks the marker.
-#[allow(dead_code)]
 pub(crate) fn root_half_does_not_know_request(said: &str) -> String {
     return format!(
         "the installed root half does not know the origin snapshot mount request ({said}), so this add cannot read the frozen copy from the snapshot. Nothing was mounted, and this add goes on in today's order: the capture is taken before the snapshot and the proof window is the one earlier releases used. Ways forward: install a root half of this release beside the account half, or keep today's order until one is installed."
@@ -357,9 +351,6 @@ pub(crate) fn root_half_does_not_know_request(said: &str) -> String {
 }
 
 /// Whether a root half's help text names the origin snapshot mount request.
-/// Why:
-/// the account half of the next task calls this before writing the request property.
-#[allow(dead_code)]
 pub(crate) fn root_half_help_names_the_request(help: &str) -> bool {
     return help.contains(ROOT_HELP_MARKER);
 }

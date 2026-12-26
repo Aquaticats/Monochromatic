@@ -26,6 +26,8 @@
 
 use crate::support_installed_name::installed_name;
 use crate::support_observation_bound::wait_under_bound;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use crate::support_observation_bound_what_the_wait_answers_with::{
     Answer,
     LineBound,
@@ -132,8 +134,7 @@ fn output_of_command(command: &mut Command) -> Output {
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let child: Child = command
-        .spawn()
+    let child: Child = spawn_owned(command)
         .unwrap_or_else(|error| panic!("a command of this arm could not start: {error}"));
     let pid: libc::pid_t = child.id() as libc::pid_t;
     let answer: Answer = wait_under_bound(
@@ -311,13 +312,13 @@ struct Owner {
 
 impl Owner {
     fn started() -> Self {
-        let child: Child = Command::new("sleep")
+        let mut command: Command = Command::new("sleep");
+        command
             .arg("600")
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .expect("the owner process starts");
+            .stderr(Stdio::null());
+        let child: Child = spawn_owned(&mut command).expect("the owner process starts");
         let pid: i64 = child.id() as i64;
         let birth: String = process_birth_identity(pid)
             .expect("the owner's birth identity reads")
@@ -329,9 +330,10 @@ impl Owner {
         };
     }
 
-    fn end(&mut self) {
+    fn end(mut self) {
         let _killed: std::io::Result<()> = self.child.kill();
-        let _reaped: std::io::Result<std::process::ExitStatus> = self.child.wait();
+        let _reaped: std::io::Result<std::process::ExitStatus> =
+            wait_within(self.child, COMMAND_CEILING);
     }
 }
 
