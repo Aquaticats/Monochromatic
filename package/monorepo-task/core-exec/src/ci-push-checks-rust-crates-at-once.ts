@@ -5,7 +5,9 @@
  The share comes from the machine's processors and memory, read at run time, never from a typed number for one kind of
  runner. Measured for the Rust lint check on 2026-12-26 over all 91 crates: six at once on a Namespace machine of 16
  processors and 32 GB took 623 seconds with nothing built before and 264 with everything built, and memory held although
- Cargo starts a compiler for each processor in every crate (runs 51946926452 and 51948528397). Two at once on a GitHub
+ Cargo starts a compiler for each processor in every crate (runs 51946926452 and 51948528397). The Rust tests check took
+ 430 seconds for all 78 crates with six at once on that machine, and 661 seconds for its whole step with the window tests,
+ where the same crates took 2,179 seconds one after another (runs 51974561335 and 51965926356). Two at once on a GitHub
  machine of 4 processors and 16 GB saved nothing, 115 machine-minutes against 117 for one after another (run 51952473669),
  because one crate's compilers keep all four busy. So a crate reserves two and a half processors and 4 GiB, beside 2 GiB
  for the runner, Node and Pants.
@@ -159,6 +161,20 @@ export function linesOfOutput({ text, }: { readonly text: string; },): readonly 
 }
 
 /**
+ Whether a crate never needs to run while no other crate runs.
+
+ @returns false, because a crate without that need shares the pool
+
+ @example
+ ```ts
+ neverRunsAlone(); // false
+ ```
+ */
+function neverRunsAlone(): boolean {
+  return false;
+}
+
+/**
  How one crate's check names the list its measured time belongs to.
 
  Imports nothing, because the jobs run it with the runner's own Node.
@@ -248,7 +264,7 @@ export type BufferedCrateRun = {
  await runCratesInBoundedPool({
    folders: ['package/a/core'],
    groupTitleOf: ({ folder, at, count }) => `${folder}: test (${at + 1} of ${count})`,
-   notLookedAtOf: (folder, reason) => ({ folder, verdict: 'not-looked-at', reason, failingLines: [] }),
+   notLookedAtOf: ({ folder, reason }) => ({ folder, verdict: 'not-looked-at', reason, failingLines: [] }),
    runCrate: async () => ({ folder: 'package/a/core', verdict: 'passed', reason: '', failingLines: [] }),
    measuredTimeOf: { list: 'example', listedMillisecondsOf: () => 1 },
  });
@@ -281,7 +297,10 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
     readonly at: number;
     readonly count: number;
   },) => string;
-  readonly notLookedAtOf: (folder: string, reason: string,) => Outcome;
+  readonly notLookedAtOf: (request: {
+    readonly folder: string;
+    readonly reason: string;
+  },) => Outcome;
   readonly runCrate: (request: BufferedCrateRun,) => Promise<Outcome>;
   readonly measuredTimeOf: CrateMeasuredTime;
   readonly afterOutcomeOf?: (request: {
@@ -340,21 +359,15 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
   /**
    Whether a crate runs while no other crate runs.
    */
-  const runsAlone = aloneOf ?? function neverAlone(): boolean {
-    return false;
+  const runsAlone = aloneOf ?? neverRunsAlone;
+  /**
+   How many crates hold a slot now, how many wait for a turn alone, and whether one runs alone now.
+   */
+  const state = {
+    activeCount: 0,
+    waitingAloneCount: 0,
+    aloneRunning: false,
   };
-  /**
-   How many crates hold a slot now.
-   */
-  let activeCount = 0;
-  /**
-   How many crates wait for their turn to run alone.
-   */
-  let waitingAloneCount = 0;
-  /**
-   Whether a crate runs alone now.
-   */
-  let aloneRunning = false;
   /**
    Resolves the crates waiting for their turn to start.
    */
@@ -363,11 +376,9 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
    Wakes every crate waiting for a turn to start.
    */
   function wakeTurnWaiters(): void {
-    const waiting = turnWaiters.splice(
+    for (const resolve of turnWaiters.splice(
       0,
-      turnWaiters.length,
-    );
-    for (const resolve of waiting) resolve();
+    )) resolve();
   }
   /**
    Whether the deadline has passed.
@@ -397,10 +408,10 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
   function notLookedAt({ folder, }: { readonly folder: string; },): Outcome & { readonly milliseconds: number } {
     printError(`::error::${folder} was not looked at: ${CRATE_TIME_RAN_OUT_REASON}`,);
     return {
-      ...notLookedAtOf(
+      ...notLookedAtOf({
         folder,
-        CRATE_TIME_RAN_OUT_REASON,
-      ),
+        reason: CRATE_TIME_RAN_OUT_REASON,
+      },),
       milliseconds: 0,
     };
   }
@@ -416,37 +427,40 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
        Whether this crate must run while no other crate runs.
        */
       const isAlone = runsAlone(folder,);
-      if (isAlone) waitingAloneCount += 1;
+      if (isAlone) state.waitingAloneCount += 1;
       /**
        Whether this crate may start now.
        */
       const turnAllowed = isAlone
         ? function aloneTurn(): boolean {
-          return (activeCount === 0) && !aloneRunning;
+          return (state.activeCount === 0) && (!state.aloneRunning);
         }
         : function sharedTurn(): boolean {
-          return !aloneRunning && (waitingAloneCount === 0);
+          return (!state.aloneRunning) && (state.waitingAloneCount === 0);
         };
       /* oxlint-disable eslint/no-await-in-loop -- it waits for every running crate to finish before it may start. */
       while (!turnAllowed()) {
-        await new Promise<void>(function waitForWake(resolve,) {
-          turnWaiters.push(resolve,);
-        },);
+        /**
+         The promise that wakes this crate when a running crate ends.
+         */
+        const turn = Promise.withResolvers<void>();
+        turnWaiters.push(turn.resolve,);
+        await turn.promise;
       }
       /* oxlint-enable eslint/no-await-in-loop */
       if (isAlone) {
-        waitingAloneCount -= 1;
+        state.waitingAloneCount -= 1;
         if (deadlinePassed()) {
           wakeTurnWaiters();
           return notLookedAt({ folder, },);
         }
-        aloneRunning = true;
+        state.aloneRunning = true;
       }
       else if (deadlinePassed()) {
         wakeTurnWaiters();
         return notLookedAt({ folder, },);
       }
-      activeCount += 1;
+      state.activeCount += 1;
       /**
        When this crate started.
        */
@@ -486,20 +500,22 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
         { startedAt, },
       );
       /**
-       What became of the crate, without the time it took.
+       Whether this crate's group has been printed and its slot released.
        */
-      let outcome: Outcome;
-      try {
-        outcome = await runCrate({
-          folder,
-          at,
-          write: append,
-          print: appendLine,
-        },);
-      }
-      finally {
-        if (isAlone) aloneRunning = false;
-        activeCount -= 1;
+      const released = { done: false, };
+      /**
+       Prints this crate's group, releases its slot and wakes waiting crates.
+
+       @example
+       ```ts
+       release();
+       ```
+       */
+      function release(): void {
+        if (released.done) return;
+        released.done = true;
+        if (isAlone) state.aloneRunning = false;
+        state.activeCount -= 1;
         running.delete(folder,);
         print(`::group::${groupTitleOf({
           folder,
@@ -510,6 +526,24 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
         print('::endgroup::',);
         wakeTurnWaiters();
       }
+      /**
+       Releases the crate's slot and prints its group however its run ends.
+       */
+      using _crateCleanup = {
+        [Symbol.dispose](): void {
+          release();
+        },
+      };
+      /**
+       What became of the crate, without the time it took.
+       */
+      const outcome = await runCrate({
+        folder,
+        at,
+        write: append,
+        print: appendLine,
+      },);
+      release();
       /**
        How long it took, while the crates beside it ran too.
        */

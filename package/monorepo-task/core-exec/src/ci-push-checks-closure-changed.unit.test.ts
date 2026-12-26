@@ -205,12 +205,12 @@ await describe({
         /**
          The target folder one named program was given.
          */
-        const targetOf = function targetOfProgram(program: string,): string {
+        function targetOfProgram(program: string,): string {
           return calls.find(function isProgram(call: Call,): boolean {
             return call.program === program;
           },)?.target
             ?? '';
-        };
+        }
         /**
          Every folder a program was given, each kept once.
          */
@@ -219,9 +219,9 @@ await describe({
         },),),];
         expect(targets,).toHaveLength(2,);
         for (const target of targets) expect(target.startsWith(`${fixture.runnerTemp}/closure-rule-target/`),).toBe(true,);
-        expect(targetOf('cargo dylint'),).toBe(targetOf('monochromatic-lint package/a/core'),);
-        expect(targetOf('monochromatic-lint package/a/core'),)
-          .not.toBe(targetOf('monochromatic-lint package/b/core'),);
+        expect(targetOfProgram('cargo dylint'),).toBe(targetOfProgram('monochromatic-lint package/a/core'),);
+        expect(targetOfProgram('monochromatic-lint package/a/core'),)
+          .not.toBe(targetOfProgram('monochromatic-lint package/b/core'),);
         for (const target of targets) expect(existsSync(target,),).toBe(false,);
       },
     },),

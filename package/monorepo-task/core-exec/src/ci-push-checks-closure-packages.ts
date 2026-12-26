@@ -19,9 +19,9 @@ import {
   PROCESSING_FAILURE_CODE,
   WARNING_SEVERITY,
 } from './ci-push-checks-lint-findings.ts';
-import {
-  type CargoProgramAnswer,
-  type CargoProgramRunner,
+import type {
+  CargoProgramAnswer,
+  CargoProgramRunner,
 } from './cargo-fetch-locked-package.ts';
 
 //region The words the check reads

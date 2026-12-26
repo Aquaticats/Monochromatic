@@ -51,6 +51,46 @@ import { runInBoundedPool, } from './run-in-a-bounded-pool.ts';
 const LINTER_PROGRAM = 'monochromatic-lint';
 
 /**
+ How many milliseconds one second holds.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
+ One package's measured time, after the linter ran.
+ */
+type ClosurePackageMeasurement = {
+  readonly milliseconds: number;
+  readonly passed: boolean;
+};
+
+/**
+ Marks a package whose Cargo fetch failed before the linter ran, so it has no measured time.
+ */
+const NO_MEASUREMENT: unique symbol = Symbol('fetching failed before the closure linter ran',);
+
+/**
+ One family of packages the pool checks, one package after another.
+ */
+type ClosureFamilyItem = {
+  readonly family: string;
+  readonly folders: readonly string[];
+};
+
+/**
+ The build variables of a machine with no runner temporary folder.
+
+ @returns no variables, so Cargo keeps the folders the user's other builds use
+
+ @example
+ ```ts
+ noBuildEnvironment(); // {}
+ ```
+ */
+function noBuildEnvironment(): Readonly<Record<string, string>> {
+  return {};
+}
+
+/**
  One buffered line of a package's output and the stream it belongs to.
  */
 type ClosureBufferedLine = {
@@ -138,9 +178,7 @@ export async function closureChangedPackages({
   },
   cwd,
   run,
-  buildEnvironmentOf = function noBuildEnvironment(): Readonly<Record<string, string>> {
-    return {};
-  },
+  buildEnvironmentOf = noBuildEnvironment,
   deadline = Number.POSITIVE_INFINITY,
   processors = availableParallelism(),
   totalMemoryBytes = totalmem(),
@@ -198,8 +236,8 @@ export async function closureChangedPackages({
   /**
    The work items of the pool: one family and its packages in the order they run.
    */
-  const familyItems = [...families.entries(),]
-    .map(function familyItem(entry,) {
+  const familyItems: readonly ClosureFamilyItem[] = [...families.entries(),]
+    .map(function familyItem(entry: readonly [string, readonly string[],],): ClosureFamilyItem {
       /**
        The family name and its folders.
        */
@@ -212,9 +250,8 @@ export async function closureChangedPackages({
   /**
    Each folder's position in the shard, for the group title and the reported time.
    */
-  const indexOf = new Map(folders.map(function indexOfFolder(folder: string, at: number,) {
-    return [folder, at,] as const;
-  },),);
+  const indexOf = new Map<string, number>();
+  for (const folder of folders) indexOf.set(folder, indexOf.size,);
   /**
    How many families run at once on this machine.
    */
@@ -249,7 +286,7 @@ export async function closureChangedPackages({
          The package folder and when it started.
          */
         const [folder, state,] = entry;
-        return `${folder} (${String(Math.round((now() - state.startedAt) / 1_000,),)} s)`;
+        return `${folder} (${String(Math.round((now() - state.startedAt) / MILLISECONDS_PER_SECOND,),)} s)`;
       },);
       print(`packages still running: ${names.join(', ',)}`,);
     },
@@ -321,7 +358,10 @@ export async function closureChangedPackages({
      ```
      */
     function appendOut(line: string,): void {
-      buffered.push({ stream: 'out', line, },);
+      buffered.push({
+        stream: 'out',
+        line,
+      },);
     }
     /**
      Appends one line to this package's output on standard error.
@@ -334,7 +374,10 @@ export async function closureChangedPackages({
      ```
      */
     function appendErr(line: string,): void {
-      buffered.push({ stream: 'err', line, },);
+      buffered.push({
+        stream: 'err',
+        line,
+      },);
     }
     /**
      Prints this package's one group, after its run ended whether it passed or failed.
@@ -346,9 +389,9 @@ export async function closureChangedPackages({
      */
     function flushGroup(): void {
       print(`::group::${folder}: closure rule (${String((indexOf.get(folder,) ?? 0) + 1,)} of ${String(folders.length,)})`,);
-      for (const { stream, line, } of buffered) {
-        if (stream === 'out') print(line,);
-        else printError(line,);
+      for (const entry of buffered) {
+        if (entry.stream === 'out') print(entry.line,);
+        else printError(entry.line,);
       }
       print('::endgroup::',);
     }
@@ -357,19 +400,22 @@ export async function closureChangedPackages({
      */
     const environment = buildEnvironmentOf(family,);
     /**
-     What the measured-time line reports for this package, when the pool ran one package at a time.
+     Fetches and checks this package, then closes its group and releases its place.
+
+     @returns what the linter left, or the sentinel when fetching failed first
+
+     @example
+     ```ts
+     const measurement = await check();
+     ```
      */
-    let measured:
-      | {
-        readonly milliseconds: number;
-        readonly passed: boolean;
-      }
-      | undefined;
-    running.set(
-      folder,
-      { startedAt, },
-    );
-    try {
+    async function check(): Promise<ClosurePackageMeasurement | typeof NO_MEASUREMENT> {
+      using _packageCleanup = {
+        [Symbol.dispose](): void {
+          running.delete(folder,);
+          flushGroup();
+        },
+      };
       /**
        What fetching this package's locked Cargo dependencies left.
        */
@@ -387,7 +433,7 @@ export async function closureChangedPackages({
           print: appendOut,
           printError: appendErr,
         },);
-        return;
+        return NO_MEASUREMENT;
       }
       /**
        What checking this package with the closure rule left.
@@ -414,23 +460,27 @@ export async function closureChangedPackages({
         print: appendOut,
         printError: appendErr,
       },);
-      measured = {
+      return {
         milliseconds: now() - startedAt,
         passed: judgement.problem === '',
       };
     }
-    finally {
-      running.delete(folder,);
-      flushGroup();
-    }
-    if ((measured !== undefined) && (atOnce === 1)) {
+    running.set(
+      folder,
+      { startedAt, },
+    );
+    /**
+     What the linter check left for this package.
+     */
+    const measurement = await check();
+    if ((measurement !== NO_MEASUREMENT) && (atOnce === 1)) {
       reportMeasuredTime({
         list: measuredTime.MEASURED_TIME_LISTS
           .closurePackages,
         item: folder,
-        milliseconds: measured.milliseconds,
+        milliseconds: measurement.milliseconds,
         listedMilliseconds: closurePackageMillisecondsOf({ folder, },),
-        passed: measured.passed,
+        passed: measurement.passed,
       },);
     }
   }
@@ -441,22 +491,22 @@ export async function closureChangedPackages({
     run: async function checkOneFamily({
       family,
       folders: familyFolders,
-    },) {
-      try {
-        // The packages of one family share one Cargo target folder, so Cargo's lock orders them and they run one after
-        // another while other families run beside them.
-        /* oxlint-disable eslint/no-await-in-loop -- the packages of one family share a target folder, so their runs are ordered. */
-        for (const folder of familyFolders) {
-          await checkPackage({
-            folder,
-            family,
-          },);
-        }
-        /* oxlint-enable eslint/no-await-in-loop */
+    }: ClosureFamilyItem,) {
+      await using _familyCleanup = {
+        async [Symbol.asyncDispose](): Promise<void> {
+          if (afterFamily !== undefined) await afterFamily(family,);
+        },
+      };
+      // The packages of one family share one Cargo target folder, so Cargo's lock orders them and they run one after
+      // another while other families run beside them.
+      /* oxlint-disable eslint/no-await-in-loop -- the packages of one family share a target folder, so their runs are ordered. */
+      for (const folder of familyFolders) {
+        await checkPackage({
+          folder,
+          family,
+        },);
       }
-      finally {
-        if (afterFamily !== undefined) await afterFamily(family,);
-      }
+      /* oxlint-enable eslint/no-await-in-loop */
     },
   },);
   /**

@@ -85,7 +85,7 @@ const GITHUB_PROCESSORS = 4;
 /**
  Bytes in the 16 GiB memory of a GitHub hosted machine.
  */
-const GITHUB_MEMORY_BYTES = 16 * 1024 ** 3;
+const GITHUB_MEMORY_BYTES = 16 * 1_024 * 1_024 * 1_024;
 
 /**
  Processors a Namespace machine of 16 processors and 32 GiB has.
@@ -95,7 +95,7 @@ const NAMESPACE_PROCESSORS = 16;
 /**
  Bytes in the 32 GiB memory of a Namespace machine.
  */
-const NAMESPACE_MEMORY_BYTES = 32 * 1024 ** 3;
+const NAMESPACE_MEMORY_BYTES = 32 * 1_024 * 1_024 * 1_024;
 
 /**
  How many unmeasured packages take twice the time one shard aims for, so a selection of them is past one shard.
@@ -1164,7 +1164,11 @@ await describe({
               .map(function folderOf(request,) {
                 return request.args.at(-1,);
               },)
-              .toSorted(),).toStrictEqual(folders.toSorted(),);
+              .toSorted(function byPath(left: string, right: string,): number {
+                return left.localeCompare(right,);
+              },),).toStrictEqual(folders.toSorted(function byPath(left: string, right: string,): number {
+                return left.localeCompare(right,);
+              },),);
             expect(printed.join('\n',),).toContain('Passed package/a/core: the closure rule reported 0 warning(s) and no error',);
             expect(printed.join('\n',),).toContain('Passed package/b/core: the closure rule reported 0 warning(s) and no error',);
             for (const folder of folders) {

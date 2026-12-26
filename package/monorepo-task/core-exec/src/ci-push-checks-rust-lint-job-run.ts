@@ -68,6 +68,79 @@ const MILLISECONDS_PER_SECOND = 1_000;
 
 //endregion Constants
 
+//region The pool's seams
+
+/**
+ The title of one crate's buffered output group.
+
+ @param folder - the crate folder
+
+ @param at - its place among the shard's crates, from zero
+
+ @param count - how many crates the shard has
+
+ @returns the group title
+
+ @example
+ ```ts
+ lintCrateGroupTitleOf({ folder: 'package/a/core', at: 0, count: 1 });
+ // 'package/a/core: Clippy and rustfmt (1 of 1)'
+ ```
+ */
+function lintCrateGroupTitleOf({
+  folder,
+  at,
+  count,
+}: {
+  readonly folder: string;
+  readonly at: number;
+  readonly count: number;
+},): string {
+  return `${folder}: Clippy and rustfmt (${String(at + 1,)} of ${String(count,)})`;
+}
+
+/**
+ What a crate the shard had no time left to start leaves.
+
+ @param folder - the crate folder
+
+ @returns its outcome without a time
+
+ @example
+ ```ts
+ lintCrateNotLookedAtOf({ folder: 'package/a/core' });
+ ```
+ */
+function lintCrateNotLookedAtOf({ folder, }: { readonly folder: string; },): Omit<CrateLintOutcome, 'milliseconds'> {
+  return {
+    folder,
+    verdict: 'not-looked-at',
+    problems: [`was not looked at: ${CRATE_TIME_RAN_OUT_REASON}`,],
+    failedTasks: [],
+    failedCommands: [],
+    findingCount: 0,
+    findings: [],
+  };
+}
+
+/**
+ The GitHub measured time of one crate, or the default for a crate no run measured.
+
+ @param folder - the crate folder
+
+ @returns the time in milliseconds
+
+ @example
+ ```ts
+ lintListedMillisecondsOf('package/a/core');
+ ```
+ */
+function lintListedMillisecondsOf(folder: string,): number {
+  return rustTimes.RUST_LINT_MILLISECONDS[folder] ?? rustTimes.DEFAULT_RUST_LINT_MILLISECONDS;
+}
+
+//endregion The pool's seams
+
 //region Linting the crates of one shard
 
 /**
@@ -164,20 +237,8 @@ export async function lintCrates({
     processors,
     totalMemoryBytes,
     progressIntervalMilliseconds,
-    groupTitleOf: function titleOf({ folder, at, count, },) {
-      return `${folder}: Clippy and rustfmt (${String(at + 1,)} of ${String(count,)})`;
-    },
-    notLookedAtOf: function notLookedAt(folder,) {
-      return {
-        folder,
-        verdict: 'not-looked-at',
-        problems: [`was not looked at: ${CRATE_TIME_RAN_OUT_REASON}`,],
-        failedTasks: [],
-        failedCommands: [],
-        findingCount: 0,
-        findings: [],
-      };
-    },
+    groupTitleOf: lintCrateGroupTitleOf,
+    notLookedAtOf: lintCrateNotLookedAtOf,
     runCrate: async function lintOneCrate({
       folder,
       write,
@@ -216,11 +277,12 @@ export async function lintCrates({
     measuredTimeOf: {
       list: measuredTime.MEASURED_TIME_LISTS
         .rustLint,
-      listedMillisecondsOf: function listedOf(folder,) {
-        return rustTimes.RUST_LINT_MILLISECONDS[folder] ?? rustTimes.DEFAULT_RUST_LINT_MILLISECONDS;
-      },
+      listedMillisecondsOf: lintListedMillisecondsOf,
     },
-    afterOutcomeOf: function announce({ folder, outcome, },) {
+    afterOutcomeOf: function announce({
+      folder,
+      outcome,
+    },) {
       if (outcome.verdict !== 'passed') {
         printError(`::error::${folder} failed the Rust lint: ${outcome.problems
           .join('; ',)}${outcome.findingCount === 0 ? '' : ` (${String(outcome.findingCount,)} finding(s))`}`,);

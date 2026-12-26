@@ -94,8 +94,6 @@ export function closureBuildEnvironmentOf({
 
  @param family - the folder below `package/` that holds the packages
 
- @returns nothing
-
  @example
  ```ts
  await removeClosureBuildFolderOf({ runnerTemp: '/home/runner/work/_temp', family: 'package/git-policy' });
