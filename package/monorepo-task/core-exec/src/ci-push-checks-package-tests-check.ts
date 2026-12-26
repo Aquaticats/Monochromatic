@@ -6,6 +6,7 @@
  */
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
+import { packageListChangesAmongShared, } from './ci-push-checks-package-list-changes.ts';
 import { contentInputsImpactOfRange, } from './ci-push-checks-package-tests-content-inputs.ts';
 import {
   lockImpactOfRange,
@@ -38,8 +39,11 @@ import {
 import {
   WHOLE_TREE_START,
   type ChangedPaths,
+  type CommitTextReader,
   type RecordState,
 } from './ci-push-checks-types.ts';
+
+export type { CommitTextReader, } from './ci-push-checks-types.ts';
 import {
   pathsForSharedInputsOf,
   rootBuildOfRange,
@@ -62,18 +66,6 @@ export const PACKAGE_TESTS_CHECK_ID = 'package-tests';
 export const PACKAGE_TESTS_MARKER = 'ci-push-checks-package-tests-v2';
 
 //endregion Constants
-
-//region Reading the lock files of a range
-
-/**
- Reads one file's text at one commit, or an empty string when the commit holds no such file.
- */
-export type CommitTextReader = (request: {
-  readonly commit: string;
-  readonly path: string;
-},) => Promise<string>;
-
-//endregion Reading the lock files of a range
 
 //region Selecting the packages one range tests
 
@@ -226,13 +218,24 @@ export async function selectTestedPackages({
     catalogueWasRead: catalogue.retasked !== undefined,
     rootInputsShared,
   },);
+  /**
+   The changed list modules this check loaded, read by their entries.
+   */
+  const listChanges = await packageListChangesAmongShared({
+    paths,
+    sharedPatterns: shared,
+    jobFiles: testable.jobFiles,
+    start: changed.start,
+    headCommit,
+    textAt,
+  },);
   if ((changed.start === WHOLE_TREE_START)
     || pathsForSharedInputsOf({
       paths,
       rootBuildWasRead: rootBuild !== undefined,
     },)
       .some(function isShared(path: string,): boolean {
-        return isAmongSharedPaths({
+        return (!listChanges.readPaths.has(path,)) && isAmongSharedPaths({
           path,
           patterns: shared,
         },);
@@ -322,6 +325,7 @@ export async function selectTestedPackages({
         },),
         ...(rootBuild?.listed ?? []),
         ...content.listed,
+        ...listChanges.listed,
         ...(catalogue.retasked ?? []),
       ].filter(function isTested(folder: string,): boolean {
         return testable.tested

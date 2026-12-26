@@ -13,6 +13,7 @@ import {
   isClosurePackageFolder,
 } from './ci-push-checks-closure-record-state.ts';
 import { sharedPatternsWithJobFiles, } from './ci-push-checks-job-files-as-shared-inputs.ts';
+import type { PackageListChanges, } from './ci-push-checks-package-list-changes.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import { isAmongSharedPaths, } from './ci-push-checks-per-package-selection.ts';
 import {
@@ -173,6 +174,8 @@ export function allClosurePackages({ cargoFolders, }: {
  @param jobFiles - the files the check's job runs, or nothing when they were not read, which leaves all of the task folder
    a shared input
 
+ @param listChanges - the changed list modules read by their entries, when they were read
+
  @returns every Rust package, or the selected package folders ordered
 
  @example
@@ -188,6 +191,7 @@ export function selectClosurePackages({
   rootBuild,
   jobFiles,
   toolLockChanged,
+  listChanges,
 }: {
   readonly changed: ChangedPaths;
   readonly graph: DependencyGraph;
@@ -196,6 +200,7 @@ export function selectClosurePackages({
   readonly rootBuild?: RootBuildImpact;
   readonly jobFiles?: readonly string[];
   readonly toolLockChanged?: boolean;
+  readonly listChanges?: PackageListChanges;
 },): ClosureSelection {
   if (changed.start === 'whole-tree') {
     return {
@@ -219,7 +224,7 @@ export function selectClosurePackages({
     rootBuildWasRead: rootBuild !== undefined,
   },)
     .some(function isShared(path: string,): boolean {
-      return isAmongSharedPaths({
+      return (!(listChanges?.readPaths.has(path,) ?? false)) && isAmongSharedPaths({
         path,
         patterns: shared,
       },);
@@ -269,7 +274,10 @@ export function selectClosurePackages({
   /**
    The packages a changed list of the root is for.
    */
-  const listed = (rootBuild?.listed ?? []).filter(function isOwn(folder: string,): boolean {
+  const listed = [
+    ...(rootBuild?.listed ?? []),
+    ...(listChanges?.listed ?? []),
+  ].filter(function isOwn(folder: string,): boolean {
     return cargoFolders.has(folder,) && isClosurePackageFolder(folder,);
   },);
   return {

@@ -25,6 +25,10 @@ import {
   type JobFilesReader,
 } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import {
+  packageListChangesAmongShared,
+  type PackageListChanges,
+} from './ci-push-checks-package-list-changes.ts';
+import {
   decidePackageCheck,
   type PackageDecision,
 } from './ci-push-checks-per-package-decision.ts';
@@ -122,6 +126,8 @@ function keptRedPackagesOf({
  @param toolLockChanged - whether the tool lock changed a tool that runs the lint, or nothing when it was not read, which
    selects every package
 
+ @param listChanges - the changed list modules read by their entries, when they were read
+
  @returns all packages, or the selected package folders ordered
 
  @example
@@ -138,6 +144,7 @@ export function selectOxlintPackages({
   jobFiles,
   lockImpact,
   toolLockChanged,
+  listChanges,
 }: {
   readonly changed: ChangedPaths;
   readonly graph: DependencyGraph;
@@ -147,6 +154,7 @@ export function selectOxlintPackages({
   readonly jobFiles?: readonly string[];
   readonly lockImpact?: LockImpact;
   readonly toolLockChanged?: boolean;
+  readonly listChanges?: PackageListChanges;
 },): OxlintSelection {
   /**
    The changed paths, in the order the range listed them.
@@ -165,7 +173,7 @@ export function selectOxlintPackages({
       rootBuildWasRead: rootBuild !== undefined,
     },)
       .some(function isShared(path: string,): boolean {
-        return isAmongSharedPaths({
+        return (!(listChanges?.readPaths.has(path,) ?? false)) && isAmongSharedPaths({
           path,
           patterns: shared,
         },);
@@ -229,6 +237,7 @@ export function selectOxlintPackages({
       ...[
         ...reached,
         ...(rootBuild?.listed ?? []),
+        ...(listChanges?.listed ?? []),
       ].filter(function canBeLinted(folder: string,): boolean {
         return lintable?.linted
           .has(folder,)
@@ -382,6 +391,28 @@ export async function decideOxlintCheck({
             headCommit,
             textAt,
           },);
+        /**
+         The files the job runs, when it could read them.
+         */
+        const jobFiles = await jobFilesOfRange({
+          changed,
+          ...(jobFilesFrom === undefined ? {} : { jobFilesFrom, }),
+        },);
+        /**
+         What the changed list modules reach, read from their two versions.
+         */
+        const listChanges = ((headCommit === undefined) || (textAt === undefined))
+          ? undefined
+          : await packageListChangesAmongShared({
+            paths: [...changed.paths,],
+            sharedPatterns: sharedPatternsWithJobFiles({
+              patterns: OXLINT_SHARED_INPUT_PATTERNS,
+              ...jobFiles,
+            },),
+            start: changed.start,
+            headCommit,
+            textAt,
+          },);
         return selectOxlintPackages({
           changed,
           graph,
@@ -391,10 +422,8 @@ export async function decideOxlintCheck({
             changed,
             ...(rootImpactFrom === undefined ? {} : { impactFrom: rootImpactFrom, }),
           },)),
-          ...(await jobFilesOfRange({
-            changed,
-            ...(jobFilesFrom === undefined ? {} : { jobFilesFrom, }),
-          },)),
+          ...jobFiles,
+          ...(listChanges === undefined ? {} : { listChanges, }),
           ...(lockImpact === undefined ? {} : { lockImpact, }),
           ...(toolLockChanged === undefined ? {} : { toolLockChanged, }),
         },);
