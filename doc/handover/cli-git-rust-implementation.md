@@ -167,12 +167,22 @@ the others that of 2026-12-25 13:20.
   two held commits could land in the wrong order;
   the branch could move without its index;
   a branch that moved during a try counted as tried.
-  Gate and ZFS suite run on the joined state.
+  The gate of 04:38 was red for one real fault:
+  in a process namespace of its own a merge removed a dead index lock without saying so.
+  Mended in `14169bef87a`,
+  on which the gate runs again.
+  The ZFS suite is green,
+  but four of its tests report that they did not run:
+  a reboot,
+  two power cuts and the delegated account.
+  They run apart on `test/git-policy-cli-alpha-147-outlives-a-power-cut`,
+  and the install waits for them.
   One control is not explained:
   `a_removal_the_service_was_killed_in_is_finished_later` was red once,
   in a whole run on 2026-12-26 03:25,
-  and in none since;
-  its message now carries what the services said.
+  and in none since.
+  An author looks for its cause;
+  the install waits for the answer.
   The checks of each part stand in `keep/alpha-147-checks.md` of the session's scratch folder.
 - **The release after that** holds the two faster adds:
   - `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills` (task 213):
@@ -184,11 +194,14 @@ the others that of 2026-12-25 13:20.
     and an add that starts again can destroy the clone of a worktree somebody already works in.
     The reports are `root.md` and `order.md` in `keep/review-147-new-add/`.
     Both are mended and read by the session;
-    left are a worktree also when the root half never answers,
-    the last red proofs,
-    and the ZFS suite.
+    a silent root half gives the worktree through Git's own checkout after one wait of 30 s,
+    and the ZFS suite runs on that state.
     The control that attacks the unmount had never run anywhere:
     it was skipped and counted as passed.
+    The recipe now refuses every skipped test that no other step runs.
+    Its first runs on a real pool ended in the staging,
+    before the unmount,
+    so the attack is not shown yet.
     Before this branch is joined,
     it has to be seen red on the old code and green on the new one (task 271).
   - `perf/git-policy-cli-an-add-follows-the-list-of-the-last-one` (task 254):
@@ -212,8 +225,15 @@ the others that of 2026-12-25 13:20.
   Starts when both faster adds are joined.
 - **A new commit behind a held one of its branch** (task 268) can still land first
   when the lock goes while the new one is being tried.
-  The installed release has the fault too;
-  an author works on `fix/git-policy-cli-a-new-commit-lands-behind-a-held-one`.
+  When both change one file,
+  the held commit then counts as already there and leaves the history,
+  shown by a control on 2026-12-26 04:50.
+  The installed release has the fault too,
+  and so has alpha.147.
+  Mended for commits on `fix/git-policy-cli-a-new-commit-lands-behind-a-held-one`;
+  its author looks at merges,
+  pulls and amends,
+  and at when a held commit without a change may be dropped at all.
 - **Branch locks a killed Git left** are never taken for dead,
   as `SPEC.md` explains;
   since 2026-12-04 no commit was held behind one,
