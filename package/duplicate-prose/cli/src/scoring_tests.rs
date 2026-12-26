@@ -203,12 +203,12 @@ fn directions_group_by_query_with_model_and_instruction() {
         positions.push(PassagePosition {
             path_id: index,
             start_line: 1,
+            text: String::new(),
             text_sha256: [index as u8; 32],
             estimated_tokens: 10,
         });
     }
     let index = PassageIndex {
-        repository_root: std::path::PathBuf::from("fixture"),
         never_compared_pairs: Vec::new(),
         paths: vec!["a.md".to_string(), "b.md".to_string(), "c.md".to_string()],
         positions,

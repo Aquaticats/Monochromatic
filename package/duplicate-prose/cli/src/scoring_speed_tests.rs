@@ -116,13 +116,13 @@ fn input(count: usize) -> (PassageIndex, Vec<(usize, usize)>) {
         positions.push(PassagePosition {
             path_id: index,
             start_line: 1,
+            text: String::new(),
             text_sha256: [0u8; 32],
             estimated_tokens: PASSAGE_ESTIMATED_TOKENS,
         });
         directions.push((index, (index + 1) % count));
     }
     let index = PassageIndex {
-        repository_root: std::path::PathBuf::from("fixture"),
         never_compared_pairs: Vec::new(),
         paths,
         positions,

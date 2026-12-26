@@ -16,18 +16,6 @@
 /// // Built in: const queue: Task[] = []; queue.unshift(...).
 /// ```
 use std::collections::VecDeque;
-/// Import the borrowed path type for the checkout root.
-/// What:
-///     `Path` borrows a file-system path;
-///     its sibling `PathBuf` owns one.
-/// Why:
-///     Each task reads its texts under the root without cloning the path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: string paths.
-/// ```
-use std::path::Path;
 /// Import the mutex guarding the shared task queue.
 /// What:
 ///     `Mutex` gives one worker exclusive access at a time;
@@ -136,17 +124,6 @@ use crate::scoring_index::PassageIndex;
 /// import type { RerankTask } from './scoring_requests.ts';
 /// ```
 use crate::scoring_requests::RerankTask;
-/// Import the on-demand passage text reader.
-/// What:
-///     `load_passage_texts` reads the current text of each requested passage.
-/// Why:
-///     A worker holds texts only for the request it is sending.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { loadPassageTexts } from './scoring_texts.ts';
-/// ```
-use crate::scoring_texts::load_passage_texts;
 /// Import the messages sent to the writer thread.
 /// What:
 ///     `StoreMessage` wraps `StoreMessageKind` with its completion time;
@@ -188,7 +165,7 @@ use crate::voyage_api::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function workerLoop(client, key, sender, queue, stop, index, root): void
+/// function workerLoop(client, key, sender, queue, stop, index): void
 /// ```
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn worker_loop(
@@ -198,7 +175,6 @@ pub(crate) fn worker_loop(
     queue: &Mutex<VecDeque<RerankTask>>,
     stop: &AtomicBool,
     index: &PassageIndex,
-    root: &Path,
 ) -> Result<(), String> {
     loop {
         if stop.load(Ordering::SeqCst) {
@@ -211,7 +187,7 @@ pub(crate) fn worker_loop(
         let Some(task) = next_task else {
             return Ok(());
         };
-        if let Err(message) = process_task(&client, &key, sender, queue, index, root, task) {
+        if let Err(message) = process_task(&client, &key, sender, queue, index, task) {
             stop.store(true, Ordering::SeqCst);
             return Err(message);
         }
@@ -227,7 +203,7 @@ pub(crate) fn worker_loop(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function processTask(client, key, sender, queue, index, root, task): void
+/// function processTask(client, key, sender, queue, index, task): void
 /// ```
 #[allow(clippy::too_many_arguments)]
 fn process_task(
@@ -236,19 +212,15 @@ fn process_task(
     sender: &Sender<StoreMessage>,
     queue: &Mutex<VecDeque<RerankTask>>,
     index: &PassageIndex,
-    root: &Path,
     task: RerankTask,
 ) -> Result<(), String> {
-    // `Vec::with_capacity` asks for the query text and every document text in one read.
-    let mut requested: Vec<usize> = Vec::with_capacity(task.document_passages.len() + 1);
-    requested.push(task.query_passage);
+    // `.as_str()` borrows the text the index holds, so nothing is copied for a request.
+    let query_text: &str = index.positions[task.query_passage].text.as_str();
+    // `Vec::with_capacity` reserves one borrowed text for each passage the query is compared with.
+    let mut document_texts: Vec<&str> = Vec::with_capacity(task.document_passages.len());
     for passage in &task.document_passages {
-        requested.push(*passage);
+        document_texts.push(index.positions[*passage].text.as_str());
     }
-    let texts: Vec<String> = load_passage_texts(root, index, requested.as_slice())?;
-    let query_text: &str = texts[0].as_str();
-    // `map(String::as_str)` borrows each document text for this one request.
-    let document_texts: Vec<&str> = texts[1..].iter().map(String::as_str).collect();
     let instruction: Option<&'static str> = if task.instruction.is_empty() {
         None
     } else {
