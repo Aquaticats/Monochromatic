@@ -143,26 +143,6 @@ impl Controller {
     }
 
     /// What:
-    ///      `fn pending_unpushed_frames(&self) -> u64`.
-    ///  Whole frames decoded into the carryover chunk that have not been pushed into the ring yet.
-    ///  `u64` matches the clock's frame counts;
-    ///  the sample tail `pending_pos` already pushed into the ring is not counted twice.
-    /// Why:
-    ///       `pump_audio` gains the whole decoded chunk before pushing it,
-    ///  so the carryover tail's frames have advanced the level though nobody heard them.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// pendingUnpushedFrames(): number {
-    ///   const channels = this.spec?.channels ?? 0;
-    ///   return framesOfSamples(this.pending.length - this.pendingPos, channels);
-    /// }
-    /// ```
-    pub(crate) fn pending_unpushed_frames(&self) -> u64 {
-        return self.audio.pending_unpushed_frames();
-    }
-
-    /// What:
     ///      `fn unheard_frames_for_current_track(&self) -> u64`.
     ///  Frames the decoder already gained and buffered for the loaded track that the output has not taken yet:
     ///  the ring's queued frames plus the pending chunk's unpushed frames.

@@ -7,19 +7,6 @@
 //!  and the ones that pump samples into the output in `src/controller_audio_playback.rs`.
 
 /// What:
-///      `use std::path::PathBuf;`.
-///  The owned filesystem-path type.
-/// Why:
-///       A staged track owns its path,
-///  so the record can outlive the folder walk that found it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // a path is just a string in TS
-/// ```
-use std::path::PathBuf;
-
-/// What:
 ///      `use std::path::Path;` brings the borrowed filesystem path type.
 /// Why:
 ///      Only `controller_position_tests.rs` names it,

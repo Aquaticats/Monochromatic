@@ -326,3 +326,17 @@ pub use self::ring_producer_records::{
     RingPush,
     StagedSong,
 };
+
+/// What:
+///     The speed test of one sound-loop turn through the ring producer.
+/// Why:
+///     Every crate this repository builds has an automatic test of how fast its work is,
+///     and this one covers the write path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // ring-producer-speed.unit.test.ts
+/// ```
+#[cfg(all(test, unix))]
+#[path = "ring_producer_speed_tests.rs"]
+mod ring_producer_speed_tests;
