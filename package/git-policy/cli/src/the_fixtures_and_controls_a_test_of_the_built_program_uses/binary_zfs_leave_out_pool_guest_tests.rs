@@ -1932,7 +1932,12 @@ fn a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change() {
             Some("walk"),
             "pair {pair}: the full search walked"
         );
-        let full_left_out: usize = list_of_slot(&fixture, FIRST_SLOT).entries.len();
+        // The second add meets the worktree of the first one,
+        // so its list names that folder too.
+        let mut expected: Vec<Vec<u8>> = relatives_of(&list_of_slot(&fixture, FIRST_SLOT));
+        let full_left_out: usize = expected.len();
+        expected.push(format!(".claude/worktrees/{FIRST_SLOT}").into_bytes());
+        expected.sort();
         print_measurement(pair, "full", &full_record, full_left_out);
         let listed: Output = fixture.run_add(SECOND_SLOT);
         assert!(
@@ -1950,10 +1955,13 @@ fn a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change() {
             fixture.timing_record_line(SECOND_SLOT)
         );
         let list_left_out: KeptList = list_of_slot(&fixture, SECOND_SLOT);
-        assert_eq!(
-            list_left_out.entries.len(),
-            full_left_out,
-            "pair {pair}: the list-way add left out the same count"
+        let mut found: Vec<Vec<u8>> = relatives_of(&list_left_out);
+        found.sort();
+        assert!(
+            found == expected,
+            "pair {pair}: the list-way add left out the same folders and the first add's worktree: {} found, {} expected",
+            found.len(),
+            expected.len()
         );
         let full_entries: u64 = note_u64(&full_record, "leaveOutEntriesListed");
         let list_entries: u64 = note_u64(&list_record, "leaveOutEntriesListed");
@@ -1970,6 +1978,16 @@ fn a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change() {
     remove_big_tree(&fixture);
     std::fs::write(exclude.as_path(), previous_exclude.as_bytes())
         .expect("the exclude is restored");
+}
+
+/// The folders one kept list names,
+/// each below the checkout's root.
+fn relatives_of(list: &KeptList) -> Vec<Vec<u8>> {
+    let mut relatives: Vec<Vec<u8>> = Vec::with_capacity(list.entries.len());
+    for entry in &list.entries {
+        relatives.push(entry.relative.clone());
+    }
+    return relatives;
 }
 
 /// Remove the measurement's large tree from the source.
