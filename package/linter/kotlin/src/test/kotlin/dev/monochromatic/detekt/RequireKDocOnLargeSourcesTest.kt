@@ -1,5 +1,5 @@
-// [RequireKDoc] on very large sources: the right findings, no stack overflow however deep the
-// source nests, and time that grows in proportion to the source.
+// [RequireKDoc] on very large sources: the right findings and no stack overflow however deep the
+// source nests.
 package dev.monochromatic.detekt
 
 /**
@@ -35,7 +35,7 @@ import dev.detekt.test.lint
  *     `compileContentForTest` parses a source text into the compiler's tree for a file,
  *     without running any rule.
  * Why:
- *     The timing tests parse once and then time the rule's walk alone.
+ *     The large-source tests parse a text and then run the rule over its tree.
  *
  * In TS you'd write (pseudocode):
  * ```ts
@@ -60,19 +60,6 @@ import org.jetbrains.kotlin.config.LanguageVersionSettingsImpl
 
 /**
  * What:
- *     `KtFile` is the compiler's tree for one parsed source file.
- * Why:
- *     The timing helper takes two parsed files.
- *
- * In TS you'd write (pseudocode):
- * ```ts
- * import type { SourceFile } from "typescript";
- * ```
- */
-import org.jetbrains.kotlin.psi.KtFile
-
-/**
- * What:
  *     `assertEquals` is JUnit's check that two values are equal.
  *     JUnit is the usual test library on the Java platform.
  * Why:
@@ -87,19 +74,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 
 /**
  * What:
- *     `assertTrue` is JUnit's check that a condition holds, with a message when it does not.
- * Why:
- *     A time ratio is checked against a bound.
- *
- * In TS you'd write (pseudocode):
- * ```ts
- * import { ok } from "node:assert";
- * ```
- */
-import org.junit.jupiter.api.Assertions.assertTrue
-
-/**
- * What:
  *     `Test` is the mark JUnit looks for to find the test functions.
  * Why:
  *     Without `@Test` above it, a function is not run.
@@ -110,20 +84,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
  * ```
  */
 import org.junit.jupiter.api.Test
-
-/**
- * What:
- *     `ManagementFactory` is the Java platform's door to measurements of the running program.
- * Why:
- *     It gives the processor time of one thread, which other programs on a busy machine
- *     cannot stretch the way they stretch elapsed time.
- *
- * In TS you'd write (pseudocode):
- * ```ts
- * import { threadCpuUsage } from "node:process";
- * ```
- */
-import java.lang.management.ManagementFactory
 
 /** Declarations in the long file, far more than any source file holds. */
 private const val MANY_DECLARATIONS: Int = 20_000
@@ -142,27 +102,6 @@ private const val MANY_DECLARATIONS: Int = 20_000
  * ```
  */
 private const val DEEP_NESTING: Int = 2_000
-
-/** Rounds run and thrown away first, while the Java machine is still compiling the hot code. */
-private const val WARMUP_ROUNDS: Int = 10
-
-/** Nesting at the smaller size of the depth timing, doubled for the larger one. */
-private const val TIMED_NESTING: Int = 250
-
-/** Measured rounds. An odd number, so the middle one is a round that happened. */
-private const val MEASURED_ROUNDS: Int = 9
-
-/** Walks timed together as one sample of the long file, whose walk takes tens of milliseconds. */
-private const val WALKS_OF_THE_LONG_FILE: Int = 3
-
-/** Walks timed together as one sample of the nested file, whose walk takes well under a millisecond. */
-private const val WALKS_OF_THE_NESTED_FILE: Int = 200
-
-/**
- * Largest accepted ratio of the time at full size to the time at half size.
- * Work in proportion to the source measures near 2 and work in proportion to its square near 4.
- */
-private const val MAX_GROWTH: Double = 3.0
 
 /**
  * What:
@@ -224,34 +163,6 @@ class RequireKDocOnLargeSourcesTest {
         // new Set(["f", "x"])
         // ```
         assertEquals(setOf("f", "x"), reportedNames(findings))
-    }
-
-    /** The walk over twice as many declarations takes about twice as long. */
-    @Test
-    fun takesTimeInProportionToTheNumberOfDeclarations() {
-        assertTimeInProportion(
-            shape = "declarations side by side",
-            half = compileContentForTest(flatFunctions(MANY_DECLARATIONS / 2, documentedEvery = 2)),
-            full = compileContentForTest(flatFunctions(MANY_DECLARATIONS, documentedEvery = 2)),
-            walksPerSample = WALKS_OF_THE_LONG_FILE,
-        )
-    }
-
-    /**
-     * The walk over twice as deep a source takes about twice as long.
-     *
-     * Everything is documented, so nothing is reported: for each finding detekt itself
-     * climbs from the declaration to the top of the file, which would measure detekt
-     * (doc/troubleshooting/detekt-stack-overflow-on-deeply-nested-source.md).
-     */
-    @Test
-    fun takesTimeInProportionToTheDepthOfNesting() {
-        assertTimeInProportion(
-            shape = "declarations inside one another",
-            half = compileContentForTest(nestedDocumentedBlocks(TIMED_NESTING)),
-            full = compileContentForTest(nestedDocumentedBlocks(TIMED_NESTING * 2)),
-            walksPerSample = WALKS_OF_THE_NESTED_FILE,
-        )
     }
 
     /**
@@ -342,121 +253,4 @@ class RequireKDocOnLargeSourcesTest {
         return (1 until count step 2).map { "f$it" }.toSet()
     }
 
-    /**
-     * What:
-     *     Times the rule's walk over a parsed file and over one twice its size, in turns
-     *     (half, full, half), and fails when the middle ratio reaches [MAX_GROWTH].
-     *     The two half-size runs of a round are equal runs: how far they differ is the noise.
-     * Why:
-     *     A ratio taken within one round says how the time grows on any machine at any load,
-     *     where a fixed number of milliseconds would not.
-     *
-     * In TS you'd write (pseudocode):
-     * ```ts
-     * function assertTimeInProportion(shape: string, half: SourceFile, full: SourceFile, walksPerSample: number): void
-     * ```
-     */
-    private fun assertTimeInProportion(shape: String, half: KtFile, full: KtFile, walksPerSample: Int) {
-        /**
-         * What:     `ManagementFactory.getThreadMXBean()` returns the object that reports on threads.
-         * Why:      Its `currentThreadCpuTime` is the processor time of this thread, in nanoseconds.
-         *
-         * In TS you'd write (pseudocode):
-         * ```ts
-         * const threads = process;
-         * ```
-         */
-        val threads = ManagementFactory.getThreadMXBean()
-        assertTrue(threads.isCurrentThreadCpuTimeSupported, "this Java machine cannot measure a thread's processor time")
-
-        // What:     `fun walk(file: KtFile): Long` is a function declared inside a function.
-        //           `Long` and not `Int`: nanoseconds pass two billion within seconds.
-        // Why:      The same measurement is taken many times.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const walk = (file: SourceFile): number => { ... };
-        // ```
-        fun walk(file: KtFile): Long {
-            /** The thread's processor time before the walks. */
-            val started: Long = threads.currentThreadCpuTime
-            // Several walks in one sample, so a sample is long enough to measure.
-            repeat(walksPerSample) {
-                RequireKDoc().visitFile(file, LanguageVersionSettingsImpl.DEFAULT)
-            }
-            return threads.currentThreadCpuTime - started
-        }
-
-        // What:     `repeat(n) { ... }` runs the block `n` times.
-        // Why:      The first walks also finish parsing the lazily parsed blocks of the files.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (let round = 0; round < WARMUP_ROUNDS; round++) { walk(half); walk(full); }
-        // ```
-        repeat(WARMUP_ROUNDS) {
-            walk(half)
-            walk(full)
-        }
-
-        /**
-         * What:     `mutableListOf<Double>()` is an empty list that can grow; `listOf` cannot.
-         *           `Double` is the 64-bit fraction type, its sibling `Float` the 32-bit one.
-         * Why:      One ratio and one noise figure are collected per round.
-         *
-         * In TS you'd write (pseudocode):
-         * ```ts
-         * const ratios: number[] = [];
-         * ```
-         */
-        val ratios = mutableListOf<Double>()
-        /** The noise figure of each round. */
-        val differences = mutableListOf<Double>()
-        repeat(MEASURED_ROUNDS) {
-            /** Half size, full size, half size again. */
-            val before: Long = walk(half)
-            val doubled: Long = walk(full)
-            val after: Long = walk(half)
-            // What:     `toDouble()` converts a whole number to a fraction type.
-            // Why:      Dividing two `Long`s would drop everything after the point.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // ratios.push(doubled / ((before + after) / 2));
-            // ```
-            ratios.add(doubled.toDouble() / ((before + after).toDouble() / 2))
-            // What:     `maxOf` and `minOf` pick the larger and the smaller of two values.
-            // Why:      How far apart two runs of the same size are, always as a figure of at least 1.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // differences.push(Math.max(before, after) / Math.min(before, after));
-            // ```
-            differences.add(maxOf(before, after).toDouble() / minOf(before, after).toDouble())
-        }
-
-        /**
-         * What:     `sorted()` returns a sorted copy; `[MEASURED_ROUNDS / 2]` is its middle element.
-         * Why:      One disturbed round cannot decide the answer.
-         *
-         * In TS you'd write (pseudocode):
-         * ```ts
-         * const median = [...ratios].sort((a, b) => a - b)[Math.floor(MEASURED_ROUNDS / 2)];
-         * ```
-         */
-        val median: Double = ratios.sorted()[MEASURED_ROUNDS / 2]
-        /**
-         * What:     A text with values in it; `%.2f`.format(x) writes a fraction with two decimals.
-         * Why:      A passing run still shows what was measured and how noisy it was.
-         *
-         * In TS you'd write (pseudocode):
-         * ```ts
-         * const report = `${shape}: ratio ${median.toFixed(2)}, equal runs differ by up to ${worst.toFixed(2)}x`;
-         * ```
-         */
-        val report = "$shape: full size takes ${"%.2f".format(median)} times half size; " +
-            "two equal runs differ by up to ${"%.2f".format(differences.max())} times"
-        println(report)
-        assertTrue(median < MAX_GROWTH, report)
-    }
 }

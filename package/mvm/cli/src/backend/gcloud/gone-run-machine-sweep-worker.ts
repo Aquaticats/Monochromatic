@@ -16,6 +16,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
+  scriptOfThisProgramsWorkers,
   startDetachedProcess,
   writeBackgroundMessage,
 } from '../background-process.ts';
@@ -106,10 +107,10 @@ export async function startGcloudGoneRunMachineSweep({
   readonly zones?: readonly string[];
 } = {},): Promise<void> {
   /**
-   Entry script of this running command, which the detached worker runs again.
+   Script of this program, which the detached worker runs again, when it answers a worker's words.
    */
-  const [, entry,] = process.argv;
-  if (entry === undefined)
+  const entry = scriptOfThisProgramsWorkers();
+  if (entry === '')
     return;
   if (!(await gcloudGoneRunSweepIsDue()))
     return;
