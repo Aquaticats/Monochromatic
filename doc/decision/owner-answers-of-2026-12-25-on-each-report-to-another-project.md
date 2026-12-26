@@ -117,3 +117,7 @@ and then:
 So the steps use a server on `localhost`,
 and Claude edited the issue on the owner's account to say so.
 What else the owner had written stayed as it was.
+After the edit the owner wrote:
+"I just read it,
+I understand it."
+So the issue's statement that they reviewed and understand the text covers the new steps too.

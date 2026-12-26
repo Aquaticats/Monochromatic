@@ -883,13 +883,24 @@ usually the night before's.
   and the notification says so.
   A package a job had no time left to start is asked of the next push;
   a package whose build cannot run on GitHub's runner is never reported.
+- Before an issue opens or a comment is added to an open one,
+  the newest finished run with a record of the same check is asked whether the package is still red.
+  A passing record there means no issue and no comment,
+  and the journal names the package,
+  the run that found it red and the run that passed it.
+  No later record,
+  or one that cannot be read,
+  counts as still red.
+- An open issue with the update's own report marker is closed with a comment naming the newest passing run,
+  asking only the check the marker names.
 - What waits is in `.cache/chromapm-daily-update-github-checks.json`,
   written by renaming a fresh file into place after the issues are published or kept.
   When it is missing,
   nothing waits;
   when it cannot be read,
   the run tells the owner and judges nothing of what it held.
-  A night with nothing waiting reads nothing from GitHub.
+  A night with nothing waiting reads the open reports with one `gh issue list` call,
+  and asks the push runs only when a waiting entry or an open report needs a record.
 - Each issue is opened through `gh` in this repository,
   labeled `needs-triage` (`doc/agent/triage-labels.md`).
   It names the update commits,
@@ -1270,7 +1281,18 @@ A release workflow of another product can run these as they are:
   creates the pre-release with every file of `assets/` in one call,
   or prints the command in a dry run.
 
-The IDE's own are `src/ide-release-archive.ts` (`package` and `check`) and `src/write-ide-release-notes.ts`.
+The archive packaging,
+archive check and checksums rules are shared by the products:
+`src/product-release-layout.ts`
+names each product's program,
+package folder,
+launcher entry,
+archive files and install notes,
+and
+`src/ide-release-package.ts` and `src/ide-release-check-archive.ts` take the product as an argument.
+The products' entry programs are `src/ide-release-archive.ts` and `src/system-monitor-release-archive.ts`
+(`package` and `check`),
+and `src/write-ide-release-notes.ts` and `src/write-system-monitor-release-notes.ts`.
 
 A job that runs a program on the runner's own Node may import nothing that needs Node 24:
 the Ubuntu 24.04 runner images carry Node 22,
@@ -2732,8 +2754,11 @@ and gives each shard its packages and package parts longest first.
 
 #### Its parts
 
+Every file time is in one unit:
+the seconds the file runs.
 A package whose measured file times stay under the part target,
-8 minutes (`PACKAGE_PART_TARGET_MILLISECONDS` in `ci-push-checks-package-test-parts.ts`),
+16 minutes,
+or four on the clock (`PACKAGE_PART_TARGET_MILLISECONDS` in `ci-push-checks-package-test-parts.ts`),
 stays whole,
 so nothing changes for all other packages.
 A package over it is divided into parts:
@@ -2743,12 +2768,18 @@ and no part holds more file time than the target or the slowest file,
 whichever is more.
 `ci-push-checks-tested-package-file-times.data.json` holds each file's last known GitHub time,
 measured from the `unit test file passed` and `unit test file failed` lines a job log already holds;
-a file with no measured time counts as the average file of its package,
-the measured package time divided by its file count.
+a file with no measured time counts as the average of its package's measured files.
+`ci-push-checks-package-test-parts.ts` reckons a part's time on the clock as the greater of its slowest file
+and its file sum divided by how many files `root-unit-test-discovery.ts` runs at a time on the job's machine
+(`PACKAGE_TESTS_RUNNER_PROCESSORS` and `unitTestFilesAtATime` in `root-unit-test-discovery-workers.ts`),
+plus what the package has beside its unit test files on the first part.
 `ci-push-checks-tested-package-file-times-from-log.ts` renews the table from one job log
-without a person choosing numbers:
+without a person choosing numbers,
+reading both workflow command lines and GitHub's job log lines with timestamps,
+colour escapes and `##[group]`:
 `node package/monorepo-task/core-exec/src/ci-push-checks-tested-package-file-times-from-log.ts <job log>`
-prints the updated JSON for the data file.
+prints the updated JSON for the data file;
+the job logs of all shards of one run can be concatenated into that one log.
 `ci-push-checks-package-test-parts.ts` hands files out longest first by that time,
 each to the part with the least file time so far,
 and `partitionProblemsOf` checks the parts together:
@@ -4702,6 +4733,19 @@ so the plan job reads them with `steps.plan.outputs.<name>` and every other job 
   one sentence,
   in words a person reads,
   saying why.
+
+When a check that decides package by package selects every package,
+its reason line names the changed files of that check's shared inputs that made it do so,
+the first three by path and how many more there are,
+so a range of many changed files still gives one readable line
+(`src/ci-push-checks-reason-lists.ts`).
+For a file the check reads by its content,
+the line says what changed there as far as the check reads it:
+the row of `chromapm.lock.json`,
+the changed section or root dependency row of `pnpm-lock.yaml`,
+the catalog entry of `pnpm-workspace.yaml`,
+the root entry of `sandbox-deps.json`,
+or the changed target of the root `BUILD`.
 
 A reason line and every other value hold no newline,
 so the step appends plain lines rather than a heredoc.

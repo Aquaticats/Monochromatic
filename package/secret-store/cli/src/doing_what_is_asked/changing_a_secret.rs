@@ -3,12 +3,24 @@
 //! `secret show` and `secret remove`.
 //! Why:
 //! The administrator does these,
-//! so each of them was confirmed with a password.
+//! so each of them is confirmed.
+//! A new value is typed first and confirmed last.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! function set(name: string): number; function show(name: string): number; function remove(name: string): number;
 //! ```
+
+/// What:
+/// Text of the system.
+/// Why:
+/// What was typed is passed on unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: strings.
+/// ```
+use std::ffi::OsString;
 
 /// What:
 /// Files.
@@ -39,6 +51,29 @@ use std::io::{
 };
 
 /// What:
+/// The type for a borrowed path.
+/// Why:
+/// The installed command is named by one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a path is a string.
+/// ```
+use std::path::Path;
+
+/// What:
+/// Another program.
+/// Why:
+/// It is `sudo`,
+/// which starts this command again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnSync } from 'node:child_process';
+/// ```
+use std::process::Command;
+
+/// What:
 /// A wrapper that overwrites its contents when they are no longer needed.
 /// Why:
 /// Real values pass through here.
@@ -61,15 +96,23 @@ use zeroize::Zeroizing;
 use crate::telling_the_person::lines_for_a_person::say;
 
 /// What:
-/// Typing a value without showing it.
+/// Typing a value without showing it,
+/// and handing it to the administrator.
 /// Why:
-/// `secret set` asks for one.
+/// `secret set` needs both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
+/// import { startWithInput, throughSudo } from './becoming_the_administrator.ts';
 /// import { readAHiddenValue } from './reading_a_hidden_value.ts';
 /// ```
-use crate::doing_what_is_asked::reading_a_hidden_value::read_a_hidden_value;
+use crate::doing_what_is_asked::{
+    becoming_the_administrator::{
+        start_with_input,
+        through_sudo,
+    },
+    reading_a_hidden_value::read_a_hidden_value,
+};
 
 /// What:
 /// The names,
@@ -106,6 +149,7 @@ use crate::places_on_this_computer::{
         TheFolder,
     },
     where_everything_is::{
+        COMMAND,
         folder_files,
         folder_of,
         state_files,
@@ -180,6 +224,28 @@ fn read_name(typed: &str) -> Result<SecretName, String> {
 }
 
 /// What:
+/// Asks for a new value and hands it to the administrator,
+/// who then runs `set`.
+/// `arguments` is what was typed after the command.
+/// Why:
+/// The confirmation comes last and is for something that was already said.
+/// A mistyped name or an empty value shows before it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function askAndHandOver(typed: string, args: string[]): Promise<number>
+/// ```
+pub fn ask_and_hand_over(
+    typed: &str,
+    arguments: &[OsString],
+) -> Result<i32, String> {
+    let name: SecretName = read_name(typed)?;
+    let mut administrator: Command = through_sudo(Path::new(COMMAND), arguments)?;
+    let value: Zeroizing<Vec<u8>> = new_value(&name)?;
+    return start_with_input(&mut administrator, &value);
+}
+
+/// What:
 /// Sets a secret to a new value.
 /// The old value is neither shown nor opened.
 /// Why:
@@ -194,15 +260,7 @@ pub fn set(typed: &str) -> Result<i32, String> {
     let name: SecretName = read_name(typed)?;
     let (_, folder) = open_their_folder()?;
     let key: TheKey = read_the_key(&folder)?;
-    let value: Zeroizing<Vec<u8>> = match new_value(&name) {
-        Ok(value) => value,
-        Err(problem) => return Err(problem.to_string()),
-    };
-    if value.is_empty() {
-        return Err(format!(
-            "the new value for {name} is empty, so nothing was changed"
-        ));
-    }
+    let value: Zeroizing<Vec<u8>> = new_value(&name)?;
     let secrets: FolderOfSecrets = FolderOfSecrets::at(folder.at(folder_files::SECRETS));
     match secrets.set(&name, &value, &key.for_writing()) {
         Ok(SetResult::Added) => say(&format!("{name} was added.")),
@@ -219,17 +277,41 @@ pub fn set(typed: &str) -> Result<i32, String> {
 /// Why:
 /// A person types it and nobody sees it.
 /// A file is needed for values with several lines.
+/// An empty value is almost always a mistake,
+/// such as a copy that did not work.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// async function newValue(name: SecretName): Promise<Uint8Array>
 /// ```
-fn new_value(name: &SecretName) -> io::Result<Zeroizing<Vec<u8>>> {
-    if io::stdin().is_terminal() {
-        return read_a_hidden_value(&format!("New value for {name}, which is not shown: "));
-    }
+fn new_value(name: &SecretName) -> Result<Zeroizing<Vec<u8>>, String> {
+    let read: io::Result<Zeroizing<Vec<u8>>> = if io::stdin().is_terminal() {
+        read_a_hidden_value(&format!("New value for {name}, which is not shown: "))
+    } else {
+        everything_from(io::stdin().lock())
+    };
+    return match read {
+        Ok(value) if value.is_empty() => Err(format!(
+            "the new value for {name} is empty, so nothing was changed"
+        )),
+        Ok(value) => Ok(value),
+        Err(problem) => Err(problem.to_string()),
+    };
+}
+
+/// What:
+/// Reads a value that comes from a file or from another program.
+/// Why:
+/// The administrator gets a typed value in this way too.
+/// Doing this twice changes nothing more than doing it once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function everythingFrom(source: Readable): Promise<Uint8Array>
+/// ```
+fn everything_from(mut source: impl Read) -> io::Result<Zeroizing<Vec<u8>>> {
     let mut value: Zeroizing<Vec<u8>> = Zeroizing::new(Vec::new());
-    io::stdin().read_to_end(&mut value)?;
+    source.read_to_end(&mut value)?;
     remove_the_added_line_break(&mut value);
     return Ok(value);
 }

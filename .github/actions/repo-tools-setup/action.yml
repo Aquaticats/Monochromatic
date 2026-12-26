@@ -6,7 +6,7 @@ description: >
   `cargo:monochromatic-lint` and `cargo:monochromatic-nested-wayland-session` for three of them) and are
   checked against the SHA-256 recorded there. `file-enforcer` and
   `cargo-shadow` come from the release of the version the lock names for `cargo:monochromatic-file-enforcer-cli` and
-  `cargo:monochromatic-cargo-shadow` and are checked against the checksums file of that release. `nextest`, `cargo-dylint`,
+  `cargo:monochromatic-cargo-shadow` and are checked against the checksums file of that release. `nextest`, `cargo-about`, `cargo-dylint`,
   `dylint-link` and `slint-viewer` have no archive in their own rows: the step installs them with the locked
   `cargo-binstall` (installed from that row's archive and SHA-256) at the version the lock records, and switches off the
   strategies that would build them from source. `electron` is not in the lock: the step takes the `electron` package the
@@ -30,7 +30,7 @@ inputs:
   tools:
     description: >
       Space-separated list of the programs to install: `chromapm`, `file-enforcer`, `cargo-shadow`, `git-policy-cli`,
-      `monochromatic-lint`, `cargo-dylint`, `dylint-link`, `slint-viewer`, `nextest`, `caddy`, `pagefind`,
+      `monochromatic-lint`, `cargo-about`, `cargo-dylint`, `dylint-link`, `slint-viewer`, `nextest`, `caddy`, `pagefind`,
       `agent-browser`, `electron`, `uv`, `zig`, `zizmor`, `age`, `sops`, `bun`, `dprint`, `nested-wayland-session`,
       `ripgrep`, or any of them. Each name installs from the row of its own tool in `chromapm.lock.json`, except
       `electron`, which the workspace's own install holds.

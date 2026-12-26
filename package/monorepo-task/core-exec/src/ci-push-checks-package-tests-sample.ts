@@ -25,6 +25,7 @@ import {
   TESTED_PACKAGE_MILLISECONDS,
 } from './ci-push-checks-tested-package-times.data.ts';
 import { orderedFoldersOf, } from './ci-push-checks-per-package-selection.ts';
+import { namedListOf, } from './ci-push-checks-reason-lists.ts';
 
 //region Constants
 
@@ -258,7 +259,7 @@ export function jobProgramNoteOf({
   readonly changedJobFiles: readonly string[];
   readonly added: number;
 },): string {
-  return `a program that runs the tests changed: ${changedJobFiles.join(', ',)}; the sample adds ${String(added,)} package(s)`;
+  return `a program that runs the tests changed: ${namedListOf(changedJobFiles,)}; the sample adds ${String(added,)} package(s)`;
 }
 
 /**
@@ -336,35 +337,6 @@ export function selectionWithTestSampleOf({
       added: sampleAdded.length,
     },),
   };
-}
-
-/**
- A reason with the job program note added when a program that runs the tests changed, and the reason untouched otherwise.
-
- @param reason - the reason already found
-
- @param changedJobFiles - the changed files among the files the job runs, ordered
-
- @returns the reason
-
- @example
- ```ts
- withJobProgramNoteOf({ reason: 'why', changedJobFiles: [] }); // 'why'
- ```
- */
-export function withJobProgramNoteOf({
-  reason,
-  changedJobFiles,
-}: {
-  readonly reason: string;
-  readonly changedJobFiles: readonly string[];
-},): string {
-  return changedJobFiles.length === 0
-    ? reason
-    : `${reason}; ${jobProgramNoteOf({
-      changedJobFiles,
-      added: 0,
-    },)}`;
 }
 
 //endregion Choosing the sample

@@ -21,7 +21,7 @@ import { versionOnlyPackageManifestPathsOfRange, } from './ci-push-checks-packag
 import type { ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
 import {
   lockImpactOfRange,
-  movesAToolThatRunsTests,
+  testToolLockChangesOfRange,
 } from './ci-push-checks-package-tests-lock-changes.ts';
 import {
   keptRedPackagesOf,
@@ -33,19 +33,22 @@ import {
   sharedPatternsOfPackageTests,
   TOOL_LOCK_PATH,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
-import {
-  selectionWithTestSampleOf,
-  withJobProgramNoteOf,
-} from './ci-push-checks-package-tests-sample.ts';
+import { selectionWithTestSampleOf, } from './ci-push-checks-package-tests-sample.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import { graphWithTaskEdges, } from './ci-push-checks-package-tests-task-edges.ts';
 import {
   changedFoldersOf,
   isAmongSharedPaths,
   orderedFoldersOf,
+  sharedPathsAmong,
   withDependentsOf,
   type PackageSelection,
 } from './ci-push-checks-per-package-selection.ts';
+import {
+  namedListOf,
+  sharedInputsChangedOf,
+} from './ci-push-checks-reason-lists.ts';
+import { toolLockChangeMovesRows, } from './ci-push-checks-tool-lock-rows.ts';
 import {
   WHOLE_TREE_START,
   type ChangedPaths,
@@ -89,6 +92,8 @@ import {
 
  @param importGraph - the file import graph of the commit, which narrows the changed packages to their importers
 
+ @param everyPackageAction - what the check does when every package is selected, for the reason line
+
  @returns all packages, or the selected package folders ordered
 
  @example
@@ -108,6 +113,7 @@ export async function selectTestedPackages({
   sharedInputPatterns = PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
   rootInputsShared = false,
   importGraph,
+  everyPackageAction = 'tests every package',
 }: {
   readonly changed: ChangedPaths;
   readonly redPackages: readonly string[];
@@ -120,6 +126,7 @@ export async function selectTestedPackages({
   readonly sharedInputPatterns?: readonly string[];
   readonly rootInputsShared?: boolean;
   readonly importGraph?: ImportGraph;
+  readonly everyPackageAction?: string;
 },): Promise<PackageSelection> {
   /**
    The changed paths, in the order the range listed them.
@@ -140,24 +147,6 @@ export async function selectTestedPackages({
     .filter(function isChanged(path: string,): boolean {
       return paths.includes(path,);
     },),);
-  /**
-   A reason with the job program note added when one changed.
-
-   @param reason - the reason already found
-
-   @returns the reason, with the note when a job program changed
-
-   @example
-   ```ts
-   withJobProgramNote('a shared input changed, so it tests every package');
-   ```
-   */
-  function withJobProgramNote(reason: string,): string {
-    return withJobProgramNoteOf({
-      reason,
-      changedJobFiles,
-    },);
-  }
   /**
    The inputs that select every package's tests.
    */
@@ -187,63 +176,69 @@ export async function selectTestedPackages({
     return {
       all: true,
       packages: [],
-      reason: withJobProgramNote(`${CHECK_CATALOGUE_DATA_PATH} could not be read, so it tests every package`),
+      reason: `${CHECK_CATALOGUE_DATA_PATH} could not be read, so it ${everyPackageAction}`,
     };
   }
   /**
-   The lists this check followed.
-   */
-  const { readPaths: followedPaths, } = listChanges;
-  /**
-   A changed list the job loaded that could not be read.
+   A changed list the job loads whose entries could not be followed.
    */
   const unreadJobList = changedJobFiles.find(function isUnread(path: string,): boolean {
-    return isReadList(path,) && (!followedPaths.has(path,));
+    return isReadList(path,) && (!listChanges.readPaths
+      .has(path,));
   },);
   if (unreadJobList !== undefined) {
     return {
       all: true,
       packages: [],
-      reason: withJobProgramNote(`${unreadJobList} could not be read, so it tests every package`),
+      reason: `${unreadJobList} could not be read by its entries, so it ${everyPackageAction}`,
     };
   }
-  if (pathsForSharedInputsOf({
-    paths,
-    rootBuildWasRead: rootBuild !== undefined,
+  /**
+   The changed paths that matched the shared inputs of every package's tests, without the lists read by their entries.
+   */
+  const sharedChanged = sharedPathsAmong({
+    paths: pathsForSharedInputsOf({
+      paths,
+      rootBuildWasRead: rootBuild !== undefined,
+    },),
+    patterns: shared,
   },)
-    .some(function isShared(path: string,): boolean {
-      /**
-       The lists that were read, which no longer select every package.
-       */
-      const { readPaths, } = listChanges;
-      return (!readPaths.has(path,)) && isAmongSharedPaths({
-        path,
-        patterns: shared,
-      },);
-    },)) {
+    .filter(function isStillShared(path: string,): boolean {
+      return !listChanges.readPaths
+        .has(path,);
+    },);
+  if (sharedChanged.length > 0) {
     return {
       all: true,
       packages: [],
-      ...(changedJobFiles.length === 0 ? {} : { reason: withJobProgramNote('a shared input of the tests changed, so it tests every package'), }),
+      reason: `${sharedInputsChangedOf(sharedChanged,)}, so it ${everyPackageAction}`,
     };
   }
   if (rootBuild?.all === true) {
     return {
       all: true,
       packages: [],
-      reason: withJobProgramNote(`${rootBuild.reason}, so it tests every package`),
+      reason: `${rootBuild.reason}, so it ${everyPackageAction}`,
     };
   }
-  if (paths.includes(TOOL_LOCK_PATH,) && (await movesAToolThatRunsTests({
-    start: changed.start,
-    headCommit,
-    textAt,
-  },))) {
-    return {
-      all: true,
-      packages: [],
-      reason: withJobProgramNote('the tool lock changed a tool that runs the tests, so it tests every package'),
-    };
+  if (paths.includes(TOOL_LOCK_PATH,)) {
+    /**
+     What the range's change of the tool lock did to the tools that run the tests.
+     */
+    const toolChange = await testToolLockChangesOfRange({
+      start: changed.start,
+      headCommit,
+      textAt,
+    },);
+    if (toolLockChangeMovesRows(toolChange,)) {
+      return {
+        all: true,
+        packages: [],
+        reason: toolChange.readable
+          ? `${TOOL_LOCK_PATH} changed the row(s) ${namedListOf(toolChange.rows,)} that run the tests, so it ${everyPackageAction}`
+          : `${TOOL_LOCK_PATH} could not be read as a tool lock, so it ${everyPackageAction}`,
+      };
+    }
   }
   /**
    What the range's change of the workspace's lock reaches, when it changed the lock.
@@ -262,7 +257,7 @@ export async function selectTestedPackages({
     return {
       all: true,
       packages: [],
-      reason: withJobProgramNote(`${impact.reason}, so it tests every package`),
+      reason: `${impact.reason}, so it ${everyPackageAction}`,
     };
   }
   /**
@@ -278,7 +273,7 @@ export async function selectTestedPackages({
     return {
       all: true,
       packages: [],
-      reason: withJobProgramNote(`${content.reason}, so it tests every package`),
+      reason: `${content.reason}, so it ${everyPackageAction}`,
     };
   }
   /**

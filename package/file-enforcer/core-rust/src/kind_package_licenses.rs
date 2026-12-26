@@ -259,6 +259,11 @@ impl Rule for PackageLicensesRule {
         return "package-licenses";
     }
 
+    /// Writes each required license text whole.
+    fn whole_file(&self) -> bool {
+        return true;
+    }
+
     /// What:
     ///  Work out each package directory's required texts,
     /// copy those with a repository-wide source,
@@ -306,6 +311,8 @@ impl Rule for PackageLicensesRule {
                         let message = format!("the license text {source} does not exist");
                         return Err(Diagnostic::new("input-missing", &message).with_path(source));
                     };
+                    // A copy of the target path so the plan can list it as an output.
+                    plan.outputs.push(target.clone());
                     plan.changes.push(Change::Write {
                         path: target,
                         content,
@@ -342,6 +349,8 @@ impl Rule for PackageLicensesRule {
                         }
                     };
                     let content = template.replace(COPYRIGHT_PLACEHOLDER, copyright);
+                    // A copy of the target path so the plan can list it as an output.
+                    plan.outputs.push(target.clone());
                     plan.changes.push(Change::Write {
                         path: target,
                         content: content.into_bytes(),

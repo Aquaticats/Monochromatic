@@ -180,6 +180,12 @@ export type RunCommitPort = {
    */
   readonly templateIsReplacedAtomically?: boolean;
   /**
+   Whether the guest must flush its written pages to disk before the template
+   is saved: a kept boot disk holds only flushed writes, while Beam's snapshot
+   of a running machine also holds unflushed files.
+   */
+  readonly guestFlushesDiskBeforeTemplateSave?: boolean;
+  /**
    Creates the ephemeral machine, optionally from the worktree template.
    */
   readonly createMachine: (request: RunCommitCreateRequest,) => Promise<CreatedMachine>;
@@ -279,3 +285,36 @@ export type RunCommitAttempt = {
 };
 
 //endregion Shapes
+
+//region Flush policy
+
+/**
+ Whether one chosen run flushes the guest's written pages before it saves a
+ template. A run that keeps no template flushes nothing.
+
+ @param port - chosen provider port
+
+ @param templatePresent - whether a template stood before this run
+
+ @returns whether a guest flush is needed before the template save
+
+ @example
+ ```ts
+ const flush = runFlushesGuestDisk({ port: gcloudRunCommitPort, templatePresent: true });
+ ```
+ */
+export function runFlushesGuestDisk({
+  port,
+  templatePresent,
+}: {
+  readonly port: RunCommitPort;
+  readonly templatePresent: boolean;
+},): boolean {
+  /**
+   Whether this run saves a template it or its provider keeps.
+   */
+  const keepsTemplate = templatePresent || (port.keepsNoNewTemplate !== true);
+  return (port.guestFlushesDiskBeforeTemplateSave === true) && keepsTemplate;
+}
+
+//endregion Flush policy

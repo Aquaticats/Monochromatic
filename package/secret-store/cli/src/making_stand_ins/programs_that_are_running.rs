@@ -69,7 +69,7 @@ const STARTED: usize = 22 - 3;
 /// ```ts
 /// type RunningProgram = { process: number; started: bigint };
 /// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct RunningProgram {
     /// The number of its process.
     /// It is a `u32`,
@@ -86,11 +86,11 @@ pub struct RunningProgram {
 /// What:
 /// Looking a program up and checking on it later.
 /// Why:
-/// These two are all that is needed to know whether a shell is still open.
+/// These are all that is needed to know whose shell it is and whether it is still open.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const RunningProgram = { lookUp, stillRuns };
+/// const RunningProgram = { belongsTo, lookUp, stillRuns };
 /// ```
 impl RunningProgram {
     /// What:
@@ -125,6 +125,31 @@ impl RunningProgram {
     /// ```
     pub fn still_runs(&self) -> io::Result<bool> {
         return Ok(RunningProgram::look_up(self.process)? == Some(*self));
+    }
+
+    /// What:
+    /// Whether this person started it.
+    /// Why:
+    /// The owner of the folder under `/proc` does not say it.
+    /// That is the administrator for a program with a group of its own,
+    /// such as this command.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// async belongsTo(person: number): Promise<boolean>
+    /// ```
+    pub fn belongs_to(
+        &self,
+        person: u32,
+    ) -> io::Result<bool> {
+        let text: String = fs::read_to_string(format!("/proc/{}/status", self.process))?;
+        for line in text.lines() {
+            if let Some(numbers) = line.strip_prefix("Uid:") {
+                let first: Option<&str> = numbers.split_ascii_whitespace().next();
+                return Ok(first == Some(person.to_string().as_str()));
+            }
+        }
+        return Err(unexpected_form(self.process));
     }
 
     /// What:

@@ -37,7 +37,10 @@ import {
   textOf,
 } from './read-pi-fields.ts';
 import { noteTheSessionFileRecorded, } from './the-record-a-start-writes-of-its-session-file.ts';
-import { firstPromptOfARun, } from './the-first-prompt-of-a-run.ts';
+import {
+  firstPromptOfARun,
+  namedAboveTheBriefOf,
+} from './the-first-prompt-of-a-run.ts';
 import type { WatchRequest, } from './watch-request.ts';
 import { watchUntilEnded, } from './watch-pi-run.ts';
 
@@ -236,14 +239,6 @@ type ProgressAfterPrompt = {
 };
 
 /**
- The line naming a run's scratch folder and the first prompt built from a brief, re-exported from the file that reads them.
- */
-export {
-  firstPromptOfARun,
-  scratchFolderLineOf,
-} from './the-first-prompt-of-a-run.ts';
-
-/**
  Sends the first prompt and notes what Pi made of it.
 
  @param connection - running Pi
@@ -271,7 +266,7 @@ async function sendFirstPrompt({
    */
   const prompt = firstPromptOfARun({
     brief,
-    ...(options.scratchFolder === undefined ? {} : { scratchFolder: options.scratchFolder, }),
+    ...namedAboveTheBriefOf(options,),
   },);
   /**
    When the prompt was sent.

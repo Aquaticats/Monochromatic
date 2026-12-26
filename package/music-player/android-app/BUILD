@@ -328,7 +328,7 @@ adhoc_tool(
     name="_notices_step_1",
     runnable="//:node",
     args=[
-        "../desktop-app/bin/third-party-notices.mjs",
+        "../desktop-app/bin/third-party-notices.ts",
         "--product",
         "android",
         "--crate",
@@ -346,6 +346,13 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
+        "../desktop-app/bin/third-party-notices.ts",
+        "../../third-party-notices/core/package.json",
+        "../../third-party-notices/core/rolldown.browser.config.ts",
+        "../../third-party-notices/core/src/**",
+        "../../third-party-notices/core/tsconfig.json",
+        "../../../LICENSE",
+        "../../../LICENSES/**",
         "CONTEXT.md",
         "DECISION.peak-sweep-parallelism.md",
         "HANDOVER.peak-sweep-optimization.md",

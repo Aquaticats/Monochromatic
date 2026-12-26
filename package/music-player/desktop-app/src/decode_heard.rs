@@ -23,6 +23,7 @@ use crate::error::PlayerError;
 /// the size of its pieces and how ready it is.
 use monochromatic_file_read_ahead::{
     HeldFile,
+    HeldReader,
     PIECE_BYTES,
     Readiness,
 };
@@ -45,14 +46,35 @@ use symphonia::core::io::MediaSourceStreamOptions;
 /// Opens the track that is heard from its held file,
 /// which reads ahead of the place.
 /// The answer says through `readiness` whether its next sound waits for the drive.
+#[cfg(test)]
 pub(crate) fn open_heard(
     path: &Path,
+    held: HeldFile,
+) -> Result<Box<dyn Source>, PlayerError> {
+    let reader = held.leading_reader();
+    return open_heard_with_reader(path, reader, held);
+}
+
+/// Opens the track that is heard from its held file,
+/// whose wait for a missing piece a newer command can end.
+pub(crate) fn open_heard_interruptible(
+    path: &Path,
+    held: HeldFile,
+) -> Result<Box<dyn Source>, PlayerError> {
+    let reader = held.leading_reader_that_can_be_interrupted();
+    return open_heard_with_reader(path, reader, held);
+}
+
+/// Opens the track over `reader`,
+/// keeping `held` for readiness.
+fn open_heard_with_reader(
+    path: &Path,
+    reader: HeldReader,
     held: HeldFile,
 ) -> Result<Box<dyn Source>, PlayerError> {
     // Opening the heard track counts as an opening of an audio file, like `open`.
     #[cfg(test)]
     super::AUDIO_OPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let reader = held.leading_reader();
     // The size is known once the file is open; a file that does not open fails here as `File::open` does.
     reader.size()?;
     // `inner` is the decoder over the held bytes; `?` hands its error on.

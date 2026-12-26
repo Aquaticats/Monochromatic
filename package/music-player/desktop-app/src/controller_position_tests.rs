@@ -53,6 +53,10 @@ use monochromatic_debounced_folder_watch::{
 // Why:      `Controller::new` takes a cache handle; the degraded one touches no disk.
 use crate::peakcache::CacheHandle;
 
+// What:     `use crate::pump_sound_for_tests::pump_all;`.
+// Why:      The second track is read by a thread of its own, which has to have its turn before the ring is empty.
+use crate::pump_sound_for_tests::pump_all;
+
 // What:     `const RATE: u32 = 8_000;`. The first test track's sample rate (mono).
 // Why:      One second is 8000 samples, which keeps the ring and the expected counts small.
 const RATE: u32 = 8_000;
@@ -165,16 +169,6 @@ fn rig(
         seen,
         directory,
     };
-}
-
-// What:     `fn pump_all(controller: &mut Controller)`. Pump until the controller has nothing to push.
-// Why:      `pump_audio` returns false when the ring is full or the track is draining.
-fn pump_all(controller: &mut Controller) {
-    let mut guard = 0;
-    while controller.pump_audio() {
-        guard += 1;
-        assert!(guard < 10_000, "pumping should settle");
-    }
 }
 
 // What:     `fn consume(consumer: &mut HeapCons<f32>, samples: usize) -> Vec<f32>`. Pop up to `samples` as the output

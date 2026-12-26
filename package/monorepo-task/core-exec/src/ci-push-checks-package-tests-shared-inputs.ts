@@ -13,6 +13,7 @@ import {
   TOOL_LOCK_PATH,
 } from './ci-push-checks-package-tests-inputs.data.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
+import { toolRowsOf, } from './ci-push-checks-tool-lock-rows.ts';
 
 export {
   PACKAGE_TESTS_INPUTS_READ_BY_CONTENT,
@@ -20,12 +21,17 @@ export {
   PNPM_LOCK_PATH,
   TOOL_LOCK_PATH,
 } from './ci-push-checks-package-tests-inputs.data.ts';
+export {
+  toolLockChangesOf,
+  toolRowsOf,
+  type ToolLockChange,
+} from './ci-push-checks-tool-lock-rows.ts';
 
 /**
  The entries of the tool lock that run a test: the Node that runs it, the pnpm that installs for it and the Pants that
  starts it. The other tools the lock pins run no TypeScript test, and the lock changes many times a day.
  */
-const TOOLS_THAT_RUN_TESTS: readonly string[] = [
+export const TOOLS_THAT_RUN_TESTS: readonly string[] = [
   'node',
   'pnpm',
   'pants',
@@ -96,68 +102,4 @@ export function testToolsOf(text: string,): string {
     text,
     names: TOOLS_THAT_RUN_TESTS,
   },);
-}
-
-/**
- Some rows of the tool lock, as one text, or nothing when the lock cannot be read. A tool the lock names with its source,
- as `cargo:zig`, is read by either spelling.
-
- @param text - the tool lock's text
-
- @param names - the rows' names
-
- @returns the rows as JSON text, or an empty string for a text that is no tool lock
-
- @example
- ```ts
- toolRowsOf({ text: '{"tools":{"rust":{"version":"nightly-2026-12-24"}}}', names: ['rust'] });
- ```
- */
-export function toolRowsOf({
-  text,
-  names,
-}: {
-  readonly text: string;
-  readonly names: readonly string[];
-},): string {
-  try {
-    /**
-     The lock as a value.
-     */
-    const lock: unknown = JSON.parse(text,);
-    if (((typeof lock) !== 'object') || (lock === null)
-      || (!('tools' in lock))) return '';
-    /**
-     The lock's tool rows.
-     */
-    const { tools, } = lock;
-    if (((typeof tools) !== 'object') || (tools === null)) return '';
-    /**
-     Each named row under either spelling.
-     */
-    const rows = names.map(function rowOf(name: string,): unknown {
-      /**
-       The row under the tool's own name.
-       */
-      const own: unknown = Reflect.get(
-        tools,
-        name,
-      );
-      if (own !== undefined) return own;
-      /**
-       The row under the name with its source.
-       */
-      const sourced: unknown = Reflect.get(
-        tools,
-        `cargo:${name}`,
-      );
-      return sourced ?? null;
-    },);
-    return JSON.stringify(rows,);
-  }
-  catch (error) {
-    // A lock that is not JSON reads as no tool lock, which the caller answers by testing every package.
-    void String(error,);
-    return '';
-  }
 }

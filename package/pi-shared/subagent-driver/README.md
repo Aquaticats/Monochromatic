@@ -125,8 +125,7 @@ so a session meets such a run without having started a watch for it.
 
 Two more commands hold what the coordinating session's watch and send-back scripts did until 2026-12-18:
 `wait-for-ended-silent-or-spinning-agents` waits for an agent that ended,
-went silent or has a program spinning and sends an
-agent whose newest attempt stopped on its turn cap back once,
+went silent or has a program spinning and sends an agent whose newest attempt stopped on its turn cap back once,
 and `send-back-an-ended-agent` continues an ended agent in its own conversation with a new brief.
 The section "Watching the session's agents and sending one back" says what each does and which files it reads.
 
@@ -168,8 +167,7 @@ Each has a Pants target of its own name under `//package/pi-shared/subagent-driv
 run as `pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:<name>`.
 
 A start that runs for the whole life of a run is started with `node <entry>` directly,
-with the `PATH` the environment
-launcher computed,
+with the `PATH` the environment launcher computed,
 rather than through a task runner:
 a task runner that waits for its child stays as a parent for the whole life of the command it started (issue 6991),
 while a program run directly leaves nothing behind.
@@ -3269,6 +3267,14 @@ and what it drops:
   The file itself is left exactly as it was:
   the run masks a copy of it into its own folder as `resumed-session.jsonl`,
   and Pi resumes that copy.
+- Not the folder it worked in.
+  Pi works in the folder a session's first line names,
+  wherever it is started,
+  and ends at once when that folder is gone.
+  So the copy names the resuming run's own folder,
+  the first prompt tells the agent both folders,
+  and the `movedFrom` field of the `session_resumed` line names the old one
+  (`src/the-folder-a-resumed-session-works-in.ts`).
 - Not the turn the kill landed in.
   A session file can end with an assistant message whose tool call no result answers,
   or with a line the writer had not finished.
@@ -8602,8 +8608,7 @@ and needs neither a running unit nor a process table.
 
 Unapproved and non-final:
 written and tested on 2026-12-18;
-the two scratch scripts stay in place until the
-coordinating session switches over after the merge.
+the two scratch scripts stay in place until the coordinating session switches over after the merge.
 
 `wait-leaving-out-the-ended.py` and `send-back.py` lived in the coordinating session's scratch folder under
 `${HOME}/temp/agent`,
@@ -8615,8 +8620,7 @@ Their rules are now commands of this package:
   `--deadline-seconds`
   (required),
   `--runs-folder` (default `${HOME}/temp/agent/pi-runs`),
-  `--period-seconds` (default 10) and
-  `--checkout-folder` (default the checkout above the current folder),
+  `--period-seconds` (default 10) and `--checkout-folder` (default the checkout above the current folder),
   and
 - `send-back-an-ended-agent` takes `--name` (the full run name),
   `--run` (the new attempt's number),
@@ -8647,14 +8651,12 @@ The watch reads the state folder's `keys.txt`,
   A key whose text appears in the manager's active unit listing is still running.
   Every other key is an ended agent.
 - A run name longer than forty characters whose key another long run shares is a twin.
-  When one twin's unit and
-  launch unit are gone and its summary was written less than a day ago,
+  When one twin's unit and launch unit are gone and its summary was written less than a day ago,
   the watch names its whole name,
   because the short key stands in the listing for as long as the other twin runs.
 - A silent agent is a listed `pi-<name>.service` whose run feeds have written nothing for twenty minutes.
   It is named once in forty minutes (`silent-told.json`),
-  with the line
-  `SILENT <minutes> min <name>: read its open command and end it when it does nothing`.
+  with the line `SILENT <minutes> min <name>: read its open command and end it when it does nothing`.
 - A spinning program is one `ps` reports with at least ten minutes of age and more than 1.5 processors on average
   whose working folder lies under a run worktree (`/.claude/worktrees/pi-`).
   It is named once
@@ -8666,12 +8668,10 @@ The watch reads the state folder's `keys.txt`,
 - The newest rule sends an agent whose newest summary (by modification time among the folders sharing its key)
   says `endReason: turn-cap` back once through `send-back-an-ended-agent --turn-cap-continue`,
   printing `SENT BACK ON TURN CAP <name> as run <next> <ISO time>`.
-  The attempt it was sent from is remembered in
-  `sent-back-on-turn-cap.json`;
+  The attempt it was sent from is remembered in `sent-back-on-turn-cap.json`;
   a newest attempt at that number or the one after it is a second cap in a row and
   is reported as `ENDED` for the coordinator.
-  A send-back that fails prints
-  `TURN-CAP SEND-BACK FAILED <name> <tail>` and also leaves the key for the coordinator.
+  A send-back that fails prints `TURN-CAP SEND-BACK FAILED <name> <tail>` and also leaves the key for the coordinator.
 - When the look finds something to act on it stops and prints `ENDED <keys or twin names> <ISO time>` or the
   quiet lines above.
   Otherwise it looks again after `--period-seconds`,
@@ -8693,24 +8693,20 @@ The command continues an ended agent in its own conversation under its own run n
   (`src/briefs/send-back-template.ts`,
   copied from the session's own briefs:
   the rules file,
-  the quoted
-  synthetic-load rule,
+  the quoted synthetic-load rule,
   the workstation and Git rules,
   and the commits and report section).
-  It writes the whole
-  brief beside the brief it was made from,
+  It writes the whole brief beside the brief it was made from,
   replacing `.md` with `.whole.md` or adding `.whole.md`,
   and wraps `--turn-cap-continue`'s own brief the same way.
 - The session file comes from `summary.json`'s `sessionStats.sessionFile` of the highest numbered run folder
   that has a session.
   A newer attempt with no session,
   such as one whose only record is `refused-start.json`,
-  is skipped with one line
-  naming it and why.
+  is skipped with one line naming it and why.
   A name with no attempt that has a session ends with one plain line naming the attempts it skipped and exits 1,
   never with a stack trace.
-  The branch is the one `git worktree list` names for
-  `<checkout>/.claude/worktrees/pi-<name>`;
+  The branch is the one `git worktree list` names for `<checkout>/.claude/worktrees/pi-<name>`;
   when no worktree names it,
   the one the run's brief folder records in `<name>.branch`
   (the brief folders named in the state folder's `started.txt`,
@@ -8722,8 +8718,7 @@ The command continues an ended agent in its own conversation under its own run n
   the first branch holding the run's name from `git for-each-ref`.
   `--branch=<branch>` names the branch when no record holds.
   If the branch exists and `<checkout>/.claude/worktrees/pi-<name>` is gone,
-  the command makes the worktree itself with
-  `git worktree add <path> <branch>` before asking for the launch unit.
+  the command makes the worktree itself with `git worktree add <path> <branch>` before asking for the launch unit.
   That add is waited for as long as the wrapper's notices say it is working,
   never killed;
   when it must stop waiting the command leaves it running and says so in one plain line.
@@ -8734,8 +8729,7 @@ The command continues an ended agent in its own conversation under its own run n
   and goes on to start the agent in the same call.
   When no branch can be found,
   it prints one plain line naming the worktree path,
-  `<name>.branch` record and `git for-each-ref`
-  it looked for and the `--branch=<branch>` option that settles it,
+  `<name>.branch` record and `git for-each-ref` it looked for and the `--branch=<branch>` option that settles it,
   and exits 1 without a stack trace.
 - It asks the manager for `launch-<name>-<run>` through `systemd-run --user`,
   with the same caps the script gave:
@@ -8743,11 +8737,9 @@ The command continues an ended agent in its own conversation under its own run n
   `CPUQuota=100%`,
   `TasksMax=256`,
   `IOWeight=1`,
-  working directory
-  `<checkout>/package/pi-shared/subagent-driver`,
+  working directory `<checkout>/package/pi-shared/subagent-driver`,
   standard output `truncate:<whole brief>.out`,
-  and this package's
-  `start-pi-run-in-a-worktree` with `--session`,
+  and this package's `start-pi-run-in-a-worktree` with `--session`,
   `--run`,
   `--cpu-percent=400`,
   `--memory=6G`,
@@ -8760,8 +8752,7 @@ The command continues an ended agent in its own conversation under its own run n
   is a quarter above the most turns of the runs that ended with
   `endReason: idle` whose summary was written in the last seven days,
   read from the runs folder;
-  with none in the
-  window it is the script's fallback of 400 turns,
+  with none in the window it is the script's fallback of 400 turns,
   so 500 after the quarter.
   `--turn-cap` overrides it.
 - The run's key is removed from `handled.txt`,
@@ -8782,8 +8773,7 @@ Each uses a throwaway home and stand-ins for the manager,
 `systemd-run`,
 `git`,
 `launcher`,
-`ps` and the process
-records,
+`ps` and the process records,
 and touches no unit of this account and no folder of the account's runs.
 
 ## Landing a finished branch onto main one at a time
@@ -8956,8 +8946,7 @@ A landing:
    When the branch merged but the checks worktree could not be made,
    its package links could not be relinked,
    or another failure stopped the checks before they ran,
-   it prints
-   `CHECKS NOT RUN, no issue touched: <branch> landed on main and its checks were not run: <why>`
+   it prints `CHECKS NOT RUN, no issue touched: <branch> landed on main and its checks were not run: <why>`
    and exits 1,
    names the branch in `--line` mode as `<spec> LANDED, CHECKS NOT RUN: the branch is on main and its checks were not run: <why>`,
    and the closing line lists it under `landed on main with checks not run` with the reason,

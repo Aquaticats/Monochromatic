@@ -126,6 +126,7 @@ use crate::doing_what_is_asked::giving_up_the_group::{
 use crate::doing_what_is_asked::starting_a_shell::{
     as_pairs,
     certificate_files,
+    this_folder,
 };
 
 /// What:
@@ -229,6 +230,7 @@ pub fn ask_about_a_program(typed: &OsString) -> Result<Asked, String> {
     };
     let answer: Answer = ask_the_service(&Question::ForAProgram {
         path: as_text.to_owned(),
+        folder: this_folder()?,
     })?;
     return Ok(Asked {
         typed: typed.clone(),
@@ -283,7 +285,10 @@ pub fn run_a_program(
             go_between,
             for_http3,
         } => {
-            let stand_ins: Answer = ask_the_service(&Question::ForThisShell {})?;
+            let stand_ins: Answer = ask_the_service(&Question::ForThisShell {
+                process: None,
+                folder: this_folder()?,
+            })?;
             let Answer::Shell {
                 variables,
                 ..

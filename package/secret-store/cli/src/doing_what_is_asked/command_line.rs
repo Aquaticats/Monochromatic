@@ -51,6 +51,8 @@ use std::path::{
 /// `Parser` and `Subcommand`,
 /// written above a type,
 /// make commands and options out of its parts.
+/// `CommandFactory` gives the description of all of them,
+/// and `ValueEnum` makes words to choose from.
 /// Why:
 /// A mistyped command gets an answer that says what to type.
 ///
@@ -59,20 +61,25 @@ use std::path::{
 /// import { command, constant, object } from '@optique/core';
 /// ```
 use clap::{
+    CommandFactory,
     Parser,
     Subcommand,
+    ValueEnum,
 };
 
 /// What:
-/// Writes a line beside the answer.
+/// Write a line of the answer and one beside it.
 /// Why:
 /// A reader that has gone away must not end the program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// import { remark, say } from '../telling_the_person/lines_for_a_person.ts';
 /// ```
-use crate::telling_the_person::lines_for_a_person::remark;
+use crate::telling_the_person::lines_for_a_person::{
+    remark,
+    say,
+};
 
 /// What:
 /// The service.
@@ -99,8 +106,12 @@ use crate::being_the_service::from_start_to_end::{
 /// ```
 use crate::doing_what_is_asked::{
     asking_the_service::connect,
-    becoming_the_administrator::continue_as_the_administrator,
+    becoming_the_administrator::{
+        continue_as_the_administrator,
+        is_the_administrator,
+    },
     changing_a_secret::{
+        ask_and_hand_over,
         remove,
         set,
         show,
@@ -123,6 +134,10 @@ use crate::doing_what_is_asked::{
     secrets_for_apps::{
         change_an_app_password,
         get,
+    },
+    settling_into_a_terminal::{
+        script_for_fish,
+        settle_into_fish,
     },
     starting_a_shell::start_a_shell,
 };
@@ -157,6 +172,8 @@ use crate::places_on_this_computer::where_everything_is::COMMAND;
 /// Everything that can be typed.
 /// Why:
 /// The comments above the commands become the help text.
+/// This comment would too,
+/// which `long_about = None` prevents.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -167,12 +184,29 @@ use crate::places_on_this_computer::where_everything_is::COMMAND;
     name = "secret",
     version,
     about = "Keeps each secret in its own encrypted file and gives programs stand-ins instead.",
+    long_about = None,
     disable_help_subcommand = true
 )]
 struct CommandLine {
     /// The command.
     #[command(subcommand)]
     command: Typed,
+}
+
+/// What:
+/// The shells that `secret init` knows.
+/// Why:
+/// Each needs a script in its own language.
+/// Any other shell can use `secret shell`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Shell = 'fish';
+/// ```
+#[derive(Clone, Copy, Debug, ValueEnum)]
+enum Shell {
+    /// <https://fishshell.com>
+    Fish,
 }
 
 /// What:
@@ -241,6 +275,15 @@ enum Typed {
         /// Remove it instead
         #[arg(long)]
         remove: bool,
+    },
+    /// Give every new terminal stand-ins,
+    /// with one line in the settings of your shell
+    Init {
+        /// The shell that reads what this prints
+        shell: Shell,
+        /// The number of the shell that is already running
+        #[arg(long = "for", hide = true)]
+        process: Option<u32>,
     },
     /// Install the command and the service for yourself
     Install,
@@ -346,10 +389,10 @@ fn do_it(
         Typed::Check => check(),
         Typed::Set {
             name,
-        } => {
-            continue_as_the_administrator(Path::new(COMMAND), arguments)?;
-            set(&name)
-        }
+        } if is_the_administrator() => set(&name),
+        Typed::Set {
+            name,
+        } => ask_and_hand_over(&name, arguments),
         Typed::Show {
             name,
         } => {
@@ -382,6 +425,17 @@ fn do_it(
             continue_as_the_administrator(Path::new(COMMAND), arguments)?;
             change_an_app_password(&name, remove)
         }
+        Typed::Init {
+            shell: Shell::Fish,
+            process: None,
+        } => {
+            say(&script_for_fish(&CommandLine::command()));
+            Ok(0)
+        }
+        Typed::Init {
+            shell: Shell::Fish,
+            process: Some(process),
+        } => settle_into_fish(process),
         Typed::Install => {
             continue_as_the_administrator(&this_program()?, arguments)?;
             install(&this_program()?)

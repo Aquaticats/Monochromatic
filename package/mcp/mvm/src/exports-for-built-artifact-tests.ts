@@ -25,6 +25,7 @@ export {
   destroyTool,
 } from './tools-lifecycle-mutate.ts';
 export {
+  leftoversTool,
   listTool,
   updateTool,
 } from './tools-lifecycle.ts';

@@ -505,6 +505,13 @@ pub mod shortened_in_the_middle;
 /// ```
 pub mod engine;
 
+/// Registers the one drive wait on the engine thread and ends it for a newer command.
+mod drive_wait;
+
+/// A test's opener whose file reads wait until the test lets them go.
+#[cfg(test)]
+mod hung_file_reads;
+
 /// What:
 ///      `mod folders_the_watcher_ignores;` which folders the Source Root's watcher leaves out
 ///           (`src/folders_the_watcher_ignores.rs`).
@@ -1461,6 +1468,20 @@ mod test_scratch;
 mod folder_rights_and_links_for_tests;
 
 /// What:
+/// `mod pump_sound_for_tests;` feeds the sound loop in a test and waits for the thread that reads the songs
+/// (`src/pump_sound_for_tests.rs`).
+/// Why:
+/// three test files drive the same loop,
+/// and each has to wait in the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pumpSoundForTests from "./pump_sound_for_tests";
+/// ```
+#[cfg(test)]
+mod pump_sound_for_tests;
+
+/// What:
 /// `mod wine_for_tests;` asks whether the test process runs under Wine (`src/wine_for_tests.rs`).
 /// Why:
 /// a few tests need a Windows answer Wine's Z:
@@ -1494,6 +1515,8 @@ pub(crate) mod controller_queue_measurement;
 
 /// The controller methods that write the last track and position.
 pub(crate) mod controller_listening_state;
+/// The controller methods that keep the place a song is to go on from until it stands there.
+pub(crate) mod controller_place_to_reach;
 
 /// Sealed names of the selected track,
 /// asked for early and taken when they come.

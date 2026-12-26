@@ -47,6 +47,9 @@ use crate::peak_swap::{
     PendingPeakMeasurement,
     fallback_track_gain,
 };
+// What:     `use crate::pump_sound_for_tests::pump_all;`. Pump until the ring is full and no part of a song is awaited.
+// Why:      The next track is read by a thread of its own, which has to have its turn before it can be staged.
+use crate::pump_sound_for_tests::pump_all;
 // What:     `use truepeak_core::{CEILING, Decision, DecisionKind};`. Shared gain and decision types.
 // Why:      Tests compare the ceiling and build placeholder decisions.
 use truepeak_core::{
@@ -194,18 +197,6 @@ fn first_decoded_sample(path: &Path) -> f32 {
         .expect("the reference track should decode");
     assert!(!chunk.is_empty(), "the reference track should hold audio");
     return chunk[0];
-}
-
-/// What:
-///     `pump_all` pumps until the controller has nothing more to push.
-/// Why:
-///      The ring is full and the carryover chunk holds the rest of the decoded audio.
-fn pump_all(controller: &mut Controller) {
-    let mut guard = 0;
-    while controller.pump_audio() {
-        guard += 1;
-        assert!(guard < 10_000, "pumping should settle");
-    }
 }
 
 /// What:
@@ -631,6 +622,22 @@ fn a_seek_during_hand_over_keeps_the_audible_tracks_level_moving() {
         moving < 0.4 && moving > 0.2,
         "the fixture must place the audible track mid-movement, got {moving}"
     );
+    let end = Instant::now() + Duration::from_secs(5);
+    while !controller.read_ahead.held()[0]
+        .as_ref()
+        .is_some_and(|(_, file)| return file.is_whole())
+    {
+        assert!(Instant::now() < end, "the playing track is read ahead");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    controller.fetch_next_ahead();
+    while !controller.read_ahead.held()[1]
+        .as_ref()
+        .is_some_and(|(_, file)| return file.is_whole())
+    {
+        assert!(Instant::now() < end, "the next track is read ahead");
+        std::thread::sleep(Duration::from_millis(2));
+    }
     assert!(
         controller.stage_next_track(),
         "the next track should stage behind the audible one"
