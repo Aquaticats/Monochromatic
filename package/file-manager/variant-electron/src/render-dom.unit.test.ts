@@ -9,6 +9,8 @@
  @module
  */
 
+import { setTimeout as wait, } from 'node:timers/promises';
+
 import {
   describe,
   expect,
@@ -651,7 +653,74 @@ await describe({
             },),).toEqual([false, false, true,],);
           },
         },),
+        it({
+          name: 'builds only the first rows before the first render and appends the rest later',
+          fn: async (): Promise<void> => {
+            using dom = installFakeDom();
+            const root = openFixtureRoot();
+            const stores = createRendererStores();
+            /**
+             More entries than one first-paint batch holds, so the deferred path runs.
+             */
+            const manyEntries: readonly BridgeFileEntry[] = Array.from(
+              { length: 250, },
+              function entryAt(_, index,): BridgeFileEntry {
+                return {
+                  kind: 'file',
+                  name: `entry-${String(index,)}`,
+                  path: `/home/entry-${String(index,)}`,
+                };
+              },
+            );
+            stores.listings
+              .set(
+              root.id,
+              manyEntries,
+              );
+            stores.selections
+              .set(
+              root.id,
+              210,
+              );
+            const stripElement = dom.createStripElement();
+
+            renderStrip({
+              handlers: NOOP_HANDLERS,
+              stores,
+              strip: root.strip,
+              stripElement: stripElement as unknown as HTMLElement,
+            },);
+            const pane = paneElementOf({
+              id: root.id,
+              stores,
+            },);
+            expect(pane.querySelectorAll<FakeElement>('.entry',),).toHaveLength(200,);
+            // The selection moves on while the later rows are still to come.
+            stores.selections
+              .set(
+              root.id,
+              230,
+              );
+
+            await wait(20,);
+
+            const appended = pane.querySelectorAll<FakeElement>('.entry',);
+            expect(appended,).toHaveLength(manyEntries.length,);
+            expect(appended[230]?.dataset
+              .index,).toBe('230',);
+            /**
+             The rows that carry the highlight.
+             */
+            const highlighted = [...appended.keys(),].filter(function isHighlighted(index: number,): boolean {
+              return Object.hasOwn(
+                appended[index]?.dataset ?? {},
+                'selected',
+              );
+            },);
+            expect(highlighted,).toEqual([230,],);
+          },
+        }),
       ],
-    },),
+    }),
   ],
 },);
