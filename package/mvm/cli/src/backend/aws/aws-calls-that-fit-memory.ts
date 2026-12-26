@@ -23,7 +23,7 @@ export const AWS_CALL_MEMORY_BYTES: number = 134_217_728;
  Share of the memory left that one line may hand to its calls: half, because a
  second `mvm` in the same unit reads the same number at the same moment.
  */
-const SHARE_OF_HEADROOM_FOR_ONE_LINE = 1;
+const SHARE_OF_HEADROOM_FOR_ONE_LINE = 0.5;
 
 /**
  Fewest calls one line starts, even when less than one call's memory is left.

@@ -77,7 +77,7 @@ export const NO_CGROUP_PATH: unique symbol = Symbol('cgroup membership states no
 /**
  Returned when a memory limit file states `max` or no finite limit.
  */
-const NO_FINITE_LIMIT: unique symbol = Symbol('cgroup memory limit file states no finite limit',);
+const NO_FINITE_LIMIT: unique symbol = Symbol('cgroup memory file states max or an unparseable value',);
 
 /**
  Returned when a cgroup directory's memory files cannot be used.
@@ -102,6 +102,11 @@ export const NO_CPU_QUOTA: unique symbol = Symbol('cgroup cpu file states no fin
  @param path - absolute path to read
 
  @returns file text, or {@link UNREADABLE_FILE}
+
+ @example
+ ```ts
+ const text = await readIfReadable({ path: '/proc/self/cgroup', readText });
+ ```
  */
 export async function readIfReadable({
   readText,
@@ -128,6 +133,11 @@ export async function readIfReadable({
 
  @returns cgroup path starting with `/`, or {@link NO_CGROUP_PATH} when no v2
  line names one
+
+ @example
+ ```ts
+ const path = cgroupV2PathFrom({ text: '0::/work/leaf\n' });
+ ```
  */
 export function cgroupV2PathFrom({ text, }: { readonly text: string; },): string | typeof NO_CGROUP_PATH {
   for (const line of text.split('\n',)) {
@@ -150,12 +160,43 @@ export function cgroupV2PathFrom({ text, }: { readonly text: string; },): string
  @param cgroupPath - path of the process's own cgroup, starting with `/`
 
  @returns absolute directory paths, leaf first and mount root last
+
+ @example
+ ```ts
+ const directories = cgroupDirectoriesOf({ cgroupPath: '/work/leaf' });
+ ```
  */
 export function cgroupDirectoriesOf({ cgroupPath, }: { readonly cgroupPath: string; },): readonly string[] {
-  return [resolve(
-    CGROUP_MOUNT,
-    `.${cgroupPath}`,
-  ),];
+  /**
+   Names between the hierarchy's slashes.
+   */
+  const segments = cgroupPath.split('/',)
+    .filter(function hasName(segment,) {
+      return segment !== '';
+    },);
+  /**
+   Paths of the root and every prefix, deep to shallow.
+   */
+  const prefixes: string[] = ['/',];
+  for (const [
+    index,
+    _segment,
+  ] of segments.entries()) {
+    prefixes.push(
+      `/${segments.slice(
+        0,
+        index + 1,
+      )
+        .join('/',)}`,
+    );
+  }
+  return prefixes.toReversed()
+    .map(function directoryOf(prefix,) {
+      return resolve(
+        CGROUP_MOUNT,
+        `.${prefix}`,
+      );
+    },);
 }
 
 //endregion Reading files through supplied sources
@@ -218,6 +259,11 @@ function inactiveFileBytesFrom({ text, }: { readonly text: string; },): number |
 
  @returns bytes left, `Number.POSITIVE_INFINITY` when the directory states no
  limit, or {@link UNREADABLE_CGROUP} when a required file is unreadable
+
+ @example
+ ```ts
+ const left = await cgroupHeadroomBytesAt({ directory: '/sys/fs/cgroup', readText });
+ ```
  */
 export async function cgroupHeadroomBytesAt({
   directory,
@@ -322,6 +368,11 @@ export async function cgroupHeadroomBytesAt({
 
  @returns whole processors, or {@link NO_CPU_QUOTA} when unreadable, unlimited
  or malformed
+
+ @example
+ ```ts
+ const processors = await processorsStatedBy({ directory: '/sys/fs/cgroup', readText });
+ ```
  */
 export async function processorsStatedBy({
   directory,

@@ -19,10 +19,8 @@ import {
   cgroupDirectoriesOf,
   cgroupHeadroomBytesAt,
   cgroupV2PathFrom,
-  NO_CPU_QUOTA,
   processorsStatedBy,
   readIfReadable,
-  UNREADABLE_CGROUP,
 } from './cgroup-limit-files.ts';
 import {
   NOT_A_NUMBER,
@@ -177,7 +175,7 @@ export async function memoryHeadroomBytes(sources: LocalResourceSources,): Promi
    */
   const lefts = await Promise.all(
     cgroupDirectoriesOf({ cgroupPath, },)
-      .map(async function roomAt(directory,): Promise<number | typeof UNREADABLE_CGROUP> {
+      .map(async function roomAt(directory,) {
         return await cgroupHeadroomBytesAt({
           directory,
           readText: sources.readText,
@@ -250,7 +248,7 @@ export async function availableProcessors({
    */
   const quotas = await Promise.all(
     cgroupDirectoriesOf({ cgroupPath, },)
-      .map(async function quotaAt(directory,): Promise<number | typeof NO_CPU_QUOTA> {
+      .map(async function quotaAt(directory,) {
         return await processorsStatedBy({
           directory,
           readText: sources.readText,
