@@ -242,6 +242,18 @@ pub struct NvList {
 /// same wire fields and same pairs,
 /// ignoring the private position map.
 impl PartialEq for NvList {
+    /// Tell whether two lists would be written as the same bytes.
+    /// What:
+    ///     `eq` is the function behind `==`;
+    ///     it compares the two flags and the pairs in their order.
+    /// Why:
+    ///     The derived form would compare the position map too,
+    ///     which only says where names stand and differs between equal lists.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const same = a.version === b.version && a.nvflag === b.nvflag && deepEqual(a.pairs, b.pairs);
+    /// ```
     fn eq(
         &self,
         other: &NvList,
@@ -256,6 +268,16 @@ impl PartialEq for NvList {
 /// the three public fields,
 /// as the derived form did before the private map was added.
 impl fmt::Debug for NvList {
+    /// Write the list for a developer to read.
+    /// What:
+    ///     `debug_struct` prints the type's name and the fields named here.
+    /// Why:
+    ///     The position map repeats what `pairs` shows and would double the output of a failed test.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// console.debug('NvList', { version, nvflag, pairs });
+    /// ```
     fn fmt(
         &self,
         formatter: &mut fmt::Formatter<'_>,
