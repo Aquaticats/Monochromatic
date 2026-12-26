@@ -25,7 +25,7 @@ import {
   GCLOUD_REMEDY,
   gcloudCommand,
 } from './config.ts';
-import { IapTunnel, } from './iap-tunnel.ts';
+import { createIapTunnel, } from './iap-tunnel.ts';
 
 //region Constants
 
@@ -65,7 +65,8 @@ export function parseIapTunnelProcessRequest(words: readonly string[],): IapTunn
    Port number.
    */
   const port = Number(words[3],);
-  if ((!Number.isInteger(port,)) || (port < 1) || (port > 65_535))
+  if ((!Number.isInteger(port,)) || (port < 1)
+    || (port > 65_535))
     throw new Error('the IAP tunnel port must be a whole number from 1 to 65535',);
   return {
     instance: words[2] ?? '',
@@ -131,7 +132,8 @@ async function runGcloudTunnel(request: IapTunnelProcessRequest,): Promise<numbe
     child.once(
       'error',
       function failed(error: unknown,) {
-        process.stderr.write(`the Google Cloud tunnel could not start (${caughtValueText(error,)}): ${GCLOUD_REMEDY}\n`,);
+        process.stderr
+          .write(`the Google Cloud tunnel could not start (${caughtValueText(error,)}): ${GCLOUD_REMEDY}\n`,);
         resolve(127,);
       },
     );
@@ -150,7 +152,8 @@ async function runGcloudTunnel(request: IapTunnelProcessRequest,): Promise<numbe
  @param reason - why mvm's own tunnel did not open
  */
 function sayFallback(reason: string,): void {
-  process.stderr.write(`mvm's own IAP tunnel could not connect (${reason}), so gcloud makes it\n`,);
+  process.stderr
+    .write(`mvm's own IAP tunnel could not connect (${reason}), so gcloud makes it\n`,);
 }
 
 //endregion Fallback
@@ -174,7 +177,8 @@ export async function runIapTunnelProcess(words: readonly string[],): Promise<nu
     request = parseIapTunnelProcessRequest(words,);
   }
   catch (error: unknown) {
-    process.stderr.write(`${caughtValueText(error,)}\n`,);
+    process.stderr
+      .write(`${caughtValueText(error,)}\n`,);
     return 2;
   }
   /**
@@ -195,11 +199,12 @@ export async function runIapTunnelProcess(words: readonly string[],): Promise<nu
   /**
    The tunnel.
    */
-  const tunnel = new IapTunnel({
+  const tunnel = createIapTunnel({
     ...((localUrl === '') ? {} : { baseUrl: localUrl, }),
     instance: request.instance,
     onData(data,) {
-      process.stdout.write(data,);
+      process.stdout
+        .write(data,);
     },
     port: request.port,
     project: request.project,
@@ -234,10 +239,12 @@ export async function runIapTunnelProcess(words: readonly string[],): Promise<nu
       project: request.project,
       text: caughtValueText(error,),
     },);
-    process.stderr.write(`mvm's own IAP tunnel ended: ${tokens.redact(said,)}\n`,);
+    process.stderr
+      .write(`mvm's own IAP tunnel ended: ${tokens.redact(said,)}\n`,);
     ended.resolve(1,);
   },);
-  process.stdin.on(
+  process.stdin
+    .on(
     'data',
     function fromStdin(chunk: Buffer,) {
       try {
@@ -249,7 +256,8 @@ export async function runIapTunnelProcess(words: readonly string[],): Promise<nu
       }
     },
   );
-  process.stdin.on(
+  process.stdin
+    .on(
     'end',
     function stdinEnded(): void {
       void tunnel.endInput()
@@ -258,7 +266,8 @@ export async function runIapTunnelProcess(words: readonly string[],): Promise<nu
         },);
     },
   );
-  process.stdin.resume();
+  process.stdin
+    .resume();
   return await ended.promise;
 }
 

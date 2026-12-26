@@ -35,6 +35,11 @@ export const IAP_TUNNEL_PATH_ROOT = '/v4';
 export const IAP_TUNNEL_MAX_DATA_FRAME = 16_384;
 
 /**
+ Port the SSH tunnel reaches on a machine.
+ */
+export const IAP_TUNNEL_PORT = 22;
+
+/**
  Frame tag of a connect answer holding the session id.
  */
 export const TAG_CONNECT_SUCCESS_SID = 0x0001;
@@ -55,16 +60,56 @@ export const TAG_DATA = 0x0004;
 export const TAG_ACK = 0x0007;
 
 /**
- Port the SSH tunnel reaches on a machine.
- */
-export const IAP_TUNNEL_PORT = 22;
-
-/**
  Interface name gcloud's `start-iap-tunnel` uses when it connects before
  looking the instance up (`surface/compute/start_iap_tunnel.py` of Google Cloud
  SDK 596.0.1).
  */
 export const IAP_TUNNEL_DEFAULT_INTERFACE = 'nic0';
+
+/**
+ Bytes of a frame tag.
+ */
+const TAG_BYTES = 2;
+
+/**
+ Bytes of a frame length.
+ */
+const LENGTH_BYTES = 4;
+
+/**
+ Bytes of a frame count.
+ */
+const COUNT_BYTES = 8;
+
+/**
+ Bytes before a payload: tag and length.
+ */
+const PAYLOAD_HEADER_BYTES = TAG_BYTES + LENGTH_BYTES;
+
+/**
+ Bytes before an ack or reconnect count.
+ */
+const COUNT_HEADER_BYTES = TAG_BYTES + COUNT_BYTES;
+
+/**
+ Byte values of the RFC 3986 unreserved characters not in a range.
+ */
+const UNRESERVED_PUNCTUATION: readonly number[] = [
+  0x2D,
+  0x2E,
+  0x5F,
+  0x7E,
+];
+
+/**
+ Numeric bases of the encoded URL.
+ */
+const HEXADECIMAL = 16;
+
+/**
+ Digits of one encoded byte.
+ */
+const ENCODED_BYTE_DIGITS = 2;
 
 //endregion Constants
 
@@ -103,6 +148,9 @@ export type ServerFrame =
  @internal
  */
 export class IapTunnelProtocolError extends Error {
+  /**
+   * Name a log prints beside the words.
+   */
   override readonly name = 'IapTunnelProtocolError';
 }
 
@@ -112,12 +160,17 @@ export class IapTunnelProtocolError extends Error {
  @param data - payload of at most {@link IAP_TUNNEL_MAX_DATA_FRAME} bytes
 
  @returns the frame bytes
+
+ @example
+ ```ts
+ const frame = dataFrame(new Uint8Array([1, 2, 3]));
+ ```
  */
 export function dataFrame(data: Uint8Array,): Uint8Array {
   /**
    The whole frame.
    */
-  const frame = new Uint8Array(6 + data.length,);
+  const frame = new Uint8Array(PAYLOAD_HEADER_BYTES + data.length,);
   /**
    View that writes the big-endian fields.
    */
@@ -127,12 +180,12 @@ export function dataFrame(data: Uint8Array,): Uint8Array {
     TAG_DATA,
   );
   view.setUint32(
-    2,
+    TAG_BYTES,
     data.length,
   );
   frame.set(
     data,
-    6,
+    PAYLOAD_HEADER_BYTES,
   );
   return frame;
 }
@@ -143,12 +196,17 @@ export function dataFrame(data: Uint8Array,): Uint8Array {
  @param receivedBytes - bytes received from the server so far
 
  @returns the frame bytes
+
+ @example
+ ```ts
+ const frame = ackFrame(42);
+ ```
  */
 export function ackFrame(receivedBytes: number,): Uint8Array {
   /**
    The whole frame.
    */
-  const frame = new Uint8Array(10,);
+  const frame = new Uint8Array(COUNT_HEADER_BYTES,);
   /**
    View that writes the big-endian fields.
    */
@@ -158,8 +216,76 @@ export function ackFrame(receivedBytes: number,): Uint8Array {
     TAG_ACK,
   );
   view.setBigUint64(
-    2,
+    TAG_BYTES,
     BigInt(receivedBytes,),
+  );
+  return frame;
+}
+
+/**
+ Builds the connect answer carrying a session id.
+
+ @param sid - session id bytes
+
+ @returns the frame bytes
+
+ @example
+ ```ts
+ const frame = sidFrame(new TextEncoder().encode('session'));
+ ```
+ */
+export function sidFrame(sid: Uint8Array,): Uint8Array {
+  /**
+   The whole frame.
+   */
+  const frame = new Uint8Array(PAYLOAD_HEADER_BYTES + sid.length,);
+  /**
+   View that writes the big-endian fields.
+   */
+  const view = new DataView(frame.buffer,);
+  view.setUint16(
+    0,
+    TAG_CONNECT_SUCCESS_SID,
+  );
+  view.setUint32(
+    TAG_BYTES,
+    sid.length,
+  );
+  frame.set(
+    sid,
+    PAYLOAD_HEADER_BYTES,
+  );
+  return frame;
+}
+
+/**
+ Builds the reconnect answer carrying the confirmed byte count.
+
+ @param bytes - bytes the server confirmed receiving
+
+ @returns the frame bytes
+
+ @example
+ ```ts
+ const frame = reconnectAckFrame(12);
+ ```
+ */
+export function reconnectAckFrame(bytes: number,): Uint8Array {
+  /**
+   The whole frame.
+   */
+  const frame = new Uint8Array(COUNT_HEADER_BYTES,);
+  /**
+   View that writes the big-endian fields.
+   */
+  const view = new DataView(frame.buffer,);
+  view.setUint16(
+    0,
+    TAG_RECONNECT_SUCCESS_ACK,
+  );
+  view.setBigUint64(
+    TAG_BYTES,
+    BigInt(bytes,),
   );
   return frame;
 }
@@ -172,9 +298,14 @@ export function ackFrame(receivedBytes: number,): Uint8Array {
  @returns the decoded frame
 
  @throws {@link IapTunnelProtocolError} when the tag is unknown or the message is short
+
+ @example
+ ```ts
+ const frame = parseServerFrame(dataFrame(new Uint8Array([1])));
+ ```
  */
 export function parseServerFrame(message: Uint8Array,): ServerFrame {
-  if (message.length < 2)
+  if (message.length < TAG_BYTES)
     throw new IapTunnelProtocolError(`server message of ${String(message.length,)} bytes has no tag`,);
   /**
    View over the message.
@@ -184,57 +315,50 @@ export function parseServerFrame(message: Uint8Array,): ServerFrame {
    Frame tag.
    */
   const tag = view.getUint16(0,);
-  if (tag === TAG_CONNECT_SUCCESS_SID) {
-    if (message.length < 6)
-      throw new IapTunnelProtocolError('connect answer is too short for its length',);
-    /**
-     Length of the session id.
-     */
-    const length = view.getUint32(2,);
-    if (message.length < 6 + length)
-      throw new IapTunnelProtocolError('connect answer is shorter than its session id',);
-    return {
-      sid: message.slice(
-        6,
-        6 + length,
-      ),
-      tag: 'sid',
-    };
-  }
-  if (tag === TAG_RECONNECT_SUCCESS_ACK) {
-    if (message.length < 10)
-      throw new IapTunnelProtocolError('reconnect answer is too short for its count',);
-    return {
-      bytes: Number(view.getBigUint64(2,),),
-      tag: 'reconnect-ack',
-    };
-  }
-  if (tag === TAG_DATA) {
-    if (message.length < 6)
-      throw new IapTunnelProtocolError('data frame is too short for its length',);
+  if ((tag === TAG_CONNECT_SUCCESS_SID) || (tag === TAG_DATA)) {
+    if (message.length < PAYLOAD_HEADER_BYTES)
+      throw new IapTunnelProtocolError('frame is too short for its length',);
     /**
      Length of the payload.
      */
-    const length = view.getUint32(2,);
-    if (message.length < 6 + length)
-      throw new IapTunnelProtocolError('data frame is shorter than its payload',);
-    return {
-      data: message.slice(
-        6,
-        6 + length,
-      ),
-      tag: 'data',
-    };
+    const payloadLength = view.getUint32(TAG_BYTES,);
+    if (message.length < (PAYLOAD_HEADER_BYTES + payloadLength))
+      throw new IapTunnelProtocolError('frame is shorter than its payload',);
+    /**
+     The payload bytes.
+     */
+    const payload = message.slice(
+      PAYLOAD_HEADER_BYTES,
+      PAYLOAD_HEADER_BYTES + payloadLength,
+    );
+    return (tag === TAG_DATA)
+      ? {
+        data: payload,
+        tag: 'data',
+      }
+      : {
+        sid: payload,
+        tag: 'sid',
+      };
   }
-  if (tag === TAG_ACK) {
-    if (message.length < 10)
-      throw new IapTunnelProtocolError('ack frame is too short for its count',);
-    return {
-      bytes: Number(view.getBigUint64(2,),),
-      tag: 'ack',
-    };
+  if ((tag === TAG_RECONNECT_SUCCESS_ACK) || (tag === TAG_ACK)) {
+    if (message.length < COUNT_HEADER_BYTES)
+      throw new IapTunnelProtocolError('frame is too short for its count',);
+    /**
+     The count the frame carries.
+     */
+    const bytes = Number(view.getBigUint64(TAG_BYTES,),);
+    return (tag === TAG_ACK)
+      ? {
+        bytes,
+        tag: 'ack',
+      }
+      : {
+        bytes,
+        tag: 'reconnect-ack',
+      };
   }
-  throw new IapTunnelProtocolError(`server message carries unknown frame tag 0x${tag.toString(16,)}`,);
+  throw new IapTunnelProtocolError(`server message carries unknown frame tag 0x${tag.toString(HEXADECIMAL,)}`,);
 }
 
 //endregion Frames
@@ -242,11 +366,33 @@ export function parseServerFrame(message: Uint8Array,): ServerFrame {
 //region URLs
 
 /**
+ Whether one byte is an RFC 3986 unreserved character.
+
+ @param byte - byte value
+
+ @returns whether it may stand alone in a query value
+ */
+function isUnreserved(byte: number,): boolean {
+  /**
+   Whether the byte is ASCII letter or digit or one of the punctuation bytes.
+   */
+  const alphanumeric = ((byte >= 0x41) && (byte <= 0x5A))
+    || ((byte >= 0x61) && (byte <= 0x7A))
+    || ((byte >= 0x30) && (byte <= 0x39));
+  return alphanumeric || UNRESERVED_PUNCTUATION.includes(byte,);
+}
+
+/**
  Percent-encodes bytes for a query value, leaving RFC 3986 unreserved bytes.
 
  @param bytes - value bytes
 
  @returns the encoded text
+
+ @example
+ ```ts
+ encodeQueryBytes(new TextEncoder().encode('a b')); // 'a%20b'
+ ```
  */
 function encodeQueryBytes(bytes: Uint8Array,): string {
   /**
@@ -254,18 +400,18 @@ function encodeQueryBytes(bytes: Uint8Array,): string {
    */
   const pieces: string[] = [];
   for (const byte of bytes) {
-    const unreserved = ((byte >= 0x41) && (byte <= 0x5A))
-      || ((byte >= 0x61) && (byte <= 0x7A))
-      || ((byte >= 0x30) && (byte <= 0x39))
-      || (byte === 0x2D) || (byte === 0x2E) || (byte === 0x5F) || (byte === 0x7E);
-    pieces.push(unreserved
-      ? String.fromCharCode(byte,)
-      : `%${byte.toString(16,)
+    /**
+     One encoded byte, hexadecimal when not unreserved.
+     */
+     const encoded = isUnreserved(byte,)
+      ? String.fromCodePoint(byte,)
+      : `%${byte.toString(HEXADECIMAL,)
         .toUpperCase()
         .padStart(
-          2,
+          ENCODED_BYTE_DIGITS,
           '0',
-        )}`);
+        )}`;
+    pieces.push(encoded,);
   }
   return pieces.join('',);
 }
@@ -293,7 +439,12 @@ function endpointUrl({
   /**
    Trimmed base without a trailing slash.
    */
-  const base = baseUrl.replace(/\/+$/u, '',);
+  let base = baseUrl;
+  while (base.endsWith('/',))
+    base = base.slice(
+      0,
+      -1,
+    );
   /**
    Query text.
    */
@@ -307,13 +458,23 @@ function endpointUrl({
 /**
  The connect URL for one instance port.
 
- @param options - service base, target and whether the new WebSocket protocol is asked
+ @param instance - instance name
+
+ @param interfaceName - network interface name
+
+ @param port - instance port
+
+ @param project - project id
+
+ @param zone - zone name
+
+ @param baseUrl - service base URL, omitted for Google's
 
  @returns the URL
 
  @example
  ```ts
- connectUrl({ project: 'p', zone: 'z', instance: 'i', port: 22 } as never);
+ connectUrl({ instance: 'mvm-dev', port: 22, project: 'p', zone: 'z' });
  ```
  */
 export function connectUrl({
@@ -367,9 +528,20 @@ export function connectUrl({
  The reconnect URL resuming one session at the server's confirmed received byte
  count.
 
- @param options - service base, zone, session id and received byte count
+ @param ackBytes - bytes received from the server
+
+ @param sid - session id bytes
+
+ @param zone - zone name
+
+ @param baseUrl - service base URL, omitted for Google's
 
  @returns the URL
+
+ @example
+ ```ts
+ reconnectUrl({ ackBytes: 0, sid: new TextEncoder().encode('s'), zone: 'z' });
+ ```
  */
 export function reconnectUrl({
   ackBytes,

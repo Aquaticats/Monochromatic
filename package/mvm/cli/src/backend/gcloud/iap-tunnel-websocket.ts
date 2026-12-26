@@ -7,10 +7,25 @@
  @module
  */
 
-import type { IncomingMessage, } from 'node:http';
-import type { ClientRequest, } from 'node:http';
+import type {
+  ClientRequest,
+  IncomingMessage,
+} from 'node:http';
 
-import WebSocket from 'ws';
+import type { ReadonlyDeep, } from 'type-fest';
+import {
+  WebSocket,
+  type RawData,
+} from 'ws';
+
+//region Constants
+
+/**
+ Normal closing status of a WebSocket.
+ */
+const CLOSE_NORMAL = 1_000;
+
+//endregion Constants
 
 //region Types
 
@@ -20,14 +35,13 @@ import WebSocket from 'ws';
  @internal
  */
 export class IapWebSocketHandshakeError extends Error {
+  /**
+   * Name a log prints beside the words.
+   */
   override readonly name = 'IapWebSocketHandshakeError';
 
   /**
    HTTP status the server answered, or 0 when the connection failed before one.
-
-   @param status - HTTP status
-   *
-   * @param message - words describing the refusal
    */
   readonly status: number;
 
@@ -72,6 +86,28 @@ export type IapWebSocketHandlers = {
   readonly onClose: (reason: string,) => void;
 };
 
+/**
+ What one handshake passes to {@link openIapWebSocket}.
+ */
+export type IapWebSocketRequest = IapWebSocketHandlers & {
+  /**
+   Extra handshake headers, including the bearer token.
+   */
+  readonly headers: Readonly<Record<string, string>>;
+  /**
+   Origin header value.
+   */
+  readonly origin: string;
+  /**
+   WebSocket subprotocol name.
+   */
+  readonly subprotocol: string;
+  /**
+   Address to open.
+   */
+  readonly url: string;
+};
+
 //endregion Types
 
 //region Connection
@@ -79,121 +115,132 @@ export type IapWebSocketHandlers = {
 /**
  Opens one WebSocket connection and resolves once the server accepted it.
 
- @param options - URL, handshake headers, origin, subprotocol and handlers
+ @param request - URL, headers, origin, subprotocol and handlers
 
  @returns the open connection
 
  @throws {@link IapWebSocketHandshakeError} when the handshake fails or is refused
+
+ @example
+ ```ts
+ const socket = await openIapWebSocket({ headers: {}, origin: 'o', onClose() {}, onMessage() {}, subprotocol: 's', url: 'ws://127.0.0.1:1/' });
+ ```
  */
-// oxlint-disable-next-line promise/avoid-new -- a WebSocket reports its handshake through events; this bridge resolves once, which PP1 allows at a callback-API boundary.
-export function openIapWebSocket({
+export async function openIapWebSocket({
   headers,
   onClose,
   onMessage,
   origin,
   subprotocol,
   url,
-}: {
-  readonly headers: Readonly<Record<string, string>>;
-  readonly onClose: (reason: string,) => void;
-  readonly onMessage: (data: Uint8Array,) => void;
-  readonly origin: string;
-  readonly subprotocol: string;
-  readonly url: string;
-},): Promise<IapWebSocket> {
-  return new Promise(function connect(resolve, reject,): void {
-    /**
-     The `ws` connection; its binary messages arrive as Node buffers.
-     */
-    const socket = new WebSocket(
-      url,
-      [subprotocol,],
-      {
-        headers,
-        origin,
-        perMessageDeflate: false,
-      },
-    );
-    socket.binaryType = 'nodebuffer';
-    /**
-     Whether the connection has already reported its close.
-     */
-    let closed = false;
-    /**
-     Whether the handshake completed.
-     */
-    let opened = false;
-    /**
-     Called once when the connection ends.
+}: IapWebSocketRequest,): Promise<IapWebSocket> {
+  /**
+   What the handshake settles with.
+   */
+  const opened = Promise.withResolvers<IapWebSocket>();
+  /**
+   Mutable state of this connection.
+   */
+  const state = {
+    closed: false,
+    opened: false,
+  };
+  /**
+   The `ws` connection; its binary messages arrive as Node buffers.
+   */
+  const socket = new WebSocket(
+    url,
+    [subprotocol,],
+    {
+      headers,
+      origin,
+      perMessageDeflate: false,
+    },
+  );
+  socket.binaryType = 'nodebuffer';
+  /**
+   Called once when an open connection ends.
 
-     @param reason - why it ended
-     */
-    function finish(reason: string,): void {
-      if (closed || !opened)
+   @param reason - why it ended
+   */
+  function finish(reason: string,): void {
+    if (state.closed || (!state.opened))
+      return;
+    state.closed = true;
+    onClose(reason,);
+  }
+  socket.on(
+    'unexpected-response',
+    function refused(_request: ClientRequest, response: IncomingMessage,): void {
+      /**
+       HTTP status the server answered.
+       */
+      const status = response.statusCode ?? 0;
+      response.resume();
+      opened.reject(new IapWebSocketHandshakeError(
+        status,
+        `the tunnel handshake was answered HTTP ${String(status,)}`,
+      ),);
+      socket.terminate();
+    },
+  );
+  socket.on(
+    'open',
+    function ready(): void {
+      state.opened = true;
+      opened.resolve({
+        close(): void {
+          if (!state.closed)
+            socket.close(CLOSE_NORMAL,);
+        },
+        send(data: Uint8Array,): void {
+          socket.send(data,);
+        },
+      },);
+    },
+  );
+  socket.on(
+    'message',
+    function received(
+      data: RawData,
+      isBinary: boolean,
+    ): void {
+      if (!isBinary)
         return;
-      closed = true;
-      onClose(reason,);
-    }
-    socket.on(
-      'unexpected-response',
-      function refused(_request: ClientRequest, response: IncomingMessage,): void {
-        /**
-         HTTP status the server answered.
-         */
-        const status = response.statusCode ?? 0;
-        response.resume();
-        reject(new IapWebSocketHandshakeError(
-          status,
-          `the tunnel handshake was answered HTTP ${String(status,)}`,
-        ),);
-        socket.terminate();
-      },
-    );
-    socket.on(
-      'open',
-      function ready() {
-        opened = true;
-        resolve({
-          close(): void {
-            if (!closed)
-              socket.close(1000,);
-          },
-          send(data: Uint8Array,): void {
-            socket.send(data,);
-          },
-        },);
-      },
-    );
-    socket.on(
-      'message',
-      function received(data: WebSocket.RawData, isBinary: boolean,) {
-        if (!isBinary)
-          return;
-        if (Array.isArray(data,)) {
-          onMessage(Buffer.concat(data,),);
-          return;
-        }
-        if (data instanceof ArrayBuffer) {
-          onMessage(new Uint8Array(data,),);
-          return;
-        }
-        onMessage(new Uint8Array(data.buffer, data.byteOffset, data.byteLength,),);
-      },
-    );
-    socket.on(
-      'error',
-      function failed(error: Error,) {
-        if (!opened)
-          reject(new IapWebSocketHandshakeError(0, `the tunnel connection failed: ${error.message}`,),);
-      },
-    );
-    socket.on(
-      'close',
-      function closedNow(code: number, reason: Buffer,) {
-        finish(`the tunnel connection closed with code ${String(code,)}${reason.length === 0 ? '' : `: ${reason.toString('utf8',)}`}`,);
-      },
-    );
-  },);
+      if (Array.isArray(data,)) {
+        onMessage(Buffer.concat(data,),);
+        return;
+      }
+      if (data instanceof ArrayBuffer) {
+        onMessage(new Uint8Array(data,),);
+        return;
+      }
+      onMessage(new Uint8Array(data.buffer, data.byteOffset, data.byteLength,),);
+    },
+  );
+  socket.on(
+    'error',
+    function failed(error: ReadonlyDeep<Error>,): void {
+      if (!state.opened)
+        opened.reject(new IapWebSocketHandshakeError(0, `the tunnel connection failed: ${error.message}`,),);
+    },
+  );
+  socket.on(
+    'close',
+    function closedNow(
+      code: number,
+      reason: Buffer,
+    ): void {
+      /**
+       Reason text, empty when the close frame carried none.
+       */
+      const detail = (reason.length === 0)
+        ? ''
+        : `: ${reason.toString('utf8',)}`;
+      finish(`the tunnel connection closed with code ${String(code,)}${detail}`,);
+    },
+  );
+  return await opened.promise;
 }
 
 //endregion Connection

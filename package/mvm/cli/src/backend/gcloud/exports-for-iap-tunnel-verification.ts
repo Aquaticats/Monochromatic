@@ -11,12 +11,16 @@ export {
   IAP_TUNNEL_MAX_DATA_FRAME,
   IAP_TUNNEL_PORT,
   IAP_TUNNEL_SUBPROTOCOL,
+  reconnectAckFrame,
+  sidFrame,
   IapTunnelProtocolError,
   parseServerFrame,
   reconnectUrl,
 } from './iap-tunnel-protocol.ts';
 export {
-  IapTunnel,
+  createIapTunnel,
+  type IapTunnel,
+  type IapTunnelOptions,
   IapTunnelRefusedError,
 } from './iap-tunnel.ts';
 export {

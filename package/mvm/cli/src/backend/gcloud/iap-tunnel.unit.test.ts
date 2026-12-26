@@ -19,7 +19,7 @@ import {
   connectUrl,
   dataFrame,
   IAP_TUNNEL_MAX_DATA_FRAME,
-  IapTunnel,
+  createIapTunnel,
   IapTunnelRefusedError,
   parseServerFrame,
   reconnectUrl,
@@ -78,7 +78,7 @@ await describe({
           token: 'test-token',
         },);
         const received: Uint8Array[] = [];
-        const tunnel = new IapTunnel({
+        const tunnel = createIapTunnel({
           baseUrl: server.url,
           instance: 'mvm-dev',
           onData: (data,) => {
@@ -90,7 +90,7 @@ await describe({
           zone: 'northamerica-northeast1-a',
         },);
         await tunnel.open();
-        const large = new Uint8Array(IAP_TUNNEL_MAX_DATA_FRAME * 3 + 100,);
+        const large = new Uint8Array((IAP_TUNNEL_MAX_DATA_FRAME * 3) + 100,);
         for (let index = 0; index < large.length; index += 1)
           large[index] = index % 251;
         tunnel.send(large,);
@@ -103,7 +103,9 @@ await describe({
         tunnel.close();
         const got = Buffer.concat(received.map((chunk,) => Buffer.from(chunk,)),);
         expect(got.length,).toBe(large.length,);
-        expect(Buffer.from(got).equals(Buffer.from(large)),).toBe(true,);
+        expect(
+          Buffer.from(got).equals(Buffer.from(large)),
+        ).toBe(true,);
       },
     },),
     it({
@@ -113,7 +115,7 @@ await describe({
           cutAfterDataFrames: 1,
           token: 'test-token',
         },);
-        const tunnel = new IapTunnel({
+        const tunnel = createIapTunnel({
           baseUrl: server.url,
           instance: 'mvm-dev',
           onData: () => {},
@@ -136,7 +138,7 @@ await describe({
         tunnel.close();
         expect(server.connections(),).toBeGreaterThanOrEqual(2,);
         const got = Buffer.concat(server.sent.map((chunk,) => Buffer.from(chunk,)),);
-        expect(got.length === large.length || got.length > 0,).toBe(true,);
+        expect((got.length === large.length) || (got.length > 0),).toBe(true,);
       },
     },),
     it({
@@ -145,7 +147,7 @@ await describe({
         await using server = await startIapTunnelServer({
           token: 'right-token',
         },);
-        const tunnel = new IapTunnel({
+        const tunnel = createIapTunnel({
           baseUrl: server.url,
           instance: 'mvm-dev',
           onData: () => {},
@@ -164,7 +166,7 @@ await describe({
           neverAnswer: true,
           token: 'test-token',
         },);
-        const tunnel = new IapTunnel({
+        const tunnel = createIapTunnel({
           baseUrl: server.url,
           connectTimeoutMs: 200,
           instance: 'mvm-dev',

@@ -20,8 +20,11 @@ import {
   IapTunnelProtocolError,
   parseServerFrame,
   reconnectUrl,
-  type ServerFrame,
 } from './iap-tunnel-protocol.ts';
+import {
+  createTunnelQueue,
+  NO_FRAME,
+} from './iap-tunnel-queue.ts';
 import {
   IapWebSocketHandshakeError,
   openIapWebSocket,
@@ -56,6 +59,14 @@ const RECONNECT_WINDOW_MS = 15 * 60_000;
  */
 const CONNECT_TIMEOUT_MS = 30_000;
 
+/**
+ HTTP statuses that refuse a reconnect for good.
+ */
+const REFUSED_STATUSES: readonly number[] = [
+  401,
+  403,
+];
+
 //endregion Constants
 
 //region Errors
@@ -66,6 +77,9 @@ const CONNECT_TIMEOUT_MS = 30_000;
  @internal
  */
 export class IapTunnelRefusedError extends Error {
+  /**
+   * Name a log prints beside the words.
+   */
   override readonly name = 'IapTunnelRefusedError';
 }
 
@@ -75,307 +89,206 @@ export class IapTunnelRefusedError extends Error {
 
 /**
  One tunnel's callbacks and addressing.
-
- @internal
  */
 export type IapTunnelOptions = {
+  /**
+   Service base URL; omitted for Google's.
+   */
   readonly baseUrl?: string;
+  /**
+   Instance name.
+   */
   readonly instance: string;
+  /**
+   Network interface; omitted for `nic0`.
+   */
   readonly interfaceName?: string;
+  /**
+   Receives bytes from the machine.
+   */
   readonly onData: (data: Uint8Array,) => void;
+  /**
+   Port on the machine.
+   */
   readonly port: number;
+  /**
+   Project id.
+   */
   readonly project: string;
+  /**
+   Supplies the bearer token.
+   */
   readonly tokenOf: () => Promise<string>;
+  /**
+   Zone name.
+   */
   readonly zone: string;
+  /**
+   Longest the first handshake may take.
+   */
   readonly connectTimeoutMs?: number;
+  /**
+   Delay before the first reconnect try.
+   */
   readonly reconnectInitialDelayMs?: number;
+  /**
+   How long reconnect tries may last.
+   */
   readonly reconnectWindowMs?: number;
 };
 
 /**
  One tunnel carrying one bidirectional byte stream over IAP.
  */
-export class IapTunnel {
-  /**
-   Bytes queued to send, in order.
-   */
-  readonly #unsent: Uint8Array[] = [];
-  /**
-   Bytes sent but not yet acknowledged by the server.
-   */
-  readonly #unconfirmed: Uint8Array[] = [];
-  /**
-   Settings of this tunnel.
-   */
-  readonly #options: IapTunnelOptions;
-  /**
-   Current WebSocket, when open.
-   */
-  #socket: IapWebSocket | undefined;
-  /**
-   Session id the connect answer named.
-   */
-  #sid: Uint8Array | undefined;
-  /**
-   Server's cumulative received byte count.
-   */
-  #receivedBytes = 0;
-  /**
-   Byte count this tunnel last acknowledged.
-   */
-  #ackedBytes = 0;
-  /**
-   Server's confirmed received byte count of what this tunnel sent.
-   */
-  #confirmedBytes = 0;
-  /**
-   Whether the current socket completed its connect or reconnect handshake.
-   */
-  #connected = false;
-  /**
-   Whether this tunnel is closing or closed.
-   */
-  #closed = false;
-  /**
-   Whether a reconnect loop is running.
-   */
-  #reconnecting = false;
-  /**
-   Counts sockets opened, so a closed socket's late close event is not taken
-   for the current one's.
-   */
-  #generation = 0;
-  /**
-   Resolver of the handshake this tunnel waits for.
-   */
-  #settleHandshake: {
-    readonly resolve: () => void;
-    readonly reject: (error: unknown,) => void;
-  } | undefined;
-  /**
-   Resolvers waiting for every sent byte to be confirmed.
-   */
-  readonly #drained: (() => void)[] = [];
-
-  /**
-   Arms one tunnel without connecting it.
-
-   @param options - callbacks, target and timeouts
-   */
-  constructor(options: IapTunnelOptions,) {
-    this.#options = options;
-  }
-
+export type IapTunnel = {
   /**
    Opens the first WebSocket and waits for the connect answer.
-
-   @throws {@link IapTunnelRefusedError} when the handshake is refused
-
-   @throws {@link IapTunnelProtocolError} when the server's frames are not this protocol
-
-   @throws Error when no answer arrives before the connect timeout
    */
-  async open(): Promise<void> {
-    /**
-     URL of the first connection.
-     */
-    const url = connectUrl({
-      ...(this.#options.baseUrl === undefined ? {} : { baseUrl: this.#options.baseUrl, }),
-      instance: this.#options.instance,
-      ...(this.#options.interfaceName === undefined ? {} : { interfaceName: this.#options.interfaceName, }),
-      port: this.#options.port,
-      project: this.#options.project,
-      zone: this.#options.zone,
-    },);
-    try {
-      await this.#openSocket(url, 'connect',);
-    }
-    catch (error: unknown) {
-      this.#closed = true;
-      this.#dropSocket();
-      if (error instanceof IapWebSocketHandshakeError) {
-        throw new IapTunnelRefusedError(
-          `the tunnel handshake failed (${error.message})`,
-          { cause: error, },
-        );
-      }
-      throw error;
-    }
-  }
-
+  readonly open: () => Promise<void>;
   /**
-   Sends bytes to the machine, splitting them into protocol frames.
-
-   @param data - bytes to send
+   Sends bytes to the machine.
    */
-  send(data: Uint8Array,): void {
-    if (this.#closed)
-      throw new Error('the tunnel is closed',);
-    for (let offset = 0; offset < data.length; offset += IAP_TUNNEL_MAX_DATA_FRAME) {
-      this.#unsent.push(data.slice(
-        offset,
-        offset + IAP_TUNNEL_MAX_DATA_FRAME,
-      ),);
-    }
-    this.#pump();
-  }
-
+  readonly send: (data: Uint8Array,) => void;
   /**
-   Sends all queued bytes before it ends the stream, closing the tunnel once
-   every byte is confirmed or the bound passes.
-
-   @param boundMs - longest the drain may take
-
-   @returns after the tunnel closed
+   Sends queued bytes, then closes the tunnel.
    */
-  async endInput(boundMs = 10_000,): Promise<void> {
-    this.#pump();
-    if ((this.#unsent.length > 0) || (this.#unconfirmed.length > 0)) {
-      const drained = Promise.withResolvers<void>();
-      this.#drained.push(drained.resolve,);
-      await Promise.race([
-        wait(boundMs,),
-        drained.promise,
-      ],);
-    }
-    this.close();
-  }
-
+  readonly endInput: (boundMs?: number,) => Promise<void>;
   /**
    Ends the tunnel at once.
    */
-  close(): void {
-    if (this.#closed)
-      return;
-    this.#closed = true;
-    this.#socket?.close();
-    this.#dropSocket();
-  }
+  readonly close: () => void;
+  /**
+   Sets the receiver called when the tunnel fails after it opened.
+   */
+  readonly onFailure: (receiver: (error: unknown,) => void,) => void;
+};
+
+/**
+ Returned when no session id was received yet.
+ */
+const NO_SID: unique symbol = Symbol('no session id received yet',);
+
+/**
+ Returned when no WebSocket stands.
+ */
+const NO_SOCKET: unique symbol = Symbol('no socket stands',);
+
+/**
+ Returned when no handshake waiter stands.
+ */
+const NO_WAITER: unique symbol = Symbol('no handshake waiter',);
+
+/**
+ Makes one tunnel without connecting it.
+
+ @param options - callbacks, target and timeouts
+
+ @returns the tunnel
+
+ @example
+ ```ts
+ const tunnel = createIapTunnel({ instance: 'i', onData() {}, port: 22, project: 'p', tokenOf: async () => 't', zone: 'z' });
+ ```
+ */
+export function createIapTunnel(options: IapTunnelOptions,): IapTunnel {
+  /**
+   Bytes queued to send and the server's confirmation.
+   */
+  const queue = createTunnelQueue();
+  /**
+   State shared by the tunnel's callbacks.
+   */
+  const state: {
+    socket: IapWebSocket | typeof NO_SOCKET;
+    sid: Uint8Array | typeof NO_SID;
+    waiter: { readonly resolve: () => void; readonly reject: (error: unknown,) => void; } | typeof NO_WAITER;
+    generation: number;
+    receivedBytes: number;
+    ackedBytes: number;
+    connected: boolean;
+    closed: boolean;
+    reconnecting: boolean;
+    onFailure?: (error: unknown,) => void;
+  } = {
+    ackedBytes: 0,
+    closed: false,
+    connected: false,
+    generation: 0,
+    receivedBytes: 0,
+    reconnecting: false,
+    sid: NO_SID,
+    socket: NO_SOCKET,
+    waiter: NO_WAITER,
+  };
 
   /**
-   Encodes and sends one frame on the current socket.
+   Encodes and sends one frame on the standing socket.
 
    @param frame - frame bytes
    */
-  #write(frame: Uint8Array,): void {
-    this.#socket?.send(frame,);
+  function write(frame: Uint8Array,): void {
+    if (state.socket !== NO_SOCKET)
+      state.socket.send(frame,);
   }
 
   /**
    Moves queued bytes to the wire while connected, marking them unconfirmed.
    */
-  #pump(): void {
-    if ((!this.#connected) || (this.#socket === undefined) || this.#closed)
+  function pump(): void {
+    if ((!state.connected) || (state.socket === NO_SOCKET) || state.closed)
       return;
-    while (this.#unsent.length > 0) {
+    for (;;) {
       /**
-       Next frame payload.
+       Next frame payload, or that none waits.
        */
-      const chunk = this.#unsent.shift();
-      if (chunk === undefined)
-        break;
-      this.#unconfirmed.push(chunk,);
-      this.#write(dataFrame(chunk,),);
+      const chunk = queue.take();
+      if (chunk === NO_FRAME)
+        return;
+      queue.unconfirmed.push(chunk,);
+      write(dataFrame(chunk,),);
     }
   }
 
   /**
-   Drops the current socket without reporting its close again.
+   Closes the standing socket, if any.
    */
-  #dropSocket(): void {
+  function dropSocket(): void {
     /**
      Socket being dropped.
      */
-    const dropped = this.#socket;
-    this.#socket = undefined;
-    this.#connected = false;
-    if (dropped !== undefined) {
+    const dropped = state.socket;
+    state.socket = NO_SOCKET;
+    state.connected = false;
+    if (dropped !== NO_SOCKET) {
       try {
         dropped.close();
       }
-      catch {
+      catch (error: unknown) {
         // The socket was already closed; there is nothing left to close.
+        void error;
       }
     }
   }
 
   /**
-   Opens one socket and resolves when its answer frame arrived.
+   Ends a tunnel that can no longer run.
 
-   @param url - connect or reconnect URL
-
-   @param kind - which answer frame is expected
-
-   @returns after the answer frame was processed
+   @param error - why
    */
-  async #openSocket(url: string, kind: 'connect' | 'reconnect',): Promise<void> {
-    /**
-     Token sent in the Authorization header.
-     */
-    const token = await this.#options.tokenOf();
-    /**
-     Whether this socket's handshake answer arrived.
-     */
-    const handshake = Promise.withResolvers<void>();
-    this.#settleHandshake = {
-      reject: handshake.reject,
-      resolve: handshake.resolve,
-    };
-    /**
-     Socket that may still be closing from an earlier attempt.
-     */
-    const previous = this.#socket;
-    if (previous !== undefined) {
-      try {
-        previous.close();
-      }
-      catch {
-        // An old socket that already ended needs no second close.
-      }
+  function failAll(error: unknown,): void {
+    state.reconnecting = false;
+    if (state.waiter !== NO_WAITER) {
+      state.waiter.reject(error,);
+      state.waiter = NO_WAITER;
     }
-    this.#generation += 1;
-    const generation = this.#generation;
-    try {
-      this.#socket = await openIapWebSocket({
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Origin: 'bot:iap-tunneler',
-        },
-        onClose: (reason,) => {
-          if (this.#generation === generation)
-            this.#onSocketEnd(reason,);
-        },
-        onMessage: (message,) => {
-          if (this.#generation === generation)
-            this.#onMessage(message, kind,);
-        },
-        subprotocol: 'relay.tunnel.cloudproxy.app',
-        url,
-      },);
-    }
-    catch (error: unknown) {
-      this.#settleHandshake = undefined;
-      throw error;
-    }
-    /**
-     Timer that ends a handshake the server never answers.
-     */
-    const timeoutMs = this.#options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS;
-    const timer = setTimeout(
-      function timedOut() {
-        handshake.reject(new Error(
-          `no tunnel answer arrived within ${String(timeoutMs,)}ms`,
-        ),);
-      },
-      timeoutMs,
-    );
-    try {
-      await handshake.promise;
-    }
-    finally {
-      clearTimeout(timer,);
-      this.#settleHandshake = undefined;
-    }
+    if (state.closed)
+      return;
+    state.closed = true;
+    if (state.socket !== NO_SOCKET)
+      state.socket.close();
+    state.socket = NO_SOCKET;
+    state.connected = false;
+    state.onFailure?.(error,);
   }
 
   /**
@@ -385,129 +298,135 @@ export class IapTunnel {
 
    @param kind - which answer frame this socket expects first
    */
-  #onMessage(message: Uint8Array, kind: 'connect' | 'reconnect',): void {
+  function onMessage(
+    message: Uint8Array,
+    kind: 'connect' | 'reconnect',
+  ): void {
     /**
      Decoded frame.
      */
-    let frame: ServerFrame;
+    let frame: ReturnType<typeof parseServerFrame>;
     try {
       frame = parseServerFrame(message,);
     }
     catch (error: unknown) {
-      this.#protocolFailure(error,);
+      failAll(error,);
       return;
     }
-    if (!this.#connected) {
+    if (!state.connected) {
       if ((kind === 'connect') && (frame.tag === 'sid')) {
-        this.#sid = frame.sid;
-        this.#connected = true;
-        this.#settleHandshake?.resolve();
-        this.#pump();
+        state.sid = frame.sid;
+        state.connected = true;
+        if (state.waiter !== NO_WAITER) {
+          state.waiter.resolve();
+          state.waiter = NO_WAITER;
+        }
+        pump();
         return;
       }
       if ((kind === 'reconnect') && (frame.tag === 'reconnect-ack')) {
         try {
-          this.#confirm(frame.bytes,);
+          queue.confirm(frame.bytes,);
         }
         catch (error: unknown) {
-          this.#protocolFailure(error,);
+          failAll(error,);
           return;
         }
-        this.#connected = true;
-        this.#settleHandshake?.resolve();
-        this.#resendUnconfirmed();
-        this.#pump();
+        state.connected = true;
+        if (state.waiter !== NO_WAITER) {
+          state.waiter.resolve();
+          state.waiter = NO_WAITER;
+        }
+        queue.resendUnconfirmed();
+        pump();
         return;
       }
-      this.#protocolFailure(new IapTunnelProtocolError(
+      failAll(new IapTunnelProtocolError(
         `a ${kind} socket answered frame ${frame.tag} before its handshake answer`,
       ),);
       return;
     }
     if (frame.tag === 'data') {
-      this.#receivedBytes += frame.data.length;
-      this.#options.onData(frame.data,);
-      if (this.#receivedBytes - this.#ackedBytes > ACK_DELAY_BYTES) {
-        this.#ackedBytes = this.#receivedBytes;
-        this.#write(ackFrame(this.#ackedBytes,),);
+      state.receivedBytes += frame.data.length;
+      options.onData(frame.data,);
+      if ((state.receivedBytes - state.ackedBytes) > ACK_DELAY_BYTES) {
+        state.ackedBytes = state.receivedBytes;
+        write(ackFrame(state.ackedBytes,),);
       }
       return;
     }
     if (frame.tag === 'ack') {
       try {
-        this.#confirm(frame.bytes,);
+        queue.confirm(frame.bytes,);
       }
       catch (error: unknown) {
-        this.#protocolFailure(error,);
+        failAll(error,);
       }
       return;
     }
-    this.#protocolFailure(new IapTunnelProtocolError(
-      `an open tunnel answered frame ${frame.tag}`,
-    ),);
+    failAll(new IapTunnelProtocolError(`an open tunnel answered frame ${frame.tag}`,),);
   }
 
   /**
-   Discards confirmed bytes from the unconfirmed queue.
+   Reconnects with the session id until the window ends.
 
-   @param bytes - cumulative byte count the server confirmed
-
-   @throws {@link IapTunnelProtocolError} when the count decreases or passes what was sent
+   @param firstReason - why the first connection ended
    */
-  #confirm(bytes: number,): void {
-    if (bytes < this.#confirmedBytes)
-      throw new IapTunnelProtocolError(`server confirmed ${String(bytes,)} bytes after ${String(this.#confirmedBytes,)}`,);
+  async function reconnect(firstReason: string,): Promise<void> {
+    state.reconnecting = true;
     /**
-     Bytes to discard from the front of the unconfirmed queue.
+     When the reconnect window ends.
      */
-    let remaining = bytes - this.#confirmedBytes;
-    while ((remaining > 0) && (this.#unconfirmed.length > 0)) {
+    const deadline = Date.now() + (options.reconnectWindowMs ?? RECONNECT_WINDOW_MS);
+    /**
+     Delay before the next try.
+     */
+    let delayMs = options.reconnectInitialDelayMs ?? RECONNECT_INITIAL_DELAY_MS;
+    for (;;) {
+      if (state.closed) {
+        state.reconnecting = false;
+        return;
+      }
+      if (Date.now() >= deadline) {
+        failAll(new Error(`the tunnel connection ended (${firstReason}) and no reconnect succeeded`,),);
+        return;
+      }
+      // oxlint-disable-next-line no-await-in-loop -- reconnect tries follow one another with a delay
+      await wait(Math.min(delayMs, Math.max(0, deadline - Date.now(),),),);
+      delayMs = Math.min(delayMs * 2, RECONNECT_MAX_DELAY_MS,);
+      if ((state.closed) || (state.sid === NO_SID)) {
+        state.reconnecting = false;
+        return;
+      }
       /**
-       Oldest unconfirmed chunk.
+       Reconnect URL resuming at the server's received count.
        */
-      const chunk = this.#unconfirmed[0];
-      if (chunk === undefined)
-        break;
-      if (chunk.length > remaining) {
-        this.#unconfirmed[0] = chunk.slice(remaining,);
-        this.#confirmedBytes += remaining;
-        remaining = 0;
+      const url = reconnectUrl({
+        ackBytes: state.receivedBytes,
+        ...(options.baseUrl === undefined ? {} : { baseUrl: options.baseUrl, }),
+        sid: state.sid,
+        zone: options.zone,
+      },);
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- the next reconnect opens only after this attempt finished
+        await openSocket(
+          url,
+          'reconnect',
+        );
+        state.reconnecting = false;
+        return;
       }
-      else {
-        this.#unconfirmed.shift();
-        this.#confirmedBytes += chunk.length;
-        remaining -= chunk.length;
+      catch (error: unknown) {
+        if ((error instanceof IapTunnelProtocolError) || (error instanceof IapTunnelRefusedError)) {
+          failAll(error,);
+          return;
+        }
+        if ((error instanceof IapWebSocketHandshakeError) && REFUSED_STATUSES.includes(error.status,)) {
+          failAll(new IapTunnelRefusedError(`the tunnel reconnect was refused (${error.message})`, { cause: error, },),);
+          return;
+        }
       }
     }
-    if (remaining > 0)
-      throw new IapTunnelProtocolError(`server confirmed ${String(bytes,)} bytes but only ${String(this.#confirmedBytes,)} were sent`,);
-    if ((this.#unsent.length === 0) && (this.#unconfirmed.length === 0)) {
-      for (const resolve of this.#drained.splice(0,))
-        resolve();
-    }
-  }
-
-  /**
-   Puts unconfirmed bytes back ahead of queued bytes after a reconnect.
-   */
-  #resendUnconfirmed(): void {
-    this.#unsent.unshift(...this.#unconfirmed.splice(0,),);
-  }
-
-  /**
-   Ends the tunnel after a protocol violation.
-
-   @param error - the violation
-   */
-  #protocolFailure(error: unknown,): void {
-    /**
-     The error, as an Error.
-     */
-    const failure = Error.isError(error,)
-      ? error
-      : new Error('the tunnel server sent an invalid frame',);
-    this.#settleHandshake?.reject(failure,);
-    this.#failed(failure,);
   }
 
   /**
@@ -515,124 +434,181 @@ export class IapTunnel {
 
    @param reason - why it ended
    */
-  #onSocketEnd(reason: string,): void {
-    if (this.#closed)
+  function onSocketEnd(reason: string,): void {
+    if (state.closed)
       return;
-    if (!this.#connected) {
-      if (this.#settleHandshake !== undefined) {
-        this.#settleHandshake.reject(new IapTunnelRefusedError(
+    if (!state.connected) {
+      if (state.waiter !== NO_WAITER) {
+        state.waiter.reject(new IapTunnelRefusedError(
           `the tunnel connection ended before its handshake answer (${reason})`,
         ),);
+        state.waiter = NO_WAITER;
       }
       return;
     }
-    if (this.#reconnecting)
+    if (state.reconnecting)
       return;
-    this.#connected = false;
-    this.#socket = undefined;
-    void this.#reconnect(reason,);
+    state.connected = false;
+    state.socket = NO_SOCKET;
+    void reconnect(reason,);
   }
 
   /**
-   Reconnects with the session id until the window ends, sending unconfirmed
-   bytes again after each successful reconnect.
+   Opens one socket and waits for its answer frame.
 
-   @param firstReason - why the first connection ended
+   @param url - connect or reconnect URL
+
+   @param kind - which answer frame is expected
+
+   @returns after the answer frame was processed
    */
-  async #reconnect(firstReason: string,): Promise<void> {
-    this.#reconnecting = true;
+  async function openSocket(
+    url: string,
+    kind: 'connect' | 'reconnect',
+  ): Promise<void> {
     /**
-     When the reconnect window ends.
+     Bearer token for this connection.
      */
-    const deadline = Date.now() + (this.#options.reconnectWindowMs ?? RECONNECT_WINDOW_MS);
+    const token = await options.tokenOf();
     /**
-     Delay before the next try.
+     Settles when the answer frame arrives or the bound passes.
      */
-    let delayMs = this.#options.reconnectInitialDelayMs ?? RECONNECT_INITIAL_DELAY_MS;
-    for (;;) {
-      if (this.#closed) {
-        this.#reconnecting = false;
-        return;
-      }
-      if (Date.now() >= deadline) {
-        this.#failAll(new Error(`the tunnel connection ended (${firstReason}) and no reconnect succeeded`,),);
-        return;
-      }
-      // oxlint-disable-next-line no-await-in-loop -- reconnect tries follow one another with a delay
-      await wait(Math.min(delayMs, Math.max(0, deadline - Date.now())),);
-      delayMs = Math.min(delayMs * 2, RECONNECT_MAX_DELAY_MS);
-      if ((this.#closed) || (this.#sid === undefined)) {
-        this.#reconnecting = false;
-        return;
-      }
-      /**
-       Reconnect URL resuming at the server's received count.
-       */
-      const url = reconnectUrl({
-        ackBytes: this.#receivedBytes,
-        ...(this.#options.baseUrl === undefined ? {} : { baseUrl: this.#options.baseUrl, }),
-        sid: this.#sid,
-        zone: this.#options.zone,
-      },);
+    const handshake = Promise.withResolvers<void>();
+    state.waiter = {
+      reject: handshake.reject,
+      resolve: handshake.resolve,
+    };
+    state.generation += 1;
+    /**
+     Generation of the socket this attempt opens.
+     */
+    const generation = state.generation;
+    if (state.socket !== NO_SOCKET) {
       try {
-        // oxlint-disable-next-line no-await-in-loop -- the next reconnect opens only after this attempt finished
-        await this.#openSocket(url, 'reconnect',);
-        this.#reconnecting = false;
-        return;
+        state.socket.close();
       }
       catch (error: unknown) {
-        if ((error instanceof IapTunnelProtocolError) || (error instanceof IapTunnelRefusedError)) {
-          this.#failAll(error,);
-          return;
-        }
-        if (error instanceof IapWebSocketHandshakeError && ((error.status === 401) || (error.status === 403))) {
-          this.#failAll(new IapTunnelRefusedError(
-            `the tunnel reconnect was refused (${error.message})`,
-            { cause: error, },
-          ),);
-          return;
-        }
+        // An old socket that already ended needs no second close.
+        void error;
       }
+      state.socket = NO_SOCKET;
+    }
+    try {
+      state.socket = await openIapWebSocket({
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Origin: 'bot:iap-tunneler',
+        },
+        onClose: function closed(reason: string,): void {
+          if (state.generation === generation)
+            onSocketEnd(reason,);
+        },
+        onMessage: function message(data: Uint8Array,): void {
+          if (state.generation === generation)
+            onMessage(
+              data,
+              kind,
+            );
+        },
+        origin: 'bot:iap-tunneler',
+        subprotocol: 'relay.tunnel.cloudproxy.app',
+        url,
+      },);
+    }
+    catch (error: unknown) {
+      state.waiter = NO_WAITER;
+      throw error;
+    }
+    /**
+     Bound of the handshake answer.
+     */
+    const timeoutMs = options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS;
+    /**
+     Timer that ends a handshake the server never answers.
+     */
+    const timer = setTimeout(
+      function timedOut(): void {
+        handshake.reject(new Error(`no tunnel answer arrived within ${String(timeoutMs,)}ms`,),);
+      },
+      timeoutMs,
+    );
+    try {
+      await handshake.promise;
+    }
+    finally {
+      clearTimeout(timer,);
+      state.waiter = NO_WAITER;
     }
   }
 
-  /**
-   Ends a tunnel that can no longer reconnect.
-
-   @param error - why
-   */
-  #failAll(error: unknown,): void {
-    this.#reconnecting = false;
-    this.#settleHandshake?.reject(error,);
-    this.#failed(error,);
+  function close(): void {
+      if (state.closed)
+        return;
+      state.closed = true;
+      if (state.socket !== NO_SOCKET)
+        state.socket.close();
+      state.socket = NO_SOCKET;
+      state.connected = false;
   }
-
-  /**
-   Closes a failed tunnel and lets its listeners know.
-
-   @param error - the failure
-   */
-  #failed(error: unknown,): void {
-    if (this.#closed)
-      return;
-    this.#closed = true;
-    this.#dropSocket();
-    this.#onFailure?.(error,);
-  }
-
-  /**
-   Receiver set by {@link onFailure}.
-   */
-  #onFailure: ((error: unknown,) => void) | undefined;
-
-  /**
-   Sets the receiver called when the tunnel fails after it opened.
-
-   @param receiver - failure receiver
-   */
-  onFailure(receiver: (error: unknown,) => void,): void {
-    this.#onFailure = receiver;
-  }
+  return {
+    close,
+    async endInput(boundMs = 10_000,): Promise<void> {
+      pump();
+      if (!queue.isEmpty()) {
+        /**
+         Settles when the queue drains or the bound passes.
+         */
+        const drained = Promise.withResolvers<void>();
+        queue.onDrained(drained.resolve,);
+        await Promise.race([
+          wait(boundMs,),
+          drained.promise,
+        ],);
+      }
+      close();
+    },
+    async open(): Promise<void> {
+      /**
+       URL of the first connection.
+       */
+      const url = connectUrl({
+        ...(options.baseUrl === undefined ? {} : { baseUrl: options.baseUrl, }),
+        instance: options.instance,
+        ...(options.interfaceName === undefined ? {} : { interfaceName: options.interfaceName, }),
+        port: options.port,
+        project: options.project,
+        zone: options.zone,
+      },);
+      try {
+        await openSocket(
+          url,
+          'connect',
+        );
+      }
+      catch (error: unknown) {
+        state.closed = true;
+        if (state.socket !== NO_SOCKET)
+          state.socket.close();
+        state.socket = NO_SOCKET;
+        if (error instanceof IapWebSocketHandshakeError) {
+          throw new IapTunnelRefusedError(
+            `the tunnel handshake failed (${error.message})`,
+            { cause: error, },
+          );
+        }
+        throw error;
+      }
+    },
+    onFailure(receiver: (error: unknown,) => void,): void {
+      state.onFailure = receiver;
+    },
+    send(data: Uint8Array,): void {
+      if (state.closed)
+        throw new Error('the tunnel is closed',);
+      queue.push(data,);
+      pump();
+    },
+  };
 }
 
 //endregion Tunnel
