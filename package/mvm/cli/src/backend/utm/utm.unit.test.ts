@@ -985,12 +985,14 @@ await describe({
             .map(function parsed(line,) {
               return JSON.parse(line,) as { readonly remoteCommand: string; };
             },);
-          expect(guestCalls.some(function resized(call) {
-            return call.remoteCommand.includes('growpart'),
-          },),).toBe(true,);
-          expect(guestCalls.some(function resized(call) {
-            return call.remoteCommand.includes('resize2fs'),
-          },),).toBe(true,);
+          const grewPartition = guestCalls.some(function resized(call,) {
+            return call.remoteCommand.includes('growpart');
+          },);
+          const grewFilesystem = guestCalls.some(function resized(call,) {
+            return call.remoteCommand.includes('resize2fs');
+          },);
+          expect(grewPartition,).toBe(true,);
+          expect(grewFilesystem,).toBe(true,);
           expect(UTM_COPY_RESIZE_COMMAND,).toContain('growpart /dev/vda 1',);
         }, ANSWERING_MAC_WAIT_MS, {
           MVM_GUEST_SSH_LOG: guestLog,
