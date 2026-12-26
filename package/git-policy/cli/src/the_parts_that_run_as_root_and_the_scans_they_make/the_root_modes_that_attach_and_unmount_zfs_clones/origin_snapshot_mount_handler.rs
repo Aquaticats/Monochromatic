@@ -92,7 +92,9 @@ pub(crate) fn reconcile_origin_snapshot_mounts(
             .rsplit('/')
             .next()
             .unwrap_or(record.clone.as_str());
-        let _claim = claims.claim(slot);
+        let Ok(_claim) = claims.claim(slot) else {
+            continue;
+        };
         let live: bool = owner_still_runs(record.owner_pid, record.owner_birth.as_str());
         if !live {
             lines.push(format!(
