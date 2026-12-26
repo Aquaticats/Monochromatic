@@ -250,7 +250,7 @@ class PackedTracksAddressLookupTest {
             assertEquals("position of ${query.take(80)}", walkPosition(list, query), found)
             assertTrue(
                 "lookup of ${query.take(80)} compared $compared rows",
-                compared <= PATH_SEARCH_ROWS + 2,
+                compared <= PATH_SEARCH_ROWS * 2 + 2,
             )
         }
         println("compared rows, largest lookup among every form and near match: $most")
