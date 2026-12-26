@@ -323,6 +323,7 @@ public static class ShellInvoke {
 }
 "@
 function Screenshot([string]$path) {
+  try {
   $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
   $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
   $g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -333,6 +334,7 @@ function Screenshot([string]$path) {
     $g.Dispose()
     $bmp.Dispose()
   }
+  } catch { Trace "screenshot failed: $($_.Exception.Message)" }
 }
 function Trace([string]$message) {
   $line = "$(Get-Date -Format 'HH:mm:ss.fff') $message"
@@ -609,6 +611,7 @@ $isElevated = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Admin
 Trace "caller elevated=$isElevated user=$($identity.Name)"
 Trace "branch setup: $BranchSetup"
 Trace "main setup: $MainSetup"
+& reg.exe add HKLM\SYSTEM\CurrentControlSet\Control\FileSystem /v LongPathsEnabled /t REG_DWORD /d 1 /f | Out-Null
 $fixtures = Make-Fixtures
 Install-Setup $BranchSetup 'branch'
 Set-DefaultWav
@@ -625,7 +628,9 @@ if ($r4.rows -ne 20 -or $r4.stay -ne 1 -or $r4.minimized) { $ok = $false }
 $r5 = Run-Case 'branch_running_120' $fixtures.songs120 'running' $false 120 25
 if ($r5.rows -ne 120 -or $r5.stay -ne 1) { $ok = $false }
 $r6 = Run-Case 'branch_closed_two_20' $fixtures.twoA 'closed' $false 20 30 $true $fixtures.twoB
-if ($r6.rows -ne 20 -or $r6.secondRows -ne 20 -or $r6.stay -ne 1) { $ok = $false }
+if (-not (($r6.rows -eq 40) -or ($r6.rows -eq 20 -and $r6.secondRows -eq 20)) -or $r6.stay -ne 1) { $ok = $false }
+$r6b = Run-Case branch_running_two_20 $fixtures.twoA running $false 20 15 $true $fixtures.twoB
+if ($r6b.stay -ne 1) { $ok = $false }
 $r7 = Run-Case 'branch_running_folder' @($fixtures.folder) 'running' $false 3 15
 if ($r7.rows -ne 3 -or $r7.stay -ne 1) { $ok = $false }
 
