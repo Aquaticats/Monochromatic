@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T04:59-05:00.
+as of 2026-12-26T05:12-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -81,26 +81,6 @@ Being worked on:
   (`perf/push-checks-a-changed-program-that-runs-oxlint-or-the-browser-tests-is-tried-on-a-sample`);
   the three Rust checks have a writer since 2026-12-26T04:47-05:00
   (`perf/push-checks-a-changed-program-that-runs-the-rust-checks-is-tried-on-a-sample-of-crates`).
-- **Pull requests used 1,822 machine-minutes in 23 hours**
-  (2026-12-25T03:53-05:00 to 2026-12-26T02:47-05:00),
-  because the fixed checks read a changed file whole:
-  - the pull request that only raises versions starts 37 of 48 checks,
-    102 to 104 machine-minutes each time,
-    44 of them in the three heavy Linux jobs and 30 in Oxlint.
-    With a writer:
-    `perf/push-checks-a-pull-request-that-only-raises-versions-starts-no-check`.
-  - two new packages started 39 of 48 checks,
-    342 to 445 machine-minutes in each of four runs,
-    because their entries stand in lists that nearly every check names.
-    With a writer:
-    `perf/push-checks-a-new-entry-in-a-package-list-starts-only-its-own-checks`,
-    which also takes `rust-ubuntu-packages.ts`:
-    two lines for one crate there sent Clippy over every crate in run 51912606032,
-    139 machine-minutes,
-    and were one of three reasons for the 61 of the closure rule.
-  - the run of an older commit went on beside the newer ones.
-    Mended since 2026-12-26T03:16-05:00:
-    a newer commit ends the older one's run.
 - **Runs started by hand that a newer commit overtook used 669 machine-minutes in the same time**,
   twelve of them.
   Some prove a planted fault beside the mended state and are wanted,
@@ -117,6 +97,15 @@ Being worked on:
   and the window test after them 15 seconds,
   where the two took 19 and 10.6 on GitHub.
   Its run on GitHub decides.
+
+Since 2026-12-26T05:07-05:00 a pull request that only raises versions starts the checks that always run and one that compares versions
+(it started 37 of 48,
+102 to 104 machine-minutes each time),
+and a new entry in a package list starts only what runs that package
+(two new packages started 39 of 48,
+342 to 445 machine-minutes in each of four runs).
+Before 2026-12-26T02:47-05:00 pull requests had used 1,822 machine-minutes in 23 hours.
+No pull request has run with it yet.
 
 Since 2026-12-26T04:10-05:00 a changed program that runs the TypeScript tests calls for the packages the push reaches
 and ten packages at most,
@@ -301,8 +290,7 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   which take every file that way,
   get a first try with the limit and a second one without it:
   run 51931179259 shows the second one finish after a first one that could not
-  (`fix/push-checks-a-crawling-download-of-the-files-starts-over-in-the-plan-and-the-quick-checks`,
-  run 51931224930 decides).
+  (on `main` since 2026-12-26T05:09-05:00).
   The other two take a few folders only.
   On `main` since 2026-12-26T03:16-05:00.
   The same double build in the browser picker was measured and left as it is
