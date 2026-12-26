@@ -80,8 +80,7 @@ export async function execOverChain({
       /**
        Host alias the record names.
        */
-      const host = routed.record
-        .host;
+      const { host, } = routed.record;
       return await routed.provider
         .exec({
           ...args,
@@ -126,8 +125,7 @@ export async function pushOverChain({
       /**
        Host alias the record names.
        */
-      const host = routed.record
-        .host;
+      const { host, } = routed.record;
       return await routed.provider
         .pushFile({
           ...args,
@@ -172,8 +170,7 @@ export async function pullOverChain({
       /**
        Host alias the record names.
        */
-      const host = routed.record
-        .host;
+      const { host, } = routed.record;
       return await routed.provider
         .pullFile({
           ...args,

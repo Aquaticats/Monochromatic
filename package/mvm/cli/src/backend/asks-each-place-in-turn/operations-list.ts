@@ -190,7 +190,7 @@ export async function leftoversOverChain({ ctx, }: { readonly ctx: VirtualContex
           /**
            Sentence naming why the host was left out.
            */
-          const why = reason.message;
+          const { message: why, } = reason;
           l.info(`${providerLabel(provider,)} was left out of this leftovers listing: ${why}`,);
           return;
         }
