@@ -19,7 +19,7 @@ The fourth is the trial with a million songs on Android:
 - The second trial is done:
   the app lived through a first start,
   five restarts and a rescan,
-  held at most 161 of 256 MB,
+  held at most 170 of 256 MB (161 in the restarts),
   and showed the whole list after 5.2 s to 5.7 s.
   Figures:
   [`plan-a-million-tracks-on-android.md`](../../package/music-player/design/plan-a-million-tracks-on-android.md),
