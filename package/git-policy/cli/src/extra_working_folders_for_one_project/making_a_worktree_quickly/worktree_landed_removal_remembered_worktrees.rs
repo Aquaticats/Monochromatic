@@ -306,6 +306,7 @@ pub(super) fn retry_remembered(
             remembered.tip.as_str(),
             remembered.destination.as_str(),
             &finished,
+            remembered.landed_commit.as_deref(),
         ) {
             Ok(Some(builder)) => {
                 sweep.kept.push(KeptWorktree {

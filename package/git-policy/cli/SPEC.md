@@ -4472,8 +4472,8 @@ nor does a branch whose work already landed on main or on R,
 nor any branch once main holds M's tip,
 since every branch made from main then contains it,
 nor a branch R was itself made from,
-nor a branch that contains R's merge commit of the landing as well,
-since M's work went on into both with R's,
+nor a branch that contains the commit R held when the landing finished as well,
+since M's work went on into both with R's and a later merge into R does not make every branch made from R before it a builder,
 nor a branch merely made at the tip that no branch moved onto,
 nor a branch created at the tip that moved on from it
 (`a_branch_builds_on_tip` in
@@ -4748,6 +4748,7 @@ The record holds the worktree path and its registration path,
 the identity of both directories,
 the destination branch,
 the source branch and the tip the merge landed,
+the commit the destination branch held when the landing finished,
 and the checkout of the destination branch as it stood then,
 which this release finds again at every look and an earlier release compares with.
 Only a later landed-worktree sweep reads these records:

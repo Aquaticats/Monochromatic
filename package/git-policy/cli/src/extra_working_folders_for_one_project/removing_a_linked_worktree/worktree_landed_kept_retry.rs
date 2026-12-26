@@ -253,6 +253,9 @@ fn encode(record: &RememberedKept) -> String {
     );
     fields.insert(String::from("branch"), Value::from(record.branch.as_str()));
     fields.insert(String::from("tip"), Value::from(record.tip.as_str()));
+    if let Some(landed) = record.landed_commit.as_deref() {
+        fields.insert(String::from("landedCommit"), Value::from(landed));
+    }
     if let Some(source) = record.source_root.as_ref() {
         path_bytes::write_field(&mut fields, "sourceRoot", source.as_path());
     }
@@ -332,6 +335,16 @@ pub(super) fn decode(
     let destination: String = text_field(&value, "destination")?;
     let branch: String = text_field(&value, "branch")?;
     let tip: String = text_field(&value, "tip")?;
+    let landed_commit: Option<String> = match value.get("landedCommit") {
+        Some(Value::String(text)) if !text.is_empty() => Some(text.clone()),
+        Some(Value::String(_)) => None,
+        Some(_) => {
+            return Err(String::from(
+                "the kept-worktree retry record's landedCommit is not text",
+            ));
+        }
+        None => None,
+    };
     if identity.is_empty() || branch.is_empty() || destination.is_empty() || tip.is_empty() {
         return Err(String::from(
             "the kept-worktree retry record has an empty identity, branch, destination or tip",
@@ -344,6 +357,7 @@ pub(super) fn decode(
         destination,
         branch,
         tip,
+        landed_commit,
         source_root,
     });
 }

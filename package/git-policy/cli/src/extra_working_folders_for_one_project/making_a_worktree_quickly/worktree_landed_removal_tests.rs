@@ -5171,6 +5171,7 @@ fn kept_feature(
         branch: String::from("refs/heads/feature"),
         destination: String::from(destination),
         tip: head_of(landed.worktree.as_path()).trim().to_string(),
+        landed_commit: None,
         source_root: Some(landed.main.clone()),
     };
 }
@@ -5804,6 +5805,109 @@ fn a_worktree_kept_for_a_branch_built_on_it_is_remembered_and_goes_once_that_bra
     assert!(
         later.kept.is_empty() && (!later.handed_over.is_empty() || !later.removed.is_empty()),
         "the later sweep takes the remembered worktree once the built-on branch finished: {later:?}"
+    );
+    if !later.handed_over.is_empty() {
+        assert_eq!(let_the_service_finish(&later, &landed), vec![Verdict::Done]);
+    }
+    assert!(!gate.exists(), "the remembered worktree went");
+    remove(root.as_path());
+}
+
+#[test]
+fn a_branch_made_from_a_collecting_branch_before_its_next_merge_is_not_built_on_the_landed_one() {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    let root: PathBuf = fixture("landed-collecting-later-merge");
+    let main: PathBuf = repository(root.as_path(), "main");
+    commit_file_in(main.as_path(), "README.md", "# fixture\n");
+    let common: PathBuf = main.join(".git");
+    let integration: PathBuf = root.join("integration");
+    let gate: PathBuf = root.join("gate");
+    let sibling: PathBuf = root.join("sibling");
+    git(main.as_path(), &["branch", "integration", "main"]);
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            integration.to_str().expect("a UTF-8 fixture path"),
+            "integration",
+        ],
+    );
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "gate",
+            gate.to_str().expect("a UTF-8 fixture path"),
+            "integration",
+        ],
+    );
+    record(common.as_path(), gate.as_path()).expect("the gate worktree's record");
+    commit_file_in(gate.as_path(), "gate.txt", "the gate's work\n");
+    let gate_tip: String = head_of(gate.as_path()).trim().to_string();
+    git(
+        integration.as_path(),
+        &[
+            "merge",
+            "--quiet",
+            "--no-ff",
+            "--message=collect the gate",
+            "gate",
+        ],
+    );
+    let landing_commit: String = head_of(integration.as_path()).trim().to_string();
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "sibling",
+            sibling.to_str().expect("a UTF-8 fixture path"),
+            "integration",
+        ],
+    );
+    commit_file_in(sibling.as_path(), "sibling.txt", "a sibling of the collecting branch\n");
+    commit_file_in(
+        integration.as_path(),
+        "next.txt",
+        "the next merge into the collecting branch\n",
+    );
+    let registration: PathBuf = admin_of(gate.as_path());
+    let identity: String = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(
+        gate.as_path(),
+        registration.as_path(),
+    )
+    .expect("the identity of the worktree");
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(
+        common.as_path(),
+        &crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept {
+            worktree: gate.clone(),
+            registration,
+            identity,
+            branch: String::from("refs/heads/gate"),
+            destination: String::from("integration"),
+            tip: gate_tip,
+            landed_commit: Some(landing_commit),
+            source_root: Some(integration.clone()),
+        },
+    )
+    .expect("the kept worktree's record");
+    let landed = Landed {
+        root: root.clone(),
+        main: main.clone(),
+        common: common.clone(),
+        worktree: gate.clone(),
+    };
+    let later: LandedSweep = a_later_sweep_on_main(&landed);
+    assert!(
+        later.kept.is_empty() && (!later.handed_over.is_empty() || !later.removed.is_empty()),
+        "the sibling contains the landing commit, so it is no builder of the gate: {later:?}"
     );
     if !later.handed_over.is_empty() {
         assert_eq!(let_the_service_finish(&later, &landed), vec![Verdict::Done]);

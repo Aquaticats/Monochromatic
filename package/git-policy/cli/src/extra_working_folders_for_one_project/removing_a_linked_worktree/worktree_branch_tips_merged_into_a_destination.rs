@@ -166,6 +166,10 @@ pub(crate) struct RememberedKept {
     pub(crate) destination: String,
     /// The commit the branch held when the merge landed it.
     pub(crate) tip: String,
+    /// The commit the destination branch held when the work landed,
+    /// when the record names it;
+    /// an earlier release's record names none.
+    pub(crate) landed_commit: Option<String>,
     /// The worktree the ignored files were compared with,
     /// or nothing for a repository whose merge ran in a bare directory.
     pub(crate) source_root: Option<PathBuf>,

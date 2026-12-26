@@ -248,6 +248,7 @@ pub fn sweep_landed_worktrees(
         &lineage,
         &LandedSweepControl::none(),
         None,
+        Some(now),
     );
 }
 
@@ -289,7 +290,15 @@ pub(crate) fn sweep_landed_worktrees_for_record(
             candidates.push(one.clone());
         }
     }
-    return sweep_selected(place, &candidates, sweep, &lineage, control, sweep_id);
+    return sweep_selected(
+        place,
+        &candidates,
+        sweep,
+        &lineage,
+        control,
+        sweep_id,
+        Some(record.after.as_str()),
+    );
 }
 
 /// What:
@@ -304,6 +313,7 @@ fn sweep_selected(
     lineage: &Lineage<'_>,
     control: &LandedSweepControl,
     sweep_id: Option<&str>,
+    landing_commit: Option<&str>,
 ) -> LandedSweep {
     if candidates.is_empty() {
         return sweep;
@@ -421,6 +431,7 @@ fn sweep_selected(
             tip,
             sweep.landed_branch.as_str(),
             &finished,
+            landing_commit,
         ) {
             Ok(Some(builder)) => {
                 let why: String = format!(
@@ -455,6 +466,7 @@ fn sweep_selected(
                             branch: branch.clone(),
                             destination,
                             tip: tip.to_owned(),
+                            landed_commit: landing_commit.map(str::to_owned),
                             source_root: checkout,
                         };
                         remember_kept(place.common_dir, &remembered).err()
@@ -558,6 +570,7 @@ fn sweep_selected(
             branch: branch.clone(),
             destination,
             tip: tip.to_owned(),
+            landed_commit: landing_commit.map(str::to_owned),
             source_root: checkout,
         };
         let examined: Examined = examine_and_remove(
