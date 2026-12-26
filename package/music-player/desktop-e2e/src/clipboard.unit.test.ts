@@ -19,6 +19,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  ClipboardReadError,
   readClipboard,
   stubScript,
   writeFileManagerStub,
@@ -66,9 +67,20 @@ await describe({
   name: readClipboard.name,
   children: [
     it({
-      name: 'reports a failure note when no clipboard is reachable on the display',
+      name: 'throws ClipboardReadError with its status and error output when no clipboard is reachable on the display',
       fn: async ({ expect, }) => {
-        expect((await readClipboard('wayland-no-such-display',)).startsWith('<wl-paste failed:',),).toBe(true,);
+        let caught: unknown;
+        try {
+          await readClipboard('wayland-no-such-display',);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(ClipboardReadError,);
+        const failure = caught as ClipboardReadError;
+        expect(failure.status,).not.toBe(0,);
+        expect(failure.stderr,).not.toBe('',);
+        expect(failure.message,).toContain('wl-paste failed',);
       },
       timeout: 30_000,
     },),

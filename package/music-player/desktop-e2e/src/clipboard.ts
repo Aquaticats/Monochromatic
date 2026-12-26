@@ -31,11 +31,42 @@ const CLIPBOARD_TIMEOUT_MS = 4_000;
 const EXECUTABLE_MODE = 0o755;
 
 /**
+ `wl-paste` failed while reading the clipboard of the nested display.
+ */
+export class ClipboardReadError extends Error {
+  readonly status: number;
+  readonly stderr: string;
+
+  /**
+   Names the failed `wl-paste` run and carries its status and error output.
+   
+   @param status - exit status of `wl-paste`
+   
+   @param stderr - error output of `wl-paste`
+   */
+  constructor({
+    status,
+    stderr,
+  }: {
+    readonly status: number;
+    readonly stderr: string;
+  },) {
+    super(`wl-paste failed with status ${String(status,)}: ${stderr
+      .trim()}`,);
+    this.name = 'ClipboardReadError';
+    this.status = status;
+    this.stderr = stderr;
+  }
+}
+
+/**
  Reads the clipboard of a Wayland display, never the user's own display.
  
  @param display - the nested session's display name, such as `wayland-1`
  
- @returns the clipboard text, or a note that starts with `<wl-paste failed:` when `wl-paste` fails
+ @returns the clipboard text
+ 
+ @throws ClipboardReadError when `wl-paste` fails
  
  @example
  ```ts
@@ -52,8 +83,9 @@ export async function readClipboard(display: string,): Promise<string> {
     env: { WAYLAND_DISPLAY: display, },
     timeoutMs: CLIPBOARD_TIMEOUT_MS,
   },);
-  return result.status === 0 ? result.stdout : `<wl-paste failed: ${result.stderr
-    .trim()}>`;
+  if (result.status !== 0)
+    throw new ClipboardReadError({ status: result.status, stderr: result.stderr, },);
+  return result.stdout;
 }
 
 /**
