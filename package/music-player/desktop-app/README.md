@@ -1100,7 +1100,8 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    `is_lost`);
    `open` builds an output stream at a track's native format around the read end of a lock-free ring buffer
   that the controller owns and fills.
-  The controller holds either one as a `SoundOutput` (`src/sound_output.rs`)
+  The controller holds either one as a `SoundOutput` from the sound engine crate,
+  which is `package/sound-engine/core-rust/src/output.rs`,
   and opens it again after a loss (`src/controller_lost_output.rs`).
   Everything outside this boundary is platform-agnostic and only ever touches the ring's producer,
    so adding the cpal backend changed no engine,
@@ -1109,10 +1110,12 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
 - `src/playback.rs`:
    device-free playback helpers,
    kept apart so they are unit-testable:
-   the per-sample gain-and-clamp stage,
-   frame-to-seconds conversion,
-   recursive folder expansion,
+   recursive folder expansion
    and the audio-file test.
+   The per-sample gain-and-clamp stage,
+   frame-to-seconds conversion
+   and the audible playback clock live in `package/sound-engine/core-rust`
+   (`monochromatic_sound_engine`).
   Folder scans enqueue only files whose extension is in the audio allowlist (flac,
    wav/wave,
    mp3,

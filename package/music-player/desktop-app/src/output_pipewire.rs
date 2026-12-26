@@ -277,7 +277,7 @@ use monochromatic_sound_engine::{
 /// ```
 use crate::error::PlayerError;
 /// How a stream stands.
-use crate::sound_output::Flow;
+use monochromatic_sound_engine::Flow;
 
 /// What:
 ///      `const F32_BYTES: usize = size_of::<f32>();`.

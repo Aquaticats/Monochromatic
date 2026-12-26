@@ -420,6 +420,7 @@ await describe({
               say() {
                 // The case reads the results, not the printed lines.
               },
+              tasks: ANDROID_APP_TASKS,
             },);
             expect(asked,).toStrictEqual(ANDROID_APP_TASKS.map(function taskOf({ task, },): string {
               return task;

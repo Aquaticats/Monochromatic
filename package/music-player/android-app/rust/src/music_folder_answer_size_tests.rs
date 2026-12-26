@@ -12,11 +12,6 @@
 //! and a count says so on a busy computer,
 //! where a clock would not.
 
-/// The entries these tests count come in an opening answer or a later one.
-use crate::music_folder_library_events::{OpenSummary, Report};
-/// The last track and position,
-/// which the third step writes.
-use crate::music_folder_library_requests::Place;
 /// The helpers of the neighbouring tests:
 /// an in-memory folder and the calls that start an owner on it and read its answers.
 use crate::music_folder_cache_tests::{
@@ -30,6 +25,14 @@ use crate::music_folder_cache_tests::{
     seed_measured_facts,
     start_worker,
 };
+/// The entries these tests count come in an opening answer or a later one.
+use crate::music_folder_library_events::{
+    OpenSummary,
+    Report,
+};
+/// The last track and position,
+/// which the third step writes.
+use crate::music_folder_library_requests::Place;
 /// The walk's description of one file.
 use truepeak_core::facts_of_a_library::ObservedFile;
 

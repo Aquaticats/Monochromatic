@@ -87,7 +87,10 @@ pub(super) fn usable_name(name: &str) -> bool {
 /// ```
 fn is_allowed_in_a_name(character: char) -> bool {
     // `||` is "or".
-    return character.is_ascii_alphanumeric() || character == '.' || character == '-' || character == '_';
+    return character.is_ascii_alphanumeric()
+        || character == '.'
+        || character == '-'
+        || character == '_';
 }
 
 /// What:
@@ -105,7 +108,9 @@ pub(super) fn channel_file(
     name: &str,
 ) -> PathBuf {
     // `format!` fills the name into the text.
-    return data.join("knotifications6").join(format!("{name}.notifyrc"));
+    return data
+        .join("knotifications6")
+        .join(format!("{name}.notifyrc"));
 }
 
 /// What:

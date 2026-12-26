@@ -317,7 +317,7 @@ pub fn prepare_batch<S: AsRef<str>>(display_paths: &[S]) -> PreparedBatch {
 /// }
 /// ```
 pub(crate) fn folder_table_from_sightings(
-    sightings: Vec<FolderSighting>,
+    sightings: Vec<FolderSighting>
 ) -> (Vec<FolderRecord>, HashMap<String, usize>) {
     // Start with an empty folder record list and an empty slot map.
     let mut folders: Vec<FolderRecord> = Vec::with_capacity(sightings.len());

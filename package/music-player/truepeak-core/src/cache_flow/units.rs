@@ -1,7 +1,11 @@
 //! Unit keys and folder grouping for lock placement and page views (behind `service`).
 
+/// Import the sealed units file family byte.
+use super::FAMILY_UNITS;
 /// Import the single-generation cache view type.
 use super::Listed;
+/// Import what the table keeps for each unit.
+use super::unit_folders::UnitEntry;
 /// Import key derivation helpers.
 use crate::cache_derive::{
     self,
@@ -12,10 +16,6 @@ use crate::cache_record::{
     self,
     Kind,
 };
-/// Import the sealed units file family byte.
-use super::FAMILY_UNITS;
-/// Import what the table keeps for each unit.
-use super::unit_folders::UnitEntry;
 
 /// Import standard collections for folder grouping.
 use std::collections::{
@@ -58,7 +58,12 @@ pub fn unit_key(
         min_id = min_id.min(id);
     }
     let depth_bytes = (first_folder.len() as u32).to_le_bytes();
-    let digest = cache_derive::h(&[cache_derive::DOMAIN_UNITS, lib, &min_id.to_le_bytes(), &depth_bytes]);
+    let digest = cache_derive::h(&[
+        cache_derive::DOMAIN_UNITS,
+        lib,
+        &min_id.to_le_bytes(),
+        &depth_bytes,
+    ]);
     let mut out: [u8; 16] = [0_u8; 16];
     out.copy_from_slice(&digest[..16]);
     return out;
@@ -69,7 +74,10 @@ pub fn pass_through(
     view: &[Listed],
     all_groups: &[(Vec<String>, Vec<usize>)],
 ) -> HashSet<Vec<String>> {
-    let own: HashSet<&[String]> = view.iter().map(|file| return file.folder.as_slice()).collect();
+    let own: HashSet<&[String]> = view
+        .iter()
+        .map(|file| return file.folder.as_slice())
+        .collect();
     let mut children: HashMap<&[String], usize> = HashMap::new();
     for (folder, _) in all_groups {
         if !folder.is_empty() {
@@ -185,7 +193,9 @@ pub fn groups(view: &[Listed]) -> Vec<(Vec<String>, Vec<usize>)> {
     let mut map: BTreeMap<Vec<String>, Vec<usize>> = BTreeMap::new();
     for (idx, file) in view.iter().enumerate() {
         for depth in 0..=file.folder.len() {
-            map.entry(file.folder[..depth].to_vec()).or_default().push(idx);
+            map.entry(file.folder[..depth].to_vec())
+                .or_default()
+                .push(idx);
         }
     }
     let mut out: Vec<(Vec<String>, Vec<usize>)> = map.into_iter().collect();
@@ -255,12 +265,21 @@ fn parse_units(plain: &[u8]) -> HashMap<[u8; 16], UnitEntry> {
         if rest.len() < end {
             break;
         }
-        let sketch: Vec<u64> = rest[48..end].as_chunks::<8>().0.iter().copied().map(u64::from_le_bytes).collect();
-        out.insert(uk, UnitEntry {
-            dir_id,
-            digest,
-            sketch,
-        });
+        let sketch: Vec<u64> = rest[48..end]
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .copied()
+            .map(u64::from_le_bytes)
+            .collect();
+        out.insert(
+            uk,
+            UnitEntry {
+                dir_id,
+                digest,
+                sketch,
+            },
+        );
         rest = &rest[end..];
     }
     return out;

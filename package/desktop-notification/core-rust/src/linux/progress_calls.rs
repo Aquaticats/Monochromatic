@@ -44,8 +44,17 @@ use crate::linux::poster::{
     ACTION_OF_THE_BODY,
     WORDS_FOR_THE_BODY,
 };
-/// Imports the question whether an app listens for that click.
-use crate::what_every_system_shares::body_clicks;
+/// Imports the two bus objects and the builders of what is sent to them.
+use crate::linux::progress_messages::{
+    CAPABILITY_SUSPENDABLE,
+    FdoNotification,
+    JobView,
+    job_request_hints,
+    job_update_properties,
+    notification_actions,
+    notification_hints,
+    terminate_arguments,
+};
 /// Imports what is remembered of the server of one connection,
 /// which also gives a body the form that server has to get.
 use crate::linux::what_the_server_can_do::ServerAnswer;
@@ -69,17 +78,8 @@ use crate::linux::what_the_server_can_do::job_server_reads_markup;
 /// import { textForAJobView } from './what_the_server_can_do';
 /// ```
 use crate::linux::what_the_server_can_do::text_for_a_job_view;
-/// Imports the two bus objects and the builders of what is sent to them.
-use crate::linux::progress_messages::{
-    CAPABILITY_SUSPENDABLE,
-    FdoNotification,
-    JobView,
-    job_request_hints,
-    job_update_properties,
-    notification_actions,
-    notification_hints,
-    terminate_arguments,
-};
+/// Imports the question whether an app listens for that click.
+use crate::what_every_system_shares::body_clicks;
 /// Imports the app's words,
 /// the view that is shown and the way a job ends.
 use crate::what_every_system_shares::progress_view::{
@@ -199,10 +199,7 @@ impl JobView {
         let reason = text_for_a_job_view(self.reads_markup, &message);
         let hints: HashMap<&str, Variant<'_>> = HashMap::new();
         tracing::info!(path = %self.path, code, "job view terminates");
-        return step(
-            self.proxy
-                .call_noreply("terminate", &(code, reason, hints)),
-        );
+        return step(self.proxy.call_noreply("terminate", &(code, reason, hints)));
     }
 
     /// What:

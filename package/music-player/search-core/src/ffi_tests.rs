@@ -67,7 +67,10 @@ fn index_with_one_track() -> Arc<SharedSearchIndex> {
 fn appends_in_order_and_checks_the_generation() {
     let index: Arc<SharedSearchIndex> = SharedSearchIndex::new(7);
     assert!(
-        index.append(7, vec!["Generated Folder/01 General Title.flac".to_string()]),
+        index.append(
+            7,
+            vec!["Generated Folder/01 General Title.flac".to_string()]
+        ),
         "the first append for generation seven succeeds"
     );
     assert!(
@@ -85,27 +88,54 @@ fn appends_in_order_and_checks_the_generation() {
         Some(1),
         "the second track reports its library position as a signed Int"
     );
-    assert_eq!(found[0].kind, SearchResultKind::Track, "a track row says track");
-    assert_eq!(found[0].name, "02 Later Night", "the generated title crosses unchanged");
+    assert_eq!(
+        found[0].kind,
+        SearchResultKind::Track,
+        "a track row says track"
+    );
+    assert_eq!(
+        found[0].name, "02 Later Night",
+        "the generated title crosses unchanged"
+    );
     assert_eq!(
         found[0].parent_context.as_deref(),
         Some("Other Folder"),
         "the folder path crosses as parent context"
     );
-    assert_eq!(found[0].folder_name, "Other Folder", "the owning folder crosses");
-    assert_eq!(found[0].name_highlights, vec![Utf16Range { start: 9, end: 14 }], "the match is highlighted");
+    assert_eq!(
+        found[0].folder_name, "Other Folder",
+        "the owning folder crosses"
+    );
+    assert_eq!(
+        found[0].name_highlights,
+        vec![Utf16Range {
+            start: 9,
+            end: 14
+        }],
+        "the match is highlighted"
+    );
 }
 
 #[test]
 fn stale_append_leaves_the_library_unchanged() {
     let index: Arc<SharedSearchIndex> = index_with_one_track();
     let before: SearchAnswer = index.search("generated".to_string());
-    assert!(!index.append(0, vec!["Stale Folder/99 Stale Track.flac".to_string()]), "a stale append returns false");
+    assert!(
+        !index.append(0, vec!["Stale Folder/99 Stale Track.flac".to_string()]),
+        "a stale append returns false"
+    );
     assert_eq!(index.generation(), 1, "the generation is unchanged");
     assert_eq!(index.track_count(), 1, "the track count is unchanged");
-    assert_eq!(index.search("generated".to_string()), before, "the existing search answer is unchanged");
+    assert_eq!(
+        index.search("generated".to_string()),
+        before,
+        "the existing search answer is unchanged"
+    );
     assert!(
-        matches!(index.search("stale".to_string()), SearchAnswer::NoMatch { .. }),
+        matches!(
+            index.search("stale".to_string()),
+            SearchAnswer::NoMatch { .. }
+        ),
         "the refused track is not searchable"
     );
 }
@@ -138,11 +168,33 @@ fn two_callers_racing_on_the_track_count_both_publish() {
         let right_ok = right.join().expect("right caller finishes");
         return (left_ok, right_ok);
     });
-    assert!(left_ok, "the left caller publishes after retrying the count");
-    assert!(right_ok, "the right caller publishes after retrying the count");
-    assert_eq!(index.track_count(), 2, "both racing callers' tracks are in the library");
-    assert!(matches!(index.search("left".to_string()), SearchAnswer::Results { .. }), "the left track is searchable");
-    assert!(matches!(index.search("right".to_string()), SearchAnswer::Results { .. }), "the right track is searchable");
+    assert!(
+        left_ok,
+        "the left caller publishes after retrying the count"
+    );
+    assert!(
+        right_ok,
+        "the right caller publishes after retrying the count"
+    );
+    assert_eq!(
+        index.track_count(),
+        2,
+        "both racing callers' tracks are in the library"
+    );
+    assert!(
+        matches!(
+            index.search("left".to_string()),
+            SearchAnswer::Results { .. }
+        ),
+        "the left track is searchable"
+    );
+    assert!(
+        matches!(
+            index.search("right".to_string()),
+            SearchAnswer::Results { .. }
+        ),
+        "the right track is searchable"
+    );
 }
 
 #[test]
@@ -157,13 +209,19 @@ fn replace_paths_swaps_folders_and_keeps_titles() {
         "New Folder/01 Generated Song.flac".to_string(),
         "New Folder/02 Generated Tune.flac".to_string(),
     ];
-    assert!(index.replace_paths(1, new_paths.clone()), "a path swap keeping titles succeeds");
+    assert!(
+        index.replace_paths(1, new_paths.clone()),
+        "a path swap keeping titles succeeds"
+    );
     let found: Vec<SearchRow> = rows(index.search("song".to_string()));
     let track: &SearchRow = found
         .iter()
         .find(|row| return row.name == "01 Generated Song")
         .expect("the track remains");
-    assert_eq!(track.folder_name, "New Folder", "the track reports its new top-level folder");
+    assert_eq!(
+        track.folder_name, "New Folder",
+        "the track reports its new top-level folder"
+    );
     assert!(
         rows(index.search("new".to_string()))
             .iter()
@@ -171,29 +229,48 @@ fn replace_paths_swaps_folders_and_keeps_titles() {
         "the new folder is a result"
     );
     assert!(
-        !matches!(index.search("old".to_string()), SearchAnswer::Results { .. }),
+        !matches!(
+            index.search("old".to_string()),
+            SearchAnswer::Results { .. }
+        ),
         "the old folder is gone"
     );
     let changed_title: Vec<String> = vec![
         "New Folder/01 Generated Other.flac".to_string(),
         "New Folder/02 Generated Tune.flac".to_string(),
     ];
-    assert!(!index.replace_paths(1, changed_title), "a changed title is refused");
-    assert!(!index.replace_paths(1, vec!["New Folder/01 Generated Song.flac".to_string()]), "a changed count is refused");
+    assert!(
+        !index.replace_paths(1, changed_title),
+        "a changed title is refused"
+    );
+    assert!(
+        !index.replace_paths(1, vec!["New Folder/01 Generated Song.flac".to_string()]),
+        "a changed count is refused"
+    );
     let stale_paths: Vec<String> = vec![
         "A/01 Generated Song.flac".to_string(),
         "A/02 Generated Tune.flac".to_string(),
     ];
-    assert!(!index.replace_paths(2, stale_paths), "a stale generation is refused");
-    assert!(index.replace_paths(1, new_paths), "the unchanged paths still swap after refusals");
+    assert!(
+        !index.replace_paths(2, stale_paths),
+        "a stale generation is refused"
+    );
+    assert!(
+        index.replace_paths(1, new_paths),
+        "the unchanged paths still swap after refusals"
+    );
 }
 
 #[test]
 fn highlights_cross_in_utf16_units() {
     let index: Arc<SharedSearchIndex> = SharedSearchIndex::new(1);
     // U+1D11E (musical G clef) is two UTF-16 units and one Rust char.
-    let paths: Vec<String> = vec!["Generated Folder/\u{1D11E} Clef Generated Song.flac".to_string()];
-    assert!(index.append(1, paths), "the generated path with a supplementary character appends");
+    let paths: Vec<String> =
+        vec!["Generated Folder/\u{1D11E} Clef Generated Song.flac".to_string()];
+    assert!(
+        index.append(1, paths),
+        "the generated path with a supplementary character appends"
+    );
     let found: Vec<SearchRow> = rows(index.search("song".to_string()));
     let track: &SearchRow = found
         .iter()
@@ -213,14 +290,27 @@ fn highlights_cross_in_utf16_units() {
 #[test]
 fn clear_starts_a_new_library() {
     let index: Arc<SharedSearchIndex> = index_with_one_track();
-    assert!(index.clear(2), "clear publishes an empty library under generation two");
-    assert_eq!(index.generation(), 2, "the new generation is visible");
-    assert_eq!(index.track_count(), 0, "the cleared library holds no tracks");
     assert!(
-        matches!(index.search("generated".to_string()), SearchAnswer::EmptyInventory),
+        index.clear(2),
+        "clear publishes an empty library under generation two"
+    );
+    assert_eq!(index.generation(), 2, "the new generation is visible");
+    assert_eq!(
+        index.track_count(),
+        0,
+        "the cleared library holds no tracks"
+    );
+    assert!(
+        matches!(
+            index.search("generated".to_string()),
+            SearchAnswer::EmptyInventory
+        ),
         "searching the cleared library reports an empty inventory"
     );
-    assert!(!index.append(1, vec!["Old Library/01 Late Track.flac".to_string()]), "an append for the old generation is refused");
+    assert!(
+        !index.append(1, vec!["Old Library/01 Late Track.flac".to_string()]),
+        "an append for the old generation is refused"
+    );
 }
 
 #[test]
@@ -229,10 +319,23 @@ fn a_delayed_replacement_cannot_roll_the_library_generation_back() {
     let index: Arc<SharedSearchIndex> = index_with_one_track();
     let delayed = index.generation() + 1;
     let newer = delayed + 1;
-    assert!(index.replace_library(newer, vec!["New/song.flac".to_string()]), "the newer call wins");
-    assert!(!index.replace_library(delayed, Vec::new()), "the delayed writer must retry");
-    assert!(!index.replace_library(newer, Vec::new()), "live URI slots cannot be reused");
-    assert_eq!(index.generation(), newer, "the generation still matches the URI snapshot");
+    assert!(
+        index.replace_library(newer, vec!["New/song.flac".to_string()]),
+        "the newer call wins"
+    );
+    assert!(
+        !index.replace_library(delayed, Vec::new()),
+        "the delayed writer must retry"
+    );
+    assert!(
+        !index.replace_library(newer, Vec::new()),
+        "live URI slots cannot be reused"
+    );
+    assert_eq!(
+        index.generation(),
+        newer,
+        "the generation still matches the URI snapshot"
+    );
     assert_eq!(index.track_count(), 1, "the winning library stays intact");
 }
 
@@ -243,17 +346,40 @@ fn replace_library_swaps_in_a_new_generation() {
         "New Library/01 Generated Tune.flac".to_string(),
         "New Library/02 Generated Air.flac".to_string(),
     ];
-    assert!(index.replace_library(2, new_paths), "the replacement library publishes");
-    assert_eq!(index.generation(), 2, "the replacement carries generation two");
-    assert_eq!(index.track_count(), 2, "the replacement holds its two tracks");
-    assert!(!index.append(1, vec!["Late Library/03 Late Track.flac".to_string()]), "an append for the old library is refused");
     assert!(
-        matches!(index.search("song".to_string()), SearchAnswer::NoMatch { .. }),
+        index.replace_library(2, new_paths),
+        "the replacement library publishes"
+    );
+    assert_eq!(
+        index.generation(),
+        2,
+        "the replacement carries generation two"
+    );
+    assert_eq!(
+        index.track_count(),
+        2,
+        "the replacement holds its two tracks"
+    );
+    assert!(
+        !index.append(1, vec!["Late Library/03 Late Track.flac".to_string()]),
+        "an append for the old library is refused"
+    );
+    assert!(
+        matches!(
+            index.search("song".to_string()),
+            SearchAnswer::NoMatch { .. }
+        ),
         "the old library's track is no longer found"
     );
     let found: Vec<SearchRow> = rows(index.search("tune".to_string()));
-    assert_eq!(found[0].name, "01 Generated Tune", "the new library's track is searchable");
-    assert!(index.heap_bytes() > 0, "the populated index reports heap bytes");
+    assert_eq!(
+        found[0].name, "01 Generated Tune",
+        "the new library's track is searchable"
+    );
+    assert!(
+        index.heap_bytes() > 0,
+        "the populated index reports heap bytes"
+    );
 }
 
 #[test]
@@ -261,8 +387,18 @@ fn empty_index_reports_zero_tracks_and_empty_query_state() {
     let index: Arc<SharedSearchIndex> = SharedSearchIndex::new(3);
     assert_eq!(index.generation(), 3, "a new index keeps its generation");
     assert_eq!(index.track_count(), 0, "a new index holds no tracks");
-    assert!(matches!(index.search("generated".to_string()), SearchAnswer::EmptyInventory), "an empty index reports an empty inventory");
-    assert_eq!(index.heap_bytes(), 0, "an empty index counts no part or folder storage");
+    assert!(
+        matches!(
+            index.search("generated".to_string()),
+            SearchAnswer::EmptyInventory
+        ),
+        "an empty index reports an empty inventory"
+    );
+    assert_eq!(
+        index.heap_bytes(),
+        0,
+        "an empty index counts no part or folder storage"
+    );
 }
 
 #[test]
@@ -271,7 +407,10 @@ fn picker_keys_preserve_input_positions_and_primary_ties() {
     let expected = names.map(crate::folder_rail::collation_key);
     let keys = folder_order_keys(Vec::from(names.map(String::from)));
     assert_eq!(keys, expected, "every position gets its own shared key");
-    assert!(folder_order_keys(Vec::new()).is_empty(), "empty groups have no keys");
+    assert!(
+        folder_order_keys(Vec::new()).is_empty(),
+        "empty groups have no keys"
+    );
 }
 
 #[test]
@@ -281,15 +420,33 @@ fn search_terms_splits_and_normalizes_generated_queries() {
         vec!["generated".to_string(), "tune".to_string()],
         "the free function splits on whitespace and lowercases"
     );
-    assert!(search_terms(String::new()).is_empty(), "an empty query has no terms");
-    assert!(search_terms("   ".to_string()).is_empty(), "a blank query has no terms");
+    assert!(
+        search_terms(String::new()).is_empty(),
+        "an empty query has no terms"
+    );
+    assert!(
+        search_terms("   ".to_string()).is_empty(),
+        "a blank query has no terms"
+    );
 }
 
 #[test]
 fn answer_conversion_covers_every_state() {
-    assert_eq!(answer_of(SearchState::EmptyQuery), SearchAnswer::EmptyQuery, "empty query crosses");
-    assert_eq!(answer_of(SearchState::EmptyInventory), SearchAnswer::EmptyInventory, "empty inventory crosses");
-    assert_eq!(answer_of(SearchState::Unavailable), SearchAnswer::Unavailable, "unavailable crosses");
+    assert_eq!(
+        answer_of(SearchState::EmptyQuery),
+        SearchAnswer::EmptyQuery,
+        "empty query crosses"
+    );
+    assert_eq!(
+        answer_of(SearchState::EmptyInventory),
+        SearchAnswer::EmptyInventory,
+        "empty inventory crosses"
+    );
+    assert_eq!(
+        answer_of(SearchState::Unavailable),
+        SearchAnswer::Unavailable,
+        "unavailable crosses"
+    );
     assert_eq!(
         answer_of(SearchState::NoMatch("  Generated Query ".to_string())),
         SearchAnswer::NoMatch {
@@ -306,8 +463,14 @@ fn answer_conversion_covers_every_state() {
             name_in_library: String::new(),
             folder_name: "Generated Folder".to_string(),
             tier: 0,
-            name_highlights: vec![SearchHighlight { start: 0, end: 9 }],
-            parent_highlights: vec![SearchHighlight { start: 0, end: 3 }],
+            name_highlights: vec![SearchHighlight {
+                start: 0,
+                end: 9,
+            }],
+            parent_highlights: vec![SearchHighlight {
+                start: 0,
+                end: 3,
+            }],
         }],
         truncated: true,
     };
@@ -321,9 +484,18 @@ fn answer_conversion_covers_every_state() {
     };
     assert!(truncated, "the truncation flag crosses");
     assert_eq!(items.len(), 1, "one row crosses");
-    assert_eq!(items[0].index_in_library, None, "a folder has no library position");
-    assert_eq!(items[0].parent_context, None, "a folder has no parent context");
-    assert!(items[0].parent_highlights.is_empty(), "a folder ignores parent highlights");
+    assert_eq!(
+        items[0].index_in_library, None,
+        "a folder has no library position"
+    );
+    assert_eq!(
+        items[0].parent_context, None,
+        "a folder has no parent context"
+    );
+    assert!(
+        items[0].parent_highlights.is_empty(),
+        "a folder ignores parent highlights"
+    );
 }
 
 #[test]
@@ -334,25 +506,47 @@ fn utf16_ranges_handles_empty_ascii_and_non_ascii_text() {
     );
     let ascii: Vec<Utf16Range> = utf16_ranges(
         "Generated Text",
-        &[SearchHighlight { start: 10, end: 14 }],
+        &[SearchHighlight {
+            start: 10,
+            end: 14,
+        }],
     );
-    assert_eq!(ascii, vec![Utf16Range { start: 10, end: 14 }], "ASCII offsets are unchanged");
+    assert_eq!(
+        ascii,
+        vec![Utf16Range {
+            start: 10,
+            end: 14
+        }],
+        "ASCII offsets are unchanged"
+    );
     let non_ascii: Vec<Utf16Range> = utf16_ranges(
         "\u{1D11E} Generated",
-        &[SearchHighlight { start: 2, end: 9 }],
+        &[SearchHighlight {
+            start: 2,
+            end: 9,
+        }],
     );
     assert_eq!(
         non_ascii,
-        vec![Utf16Range { start: 3, end: 10 }],
+        vec![Utf16Range {
+            start: 3,
+            end: 10
+        }],
         "a supplementary character adds one UTF-16 unit to later offsets"
     );
     let clamped: Vec<Utf16Range> = utf16_ranges(
         "\u{1D11E} Generated",
-        &[SearchHighlight { start: -1, end: 100 }],
+        &[SearchHighlight {
+            start: -1,
+            end: 100,
+        }],
     );
     assert_eq!(
         clamped,
-        vec![Utf16Range { start: 0, end: 12 }],
+        vec![Utf16Range {
+            start: 0,
+            end: 12
+        }],
         "out-of-range offsets clamp to the start or end of the text"
     );
 }

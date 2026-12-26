@@ -20,5 +20,8 @@ fn a_thread_that_does_not_end_is_left_after_the_stated_time() {
 #[test]
 fn a_thread_that_ends_gives_its_result() {
     let ended = thread::spawn(|| {});
-    assert!(matches!(join_within(ended, Duration::from_secs(5)), Some(Ok(()))));
+    assert!(matches!(
+        join_within(ended, Duration::from_secs(5)),
+        Some(Ok(()))
+    ));
 }

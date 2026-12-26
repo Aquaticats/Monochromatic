@@ -95,7 +95,28 @@ fn cluster_starts_marks_every_letter() {
 fn cluster_starts_keeps_a_combining_mark_with_its_letter() {
     assert_eq!(
         clusters("Bjo\u{0308}rk Gudmundsdo\u{0301}ttir"),
-        vec!["B", "j", "o\u{0308}", "r", "k", " ", "G", "u", "d", "m", "u", "n", "d", "s", "d", "o\u{0301}", "t", "t", "i", "r"]
+        vec![
+            "B",
+            "j",
+            "o\u{0308}",
+            "r",
+            "k",
+            " ",
+            "G",
+            "u",
+            "d",
+            "m",
+            "u",
+            "n",
+            "d",
+            "s",
+            "d",
+            "o\u{0301}",
+            "t",
+            "t",
+            "i",
+            "r"
+        ]
     );
 }
 
@@ -118,7 +139,10 @@ fn cluster_starts_keeps_hangul_jamo_together() {
 // Why:      An emoji joined with a zero width joiner is one cluster, so the cut never splits the sequence.
 #[test]
 fn cluster_starts_keeps_a_joined_emoji_sequence_together() {
-    assert_eq!(clusters("ab\u{1F469}\u{200D}\u{1F4BB}"), vec!["a", "b", "\u{1F469}\u{200D}\u{1F4BB}"]);
+    assert_eq!(
+        clusters("ab\u{1F469}\u{200D}\u{1F4BB}"),
+        vec!["a", "b", "\u{1F469}\u{200D}\u{1F4BB}"]
+    );
 }
 
 // What:     `#[test]` marks the next function as a test case.

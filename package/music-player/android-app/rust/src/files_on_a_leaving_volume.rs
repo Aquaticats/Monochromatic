@@ -126,7 +126,9 @@ pub(crate) fn close_files_under(roots: &[PathBuf]) -> Closing {
             .spawn(move || return close_one(file_number, &searched));
         match spawned {
             Ok(thread) => threads.push(thread),
-            Err(error) => tracing::warn!(cause = %error, file_number, "no thread to close a file of a leaving volume"),
+            Err(error) => {
+                tracing::warn!(cause = %error, file_number, "no thread to close a file of a leaving volume")
+            }
         }
     }
     return Closing {
@@ -146,7 +148,11 @@ fn open_files_under(roots: &[PathBuf]) -> Vec<RawFd> {
     // `flatten` passes over entries that could not be read.
     for entry in entries.flatten() {
         // The entry's name is the number as text.
-        let Some(number) = entry.file_name().to_str().and_then(|name| return name.parse::<RawFd>().ok()) else {
+        let Some(number) = entry
+            .file_name()
+            .to_str()
+            .and_then(|name| return name.parse::<RawFd>().ok())
+        else {
             continue;
         };
         if lies_under(number, roots) {
@@ -161,7 +167,8 @@ pub(crate) fn lies_under(
     number: RawFd,
     roots: &[PathBuf],
 ) -> bool {
-    return target_of(number).is_some_and(|target| return roots.iter().any(|root| return is_on_volume(&target, root)));
+    return target_of(number)
+        .is_some_and(|target| return roots.iter().any(|root| return is_on_volume(&target, root)));
 }
 
 /// Whether `target` is a file of the volume mounted at `root`.
@@ -187,7 +194,9 @@ pub(crate) fn is_on_volume(
     };
     return root.parent() == Some(Path::new("/storage"))
         && target.starts_with("/mnt")
-        && target.components().any(|part| return part.as_os_str() == name);
+        && target
+            .components()
+            .any(|part| return part.as_os_str() == name);
 }
 
 /// The path the system gives for the file open under `number`;
@@ -206,8 +215,10 @@ fn close_one(
     // `O_PATH` opens a name only: reading, writing and syncing through it fail.
     // A stand-in that could be read would look like the end of the track, and one that could be written would
     // swallow a half-written record that is then renamed over the whole one.
-    let opened: std::io::Result<File> =
-        OpenOptions::new().read(true).custom_flags(libc::O_PATH).open("/dev/null");
+    let opened: std::io::Result<File> = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_PATH)
+        .open("/dev/null");
     let stand_in = match opened {
         Ok(stand_in) => stand_in,
         Err(error) => {
