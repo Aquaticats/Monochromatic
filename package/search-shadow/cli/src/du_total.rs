@@ -205,13 +205,12 @@ fn shape_operand(
         Vec::new()
     };
     let eligible: bool = is_root || (!one_file_system && !nested.is_empty());
-    let decline: bool = !eligible || (is_root && !foreign.is_empty());
     return Ok(OperandShape {
         is_root,
         nested,
         foreign,
         eligible,
-        declines_whole_command: decline,
+        declines_whole_command: false,
     });
 }
 

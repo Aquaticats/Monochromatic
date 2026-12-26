@@ -86,7 +86,7 @@ pub(crate) struct MountEntry {
 /// ```
 const TYPES_COUNTING_OWN_BLOCKS: &[&str] = &[
     "ext2", "ext3", "ext4", "xfs", "zfs", "tmpfs", "f2fs", "vfat", "exfat", "ntfs3", "squashfs",
-    "erofs", "udf",
+    "erofs", "udf", "btrfs",
 ];
 
 /// What:
