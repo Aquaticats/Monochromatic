@@ -62,20 +62,21 @@ import org.junit.Test
 private const val TRACKS: Int = 200_000
 
 // What:     `Long` constant; `L` marks the literal.
-// Why:      the most heap per track that one held list of numbers may take: an `IntArray` takes four bytes a
-//           number, a list of boxed numbers about twenty. `Long` because heap sizes are `Long`.
+// Why:      a page's numbers are the library's own list, which the queue only points to: nothing goes away with
+//           the queue. That the count sees numbers at all is shown by the test that holds two lists.
+//           `Long` because heap sizes are `Long`.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const CEILING_FOR_ONE_LIST = 8;
+// const NOTHING_OF_ITS_OWN = 0;
 // ```
-private const val CEILING_FOR_ONE_LIST: Long = 8L
+private const val NOTHING_OF_ITS_OWN: Long = 0L
 
-// Just under the four bytes of an `Int`, so a count that sees nothing fails.
-private const val LEAST_FOR_ONE_LIST: Long = 3L
+// Just under twice the four bytes of an `Int`, so a count that sees nothing fails.
 private const val LEAST_FOR_TWO_LISTS: Long = 6L
 
-// The same for an order and a page scope held side by side: today's boxed lists take about twenty-four.
+// The most heap a track that an order and a page scope of the queue's own may take: an `IntArray` takes four bytes a
+// number, a list of boxed numbers about twenty.
 private const val CEILING_FOR_TWO_LISTS: Long = 12L
 
 /** What the queue's numbers cost, and what the list a caller holds does. */
@@ -121,19 +122,19 @@ class QueueNumbersTest {
         assertEquals(TRACKS, built.uris.size)
     }
 
-    /** A shuffle over all holds the page it started from. */
+    /** A shuffle over all holds the page it started from, which is the library's own list. */
     @Test
-    fun aShuffleOverAllHoldsItsPageScopeInFourBytesANumber() {
-        assertHolds(LEAST_FOR_ONE_LIST, CEILING_FOR_ONE_LIST) { queue ->
+    fun aShuffleOverAllPointsToTheLibrarysPage() {
+        assertHolds(NOTHING_OF_ITS_OWN, NOTHING_OF_ITS_OWN) { queue ->
             queue.setPlaybackMode(PlaybackMode.SHUFFLE_ALL)
             queue.playIndex(0)
         }
     }
 
-    /** A queue that plays the page holds one list, which is its order and its page scope. */
+    /** A queue that plays the page points to the library's own list for its order and its page scope. */
     @Test
-    fun aPagePlayedInOrderIsHeldOnce() {
-        assertHolds(LEAST_FOR_ONE_LIST, CEILING_FOR_ONE_LIST) { queue -> queue.playIndex(0) }
+    fun aPagePlayedInOrderIsTheLibrarysOwnList() {
+        assertHolds(NOTHING_OF_ITS_OWN, NOTHING_OF_ITS_OWN) { queue -> queue.playIndex(0) }
     }
 
     /** A page that lacks the playing track is queued behind it: the order and the page scope are two lists. */
