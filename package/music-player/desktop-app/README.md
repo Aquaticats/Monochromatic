@@ -2979,8 +2979,18 @@ A paused player stays paused.
   stays paused,
   goes on when the default moves or `coreaudiod` restarts,
   and Play goes on at the same place.
+  On Windows the audio service Audiosrv is identified by its process id when the output opens
+  and once more when a loss is judged:
+  a missing device while that process changed or the service is not running was not pulled out,
+  so the music goes on when the output is back.
+  An unreadable device list is unknown and pauses nothing on every system.
+  Windows opens the concrete default endpoint by its own id and follows a later default change
+  through Windows' own notification.
   Tried on Windows in a guest
-  ([the record](../../../doc/audit/music-player-desktop-a-sound-output-and-a-stick-that-vanish-in-a-windows-guest-2026-12-25.md)).
+  ([the record](../../../doc/audit/music-player-desktop-a-sound-output-and-a-stick-that-vanish-in-a-windows-guest-2026-12-25.md)):
+  a service restart while playing and while paused and a default change while playing and while paused
+  kept the music going with no message;
+  the pulled-headset and quit-while-stopped cases were not finished.
 
 A program that plays into a filter of its own,
 such as EasyEffects,

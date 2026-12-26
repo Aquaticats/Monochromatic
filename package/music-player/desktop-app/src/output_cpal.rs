@@ -960,11 +960,12 @@ impl Output {
     /// Whether the output was just found to be pulled out;
     /// the stream stays silent from then on.
     pub fn take_pulled_out(&mut self) -> bool {
-        // What:     `swap(false, ...)` takes Windows' default-change notice and clears it.
+        // What:     `load` reads Windows' default-change notice without writing while all is well.
         // Why:      A concrete endpoint stream does not follow the default by itself,
         //           so Windows' own notice ends this stream and opens the new default.
         #[cfg(target_os = "windows")]
-        if self.default_changed.swap(false, Ordering::AcqRel) {
+        if self.default_changed.load(Ordering::Acquire) {
+            self.default_changed.store(false, Ordering::Release);
             self.lost.store(true, Ordering::Release);
             self.noted.store(ROUTE_ENDED, Ordering::Release);
         }
@@ -1014,6 +1015,11 @@ impl Output {
     /// Whether the system ended the stream,
     /// so no more samples are taken.
     pub fn is_lost(&self) -> bool {
+        // Windows' default-change notice ends a concrete endpoint stream too.
+        #[cfg(target_os = "windows")]
+        if self.default_changed.load(Ordering::Acquire) {
+            return true;
+        }
         return self.lost.load(Ordering::Acquire);
     }
 

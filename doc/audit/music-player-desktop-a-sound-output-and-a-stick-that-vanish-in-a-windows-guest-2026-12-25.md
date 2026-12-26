@@ -171,3 +171,68 @@ plugging in at another letter,
 starting the player before and after the stick is
 plugged in,
 paused stick cases,
+
+## Round 3: 2026-12-26
+
+**Written by Claude.**
+Unfinished at the 2026-12-26 run deadline.
+The same Windows Server 2025 guest,
+this time a fresh VM mp-headphones-usb-r3 with two QEMU USB audio cards,
+was given the branch build from run 51888525018
+(sha256 b97bd8d8d86dba3e3cfd8a7eefbd337cbac37db164d7db268a067a4dd1f07650,
+built from commit d18419e before the last small edit to default-change reading).
+Times are the guest's UTC log times;
+"to open" is from the `the sound output was lost`
+line to the next `the sound output is open` line.
+
+- Playing,
+  Windows Audio service restarted three times:
+  every restart logged `note=1 pulled=false`,
+  then `note=2 pulled=false`,
+  `the sound output was lost`,
+  and `the sound output is open`;
+  no `paused: the sound output was pulled out` line.
+  Lost to open:
+  1.149 s,
+  1.104 s and 1.096 s.
+  The window showed playing (pause button) and no message.
+- Paused,
+  Windows Audio service restarted twice:
+  the same lines with no pause change;
+  lost to open 1.099 s and 1.080 s.
+  The window stayed paused at 0:07 and showed no message after recovery.
+- Playing,
+  default output changed to the other endpoint:
+  `note=1 pulled=false`,
+  lost at 03:29:21.860777,
+  open at 03:29:22.953832 (1.093 s),
+  playing stayed true,
+  window showed playing at 0:08 and no message.
+- Paused,
+  default output changed:
+  `note=1 pulled=false` twice,
+  lost to open 1.056 s,
+  stayed paused,
+  no message.
+- Quit while the service was stopped:
+  the service was stopped at 03:31:08.711 while playing;
+  `note=1 pulled=false`,
+  `note=2 pulled=false` and lost at 03:31:09.448341;
+  `CloseMainWindow()` was sent at 03:31:12.823 and the process was still present
+  at 03:31:20.974,
+  with the log ending at the lost line.
+  Not diagnosed before the deadline.
+- Headset pulled with and without another output,
+  and plugged in again:
+  the guest runs detached the wrong endpoint first and changed the default on a replug,
+  so these three cases are not results for the pull rule.
+  They remain to be run.
+
+Not finished on the deadline:
+the Windows Clippy and desktop-suite steps of the temporary workflow did not run
+(that run ended at Clippy because the toolchain step installed no clippy component),
+the Linux whole check did not run,
+and the last edit,
+which reads the default-change flag without writing it each loop
+and lets `is_lost` see that flag,
+was not rebuilt or tried.

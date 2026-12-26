@@ -181,7 +181,7 @@ in `package/music-player/desktop-app`:
   atomic flag and unparks the engine thread when the render console default moves.
   It never calls COM inside the callback,
   so it does not change any pool thread's apartment.
-- `src/output_cpal.rs:952` closes the concrete stream when Windows reports the default moved or
+- `src/output_cpal.rs:962` closes the concrete stream when Windows reports the default moved or
   the stream ends,
   and the keeper opens the new default on its own thread.
 
