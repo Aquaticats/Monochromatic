@@ -237,7 +237,10 @@ export async function closureChangedPackages({
    The work items of the pool: one family and its packages in the order they run.
    */
   const familyItems: readonly ClosureFamilyItem[] = [...families.entries(),]
-    .map(function familyItem(entry: readonly [string, readonly string[],],): ClosureFamilyItem {
+    .map(function familyItem(entry: readonly [
+      string,
+      readonly string[],
+    ],): ClosureFamilyItem {
       /**
        The family name and its folders.
        */
@@ -251,7 +254,12 @@ export async function closureChangedPackages({
    Each folder's position in the shard, for the group title and the reported time.
    */
   const indexOf = new Map<string, number>();
-  for (const folder of folders) indexOf.set(folder, indexOf.size,);
+  for (const folder of folders) {
+    indexOf.set(
+      folder,
+      indexOf.size,
+    );
+  }
   /**
    How many families run at once on this machine.
    */
@@ -410,6 +418,9 @@ export async function closureChangedPackages({
      ```
      */
     async function check(): Promise<ClosurePackageMeasurement | typeof NO_MEASUREMENT> {
+      /**
+       Closes this package's group and releases its place when the check ends.
+       */
       using _packageCleanup = {
         [Symbol.dispose](): void {
           running.delete(folder,);
@@ -492,6 +503,9 @@ export async function closureChangedPackages({
       family,
       folders: familyFolders,
     }: ClosureFamilyItem,) {
+      /**
+       Removes this family's target folder when its packages are done.
+       */
       await using _familyCleanup = {
         async [Symbol.asyncDispose](): Promise<void> {
           if (afterFamily !== undefined) await afterFamily(family,);
