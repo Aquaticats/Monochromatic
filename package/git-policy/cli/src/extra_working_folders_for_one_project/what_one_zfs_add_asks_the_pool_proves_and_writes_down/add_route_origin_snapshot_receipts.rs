@@ -113,7 +113,10 @@ pub(super) fn standing_receipt_text(
     let path: PathBuf = origin_snapshot_receipts()
         .directory()
         .join(clone_guid.file_name());
-    return std::fs::read_to_string(path.as_path()).ok();
+    return crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(
+        path.as_path(),
+    )
+    .ok();
 }
 
 /// Whether `look` is a matching receipt that differs from the one that stood before the request was written.
