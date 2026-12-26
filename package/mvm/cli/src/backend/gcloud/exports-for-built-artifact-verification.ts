@@ -290,6 +290,7 @@ export {
   GCLOUD_SSH_READY_POLL_ENV,
   GCLOUD_SSH_READY_POLL_MS,
   gcloudSshReadyPollMs,
+  waitForGcloudRunCommitSsh,
 } from './run-commit-ssh-ready.ts';
 export {
   isIapNotReadyFailure,

@@ -112,8 +112,8 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work and what blocks it
 
 Task numbers are the session's task list.
-The items of the wrapper's releases and of `mvm` hold the state of 2026-12-25 23:00,
-the others that of 13:20.
+The items of the wrapper's releases and of `mvm` hold the state of 2026-12-26 00:32,
+the others that of 2026-12-25 13:20.
 
 ### Git wrapper and its gate
 
@@ -147,48 +147,53 @@ the others that of 13:20.
     and the line names that branch (task 252).
     A branch the landed work went on into is no such branch.
 
-  With the parts before task 252 the whole suite had one red of its own,
-  a counted list,
-  mended since.
-  The joined state with task 252 is under test.
+  - the folder loops are gone and every use has its link (task 257).
+
+  The joined state is `622df462f22`.
+  With the lock repair on top (`8aba0e0f965`) the whole suite had 15,584 of 15,608 tests green at 00:08,
+  and Clippy found nothing;
+  22 of the red ones are red on every bare rented machine,
+  the two others belong to the two items that follow.
 - **What the next release still joins:**
   - `perf/git-policy-cli-test-helpers-carry-no-debug-information-of-what-they-use` (task 246,
     issue 7289):
     a dead empty index lock holds no commit.
-    Only a living Git that uses this very index keeps one;
-    a process that cannot be read keeps nothing.
-    995 of 998 tests of its area were green at 22:56.
-    Being mended there:
-    the marker made ahead is told from another file by its inode alone,
-    which a file system may give again.
-    `test/git-policy-cli-a-dead-index-lock-met-by-the-built-program` adds tests with a running service.
-  - `feat/git-policy-cli-the-service-lands-a-held-commit-by-itself` (task 259),
-    being written on top of the lock repair:
-    a held commit lands only at the next command typed in its worktree,
-    although its message promises that it lands by itself.
-  - `refactor/git-policy-cli-no-two-folders-use-each-other` (task 257),
-    being written:
-    25 missing `uses/` links and three loops between source folders.
-  - `fix/git-policy-cli-a-merge-leaves-no-markers-in-files-nobody-edited` (task 213):
-    the root half mounts the add's snapshot read-only.
-    Proven on a real pool;
-    its whole guest suite is running.
-  - `perf/git-policy-cli-an-add-reads-its-facts-from-its-own-snapshot` (task 213),
-    whose ZFS suite is running:
-    the add takes the snapshot first and reads index,
+    Being mended:
+    two programs that judge one dead lock at the same moment each take the other for its user,
+    and both leave it.
+  - `feat/git-policy-cli-the-service-lands-a-held-commit-by-itself` (task 259):
+    a held commit lands without another command.
+    Being mended:
+    the push after the last held commit is skipped,
+    a commit that conflicts keeps the service awake,
+    and a lock of another program wakes it for a whole look at all processes.
+  - `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills` (task 213),
+    if it is ready with those two,
+    else in the release after:
+    an add takes its snapshot first and reads index,
     `HEAD` and files from it,
     so another session's commit no longer refuses the copy.
-    An older root half gets today's order.
-    `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills` adds the tests for that and for kills.
-  - `perf/git-policy-cli-leave-outs-follow-what-changed-since-a-snapshot` (task 254):
-    the kept list and the function are written,
-    and nothing calls them yet.
-    Left:
-    the suite's result,
-    a red proof,
-    the Rust part against a real pool,
-    the call from the add and the service,
-    and a bound for the snapshot it keeps.
+    It holds the root half,
+    the add,
+    its tests with old root halves and kills,
+    and the joined state (`0c8496c39e6`).
+    Eleven special tests are green on a real pool;
+    the whole ZFS suite and the whole suite are running on that commit,
+    and its two folder loops are being taken apart.
+- **The release after that:**
+  `perf/git-policy-cli-an-add-follows-the-list-of-the-last-one` (task 254).
+  An add uses the leave-out list of an earlier add and asks the pool only for what changed since.
+  Of 910 real adds in 72 hours,
+  834 had an earlier list for the same tracked folders;
+  their searches took 29,347 s together,
+  18.3 s at the median.
+  Left:
+  the tracked folders are compared before the pool is asked,
+  an identity that cannot be read fails no add,
+  and one add end to end on a real pool.
+  It needs the ZFS permission `diff` on the dataset of the main checkout.
+  The owner's yes of 2026-12-25 covers only the dataset that holds the worktree clones:
+  ask with the next install.
 - **What real use still has to show of the installed release**
   (tasks 95,
   97,
@@ -231,11 +236,11 @@ the others that of 13:20.
   short object names still fail on an unreadable index beside good ones;
   a sweep that keeps everything says nothing.
 - **Turn the package tests and lint of `main` green** (tasks 197 and 218).
-  The test task of `package/mvm/cli` passes its limit of 1,200 s on GitHub.
-  The session "CI setup coverage and rule enforcement" splits one package's files over several machines
-  on `perf/push-checks-the-test-files-of-a-large-package-run-on-several-machines`;
-  Since 22:45 a command of `mvm` loads 43 source files instead of 161 on `main`,
-  and its longest test file takes 59 s instead of 75 on a machine with 8 processors.
+  Since 2026-12-26 00:25 GitHub divides the test files of `package/mvm/cli` over four machines,
+  which took 93 to 298 s.
+  Issues 7322 to 7325 describe failures mended since;
+  the session "CI setup coverage and rule enforcement" closes them
+  and makes the daily update look at the newest finished run first.
   The eight errors of `monochromatic-lint` in `package/git-policy/cli.e2e` are mended on `main` since 22:16.
   The wrapper's two `rust/file-order-in-folder` findings are mended in `627f8ceb399`;
   its long files stay exempted until the crate split.
@@ -286,10 +291,6 @@ the others that of 13:20.
   an early `git ls-tree` size read (about 10 s).
   Not taken up:
   the package repair after the add has returned.
-- **Leave folders out of a new worktree by the snapshot's difference** (task 254).
-  An add lists 65,268 folders each time to find what to leave out.
-  The owner gave the ZFS permission for it on 2026-12-25.
-  The branch stands in the list of the next release.
 - **Two small leftovers of issue 7138:**
   an add whose restore made or removed a folder is always kept,
   and the wait for a slot record takes 30 seconds when the root store cannot be read.
@@ -378,31 +379,48 @@ the others that of 13:20.
   three each in turns;
   creating,
   labelling and deleting go over HTTPS.
-  Left:
-  a test that counts the programs one whole `run-commit` starts.
+  Being finished on `test/mvm-cli-a-google-run-starts-few-programs`:
+  a test that counts the programs one whole `run-commit` starts,
+  and two more starts of `gcloud` gone.
 - **Give rented machines names that say what they are for** (task 245) on
   `feat/mvm-cli-the-memory-of-a-rented-machine-follows-its-processors`.
   The owner on 2026-12-25:
   "And make rented machines have more descriptive ids from now on."
-  The rule goes by each provider's own limit;
-  today `run-commit --name` names only the kept template,
-  and Beam refuses to keep one with a long name,
-  so such a run pays its setup of about 150 s each time.
-  Both are being mended.
+  Written and seen in real use at Google and Beam.
+  Its first landing was refused at 23:54,
+  with 212 of 216 test files green.
+  Being looked at:
+  whether the machine of a killed run is still found,
+  the words for a name that is too long,
+  four files that wait up to 300 s at Google,
+  and `destroy NAME` when a kept template has the same name.
+- **The time of a command at Beam** on `fix/mvm-cli-a-command-at-beam-lasts-as-long-as-it-runs`,
+  landing since 00:29:
+  the time ends with the command,
+  what follows it is named by itself,
+  and the template is saved once instead of twice.
+  The 83 and 245 s once shown for a command of 20 s did not come again in nine runs;
+  their cause is not known.
 - **Build machines on the Windows computer** (task 170) on `fix/mvm-cli-a-test-file-that-hangs-is-ended-and-named`.
   Hosts,
   the kept connection,
   the hold,
   `list` and `leftovers` are written,
   and the note of a machine stays until the machine is proven gone.
-  Linux machines under Hyper-V are being written in two parts:
-  the base disk on that branch,
-  and one machine from its making to its removal
-  on `feat/mvm-cli-a-linux-machine-under-hyper-v-from-create-to-destroy`.
+  Windows Sandbox works for real since 23:50 on `feat/mvm-cli-windows-sandbox-on-the-windows-computer`:
+  making 28 s,
+  a command 8 s,
+  a file 9 s,
+  ending 24 s.
+  Under Hyper-V the base disk is made by the program in 127 s,
+  and a Linux machine on it is made,
+  started and removed on `feat/mvm-cli-a-linux-machine-under-hyper-v-from-create-to-destroy`;
+  SSH into it hangs,
+  which its author is looking at.
   Next:
   Windows machines under Hyper-V,
   the end by a timer,
-  Windows Sandbox,
+  screenshots and a machine without network,
   the dev tools with `run-commit`,
   and `auto`,
   in the order of [the plan][windows-mac-plan] ([evidence][windows-mac-evidence]).
@@ -417,9 +435,19 @@ the others that of 13:20.
   and I just clicked allows."
   Since the owner's click at 21:32,
   UTM obeys commands over SSH.
-  Linux machines through UTM are written,
-  and the first real one is being tried;
-  macOS and Windows for Arm follow.
+  Linux machines through UTM work for real since 23:20:
+  making 35 s,
+  a command 3 s,
+  ending 4 s.
+  The end after a time is being mended,
+  since macOS starts such work only at whole minutes and by its own clock;
+  then this part lands,
+  and the program makes a fresh base disk from start to end.
+  macOS machines work for real since 00:10 on `feat/mvm-cli-macos-machines-on-the-mac`:
+  making 20 s,
+  a command 2 s,
+  ending 11 s.
+  Windows for Arm follows.
   UTM may be closed and opened again when it hangs and no machine runs.
 
 ### Old issues open to work

@@ -2,15 +2,21 @@
  The `create` operation of the UTM backend: resolve the Mac, refuse a machine
  without network, check the base, choose the attempt folder and identity, write
  the note, run the maker script that makes the copy and start it, and schedule
- the launch agents when `--delete-after` was given.
+ the launch agents when `--delete-after` was given. The timed end is scheduled
+ inside the maker, once the copy stands and before the note is marked ready, so
+ a failure cleans up like any failed maker step and a cut-off create's note
+ stays `making` for the next create to end. A macOS machine's timed end is set
+ by its helper inside the maker, before its note is marked ready.
 
  @module
  */
 
 import { randomUUID, } from 'node:crypto';
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { validateName, } from '../../config.ts';
 import { repositoryRootFrom, } from '../../repository-root.ts';
 import type {
   Backend,
@@ -53,6 +59,53 @@ const l = tagged({ tag: 'mvm', },);
 const MEBIBYTES_PER_GIBIBYTE = 1_024;
 
 /**
+ Schedules the whole-minute timed end of a machine whose note is still
+ unfinished, naming why it failed when it does so the maker failure says so.
+
+ @param alias - SSH alias of the Mac
+
+ @param deleteAfter - duration as `30m`, `2h`, `1d2h3m4s`
+
+ @param name - machine name
+
+ @param uuid - machine UUID
+
+ @returns the notice line naming the stop and delete times
+
+ @throws Error naming the timed-end reason when the Mac did not answer or the
+ calendar refused the time
+ */
+async function scheduleCreationTimedEnd({
+  alias,
+  deleteAfter,
+  name,
+  uuid,
+}: {
+  readonly alias: string;
+  readonly deleteAfter: string;
+  readonly name: string;
+  readonly uuid: string;
+},): Promise<string> {
+  try {
+    /**
+     Whole-minute stop and delete instants scheduled on the Mac.
+     */
+    const ending = await scheduleUtmDeleteAfter({
+      alias,
+      deleteAfter,
+      uuid,
+    },);
+    return ending.notice;
+  }
+  catch (error: unknown) {
+    throw new Error(
+      `scheduling the timed end of machine ${name} (UTM ${uuid}) on host ${alias} failed: ${caughtValueText(error,)}; the machine was made and its note stays unfinished, so the next create of ${name} ends it`,
+      { cause: error, },
+    );
+  }
+}
+
+/**
  Creates and starts one machine on the Mac: a macOS machine copied from the kept
  macOS base when the image is `macos`, otherwise a Linux machine as a copy of
  the Ubuntu base.
@@ -61,7 +114,8 @@ const MEBIBYTES_PER_GIBIBYTE = 1_024;
 
  @returns what the machine was made with, in the create line's words
 
- @throws Error when the network is `none`, the base fails or the maker script fails
+ @throws Error when the name is refused, the network is `none`, the base fails,
+ the maker script fails, or scheduling the timed end fails
 
  @example
  ```ts
@@ -69,6 +123,7 @@ const MEBIBYTES_PER_GIBIBYTE = 1_024;
  ```
  */
 export async function create(args: Parameters<Backend['create']>[0],): Promise<CreatedMachine> {
+  validateName(args.name,);
   if (args.image === 'macos') {
     return await createMacosMachine({
       ...(args.deleteAfter === undefined ? {} : { deleteAfter: args.deleteAfter, }),
@@ -151,6 +206,13 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
     maker: async function maker(_place: {
       readonly note: HostNoteMaking;
     },) {
+      /**
+       Logger scoped to this create.
+       */
+      const rl = tagged({
+        tag: create.name,
+        l,
+      },);
       await makeUtmMachine({
         alias,
         baseBundle: base.bundle,
@@ -164,6 +226,14 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
         network: 'shared',
         uuid,
       },);
+      if (args.deleteAfter !== undefined) {
+        rl.info(await scheduleCreationTimedEnd({
+          alias,
+          deleteAfter: args.deleteAfter,
+          name: args.name,
+          uuid,
+        },),);
+      }
       return {
         created: {
           machineKind: 'virtual-machine',
@@ -176,23 +246,5 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
       };
     },
   },);
-  if (args.deleteAfter !== undefined) {
-    /**
-     Whole-minute stop and delete instants scheduled on the Mac.
-     */
-    const ending = await scheduleUtmDeleteAfter({
-      alias,
-      deleteAfter: args.deleteAfter,
-      uuid,
-    },);
-    /**
-     Logger scoped to this create.
-     */
-    const rl = tagged({
-      tag: create.name,
-      l,
-    },);
-    rl.info(ending.notice,);
-  }
   return made.created;
 }

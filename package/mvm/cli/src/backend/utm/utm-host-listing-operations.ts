@@ -1,8 +1,9 @@
 /**
  The `leftovers` and `list` operations of the UTM backend: name what lies in
  mvm's folder on the Mac without a note, clear notes whose machine UTM no
- longer lists, and report the state of every noted machine from UTM's own
- listing.
+ longer lists or whose macOS helper is gone, report the state of every noted
+ machine, and clear key folders no note names. One folder is named once:
+ `hostRootFolder('macos')` from the shared host code.
 
  @module
  */
@@ -14,13 +15,13 @@ import type {
 import type { VmInfo, } from '../../list.ts';
 import {
   askEveryHost,
+  hostRootFolder,
   listHostFolder,
   listMachinesOnHost,
   readHostNotes,
   removeHostNote,
   type HostEntry,
 } from '../hosts/index.ts';
-import { utmBaseFolder, } from './config.ts';
 import { endUtmMachine, } from './utm-end.ts';
 import { utmList, } from './utm-list.ts';
 import {
@@ -28,6 +29,7 @@ import {
   clearGoneMacosNotes,
 } from './utm-macos-listing-states.ts';
 import { isMacosNote, } from './utm-macos-machine.ts';
+import { clearOrphanMachineKeyFolders, } from './utm-ssh-keys.ts';
 
 //region Leftovers
 
@@ -45,6 +47,11 @@ async function leftoversOnOneMac(entry: HostEntry,): Promise<readonly Leftover[]
    */
   const { alias, } = entry;
   /**
+   Root folder mvm keeps its files in on the Mac, the one setting every host
+   backend shares.
+   */
+  const root = hostRootFolder('macos',);
+  /**
    Folder name mvm's base lives under, which is not a machine.
    */
   const baseFolderName = 'base';
@@ -54,7 +61,7 @@ async function leftoversOnOneMac(entry: HostEntry,): Promise<readonly Leftover[]
   const entries: readonly string[] = await listHostFolder({
     alias,
     os: 'macos',
-    path: utmBaseFolder(),
+    path: root,
   },);
   /**
    Notes standing on this Mac.
@@ -90,7 +97,7 @@ async function leftoversOnOneMac(entry: HostEntry,): Promise<readonly Leftover[]
     .map(function leftover(name,): Leftover {
       return {
         backend: 'utm',
-        display: `${name} in mvm's folder on host ${alias} (${utmBaseFolder()})`,
+        display: `${name} in mvm's folder on host ${alias} (${root})`,
         host: alias,
         kind: 'host-leftover',
         name,
@@ -130,14 +137,44 @@ export async function leftovers(args?: { readonly host?: string; },): Promise<re
 //region List
 
 /**
- Lists the noted machines of one Mac, clearing ready notes whose machine UTM no
- longer lists before it asks the states.
+ Answer of one Mac's listing: its rows and every identifier its notes name, so
+ key folders no note names are told from ones a create still needs.
+ */
+type OneMacListing = {
+  readonly machineIds: readonly string[];
+  readonly rows: readonly VmInfo[];
+};
+
+/**
+ Identifiers one Mac's notes name.
 
  @param entry - host entry of this Mac
 
- @returns one row per machine, matched by note identifier
+ @returns machine identifiers its notes carry
  */
-async function listOneMac(entry: HostEntry,): Promise<readonly VmInfo[]> {
+async function machineIdsOnOneMac(entry: HostEntry,): Promise<readonly string[]> {
+  /**
+   Notes standing on this Mac.
+   */
+  const notes = await readHostNotes({
+    alias: entry.alias,
+    os: 'macos',
+  },);
+  return notes.flatMap(function idOf(note,) {
+    return (note.machineId === undefined) ? [] : [note.machineId,];
+  },);
+}
+
+/**
+ Lists the noted machines of one Mac, clearing ready notes whose machine UTM no
+ longer lists, or whose macOS helper is gone, before it asks the states.
+
+ @param entry - host entry of this Mac
+
+ @returns one row per machine, matched by note identifier, and the identifiers
+ its notes name
+ */
+async function listOneMac(entry: HostEntry,): Promise<OneMacListing> {
   /**
    Alias of this Mac.
    */
@@ -189,17 +226,28 @@ async function listOneMac(entry: HostEntry,): Promise<readonly VmInfo[]> {
       },);
     }
   }
-  return await listMachinesOnHost({
+  /**
+   Rows of the Mac after stale notes were cleared.
+   */
+  const listedRows = await listMachinesOnHost({
     askStates: askUtmAndMacosMachineStates,
     backend: 'utm',
     entry,
   },);
+  return {
+    machineIds: notes.flatMap(function idOf(note,) {
+      return (note.machineId === undefined) ? [] : [note.machineId,];
+    },),
+    rows: listedRows,
+  };
 }
 
 /**
  Lists the noted machines on every Mac the hosts file names, with the state UTM
  reports for each. A ready note whose identifier UTM no longer lists has its
- machine ended and its note removed once nothing remains.
+ machine ended and its note removed once nothing remains. Then clears key
+ folders on this computer whose identifier no note names once they are older
+ than any create can take.
 
  @param args - optional host alias
 
@@ -212,16 +260,60 @@ async function listOneMac(entry: HostEntry,): Promise<readonly VmInfo[]> {
  */
 export async function list(args?: { readonly host?: string; },): Promise<readonly VmInfo[]> {
   /**
-   Rows of the Macs that answered, in the hosts file's order.
+   Answers of the Macs that answered, in the hosts file's order, and the names
+   of any Mac that did not.
    */
-  const { values, } = await askEveryHost({
+  const {
+    failures,
+    values,
+  } = await askEveryHost({
     ask: listOneMac,
     backend: 'utm',
     ...(args?.host === undefined ? {} : { host: args.host, }),
   },);
-  return values.flatMap(function rows(hostRows,) {
-    return hostRows;
+  /**
+   Rows of the Macs that answered.
+   */
+  const rows = values.flatMap(function rowsOf(hostListing,) {
+    return hostListing.rows;
   },);
+  if (args?.host === undefined) {
+    if (failures.length === 0) {
+      /**
+       Identifiers every Mac's notes name.
+       */
+      const ids = values.flatMap(function idsOf(hostListing,) {
+        return hostListing.machineIds;
+      },);
+      await clearOrphanMachineKeyFolders({ namedIds: new Set(ids,), },);
+    }
+    return rows;
+  }
+  /**
+   What every Mac the hosts file names answered for its notes.
+   */
+  const everywhere = await askEveryHost({
+    ask: machineIdsOnOneMac,
+    backend: 'utm',
+  },);
+  /**
+   Failures the hosts that did not answer reported.
+   */
+  const everywhereFailures = everywhere.failures;
+  /**
+   Identifiers of the notes each Mac answered with.
+   */
+  const everywhereValues = everywhere.values;
+  if (everywhereFailures.length === 0) {
+    /**
+     Identifiers every Mac's notes name.
+     */
+    const ids = everywhereValues.flatMap(function idsOf(oneMacIds,) {
+      return oneMacIds;
+    },);
+    await clearOrphanMachineKeyFolders({ namedIds: new Set(ids,), },);
+  }
+  return rows;
 }
 
 //endregion List

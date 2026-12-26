@@ -163,7 +163,11 @@ export async function executeAdvisorCall(
       sessionId,
       projectFolder,
       toolUseId,
+      ...(options.question === undefined ? {} : { question: options.question, }),
       ...(options.home === undefined ? {} : { homeFolder: options.home, }),
+      ...(options.serverStartedAtMs === undefined
+        ? {}
+        : { serverStartedAtMs: options.serverStartedAtMs, }),
     },);
     if (findOutcome.kind === 'not-found') {
       l.warn(`refused call: no calling conversation found (${findOutcome.errorKind})`,);

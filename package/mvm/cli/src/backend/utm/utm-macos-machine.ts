@@ -11,6 +11,7 @@ import { randomUUID, } from 'node:crypto';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { validateName, } from '../../config.ts';
 import type { CreatedMachine, } from '../types.ts';
 import {
   beginHostMachine,
@@ -223,6 +224,7 @@ export async function createMacosMachine({
   readonly network?: 'none' | 'shared' | 'user';
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
+  validateName(name,);
   if (network === 'none') {
     throw new Error('the utm backend cannot make a macOS machine with --network none: removing its network device removes SSH, and no serial agent exists yet',);
   }
@@ -302,13 +304,6 @@ export async function createMacosMachine({
     baseBundle,
   },);
   /**
-   Deadline epoch seconds the helper ends the machine at, counted from the
-   Mac's own clock, when asked.
-   */
-  const deadlineEpoch = (deleteAfter === undefined)
-    ? undefined
-    : (await readMacClockSeconds({ alias, },) + durationSeconds(deleteAfter,));
-  /**
    What the create made.
    */
   const made: HostMadeMachine = await beginHostMachine({
@@ -326,6 +321,13 @@ export async function createMacosMachine({
        Display name the bundle carries.
        */
       const displayName = utmDisplayName(name,);
+      /**
+       Deadline epoch seconds the helper ends the machine at, counted from the
+       Mac's own clock inside the maker, when asked.
+       */
+      const deadlineEpoch = (deleteAfter === undefined)
+        ? undefined
+        : (await readMacClockSeconds({ alias, },) + durationSeconds(deleteAfter,));
       /**
        Maker script: records its process first, copies the base, rewrites the
        copy's identity, starts the helper and waits for STARTED.
@@ -404,6 +406,13 @@ exit 1`;
       if (!identity.includes(uuid,)) {
         throw new Error(`the macOS helper did not rewrite the identity of ${name} in ${bundle}`,);
       }
+      if (deleteAfter !== undefined) {
+        tagged({
+          tag: createMacosMachine.name,
+          l,
+        },)
+          .info(`the helper runs macOS machine ${uuid} with a deadline; at ${new Date((deadlineEpoch ?? 0) * MILLISECONDS_PER_SECOND).toISOString()} it stops the guest and removes its folder after ${deleteAfter}`,);
+      }
       return {
         created: {
           machineKind: 'virtual-machine',
@@ -415,13 +424,6 @@ exit 1`;
       };
     },
   },);
-  if (deleteAfter !== undefined) {
-    tagged({
-      tag: createMacosMachine.name,
-      l,
-    },)
-      .info(`the helper runs macOS machine ${uuid} with a deadline; at ${new Date((deadlineEpoch ?? 0) * MILLISECONDS_PER_SECOND).toISOString()} it stops the guest and removes its folder after ${deleteAfter}`,);
-  }
   return made.created;
 }
 

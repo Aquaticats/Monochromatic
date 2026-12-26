@@ -37,6 +37,7 @@ import {
   readMacosHelperProcess,
 } from './macos-helper-process.ts';
 import { assertAttemptFolder, } from './utm-end.ts';
+import { removeMachineKeyFolder, } from './utm-ssh-keys.ts';
 import { posixQuote, } from './utmctl.ts';
 
 /**
@@ -451,6 +452,9 @@ export async function endMacosMachine({
       gone: false,
       left: left.join('; ',),
     };
+  }
+  if (note.machineId !== undefined) {
+    await removeMachineKeyFolder({ uuid: note.machineId, },);
   }
   return { gone: true, };
 }

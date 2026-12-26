@@ -145,7 +145,8 @@ internal const val SEAT_LOOK_MS: Long = 2_000L
  * item is claimed exactly once. Calls [onFlush] when a pause is reached and once more at the end (even under
  * cancellation, via [NonCancellable]); writes between those are the caller's cache's own.
  * Fires [onProgress] every [notifyEvery] visited items when [notifyEvery] is
- * positive. Cooperative cancellation of the calling scope stops the workers promptly. Pass
+ * positive, and [onProgressItem] with that visited item when given. Cooperative cancellation of the calling scope
+ * stops the workers promptly. Pass
  * [workers] of 1 for a serial sweep. Returns the [SweepTally].
  *
  * [seatOpen] is asked with a worker's number, from 0, before each claim; a worker told no takes nothing and asks
@@ -156,6 +157,8 @@ internal const val SEAT_LOOK_MS: Long = 2_000L
  * is claimed (a decode already running finishes), resuming continues the same sweep, and cancelling the
  * scope while paused ends the workers instead of hanging them. Null means the sweep cannot be paused.
  *
+ * @param onProgressItem receives each reported visit's count, total and item when given, so a page refresh can name
+ *     the songs a report concerns
  * @throws IllegalArgumentException when [workers] is not positive
  *
  * @example
@@ -179,6 +182,7 @@ suspend fun <T> sweepTracksInParallel(
     process: suspend (T) -> SweepOutcome,
     onFlush: suspend () -> Unit,
     onProgress: (Int, Int) -> Unit,
+    onProgressItem: ((Int, Int, T) -> Unit)? = null,
     pauseGate: SweepPauseGate? = null,
     seatOpen: (Int) -> Boolean = { true },
     givesUp: () -> Boolean = { false },
@@ -269,6 +273,7 @@ suspend fun <T> sweepTracksInParallel(
                         val done: Int = processed.incrementAndGet()
                         if (notifyEvery > 0 && done % notifyEvery == 0) {
                             onProgress(done, limit)
+                            onProgressItem?.invoke(done, limit, items[index])
                         }
                     }
                 }

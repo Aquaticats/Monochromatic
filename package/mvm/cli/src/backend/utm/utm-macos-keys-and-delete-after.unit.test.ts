@@ -143,7 +143,6 @@ async function withWorld<T>(world: World, fn: () => Promise<T>,): Promise<T> {
     MVM_UTMCTL_COMMAND: JSON.stringify(['utmctl',],),
     MVM_UTMCTL_TIMEOUT_MS: '350',
     MVM_UTM_DATA_DIR: join(world.state, 'utm-data',),
-    MVM_UTM_BASE_FOLDER: world.root,
     [MACOS_BASE_BUNDLE_ENV]: world.baseBundle,
     [MACOS_LEASES_PATH_ENV]: join(world.state, 'dhcpd_leases',),
     MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, GUEST_SSH_STAND_IN,],),
@@ -243,19 +242,29 @@ await describe({
           await createMachine({ name: 'mac-mode', world, },);
           const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
           const uuid = notes[0]?.machineId ?? '';
+          /**
+           Folder holding this machine's own keypair.
+           */
+          const machineKeyFolder = join(world.state, 'utm-data', 'keys', uuid,);
+          /**
+           Mode of the machine's own private key.
+           */
+          const machineKeyMode = await modeOf(join(machineKeyFolder, 'id_ed25519',),);
+          expect(machineKeyMode,).toBe(0o600,);
           await utmBackend.destroy({ by: 'name', word: 'mac-mode', },);
           /**
-           The base key, base password and machine key paths on this computer.
+           The base key and base password paths on this computer, which stay
+           after the machine and its key folder are gone.
            */
           const secretPaths = [
             join(world.state, 'utm-data', 'macos-base', 'guest_key',),
             join(world.state, 'utm-data', 'macos-base', 'guestpass.txt',),
-            join(world.state, 'utm-data', 'keys', uuid, 'id_ed25519',),
           ];
           const modes = await Promise.all(secretPaths.map(function modeAt(path,) {
             return modeOf(path,);
           },),);
-          expect(modes,).toEqual([0o600, 0o600, 0o600,],);
+          expect(modes,).toEqual([0o600, 0o600,],);
+          expect(await pathStands(machineKeyFolder,),).toBe(false,);
         },);
       },
     },),

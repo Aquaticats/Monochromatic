@@ -18,6 +18,7 @@ import {
 } from '../hosts/index.ts';
 import { utmBaseFolder, } from './config.ts';
 import { utmList, } from './utm-list.ts';
+import { removeMachineKeyFolder, } from './utm-ssh-keys.ts';
 import {
   posixQuote,
   runUtmctl,
@@ -171,7 +172,8 @@ if kill -0 "$pid" 2>/dev/null; then printf LEFT; else printf GONE; fi`;
 
 /**
  Ends what one note's identity names: the maker's process, the UTM machine by
- UUID, the attempt folder, and proves both entry and folder are gone.
+ UUID, the attempt folder, and proves both entry and folder are gone; only then
+ removes the machine's own key folder on this computer.
 
  @param alias - SSH alias of the Mac
 
@@ -324,6 +326,9 @@ done`;
       gone: false,
       left: left.join('; ',),
     };
+  }
+  if (uuid !== undefined) {
+    await removeMachineKeyFolder({ uuid, },);
   }
   return { gone: true, };
 };

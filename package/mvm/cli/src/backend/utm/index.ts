@@ -22,20 +22,20 @@ export {
   utmctlTimeoutMs,
 } from './config.ts';
 export {
+  deleteAgentLabel,
+  stopAgentLabel,
+  utmAgentPlist,
+  utmDeleteAfterLine,
+  type UtmCalendarTime,
+} from './utm-delete-after-agent.ts';
+export {
   assertUtmDeleteAfterFitsCalendar,
   parseMacCalendarFields,
   readMacCalendar,
   readMacClockSeconds,
   scheduleUtmDeleteAfter,
   utmDeleteTimes,
-  type UtmCalendarTime,
 } from './utm-delete-after.ts';
-export {
-  deleteAgentLabel,
-  stopAgentLabel,
-  utmAgentPlist,
-  utmDeleteAfterLine,
-} from './utm-delete-after-agent.ts';
 export {
   basePrepareCommand,
   NETPLAN_HARDWARE_ADDRESS_SED_ARGS,
@@ -114,4 +114,5 @@ export {
 export {
   baseKeyDir,
   machineKeyDir,
+  MACHINE_KEY_FOLDER_GRACE_MS,
 } from './utm-ssh-keys.ts';

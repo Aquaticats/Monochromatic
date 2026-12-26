@@ -1,9 +1,10 @@
 /**
  Stand-in for `ssh` and for the Mac's programs used by the UTM backend tests: a
  kept connection named by `ControlPath`, `sh -c` scripts run against a throwaway
- home with stand-in `utmctl`, `open`, `plutil`, `hdiutil` and `launchctl` on
- `PATH`. Nothing here is a capture of OpenSSH or of UTM; no claim about real
- behaviour rests on it.
+ home with stand-in `utmctl`, `open`, `plutil`, `hdiutil`, `cp` and `launchctl`
+ on `PATH`, and the Mac's external drive path mapped to the state folder so the
+ drive check passes. Nothing here is a capture of OpenSSH or of UTM; no claim
+ about real behaviour rests on it.
 
  @module
  */
@@ -178,6 +179,32 @@ if (world.silent) { setTimeout(() => {}, 300000) } else {
     '#!/bin/sh\nexit 0\n',
     { mode: 0o755, },
   );
+  // cp ignores macOS's -c clone flag and copies recursively, so a maker script
+  // runs on this computer.
+  await writeFile(
+    join(
+      bin,
+      'cp',
+    ),
+    `#!/usr/bin/env node
+const fs = require('node:fs')
+const args = process.argv.slice(2).filter((word) => (word !== '-c') && (word !== '-R'))
+if (args.length >= 2) fs.cpSync(args[args.length - 2], args[args.length - 1], { recursive: true })
+`,
+    { mode: 0o755, },
+  );
+  // vm_stat reports 8 GiB of free and inactive pages, so the half-memory check
+  // accepts a machine of a couple of gibibytes.
+  await writeFile(
+    join(
+      bin,
+      'vm_stat',
+    ),
+    `#!/usr/bin/env node
+process.stdout.write('Mach Virtual Memory Statistics: (page size of 16384 bytes)\\nPages free: 262144.\\nPages inactive: 262144.\\nPages speculative: 0.\\n')
+`,
+    { mode: 0o755, },
+  );
   // date answers the Mac clock and the Mac time zone from state/date.json.
   await writeFile(
     join(
@@ -221,36 +248,25 @@ fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'launchctl-calls.jso
 `,
     { mode: 0o755, },
   );
-  // ps prints one fixed start time; liveness is checked with ps and kill -0
-  // in the scripts that record and end processes.
+  // ps answers a live process's start time from /proc, so a recorded maker reads
+  // alive while it runs and gone once its pid leaves.
   await writeFile(
     join(
       bin,
       'ps',
     ),
-    "#!/bin/sh\necho 'Thu Dec 25 21:00:00 2026'\n",
-    { mode: 0o755, },
-  );
-  // vm_stat prints a Mac's page counters with plenty of memory programs could have.
-  await writeFile(
-    join(
-      bin,
-      'vm_stat',
-    ),
-    "#!/bin/sh\nprintf 'Mach Virtual Memory Statistics: (page size of 16384 bytes)\\nPages free: 1000000.\\nPages inactive: 1000000.\\nPages speculative: 100000.\\nPages wired down: 1000.\\n'\n",
-    { mode: 0o755, },
-  );
-  // cp drops macOS's -c flag and copies the rest with the system cp.
-  await writeFile(
-    join(
-      bin,
-      'cp',
-    ),
     `#!/usr/bin/env node
-const { spawnSync } = require('node:child_process')
-const args = process.argv.slice(2).filter((arg) => arg !== '-c')
-const result = spawnSync('/bin/cp', args, { stdio: 'inherit' })
-process.exitCode = result.status ?? 1
+const fs = require('node:fs')
+const args = process.argv.slice(2)
+const at = args.indexOf('-p')
+if (at === -1) process.exit(0)
+const pid = args[at + 1]
+try {
+  const stat = fs.readFileSync('/proc/' + pid + '/stat', 'utf8')
+  const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ')
+  const starttime = fields[19]
+  if (args.includes('lstart=')) process.stdout.write('start-' + starttime + '\\n')
+} catch {}
 `,
     { mode: 0o755, },
   );
@@ -479,6 +495,14 @@ async function main(): Promise<number> {
         )
       : joined;
     /**
+     Script with the Mac's external drive path pointed at the state folder, so
+     the base's drive check passes on this computer.
+     */
+    const hostScript = script.replaceAll(
+      '/Volumes/MacData',
+      state,
+    );
+    /**
      Stand-in programs folder.
      */
     const bin = await ensureStandInBin();
@@ -489,7 +513,7 @@ async function main(): Promise<number> {
       '/bin/sh',
       [
         '-c',
-        script,
+        hostScript,
       ],
       {
         env: {

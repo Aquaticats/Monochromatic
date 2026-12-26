@@ -19,7 +19,8 @@ import type { Logger, } from '@monochromatic-dev/logger-core/ts/types.ts';
  */
 type CallingConversationFoundBy =
   | 'call-record'
-    | 'newest-started-call';
+    | 'newest-started-call'
+    | 'running-script';
 
 /**
  Which session root file the finder selected in the project folder.
@@ -34,6 +35,13 @@ type CallingConversationFoundIn =
     | 'environment-naming-file';
 
 /**
+ Which conversation the finder read.
+ */
+type CallingConversationKind =
+  | 'main-conversation'
+    | 'subagent-conversation';
+
+/**
  Every distinct way the calling-conversation finder refuses to answer.
  */
 type CallingConversationFinderErrorKind =
@@ -44,7 +52,9 @@ type CallingConversationFinderErrorKind =
     | 'session-file-search-bound-reached'
     | 'call-record-not-found'
     | 'started-call-not-found'
-    | 'started-call-record-not-found';
+    | 'started-call-record-not-found'
+    | 'script-call-ambiguous'
+    | 'script-call-record-not-found';
 
 //endregion Kinds
 
@@ -74,6 +84,14 @@ type FoundCallingConversation = Readonly<{
    Which root session file in the project folder was selected.
    */
   readonly foundIn: CallingConversationFoundIn;
+  /**
+   Whether the transcript is the main conversation or a subagent conversation.
+   */
+  readonly conversationKind: CallingConversationKind;
+  /**
+   Description its sibling `.meta.json` records for a subagent conversation, when present.
+   */
+  readonly conversationDescription?: string;
 }>;
 
 /**
@@ -92,6 +110,15 @@ type FindCallingConversationOptions = Readonly<{
    Value of `_meta['claudecode/toolUseId']` from the `tools/call` request.
    */
   readonly toolUseId: string;
+  /**
+   Optional focus question from the tool arguments, used to tell running scripts apart.
+   */
+  readonly question?: string;
+  /**
+   Wall-clock milliseconds when the MCP server started; scripts whose REPL message
+   predates this are set aside when a newer running script remains.
+   */
+  readonly serverStartedAtMs?: number;
   /**
    Home folder holding `.claude/projects`; defaults to the runtime's home folder.
    */
@@ -116,6 +143,7 @@ export type {
   CallingConversationFinderErrorKind,
   CallingConversationFoundBy,
   CallingConversationFoundIn,
+  CallingConversationKind,
   FindCallingConversationOptions,
   FoundCallingConversation,
 };

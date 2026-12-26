@@ -54,6 +54,12 @@ const BASE_PASSWORD_FILE = 'guestpass.txt';
 const KEY_FILE_NAME = 'id_ed25519';
 
 /**
+ File marking which base the copied access files came from, so another base
+ renews them.
+ */
+const BASE_IDENTITY_FILE = '.base-identity';
+
+/**
  Permissions of every key and password file mvm keeps.
  */
 const SECRET_FILE_MODE = 0o600;
@@ -103,9 +109,67 @@ function baseAccessFolderOnMac(baseBundle: string,): string {
 //region Secrets
 
 /**
+ Whether a local file stands, telling only a missing file apart from an error
+ reading it.
+
+ @param path - local path to read
+
+ @returns whether the file stands
+ */
+async function localFileStands(path: string,): Promise<boolean> {
+  try {
+    await readFile(path,);
+    return true;
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    if (('code' in error) && (error.code === 'ENOENT'))
+      return false;
+    throw error;
+  }
+}
+
+/**
+ Identifies the kept base on the Mac: its bundle path and the bundle's own UUID
+ when the Mac's plist tool answers, so a base made anew renews the copies.
+
+ @param alias - SSH alias of the Mac
+
+ @param baseBundle - path of the kept macOS base bundle on the Mac
+
+ @returns identity text
+ */
+async function baseIdentity({
+  alias,
+  baseBundle,
+}: {
+  readonly alias: string;
+  readonly baseBundle: string;
+},): Promise<string> {
+  /**
+   Answer extracting Information.UUID from the bundle's config.plist.
+   */
+  const answer = await runOnHost({
+    alias,
+    words: [
+      'sh',
+      '-c',
+      posixQuote(`plutil -extract Information.UUID raw -o - ${posixQuote(`${baseBundle}/config.plist`,)} 2>/dev/null || true`,),
+    ],
+  },);
+  /**
+   UUID the Mac's plist tool printed, empty when it did not answer.
+   */
+  const extracted = answer.stdout
+    .trim();
+  return `${baseBundle}\n${extracted}`;
+}
+
+/**
  Copies one access file of the base from the Mac into mvm's own folder on this
- computer, readable by the account alone, when it is not there yet. The content
- stays in memory only and is never printed.
+ computer, readable by the account alone, when it is not there yet or when the
+ base is another one. The content stays in memory only and is never printed.
  
  @param alias - SSH alias of the Mac
  
@@ -149,19 +213,40 @@ async function ensureBaseSecret({
     fileName,
   );
   /**
-   Whether the local file already stands.
+   Identity of the base the Mac holds now.
    */
-  const present = await (async function exists(): Promise<boolean> {
-    try {
-      await readFile(localPath,);
-      return true;
-    }
-    catch (error: unknown) {
-      if (!Error.isError(error,))
-        throw error;
-      return false;
-    }
-  })();
+  const identity = await baseIdentity({
+    alias,
+    baseBundle,
+  },);
+  /**
+   Marker path naming the base the local copies came from.
+   */
+  const markerPath = join(
+    dir,
+    BASE_IDENTITY_FILE,
+  );
+  /**
+   Whether the local copy stands and came from this same base.
+   */
+  /**
+   Marker text naming the base the local copies came from, empty when absent.
+   */
+  const marker = (await localFileStands(markerPath,))
+    ? (await readFile(
+      markerPath,
+      'utf8',
+    )).trim()
+    : '';
+  /**
+   Identity text as the marker stores it.
+   */
+  const identityText = identity.trim();
+  /**
+   Whether the local copy stands and came from this same base.
+   */
+  const present = (await localFileStands(localPath,))
+    && (marker === identityText);
   if (present) {
     await chmod(
       localPath,
@@ -197,6 +282,15 @@ async function ensureBaseSecret({
   );
   await chmod(
     localPath,
+    SECRET_FILE_MODE,
+  );
+  await writeFile(
+    markerPath,
+    `${identity}\n`,
+    { mode: SECRET_FILE_MODE, },
+  );
+  await chmod(
+    markerPath,
     SECRET_FILE_MODE,
   );
   return localPath;

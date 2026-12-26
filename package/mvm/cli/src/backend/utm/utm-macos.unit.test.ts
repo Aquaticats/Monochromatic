@@ -149,7 +149,6 @@ async function withWorld<T>(
     MVM_UTMCTL_COMMAND: JSON.stringify(['utmctl',],),
     MVM_UTMCTL_TIMEOUT_MS: '350',
     MVM_UTM_DATA_DIR: join(world.state, 'utm-data',),
-    MVM_UTM_BASE_FOLDER: world.root,
     [MACOS_BASE_BUNDLE_ENV]: world.baseBundle,
     [MACOS_LEASES_PATH_ENV]: join(world.state, 'dhcpd_leases',),
     MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, GUEST_SSH_STAND_IN,],),
