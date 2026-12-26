@@ -66,8 +66,12 @@ pub(crate) fn narrow_to_unchanged(
     intent: &Intent,
 ) -> Result<(Intent, Vec<Vec<u8>>), FailureCode> {
     let names: Vec<Vec<u8>> = names_of(git, intent)?;
-    let old_entries: BTreeMap<Vec<u8>, Entry> =
-        tree_entries(git, intent.repository.as_path(), intent.old.as_str(), names.as_slice())?;
+    let old_entries: BTreeMap<Vec<u8>, Entry> = tree_entries(
+        git,
+        intent.repository.as_path(),
+        intent.old.as_str(),
+        names.as_slice(),
+    )?;
     let live_entries: BTreeMap<Vec<u8>, Entry> = index_entries(
         git,
         intent.repository.as_path(),

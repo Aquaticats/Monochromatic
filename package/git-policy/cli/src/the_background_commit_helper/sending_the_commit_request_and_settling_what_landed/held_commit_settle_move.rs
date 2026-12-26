@@ -72,8 +72,10 @@ pub(crate) fn detached_head_refusal(
     current: &str,
     expected: &str,
 ) -> Option<String> {
-    let request: GitRequest =
-        GitRequest::new(held.repository.as_path(), &["symbolic-ref", "--quiet", "HEAD"]);
+    let request: GitRequest = GitRequest::new(
+        held.repository.as_path(),
+        &["symbolic-ref", "--quiet", "HEAD"],
+    );
     let Ok(output) = run_git(git, &request) else {
         return Some(String::from("HEAD cannot be read"));
     };
@@ -99,8 +101,10 @@ pub(crate) fn move_branch(
 ) -> Result<bool, String> {
     let scratch: String = kept_reference(held.seq);
     if intent.reference.is_head() {
-        let request: GitRequest =
-            GitRequest::new(held.repository.as_path(), &["symbolic-ref", "--quiet", "HEAD"]);
+        let request: GitRequest = GitRequest::new(
+            held.repository.as_path(),
+            &["symbolic-ref", "--quiet", "HEAD"],
+        );
         if let Ok(answer) = run_git(git, &request)
             && answer.succeeded()
         {

@@ -942,7 +942,9 @@ fn a_settlement_that_loses_the_branch_write_keeps_the_records_the_winner_needs()
             *second_result.lock().expect("the second result") = Some(settled);
             let _ = done_sender.send(());
         });
-        ready.recv_timeout(Wait::from_secs(20)).expect("the second settlement passed readiness");
+        ready
+            .recv_timeout(Wait::from_secs(20))
+            .expect("the second settlement passed readiness");
         let (go_sender, go_wait) = mpsc::channel::<()>();
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
             "held-before-the-branch-write",
@@ -958,10 +960,11 @@ fn a_settlement_that_loses_the_branch_write_keeps_the_records_the_winner_needs()
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
         let _ = go_wait.recv_timeout(Wait::from_secs(20));
         second.join().expect("the second settlement ends");
-        let owed: PathBuf = crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::path_of(
-            held.git_dir.as_path(),
-            held.seq,
-        );
+        let owed: PathBuf =
+            crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::path_of(
+                held.git_dir.as_path(),
+                held.seq,
+            );
         assert_eq!(
             head_of(repo.as_path()),
             held.new,
@@ -990,7 +993,6 @@ fn a_settlement_that_loses_the_branch_write_keeps_the_records_the_winner_needs()
         remove(root.as_path());
     });
 }
-
 
 /// What:
 ///  With the first settlement holding the index lock and finishing before the second starts its write,
@@ -1025,14 +1027,17 @@ fn a_settlement_that_finishes_after_the_index_lock_holder_keeps_its_records() {
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
             *second_result.lock().expect("the second result") = Some(settled);
         });
-        ready.recv_timeout(Wait::from_secs(20)).expect("the second settlement passed readiness");
+        ready
+            .recv_timeout(Wait::from_secs(20))
+            .expect("the second settlement passed readiness");
         let settled: Settled = one(&context, &held, Clearing::Never);
         let _ = let_go.send(());
         second.join().expect("the second settlement ends");
-        let owed: PathBuf = crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::path_of(
-            held.git_dir.as_path(),
-            held.seq,
-        );
+        let owed: PathBuf =
+            crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::path_of(
+                held.git_dir.as_path(),
+                held.seq,
+            );
         assert_eq!(
             settled,
             Settled::Landed {
@@ -1040,7 +1045,11 @@ fn a_settlement_that_finishes_after_the_index_lock_holder_keeps_its_records() {
             },
             "the lock holder lands the commit"
         );
-        let other = second_settled.lock().expect("the second result").clone().expect("second ran");
+        let other = second_settled
+            .lock()
+            .expect("the second result")
+            .clone()
+            .expect("second ran");
         assert_eq!(
             other,
             Settled::AlreadyThere {
@@ -1048,7 +1057,10 @@ fn a_settlement_that_finishes_after_the_index_lock_holder_keeps_its_records() {
             },
             "the later settlement answers that the commit is there already"
         );
-        assert!(!owed.exists(), "the owed index record was settled by the winner");
+        assert!(
+            !owed.exists(),
+            "the owed index record was settled by the winner"
+        );
         assert_eq!(
             git_text(repo.as_path(), &["status", "--porcelain=v1"]),
             "",

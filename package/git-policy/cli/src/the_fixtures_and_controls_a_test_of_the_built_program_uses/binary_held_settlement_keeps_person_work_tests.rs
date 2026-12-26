@@ -128,10 +128,7 @@ fn wrapped_at_the_settle_bound(
         .args(arguments)
         .env(
             "PATH",
-            format!(
-                "{}:/usr/bin:/bin",
-                fixture.root.join("bin").display()
-            ),
+            format!("{}:/usr/bin:/bin", fixture.root.join("bin").display()),
         )
         .env("HOME", fixture.root.join("home"))
         .env_remove("XDG_RUNTIME_DIR")
@@ -223,8 +220,11 @@ fn a_held_commit_keeps_what_the_person_staged_while_the_lock_stood() {
         format!("M  {FILE}\n"),
         "the person's staged version stays in the index"
     );
-    let logged: String = format!("{said_now}
-{}", service_log(scene.fixture.root.as_path()));
+    let logged: String = format!(
+        "{said_now}
+{}",
+        service_log(scene.fixture.root.as_path())
+    );
     assert!(
         logged.contains(FILE),
         "one line names the path left as the person staged it: {logged}"
@@ -268,9 +268,13 @@ fn a_held_commit_from_a_detached_head_does_not_land_on_main() {
     let (resumed, said_now) = command(&scene, &["status"]);
     assert_eq!(resumed, Some(0), "the settlement runs: {said_now}");
     assert_eq!(
-        git_text(&scene.fixture, &scene.repo, &["rev-parse", "refs/heads/main"])
-            .trim()
-            .to_string(),
+        git_text(
+            &scene.fixture,
+            &scene.repo,
+            &["rev-parse", "refs/heads/main"]
+        )
+        .trim()
+        .to_string(),
         base,
         "main was not moved by the detached commit"
     );
@@ -361,15 +365,13 @@ fn a_held_commit_whose_change_is_already_on_the_branch_makes_no_empty_commit() {
     git(
         &scene.fixture,
         &scene.repo,
-        &[
-            "commit",
-            "--quiet",
-            "--message=the same change",
-            "--",
-            FILE,
-        ],
+        &["commit", "--quiet", "--message=the same change", "--", FILE],
     );
-    git(&scene.fixture, &scene.repo, &["push", "--quiet", "origin", "main"]);
+    git(
+        &scene.fixture,
+        &scene.repo,
+        &["push", "--quiet", "origin", "main"],
+    );
     let other: String = git_text(&scene.fixture, &scene.repo, &["rev-parse", "HEAD"])
         .trim()
         .to_string();
@@ -384,9 +386,13 @@ fn a_held_commit_whose_change_is_already_on_the_branch_makes_no_empty_commit() {
         "no empty commit with the held message lands"
     );
     assert_eq!(
-        git_text(&scene.fixture, &scene.repo, &["rev-parse", "refs/heads/main"])
-            .trim()
-            .to_string(),
+        git_text(
+            &scene.fixture,
+            &scene.repo,
+            &["rev-parse", "refs/heads/main"]
+        )
+        .trim()
+        .to_string(),
         other,
         "the branch stays at the other session's commit"
     );
