@@ -150,6 +150,18 @@ export async function installUbuntuPackages({
 }
 
 /**
+ Says in one line that the containers this job asked for cannot work without the Namespace feature label.
+
+ @example
+ ```ts
+ sayContainersNeedTheLabel();
+ ```
+ */
+function sayContainersNeedTheLabel(): void {
+  say(`::warning::namespace-machine-setup: this job asks for containers, but /dev/net/tun could not be created or made writable, so bwrap and podman build cannot work; give the job the label ${PRIVILEGED_CONTAINER_LABEL}`,);
+}
+
+/**
  Makes `/dev/net/tun` ready for the job's containers: the device is created character-device major 10 minor 200 and made
  writable by every account. When the machine lacks the feature label, the one line names that label and the two programs
  that will not work.
@@ -163,10 +175,6 @@ export async function installUbuntuPackages({
  */
 export async function makeTunDevice({ cwd }: { readonly cwd: string; },): Promise<void> {
   /**
-   Whether every command that prepares the device succeeded.
-   */
-  let ready = true;
-  /**
    Whether creating the folder failed.
    */
   const folder = await runProgram({
@@ -178,58 +186,59 @@ export async function makeTunDevice({ cwd }: { readonly cwd: string; },): Promis
     ],
     cwd,
   },);
-  if (folder.status !== 0) ready = false;
-  if (ready) {
+  if (folder.status !== 0) {
+    sayContainersNeedTheLabel();
+    return;
+  }
+  /**
+   Whether the device is already a character device.
+   */
+  const present = await runProgram({
+    file: 'sudo',
+    args: [
+      'test',
+      '-c',
+      '/dev/net/tun',
+    ],
+    captureStdout: true,
+    captureStderr: true,
+    cwd,
+  },);
+  if (present.status !== 0) {
     /**
-     Whether the device is already a character device.
+     Whether creating the device failed.
      */
-    const present = await runProgram({
+    const created = await runProgram({
       file: 'sudo',
       args: [
-        'test',
-        '-c',
+        'mknod',
+        `--mode=${TUN_MODE}`,
         '/dev/net/tun',
+        'c',
+        TUN_MAJOR,
+        TUN_MINOR,
       ],
-      captureStdout: true,
-      captureStderr: true,
       cwd,
     },);
-    if (present.status !== 0) {
-      /**
-       Whether creating the device failed.
-       */
-      const created = await runProgram({
-        file: 'sudo',
-        args: [
-          'mknod',
-          `--mode=${TUN_MODE}`,
-          '/dev/net/tun',
-          'c',
-          TUN_MAJOR,
-          TUN_MINOR,
-        ],
-        cwd,
-      },);
-      if (created.status !== 0) ready = false;
+    if (created.status !== 0) {
+      sayContainersNeedTheLabel();
+      return;
     }
   }
-  if (ready) {
-    /**
-     Whether making the device world-writable failed.
-     */
-    const writable = await runProgram({
-      file: 'sudo',
-      args: [
-        'chmod',
-        TUN_MODE,
-        '/dev/net/tun',
-      ],
-      cwd,
-    },);
-    if (writable.status !== 0) ready = false;
-  }
-  if (!ready) {
-    say(`::warning::namespace-machine-setup: this job asks for containers, but /dev/net/tun could not be created or made writable, so bwrap and podman build cannot work; give the job the label ${PRIVILEGED_CONTAINER_LABEL}`,);
+  /**
+   Whether making the device world-writable failed.
+   */
+  const writable = await runProgram({
+    file: 'sudo',
+    args: [
+      'chmod',
+      TUN_MODE,
+      '/dev/net/tun',
+    ],
+    cwd,
+  },);
+  if (writable.status !== 0) {
+    sayContainersNeedTheLabel();
     return;
   }
   say('namespace-machine-setup: /dev/net/tun is ready for containers',);
