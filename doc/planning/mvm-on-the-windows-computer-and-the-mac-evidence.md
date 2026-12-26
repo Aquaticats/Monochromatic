@@ -2262,6 +2262,88 @@ folder and the sandbox were gone,
 and no mvm-* scheduled task remained.
 The winapp installation stays for the later tasks.
 
+## Screenshot and network none on the Mac, 2026-12-26
+
+**Written by Claude**,
+unapproved and non-final.
+Run through `node package/mvm/cli/src/cli.ts` on the Mac with the worktree's own source,
+one machine at a time;
+all attempts were destroyed and nothing of ours remained under `/Volumes/MacData/mvm`.
+
+### What each kind can do
+
+- **Windows for Arm:**
+  `mvm --backend utm screenshot <name> <file>` asks QEMU's monitor socket in the attempt folder for `screendump`,
+  receives a P6 PPM without any window,
+  has the Mac's `sips -s format png` turn it into PNG beside it,
+  checks the PNG's signature and end chunk,
+  and removes both files from the Mac afterwards;
+  it refuses a missing socket,
+  QEMU's `Display output is not active.` or a sips failure (quoting what sips said) without writing a file,
+  and saves an all-black frame like any other.
+  On the real run,
+  QEMU wrote a 1024x768 P6 PPM (2359312 bytes,
+  header `P6\n1024 768\n255\n`),
+  `sips -s format png` exited 0 with a 703766-byte PNG,
+  `sips -g pixelWidth -g pixelHeight` reported 1024 x 768 matching the PPM header,
+  and the retrieved picture (viewed) showed the Windows desktop with taskbar and icons.
+  Asked for `-f png` before the file name,
+  QEMU's monitor answered `invalid char '/' in expression` (help lists `screendump filename [-f format]` and says only png and ppm are supported);
+  UTM's QEMU is built without PNG support,
+  hence the sips step.
+  The earlier create of `wscreen1` took 34.0 s,
+  its screenshot 1.27 s (1014032 bytes before this change),
+  and its destroy 10.9 s.
+  `--network none` is not made yet:
+  adding UTM's own virtio-serial guest-agent device (`virtserialport` name `org.qemu.guest_agent.0`) broke the start of a fresh copy of the kept Windows base,
+  which came up in Automatic Repair ("Diagnosing your PC") on two runs,
+  while the unchanged starter booted the desktop in 34 s;
+  QEMU's monitor carries only screen,
+  keys and power-off,
+  not commands or files.
+- **Linux:**
+  a copy runs on UTM's Apple backend (`Backend Apple` in its `config.plist`,
+  no QEMU process and no QEMU monitor socket),
+  `utmctl exec` and `utmctl file push` answer `Operation not supported by the backend.`,
+  and the bundle's `Serial` is only a PTY.
+  `--network none` and `screenshot` are refused with that reason;
+  mvm does not make them yet for this kind.
+  The real create of `lprobe` took 32.9 s (including key generation),
+  its refusal wrote no file,
+  and its destroy took 2.9 s.
+- **macOS:**
+  Virtualization.framework exposes the screen only through a `VZVirtualMachineView` window (`VZVirtualMachineView.h`),
+  the helper opens no window and the framework has no pixel readback call;
+  the trial's guest `screencapture` also failed.
+  `--network none` is not made yet:
+  Virtualization.framework offers a virtio socket device (`VZVirtioSocketDevice`) that something in the guest would have to answer,
+  and no such helper runs in macOS;
+  `screenshot` is not taken yet:
+  mvm's helper opens no window and the framework shows a screen in a `VZVirtualMachineView` (`VZVirtualMachineView.h`),
+  with no pixel readback call;
+  the trial's guest `screencapture` also failed;
+  the refusal wrote no file.
+
+### Hold left by a dead maker and macOS timing, 2026-12-26
+
+- A cut-off macOS create left `hold.json` on the Mac for pid 281246 of this
+  computer,
+  which was gone.
+  The next Linux `create` (`lhold`) took the hold over
+  without waiting:
+  create 33.1 s,
+  `destroy` 3.2 s,
+  `list` printed `no VMs found`,
+  and `/Volumes/MacData/mvm/hold.json` was gone afterwards.
+  `host-hold.ts`
+  already reclaims a hold whose holder is dead.
+- A macOS create with the default 4 GiB memory took 31.0 s (`mslow`),
+  and its
+  `destroy` took 12.4 s;
+  the kept record of 2026-12-26 00:09:51 was 20 s.
+  The
+  earlier 2 GiB attempt hit the command's own 120 s timeout and was not
+  reproduced at the default size.
 ## The Windows base under Hyper-V on the real computer, 2026-12-26
 
 **Written by Claude**,
@@ -2703,3 +2785,97 @@ the AppArmor rule on this computer still refuses `ssh -E` a log in
   and `endMakerProcessScript` stops only the process with that pid and start time.
   In the cut-off run the next `create win-cut` finished that cleanup in 5.6 s;
   the stopped process itself was not listed before and after.
+
+### Screen pictures and machines without a network, 2026-12-26
+
+All commands ran through
+`node package/mvm/cli/src/cli.ts --backend hyper-v ...`
+with a short `XDG_RUNTIME_DIR`:
+
+What used the network before `--network none` worked:
+on a Windows machine,
+create attached the Default Switch adapter;
+its PowerShell Direct wait,
+rename and restart used Hyper-V's VMBus;
+exec ran through PowerShell Direct;
+and push and pull copied through PowerShell Direct from a temporary file
+in the attempt folder written over SSH to the host.
+On a Linux machine,
+create waited for DHCP on the Default Switch and the guest address,
+and exec and copy went through the host relay and SSH to that address;
+the kept base has neither hv_sock nor the integration services' file copy.
+
+- `create win-screen-no-net-wn --image windows --network none --vcpus 4 --memory 4`:
+  32 s from the existing base;
+  `Get-VMNetworkAdapter` named no adapter on the machine,
+  and `Get-VM` showed it `Running`.
+- `exec win-screen-no-net-wn -- 'Write-Output hi'`:
+  8.7 s,
+  exit 0,
+  stdout `hi`,
+  empty stderr,
+  through PowerShell Direct with no network adapter.
+- `push win-screen-no-net-wn <local file> C:\Temp\wn.bin`:
+  6.1 s;
+  `pull win-screen-no-net-wn C:\Temp\wn.bin <local file>`:
+  5.5 s;
+  both files were equal byte for byte.
+- `screenshot win-screen-no-net-wn <local png>`:
+  3.0 s,
+  PNG 1024 x 768 8-bit RGB,
+  11,800 bytes,
+  written on the Windows computer earlier from Hyper-V's raw 16-bit thumbnail.
+  On 2026-12-26 the session measured Windows PowerShell 5.1 on x13-win writing
+  six RGB565 pixels through `System.Drawing` into a PNG whose pixels are those
+  the old decoder computed (0x1234 became 16,
+  69,
+  165),
+  so the script itself
+  writes the PNG there now and mvm only brings it over and checks its signature
+  and end chunk.
+- `create win-screen-no-net-l2 --vcpus 2 --memory 2`:
+  21.2 s;
+  `screenshot win-screen-no-net-l2 <local png>`:
+  3.0 s,
+  PNG 1024 x 768 8-bit RGB,
+  44,779 bytes;
+  `destroy`:
+  3.1 s.
+- `screenshot win-screen-no-net-wn <local png>` while that machine was stopped
+  with `Stop-VM -TurnOff`:
+  exit 1,
+  the answer said `machine win-screen-no-net-wn on host x13-win is not running`
+  and named Hyper-V state `Off`,
+  and no file was written.
+- `create --network none` for a Linux machine:
+  exit 1 before anything was made,
+  naming the `hv_sock` socket,
+  the integration services' file-copy service,
+  and the Default Switch adapter SSH needs.
+- Inside a Linux machine made without `--network none` (18 s from the base):
+  `lsmod` listed `hv_utils` and `hv_vmbus` but no `hv_sock`,
+  `command -v hvc` found nothing,
+  `command -v hv_fcopy_daemon` found nothing,
+  and `/dev/vsock` did not exist.
+- `create win-screen-no-net-fd --image windows`:
+  47.5 s from the existing base;
+  `destroy win-screen-no-net-fd` right after its create returned:
+  3.2 s,
+  where the same destroy of a machine still in its first start took 56.6 s
+  before the switch to `Stop-VM -TurnOff` recorded in the earlier measure above.
+- On 2026-12-26 with the PNG now written on the host by Windows PowerShell's
+  `System.Drawing`:
+  `create win-screen-no-net-pic --image windows --network none --vcpus 4 --memory 4`
+  took 32 s with no adapter;
+  `screenshot` took 3 s and brought a 1024 x 768 RGBA PNG of 9,056 bytes
+  whose signature and IEND end chunk were whole;
+  the picture showed a Windows logon window titled `C:\Windows\system32\LogonUI.exe`
+  with `Press Ctrl-Alt-Del to unlock` on a dark background;
+  `destroy` took 3 s and left no machine or note.
+- After all own machines were destroyed,
+  the host held no `mvm-*` machine,
+  no note in `notes`,
+  no `mvm-*` scheduled task,
+  no PowerShell process whose command line named mvm's scripts,
+  and its root folders were `base`,
+  `notes` and winapp's folder.

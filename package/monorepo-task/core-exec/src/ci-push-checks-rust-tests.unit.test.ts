@@ -489,13 +489,14 @@ await describe({
           },
         },),
         it({
-          name: 'tests the crates the removed scanner, linter and Git wrapper checks ran, and leaves only the other check\'s crate and the exemptions',
+          name: 'tests the crates the removed scanner, linter, Git wrapper and rust-cli-fy checks ran, and leaves only the cargo-shadow crate and the exemptions',
           fn: async () => {
             for (const folder of [
               'package/git-policy/cli.container-tests',
               'package/git-policy/cli.e2e',
               'package/git-policy/cli.mutation',
               'package/forbidden-strings/cli',
+              'package/fy/cli-rust',
               'package/linter/monochromatic-lint',
             ]) {
               expect(TESTABLE.tested
@@ -504,7 +505,6 @@ await describe({
             }
             for (const folder of [
               'package/cargo-shadow/cli',
-              'package/fy/cli-rust',
               'package/windows-firewall/windows-access-rust',
             ]) {
               expect(TESTABLE.leftOut,).toContain(folder,);
@@ -513,7 +513,6 @@ await describe({
             }
             expect([...TESTABLE.leftOut,].toSorted(),).toStrictEqual([
               'package/cargo-shadow/cli',
-              'package/fy/cli-rust',
               'package/windows-firewall/windows-access-rust',
             ],);
             // Their speed tests are compiled only for systems other than Windows, so no other check reaches them.

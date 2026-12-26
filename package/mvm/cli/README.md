@@ -131,7 +131,7 @@ What does not work yet,
 with the answer the command gives:
 
 - `mvm --backend windows-sandbox screenshot sb-1 out.png` answers
-  `screenshots are taken only of guests on this machine (--backend libvirt): a rented machine's screen is not reachable from here, and sb-1 was named on another backend`.
+  `screenshots are taken only of guests on this machine (--backend libvirt) and machines under Hyper-V (--backend hyper-v): a rented machine's screen is not reachable from here, and sb-1 was named on another backend`.
 - `mvm --backend windows-sandbox run-commit -- true` answers
   `mvm run-commit runs on the aws, beam, gcloud, libvirt and auto backends: select one with --backend aws, --backend beam, --backend gcloud, --backend libvirt, --backend auto or MVM_BACKEND naming one of them`.
 - `mvm --backend windows-sandbox create sb-1 --delete-after 20m` answers
@@ -198,9 +198,11 @@ never a copy of the base.
 `exec`,
 `push`,
 `pull`,
+`screenshot`,
 `list`,
 `destroy`,
 `destroy --all` of this checkout only,
+`--network none`,
 `--delete-after` and the clean-up of a cut-off create work for that machine.
 Commands and files go over PowerShell Direct from the Windows computer itself
 (`New-PSSession -VMId`),
@@ -214,6 +216,19 @@ never on a command line,
 never printed,
 never on this computer.
 A command of cmd and one of PowerShell both work.
+`--network none` leaves the machine with no network adapter:
+its create omits the Default Switch and removes the adapter Hyper-V adds by default,
+and commands,
+file copies and pictures still travel through PowerShell Direct and Hyper-V's thumbnail.
+`screenshot` asks Hyper-V's management service for its raw 16-bit thumbnail,
+has Windows PowerShell write it as PNG with `System.Drawing` on the Windows computer,
+brings the PNG over and checks its signature and end chunk,
+and refuses a machine that is gone,
+a machine that is off,
+and a Hyper-V answer with no picture.
+A black screen is saved like any other.
+A Linux machine still refuses `--network none`,
+naming the hv_sock socket and integration-services file-copy path the kept Ubuntu base lacks.
 The machine's attempt folder is named `windows-<name>` below mvm's folder,
 and its `windows-machine.json` marker tells a Windows machine from a Linux one.
 Each machine gets its own Windows computer name,
@@ -233,7 +248,8 @@ and Hyper-V gives each its own hardware address.
 A machine whose Windows never answers PowerShell Direct before the bound
 names what was waited for and keeps the thumbnail the host saved,
 and a cut-off create is cleaned by the next create of the same name.
-Without `--image windows` the Linux path changes in no way.
+Without `--image windows` the Linux path changes in no way,
+except that `--network none` is refused naming the base's missing hv_sock and file-copy paths.
 A person needs the Windows base made first on the same host,
 a host entry offering the `hyper-v` backend,
 and a short `XDG_RUNTIME_DIR` path so the kept SSH socket fits;
@@ -243,8 +259,9 @@ makes a child machine in about 34 s,
 `push` and `pull` compare content by SHA-256,
 and `destroy` leaves no machine,
 disk or note behind.
-The first destroy of a freshly made machine can wait about a minute while Windows shuts down after its first start;
-a destroy of a later machine took 4 s.
+A destroy switches the machine off with `Stop-VM -TurnOff` rather than waiting for Windows to shut down;
+a freshly made machine still in its first start was destroyed in 3.2 s on 2026-12-26,
+where the earlier shutdown took 56.6 s.
 If a create is cut off,
 the next create of the same name ends what the unfinished note names
 before making the machine.
@@ -288,8 +305,15 @@ and removing the attempt folder only after the helper process is gone.
 
 Apple allows at most two macOS machines at a time on a Mac.
 A macOS machine takes at most 4 processors and 6 GiB of memory;
-`--network none` is refused,
-because it removes SSH and no serial agent exists yet.
+`--network none` is not made yet for a macOS machine:
+the helper gives the machine Apple's Virtualization framework network device,
+and `VZVirtualMachineConfiguration` offers a virtio socket device (`VZVirtioSocketDevice`) that something running in the guest would have to answer,
+which no helper does in macOS,
+so with the network device removed nothing here runs a command or copies a file inside it yet.
+`mvm --backend utm screenshot` does not take pictures of macOS machines yet:
+mvm's helper opens no window,
+and Apple's framework shows a screen in a `VZVirtualMachineView` (`Virtualization.framework` header `VZVirtualMachineView.h`),
+with no call that reads pixels a view did not show.
 Not built yet for macOS machines:
 `--image` other than `macos`,
 `windows` or `ubuntu`,
@@ -339,9 +363,23 @@ and words with quotes,
 spaces,
 dollar signs and umlauts;
 `push` and `pull` carry base64 over SSH.
+`mvm --backend utm screenshot <name> <file>` gives a PNG of the Windows for Arm machine's screen:
+it asks QEMU's monitor socket in the attempt folder for a PPM picture without a window,
+has the Mac's `sips -s format png` turn the PPM into a PNG beside it,
+checks the PNG's signature and end chunk,
+and removes both files from the Mac afterwards;
+an all-black screen is saved like any other,
+while a missing socket,
+a QEMU refusal (`Display output is not active.`),
+a sips failure (quoted in the message) or a cut-off PNG writes no file.
+`--network none` is not made yet for a Windows machine:
+adding UTM's own virtio-serial guest-agent device (`virtserialport` name `org.qemu.guest_agent.0`) broke the start of a fresh copy of the kept Windows base,
+which came up in Automatic Repair ("Diagnosing your PC") on two runs;
+QEMU's monitor alone carries only the screen,
+keys and power-off,
+not commands or files.
 mvm activates nothing in Windows.
-A Windows machine takes at most 4 processors and 6 GiB of memory;
-`--network none` is refused.
+A Windows machine takes at most 4 processors and 6 GiB of memory.
 The real run on the Mac succeeded on 2026-12-26:
 `create` answered in 31 s,
 `list` in 1.6 s,
@@ -1933,7 +1971,8 @@ the spot prices and the price list),
 and a later listing while the kept answers stand starts it once,
 for the regions,
 plus one for each quota whose default has to be asked.
-No more run at once than the computer has processors.
+At most six run at once,
+because each takes about 110 MiB of memory.
 
 Measured against Amazon on 2026-12-25,
 one run each,

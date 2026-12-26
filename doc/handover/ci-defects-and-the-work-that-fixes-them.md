@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T12:12-05:00.
+as of 2026-12-26T14:03:12-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -95,21 +95,32 @@ Being worked on:
     All 91 crates took 12 and 17 minutes there on the first runs
     (runs 51965926356 and 51970761269),
     where GitHub took six and three machines and up to 25 and 30 minutes.
-    Half of Clippy's time was the IDE,
-    which compiles inside a container of its own;
-    `perf/ide-app-clippy-runs-without-its-container-on-a-ci-machine` changes that.
-    The closure rule looks at one package after another;
-    `perf/monorepo-task-core-exec-the-closure-rule-checks-several-families-at-once` changes that.
-  - The Rust tests stay on GitHub until a machine tests several crates at once
-    (`perf/monorepo-task-core-exec-the-rust-tests-test-several-crates-at-once`):
-    one after another they took 39 minutes on one machine
-    (run 51965926356),
-    and the longest of GitHub's ten legs took 31.
-    The two tests that were red only on Namespace are mended.
+    Since 2026-12-26T12:29-05:00 the IDE's Clippy needs no container there
+    and takes 168 seconds where it took 1,212.
+    Since 2026-12-26T14:03:12-05:00 the closure rule checks six package families at once:
+    10 minutes over all packages where it took 14
+    (runs 51983480556 and 51970761269).
+  - The Rust tests take one machine there too since 2026-12-26T14:03:12-05:00,
+    six crates at once,
+    the longest first.
+    All crates took 17 minutes with the last run's build in the cache and 28 with an empty one
+    (runs 51989568214 and 51985617526),
+    where GitHub's nine legs took up to 33
+    (run 51985899427).
+  - Tests that only fail beside others on a busy machine show up now,
+    and each is mended where it goes wrong:
+    a speed comparison that one misread turn decided
+    (run 51993448963 has the mended one),
+    a Ctrl-C between the start of a step and its record in the Git wrapper's guest runner,
+    with its session,
+    and the Orca test of a Slint window,
+    whose crate runs alone until
+    `fix/nested-wayland-session-cli-orca-speaks-a-slint-window-that-opens-on-a-busy-machine` finds why.
   - The jobs for the scanner and linter and for the Git wrapper are gone since 2026-12-26T12:10-05:00:
     the Rust checks run what they ran.
-    The job "heavy Linux checks" is being divided
-    (`ci/push-checks-the-heavy-linux-job-ends-in-ten-minutes`).
+    The job "heavy Linux checks" is three jobs of at most eight minutes since 2026-12-26T14:03:12-05:00,
+    where it was one of 20
+    (run 51982897923).
   - The Android checks stay on GitHub.
     Each of their two legs took 8 minutes on a Namespace machine of 16 processors with an empty cache
     and 8 on one of 8 processors with a full one
@@ -175,23 +186,28 @@ Being worked on:
 - **The night's container and fuzz tasks were red and no push showed it**
   (run 51937708363,
   the first whole night with fuzz runs):
-  - Nine container tasks of `forbidden-strings/cli`,
-    `nested-wayland-session/cli`,
-    `terminal/app` and `music-player/desktop-app` mount crates folder by folder
-    and lack the helper crates the speed tests brought.
-    A writer mends the mounts and adds a check every push runs
-    (`fix/container-tasks-mount-every-crate-their-crate-depends-on-by-path`).
-  - The coverage checks of `deepmerge-ts.fuzz` and `conf.fuzz` and the container task of `forbidden-strings/cli.fuzz`
+  - The nine container tasks that lacked helper crates,
+    the coverage checks of `deepmerge-ts.fuzz` and `conf.fuzz` and the container task of `forbidden-strings/cli.fuzz`
     are mended on `main`;
     the next night shows it.
+    Every push names a crate a container task forgets to mount.
   - Two tests of `git-policy/cli:native.test.container` failed by themselves;
     the wrapper's session mended one and is checking the other.
-
-- **A CachyOS mirror handed out a package list its signature did not fit**
-  at 2026-12-26T11:41-05:00,
-  and two jobs of push run 51976546105 that build images were red.
-  `fix/container-images-build-although-a-cachyos-mirror-has-a-list-its-signature-does-not-fit`
-  makes a build go to another mirror.
+- **Lint and inspection tasks can run in no job without anybody saying so**
+  (issue 1023):
+  the check that names a test task no job runs leaves them out.
+  `ci/monorepo-task-core-exec-a-lint-task-that-no-job-runs-turns-the-quick-checks-red` extends it,
+  and what it lists as run by no job goes into jobs after that.
+- **A whole run over every package takes 36 minutes**
+  (run 51981811494),
+  up to 13 of them waiting for one of GitHub's 20 machines.
+  After the Rust tests the longest are the Android unit tests,
+  whose time is being measured
+  (`docs/planning-where-the-android-unit-tests-leg-spends-its-time`),
+  and the TypeScript tests,
+  most of whose nine legs passed their ten minutes
+  because the listed times are too low;
+  the nightly renewal corrects those.
 
 Since 2026-12-26T10:04-05:00 every crate has a format check,
 and `package-test-kinds` is red for one without.
