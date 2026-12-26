@@ -931,7 +931,6 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":runtime",
-        ":notices",
         "//package/nested-wayland-session/cli:build",
     ],
     workdir=".",
