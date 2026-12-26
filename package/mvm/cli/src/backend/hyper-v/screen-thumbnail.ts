@@ -100,6 +100,16 @@ const SIX_BIT_REPLICATION_SHIFT = 4;
  */
 const RGB_CHANNELS = 3;
 
+/**
+ Number of pixels in one thumbnail.
+ */
+const PIXEL_COUNT = HYPERV_SCREEN_WIDTH * HYPERV_SCREEN_HEIGHT;
+
+/**
+ Number of bytes in one RGB picture.
+ */
+const RGB_BYTE_COUNT = PIXEL_COUNT * RGB_CHANNELS;
+
 //endregion Values
 
 //region Decoding
@@ -124,8 +134,7 @@ export function decodeHyperVThumbnail(raw: Buffer,): ScreenPicture {
   /**
    Pixel bytes expected after the header.
    */
-  const pixelBytes = HYPERV_SCREEN_WIDTH * HYPERV_SCREEN_HEIGHT
-    * THUMBNAIL_BYTES_PER_PIXEL;
+  const pixelBytes = PIXEL_COUNT * THUMBNAIL_BYTES_PER_PIXEL;
   /**
    Whole thumbnail length expected.
    */
@@ -136,9 +145,8 @@ export function decodeHyperVThumbnail(raw: Buffer,): ScreenPicture {
   /**
    RGB pixels decoded so far.
    */
-  const pixels = Buffer.alloc(HYPERV_SCREEN_WIDTH * HYPERV_SCREEN_HEIGHT
-    * RGB_CHANNELS,);
-  for (let index = 0; index < HYPERV_SCREEN_WIDTH * HYPERV_SCREEN_HEIGHT; index += 1) {
+  const pixels = Buffer.alloc(RGB_BYTE_COUNT,);
+  for (let index = 0; index < PIXEL_COUNT; index += 1) {
     /**
      Little-endian RGB565 value of this pixel.
      */
@@ -183,20 +191,22 @@ export function decodeHyperVThumbnail(raw: Buffer,): ScreenPicture {
  ```
  */
 export type HyperVScreenAnswer =
-  | { readonly kind: 'gone'; }
-  | { readonly kind: 'raw'; }
   | {
-    readonly kind: 'off';
-    readonly state: string
+    readonly kind: 'gone';
   }
-  | {
-    readonly kind: 'error';
-    readonly reason: string
-  }
-  | {
-    readonly kind: 'unknown';
-    readonly text: string
-  };
+    | { readonly kind: 'raw'; }
+    | {
+      readonly kind: 'off';
+      readonly state: string
+    }
+    | {
+      readonly kind: 'error';
+      readonly reason: string
+    }
+    | {
+      readonly kind: 'unknown';
+      readonly text: string
+    };
 
 /**
  PowerShell that asks Hyper-V's management service for a machine's thumbnail and

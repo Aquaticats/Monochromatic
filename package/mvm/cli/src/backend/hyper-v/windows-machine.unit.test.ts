@@ -483,9 +483,9 @@ await describe({
         expect(parseHyperVScreenAnswer('SCREEN_GONE\n'),).toEqual({ kind: 'gone', },);
         const raw = Buffer.alloc(
           HYPERV_SCREEN_HEADER_BYTES
-          + (HYPERV_SCREEN_WIDTH * HYPERV_SCREEN_HEIGHT * 2),
+            + (HYPERV_SCREEN_WIDTH * HYPERV_SCREEN_HEIGHT * 2),
         );
-        raw.writeUInt16LE(0xF800, HYPERV_SCREEN_HEADER_BYTES,);
+        raw.writeUInt16LE(0xF8_00, HYPERV_SCREEN_HEADER_BYTES,);
         const picture = decodeHyperVThumbnail(raw,);
         expect(picture.width,).toBe(HYPERV_SCREEN_WIDTH,);
         expect(picture.height,).toBe(HYPERV_SCREEN_HEIGHT,);
@@ -783,15 +783,39 @@ await describe({
               name: 'win-none',
             },);
             expect(pulled.equals(bytes,),).toBe(true,);
-            const target = join(world.root, 'win-none.png',);
-            expect(await hyperVBackend.screenshot?.({ file: target, name: 'win-none', },),).toBe(target,);
+            await hyperVBackend.destroy({ word: 'win-none', },);
+          },
+        );
+      },
+      timeout: 180_000,
+    },),
+    it({
+      name: 'saves a PNG of a running machine screen and refuses an off machine, a black frame and no picture',
+      fn: async () => {
+        const world = await worldOf({},);
+        await withEnv(
+          envOf({
+            root: world.root,
+            state: world.state,
+          },),
+          async () => {
+            await makeBase();
+            await hyperVBackend.create({
+              host: 'x13-win',
+              image: 'windows',
+              memoryGiB: 1,
+              name: 'win-shot',
+              vcpus: 2,
+            },);
+            const target = join(world.root, 'win-shot.png',);
+            expect(await hyperVBackend.screenshot?.({ file: target, name: 'win-shot', },),).toBe(target,);
             const png = await readFile(target,);
             expect([...png.subarray(0, 8,),],).toEqual([137, 80, 78, 71, 13, 10, 26, 10,],);
             const refused = join(world.root, 'refused.png',);
             await world.setWorld({ screenMode: 'black', },);
             let black: unknown;
             try {
-              await hyperVBackend.screenshot?.({ file: refused, name: 'win-none', },);
+              await hyperVBackend.screenshot?.({ file: refused, name: 'win-shot', },);
             }
             catch (error: unknown) {
               black = error;
@@ -801,7 +825,7 @@ await describe({
             await world.setWorld({ screenMode: 'no-picture', },);
             let noPicture: unknown;
             try {
-              await hyperVBackend.screenshot?.({ file: refused, name: 'win-none', },);
+              await hyperVBackend.screenshot?.({ file: refused, name: 'win-shot', },);
             }
             catch (error: unknown) {
               noPicture = error;
@@ -817,7 +841,7 @@ await describe({
             },),),);
             let off: unknown;
             try {
-              await hyperVBackend.screenshot?.({ file: refused, name: 'win-none', },);
+              await hyperVBackend.screenshot?.({ file: refused, name: 'win-shot', },);
             }
             catch (error: unknown) {
               off = error;
@@ -825,7 +849,7 @@ await describe({
             expect(String(off,),).toContain('not running',);
             expect(String(off,),).toContain('Off',);
             expect(await pathStands(refused,),).toBe(false,);
-            await hyperVBackend.destroy({ word: 'win-none', },);
+            await hyperVBackend.destroy({ word: 'win-shot', },);
           },
         );
       },

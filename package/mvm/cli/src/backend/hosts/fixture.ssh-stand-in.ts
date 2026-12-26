@@ -2196,8 +2196,7 @@ async function runPowerShellScript({
         6,
       )}`.toUpperCase(),
       name,
-      networkAdapter: script.includes("-SwitchName 'Default Switch'",)
-        && !script.includes('Remove-VMNetworkAdapter',),
+      networkAdapter: switchesToDefault && (!removesAdapter),
       parentPath,
       state: 'Off',
     },);
@@ -2212,6 +2211,14 @@ async function runPowerShellScript({
       alias,
       root: state,
     },);
+    /**
+     Whether the script attached the Default Switch adapter.
+     */
+    const switchesToDefault = script.includes("-SwitchName 'Default Switch'",);
+    /**
+     Whether the script removed the default adapter.
+     */
+    const removesAdapter = script.includes('Remove-VMNetworkAdapter',);
     if (world.cutOffOnStart === true)
       return {
         status: 0,
@@ -2707,8 +2714,12 @@ async function runPowerShellScript({
      Raw stand-in thumbnail bytes.
      */
     const raw = Buffer.alloc(length,);
-    if (world.screenMode !== 'black')
-      raw.writeUInt16LE(STAND_IN_SCREEN_PIXEL, STAND_IN_SCREEN_HEADER_BYTES,);
+    if (world.screenMode !== 'black') {
+      raw.writeUInt16LE(
+        STAND_IN_SCREEN_PIXEL,
+        STAND_IN_SCREEN_HEADER_BYTES,
+      );
+    }
     await mkdir(
       rawPath.slice(
         0,
@@ -2719,7 +2730,10 @@ async function runPowerShellScript({
       ),
       { recursive: true, },
     );
-    await writeFile(rawPath, raw,);
+    await writeFile(
+      rawPath,
+      raw,
+    );
     return {
       status: 0,
       stderr: '',
