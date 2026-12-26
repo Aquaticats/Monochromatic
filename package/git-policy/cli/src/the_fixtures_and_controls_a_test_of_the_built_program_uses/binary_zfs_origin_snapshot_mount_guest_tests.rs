@@ -573,20 +573,44 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
         "the other mount stands: {}",
         String::from_utf8_lossy(mounted_other.stderr.as_slice())
     );
+    // The account must not be able to write into the root's private folder.
+    let account_wrote: Output = run_as(
+        READING_ACCOUNT,
+        format!("touch {}/planted", nonce_folder.display()).as_str(),
+    );
+    let account_could_write: bool = account_wrote.status.success();
     let moved: PathBuf = nonce_folder.join("moved");
-    // The account tries first, as the finding's steps do: it renames the mount point inside its folder.
-    let exchanged: Output = run_as(
+    // The account tries first, as the finding's steps do: it renames the mount point inside the folder.
+    let account_moved: Output = run_as(
         READING_ACCOUNT,
         format!("mv {} {}", private.display(), moved.display()).as_str(),
     );
-    if exchanged.status.success() {
+    if account_moved.status.success() {
         assert!(
             mount_row(moved.as_path()).is_some(),
             "the account's rename carried the wrapper's own mount"
         );
+        let linked: Output = run_as(
+            READING_ACCOUNT,
+            format!("ln -s {} {}", other_mount.display(), private.display()).as_str(),
+        );
+        assert!(
+            linked.status.success(),
+            "the link to the other mount: {}",
+            String::from_utf8_lossy(linked.stderr.as_slice())
+        );
     } else {
-        // The private folder is root's, so the account cannot exchange the mount point for a link.
-        // The arm stages the exchange as root to drive the unmount with a link in place.
+        // The mount resides under the guest's shared /run, so the arm makes that mount private to move it.
+        let private_propagation: Output = output_of_command(
+            Command::new("mount")
+                .args(["--make-private"])
+                .arg(MOUNTS_FOLDER),
+        );
+        assert!(
+            private_propagation.status.success(),
+            "the mount holding the private folder is made private: {}",
+            String::from_utf8_lossy(private_propagation.stderr.as_slice())
+        );
         std::fs::create_dir_all(moved.as_path()).expect("the moved folder");
         let moved_mount: Output = output_of_command(
             Command::new("mount")
@@ -600,9 +624,9 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
             String::from_utf8_lossy(moved_mount.stderr.as_slice())
         );
         let _removed_plain: std::io::Result<()> = std::fs::remove_dir(private.as_path());
+        std::os::unix::fs::symlink(other_mount.as_path(), private.as_path())
+            .expect("the link to the other mount");
     }
-    std::os::unix::fs::symlink(other_mount.as_path(), private.as_path())
-        .expect("the link to the other mount");
     let unmount_value: String = request_text(
         "unmount",
         nonce,
@@ -634,8 +658,8 @@ fn the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_re
         "the private folder is removed after the unmount"
     );
     assert!(
-        !exchanged.status.success(),
-        "the checkout's account cannot move the mount point out of the root's private folder"
+        !account_could_write,
+        "the checkout's account cannot write into the root's private folder"
     );
     let unmounted_other: Output =
         output_of_command(Command::new("umount").arg(other_mount.as_path()));
