@@ -222,6 +222,11 @@ impl Rule for RustCatalogRule {
         return "rust-catalog";
     }
 
+    /// Transforms the catalog and the manifests in place instead of writing them whole.
+    fn whole_file(&self) -> bool {
+        return false;
+    }
+
     /// Transforms manifests other rules (the `toml-keys` kind) also transform,
     /// so it shares their output files.
     fn composes(&self) -> bool {
@@ -245,6 +250,23 @@ impl Rule for RustCatalogRule {
     ) -> Result<RulePlan, Diagnostic> {
         let catalog_source = self.read_catalog(view)?;
         let manifests = self.read_manifests(view)?;
+        let mut plan = RulePlan::default();
+        // What:
+        //  `plan.outputs.push(self.catalog.clone())` appends an OWNED copy of the catalog path to the plan's
+        //  declared outputs. `.clone()` allocates a fresh `String` (sibling: borrowed `&str`) because
+        //  `self.catalog` is only borrowed from the rule.
+        // Why:
+        //  The catalog is an output of this rule whether or not its text already matches the synced text.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // plan.outputs.push(self.catalog);
+        // ```
+        plan.outputs.push(self.catalog.clone());
+        // A copied path for each manifest the globs matched, listed whether or not its text drifts.
+        for manifest in &manifests {
+            plan.outputs.push(manifest.path.clone());
+        }
         let input = SyncInput {
             catalog_path: &self.catalog,
             catalog_source: &catalog_source,
@@ -254,7 +276,6 @@ impl Rule for RustCatalogRule {
             Ok(output) => output,
             Err(error) => return Err(diagnose(&error, &self.catalog, &self.id)),
         };
-        let mut plan = RulePlan::default();
         for file in output.drift() {
             plan.changes.push(Change::Write {
                 path: file.path.clone(),

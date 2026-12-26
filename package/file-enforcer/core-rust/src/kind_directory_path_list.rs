@@ -132,6 +132,11 @@ impl Rule for DirectoryPathListRule {
         return "directory-path-list";
     }
 
+    /// Writes the whole JSON array file.
+    fn whole_file(&self) -> bool {
+        return true;
+    }
+
     /// What:
     ///  Expand the globs,
     /// keep non-empty directories,
@@ -166,8 +171,22 @@ impl Rule for DirectoryPathListRule {
             content: text.into_bytes(),
             mode: None,
         };
+        // What:
+        //  `vec![self.output.clone()]` builds a one-element `Vec<String>` holding an OWNED copy of
+        //  the configured output path. `.clone()` allocates a fresh `String` copied from the rule's
+        //  field; `vec![...]` is a macro that expands to `Vec::from([...])` (siblings: arrays
+        //  `[T; N]` and slices `&[T]`).
+        // Why:
+        //  `RulePlan.outputs` owns its paths out past this call, while the rule only lends its field.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const outputs = [self.output];
+        // ```
+        let outputs = vec![self.output.clone()];
         return Ok(RulePlan {
             changes: vec![change],
+            outputs,
             warnings: Vec::new(),
             errors: Vec::new(),
         });
