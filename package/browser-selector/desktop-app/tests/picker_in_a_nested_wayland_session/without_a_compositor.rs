@@ -555,10 +555,12 @@ fn open_through_gio(
         .expect("the parent program name is recorded");
     // GLib detaches a launched program, so its parent can be a reaper such as mvm's goproc
     // rather than the helper process; a shell that did not exec would still be the parent.
+    // The first process adopts what lost its parent, and in a container it can be a shell itself:
+    // on a Namespace machine it is `bash`.
     // The parent is asked for its name and not for its program file:
     // an ordinary user may not read the latter when the parent is the system's first process.
     assert!(
-        !["sh", "dash", "bash"].contains(&parent_comm),
+        lines[2] == "ppid=1" || !["sh", "dash", "bash"].contains(&parent_comm),
         "a shell stood between GIO and the client: {parent_comm}"
     );
 }
