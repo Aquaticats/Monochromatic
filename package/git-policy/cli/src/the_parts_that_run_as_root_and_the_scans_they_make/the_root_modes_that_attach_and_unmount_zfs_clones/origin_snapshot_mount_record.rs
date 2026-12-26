@@ -20,7 +20,10 @@ use std::os::unix::fs::{
     OpenOptionsExt as _,
     PermissionsExt as _,
 };
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// One record of a snapshot mount the handler made or began to make.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -143,7 +146,10 @@ pub(super) fn read_record(
     };
     return match OriginSnapshotMountRecord::parse(text.as_str()) {
         Some(record) => Ok(Some(record)),
-        None => Err(format!("the record {} is not one this route wrote", path.display())),
+        None => Err(format!(
+            "the record {} is not one this route wrote",
+            path.display()
+        )),
     };
 }
 

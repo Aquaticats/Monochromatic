@@ -57,10 +57,7 @@ pub(super) fn grant_account_access(
     account: u32,
     account_permissions: u16,
 ) -> Result<(), String> {
-    let owner: u32 = file
-        .metadata()
-        .map_err(owner_read_error)?
-        .uid();
+    let owner: u32 = file.metadata().map_err(owner_read_error)?.uid();
     // A control runs as one account and owns its fixture, so the owner already holds the permissions.
     if account == 0 || account == owner || account == unsafe { libc::geteuid() } {
         return Ok(());
@@ -237,10 +234,7 @@ pub(super) fn make_private_folder(
             ));
         }
     };
-    let base_owner: u32 = base
-        .metadata()
-        .map_err(io_error_text)?
-        .uid();
+    let base_owner: u32 = base.metadata().map_err(io_error_text)?.uid();
     if facts.uid() != base_owner || facts.mode() & 0o7777 != MOUNT_FOLDER_MODE {
         return Err(format!(
             "the private snapshot folder `{name}` is owner {} mode {:04o}, not owner {base_owner} mode {MOUNT_FOLDER_MODE:04o}",

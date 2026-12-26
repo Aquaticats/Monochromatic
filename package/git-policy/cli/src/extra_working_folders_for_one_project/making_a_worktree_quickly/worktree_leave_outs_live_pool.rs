@@ -75,8 +75,7 @@ impl EarlierListPool for LiveEarlierListPool<'_> {
             Some(guid) => guid.value() == snapshot.guid,
             None => false,
         };
-        if !snapshot_guid_matches
-            || record.origin_snapshot_createtxg != Some(snapshot.creation_txg)
+        if !snapshot_guid_matches || record.origin_snapshot_createtxg != Some(snapshot.creation_txg)
         {
             return Ok(None);
         }

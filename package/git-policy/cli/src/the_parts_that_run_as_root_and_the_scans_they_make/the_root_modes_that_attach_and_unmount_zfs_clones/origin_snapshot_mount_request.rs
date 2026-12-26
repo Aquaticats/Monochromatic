@@ -304,8 +304,7 @@ pub(crate) fn parse_request(text: &str) -> Result<OriginSnapshotMountRequest, Re
             });
         }
     };
-    let mut birth_is_valid: bool =
-        !birth.is_empty() && birth.len() <= MAXIMUM_BIRTH_BYTES;
+    let mut birth_is_valid: bool = !birth.is_empty() && birth.len() <= MAXIMUM_BIRTH_BYTES;
     if birth_is_valid {
         for byte in birth.bytes() {
             if byte.is_ascii_control() || byte == b' ' || byte == REQUEST_SEPARATOR as u8 {
