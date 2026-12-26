@@ -355,7 +355,35 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
         pull_said.contains("saved on refs/cli-git/kept/"),
         "the pull saves its merge: {pull_said}"
     );
+    if let Ok(mut service) = fixture.service.lock() {
+        drop(service.take());
+    }
+    // Land the held commit first without its automatic push merging the old branch with the remote,
+    // and without recovery settling the saved merge in the same command:
+    // this control is about the saved merge landing on the moved branch and owing the push.
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "branch.main.remote", "."],
+    );
+    let records: PathBuf = repo.join(".git/monochromatic-git-policy-cli-merges");
+    let held_records: PathBuf = fixture.root.join("held-merge-records");
+    std::fs::rename(records.as_path(), held_records.as_path())
+        .expect("the saved merge is held aside");
     std::fs::remove_file(lock.as_path()).expect("the lock goes after the pull saved its merge");
+    let landed_held = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(
+        landed_held.code,
+        Some(0),
+        "the held commit lands: {}",
+        String::from_utf8_lossy(landed_held.stderr.as_slice())
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "branch.main.remote", "origin"],
+    );
+    std::fs::rename(held_records.as_path(), records.as_path()).expect("the saved merge comes back");
     let mut settle = wrapped_commit(
         &fixture,
         repo.as_path(),
