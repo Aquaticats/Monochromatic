@@ -139,7 +139,6 @@ export {
   type CallingConversationFinderErrorKind,
   type CallingConversationFoundBy,
   type CallingConversationFoundIn,
-  type CallingConversationKind,
   type FindCallingConversationOptions,
   type FoundCallingConversation,
 } from './find-calling-conversation.ts';

@@ -8,7 +8,6 @@
 
 import type { AssistantRecord, } from '@monochromatic-dev/claude-code-plugin-session-transcript/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts/tagged.ts';
-import type { Logger, } from '@monochromatic-dev/logger-core/ts/types.ts';
 
 import { CallingConversationFinderError, } from './calling-conversation-error.ts';
 import type {
@@ -24,8 +23,9 @@ import {
   type LocatedCallRecord,
 } from './finding-call-record.ts';
 import {
+  activeCandidateOf,
   waitForCallRecord,
-  waitForScriptCallRecord,
+  waitForStartedCallRecord,
 } from './waiting-for-call-record.ts';
 import {
   discoverSessionRootCandidates,
@@ -38,10 +38,6 @@ import type {
   SearchBoundNote,
   TranscriptRecordReader,
 } from './session-file-tail-types.ts';
-import {
-  isSubagentTranscriptPath,
-  readSubagentDescription,
-} from './subagent-conversation.ts';
 
 //region Constants
 
@@ -81,49 +77,28 @@ function endRecordUuidField({
 }
 
 /**
- Builds the public result from one located call record, naming whether the
- transcript is the main conversation or a subagent and reading a subagent's
- description from its sibling metadata file.
+ Builds the public result from one located call record.
 
  @param location - located transcript path, end record and how they were found
-
- @param logger - logger receiving metadata read diagnostics
 
  @returns public finder result
 
  @example
  ```ts
- await foundCallingConversationResult({ location, logger });
+ foundCallingConversationResult({ location });
  ```
  */
-async function foundCallingConversationResult({
+function foundCallingConversationResult({
   location,
-  logger,
 }: {
   readonly location: LocatedCallRecord;
-  readonly logger: Logger;
-},): Promise<FoundCallingConversation> {
-  /**
-   Whether the located transcript is a subagent file.
-   */
-  const subagent = isSubagentTranscriptPath({ transcriptPath: location.transcriptPath, },);
-  /**
-   Description recorded beside a subagent transcript, when any.
-   */
-  const description = subagent
-    ? await readSubagentDescription({
-      transcriptPath: location.transcriptPath,
-      logger,
-    },)
-    : undefined;
+},): FoundCallingConversation {
   return {
     transcriptPath: location.transcriptPath,
     endRecord: location.endRecord,
     ...endRecordUuidField({ endRecord: location.endRecord, },),
     foundBy: location.foundBy,
     foundIn: location.foundIn,
-    conversationKind: subagent ? 'subagent-conversation' : 'main-conversation',
-    ...(description === undefined ? {} : { conversationDescription: description, }),
   };
 }
 
@@ -392,13 +367,17 @@ async function findCallingConversation(
   if (resolved
     .toolUseId
     .startsWith(SCRIPT_CALL_ID_PREFIX,)) {
-    logger.debug(`script call ${resolved.toolUseId}; searching main and subagent transcripts for its exact record`,);
     /**
-     Wait outcome for exactly one main or subagent transcript holding the script call's record.
+     Active root session file for a script call: the candidate written last.
      */
-    const outcome = await waitForScriptCallRecord({
-      candidates,
-      toolUseId: resolved.toolUseId,
+    const active = activeCandidateOf({ candidates, },);
+    logger.debug(`script call ${resolved.toolUseId}; using active session file ${active.rootPath}`,);
+    /**
+     Wait outcome for the newest started call's assistant record.
+     */
+    const outcome = await waitForStartedCallRecord({
+      candidate: active,
+      sessionId: resolved.sessionId,
       reader,
       waitLimitMs: resolved.waitLimitMs,
       pollIntervalMs: resolved.pollIntervalMs,
@@ -406,38 +385,26 @@ async function findCallingConversation(
     },);
     if (outcome.kind === 'found') {
       logger.debug(
-        `script call ${resolved.toolUseId} found in ${outcome
+        `script call asked for the record holding the newest started call in ${outcome
           .location
           .transcriptPath}`,
       );
-      return await foundCallingConversationResult({
-        location: outcome.location,
-        logger,
-      },);
+      return foundCallingConversationResult({ location: outcome.location, },);
     }
-    if (outcome.kind === 'ambiguous') {
-      /**
-       Paths of every transcript holding the call record.
-       */
-      const pathsText = outcome
-        .locations
-        .map(function pathOf(location,): string {
-          return location.transcriptPath;
-        },)
-        .join(', ',);
-      logger.warn(`script call ${resolved.toolUseId} is held by more than one transcript: ${pathsText}`,);
+    if (outcome.reason === 'no-started-call') {
+      logger.warn(`no call-started record appeared in ${active.rootPath} while waiting`,);
       throw new CallingConversationFinderError({
-        kind: 'script-call-ambiguous',
-        message: `More than one Claude Code conversation transcript holds the script call ${resolved.toolUseId}: ${pathsText}. The finder cannot tell which conversation made this call and will not choose the newest by guess. Call the advisor tool directly from the conversation that needs the review instead of from a script, then call it again.`,
+        kind: 'started-call-not-found',
+        message: `While waiting ${resolved.waitLimitMs} ms for the script call ${resolved.toolUseId} in ${active.rootPath}, no call-started record with a tool-call id appeared. Candidate session files were ${candidatesText}.${boundSearchNotesText({ notes: outcome.boundNotes, },)}`,
         sessionId: resolved.sessionId,
         projectFolder: resolved.projectFolder,
         toolUseId: resolved.toolUseId,
       },);
     }
-    logger.warn(`no main or subagent transcript held script call ${resolved.toolUseId} within ${resolved.waitLimitMs} ms`,);
+    logger.warn(`started call ${outcome.startedToolUseId} had no assistant record in ${active.rootPath}`,);
     throw new CallingConversationFinderError({
-      kind: 'script-call-record-not-found',
-      message: `While waiting ${resolved.waitLimitMs} ms for the script call ${resolved.toolUseId} from session ${resolved.sessionId}, no complete assistant record holding that id appeared in the main session files ${candidatesText} or their subagent transcripts. A script call's own assistant record can be written later than the call itself, and the finder will not review another conversation by guess. Call the advisor tool directly from the conversation that needs the review instead of from a script, then call it again.${boundSearchNotesText({ notes: outcome.boundNotes, },)}`,
+      kind: 'started-call-record-not-found',
+      message: `While waiting ${resolved.waitLimitMs} ms for the script call ${resolved.toolUseId} in ${active.rootPath}, the newest call-started record named tool call ${outcome.startedToolUseId}, but no complete assistant record holding that id appeared. Candidate session files were ${candidatesText}.${boundSearchNotesText({ notes: outcome.boundNotes, },)}`,
       sessionId: resolved.sessionId,
       projectFolder: resolved.projectFolder,
       toolUseId: resolved.toolUseId,
@@ -469,10 +436,7 @@ async function findCallingConversation(
       .location
       .transcriptPath}`,
   );
-  return await foundCallingConversationResult({
-    location: outcome.location,
-    logger,
-  },);
+  return foundCallingConversationResult({ location: outcome.location, },);
 }
 
 //endregion Public API
@@ -481,7 +445,6 @@ export type {
   CallingConversationFinderErrorKind,
   CallingConversationFoundBy,
   CallingConversationFoundIn,
-  CallingConversationKind,
   FindCallingConversationOptions,
   FoundCallingConversation,
 } from './calling-conversation-types.ts';

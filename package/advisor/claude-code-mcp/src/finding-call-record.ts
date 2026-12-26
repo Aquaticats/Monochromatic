@@ -134,41 +134,6 @@ type StartedCallOutcome =
       readonly boundNotes: readonly SearchBoundNote[];
     }>;
 
-/**
- Outcome of searching every main and subagent transcript for a script call's exact record.
- */
-type ScriptCallSearchOutcome =
-  | Readonly<{
-    /**
-     Exactly one transcript holds a complete assistant record with the call id.
-     */
-    readonly kind: 'found';
-    /**
-     The located file and end record.
-     */
-    readonly location: LocatedCallRecord;
-  }>
-    | Readonly<{
-    /**
-     More than one transcript holds a complete assistant record with the call id.
-     */
-      readonly kind: 'ambiguous';
-    /**
-     Every matching transcript in search order.
-     */
-    readonly locations: readonly LocatedCallRecord[];
-  }>
-    | Readonly<{
-    /**
-     No transcript holds a complete assistant record with the call id.
-     */
-      readonly kind: 'absent';
-    /**
-     Files whose earlier bytes were not read because the tail search bound was reached.
-     */
-    readonly boundNotes: readonly SearchBoundNote[];
-  }>;
-
 //endregion Types
 
 //region Search in one poll
@@ -319,103 +284,6 @@ async function findCallRecordAcrossCandidates({
 }
 
 /**
- Searches the main session files and every direct subagent transcript for a
- complete assistant record holding one script call's exact tool-call id.
-
- @param candidates - candidate root files, newest modification time first
-
- @param toolUseId - script call id from the request metadata
-
- @param reader - cached transcript record reader
-
- @param logger - logger receiving search diagnostics
-
- @returns the single match, every match when more than one exists, or absence
-
- @example
- ```ts
- await findScriptCallAcrossCandidates({ candidates, toolUseId: 'repl_1', reader, logger });
- ```
- */
-async function findScriptCallAcrossCandidates({
-  candidates,
-  toolUseId,
-  reader,
-  logger,
-}: {
-  readonly candidates: readonly SessionRootCandidate[];
-  readonly toolUseId: string;
-  readonly reader: TranscriptRecordReader;
-  readonly logger: Logger;
-},): Promise<ScriptCallSearchOutcome> {
-  /**
-   Files whose earlier bytes were not read because the search bound was reached.
-   */
-  const boundNotes: SearchBoundNote[] = [];
-  /**
-   Every transcript record holding the call id, in search order.
-   */
-  const locations: LocatedCallRecord[] = [];
-  for (const candidate of candidates) {
-    /**
-     Subagent files under the candidate's session folder.
-     */
-    /* oxlint-disable-next-line eslint/no-await-in-loop -- candidates are searched in order so ambiguous matches are named deterministically. */
-    const subagentFiles = await subagentFilesOfRoot({
-      rootPath: candidate.rootPath,
-      logger,
-    },);
-    /**
-     Files of this candidate in search order: root first, then subagent files.
-     */
-    const files = [
-      candidate.rootPath,
-      ...subagentFiles,
-    ];
-    for (const transcriptPath of files) {
-      /**
-       Bounded tail search of this file for the exact call record.
-       */
-      /* oxlint-disable-next-line eslint/no-await-in-loop -- each file is searched in order and every match must be collected. */
-      const search = await reader.findAssistantCall({
-        transcriptPath,
-        toolUseId,
-      },);
-      if (search.kind === 'found') {
-        locations.push({
-          transcriptPath,
-          endRecord: search.record,
-          foundBy: 'call-record',
-          foundIn: candidate.foundIn,
-        },);
-      }
-      else if ((search.kind === 'not-found') && search.reachedSearchLimit) {
-        boundNotes.push({
-          transcriptPath,
-          searchedBytes: search.searchedBytes,
-        },);
-      }
-    }
-  }
-  if (locations.length === 1) {
-    return {
-      kind: 'found',
-      location: locations[0] as LocatedCallRecord,
-    };
-  }
-  if (locations.length > 1) {
-    return {
-      kind: 'ambiguous',
-      locations,
-    };
-  }
-  return {
-    kind: 'absent',
-    boundNotes,
-  };
-}
-
-/**
  Searches one root session file for a script call's newest started call and its
  complete assistant record.
 
@@ -501,13 +369,11 @@ async function findStartedCallInCandidate({
 export type {
   CallSearchOutcome,
   LocatedCallRecord,
-  ScriptCallSearchOutcome,
   StartedCallOutcome,
 };
 
 export {
   findCallRecordAcrossCandidates,
   findCallRecordInCandidate,
-  findScriptCallAcrossCandidates,
   findStartedCallInCandidate,
 };

@@ -142,13 +142,11 @@ function unknownRecordKindText(skipped: readonly ConversationSkip[],): string {
 
  @param skipped - parser skips carried by the conversation read
 
- @param conversation - name of the conversation that was read
-
  @returns answer text followed by the one-line status
 
  @example
  ```ts
- formatAdvisorAnswer({ answer, model, requestedModel, fallbacks, fit, skipped, conversation: 'the main conversation' });
+ formatAdvisorAnswer({ answer, model, requestedModel, fallbacks, fit, skipped });
  ```
  */
 export function formatAdvisorAnswer(
@@ -159,7 +157,6 @@ export function formatAdvisorAnswer(
     fallbacks,
     fit,
     skipped,
-    conversation,
   }: {
     readonly answer: string;
     readonly model: string;
@@ -167,13 +164,12 @@ export function formatAdvisorAnswer(
     readonly fallbacks: readonly ReviewerFallback[];
     readonly fit: WholeMessageFit<SerializedConversationItem>;
     readonly skipped: readonly ConversationSkip[];
-    readonly conversation: string;
   },
 ): string {
   /**
    Sentences joined into the final status line.
    */
-  const statusParts: string[] = [`Reviewed by ${model} (asked for ${requestedModel}) from ${conversation}.`,];
+  const statusParts: string[] = [`Reviewed by ${model} (asked for ${requestedModel}).`,];
   if (fallbacks.length > 0) {
     statusParts.push(
       `Earlier reviewer models did not answer: ${fallbackReasonsText(fallbacks,)}.`,

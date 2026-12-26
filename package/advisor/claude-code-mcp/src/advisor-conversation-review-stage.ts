@@ -35,7 +35,6 @@ import { diagnosticLogger, } from './diagnostic-logger.ts';
 import type { ReviewerAttempt, } from './reviewer-types.ts';
 import { serializeConversation, } from './serialized-conversation.ts';
 import { joinSerializedConversation, } from './serialized-conversation-join.ts';
-import { callingConversationLabel, } from './subagent-conversation.ts';
 
 //region Public API
 
@@ -169,7 +168,6 @@ export async function reviewFoundConversation(
       fallbacks: result.fallbacks,
       fit,
       skipped: conversation.skipped,
-      conversation: callingConversationLabel({ found, },),
     },),
     isError: false,
     model: result.model,
