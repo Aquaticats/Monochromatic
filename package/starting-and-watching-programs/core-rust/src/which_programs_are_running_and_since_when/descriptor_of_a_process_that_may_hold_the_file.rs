@@ -124,8 +124,10 @@ pub fn descriptor_is_file_with(
             reason,
             ..
         } => {
-            let _ = reason;
-            return Ok(false);
+            return match who {
+                WhoCountsAsHolder::OnlyAWriterOfALock => Ok(false),
+                WhoCountsAsHolder::AnyoneWithItOpen => Err(Unread::Process(reason)),
+            };
         }
         // The kind of a descriptor whose link text cannot be read is unknown, so it may be the file.
         crate::which_programs_are_running_and_since_when::descriptor_record::Record::KindUnknown {
@@ -161,10 +163,11 @@ pub fn descriptor_is_file_with(
     // ```ts
     // if (who === 'only-a-writer-of-a-lock' && !descriptorIsOpenForWriting(text)) return false;
     // ```
-    let _ = who;
-    if !crate::which_programs_are_running_and_since_when::descriptor_record::descriptor_is_open_for_writing(
-        text.as_str(),
-    ) {
+    if who == WhoCountsAsHolder::OnlyAWriterOfALock
+        && !crate::which_programs_are_running_and_since_when::descriptor_record::descriptor_is_open_for_writing(
+            text.as_str(),
+        )
+    {
         return Ok(false);
     }
     let file: crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::the_file_a_descriptor_holds_open::OpenedFile =
