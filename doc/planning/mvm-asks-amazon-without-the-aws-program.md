@@ -861,6 +861,69 @@ unapproved and non-final.
   no machine was made at Amazon,
   and the writes of steps 4 and 5 were not moved.
 
+## Step 4: what holds now
+
+Written by Claude,
+2026-12-26;
+unapproved and non-final.
+
+- **The machine's ec2 and scheduler changes** go over HTTPS through
+  `src/backend/aws/write-aws.ts` and its direct writers:
+  `ec2 create-default-vpc`,
+  `ec2 create-security-group`,
+  `ec2 create-launch-template`,
+  `ec2 delete-launch-template`,
+  `ec2 create-fleet`,
+  `ec2 terminate-instances`,
+  `ec2 create-image`,
+  `ec2 deregister-image`,
+  `ec2 delete-snapshot`,
+  `scheduler create-schedule`
+  and `scheduler delete-schedule`.
+- **The remaining rental reads** moved too:
+  `ec2 describe-security-groups`,
+  `ec2 describe-vpcs`,
+  `ec2 describe-images`,
+  `ec2 describe-launch-templates`
+  and `scheduler list-schedules`.
+- **Amazon's `ClientToken`**,
+  read from the installed CLI's EC2 and Scheduler
+  service models on 2026-12-26,
+  is taken by `CreateLaunchTemplate`,
+  `CreateFleet`,
+  `CreateSchedule`
+  and `DeleteSchedule`.
+  Each change makes one token before its first attempt and sends the same body
+  over every attempt,
+  including another try after an unreadable accepted answer.
+  Other changes name what makes a repeat harmless
+  (the same instance ids,
+  image id,
+  snapshot id or launch template id;
+  or the unique security group name,
+  whose duplicate the caller already reconciles),
+  and the default network and image creates look by `describe-vpcs` and by
+  name plus `mvm` tag after an uncertain answer
+  instead of repeating.
+- **No uncertain answer falls back** to the `aws` program.
+  The fallback is only for `MVM_AWS_COMMAND`,
+  arguments the direct path does not understand,
+  and keys it cannot obtain before any request leaves.
+- **The wait** after `ec2 terminate-instances` polls `ec2 describe-instances`
+  by instance id over HTTPS until every state is `terminated`,
+  bounded by the call deadline.
+- **IAM and STS** stay on the `aws` program (step 5).
+  The stored image's create and delete moved,
+  so the background bake worker uses the same direct image calls,
+  while its IAM and STS calls remain on `aws`.
+- **Tests** with `fixture.aws-direct-server.ts` count the `aws` programs one
+  whole run-commit starts,
+  cover a create answer cut after Amazon accepted it,
+  a throttled create,
+  capacity,
+  quota and outage refusals,
+  and the end of a machine without `aws ec2 wait`.
+
 ## What is open
 
 - **Sign-in ended live**:

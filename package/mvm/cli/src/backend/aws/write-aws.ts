@@ -11,44 +11,28 @@
  @module
  */
 
+
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { isRecord, isUnknownArray, } from '@monochromatic-dev/type-guard-core/ts';
 
 import { AWS_COMMAND_ENV, } from './config.ts';
-import {
-  createAwsDefaultVpc,
-  createAwsFleet,
-  createAwsImage,
-  createAwsLaunchTemplate,
-  createAwsSecurityGroup,
-  deleteAwsLaunchTemplate,
-  deleteAwsSnapshot,
-  deregisterAwsImage,
-  terminateAwsInstances,
-  type Ec2TagSpecification,
-} from './aws-direct-ec2-writes.ts';
-import {
-  createAwsSchedule,
-  deleteAwsSchedule,
-} from './aws-direct-scheduler.ts';
 import {
   AwsCallError,
   AwsSignInError,
   AwsUncertainError,
 } from './failure.ts';
 import { maskAwsText, } from './masking.ts';
-import {
-  NO_OPTION_WORDS,
-  onlyOptions,
-  wordsAfterOption,
-  type AwsRead,
-} from './read-aws-options.ts';
+import type { AwsRead, } from './read-aws-options.ts';
 import { amazonCodeOf, } from './refusal-kinds.ts';
 import {
   runAws,
   tellAws,
 } from './runner.ts';
+import type { DirectWrite, } from './write-aws-arguments.ts';
+import { ec2ImageWriteOf, } from './write-aws-ec2-image-translation.ts';
+import { ec2FleetWriteOf, } from './write-aws-ec2-fleet-translation.ts';
+import { ec2MachineWriteOf, } from './write-aws-ec2-machine-translation.ts';
+import { schedulerWriteOf, } from './write-aws-scheduler-translation.ts';
 
 /**
  What one change of a service operation is asked with.
@@ -56,719 +40,18 @@ import {
 export type AwsWrite = AwsRead;
 
 /**
- What the direct path can do with one change.
- */
-type DirectWrite =
-  | { readonly kind: 'not-known'; }
-    | { readonly kind: 'not-understood'; }
-    | {
-      readonly kind: 'run';
-      readonly run: () => Promise<unknown>;
-    };
-
-/**
  Logger root for mvm after removing the package log shim.
  */
 const l = tagged({ tag: 'mvm', },);
 
-//region Arguments
-
-/**
- Sentinel meaning a parsed argument is not understood.
- */
-const NOT_UNDERSTOOD: unique symbol = Symbol('argument not understood');
-
-/**
- One required word after an option.
-
- @param args - words after the operation
-
- @param option - option name
-
- @returns the word, or the sentinel
- */
-function oneWord({
-  args,
-  option,
-}: {
-  readonly args: readonly string[];
-  readonly option: string;
-},): string | typeof NOT_UNDERSTOOD {
-  /**
-   Words after the option.
-   */
-  const words = wordsAfterOption({
-    args,
-    option,
-  },);
-  if ((words === NO_OPTION_WORDS) || (words.length !== 1))
-    return NOT_UNDERSTOOD;
-  return words[0] ?? NOT_UNDERSTOOD;
-}
-
-/**
- A JSON option value parsed.
-
- @param args - words after the operation
-
- @param option - option name
-
- @returns the parsed value, or the sentinel
- */
-function jsonOption({
-  args,
-  option,
-}: {
-  readonly args: readonly string[];
-  readonly option: string;
-},): unknown {
-  /**
-   Word after the option.
-   */
-  const word = oneWord({
-    args,
-    option,
-  },);
-  if (word === NOT_UNDERSTOOD)
-    return NOT_UNDERSTOOD;
-  try {
-    return JSON.parse(word,);
-  }
-  catch (error: unknown) {
-    void error;
-    return NOT_UNDERSTOOD;
-  }
-}
-
-/**
- Tag specifications parsed from one JSON option.
-
- @param args - words after the operation
-
- @param option - option name
-
- @returns the specifications, or the sentinel
- */
-function tagSpecificationsOption({
-  args,
-  option,
-}: {
-  readonly args: readonly string[];
-  readonly option: string;
-},): readonly Ec2TagSpecification[] | typeof NOT_UNDERSTOOD {
-  /**
-   Parsed value.
-   */
-  const parsed = jsonOption({
-    args,
-    option,
-  },);
-  if ((parsed === NOT_UNDERSTOOD) || (!isUnknownArray(parsed,)))
-    return NOT_UNDERSTOOD;
-  /**
-   Specifications collected.
-   */
-  const specifications: Ec2TagSpecification[] = [];
-  for (const entry of parsed) {
-    if ((!isRecord(entry,)) || ((typeof entry.ResourceType) !== 'string'))
-      return NOT_UNDERSTOOD;
-    /**
-     Tags of this specification.
-     */
-    const tags: { readonly Key: string; readonly Value: string }[] = [];
-    for (const tag of isUnknownArray(entry.Tags,) ? entry.Tags : []) {
-      if ((!isRecord(tag,)) || ((typeof tag.Key) !== 'string') || ((typeof tag.Value) !== 'string'))
-        return NOT_UNDERSTOOD;
-      tags.push({
-        Key: tag.Key,
-        Value: tag.Value,
-      },);
-    }
-    specifications.push({
-      ResourceType: entry.ResourceType,
-      Tags: tags,
-    },);
-  }
-  return specifications;
-}
-
-/**
- The one word of a required option or the sentinel.
-
- @param args - words after the operation
-
- @param option - option name
-
- @returns the word or sentinel
- */
-function requiredWord(
-  args: readonly string[],
-  option: string,
-): string | typeof NOT_UNDERSTOOD {
-  return oneWord({
-    args,
-    option,
-  },);
-}
-
-//endregion Arguments
-
 //region Translation
 
 /**
- The direct change of one EC2 operation, or why there is none.
-
- @param args - words after `ec2`
-
- @param region - region asked
-
- @param signal - abort signal that ends the change
-
- @returns the change, or that it is not translated
- */
-function ec2WriteOf({
-  args,
-  region,
-  signal,
-}: {
-  readonly args: readonly string[];
-  readonly region: string;
-  readonly signal?: AbortSignal;
-},): DirectWrite {
-  /**
-   Operation word and its arguments.
-   */
-  const [
-    operation,
-    ...rest
-  ] = args;
-  /**
-   Bounds every change carries.
-   */
-  const bounds = {
-    region,
-    ...((signal === undefined) ? {} : { signal, }),
-  };
-  if (operation === 'create-default-vpc') {
-    if (rest.length > 0)
-      return { kind: 'not-understood', };
-    return {
-      kind: 'run',
-      run: async function run(): Promise<unknown> {
-        return await createAwsDefaultVpc(bounds,);
-      },
-    };
-  }
-  if (operation === 'create-security-group') {
-    if (!onlyOptions({
-      args: rest,
-      options: [
-        {
-          max: 1,
-          min: 1,
-          name: '--group-name',
-        },
-        {
-          max: 1,
-          min: 1,
-          name: '--description',
-        },
-        {
-          max: 1,
-          min: 1,
-          name: '--vpc-id',
-        },
-        {
-          max: 1,
-          min: 1,
-          name: '--tag-specifications',
-        },
-      ],
-    },))
-      return { kind: 'not-understood', };
-    /**
-     Parsed arguments.
-     */
-    const groupName = requiredWord(
-      rest,
-      '--group-name',
-    );
-    const description = requiredWord(
-      rest,
-      '--description',
-    );
-    const vpcId = requiredWord(
-      rest,
-      '--vpc-id',
-    );
-    const tags = tagSpecificationsOption({
-      args: rest,
-      option: '--tag-specifications',
-    },);
-    if ((groupName === NOT_UNDERSTOOD) || (description === NOT_UNDERSTOOD)
-      || (vpcId === NOT_UNDERSTOOD) || (tags === NOT_UNDERSTOOD))
-      return { kind: 'not-understood', };
-    return {
-      kind: 'run',
-      run: async function run(): Promise<unknown> {
-        return await createAwsSecurityGroup({
-          ...bounds,
-          description,
-          groupName,
-          tags,
-          vpcId,
-        },);
-      },
-    };
-  }
-  if (operation === 'create-launch-template') {
-    if (!onlyOptions({
-      args: rest,
-      options: [
-        {
-          max: 1,
-          min: 1,
-          name: '--launch-template-name',
-        },
-        {
-          max: 1,
-          min: 1,
-          name: '--tag-specifications',
-        },
-        {
-          max: 1,
-          min: 1,
-          name: '--launch-template-data',
-        },
-      ],
-    },))
-      return { kind: 'not-understood', };
-    const name = requiredWord(
-      rest,
-      '--launch-template-name',
-    );
-    const tags = tagSpecificationsOption({
-      args: rest,
-      option: '--tag-specifications',
-    },);
-    const data = jsonOption({
-      args: rest,
-      option: '--launch-template-data',
-    },);
-    if ((name === NOT_UNDERSTOOD) || (tags === NOT_UNDERSTOOD)
-      || (data === NOT_UNDERSTOOD) || (!isRecord(data,)))
-      return { kind: 'not-understood', };
-    return {
-      kind: 'run',
-      run: async function run(): Promise<unknown> {
-        return await createAwsLaunchTemplate({
-          ...bounds,
-          launchTemplateData: data,
-          launchTemplateName: name,
-          tags,
-        },);
-      },
-    };
-  }
-  if (operation === 'delete-launch-template') {
-    if (!onlyOptions({
-      args: rest,
-      options: [{
-        max: 1,
-        min: 1,
-        name: '--launch-template-id',
-      },],
-    },))
-      return { kind: 'not-understood', };
-    const templateId = requiredWord(
-      rest,
-      '--launch-template-id',
-    );
-    if (templateId === NOT_UNDERSTOOD)
-      return { kind: 'not-understood', };
-    return {
-      kind: 'run',
-      run: async function run(): Promise<unknown> {
-        return await deleteAwsLaunchTemplate({
-          ...bounds,
-          launchTemplateId: templateId,
-        },);
-      },
-    };
-  }
-  if (operation === 'create-fleet') {
-    if (!onlyOptions({
-      args: rest,
-      options: [
-        {
-          max: 1,
-          min: 1,
-          name: '--type',
-        },
-        {
-          max: 1,
-          min: 1,
-          name: '--target-capacity-specification',
-        },
-        {
-          max: 1,
-          min: 0,
-          name: '--spot-options',
-        },
-        {
-          max: 1,
-          min: 0,
-          name: '--on-demand-options',
-        },
-        {
-          max: 1,
-          min: 1,
-          name: '--launch-template-configs',
-        },
-      ],
-    },))
-      return { kind: 'not-understood', };
-    const type = requiredWord(
-      rest,
-      '--type',
-    );
-    const capacity = jsonOption({
-      args: rest,
-      option: '--target-capacity-specification',
-    },);
-    const configs = jsonOption({
-      args: rest,
-      option: '--launch-template-configs',
-    },);
-    if ((type !== 'instant') || (capacity === NOT_UNDERSTOOD)
-      || (!isRecord(capacity,)) || ((typeof capacity.DefaultTargetCapacityType) !== 'string')
-      || (configs === NOT_UNDERSTOOD) || (!isUnknownArray(configs,)))
-      return { kind: 'not-understood', };
-    /**
-     The one launch template configuration.
-     */
-    const [config] = configs;
-    if (!isRecord(config,) || (!isRecord(config.LaunchTemplateSpecification,))
-      || ((typeof config.LaunchTemplateSpecification.LaunchTemplateId) !== 'string')
-      || (!isUnknownArray(config.Overrides,)))
-      return { kind: 'not-understood', };
-    /**
-     Instance types of the request.
-     */
-    const instanceTypes: string[] = [];
-    for (const override of config.Overrides) {
-      if ((!isRecord(override,)) || ((typeof override.InstanceType) !== 'string'))
-        return { kind: 'not-understood', };
-      instanceTypes.push(override.InstanceType,);
-    }
-    const market = capacity.DefaultTargetCapacityType;
-    const templateId = config.LaunchTemplateSpecification.LaunchTemplateId;
-    return {
-      kind: 'run',
-      run: async function run(): Promise<unknown> {
-        return await createAwsFleet({
-          ...bounds,
-          instanceTypes,
-          market,
-          templateId,
-        },);
-      },
-    };
-  }
-  if (operation === 'terminate-instances') {
-    if (!onlyOptions({
-      args: rest,
-      options: [{
-        max: Number.POSITIVE_INFINITY,
-        min: 1,
-        name: '--instance-ids',
-      },],
-    },))
-      return { kind: 'not-understood', };
-    /**
-     Instance ids asked.
-     */
-    const ids = wordsAfterOption({
-      args: rest,
-      option: '--instance-ids',
-    },);
-    if ((ids === NO_OPTION_WORDS) || (ids.length === 0))
-      return { kind: 'not-understood', };
-    return {
-      kind: 'run',
-      run: async function run(): Promise<unknown> {
-        return await terminateAwsInstances({
-          ...bounds,
-          ids,
-        },);
-      },
-    };
-  }
-  if (operation === 'create-image') {
-    if (!onlyOptions({
-      args: rest,
-      options: [
-        {
-          max: 1,
-          min: 1,
-          name: '--instance-id',
-        },
-        {
-          max: 1,
-          min: 1,
-          name: '--name',
-        },
-        {
-          max: 1,
-          min: 1,
-          name: '--description',
-        },
-        {
-          max: 0,
-          min: 0,
-          name: '--no-reboot',
-        },
-        {
-          max: 1,
-          min: 1,
-          name: '--tag-specifications',
-        },
-      ],
-    },))
-      return { kind: 'not-understood', };
-    const instanceId = requiredWord(
-      rest,
-      '--instance-id',
-    );
-    const imageName = requiredWord(
-      rest,
-      '--name',
-    );
-    const description = requiredWord(
-      rest,
-      '--description',
-    );
-    const tags = tagSpecificationsOption({
-      args: rest,
-      option: '--tag-specifications',
-    },);
-    if ((instanceId === NOT_UNDERSTOOD) || (imageName === NOT_UNDERSTOOD)
-      || (description === NOT_UNDERSTOOD) || (tags === NOT_UNDERSTOOD))
-      return { kind: 'not-understood', };
-    return {
-      kind: 'run',
-      run: async function run(): Promise<unknown> {
-        return await createAwsImage({
-          ...bounds,
-          description,
-          imageName,
-          instanceId,
-          tags,
-        },);
-      },
-    };
-  }
-  if (operation === 'deregister-image') {
-    if (!onlyOptions({
-      args: rest,
-      options: [{
-        max: 1,
-        min: 1,
-        name: '--image-id',
-      },],
-    },))
-      return { kind: 'not-understood', };
-    const imageId = requiredWord(
-      rest,
-      '--image-id',
-    );
-    if (imageId === NOT_UNDERSTOOD)
-      return { kind: 'not-understood', };
-    return {
-      kind: 'run',
-      run: async function run(): Promise<unknown> {
-        return await deregisterAwsImage({
-          ...bounds,
-          imageId,
-        },);
-      },
-    };
-  }
-  if (operation === 'delete-snapshot') {
-    if (!onlyOptions({
-      args: rest,
-      options: [{
-        max: 1,
-        min: 1,
-        name: '--snapshot-id',
-      },],
-    },))
-      return { kind: 'not-understood', };
-    const snapshotId = requiredWord(
-      rest,
-      '--snapshot-id',
-    );
-    if (snapshotId === NOT_UNDERSTOOD)
-      return { kind: 'not-understood', };
-    return {
-      kind: 'run',
-      run: async function run(): Promise<unknown> {
-        return await deleteAwsSnapshot({
-          ...bounds,
-          snapshotId,
-        },);
-      },
-    };
-  }
-  return { kind: 'not-known', };
-}
-
-/**
- The direct change of one scheduler operation, or why there is none.
-
- @param args - words after `scheduler`
-
- @param region - region asked
-
- @param signal - abort signal that ends the change
-
- @returns the change, or that it is not translated
- */
-function schedulerWriteOf({
-  args,
-  region,
-  signal,
-}: {
-  readonly args: readonly string[];
-  readonly region: string;
-  readonly signal?: AbortSignal;
-},): DirectWrite {
-  /**
-   Operation word and its arguments.
-   */
-  const [
-    operation,
-    ...rest
-  ] = args;
-  if (operation === 'create-schedule') {
-    if (!onlyOptions({
-      args: rest,
-      options: [
-        {
-          max: 1,
-          min: 1,
-          name: '--name',
-        },
-        {
-          max: 1,
-          min: 1,
-          name: '--schedule-expression',
-        },
-        {
-          max: 1,
-          min: 1,
-          name: '--schedule-expression-timezone',
-        },
-        {
-          max: 1,
-          min: 1,
-          name: '--flexible-time-window',
-        },
-        {
-          max: 1,
-          min: 1,
-          name: '--action-after-completion',
-        },
-        {
-          max: 1,
-          min: 1,
-          name: '--target',
-        },
-      ],
-    },))
-      return { kind: 'not-understood', };
-    const name = requiredWord(
-      rest,
-      '--name',
-    );
-    const expression = requiredWord(
-      rest,
-      '--schedule-expression',
-    );
-    const timezone = requiredWord(
-      rest,
-      '--schedule-expression-timezone',
-    );
-    const window = jsonOption({
-      args: rest,
-      option: '--flexible-time-window',
-    },);
-    const action = requiredWord(
-      rest,
-      '--action-after-completion',
-    );
-    const target = jsonOption({
-      args: rest,
-      option: '--target',
-    },);
-    if ((name === NOT_UNDERSTOOD) || (expression === NOT_UNDERSTOOD)
-      || (timezone === NOT_UNDERSTOOD) || (window === NOT_UNDERSTOOD)
-      || (action === NOT_UNDERSTOOD) || (target === NOT_UNDERSTOOD)
-      || (!isRecord(target,)))
-      return { kind: 'not-understood', };
-    return {
-      kind: 'run',
-      run: async function run(): Promise<unknown> {
-        return await createAwsSchedule({
-          actionAfterCompletion: action,
-          flexibleTimeWindow: window,
-          name,
-          region,
-          scheduleExpression: expression,
-          scheduleExpressionTimezone: timezone,
-          ...((signal === undefined) ? {} : { signal, }),
-          target,
-        },);
-      },
-    };
-  }
-  if (operation === 'delete-schedule') {
-    if (!onlyOptions({
-      args: rest,
-      options: [{
-        max: 1,
-        min: 1,
-        name: '--name',
-      },],
-    },))
-      return { kind: 'not-understood', };
-    const name = requiredWord(
-      rest,
-      '--name',
-    );
-    if (name === NOT_UNDERSTOOD)
-      return { kind: 'not-understood', };
-    return {
-      kind: 'run',
-      run: async function run(): Promise<unknown> {
-        await deleteAwsSchedule({
-          name,
-          region,
-          ...((signal === undefined) ? {} : { signal, }),
-        },);
-        return {};
-      },
-    };
-  }
-  return { kind: 'not-known', };
-}
-
-/**
- Picks the direct change of one write call.
+ directWriteOf of this translation of the direct Amazon change.
 
  @param write - service, operation, options and region
 
- @returns the change, or that it is not translated
+ @returns the direct change, or that the operation is not known
  */
 function directWriteOf(write: AwsWrite,): DirectWrite {
   /**
@@ -789,7 +72,25 @@ function directWriteOf(write: AwsWrite,): DirectWrite {
     ...rest,
   ];
   if (service === 'ec2') {
-    return ec2WriteOf({
+/**
+ machine of this change.
+ */
+    const machine = ec2MachineWriteOf({
+      args: operationArgs,
+      region: write.region,
+      ...((write.signal === undefined) ? {} : { signal: write.signal, }),
+    },);
+    if (machine.kind !== 'not-known') return machine;
+/**
+ fleet of this change.
+ */
+    const fleet = ec2FleetWriteOf({
+      args: operationArgs,
+      region: write.region,
+      ...((write.signal === undefined) ? {} : { signal: write.signal, }),
+    },);
+    if (fleet.kind !== 'not-known') return fleet;
+    return ec2ImageWriteOf({
       args: operationArgs,
       region: write.region,
       ...((write.signal === undefined) ? {} : { signal: write.signal, }),
@@ -804,6 +105,7 @@ function directWriteOf(write: AwsWrite,): DirectWrite {
   }
   return { kind: 'not-known', };
 }
+
 
 //endregion Translation
 
@@ -899,15 +201,16 @@ async function performWrite({
   /**
    The call as messages name it.
    */
-  const what = `${write.args.slice(
+  const what = `${write.args
+    .slice(
     0,
     2,
   )
     .join(' ',)} in ${write.region}`;
   /**
    The fallback through the `aws` command.
-   *
-   * @returns its answer or nothing
+   
+   @returns its answer or nothing
    */
   async function throughProgram(): Promise<unknown> {
     return await (expectAnswer
@@ -944,5 +247,3 @@ async function performWrite({
     return await throughProgram();
   }
 }
-
-//endregion Doing

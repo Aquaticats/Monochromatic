@@ -9,6 +9,7 @@
  @module
  */
 
+
 import {
   describeAwsImages,
   describeAwsInstances,
@@ -211,7 +212,8 @@ export function ec2ReadOf({
       },
     };
   }
-  if ((operation === 'describe-security-groups') || (operation === 'describe-vpcs') || (operation === 'describe-launch-templates')) {
+  if ((operation === 'describe-security-groups') || (operation === 'describe-vpcs')
+    || (operation === 'describe-launch-templates')) {
     if (!onlyOptions({
       args: rest,
       options: [{
@@ -249,10 +251,22 @@ export function ec2ReadOf({
       kind: 'run',
       run: async function run(): Promise<unknown> {
         if (operation === 'describe-security-groups')
-          return await describeAwsSecurityGroups({ filters, region, ...((signal === undefined) ? {} : { signal, }), },);
+          return await describeAwsSecurityGroups({
+            filters,
+            region,
+            ...((signal === undefined) ? {} : { signal, }),
+          },);
         if (operation === 'describe-vpcs')
-          return await describeAwsVpcs({ filters, region, ...((signal === undefined) ? {} : { signal, }), },);
-        return await describeAwsLaunchTemplates({ filters, region, ...((signal === undefined) ? {} : { signal, }), },);
+          return await describeAwsVpcs({
+            filters,
+            region,
+            ...((signal === undefined) ? {} : { signal, }),
+          },);
+        return await describeAwsLaunchTemplates({
+          filters,
+          region,
+          ...((signal === undefined) ? {} : { signal, }),
+        },);
       },
     };
   }
@@ -278,14 +292,47 @@ export function ec2ReadOf({
       ],
     },))
       return { kind: 'not-understood', };
-    const namedOwners = wordsAfterOption({ args: rest, option: '--owners', },);
-    const namedFilters = wordsAfterOption({ args: rest, option: '--filters', },);
-    const namedImageIds = wordsAfterOption({ args: rest, option: '--image-ids', },);
+/**
+ namedOwners of this change.
+ */
+    const namedOwners = wordsAfterOption({
+      args: rest,
+      option: '--owners',
+    },);
+/**
+ namedFilters of this change.
+ */
+    const namedFilters = wordsAfterOption({
+      args: rest,
+      option: '--filters',
+    },);
+/**
+ namedImageIds of this change.
+ */
+    const namedImageIds = wordsAfterOption({
+      args: rest,
+      option: '--image-ids',
+    },);
+/**
+ owners of this change.
+ */
     const owners = (namedOwners === NO_OPTION_WORDS) ? [] : namedOwners;
+/**
+ filterWords of this change.
+ */
     const filterWords = (namedFilters === NO_OPTION_WORDS) ? [] : namedFilters;
+/**
+ imageIds of this change.
+ */
     const imageIds = (namedImageIds === NO_OPTION_WORDS) ? [] : namedImageIds;
+/**
+ filters of this change.
+ */
     const filters: AwsInstanceFilter[] = [];
     for (const word of filterWords) {
+/**
+ filter of this change.
+ */
       const filter = instanceFilterOf(word,);
       if (filter === NO_INSTANCE_FILTER)
         return { kind: 'not-understood', };

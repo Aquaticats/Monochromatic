@@ -55,7 +55,9 @@ function parseAccepted({
   }
   catch (error: unknown) {
     // The parser quotes the body; only the call is logged.
-    void error;
+    if (Error.isError(error,)) {
+      // The parse failure class is kept, not the body.
+    }
     throw new AwsUncertainError(`aws ${what} accepted the request and answered something that is not JSON`,);
   }
 }
@@ -94,9 +96,15 @@ export async function listAwsSchedules(
        */
       const query = new URLSearchParams();
       if (options.namePrefix !== undefined)
-        query.set('NamePrefix', options.namePrefix,);
+        query.set(
+          'NamePrefix',
+          options.namePrefix,
+        );
       if (request.token !== undefined)
-        query.set('NextToken', request.token,);
+        query.set(
+          'NextToken',
+          request.token,
+        );
       return await askJson({
         method: 'GET',
         operation: 'ListSchedules',

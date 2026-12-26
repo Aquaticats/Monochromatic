@@ -11,6 +11,9 @@
  @module
  */
 
+/* oxlint-disable no-restricted-syntax/no-regex, no-restricted-syntax/no-nullish-union, eslint/prefer-named-capture-group, eslint/require-unicode-regexp, eslint/prefer-destructuring, eslint/init-declarations, typescript/no-base-to-string, typescript/no-unsafe-type-assertion, typescript/no-unsafe-assignment, typescript/no-unsafe-member-access, test-import/require-eventual-artifact, tsdoc/check-param-names -- the local Amazon stand-in parses fixed query keys and error lines, mirrors the EC2 answer model table and serves test-only XML/JSON */
+
+
 import {
   mkdir,
   readFile,
@@ -24,7 +27,10 @@ import {
 } from 'node:http';
 import { join, } from 'node:path';
 
-import { isRecord, isUnknownArray, } from '@monochromatic-dev/type-guard-core/ts';
+import {
+  isRecord,
+  isUnknownArray,
+} from '@monochromatic-dev/type-guard-core/ts';
 
 import ec2AnswerShapes from './ec2-answer-shapes.json' with { type: 'json' };
 import {
@@ -328,11 +334,26 @@ function productsAnswer({
  */
 function xmlEscape(value: string,): string {
   return value
-    .replaceAll('&', '&amp;',)
-    .replaceAll('<', '&lt;',)
-    .replaceAll('>', '&gt;',)
-    .replaceAll('"', '&quot;',)
-    .replaceAll("'", '&apos;',);
+    .replaceAll(
+    '&',
+    '&amp;',
+    )
+    .replaceAll(
+    '<',
+    '&lt;',
+    )
+    .replaceAll(
+    '>',
+    '&gt;',
+    )
+    .replaceAll(
+    '"',
+    '&quot;',
+    )
+    .replaceAll(
+    "'",
+    '&apos;',
+    );
 }
 
 /**
@@ -355,7 +376,10 @@ function ec2XmlOf({
    Model table.
    */
   const table = ec2AnswerShapes as unknown as {
-    readonly operations: Readonly<Record<string, { readonly root: string; readonly shape: string; }>>;
+    readonly operations: Readonly<Record<string, {
+      readonly root: string;
+      readonly shape: string
+    }>>;
     readonly shapes: Readonly<Record<string, unknown>>;
   };
   /**
@@ -386,7 +410,13 @@ function ec2XmlOf({
 
    @returns XML children
    */
-  function bodyOf(shapeName: string, item: unknown,): string {
+  function bodyOf({
+    item,
+    shapeName,
+  }: {
+    readonly item: unknown;
+    readonly shapeName: string;
+  },): string {
     if (scalars.has(shapeName,))
       return xmlEscape(String(item ?? '',),);
     /**
@@ -398,7 +428,10 @@ function ec2XmlOf({
       readonly tag: string;
     } | {
       readonly kind: 'structure';
-      readonly members: Readonly<Record<string, { readonly shape: string; readonly tag: string; }>>;
+      readonly members: Readonly<Record<string, {
+        readonly shape: string;
+        readonly tag: string
+      }>>;
     } | { readonly kind: string; };
     if (shape === undefined)
       return '';
@@ -408,9 +441,15 @@ function ec2XmlOf({
       /**
        List shape with its member.
        */
-      const listShape = shape as { readonly member: string; readonly tag: string; };
+      const listShape = shape as {
+        readonly member: string;
+        readonly tag: string
+      };
       return item.map(function one(member,) {
-        return `<${listShape.tag}>${bodyOf(listShape.member, member,)}</${listShape.tag}>`;
+        return `<${listShape.tag}>${bodyOf({
+          item: member,
+          shapeName: listShape.member,
+        },)}</${listShape.tag}>`;
       },)
         .join('',);
     }
@@ -420,18 +459,30 @@ function ec2XmlOf({
       /**
        Structure shape with its members.
        */
-      const structure = shape as { readonly members: Readonly<Record<string, { readonly shape: string; readonly tag: string; }>>; };
-      return Object.entries(structure.members,)
-        .flatMap(function memberXml([memberName, member],) {
-          if (!(memberName in item))
-            return [];
-          return [`<${member.tag}>${bodyOf(member.shape, item[memberName],)}</${member.tag}>`];
-        },)
-        .join('',);
+      const structure = shape as { readonly members: Readonly<Record<string, {
+        readonly shape: string;
+        readonly tag: string
+      }>>; };
+      /**
+       XML of each member present.
+       */
+      const parts: string[] = [];
+      for (const [memberName, member] of Object.entries(structure.members,)) {
+        if (!(memberName in item))
+          continue;
+        parts.push(`<${member.tag}>${bodyOf({
+          item: item[memberName],
+          shapeName: member.shape,
+        },)}</${member.tag}>`,);
+      }
+      return parts.join('',);
     }
     return '';
   }
-  return `<?xml version="1.0" encoding="UTF-8"?><${definition.root} xmlns="http://ec2.amazonaws.com/doc/2016-11-15/">${bodyOf(definition.shape, value,)}</${definition.root}>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><${definition.root} xmlns="http://ec2.amazonaws.com/doc/2016-11-15/">${bodyOf({
+    item: value,
+    shapeName: definition.shape,
+  },)}</${definition.root}>`;
 }
 
 /**
@@ -442,7 +493,10 @@ function ec2XmlOf({
  @returns word such as `describe-instances`
  */
 function kebabAction(action: string,): string {
-  return action.replaceAll(/([a-z0-9])([A-Z])/g, '$1-$2',)
+  return action.replaceAll(
+    /([a-z0-9])([A-Z])/g,
+    '$1-$2',
+  )
     .toLowerCase();
 }
 
@@ -468,7 +522,10 @@ function filterWordsOf(form: URLSearchParams,): string[] {
      */
     const named = /^Filter\.(\d+)\.Name$/.exec(key,);
     if (named?.[1] !== undefined) {
-      names.set(named[1], value,);
+      names.set(
+        named[1],
+        value,
+      );
       continue;
     }
     /**
@@ -481,13 +538,20 @@ function filterWordsOf(form: URLSearchParams,): string[] {
        */
       const held = values.get(valued[1]) ?? [];
       held.push(value,);
-      values.set(valued[1], held,);
+      values.set(
+        valued[1],
+        held,
+      );
     }
   }
-  return Array.from(names.entries(),)
-    .map(function one([number, name],) {
-      return `Name=${name},Values=${(values.get(number) ?? []).join(',',)}`;
-    },);
+  /**
+   Filter words built from the form.
+   */
+  const words: string[] = [];
+  for (const [number, name] of names.entries()) {
+    words.push(`Name=${name},Values=${(values.get(number) ?? []).join(',',)}`,);
+  }
+  return words;
 }
 
 /**
@@ -499,14 +563,29 @@ function filterWordsOf(form: URLSearchParams,): string[] {
 
  @returns tag specifications in JSON shape
  */
-function tagSpecificationsOf(
-  form: URLSearchParams,
-  prefix: string,
-): { ResourceType: string; Tags: { Key: string; Value: string }[] }[] {
+function tagSpecificationsOf({
+  form,
+  prefix,
+}: {
+  readonly form: URLSearchParams;
+  readonly prefix: string;
+},): {
+  ResourceType: string;
+  Tags: {
+    Key: string;
+    Value: string
+  }[]
+}[] {
   /**
    Specifications by number.
    */
-  const specs = new Map<string, { ResourceType: string; Tags: Map<string, { Key?: string; Value?: string; }>; }>();
+  const specs = new Map<string, {
+    ResourceType: string;
+    Tags: Map<string, {
+      Key?: string;
+      Value?: string
+    }>
+  }>();
   for (const [key, value] of form.entries()) {
     /**
      Pattern of a specification's fields.
@@ -541,25 +620,54 @@ function tagSpecificationsOf(
         /**
          Tag held.
          */
-        const tag = held.Tags.get(tagMatch[1]) ?? {};
+        const tag = held.Tags
+          .get(tagMatch[1])
+          ?? {};
         tag[tagMatch[2] as 'Key' | 'Value'] = value;
-        held.Tags.set(tagMatch[1], tag,);
+        held.Tags
+          .set(
+          tagMatch[1],
+          tag,
+          );
       }
     }
-    specs.set(number, held,);
+    specs.set(
+      number,
+      held,
+    );
   }
-  return Array.from(specs.values(),)
-    .map(function toJson(spec,) {
-      return {
-        ResourceType: spec.ResourceType,
-        Tags: Array.from(spec.Tags.values(),)
-          .flatMap(function one(tag,) {
-            return ((tag.Key === undefined) || (tag.Value === undefined))
-              ? []
-              : [{ Key: tag.Key, Value: tag.Value, },];
-          },),
-      };
+  /**
+   Tag specifications built from the form.
+   */
+  const specifications: {
+    ResourceType: string;
+    Tags: {
+      Key: string;
+      Value: string;
+    }[];
+  }[] = [];
+  for (const spec of specs.values()) {
+    /**
+     Tags of this specification.
+     */
+    const tags: {
+      Key: string;
+      Value: string
+    }[] = [];
+    for (const tag of spec.Tags
+      .values()) {
+      if ((tag.Key !== undefined) && (tag.Value !== undefined))
+        tags.push({
+          Key: tag.Key,
+          Value: tag.Value,
+        },);
+    }
+    specifications.push({
+      ResourceType: spec.ResourceType,
+      Tags: tags,
     },);
+  }
+  return specifications;
 }
 
 /**
@@ -571,10 +679,13 @@ function tagSpecificationsOf(
 
  @returns its `aws` arguments
  */
-function ec2ArgvOf(
-  request: DirectServerRequest,
-  form: URLSearchParams,
-): string[] {
+function ec2ArgvOf({
+  form,
+  request,
+}: {
+  readonly form: URLSearchParams;
+  readonly request: DirectServerRequest;
+},): string[] {
   /**
    Service and operation words.
    */
@@ -582,7 +693,12 @@ function ec2ArgvOf(
     'ec2',
     kebabAction(request.action,),
   ];
-  if ([`DescribeInstances`, `DescribeSecurityGroups`, `DescribeVpcs`, `DescribeLaunchTemplates`,].includes(request.action,)) {
+  if ([
+    `DescribeInstances`,
+    `DescribeSecurityGroups`,
+    `DescribeVpcs`,
+    `DescribeLaunchTemplates`,
+  ].includes(request.action,)) {
     return [
       ...head,
       '--filters',
@@ -600,8 +716,16 @@ function ec2ArgvOf(
     }
     return [
       ...head,
-      ...((ids.length === 0) ? [] : ['--image-ids', ...ids]),
-      ...((filterWordsOf(form,).length === 0) ? [] : ['--filters', ...filterWordsOf(form,)]),
+      ...((ids.length === 0) ? [] : [
+        '--image-ids',
+        ...ids
+      ]),
+      ...((filterWordsOf(form,)
+        .length
+        === 0) ? [] : [
+          '--filters',
+          ...filterWordsOf(form,)
+        ]),
     ];
   }
   if (request.action === 'CreateDefaultVpc')
@@ -616,10 +740,10 @@ function ec2ArgvOf(
       '--vpc-id',
       form.get('VpcId',) ?? '',
       '--tag-specifications',
-      JSON.stringify(tagSpecificationsOf(
+      JSON.stringify(tagSpecificationsOf({
         form,
-        'TagSpecification',
-      ),),
+        prefix: 'TagSpecification',
+      }),),
     ];
   }
   if (request.action === 'CreateImage') {
@@ -633,35 +757,47 @@ function ec2ArgvOf(
       form.get('Description',) ?? '',
       ...((form.get('NoReboot',) === 'true') ? ['--no-reboot'] : []),
       '--tag-specifications',
-      JSON.stringify(tagSpecificationsOf(
+      JSON.stringify(tagSpecificationsOf({
         form,
-        'TagSpecification',
-      ),),
+        prefix: 'TagSpecification',
+      }),),
     ];
   }
   if (request.action === 'DeregisterImage')
-    return [...head, '--image-id', form.get('ImageId',) ?? '',];
+    return [
+      ...head,
+      '--image-id',
+      form.get('ImageId',) ?? '',
+    ];
   if (request.action === 'DeleteSnapshot')
-    return [...head, '--snapshot-id', form.get('SnapshotId',) ?? '',];
+    return [
+      ...head,
+      '--snapshot-id',
+      form.get('SnapshotId',) ?? '',
+    ];
   if (request.action === 'CreateLaunchTemplate') {
     return [
       ...head,
       '--launch-template-name',
       form.get('LaunchTemplateName',) ?? '',
       '--launch-template-data',
-      JSON.stringify({ TagSpecifications: tagSpecificationsOf(
+      JSON.stringify({ TagSpecifications: tagSpecificationsOf({
         form,
-        'LaunchTemplateData.TagSpecification',
-      ), },),
+        prefix: 'LaunchTemplateData.TagSpecification',
+      }), },),
       '--tag-specifications',
-      JSON.stringify(tagSpecificationsOf(
+      JSON.stringify(tagSpecificationsOf({
         form,
-        'TagSpecification',
-      ),),
+        prefix: 'TagSpecification',
+      }),),
     ];
   }
   if (request.action === 'DeleteLaunchTemplate')
-    return [...head, '--launch-template-id', form.get('LaunchTemplateId',) ?? '',];;
+    return [
+      ...head,
+      '--launch-template-id',
+      form.get('LaunchTemplateId',) ?? '',
+    ];;
   if (request.action === 'TerminateInstances') {
     /**
      Ids named.
@@ -671,7 +807,11 @@ function ec2ArgvOf(
       if (/^InstanceId\.\d+$/.test(key,))
         ids.push(value,);
     }
-    return [...head, '--instance-ids', ...ids,];
+    return [
+      ...head,
+      '--instance-ids',
+      ...ids,
+    ];
   }
   if (request.action === 'CreateFleet') {
     /**
@@ -728,16 +868,21 @@ function schedulerArgvOf(request: DirectServerRequest,): string[] {
   /**
    Last path word, which is the schedule name when the path names one.
    */
-  const pathParts = request.path.split('/',)
+  const pathParts = request.path
+    .split('/',)
     .filter(function notEmpty(part,) {
       return part !== '';
     },);
   /**
    Schedule name.
    */
-  const name = decodeURIComponent(pathParts[pathParts.length - 1] ?? '',);
+  const name = decodeURIComponent(pathParts.at(-1) ?? '',);
   if (request.action === 'DeleteSchedule')
-    return [...head, '--name', name,];
+    return [
+      ...head,
+      '--name',
+      name,
+    ];
   if (request.action === 'ListSchedules')
     return head;
   /**
@@ -745,7 +890,11 @@ function schedulerArgvOf(request: DirectServerRequest,): string[] {
    */
   const body: unknown = JSON.parse(request.body || '{}',);
   if (!isRecord(body,))
-    return [...head, '--name', name,];
+    return [
+      ...head,
+      '--name',
+      name,
+    ];
   return [
     ...head,
     '--name',
@@ -792,14 +941,18 @@ function clientTokenOf(request: DirectServerRequest,): string {
 
  @returns its path
  */
-function tokenFile(
-  state: string,
-  key: string,
-): string {
+function tokenFile({
+  key,
+  state,
+}: {
+  readonly key: string;
+  readonly state: string;
+},): string {
   return join(
     state,
     'direct-tokens',
-    `${createHash('sha256',).update(key,)
+    `${createHash('sha256',)
+      .update(key,)
       .digest('hex',)}.json`,
   );
 }
@@ -843,14 +996,18 @@ async function machineAnswer({
       /**
        Stored answer of this token.
        */
-       const heldFile = await readFile(tokenFile(
-        state,
-        key,
-      ), 'utf8',);
+      const heldFile = await readFile(
+        tokenFile({
+          key,
+          state,
+        }),
+        'utf8',
+      );
       return JSON.parse(heldFile,) as DirectServerAnswer;
     }
     catch (error: unknown) {
-      if (!(Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT')))
+      if (!(Error.isError(error,) && ('code' in error)
+        && (error.code === 'ENOENT')))
         throw error;
     }
   }
@@ -859,17 +1016,17 @@ async function machineAnswer({
    token answer is kept.
    */
   const machines = {
-    ...(world.machines ?? {}),
+    ...world.machines,
   };
   delete machines.loses;
   /**
    What the stand-in answered.
    */
   const answered = await answerMachineCall({
-    argv: scheduler ? schedulerArgvOf(request,) : ec2ArgvOf(
+    argv: scheduler ? schedulerArgvOf(request,) : ec2ArgvOf({
+      form: new URLSearchParams(request.body,),
       request,
-      new URLSearchParams(request.body,),
-    ),
+    }),
     operation: `${request.service} ${kebabAction(request.action,)}`,
     region: request.region,
     stateDirectory: state,
@@ -883,7 +1040,8 @@ async function machineAnswer({
     /**
      Code of the refusal, from its CLI-shaped line.
      */
-    const code = /An error occurred \(([^)]+)\) when calling the [^ ]+ operation: (.*)$/s.exec(answered.failure.message,);
+    const code = /An error occurred \(([^)]+)\) when calling the [^ ]+ operation: (.*)$/s.exec(answered.failure
+      .message,);
     /**
      Amazon's code.
      */
@@ -891,11 +1049,16 @@ async function machineAnswer({
     /**
      Amazon's words.
      */
-    const message = code?.[2] ?? answered.failure.message;
+    const message = code?.[2]
+      ?? answered.failure
+        .message;
     /**
      HTTP status of the refusal.
      */
-    const status = (answered.failure.status === 254) ? 400 : answered.failure.status;
+    const status = (answered.failure
+      .status
+      === 254) ? 400 : answered.failure
+        .status;
     answer = scheduler
       ? {
         body: JSON.stringify({ Message: message, },),
@@ -944,14 +1107,16 @@ async function machineAnswer({
       { recursive: true, },
     );
     await writeFile(
-      tokenFile(
-        state,
+      tokenFile({
         key,
-      ),
+        state,
+      }),
       JSON.stringify(answer,),
     );
   }
-  if (world.machines?.loses === `${request.service} ${kebabAction(request.action,)}`) {
+  if (world.machines
+    ?.loses
+    === `${request.service} ${kebabAction(request.action,)}`) {
     return {
       body: '{"cut off',
       headers: { 'content-type': scheduler ? 'application/json' : 'text/xml', },
@@ -968,10 +1133,13 @@ async function machineAnswer({
 
  @returns whether it is such a request
  */
-function schedulerActionOf(
-  parts: readonly string[],
-  method: string,
-): string {
+function schedulerActionOf({
+  method,
+  parts,
+}: {
+  readonly method: string;
+  readonly parts: readonly string[];
+},): string {
   if ((parts[0] !== 'scheduler') || (parts[2] !== 'schedules'))
     return '';
   if (parts.length >= 4)
@@ -1160,11 +1328,15 @@ async function serve({
   /**
    URL asked, parsed.
    */
-  const url = new URL(request.url ?? '/', 'http://127.0.0.1',);
+  const url = new URL(
+    request.url ?? '/',
+    'http://127.0.0.1',
+  );
   /**
    Path parts: service and region.
    */
-  const parts = url.pathname.split('/',)
+  const parts = url.pathname
+    .split('/',)
     .filter(function notEmpty(part,) {
       return part !== '';
     },);
@@ -1177,16 +1349,17 @@ async function serve({
    */
   const recorded: DirectServerRequest = {
     action: (target === '')
-      ? (new URLSearchParams(body,).get('Action',) ?? schedulerActionOf(
+      ? (new URLSearchParams(body,).get('Action',) ?? schedulerActionOf({
+        method: request.method ?? '',
         parts,
-        request.method ?? '',
-      ))
+      },))
       : target.slice(target.lastIndexOf('.',) + 1,),
     body,
     method: request.method ?? '',
     path: `/${parts.slice(2,)
       .join('/',)}`,
-    query: url.search.slice(1,),
+    query: url.search
+      .slice(1,),
     region: parts[1] ?? '',
     service: parts[0] ?? '',
     target,

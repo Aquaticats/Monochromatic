@@ -54,6 +54,17 @@ const GIT_DIRECTORY = '/usr/bin';
  */
 const REMOTE_URL = 'https://example.invalid/owner/repo.git';
 
+/**
+ Sentinel meaning this case uses the stand-in aws program instead of a local
+ Amazon server.
+ */
+const NO_DIRECT_SERVER: unique symbol = Symbol('run-commit case has no local Amazon server');
+
+/**
+ Sentinel meaning this case records no direct-path aws programs.
+ */
+const NO_PROGRAMS_RECORDER: unique symbol = Symbol('run-commit case has no direct program recorder');
+
 //region World
 
 /**
@@ -416,7 +427,7 @@ export type AwsRunCommitCase = {
   /**
    Local Amazon server of the direct path, when the case uses it.
    */
-  readonly server: DirectServer | undefined;
+  readonly server?: DirectServer;
   /**
    Runs the built `mvm` in the fixture worktree.
    */
@@ -538,7 +549,7 @@ export async function awsRunCommitCase({
   /**
    Local Amazon server of the direct path, when this case uses it.
    */
-  const server: DirectServer | undefined = direct
+  const server: DirectServer | typeof NO_DIRECT_SERVER = direct
     ? await startAwsDirectServer({
       ...((directOverride === undefined) ? {} : { override: directOverride, }),
       state,
@@ -547,7 +558,7 @@ export async function awsRunCommitCase({
         guestFolder: guest.folder,
       },
     },)
-    : undefined;
+    : NO_DIRECT_SERVER;
   /**
    Programs recorded by the direct path's `aws` executable.
    */
@@ -556,14 +567,14 @@ export async function awsRunCommitCase({
       sandbox,
       state,
     },)
-    : undefined;
+    : NO_PROGRAMS_RECORDER;
   /**
    What every call of `mvm` in this case gets.
    */
   const env: Readonly<Record<string, string>> = {
     ...(direct
       ? {
-        MVM_AWS_API_URL: server?.apiUrl ?? '',
+        MVM_AWS_API_URL: (server === NO_DIRECT_SERVER) ? '' : server.apiUrl,
         MVM_FAKE_AWS_DIR: state,
       }
       : awsEnv({ state, },)),
@@ -590,9 +601,9 @@ export async function awsRunCommitCase({
       return await awsCalls({ state, },);
     },
     programs: async function recorded(): Promise<readonly (readonly string[])[]> {
-      return (programs === undefined) ? [] : await programs();
+      return (programs === NO_PROGRAMS_RECORDER) ? [] : await programs();
     },
-    server,
+    ...((server === NO_DIRECT_SERVER) ? {} : { server, }),
     commit,
     env,
     async mvm(
@@ -617,7 +628,7 @@ export async function awsRunCommitCase({
     state,
     work,
     async [Symbol.asyncDispose](): Promise<void> {
-      if (server !== undefined)
+      if (server !== NO_DIRECT_SERVER)
         await server[Symbol.asyncDispose]();
       await guest[Symbol.asyncDispose]();
       await sandbox[Symbol.asyncDispose]();

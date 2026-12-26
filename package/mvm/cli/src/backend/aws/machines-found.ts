@@ -9,7 +9,10 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
-import { AWS_COMMAND_ENV, awsCallDeadlineMs, } from './config.ts';
+import {
+  AWS_COMMAND_ENV,
+  awsCallDeadlineMs,
+} from './config.ts';
 import { AwsCallError, } from './failure.ts';
 import {
   instancesOf,
@@ -249,8 +252,8 @@ export async function terminateAwsMachines({
     /**
      Machines as Amazon describes them by id.
      */
-    // oxlint-disable-next-line no-await-in-loop -- one look at the state at a time
     const machines = instancesOf({
+      // oxlint-disable-next-line no-await-in-loop -- one look at the state at a time
       answer: await readAws({
         args: [
           'ec2',
