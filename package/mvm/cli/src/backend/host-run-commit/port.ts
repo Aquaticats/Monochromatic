@@ -101,9 +101,13 @@ export type HostRunCommitOperations = {
  Builds the shared template-less `run-commit` port for one host backend.
 
  @param kind - backend kind named in the may-still-stand sentence
+
  @param label - backend's name in progress lines
+
  @param fullNameOf - full provider machine name of one unprefixed name
+
  @param operations - backend's own create, end, stream and pull
+
  @param validateName - validates one machine name for the backend
 
  @returns the port
