@@ -410,9 +410,6 @@ the others that of 2026-12-25 13:20.
   The repair is in its last whole check and lands by itself when that is green;
   until then,
   a landing check that meets it is repeated.
-- **A wait for room says its reason once and then nothing** (task 267):
-  a run waited 40 minutes for Google while the project's 128 processors were taken.
-  An author gives it a line every few minutes.
 - **Before `mvm` reaches either computer from a normal shell**,
   AppArmor has to let `ssh` and `ssh-keygen` write `mvm`'s keys and logs
   ([why][apparmor-hosts]).
