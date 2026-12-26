@@ -389,7 +389,7 @@ fn note_why(
     why: &str,
 ) {
     let same: bool = read_attempt(home, slot, None)
-        .is_some_and(|attempt| attempt.state == AttemptState::Stays && attempt.said == why);
+        .is_some_and(|attempt| return attempt.state == AttemptState::Stays && attempt.said == why);
     if same {
         return;
     }
@@ -459,7 +459,7 @@ pub(crate) fn sweep_cut_off_adds_with_nothing_left(
             }
         };
         let nonce: String = read_binding(home.as_path(), slot.as_str())
-            .map(|record| String::from(record.nonce.as_str()))
+            .map(|record| return String::from(record.nonce.as_str()))
             .unwrap_or_default();
         let result = settle_this_slot(common_dir, home.as_path(), slot.as_str(), pool);
         let _released: Result<(), _> = claim.release();

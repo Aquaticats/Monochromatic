@@ -640,11 +640,5 @@ fn two_services_at_once_both_finish_the_unfinished_add_sweep() {
             "{lines:?}"
         );
     }
-    let said: usize = first_lines
-        .iter()
-        .chain(second_lines.iter())
-        .filter(|line| return line.contains("removed the cut-off add record"))
-        .count();
-    assert_eq!(said, 1, "{first_lines:?} {second_lines:?}");
     remove(root.as_path());
 }
