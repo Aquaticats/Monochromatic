@@ -56,6 +56,8 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DatasetIdentity,
@@ -69,6 +71,10 @@ use std::path::{
     Path,
     PathBuf,
 };
+use std::time::{
+    Duration,
+    Instant,
+};
 
 const PARENT: &str = "zpcachyos/nosnap/clones";
 const CLONE: &str = "zpcachyos/nosnap/clones/one";
@@ -80,7 +86,14 @@ const CREATETXG: u64 = 987_654;
 const ORIGIN: &str = "zpcachyos/nosnap/checkout@git-worktree-clone-origin-0011223344556677";
 const NONCE: &str = "00112233445566778899aabbccddeeff";
 const BOOT: &str = "00112233-4455-6677-8899-aabbccddeeff";
+/// Another valid boot identifier for the request left over from before a reboot.
+const OTHER_BOOT: &str = "0f3a5c7e-1b2d-4f60-8a9b-0c1d2e3f4a5c";
 const TIME: &str = "2026-12-25T19:48:00-05:00";
+/// A later clock reading,
+/// so a second receipt would differ from the first.
+const LATER_TIME: &str = "2026-12-25T19:49:00-05:00";
+/// The suffixed clone name the set-aside path makes.
+const SUFFIXED_CLONE: &str = "zpcachyos/nosnap/clones/one-001122334455";
 
 /// One fixture folder of this control,
 /// removed when the control ends.
@@ -329,6 +342,19 @@ fn answer(
     verified: &VerifiedClone,
     pool: &FakePool,
 ) -> Result<Option<String>, String> {
+    return answer_at(fixture, calls, facts, verified, pool, BOOT, TIME);
+}
+
+/// Answer one request for the given boot and time.
+fn answer_at(
+    fixture: &Fixture,
+    calls: &FakeCalls,
+    facts: &CloneObjectFacts,
+    verified: &VerifiedClone,
+    pool: &FakePool,
+    boot: &str,
+    time: &str,
+) -> Result<Option<String>, String> {
     return answer_origin_snapshot_request(
         &fixture.places,
         calls,
@@ -337,9 +363,31 @@ fn answer(
         pool,
         fixture.checkout.as_path(),
         CHECKOUT_DATASET,
-        BOOT,
-        TIME,
+        boot,
+        time,
     );
+}
+
+/// The phase directory the armed marker variable names.
+fn phase_directory() -> PathBuf {
+    let value: String =
+        std::env::var(PHASE_SIGNAL_VARIABLE).expect("the control armed a phase marker");
+    let (_phase, rest) = value.split_once(':').expect("phase and action");
+    let (_action, directory) = rest.split_once(':').expect("action and directory");
+    return PathBuf::from(directory);
+}
+
+/// Wait a bounded moment for the marker file the paused pass writes.
+fn wait_for_marker(path: &Path) {
+    let deadline: Instant = Instant::now() + Duration::from_secs(10);
+    while !path.exists() {
+        assert!(
+            Instant::now() < deadline,
+            "the marker {} did not appear",
+            path.display()
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
 }
 
 fn write_record(
@@ -355,8 +403,9 @@ fn write_record(
     std::fs::write(
         path.as_path(),
         format!(
-            "v1\nclone={}\ndatasetGuid={}\nnonce={}\nsource={}\nsnapshotGuid={}\nsnapshotCreatetxg={}\naccount={}\nownerPid={}\nownerBirth={}\nmountId={}\n",
+            "v1\nclone={}\nslot={}\ndatasetGuid={}\nnonce={}\nsource={}\nsnapshotGuid={}\nsnapshotCreatetxg={}\naccount={}\nownerPid={}\nownerBirth={}\nmountId={}\n",
             record.clone,
+            record.slot,
             record.dataset_guid.file_name(),
             record.nonce.as_str(),
             record.source,
@@ -460,10 +509,10 @@ fn each_identity_mismatch_is_refused() {
     let (dead_facts, dead_verified) = facts_with_request(&dead_owner);
     let dead_line: Result<Option<String>, String> =
         answer(&fixture, &calls, &dead_facts, &dead_verified, &pool);
-    assert!(
-        matches!(dead_line, Ok(None)),
-        "an ended add's request with no record left is answered with nothing: {dead_line:?}"
-    );
+    let dead_line: String = dead_line
+        .expect("a refusal receipt")
+        .expect("an ended add's request is answered with a refusal line");
+    assert!(dead_line.contains("refused"), "{dead_line}");
     for (step, request) in cases {
         let (facts, verified) = facts_with_request(&request);
         let result: Result<Option<String>, String> =
@@ -553,6 +602,7 @@ fn a_mount_left_by_a_killed_add_is_taken_away_by_the_next_sweep() {
     std::fs::create_dir_all(fixture.places.mount_path(&request.nonce).as_path()).expect("private");
     let record: OriginSnapshotMountRecord = OriginSnapshotMountRecord {
         clone: String::from(CLONE),
+        slot: String::from("one"),
         dataset_guid: DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid"),
         nonce: request.nonce.clone(),
         source: String::from(ORIGIN),
@@ -591,6 +641,7 @@ fn a_kill_between_mount_and_receipt_is_finished_without_unmounting() {
     std::fs::create_dir_all(fixture.places.mount_path(&request.nonce).as_path()).expect("private");
     let record: OriginSnapshotMountRecord = OriginSnapshotMountRecord {
         clone: String::from(CLONE),
+        slot: String::from("one"),
         dataset_guid: DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid"),
         nonce: request.nonce.clone(),
         source: String::from(ORIGIN),
@@ -708,6 +759,7 @@ fn a_record_without_a_mount_is_taken_away_without_unmounting() {
     std::fs::create_dir_all(fixture.places.mount_path(&request.nonce).as_path()).expect("private");
     let record: OriginSnapshotMountRecord = OriginSnapshotMountRecord {
         clone: String::from(CLONE),
+        slot: String::from("one"),
         dataset_guid: DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid"),
         nonce: request.nonce.clone(),
         source: String::from(ORIGIN),
@@ -776,9 +828,11 @@ fn an_unmount_of_a_record_without_a_mount_answers_done_without_unmounting() {
     assert!(!fixture.places.private_path(&request.nonce).exists());
 }
 
-/// An ended add's property with no record left is answered with nothing and files no receipt.
+/// An ended add's property with no record left is refused once for the boot,
+/// stays silent while that receipt stands,
+/// and is answered again in the next boot so no event counts it unanswered for ever.
 #[test]
-fn an_ended_adds_request_without_a_record_is_ignored() {
+fn an_ended_adds_request_without_a_record_is_refused_once_and_answered_after_a_reboot() {
     let fixture: Fixture = Fixture::made("ended-request");
     let pool: FakePool = FakePool {
         snapshot: Some(snapshot_identity()),
@@ -788,20 +842,261 @@ fn an_ended_adds_request_without_a_record_is_ignored() {
     request.owner_pid = 999_999;
     request.owner_birth = String::from("linux:1");
     let (facts, verified) = facts_with_request(&request);
-    let seen = answer(&fixture, &calls, &facts, &verified, &pool).expect("no error");
-    assert!(
-        seen.is_none(),
-        "the ended add's request is answered with nothing: {seen:?}"
-    );
+    let seen: Option<String> = answer(&fixture, &calls, &facts, &verified, &pool)
+        .expect("no error")
+        .expect("the ended add's request is refused with one line");
+    assert!(seen.contains("refused"), "{seen}");
     let guid: DatasetGuid = DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid");
+    let first = fixture
+        .places
+        .receipts
+        .read(guid)
+        .expect("read")
+        .expect("the refusal receipt is filed");
+    assert_eq!(first.outcome, ReceiptOutcome::Refused);
+    assert_eq!(first.failed_step.as_deref(), Some("owner-gone"));
+    assert_eq!(first.boot, BOOT);
+    let said: String = first.said.clone().expect("the refusal records why");
     assert!(
-        !fixture
-            .places
-            .receipts
-            .directory()
-            .join(guid.file_name())
-            .exists(),
-        "no receipt is filed"
+        !said.contains("999999"),
+        "the answer names no process: {said}"
+    );
+    assert!(
+        !said.contains("linux:1"),
+        "the answer names no process birth: {said}"
+    );
+    let again: Option<String> =
+        answer_at(&fixture, &calls, &facts, &verified, &pool, BOOT, LATER_TIME).expect("no error");
+    assert!(
+        again.is_none(),
+        "a receipt that answers this request keeps the same boot silent: {again:?}"
+    );
+    let still_first = fixture
+        .places
+        .receipts
+        .read(guid)
+        .expect("read")
+        .expect("receipt stays");
+    assert_eq!(
+        still_first.time, TIME,
+        "no second receipt rewrote the first"
+    );
+    let rebooted: Option<String> =
+        answer_at(&fixture, &calls, &facts, &verified, &pool, OTHER_BOOT, TIME).expect("no error");
+    assert!(
+        rebooted
+            .as_deref()
+            .is_some_and(|line| return line.contains("refused")),
+        "a request left over from before a reboot is answered in this boot: {rebooted:?}"
+    );
+    let next_boot = fixture
+        .places
+        .receipts
+        .read(guid)
+        .expect("read")
+        .expect("the next boot's receipt is filed");
+    assert_eq!(next_boot.boot, OTHER_BOOT);
+    assert_eq!(next_boot.outcome, ReceiptOutcome::Refused);
+}
+
+/// A request from another process namespace,
+/// whose process this root namespace cannot see,
+/// is refused at once and names no path or process.
+#[test]
+fn a_request_from_another_process_namespace_is_refused_at_once() {
+    let fixture: Fixture = Fixture::made("other-namespace-request");
+    let pool: FakePool = FakePool {
+        snapshot: Some(snapshot_identity()),
+    };
+    let calls: FakeCalls = FakeCalls::new();
+    let mut request: OriginSnapshotMountRequest = request_mount(fixture.account);
+    request.owner_pid = i64::from(std::process::id());
+    request.owner_birth = String::from("linux:1");
+    let (facts, verified) = facts_with_request(&request);
+    let seen: Option<String> = answer(&fixture, &calls, &facts, &verified, &pool)
+        .expect("no error")
+        .expect("the other namespace's request is refused without waiting");
+    assert!(seen.contains("refused"), "{seen}");
+    let guid: DatasetGuid = DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid");
+    let receipt = fixture
+        .places
+        .receipts
+        .read(guid)
+        .expect("read")
+        .expect("the refusal receipt is filed");
+    assert_eq!(receipt.outcome, ReceiptOutcome::Refused);
+    let said: String = receipt.said.expect("the refusal records why");
+    assert!(
+        !said.contains("linux:1"),
+        "the answer names no process: {said}"
+    );
+    assert!(
+        !said.contains(std::process::id().to_string().as_str()),
+        "the answer names no process number: {said}"
+    );
+    let root: String = fixture.root.display().to_string();
+    assert!(
+        !said.contains(root.as_str()),
+        "the answer names no path: {said}"
+    );
+}
+
+/// The reconcile reads a record again once it holds the slot's claim,
+/// so a record changed while the claim was awaited is acted on as it now stands.
+#[test]
+fn the_reconcile_reads_a_record_again_after_it_holds_the_claim() {
+    let phase: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
+        "origin-snapshot-before-claim-phase",
+    );
+    std::fs::create_dir_all(phase.as_path()).expect("phase folder");
+    let signal: String = format!("origin-snapshot-before-claim:pause:{}", phase.display());
+    let named: [(&str, &std::ffi::OsStr); 1] =
+        [(PHASE_SIGNAL_VARIABLE, std::ffi::OsStr::new(signal.as_str()))];
+    run_the_body_with_an_environment_of_its_own(
+        module_path!(),
+        "the_reconcile_reads_a_record_again_after_it_holds_the_claim",
+        named.as_slice(),
+        &[],
+        || {
+            let fixture: Fixture = Fixture::made("record-changed-before-claim");
+            let calls: FakeCalls = FakeCalls::new();
+            let request: OriginSnapshotMountRequest = request_mount(fixture.account);
+            std::fs::create_dir_all(fixture.places.mount_path(&request.nonce).as_path())
+                .expect("private folder");
+            let record: OriginSnapshotMountRecord = OriginSnapshotMountRecord {
+                clone: String::from(CLONE),
+                slot: String::from("one"),
+                dataset_guid: DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid"),
+                nonce: request.nonce.clone(),
+                source: String::from(ORIGIN),
+                snapshot_guid: request.snapshot_guid,
+                snapshot_createtxg: CREATETXG,
+                account: fixture.account,
+                owner_pid: 999_999,
+                owner_birth: String::from("linux:1"),
+                mount_id: Some(77),
+            };
+            write_record(&fixture, &record, "77");
+            let directory: PathBuf = phase_directory();
+            let reached: PathBuf = directory.join("origin-snapshot-before-claim.reached");
+            let release: PathBuf = directory.join("origin-snapshot-before-claim.release");
+            let (lines, unmounts): (Vec<String>, u32) = std::thread::scope(|scope| {
+                let worker = scope.spawn(|| {
+                    return reconcile_origin_snapshot_mounts(
+                        &fixture.places,
+                        &calls,
+                        BOOT,
+                        TIME,
+                        &fixture.claims,
+                    );
+                });
+                wait_for_marker(reached.as_path());
+                let mut changed: OriginSnapshotMountRecord = record.clone();
+                changed.owner_pid = i64::from(std::process::id());
+                changed.owner_birth = current_birth_identity().expect("this process has a birth");
+                super::super::origin_snapshot_mount_record::write_record(&fixture.places, &changed)
+                    .expect("record changed while the handler waited for its claim");
+                std::fs::write(release.as_path(), b"").expect("release the paused handler");
+                let lines: Vec<String> = worker.join().expect("the handler thread");
+                return (lines, *calls.unmounts.borrow());
+            });
+            assert_eq!(
+                unmounts, 0,
+                "the stale ended owner's record did not take the live owner's mount away: {lines:?}"
+            );
+            assert!(
+                fixture
+                    .places
+                    .records()
+                    .join(CLONE_GUID.to_string())
+                    .exists(),
+                "the record the live owner's reading found stays"
+            );
+            assert!(
+                lines.iter().any(|seen| return seen.contains("filed again")),
+                "the reread record answers its live owner: {lines:?}"
+            );
+            assert!(
+                !lines
+                    .iter()
+                    .any(|seen| return seen.contains("no longer runs")),
+                "the changed record is not judged by the dead owner it replaced: {lines:?}"
+            );
+        },
+    );
+}
+
+/// A boot pass holds the one slot claim the event pass takes for a suffixed clone,
+/// so the event pass acts on no clone at the same moment.
+#[test]
+fn a_boot_pass_holds_the_slots_claim_for_a_suffixed_clone() {
+    let phase: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
+        "origin-snapshot-before-act-phase",
+    );
+    std::fs::create_dir_all(phase.as_path()).expect("phase folder");
+    let signal: String = format!("origin-snapshot-before-act:pause:{}", phase.display());
+    let named: [(&str, &std::ffi::OsStr); 1] =
+        [(PHASE_SIGNAL_VARIABLE, std::ffi::OsStr::new(signal.as_str()))];
+    run_the_body_with_an_environment_of_its_own(
+        module_path!(),
+        "a_boot_pass_holds_the_slots_claim_for_a_suffixed_clone",
+        named.as_slice(),
+        &[],
+        || {
+            let fixture: Fixture = Fixture::made("suffixed-slot-claim");
+            let calls: FakeCalls = FakeCalls::new();
+            let request: OriginSnapshotMountRequest = request_mount(fixture.account);
+            std::fs::create_dir_all(fixture.places.mount_path(&request.nonce).as_path())
+                .expect("private folder");
+            let record: OriginSnapshotMountRecord = OriginSnapshotMountRecord {
+                clone: String::from(SUFFIXED_CLONE),
+                slot: String::from("one"),
+                dataset_guid: DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid"),
+                nonce: request.nonce.clone(),
+                source: String::from(ORIGIN),
+                snapshot_guid: request.snapshot_guid,
+                snapshot_createtxg: CREATETXG,
+                account: fixture.account,
+                owner_pid: 999_999,
+                owner_birth: String::from("linux:1"),
+                mount_id: Some(77),
+            };
+            write_record(&fixture, &record, "77");
+            let directory: PathBuf = phase_directory();
+            let reached: PathBuf = directory.join("origin-snapshot-before-act.reached");
+            let release: PathBuf = directory.join("origin-snapshot-before-act.release");
+            let (held, lines, unmounts): (bool, Vec<String>, u32) = std::thread::scope(|scope| {
+                let worker = scope.spawn(|| {
+                    return reconcile_origin_snapshot_mounts(
+                        &fixture.places,
+                        &calls,
+                        BOOT,
+                        TIME,
+                        &fixture.claims,
+                    );
+                });
+                wait_for_marker(reached.as_path());
+                let event_claim = fixture.claims.claim("one");
+                let held: bool = matches!(
+                    event_claim,
+                    Err(super::super::per_slot_root_claim::ClaimRefusal::Held { .. })
+                );
+                if let Ok(claim) = event_claim {
+                    claim.release();
+                }
+                std::fs::write(release.as_path(), b"").expect("release the paused handler");
+                let lines: Vec<String> = worker.join().expect("the handler thread");
+                return (held, lines, *calls.unmounts.borrow());
+            });
+            assert!(
+                held,
+                "the event pass's claim on the suffixed clone's slot is held by the boot pass: {lines:?}"
+            );
+            assert_eq!(
+                unmounts, 1,
+                "the boot pass takes the ended add's mount away once: {lines:?}"
+            );
+        },
     );
 }
 
@@ -826,6 +1121,7 @@ fn a_record_write_is_atomic_and_world_readable() {
     let request: OriginSnapshotMountRequest = request_mount(fixture.account);
     let record: OriginSnapshotMountRecord = OriginSnapshotMountRecord {
         clone: String::from(CLONE),
+        slot: String::from("one"),
         dataset_guid: DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid"),
         nonce: request.nonce.clone(),
         source: String::from(ORIGIN),
@@ -943,6 +1239,7 @@ fn the_acl_entries_name_only_the_account_and_leave_others_out() {
     }
     let record: OriginSnapshotMountRecord = OriginSnapshotMountRecord {
         clone: String::from(CLONE),
+        slot: String::from("one"),
         dataset_guid: DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid"),
         nonce: request.nonce.clone(),
         source: String::from(ORIGIN),
@@ -1010,6 +1307,7 @@ fn a_held_slot_skips_reconciliation_of_its_record() {
     std::fs::create_dir_all(fixture.places.mount_path(&request.nonce).as_path()).expect("private");
     let record: OriginSnapshotMountRecord = OriginSnapshotMountRecord {
         clone: String::from(CLONE),
+        slot: String::from("one"),
         dataset_guid: DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid"),
         nonce: request.nonce.clone(),
         source: String::from(ORIGIN),

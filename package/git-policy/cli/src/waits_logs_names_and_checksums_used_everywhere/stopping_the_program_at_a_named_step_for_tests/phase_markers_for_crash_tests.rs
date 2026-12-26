@@ -238,6 +238,14 @@ pub enum Phase {
     ///  A control needs the state between the unmount and the end of the record,
     ///  where a kill leaves a record the next command settles and a folder replaced by the account must still be refused.
     ZfsSlotRecordBeforeEnd,
+    /// The origin snapshot mount reconcile read a record and has not yet taken its slot's claim.
+    /// Why:
+    ///  A control changes the record here to prove the reconcile reads it again under the claim.
+    OriginSnapshotBeforeClaim,
+    /// The origin snapshot mount reconcile holds a slot's claim and has not yet acted on its record.
+    /// Why:
+    ///  A control holds one pass here to prove the event pass takes the same slot's claim and does not act beside it.
+    OriginSnapshotBeforeAct,
 }
 
 /// Every phase in the order a command reaches them,
@@ -276,6 +284,8 @@ pub const TRANSACTION_TEST_PHASES: &[Phase] = &[
     Phase::ServiceSentBack,
     Phase::KeptReferencesListed,
     Phase::ZfsSlotRecordBeforeEnd,
+    Phase::OriginSnapshotBeforeClaim,
+    Phase::OriginSnapshotBeforeAct,
 ];
 
 /// Phase names in the order a command reaches them.
@@ -324,6 +334,8 @@ impl Phase {
             Phase::MergeRecordRemoved => return "merge-record-removed",
             Phase::KeptReferencesListed => return "kept-references-listed",
             Phase::ZfsSlotRecordBeforeEnd => return "zfs-slot-record-before-end",
+            Phase::OriginSnapshotBeforeClaim => return "origin-snapshot-before-claim",
+            Phase::OriginSnapshotBeforeAct => return "origin-snapshot-before-act",
         }
     }
 }
