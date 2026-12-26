@@ -61,7 +61,10 @@ class LibraryBuildTest {
             computed.setTracks(built.rawPaths)
             prepared.setTracks(built.rawPaths, built)
             assertEquals("round $round", computed.displayPaths(), prepared.displayPaths())
-            assertEquals(computed.pages(), prepared.pages())
+            assertEquals(
+                computed.pages().map { page -> page.label to page.entries.toList() },
+                prepared.pages().map { page -> page.label to page.entries.toList() },
+            )
             val pick = random.nextInt(tracks.size)
             assertEquals(computed.playIndex(pick), prepared.playIndex(pick))
             assertEquals(computed.playbackOrder(), prepared.playbackOrder())
