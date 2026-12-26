@@ -254,20 +254,10 @@ async function timeoutScreenshotPath(args: {
 },): Promise<string> {
   if (args.folder === undefined)
     return '';
-  try {
-    return await captureWindowsGuestScreen({
-      alias: args.alias,
-      folder: args.folder,
-    },);
-  }
-  catch (error: unknown) {
-    tagged({
-      tag: waitForWindowsGuestSsh.name,
-      l,
-    },)
-      .debug(`taking the timeout picture failed: ${caughtValueText(error,)}`,);
-    return '';
-  }
+  return await captureWindowsGuestScreen({
+    alias: args.alias,
+    folder: args.folder,
+  },);
 }
 
 /**
