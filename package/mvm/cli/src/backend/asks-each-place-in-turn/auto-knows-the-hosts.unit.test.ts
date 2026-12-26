@@ -735,15 +735,18 @@ await describe({
          How often the never-answering host was asked.
          */
         const asked = { host: 0, };
-        chain['hyper-v'].backend = {
-          ...chain['hyper-v'].backend,
-          list: function neverAnswersList() {
-            asked.host += 1;
-            return new Promise<readonly VmInfo[]>(function never() {});
-          },
-          destroyAll: function neverAnswersDestroy() {
-            asked.host += 1;
-            return new Promise<void>(function never() {});
+        chain['hyper-v'] = {
+          ...chain['hyper-v'],
+          backend: {
+            ...chain['hyper-v'].backend,
+            list: function neverAnswersList() {
+              asked.host += 1;
+              return new Promise<readonly VmInfo[]>(function never() {});
+            },
+            destroyAll: function neverAnswersDestroy() {
+              asked.host += 1;
+              return new Promise<void>(function never() {});
+            },
           },
         };
         const hosts = hostSeamOf({
