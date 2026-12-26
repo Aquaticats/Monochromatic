@@ -18,9 +18,14 @@ import {
 //region What a GitHub machine has and what containers need
 
 /**
- Ubuntu packages a GitHub machine has and this Namespace image lacks for the jobs this action prepares.
+ Ubuntu packages a GitHub machine has and this Namespace image lacks for the jobs this action prepares. The sound library
+ of the music player builds for Windows only where `ninja` answers: its build script then hands CMake that generator, and
+ CMake looks for Visual Studio otherwise (run 51965926356).
  */
-const BASE_APT_PACKAGES: readonly string[] = ['strace',];
+const BASE_APT_PACKAGES: readonly string[] = [
+  'ninja-build',
+  'strace',
+];
 
 /**
  Ubuntu packages the container features need: Podman, its runtime and filesystem layers, its user namespace helper and
