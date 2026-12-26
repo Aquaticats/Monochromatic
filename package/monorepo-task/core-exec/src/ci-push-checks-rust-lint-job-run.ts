@@ -157,7 +157,9 @@ export async function lintCrates({
   otherSystemLints = otherSystemLintsOfCrate,
   runCargo = runCrateCargo,
   prerequisites = RUST_JOB_PREREQUISITES,
-  job = process.env.GITHUB_JOB ?? '',
+  job = process.env
+    .GITHUB_JOB
+    ?? '',
   print = say,
   printError = sayOnStandardError,
 }: {

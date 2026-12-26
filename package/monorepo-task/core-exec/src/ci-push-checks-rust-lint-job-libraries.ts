@@ -29,14 +29,14 @@ await runStep(async function publishRustLintLibraries(): Promise<void> {
   /**
    The Ubuntu packages this leg's crates need, from the runner needs the Rust tests job prepares the same crates with.
    */
-  const libraries = crateLegNeedsOf({
+  const { libraries, } = crateLegNeedsOf({
     folders: rustLintShardFoldersOf({
       packages: requiredEnvironment('PACKAGES',),
       shard: parsePackageShard({ text: process.env
         .SHARD
         ?? '', },),
     },),
-  },).libraries;
+  },);
   await appendToRunnerFile({
     variable: 'GITHUB_OUTPUT',
     text: `libraries=${libraries.join(' ',)}\n`,

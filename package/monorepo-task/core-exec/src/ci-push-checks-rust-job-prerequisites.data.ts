@@ -39,6 +39,9 @@ export const RUST_JOB_PREREQUISITES: Readonly<Record<string, RustJobPrerequisite
   'package/ide/app': {
     tasks: ['//package/terminal/app:image',],
     limitMilliseconds: 2_400_000,
-    hostBuildJobs: ['rust-lint', 'rust-tests',],
+    hostBuildJobs: [
+      'rust-lint',
+      'rust-tests',
+    ],
   },
 };
