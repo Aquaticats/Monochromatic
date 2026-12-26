@@ -111,9 +111,10 @@ createServer((request, response) => {
         return;
       }
     }
-    const headers = { ...request.headers };
-    delete headers.host;
-    delete headers["content-length"];
+    const headers = {};
+    if (request.headers.authorization) headers.authorization = request.headers.authorization;
+    if (request.headers["content-type"]) headers["content-type"] = request.headers["content-type"];
+    if (request.headers.accept) headers.accept = request.headers.accept;
     fetch("http://127.0.0.1:8787" + request.url, {
       method: request.method,
       headers,
