@@ -48,6 +48,13 @@ await mkdir(join(homedir(), 'temp', 'agent',), { recursive: true, },);
 const SHORT_RUNTIME = await mkdtemp(join(homedir(), 'temp', 'agent', 'ws-',),);
 
 /**
+ Size of the binary the real run could not push inline, in bytes: its base64
+ text was longer than the 32,767 characters a Windows command line holds, so the
+ bytes have to travel on standard input (doc/planning/mvm-on-the-windows-computer-and-the-mac-evidence.md).
+ */
+const BINARY_LARGER_THAN_A_WINDOWS_COMMAND_LINE = 65_536;
+
+/**
  Builds stand-in environment for one throwaway host root and state.
  */
 function envOf({
@@ -218,6 +225,37 @@ await describe({
           await windowsSandboxBackend.destroy({ word: 'sb-1', },);
           expect(await sandboxIds(state,),).toEqual([],);
           expect(await readHostNotes({ alias: 'win-host', os: 'windows', },),).toHaveLength(0,);
+        },);
+      },
+      timeout: 120_000,
+    },),
+    it({
+      name: 'pushes and pulls a file larger than a Windows command line may be through standard input',
+      fn: async () => {
+        const { root, state, } = await sandboxWorld();
+        await withEnv(envOf({ root, state, },), async () => {
+          await windowsSandboxBackend.create({
+            host: 'win-host',
+            memoryGiB: 1,
+            name: 'sb-1',
+          },);
+          const hostIn = join(root, 'large.bin',);
+          const bytes = Buffer.alloc(BINARY_LARGER_THAN_A_WINDOWS_COMMAND_LINE,);
+          for (let index = 0; index < bytes.length; index += 1)
+            bytes[index] = index % 256;
+          await writeFile(hostIn, bytes,);
+          const guestPath = await windowsSandboxBackend.pushFile({
+            guestPath: 'mvm-sbx-large.bin',
+            hostPath: hostIn,
+            name: 'sb-1',
+          },);
+          expect(guestPath,).toBe('mvm-sbx-large.bin',);
+          const pulled = await windowsSandboxBackend.pullFile({
+            guestPath: 'mvm-sbx-large.bin',
+            name: 'sb-1',
+          },);
+          expect(pulled.equals(bytes,),).toBe(true,);
+          await windowsSandboxBackend.destroy({ word: 'sb-1', },);
         },);
       },
       timeout: 120_000,

@@ -69,6 +69,11 @@ const UPLOAD_TIMEOUT_MS = 1_800_000;
  @param script - PowerShell script text
 
  @returns status and standard output of the script
+
+ @example
+ ```ts
+ runPowerShell();
+ ```
  */
 export async function runPowerShell({
   alias,
@@ -106,6 +111,11 @@ export async function runPowerShell({
  @param folder - base folder on the host
 
  @returns the candidate with its whole-ness known
+
+ @example
+ ```ts
+ inspectCandidate();
+ ```
  */
 export async function inspectCandidate({
   alias,
@@ -181,6 +191,11 @@ export async function inspectCandidate({
  @param found - base found on the host
 
  @returns whether it is whole
+
+ @example
+ ```ts
+ isWholeBase();
+ ```
  */
 export function isWholeBase(found: FoundBase,): boolean {
   if (found.record === undefined)
@@ -199,6 +214,11 @@ export function isWholeBase(found: FoundBase,): boolean {
  @param record - record of the base
 
  @returns whether it is older than {@link HYPERV_BASE_MAX_AGE_DAYS}
+
+ @example
+ ```ts
+ isStaleBase();
+ ```
  */
 export function isStaleBase({
   now,
@@ -219,6 +239,11 @@ export function isStaleBase({
  @param folder - base folder path on the host
 
  @returns candidates in the order the host listed them
+
+ @example
+ ```ts
+ listBaseCandidates();
+ ```
  */
 export async function listBaseCandidates({
   alias,
@@ -241,20 +266,13 @@ export async function listBaseCandidates({
   const files = entries.filter(function isDisk(entry,) {
     return entry.endsWith(HYPERV_BASE_FILE_SUFFIX,);
   },);
-  /**
-   Candidates inspected on the host.
-   */
-  const candidates: FoundBase[] = [];
-  for (const fileName of files) {
-    candidates.push(
-      await inspectCandidate({
-        alias,
-        fileName,
-        folder,
-      },),
-    );
-  }
-  return candidates;
+  return await Promise.all(files.map(async function inspectOne(fileName,) {
+    return await inspectCandidate({
+      alias,
+      fileName,
+      folder,
+    },);
+  },),);
 }
 
 /**
@@ -263,6 +281,11 @@ export async function listBaseCandidates({
  @param alias - SSH alias of the host
 
  @param found - base to remove
+
+ @example
+ ```ts
+ removeBase();
+ ```
  */
 export async function removeBase({
   alias,
@@ -295,6 +318,11 @@ export async function removeBase({
  @param root - mvm's folder on the host
 
  @returns every parent path a child disk names
+
+ @example
+ ```ts
+ childParentPaths();
+ ```
  */
 export async function childParentPaths({
   alias,
@@ -336,6 +364,11 @@ export async function childParentPaths({
  @returns lower-case SHA-256 text the host printed
 
  @throws Error when the host could not hash the file
+
+ @example
+ ```ts
+ hashBaseOnHost();
+ ```
  */
 export async function hashBaseOnHost({
   alias,
@@ -365,6 +398,11 @@ export async function hashBaseOnHost({
  @param alias - SSH alias of the host
 
  @param file - base disk path
+
+ @example
+ ```ts
+ markReadOnlyOnHost();
+ ```
  */
 export async function markReadOnlyOnHost({
   alias,
@@ -417,6 +455,11 @@ function hostScpCommand(): readonly [
  @param remotePath - destination path on the host
 
  @throws Error when the copy fails
+
+ @example
+ ```ts
+ uploadBaseFile();
+ ```
  */
 export async function uploadBaseFile({
   alias,

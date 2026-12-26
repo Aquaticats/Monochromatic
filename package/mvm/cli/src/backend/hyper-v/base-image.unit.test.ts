@@ -754,10 +754,12 @@ await describe({
             refused = error;
           }
           expect(refused,).toBeInstanceOf(Error,);
+          if (!Error.isError(refused,))
+            throw new Error('expected an error',);
           /**
            Error text.
            */
-          const message = (refused as Error).message;
+          const { message, } = refused;
           expect(message,).toContain('checksum mismatch',);
           expect(message.includes('\n',),).toBe(false,);
           /**

@@ -9,8 +9,6 @@
  @module
  */
 
-import { randomUUID, } from 'node:crypto';
-
 import {
   readHostText,
   removeHostFile,
@@ -28,6 +26,7 @@ import {
   type SandboxOperation,
   type TaskOutputPaths,
 } from './sandbox-operation.ts';
+import { shortRandomId, } from './short-random-id.ts';
 
 //region Constants
 
@@ -40,10 +39,16 @@ import {
 export const SANDBOX_TASK_WAIT_MS: number = 120_000;
 
 /**
+ Extra time the host call gets for registration and reading files back, in
+ milliseconds.
+ */
+const TASK_CALL_EXTRA_MS = 30_000;
+
+/**
  Longest the host call carrying the task wait may take, in milliseconds,
  including registration and reading files back.
  */
-const TASK_CALL_DEADLINE_MS = SANDBOX_TASK_WAIT_MS + 30_000;
+const TASK_CALL_DEADLINE_MS = SANDBOX_TASK_WAIT_MS + TASK_CALL_EXTRA_MS;
 
 //endregion Constants
 
@@ -53,7 +58,7 @@ const TASK_CALL_DEADLINE_MS = SANDBOX_TASK_WAIT_MS + 30_000;
  What one sandbox task answered.
  */
 export type SandboxTaskResult = {
-  readonly status: number | undefined;
+  readonly status?: number;
   readonly stderr: string;
   readonly stdout: string;
   readonly timedOut: boolean;
@@ -113,20 +118,20 @@ export function registerAndWaitScript({
   return [
     '$ProgressPreference = \'SilentlyContinue\'',
     `$mvmAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ${powerShellSingleQuoted(`-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File "${scriptPath}"`,)}`,
-    `$mvmPrincipal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited`,
-    `try {`,
+    '$mvmPrincipal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited',
+    'try {',
     `  Register-ScheduledTask -TaskName ${name} -Action $mvmAction -Principal $mvmPrincipal -Force | Out-Null`,
     `  Start-ScheduledTask -TaskName ${name}`,
-    '  $mvmDeadline = (Get-Date).AddMilliseconds(' + String(waitMilliseconds,) + ')',
+    `  $mvmDeadline = (Get-Date).AddMilliseconds(${String(waitMilliseconds,)})`,
     '  while ((Get-Date) -lt $mvmDeadline) {',
     `    if (Test-Path -LiteralPath ${status}) { break }`,
     `    $mvmTask = Get-ScheduledTask -TaskName ${name} -ErrorAction SilentlyContinue`,
-    "    if ($null -eq $mvmTask) { break }",
+    '    if ($null -eq $mvmTask) { break }',
     '    Start-Sleep -Milliseconds 100',
     '  }',
     '} finally {',
     `  Unregister-ScheduledTask -TaskName ${name} -Confirm:$false -ErrorAction SilentlyContinue | Out-Null`,
-    '  Remove-Item -LiteralPath ' + file + ' -Force -ErrorAction SilentlyContinue',
+    `  Remove-Item -LiteralPath ${file} -Force -ErrorAction SilentlyContinue`,
     '}',
     `if (Test-Path -LiteralPath ${status}) { Write-Output 'TASK_DONE' } else { Write-Output 'TASK_TIMEOUT' }`,
   ]
@@ -184,23 +189,31 @@ export async function runSandboxTask({
   /**
    Identifier of this call's files, which keeps two calls apart.
    */
-  const callId = randomUUID()
-    .slice(
-      0,
-      8,
-    );
+  const callId = shortRandomId();
   /**
    Files this call writes inside the folder.
    */
   const paths: TaskOutputPaths = {
-    statusPath: hostPathJoin(folder, `status-${callId}.txt`,),
-    stderrPath: hostPathJoin(folder, `err-${callId}.txt`,),
-    stdoutPath: hostPathJoin(folder, `out-${callId}.txt`,),
+    statusPath: hostPathJoin({
+      child: `status-${callId}.txt`,
+      folder,
+    },),
+    stderrPath: hostPathJoin({
+      child: `err-${callId}.txt`,
+      folder,
+    },),
+    stdoutPath: hostPathJoin({
+      child: `out-${callId}.txt`,
+      folder,
+    },),
   };
   /**
    Task script path.
    */
-  const scriptPath = hostPathJoin(folder, `task-${callId}.ps1`,);
+  const scriptPath = hostPathJoin({
+    child: `task-${callId}.ps1`,
+    folder,
+  },);
   await writeHostText({
     alias,
     os: 'windows',
@@ -214,77 +227,81 @@ export async function runSandboxTask({
   /**
    Whether the task wrote its status file before the wait ended.
    */
-  let timedOut = true;
-  try {
-    /**
-     Payload the stand-in connection reads to model the task.
-     */
-    const payload = Buffer.from(JSON.stringify({
-      folder,
-      operation,
-      paths,
-      scriptPath,
-      taskName,
-      winapp,
-    },),)
-      .toString('base64',);
-    /**
-     What the host registration and wait answered.
-     */
-    const registered = await runHostPowerShell({
-      alias,
-      deadlineMs: TASK_CALL_DEADLINE_MS,
-      script: [
-        `${SANDBOX_REQUEST_MARKER}${payload}`,
-        registerAndWaitScript({
-          scriptPath,
-          statusPath: paths.statusPath,
-          taskName,
-          waitMilliseconds,
-        },),
-      ]
-        .join('\n',),
-    },);
-    if (registered.status !== 0) {
-      throw new Error(`running the ${operation.kind} task on host ${alias} failed with status ${String(registered.status,)}: ${registered.stderr.trim()}`,);
-    }
-    timedOut = registered.stdout.includes('TASK_TIMEOUT',);
-    /**
-     Status file content.
-     */
-    const statusText = (await readHostText({
+  const state = { timedOut: true, };
+  /**
+   Removes this call's stream and status files when this scope ends, whether
+   the task answered or failed.
+   */
+  await using outputCleanup = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await Promise.all([
+        paths.statusPath,
+        paths.stderrPath,
+        paths.stdoutPath,
+      ].map(async function removeOutput(path,) {
+        await removeHostFile({
+          alias,
+          os: 'windows',
+          path,
+        },);
+      },),);
+    },
+  };
+  /**
+   Payload the stand-in connection reads to model the task.
+   */
+  const payload = Buffer.from(JSON.stringify({
+    folder,
+    operation,
+    paths,
+    scriptPath,
+    taskName,
+    winapp,
+  },),)
+    .toString('base64',);
+  /**
+   What the host registration and wait answered.
+   */
+  const registered = await runHostPowerShell({
+    alias,
+    deadlineMs: TASK_CALL_DEADLINE_MS,
+    script: [
+      `${SANDBOX_REQUEST_MARKER}${payload}`,
+      registerAndWaitScript({
+        scriptPath,
+        statusPath: paths.statusPath,
+        taskName,
+        waitMilliseconds,
+      },),
+    ]
+      .join('\n',),
+  },);
+  if (registered.status !== 0) {
+    throw new Error(`running the ${operation.kind} task on host ${alias} failed with status ${String(registered.status,)}: ${registered.stderr.trim()}`,);
+  }
+  state.timedOut = registered.stdout.includes('TASK_TIMEOUT',);
+  /**
+   Status file content.
+   */
+  const statusText = (await readHostText({
+    alias,
+    os: 'windows',
+    path: paths.statusPath,
+  },)).trim();
+  return {
+    ...(statusText === '' ? {} : { status: Number(statusText,), }),
+    stderr: await readHostText({
       alias,
       os: 'windows',
-      path: paths.statusPath,
-    },)).trim();
-    return {
-      status: (statusText === '') ? undefined : Number(statusText,),
-      stderr: await readHostText({
-        alias,
-        os: 'windows',
-        path: paths.stderrPath,
-      },),
-      stdout: await readHostText({
-        alias,
-        os: 'windows',
-        path: paths.stdoutPath,
-      },),
-      timedOut,
-    };
-  }
-  finally {
-    for (const path of [
-      paths.statusPath,
-      paths.stderrPath,
-      paths.stdoutPath,
-    ]) {
-      await removeHostFile({
-        alias,
-        os: 'windows',
-        path,
-      },);
-    }
-  }
+      path: paths.stderrPath,
+    },),
+    stdout: await readHostText({
+      alias,
+      os: 'windows',
+      path: paths.stdoutPath,
+    },),
+    timedOut: state.timedOut,
+  };
 }
 
 /**

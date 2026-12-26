@@ -17,6 +17,7 @@ import {
   baseFileNameAt,
   makingPathOf,
   hostPath,
+  MILLISECONDS_PER_SECOND,
   parseMakingRecord,
   recordPathOf,
   type FoundBase,
@@ -33,7 +34,6 @@ import {
   removeBase,
   uploadBaseFile,
 } from './base-image-host.ts';
-import { MILLISECONDS_PER_SECOND, } from './base-image-facts.ts';
 
 //region Constants
 
@@ -57,6 +57,11 @@ import { MILLISECONDS_PER_SECOND, } from './base-image-facts.ts';
  @param onLine - one-line progress sink
 
  @returns the base path on the host
+
+ @example
+ ```ts
+ makeBase();
+ ```
  */
 export async function makeBase({
   alias,
@@ -170,7 +175,7 @@ export async function makeBase({
   /**
    Finished base file's length here, the length the record keeps.
    */
-  const size = (await stat(converted.localPath,)).size;
+  const { size, } = await stat(converted.localPath,);
   await markReadOnlyOnHost({
     alias,
     file: path,
@@ -219,6 +224,11 @@ export async function makeBase({
  @param onLine - one-line progress sink
 
  @returns the bases still standing and whole afterwards
+
+ @example
+ ```ts
+ clearHalfMade();
+ ```
  */
 export async function clearHalfMade({
   alias,
@@ -287,19 +297,27 @@ export async function clearHalfMade({
     folder,
   },);
   /**
-   Candidates still standing and whole after the named clearing.
+   Candidates still standing and whole after the named clearing, or undefined
+   when cleared.
    */
-  const whole: FoundBase[] = [];
-  for (const candidate of after) {
+  const kept = await Promise.all(after.map(async function clearOne(candidate,) {
     if (isWholeBase(candidate,)) {
-      whole.push(candidate,);
-      continue;
+      return candidate;
     }
     onLine(`clearing the incomplete Hyper-V base ${candidate.fileName} on host ${alias}: its record is absent or does not match the file`,);
     await removeBase({
       alias,
       found: candidate,
     },);
+    return undefined;
+  },),);
+  /**
+   Candidates still standing and whole after the named clearing.
+   */
+  const whole: FoundBase[] = [];
+  for (const candidate of kept) {
+    if (candidate !== undefined)
+      whole.push(candidate,);
   }
   return whole;
 }
@@ -317,6 +335,11 @@ export async function clearHalfMade({
  @param root - mvm's folder on the host
 
  @param onLine - one-line progress sink
+
+ @example
+ ```ts
+ removeOldBases();
+ ```
  */
 export async function removeOldBases({
   alias,
@@ -340,19 +363,20 @@ export async function removeOldBases({
     alias,
     root,
   },);
-  for (const old of older) {
+  await older.reduce(async function removeNext(previous, old,) {
+    await previous;
     if (old.fileName === fresh)
-      continue;
+      return;
     if (parents.includes(old.path,)) {
       onLine(`kept the old Hyper-V base ${old.fileName} on host ${alias}: a child disk still stands on it`,);
-      continue;
+      return;
     }
     await removeBase({
       alias,
       found: old,
     },);
     onLine(`removed the old Hyper-V base ${old.fileName} on host ${alias}`,);
-  }
+  }, Promise.resolve(),);
 }
 
 //endregion Making the base

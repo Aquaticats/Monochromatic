@@ -39,6 +39,13 @@ const state = process.env
 const SILENT_HOLD_MS = 86_400_000;
 
 /**
+ Longest command line Windows accepts, in characters: a longer PowerShell
+ encoded command broke the kept connection in the real run of 2026-12-25, so
+ the stand-in refuses one the same way.
+ */
+const WINDOWS_COMMAND_LINE_MAX_CHARACTERS = 32_767;
+
+/**
  Every option that takes the following word as its value.
  */
 const OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
@@ -399,6 +406,17 @@ async function readAllStdin(): Promise<string> {
 }
 
 /**
+ Text one value holds when it is a string, empty text otherwise.
+
+ @param value - parsed value
+
+ @returns the text, or empty text
+ */
+function textOf(value: unknown,): string {
+  return (typeof value === 'string') ? value : '';
+}
+
+/**
  Reads the base64 JSON payload on a marker line of a script.
 
  @param marker - line prefix naming the request
@@ -475,7 +493,13 @@ async function readSandboxes(stateFile: string,): Promise<string[]> {
 
  @param ids - identifiers to write
  */
-async function writeSandboxes(stateFile: string, ids: readonly string[],): Promise<void> {
+async function writeSandboxes({
+  ids,
+  stateFile,
+}: {
+  readonly ids: readonly string[];
+  readonly stateFile: string;
+},): Promise<void> {
   await mkdir(stateFile.slice(0, stateFile.lastIndexOf('/',),), { recursive: true, },);
   await writeFile(stateFile, JSON.stringify(ids,),);
 }
@@ -487,7 +511,13 @@ async function writeSandboxes(stateFile: string, ids: readonly string[],): Promi
 
  @param taskName - task name to remove
  */
-async function removeTask(tasksFile: string, taskName: string,): Promise<void> {
+async function removeTask({
+  taskName,
+  tasksFile,
+}: {
+  readonly taskName: string;
+  readonly tasksFile: string;
+},): Promise<void> {
   try {
     /**
      Parsed task map.
@@ -511,7 +541,13 @@ async function removeTask(tasksFile: string, taskName: string,): Promise<void> {
 
  @param taskName - task name to add
  */
-async function recordTask(tasksFile: string, taskName: string,): Promise<void> {
+async function recordTask({
+  taskName,
+  tasksFile,
+}: {
+  readonly taskName: string;
+  readonly tasksFile: string;
+},): Promise<void> {
   /**
    Map as it stands.
    */
@@ -573,15 +609,15 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
   /**
    Kind of operation.
    */
-  const kind = String(operation.kind ?? '',);
+  const kind = textOf(operation.kind,);
   /**
    Operation's sandbox identity, when it names one.
    */
-  const sandboxId = String(operation.sandboxId ?? '',);
+  const sandboxId = textOf(operation.sandboxId,);
   /**
    Temporary task name of this call.
    */
-  const taskName = String(payload.taskName ?? '',);
+  const taskName = textOf(payload.taskName,);
   /**
    Paths this call writes its streams and status to.
    */
@@ -589,7 +625,7 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
   /**
    Writes the call's streams and status files.
    */
-  const finish = async function finish(status: number, stdout: string, stderr: string,): Promise<{
+  async function finish(status: number, stdout: string, stderr: string,): Promise<{
     readonly status: number;
     readonly stderr: string;
     readonly stdout: string;
@@ -597,20 +633,20 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
     /**
      Output path the script names.
      */
-    const statusPath = String(paths.statusPath ?? '',);
+    const statusPath = textOf(paths.statusPath,);
     /**
      Output path the script names.
      */
-    const stdoutPath = String(paths.stdoutPath ?? '',);
+    const stdoutPath = textOf(paths.stdoutPath,);
     /**
      Output path the script names.
      */
-    const stderrPath = String(paths.stderrPath ?? '',);
-    for (const path of [stdoutPath, stderrPath, statusPath,]) {
+    const stderrPath = textOf(paths.stderrPath,);
+    await Promise.all([stdoutPath, stderrPath, statusPath,].map(async function makeParent(path,) {
       if (path === '')
-        continue;
+        return;
       await mkdir(path.slice(0, Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\',),),), { recursive: true, },);
-    }
+    },),);
     if (stdoutPath !== '')
       await writeFile(stdoutPath, stdout,);
     if (stderrPath !== '')
@@ -622,7 +658,7 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
       stderr: '',
       stdout: 'TASK_DONE\n',
     };
-  };
+  }
   if (kind === 'list') {
     /**
      Open identifiers.
@@ -634,14 +670,17 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
     /**
      Attempt folder the start writes its identity files into.
      */
-    const folder = String(operation.folder ?? payload.folder ?? '',);
+    const folder = textOf(operation.folder,) || textOf(payload.folder,);
     await mkdir(folder, { recursive: true, },);
     await writeFile(join(folder, 'maker.json',), JSON.stringify({
       pid: process.pid,
       startTime: '2026-12-25T00:00:00.0000000Z',
     },),);
     await writeFile(join(folder, 'sandbox-id',), sandboxId,);
-    await recordTask(tasksFile, taskName,);
+    await recordTask({
+      taskName,
+      tasksFile,
+    },);
     if (world.cutOffOnStart === true) {
       /**
        Open identifiers before this start.
@@ -649,7 +688,10 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
       const ids = await readSandboxes(sandboxesFile,);
       if ((!ids.includes(sandboxId,)) && world.startFails === undefined)
         ids.push(sandboxId,);
-      await writeSandboxes(sandboxesFile, ids,);
+      await writeSandboxes({
+        ids,
+        stateFile: sandboxesFile,
+      },);
       return {
         status: 0,
         stderr: '',
@@ -657,7 +699,10 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
       };
     }
     if (world.startFails !== undefined) {
-      await removeTask(tasksFile, taskName,);
+      await removeTask({
+        taskName,
+        tasksFile,
+      },);
       return await finish(1, '', world.startFails,);
     }
     /**
@@ -665,13 +710,22 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
      */
     const ids = await readSandboxes(sandboxesFile,);
     if (ids.length > 0 && (!ids.includes(sandboxId,))) {
-      await removeTask(tasksFile, taskName,);
+      await removeTask({
+        taskName,
+        tasksFile,
+      },);
       return await finish(1, '', 'Application cannot be run more than once (0x800401F6 (CO_E_APPSINGLEUSE))',);
     }
     if (!ids.includes(sandboxId,))
       ids.push(sandboxId,);
-    await writeSandboxes(sandboxesFile, ids,);
-    await removeTask(tasksFile, taskName,);
+    await writeSandboxes({
+      ids,
+      stateFile: sandboxesFile,
+    },);
+    await removeTask({
+      taskName,
+      tasksFile,
+    },);
     return await finish(0, JSON.stringify({ Id: sandboxId, },), '',);
   }
   if (kind === 'stop') {
@@ -679,10 +733,16 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
      Open identifiers.
      */
     const ids = await readSandboxes(sandboxesFile,);
-    await writeSandboxes(sandboxesFile, ids.filter(function keep(id,) {
-      return id !== sandboxId;
-    },),);
-    await removeTask(tasksFile, taskName,);
+    await writeSandboxes({
+      ids: ids.filter(function keep(id,) {
+        return id !== sandboxId;
+      },),
+      stateFile: sandboxesFile,
+    },);
+    await removeTask({
+      taskName,
+      tasksFile,
+    },);
     return await finish(0, JSON.stringify({ Stopped: true, },), '',);
   }
   if (kind === 'exec' || kind === 'push' || kind === 'pull') {
@@ -706,11 +766,11 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
     /**
      Guest path the operation names.
      */
-    const guestPath = String(operation.guestPath ?? '',);
+    const guestPath = textOf(operation.guestPath,);
     /**
      Host path the operation names.
      */
-    const hostPath = String(operation.hostPath ?? '',);
+    const hostPath = textOf(operation.hostPath,);
     if (kind === 'push') {
       await mkdir(guestRoot, { recursive: true, },);
       await writeFile(join(guestRoot, guestPath.replaceAll('\\', '/'),), await readFile(hostPath,),);
@@ -727,11 +787,17 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
       catch (error: unknown) {
         if (!Error.isError(error,))
           throw error;
-        await removeTask(tasksFile, taskName,);
+        await removeTask({
+          taskName,
+          tasksFile,
+        },);
         return await finish(1, '', `cannot find ${guestPath} in the sandbox`,);
       }
     }
-    await removeTask(tasksFile, taskName,);
+    await removeTask({
+      taskName,
+      tasksFile,
+    },);
     return await finish(0, '', '',);
   }
   return await finish(1, '', `unknown sandbox operation ${kind}`,);
@@ -773,7 +839,7 @@ async function runPowerShellScript({
     /**
      Destination path.
      */
-    const path = String(payload.path ?? '',);
+    const path = textOf(payload.path,);
     /**
      Base64 bytes waiting on standard input.
      */
@@ -794,13 +860,16 @@ async function runPowerShellScript({
     /**
      Attempt folder the request names.
      */
-    const folder = String(payload.folder ?? '',);
+    const folder = textOf(payload.folder,);
     /**
      Temporary task name the request names.
      */
-    const taskName = String(payload.taskName ?? '',);
+    const taskName = textOf(payload.taskName,);
     await rm(join(folder, 'maker.json',), { force: true, },);
-    await removeTask(join(state, process.env.MVM_FAKE_HOST_ALIAS ?? '', 'tasks.json',), taskName,);
+    await removeTask({
+      taskName,
+      tasksFile: join(state, process.env.MVM_FAKE_HOST_ALIAS ?? '', 'tasks.json',),
+    },);
     return {
       status: 0,
       stderr: '',
@@ -815,7 +884,7 @@ async function runPowerShellScript({
     /**
      Attempt folder the request names.
      */
-    const folder = String(payload.folder ?? '',);
+    const folder = textOf(payload.folder,);
     await rm(folder, { force: true, recursive: true, },);
     return {
       status: 0,
@@ -831,7 +900,7 @@ async function runPowerShellScript({
     /**
      Source path.
      */
-    const path = String(payload.path ?? '',);
+    const path = textOf(payload.path,);
     try {
       return {
         status: 0,
@@ -946,7 +1015,7 @@ async function runPowerShellScript({
       marker: '$mvmBaseMeta = ',
       script,
     },);
-    for (const path of [file, recordPath,]) {
+    await Promise.all([file, recordPath,].map(async function removeOne(path,) {
       try {
         await chmod(path, 0o644,);
       }
@@ -961,7 +1030,7 @@ async function runPowerShellScript({
         if (!Error.isError(error,))
           throw error;
       }
-    }
+    },),);
     return {
       status: 0,
       stderr: '',
@@ -977,11 +1046,6 @@ async function runPowerShellScript({
       script,
     },);
     /**
-     Lines the script prints, one per child disk whose stand-in sidecar
-     names a parent.
-     */
-    const lines: string[] = [];
-    /**
      Every entry below the root, when the root stands.
      */
     const entries = (await pathStands(root,))
@@ -990,9 +1054,12 @@ async function runPowerShellScript({
         { recursive: true, },
       )
       : [];
-    for (const entry of entries) {
-      if (!entry.endsWith('.vhdx',))
-        continue;
+    /**
+     Line each child disk's stand-in sidecar names, empty when it has none.
+     */
+    const found = await Promise.all(entries.filter(function isDisk(entry,) {
+      return entry.endsWith('.vhdx',);
+    },).map(async function parentLine(entry,) {
       /**
        Path of the child disk.
        */
@@ -1006,12 +1073,19 @@ async function runPowerShellScript({
        */
       const sidecar = `${disk}.parent`;
       if (!await pathStands(sidecar,))
-        continue;
-      lines.push(`PARENT ${(await readFile(
+        return '';
+      return `PARENT ${(await readFile(
         sidecar,
         'utf8',
-      )).trim()}`,);
-    }
+      )).trim()}`;
+    },),);
+    /**
+     Lines the script prints, one per child disk whose stand-in sidecar
+     names a parent.
+     */
+    const lines = found.filter(function present(line,) {
+      return line !== '';
+    },);
     return {
       status: 0,
       stderr: '',
@@ -1272,6 +1346,17 @@ async function runPowerShellScript({
       marker: 'Remove-Item -LiteralPath ',
       script,
     },);
+    /**
+     Whether the script checks the path stands before it removes it.
+     */
+    const guarded = script.includes('if (Test-Path -LiteralPath ',);
+    if (guarded && (!await pathStands(path,))) {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: '',
+      };
+    }
     try {
       await unlink(path,);
     }
@@ -1285,6 +1370,12 @@ async function runPowerShellScript({
       catch (secondError: unknown) {
         if (!Error.isError(secondError,))
           throw secondError;
+        /* The stand-in models Windows PowerShell exiting 1 when Remove-Item names a path that is not there. */
+        return {
+          status: 1,
+          stderr: `Remove-Item: cannot find path '${path}' because it does not exist.\n`,
+          stdout: '',
+        };
       }
     }
     return {
@@ -1487,11 +1578,11 @@ async function main(): Promise<number> {
     /**
      Local file copied in.
      */
-    const local = positionals[positionals.length - 2] ?? '';
+    const local = positionals.at(-2,) ?? '';
     /**
      Remote word alias:path.
      */
-    const remoteWord = positionals[positionals.length - 1] ?? '';
+    const remoteWord = positionals.at(-1,) ?? '';
     /**
      Path the copy lands at on the stand-in host.
      */
@@ -1555,6 +1646,19 @@ async function main(): Promise<number> {
             throw error;
         }
       }
+      /**
+       Sidecar a broken kept connection leaves beside its socket.
+       */
+      const brokenSidecar = `${parsed.controlPath}.broken`;
+      if ((parsed.controlPath !== '') && (await pathStands(brokenSidecar,))) {
+        try {
+          await unlink(brokenSidecar,);
+        }
+        catch (error: unknown) {
+          if (!Error.isError(error,))
+            throw error;
+        }
+      }
       return 0;
     }
     await writeMessage({
@@ -1608,6 +1712,37 @@ async function main(): Promise<number> {
    Mode this alias world asks for.
    */
   const mode = world.mode ?? 'ok';
+  /**
+   Whether this call travels a kept connection named by a real socket path.
+   */
+  const hasControlPath = (parsed.controlPath !== '') && (parsed.controlPath !== 'none');
+  if (mode === 'broke-once') {
+    /**
+     Marker saying the one break of this world already happened.
+     */
+    const consumed = join(state, `${parsed.alias}.broke-once-consumed`,);
+    /**
+     Sidecar a broken kept connection leaves beside its socket while it stands.
+     */
+    const brokenSidecar = `${parsed.controlPath}.broken`;
+    if (!await pathStands(consumed,)) {
+      await writeFile(consumed, '1',);
+      if (hasControlPath)
+        await writeFile(brokenSidecar, 'broken',);
+      await writeMessage({
+        message: 'client_loop: send disconnect: Broken pipe',
+        messagesFile: parsed.messagesFile,
+      },);
+      return 255;
+    }
+    if (hasControlPath && await pathStands(brokenSidecar,)) {
+      await writeMessage({
+        message: 'client_loop: send disconnect: Broken pipe',
+        messagesFile: parsed.messagesFile,
+      },);
+      return 255;
+    }
+  }
   if (mode === 'silent') {
     await delay(SILENT_HOLD_MS,);
     return 0;
@@ -1687,6 +1822,17 @@ async function main(): Promise<number> {
   if ((parsed.remoteWords[0] === 'powershell')
     && parsed.remoteWords
       .includes('-EncodedCommand',)) {
+    /**
+     Full remote command line the host receives.
+     */
+    const commandLine = parsed.remoteWords.join(' ',);
+    if (commandLine.length > WINDOWS_COMMAND_LINE_MAX_CHARACTERS) {
+      await writeMessage({
+        message: 'client_loop: send disconnect: Broken pipe',
+        messagesFile: parsed.messagesFile,
+      },);
+      return 255;
+    }
     /**
      Encoded script.
      */

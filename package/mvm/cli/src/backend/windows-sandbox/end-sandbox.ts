@@ -16,7 +16,8 @@ import type {
   HostEndOutcome,
   HostMachineStateAnswer,
 } from '../hosts/host-machine.ts';
-import type { HostNote, HostNoteReady, } from '../hosts/host-note.ts';
+import type { HostNote, } from '../hosts/host-note.ts';
+import type { HostNoteReady, } from '../hosts/host-note.ts';
 import { runHostPowerShell, } from './host-binary.ts';
 import {
   hostPathJoin,
@@ -28,6 +29,7 @@ import {
   sandboxTaskName,
 } from './power-shell.ts';
 import { runSandboxTask, } from './sandbox-task.ts';
+import { shortRandomId, } from './short-random-id.ts';
 
 //region Constants
 
@@ -36,14 +38,20 @@ import { runSandboxTask, } from './sandbox-task.ts';
  */
 const MAKER_WAIT_MS = 10_000;
 
-/**
- Suffix length of a random identifier used in a probe task name.
- */
-const PROBE_NAME_ID_LENGTH = 8;
-
 //endregion Constants
 
 //region Parsing list output
+
+/**
+ Whether a parsed value is a plain object, narrowed without a type assertion.
+
+ @param value - parsed value
+
+ @returns whether it is a non-array object
+ */
+function isRecordValue(value: unknown,): value is Record<string, unknown> {
+  return (typeof value === 'object') && (value !== null) && (!Array.isArray(value,));
+}
 
 /**
  Extracts sandbox identifiers from `wsb list --raw` output.
@@ -68,7 +76,7 @@ export function parseWindowsSandboxIds(stdout: string,): readonly string[] {
       return JSON.parse(stdout,);
     }
     catch (error: unknown) {
-      throw new Error(`wsb list answered something else than JSON: ${String(error)}`,);
+      throw new Error(`wsb list answered something else than JSON: ${String(error)}`, { cause: error, },);
     }
   })();
   if (((typeof parsed) !== 'object') || (parsed === null)
@@ -85,13 +93,13 @@ export function parseWindowsSandboxIds(stdout: string,): readonly string[] {
       ids.push(entry,);
       continue;
     }
-    if (((typeof entry) === 'object') && (entry !== null)) {
+    if (isRecordValue(entry,)) {
       for (const key of ['Id', 'id', 'Guid', 'guid', 'SandboxId', 'sandboxId',]) {
         if (key in entry) {
           /**
            Candidate identifier value.
            */
-          const value = (entry as Record<string, unknown>)[key];
+          const value = entry[key];
           if ((typeof value === 'string') && (value !== '')) {
             ids.push(value,);
             break;
@@ -204,7 +212,10 @@ export function endMakerScript({
     "$ProgressPreference = 'SilentlyContinue'",
     `Stop-ScheduledTask -TaskName ${name} -ErrorAction SilentlyContinue`,
     `Unregister-ScheduledTask -TaskName ${name} -Confirm:$false -ErrorAction SilentlyContinue | Out-Null`,
-    `$mvmMakerFile = ${powerShellSingleQuoted(hostPathJoin(folder, MAKER_FILE,),)}`,
+    `$mvmMakerFile = ${powerShellSingleQuoted(hostPathJoin({
+      child: MAKER_FILE,
+      folder,
+    },),)}`,
     'if (Test-Path -LiteralPath $mvmMakerFile) {',
     '  $mvmMaker = Get-Content -LiteralPath $mvmMakerFile -Raw | ConvertFrom-Json',
     `  $mvmDeadline = (Get-Date).AddMilliseconds(${String(MAKER_WAIT_MS,)})`,
@@ -263,6 +274,13 @@ export function removeFolderScript(folder: string,): string {
 //region Ending one noted sandbox
 
 /**
+/**
+ Unique sentinel the identity lookup answers when the attempt folder names no
+ sandbox identity.
+ */
+const NO_SANDBOX_ID: unique symbol = Symbol('the attempt folder names no sandbox identity',);
+
+/**
  Reads the sandbox identity a note names: the machine identifier of a ready
  note, or the identity file an unfinished create wrote into its folder.
 
@@ -270,7 +288,7 @@ export function removeFolderScript(folder: string,): string {
 
  @param note - note whose sandbox identity is wanted
 
- @returns the identity, or undefined when none was written
+ @returns the identity, or {@link NO_SANDBOX_ID} when none was written
 
  @example
  ```ts
@@ -283,7 +301,7 @@ async function sandboxIdOfNote({
 }: {
   readonly alias: string;
   readonly note: HostNote;
-},): Promise<string | undefined> {
+},): Promise<string | typeof NO_SANDBOX_ID> {
   if (note.state === 'ready')
     return note.machineId;
   /**
@@ -294,7 +312,7 @@ async function sandboxIdOfNote({
     os: 'windows',
     path: sandboxIdPath(note.folder,),
   },)).trim();
-  return (id === '') ? undefined : id;
+  return (id === '') ? NO_SANDBOX_ID : id;
 }
 
 /**
@@ -302,7 +320,11 @@ async function sandboxIdOfNote({
  its maker process, then removes the attempt folder. Another sandbox open beside
  it is never stopped.
 
- @param args - host alias, note to end, and winapp path
+ @param alias - SSH alias of the host
+
+ @param note - note to end
+
+ @param winapp - winapp executable path on the host
 
  @returns proof it is gone, or what is left
 
@@ -348,7 +370,7 @@ export async function endSandbox({
       left: `the maker task of ${note.name} on host ${alias} is still running or could not be ended`,
     };
   }
-  if (sandboxId !== undefined) {
+  if (typeof sandboxId === 'string') {
     /**
      Sandboxes open before this clean-up looks.
      */
@@ -421,13 +443,17 @@ export async function endSandbox({
  or ended, and each making note to running when its identity file names an open
  sandbox, or ended when it does not.
 
- @param args - host alias, operating system and notes on the host
+ @param alias - SSH alias of the host
+
+ @param notes - notes standing on the host
+
+ @param winapp - winapp executable path on the host
 
  @returns one state answer per note
 
  @example
  ```ts
- const states = await askSandboxStates({ alias: 'a-host', notes, os: 'windows' });
+ const states = await askSandboxStates({ alias: 'a-host', notes, winapp });
  ```
  */
 export async function askSandboxStates({
@@ -445,21 +471,16 @@ export async function askSandboxStates({
   const open = await listOpenSandboxes({
     alias,
     folder: hostRootFolder('windows',),
-    taskName: `mvm-sbx-state-${Math.random()
-      .toString(36,)
-      .slice(
-        2,
-        2 + PROBE_NAME_ID_LENGTH,
-      )}`,
+    taskName: `mvm-sbx-state-${shortRandomId()}`,
     winapp,
   },);
   /**
-   Answers collected in the notes' order.
+   Notes of this backend on the host, in the order the caller gave them.
    */
-  const answers: HostMachineStateAnswer[] = [];
-  for (const note of notes) {
-    if (note.backend !== 'windows-sandbox')
-      continue;
+  const sandboxNotes = notes.filter(function ownBackend(note,) {
+    return note.backend === 'windows-sandbox';
+  },);
+  return await Promise.all(sandboxNotes.map(async function stateOf(note,) {
     /**
      Sandbox identity of this note.
      */
@@ -467,12 +488,11 @@ export async function askSandboxStates({
       alias,
       note,
     },);
-    answers.push({
+    return {
       attempt: note.attempt,
-      state: (id !== undefined) && open.includes(id,) ? 'running' : 'ended',
-    },);
-  }
-  return answers;
+      state: (typeof id === 'string') && open.includes(id,) ? 'running' : 'ended',
+    };
+  },),);
 }
 
 //endregion State questions

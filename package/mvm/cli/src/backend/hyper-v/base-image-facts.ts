@@ -114,6 +114,26 @@ export const NOT_BASE_MAKING_RECORD: unique symbol = Symbol('the making record t
 
 //endregion Types
 
+//region Constants
+
+/**
+ Length of the ISO 8601 date at the start of a timestamp, ending before the
+ `T` separating it from the time.
+ */
+const ISO_DATE_CHARACTERS = 10;
+
+/**
+ Position where the ISO 8601 time starts after the `T`.
+ */
+const ISO_TIME_START = 11;
+
+/**
+ Position where the ISO 8601 time ends before its fractional seconds.
+ */
+const ISO_TIME_END = 19;
+
+//endregion Constants
+
 //region Paths
 
 /**
@@ -125,6 +145,11 @@ export const NOT_BASE_MAKING_RECORD: unique symbol = Symbol('the making record t
  @param root - host root folder
 
  @returns the joined path
+
+ @example
+ ```ts
+ hostPath();
+ ```
  */
 export function hostPath({
   parts,
@@ -167,6 +192,11 @@ export function hostPath({
  @param root - host root folder
 
  @returns base folder path
+
+ @example
+ ```ts
+ baseFolderOf();
+ ```
  */
 export function baseFolderOf(root: string,): string {
   return hostPath({
@@ -181,6 +211,11 @@ export function baseFolderOf(root: string,): string {
  @param file - base disk path
 
  @returns record path
+
+ @example
+ ```ts
+ recordPathOf();
+ ```
  */
 export function recordPathOf(file: string,): string {
   return `${file}.json`;
@@ -192,6 +227,11 @@ export function recordPathOf(file: string,): string {
  @param folder - base folder path
 
  @returns making record path
+
+ @example
+ ```ts
+ makingPathOf();
+ ```
  */
 export function makingPathOf(folder: string,): string {
   return hostPath({
@@ -206,6 +246,11 @@ export function makingPathOf(folder: string,): string {
  @param madeAt - moment the base is made
 
  @returns file name
+
+ @example
+ ```ts
+ baseFileNameAt();
+ ```
  */
 export function baseFileNameAt(madeAt: Date,): string {
   /**
@@ -217,7 +262,7 @@ export function baseFileNameAt(madeAt: Date,): string {
    */
   const day = iso.slice(
     0,
-    10,
+    ISO_DATE_CHARACTERS,
   )
     .replaceAll(
       '-',
@@ -227,8 +272,8 @@ export function baseFileNameAt(madeAt: Date,): string {
    Time part without colons.
    */
   const clock = iso.slice(
-    11,
-    19,
+    ISO_TIME_START,
+    ISO_TIME_END,
   )
     .replaceAll(
       ':',
@@ -282,7 +327,7 @@ export function parseHyperVBaseRecord(text: string,): HyperVBaseRecord | typeof 
     return NOT_HYPERV_BASE_RECORD;
   if ((!('size' in parsed)) || ((typeof parsed.size) !== 'number')
     || (!Number.isInteger(parsed.size,))
-    || (parsed.size <= 0))
+    || (!(parsed.size > 0)))
     return NOT_HYPERV_BASE_RECORD;
   return {
     fileName: parsed.fileName,
@@ -340,6 +385,11 @@ export function parseMakingRecord(text: string,): HyperVBaseMaking | typeof NOT_
  @param stdout - script output
 
  @returns header word and remaining text
+
+ @example
+ ```ts
+ inspectPartsOf();
+ ```
  */
 export function inspectPartsOf(stdout: string,): {
   readonly header: string;

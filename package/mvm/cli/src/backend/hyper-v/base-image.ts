@@ -15,14 +15,20 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import type { HostEntry, } from '../hosts/config.ts';
-import { hostOsFor, } from '../hosts/config.ts';
+import {
+  hostOsFor,
+  type HostEntry,
+} from '../hosts/config.ts';
 import { hostRootFolder, } from '../hosts/host-files.ts';
 import {
   acquireHostHold,
   releaseHostHold,
 } from '../hosts/host-hold.ts';
-import { baseFolderOf, } from './base-image-facts.ts';
+import {
+  baseFolderOf,
+  HYPERV_BASE_MAX_AGE_DAYS,
+  type FoundBase,
+} from './base-image-facts.ts';
 import {
   isStaleBase,
   isWholeBase,
@@ -34,8 +40,6 @@ import {
   makeBase,
   removeOldBases,
 } from './base-image-making.ts';
-import type { FoundBase, } from './base-image-facts.ts';
-import { HYPERV_BASE_MAX_AGE_DAYS, } from './base-image-facts.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -181,7 +185,7 @@ export async function hyperVBaseOf({
   /**
    SSH alias of the host.
    */
-  const alias = host.alias;
+  const { alias, } = host;
   /**
    Host operating system, Windows for the hyper-v backend.
    */

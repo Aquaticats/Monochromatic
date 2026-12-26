@@ -51,6 +51,11 @@ const RAW_CONVERT_SPARSE_STEP = '4k';
  names one.
 
  @returns image address
+
+ @example
+ ```ts
+ cloudImageUrl();
+ ```
  */
 export function cloudImageUrl(): string {
   /**
@@ -75,6 +80,11 @@ export function cloudImageUrl(): string {
  @param cloudImage - address of the cloud image
 
  @returns local path of the converted VHDX and its SHA-256
+
+ @example
+ ```ts
+ convertedBaseHere();
+ ```
  */
 export async function convertedBaseHere({ cloudImage, }: { readonly cloudImage: string; },): Promise<{
   readonly localPath: string;

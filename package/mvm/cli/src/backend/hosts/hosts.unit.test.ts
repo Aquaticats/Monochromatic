@@ -27,12 +27,16 @@ import {
   beginHostMachine,
   HOST_ROOT_FOLDER_ENV,
   HOSTS_FILE_ENV,
+  HostConnectionBrokeError,
+  hostAvailableMemoryBytes,
   hostSshCommand,
   parseHostNotes,
   parseHostsFile,
   parseMacVmStat,
   readHostNotes,
   releaseHostHold,
+  removeHostFile,
+  runOnHost,
   type HostNote,
 } from '../../../dist/final/node/index.mjs';
 import {
@@ -81,6 +85,40 @@ function standInEnv({
     ],),
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
   };
+}
+
+/**
+ Installs environment variables for the callback, restoring them after.
+
+ @param env - variables to set
+
+ @param fn - callback that runs with them set
+
+ @returns what the callback answered
+ */
+async function withEnv<T>({
+  env,
+  fn,
+}: {
+  readonly env: Readonly<Record<string, string>>;
+  readonly fn: () => Promise<T>;
+},): Promise<T> {
+  const prior = new Map<string, string>();
+  for (const [key, value,] of Object.entries(env,)) {
+    prior.set(key, process.env[key] ?? '',);
+    process.env[key] = value;
+  }
+  using _restore = {
+    [Symbol.dispose]() {
+      for (const [key, value,] of prior) {
+        if (value === '')
+          Reflect.deleteProperty(process.env, key,);
+        else
+          process.env[key] = value;
+      }
+    },
+  };
+  return await fn();
 }
 
 /**
@@ -824,6 +862,107 @@ process.kill(process.pid, 'SIGKILL');`,
         if (standing[0]?.state === 'ready')
           expect(standing[0].machineId,).toBe('vm-1',);
         expect(parseHostNotes('',),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'asks a Windows host for its memory with encoded PowerShell whose quotes the remote shell keeps',
+      fn: async () => {
+        await using folder = await usingTempDirectory({ prefix: 'mvm-hosts-memory-windows-', },);
+        const root = join(folder.path, 'host-root',);
+        const state = join(folder.path, 'ssh-state',);
+        await mkdir(root, { recursive: true, },);
+        await mkdir(state, { recursive: true, },);
+        await prepareHost({
+          alias: 'win-host',
+          backends: ['windows-sandbox',],
+          state,
+        },);
+        await withEnv({
+          env: standInEnv({ alias: 'win-host', root, state, },),
+          fn: async () => {
+            /**
+             Bytes of the 4194304 KiB the stand-in host reports free.
+             */
+            const expectedBytes = 4_194_304 * 1_024;
+            expect(await hostAvailableMemoryBytes({ alias: 'win-host', os: 'windows', },),).toBe(expectedBytes,);
+          },
+        },);
+      },
+    },),
+    it({
+      name: 'removes a file that stands not there on a Windows host and answers no error',
+      fn: async () => {
+        await using folder = await usingTempDirectory({ prefix: 'mvm-hosts-remove-absent-', },);
+        const root = join(folder.path, 'host-root',);
+        const state = join(folder.path, 'ssh-state',);
+        await mkdir(root, { recursive: true, },);
+        await mkdir(state, { recursive: true, },);
+        await prepareHost({
+          alias: 'win-host',
+          backends: ['windows-sandbox',],
+          state,
+        },);
+        await withEnv({
+          env: standInEnv({ alias: 'win-host', root, state, },),
+          fn: async () => {
+            /**
+             File that was never written.
+             */
+            const absent = join(root, 'absent.txt',);
+            await removeHostFile({ alias: 'win-host', os: 'windows', path: absent, },);
+            /**
+             File that stands before its removal.
+             */
+            const present = join(root, 'present.txt',);
+            await writeFile(present, 'x',);
+            await removeHostFile({ alias: 'win-host', os: 'windows', path: present, },);
+            let left: unknown;
+            try {
+              await readFile(present, 'utf8',);
+            }
+            catch (error: unknown) {
+              left = error;
+            }
+            expect(String(left,),).toContain('ENOENT',);
+          },
+        },);
+      },
+    },),
+    it({
+      name: 'drops a kept connection that broke and answers the next command on a new one',
+      fn: async () => {
+        await using folder = await usingTempDirectory({ prefix: 'mvm-hosts-broke-', },);
+        const root = join(folder.path, 'host-root',);
+        const state = join(folder.path, 'ssh-state',);
+        await mkdir(root, { recursive: true, },);
+        await mkdir(state, { recursive: true, },);
+        await prepareHost({
+          alias: 'mac-host',
+          backends: ['utm',],
+          mode: 'broke-once',
+          state,
+        },);
+        await withEnv({
+          env: standInEnv({ alias: 'mac-host', root, state, },),
+          fn: async () => {
+            let broke: unknown;
+            try {
+              await runOnHost({
+                alias: 'mac-host',
+                words: ['sh', '-c', `'true'`,],
+              },);
+            }
+            catch (error: unknown) {
+              broke = error;
+            }
+            expect(broke,).toBeInstanceOf(HostConnectionBrokeError,);
+            const answered = await runOnHost({
+              alias: 'mac-host',
+              words: ['sh', '-c', `'true'`,],
+            },);
+            expect(answered.status,).toBe(0,);
+          },
+        },);
       },
     },),
     it({

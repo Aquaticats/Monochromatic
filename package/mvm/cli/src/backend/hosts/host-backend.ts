@@ -136,7 +136,7 @@ export function hostBackend({
         backend,
         ...(args.host === undefined ? {} : { host: args.host, }),
       },);
-      refuseHostBackendOperation({
+      return refuseHostBackendOperation({
         backend,
         what: 'make a machine',
         ...(args.host === undefined ? {} : { host: args.host, }),
@@ -168,7 +168,7 @@ export function hostBackend({
       if (operations.exec !== undefined)
         return await operations.exec(args,);
       await hostsForBackend({ backend, },);
-      refuseHostBackendOperation({
+      return refuseHostBackendOperation({
         backend,
         what: 'run a command in a machine',
       },);
@@ -190,7 +190,7 @@ export function hostBackend({
       if (operations.pullFile !== undefined)
         return await operations.pullFile(args,);
       await hostsForBackend({ backend, },);
-      refuseHostBackendOperation({
+      return refuseHostBackendOperation({
         backend,
         what: 'copy a file out of a machine',
       },);
@@ -199,7 +199,7 @@ export function hostBackend({
       if (operations.pushFile !== undefined)
         return await operations.pushFile(args,);
       await hostsForBackend({ backend, },);
-      refuseHostBackendOperation({
+      return refuseHostBackendOperation({
         backend,
         what: 'copy a file into a machine',
       },);

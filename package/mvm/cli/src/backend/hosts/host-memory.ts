@@ -61,9 +61,6 @@ export async function hostAvailableMemoryBytes({
   readonly os: HostOs;
 },): Promise<number> {
   /**
-   Command words that ask the host for its memory.
-   */
-  /**
    Windows script asking for free and total memory, encoded so the remote shell
    keeps its quotes.
    */
@@ -72,6 +69,9 @@ export async function hostAvailableMemoryBytes({
     'utf16le',
   )
     .toString('base64',);
+  /**
+   Command words that ask the host for its memory.
+   */
   const words = (os === 'macos')
     ? [
       'sh',

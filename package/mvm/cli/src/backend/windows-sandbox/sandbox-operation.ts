@@ -148,7 +148,11 @@ function runMinimizedScript({
  folder before starting the sandbox; every other operation runs `winapp` with
  `--expect-sandbox` naming that identity or stops it with `wsb`.
 
- @param args - operation, winapp path and output paths
+ @param operation - operation the task runs
+
+ @param paths - files the streams and status go to
+
+ @param winapp - winapp executable path on the host
 
  @returns the task script text
 
@@ -178,8 +182,14 @@ export function sandboxTaskScript({
       return [
         `New-Item -ItemType Directory -Force -Path ${powerShellSingleQuoted(operation.folder,)} | Out-Null`,
         `$mvmMaker = [ordered]@{ pid = $PID; startTime = (Get-Process -Id $PID).StartTime.ToUniversalTime().ToString('o') }`,
-        `[System.IO.File]::WriteAllText(${powerShellSingleQuoted(hostPathJoin(operation.folder, MAKER_FILE,),)}, ($mvmMaker | ConvertTo-Json -Compress))`,
-        `[System.IO.File]::WriteAllText(${powerShellSingleQuoted(hostPathJoin(operation.folder, SANDBOX_ID_FILE,),)}, ${powerShellSingleQuoted(operation.sandboxId,)})`,
+        `[System.IO.File]::WriteAllText(${powerShellSingleQuoted(hostPathJoin({
+          child: MAKER_FILE,
+          folder: operation.folder,
+        },),)}, ($mvmMaker | ConvertTo-Json -Compress))`,
+        `[System.IO.File]::WriteAllText(${powerShellSingleQuoted(hostPathJoin({
+          child: SANDBOX_ID_FILE,
+          folder: operation.folder,
+        },),)}, ${powerShellSingleQuoted(operation.sandboxId,)})`,
         runMinimizedScript({
           paths,
           programArguments: [

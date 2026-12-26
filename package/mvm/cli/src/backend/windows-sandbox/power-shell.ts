@@ -86,18 +86,24 @@ export function powerShellSingleQuoted(text: string,): string {
  Joins a child path onto a host folder with the separator that folder already
  uses, so throwaway Linux-host tests and Windows hosts both read the same.
 
- @param folder - parent folder
-
  @param child - child name
+
+ @param folder - parent folder
 
  @returns joined path
 
  @example
  ```ts
- hostPathJoin(String.raw`C:\ProgramData\mvm`, 'notes.json');
+ hostPathJoin({ child: 'notes.json', folder: String.raw`C:\ProgramData\mvm` });
  ```
  */
-export function hostPathJoin(folder: string, child: string,): string {
+export function hostPathJoin({
+  child,
+  folder,
+}: {
+  readonly child: string;
+  readonly folder: string;
+},): string {
   /**
    Whether the folder is spelled with forward slashes only, as tests do.
    */
@@ -126,7 +132,10 @@ export function windowsSandboxFolder({
   readonly root: string;
   readonly name: string;
 },): string {
-  return hostPathJoin(root, name,);
+  return hostPathJoin({
+    child: name,
+    folder: root,
+  },);
 }
 
 /**
@@ -142,7 +151,13 @@ export function windowsSandboxFolder({
  ```
  */
 export function winappPath(root: string,): string {
-  return hostPathJoin(hostPathJoin(root, 'winapp',), 'winapp.exe',);
+  return hostPathJoin({
+    child: 'winapp.exe',
+    folder: hostPathJoin({
+      child: 'winapp',
+      folder: root,
+    },),
+  },);
 }
 
 /**
@@ -158,7 +173,10 @@ export function winappPath(root: string,): string {
  ```
  */
 export function sandboxIdPath(folder: string,): string {
-  return hostPathJoin(folder, SANDBOX_ID_FILE,);
+  return hostPathJoin({
+    child: SANDBOX_ID_FILE,
+    folder,
+  },);
 }
 
 /**
@@ -174,7 +192,10 @@ export function sandboxIdPath(folder: string,): string {
  ```
  */
 export function makerFilePath(folder: string,): string {
-  return hostPathJoin(folder, MAKER_FILE,);
+  return hostPathJoin({
+    child: MAKER_FILE,
+    folder,
+  },);
 }
 
 /**
