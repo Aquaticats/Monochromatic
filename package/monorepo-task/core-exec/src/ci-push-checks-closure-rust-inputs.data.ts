@@ -24,6 +24,8 @@ export const CLOSURE_RUST_SHARED_INPUT_PATTERNS: readonly string[] = [
   // The closure-rust job uses both composite actions; each action's `action.yml` starts the program that installs the
   // toolchain and the repository tools, and `jobProgramFilesOf` reads them (`actionFilesUsedBy`).
   '.github/actions/rust-toolchain-setup/',
+  // The toolchain setup program decides the Rust toolchain every crate is checked with.
+  'package/monorepo-task/core-exec/src/rust-toolchain-setup.ts',
   '.github/actions/repo-tools-setup/',
   // Cargo reads the configuration from the folder above every package for `cargo fetch` (`cargo-fetch-locked-package.ts`),
   // the warm `cargo dylint` run (`lint-monochromatic-lint-warm.ts`) and the linter's `cargo metadata` and `cargo dylint`

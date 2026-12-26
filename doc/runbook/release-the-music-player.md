@@ -339,6 +339,9 @@ and fails loudly on:
     In the layout after 0.1.16 the same job prepares the desktop notices once.
     Five desktop runners cover both Linux and Windows architectures and Apple silicon.
     Each Linux runner builds glibc and Alpine.
+    The Apple silicon runner is a Namespace machine (`nscloud-macos-sequoia-arm64-6x14`),
+    not a GitHub one
+    ([D186](../../package/music-player/design/decisions.md)).
     The Flatpak has a job of its own on `ubuntu-24.04`,
     which builds the file,
     runs the desktop tests on the Flatpak runtime,
@@ -673,6 +676,19 @@ Look at `gh release list --repo Aquaticats/Monochromatic`:
   Release the next patch version instead,
   and state in that release's notes that the previous version is broken.
 
+### When Namespace has no Mac
+
+The Mac file of a release is built on a Namespace machine (`nscloud-macos-sequoia-arm64-6x14`,
+macOS 15 Sequoia;
+[D186](../../package/music-player/design/decisions.md)).
+When Namespace has no Mac for the job,
+the job is started again there:
+cancel the run with `gh run cancel <run id>` and start it again by the procedure above,
+or rerun its failed jobs with `gh run rerun <run id> --failed` once it has ended.
+Never change the runner of the macOS platform back to `macos-15` in
+`package/monorepo-task/core-exec/src/music-player-release-platforms.ts`:
+no release of the music player waits for a Mac of GitHub's any more.
+
 ### Failure modes a previous run met
 
 The 0.1.14 runs met these failures that no job name explains:
@@ -773,6 +789,23 @@ published nothing either
   and the Flatpak build takes only the folders it knows.
   A folder that the player's tests read and no `Cargo.toml` names belongs into `sourceFolders`
   in `bin/build-flatpak-from-the-commit.ts`.
+
+The third run,
+51931393706 of 2026-12-26,
+published nothing:
+every job was green but the Mac's,
+for which GitHub had no machine in three tries.
+The Mac file is built on a Namespace machine since
+([D186](../../package/music-player/design/decisions.md)).
+
+Before the fourth run the push checks of main were red for faults that no release job shows
+(a file over the line limit,
+a package's unexplained dependency,
+a program without the shared retry flags),
+and the job `proof` would have stopped the run after its builds.
+Look at the last push run of main first,
+by the command named with the second run
+(**Written by Claude**).
 
 ### Music Player 0.1.16 rehearsal (2026-12-16T20:50:52-05:00)
 
