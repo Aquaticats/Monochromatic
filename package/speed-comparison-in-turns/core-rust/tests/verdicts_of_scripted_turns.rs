@@ -168,7 +168,7 @@ fn a_subject_within_its_bound_passes_after_the_fewest_rounds() {
         taken: Vec::new(),
     };
     // `&mut programs` lends the script so that it can write down the turns.
-    let judged = compare_two_programs(&mut programs, ROUNDS, bounds(Figure::Fastest));
+    let judged = compare_two_programs(&mut programs, ROUNDS, bounds(Figure::NearFastest));
     assert_eq!(
         judged.verdict,
         Verdict::Within,
@@ -187,7 +187,7 @@ fn a_subject_over_its_bound_takes_every_round_before_it_fails() {
         control: vec![10],
         taken: Vec::new(),
     };
-    let judged = compare_two_programs(&mut programs, ROUNDS, bounds(Figure::Fastest));
+    let judged = compare_two_programs(&mut programs, ROUNDS, bounds(Figure::NearFastest));
     assert_eq!(judged.verdict, Verdict::Over, "{}", judged.line("scripted"));
     // One warm-up and six counted rounds of three arms.
     assert_eq!(programs.taken.len(), 21);
@@ -233,7 +233,7 @@ fn a_time_of_nothing_says_nothing() {
         control: vec![0],
         taken: Vec::new(),
     };
-    let judged = compare_two_programs(&mut programs, ROUNDS, bounds(Figure::Fastest));
+    let judged = compare_two_programs(&mut programs, ROUNDS, bounds(Figure::NearFastest));
     assert_eq!(
         judged.verdict,
         Verdict::SaysNothing,
@@ -242,10 +242,39 @@ fn a_time_of_nothing_says_nothing() {
     );
 }
 
-/// One held-up turn moves the fastest figure not at all and the middle one hardly.
+/// One turn that a clock read as far too short stands for no arm once there are ten turns,
+/// so the comparison still speaks.
+#[test]
+fn one_turn_read_as_far_too_short_moves_neither_figure() {
+    for figure in [Figure::NearFastest, Figure::Middle] {
+        // Ten rounds give each arm of the control ten turns; the fourth of them all reads a fortieth of the others.
+        let mut programs: Scripted = Scripted {
+            subject: vec![48],
+            control: vec![40, 40, 40, 1, 40],
+            taken: Vec::new(),
+        };
+        let judged = compare_two_programs(
+            &mut programs,
+            Rounds {
+                warm_up: 0,
+                at_least: 10,
+                at_most: 10,
+            },
+            bounds(figure),
+        );
+        assert_eq!(
+            judged.verdict,
+            Verdict::Within,
+            "{}",
+            judged.line("scripted")
+        );
+    }
+}
+
+/// One held-up turn moves the near-fastest figure not at all and the middle one hardly.
 #[test]
 fn one_slow_turn_moves_neither_figure_over_the_bound() {
-    for figure in [Figure::Fastest, Figure::Middle] {
+    for figure in [Figure::NearFastest, Figure::Middle] {
         let mut programs: Scripted = Scripted {
             subject: vec![10, 500, 10],
             control: vec![10],
@@ -279,7 +308,7 @@ fn the_report_holds_every_number_the_verdict_was_made_from() {
         control: vec![10],
         taken: Vec::new(),
     };
-    let judged = compare_two_programs(&mut programs, ROUNDS, bounds(Figure::Fastest));
+    let judged = compare_two_programs(&mut programs, ROUNDS, bounds(Figure::NearFastest));
     assert_eq!(
         judged.line("scripted"),
         "scripted | Within | ratio 1.100, at most 1.5 allowed | control against itself 1.000, at most 1.2 allowed \
@@ -390,7 +419,7 @@ fn a_comparison_of_no_counted_round_is_refused() {
             at_least: 0,
             at_most: 0,
         },
-        bounds(Figure::Fastest),
+        bounds(Figure::NearFastest),
     );
 }
 
@@ -420,7 +449,7 @@ fn a_control_of_one_arm_is_refused() {
         subject: vec![1],
         control: vec![0],
     };
-    judge(&turns, 0, &which, bounds(Figure::Fastest));
+    judge(&turns, 0, &which, bounds(Figure::NearFastest));
 }
 
 /// A verdict about no subject would be one that cannot fail.
@@ -436,7 +465,7 @@ fn a_comparison_without_a_subject_is_refused() {
         subject: Vec::new(),
         control: vec![0, 1],
     };
-    judge(&turns, 0, &which, bounds(Figure::Fastest));
+    judge(&turns, 0, &which, bounds(Figure::NearFastest));
 }
 
 /// Turns that were warmed up and never counted give no verdict.
@@ -454,7 +483,7 @@ fn turns_without_a_counted_round_are_not_judged() {
             subject: vec![0],
             control: vec![0, 1],
         },
-        bounds(Figure::Fastest),
+        bounds(Figure::NearFastest),
     );
 }
 
@@ -476,7 +505,7 @@ fn a_warm_up_round_is_taken_and_its_times_are_not_counted() {
             at_least: 1,
             at_most: 1,
         },
-        bounds(Figure::Fastest),
+        bounds(Figure::NearFastest),
     );
     // Slow counted turns over slow counted turns are twice the control, not the ratio of the warm-up turns.
     assert_eq!(judged.verdict, Verdict::Over, "{}", judged.line("scripted"));
@@ -502,7 +531,7 @@ fn a_later_faster_turn_brings_a_comparison_within_its_bound() {
             at_least: 2,
             at_most: 5,
         },
-        bounds(Figure::Fastest),
+        bounds(Figure::NearFastest),
     );
     assert_eq!(
         judged.verdict,
