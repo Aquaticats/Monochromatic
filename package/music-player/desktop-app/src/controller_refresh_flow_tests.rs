@@ -665,11 +665,37 @@ fn an_opened_folder_is_read_once_also_with_the_watcher() {
             let _heard = told_in.send(change);
         },
     );
+    // What: the paths this test made before the watcher began.
+    // Why: FSEvents also tells what was made shortly before its stream began; the fixture's own folders and files
+    // are real changes and no catch-up, as `a_folder_that_is_read_needs_no_catch_up_and_its_changes_are_told`
+    // in package/debounced-folder-watch/core-rust/src/watch_tests.rs records.
+    let root = std::fs::canonicalize(&rig.root).expect("the fixture root is canonical");
+    let made_before_open = [
+        root.clone(),
+        root.join("a.flac"),
+        root.join("one"),
+        root.join("two"),
+        root.join("two/deeper"),
+        root.join("two/deeper/b.flac"),
+    ];
     crate::folder_listing::reset_listing_counts();
     rig.open();
     rig.settle();
     // What the watcher tells goes to the controller, as in the engine, until it is quiet.
     while let Ok(change) = told.recv_timeout(std::time::Duration::from_secs(3)) {
+        // What: on a Mac, where the system watches a whole tree at once, a report that names only the test's
+        // own fixture made before the open is not handed on.
+        // Why: handing it on makes the controller rightly read those folders again; everything else, a
+        // `Change::Everything` too, still reaches the controller so a real catch-up walk makes this test red.
+        if cfg!(target_os = "macos")
+            && matches!(
+                &change,
+                Change::Paths(paths)
+                    if paths.sorted().iter().all(|(path, _)| made_before_open.contains(path))
+            )
+        {
+            continue;
+        }
         rig.controller.handle_command(match change {
             Change::Everything => Command::Rescan,
             paths @ Change::Paths(_) => Command::SourceChanged(paths),

@@ -36,7 +36,7 @@ jobs:
     - name: Checkout
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
-        fetch-depth: 1
+        fetch-depth: 2
         persist-credentials: false
 
     - name: Read the product version the release detects
@@ -64,6 +64,37 @@ jobs:
         ARCH: arm64
         OS: macos
         TARGET: aarch64-apple-darwin
+
+    - name: Count 30 runs of the old test and 30 of the mended one
+      run: |
+        set -eu
+        cd package/music-player/desktop-app
+        export SLINT_EMIT_DEBUG_INFO=1 CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_TERM_COLOR=always
+        TEST_NAME=controller_measures::refresh_tests::flow::an_opened_folder_is_read_once_also_with_the_watcher
+        binary_of() {
+          node -e 'const fs=require("node:fs");const lines=fs.readFileSync(process.argv[1],"utf8").split("\n").filter(Boolean).map(JSON.parse);const artifact=lines.find((line)=>line.reason==="compiler-artifact"&&line.executable&&line.target&&line.target.kind&&line.target.kind.includes("lib"));if(!artifact)process.exit(1);console.log(artifact.executable);' "$1"
+        }
+        count_runs() {
+          bin="$1"
+          passed=0
+          failed=0
+          for run in $(seq 1 30); do
+            if "$bin" --exact "$TEST_NAME" --test-threads=1 > "$RUNNER_TEMP/test-run.log" 2>&1; then
+              passed=$((passed + 1))
+            else
+              failed=$((failed + 1))
+            fi
+          done
+          echo "$2 passed=$passed failed=$failed"
+        }
+        cargo test --locked --target "$TARGET" --no-run --message-format=json > "$RUNNER_TEMP/mended-build.json" 2> "$RUNNER_TEMP/mended-build.err"
+        MENDED_BIN=$(binary_of "$RUNNER_TEMP/mended-build.json")
+        count_runs "$MENDED_BIN" mended
+        git -C "$GITHUB_WORKSPACE" show HEAD~1:package/music-player/desktop-app/src/controller_refresh_flow_tests.rs > src/controller_refresh_flow_tests.rs
+        cargo test --locked --target "$TARGET" --no-run --message-format=json > "$RUNNER_TEMP/old-build.json" 2> "$RUNNER_TEMP/old-build.err"
+        OLD_BIN=$(binary_of "$RUNNER_TEMP/old-build.json")
+        count_runs "$OLD_BIN" old
+        git -C "$GITHUB_WORKSPACE" checkout -- package/music-player/desktop-app/src/controller_refresh_flow_tests.rs
 
     - name: Compare the trial file with the file GitHub's Mac built (v0.1.21)
       if: ${{ !cancelled() }}
