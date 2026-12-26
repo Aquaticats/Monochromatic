@@ -1057,7 +1057,7 @@ export async function waitForHyperVSshReady({
      When the brief wait began.
      */
     const begun = Date.now();
-    while ((Date.now() - begun) < 15_000) {
+    while ((Date.now() - begun) < 30_000) {
       try {
         // oxlint-disable-next-line no-await-in-loop -- bounded wait for the host task
         const found = await findGuestAddress({
