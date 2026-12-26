@@ -106,7 +106,7 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends podman crun fuse-overlayfs passt
+          sudo apt-get install --yes --no-install-recommends podman crun fuse-overlayfs passt slirp4netns
 
       - name: Give rootless podman its runtime folder
         shell: bash
@@ -179,7 +179,7 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends podman crun fuse-overlayfs passt
+          sudo apt-get install --yes --no-install-recommends podman crun fuse-overlayfs passt slirp4netns
 
       - name: Give rootless podman its runtime folder
         shell: bash

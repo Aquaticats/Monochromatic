@@ -916,6 +916,26 @@ fn drive_leaves(
     rig.controller.folder_wait = None;
 }
 
+/// Rename until the folder watcher has let the folder go:
+/// on Windows Server 2022 an open watch handle made the
+/// first try answer Access is denied while the unwatch request was still on its way.
+fn rename_when_free(
+    from: &Path,
+    to: &Path,
+    what: &str,
+) {
+    let deadline = Instant::now() + PATIENCE;
+    loop {
+        match std::fs::rename(from, to) {
+            Ok(()) => return,
+            Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied && Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            Err(error) => panic!("{what}: {error:?}"),
+        }
+    }
+}
+
 /// Move the open folder to `name` inside the rig's scratch tree and answer its new path.
 ///
 /// In TS you'd write (pseudocode):
@@ -932,7 +952,7 @@ fn move_the_folder(
 ) -> PathBuf {
     let before: PathBuf = rig.tree.root.join("library");
     let now: PathBuf = rig.tree.root.join(name);
-    std::fs::rename(&before, &now).expect("the folder is moved to its other path");
+    rename_when_free(&before, &now, "the folder is moved to its other path");
     return now;
 }
 
@@ -950,17 +970,8 @@ fn move_the_folder(
 fn away_and_back(rig: &Rig) {
     let root: PathBuf = rig.tree.root.join("library");
     let away: PathBuf = rig.tree.root.join("away");
-    let deadline = Instant::now() + PATIENCE;
-    loop {
-        match std::fs::rename(&root, &away) {
-            Ok(()) => break,
-            Err(error) if error.kind() == std::io::ErrorKind::PermissionDenied && Instant::now() < deadline => {
-                std::thread::sleep(Duration::from_millis(5));
-            }
-            Err(error) => panic!("the folder is away: {error:?}"),
-        }
-    }
-    std::fs::rename(&away, &root).expect("the folder is back at its path");
+    rename_when_free(&root, &away, "the folder is away");
+    rename_when_free(&away, &root, "the folder is back at its path");
 }
 
 /// Turn the engine loop until the restore opens `wanted` and answer whether it plays and the place it stands at.
