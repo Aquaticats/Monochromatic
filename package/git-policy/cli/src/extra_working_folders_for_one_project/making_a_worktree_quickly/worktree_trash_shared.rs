@@ -43,8 +43,6 @@ pub struct Pruned {
     /// What the walk that found them listed and asked for.
     pub walked: WalkWork,
 }
-use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::Trash;
-use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::make_trash;
 
 /// Whether `path` is `ancestor` or lies below it.
 pub(crate) fn path_is_at_or_below(

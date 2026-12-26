@@ -371,16 +371,6 @@ pub fn decode_kept_list(bytes: &[u8]) -> Result<KeptList, String> {
     });
 }
 
-/// Write a list to `path` through a temporary file and one rename,
-/// or write nothing.
-/// Why:
-///  A kill or a failed write leaves the previous list in place,
-/// never half of this one.
-///
-/// # Errors
-/// The list does not fit,
-/// the temporary file cannot be written,
-
 /// Read a list from `path`,
 /// refusing it whole when it does not fit.
 ///

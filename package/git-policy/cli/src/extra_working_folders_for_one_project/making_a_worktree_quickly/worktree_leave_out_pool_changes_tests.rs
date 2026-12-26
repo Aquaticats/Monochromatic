@@ -16,6 +16,8 @@
 
 use super::*;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::ObjectIdentity;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_changed_since_the_kept_list::ChangeKind;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_types::AskingClock;
 use std::collections::HashMap;
 
 /// Facts the test supplies as the pool's two snapshots.
@@ -271,7 +273,7 @@ fn asking_past_the_share_of_the_walk_time_chooses_the_walk_without_asking_one_ob
         later: HashMap::new(),
         asked: 0,
     };
-    let mut elapsed = || return 250u64;
+    let mut elapsed = AskingClock::Told(&mut || return 250u64);
     let answer: PoolDifference = changes_from_pool_records_until(
         records.as_slice(),
         DifferenceWork {

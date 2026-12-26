@@ -65,7 +65,6 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_notes::{
     ZfsLeaveOutRoute,
-    list_from_whole_walk,
     note_the_list_route,
     note_the_walked_list,
     walk_and_list_for_a_zfs_add,

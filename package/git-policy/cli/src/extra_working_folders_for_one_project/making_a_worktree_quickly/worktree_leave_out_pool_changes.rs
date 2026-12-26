@@ -32,12 +32,7 @@ pub use crate::extra_working_folders_for_one_project::making_a_worktree_quickly:
     parse_difference_records,
 };
 pub(crate) use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_change_records::changes_from_pool_records_until;
-pub(crate) use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_types::{
-    DDR_FREE,
-    DDR_INUSE,
-    DifferenceRefusal,
-    RECORD_BYTES,
-};
+pub(crate) use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_types::DifferenceRefusal;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     CommandBuffer,
     DEVICE_PATH,
