@@ -526,7 +526,7 @@ fn a_cut_off_add_nudges_a_sweep_and_a_live_add_does_not() {
             _other => panic!("the live claim is taken"),
         };
     let mut second: Vec<String> = Vec::new();
-    let _lines: Vec<String> = settle_the_unfinished_adds_with_nudge(
+    let _live_lines: Vec<String> = settle_the_unfinished_adds_with_nudge(
         common.as_path(),
         Path::new("/nonexistent-real-git"),
         &mut |clone: &str| {
