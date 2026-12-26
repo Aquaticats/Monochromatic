@@ -1,0 +1,375 @@
+/**
+ Dividing one package's unit test files into parts: how many parts its measured file times need, which files each part
+ holds, and the check that every file is in exactly one part.
+
+ A package whose measured file times stay under the target stays whole, so the check treats all other packages as
+ before. A package over the target is packed longest first, each file at its last known time or, when no time is known
+ for it, at the average file time of its package, and no part holds more measured file time than the slowest file or the
+ target, whichever is more.
+
+ @module
+ */
+
+//region Constants
+
+/**
+ The wall time one part of a package's unit test files aims for: 8 minutes. Measured on 2026-12-25, the slowest
+ `package/mvm/cli` files took 324 s and 320 s on GitHub's four-processor runners and the package's 213 files took about
+ 1,450 processor seconds, so eight minutes a part divides that package into parts no longer than its slowest file while
+ leaving smaller packages whole.
+ */
+export const PACKAGE_PART_TARGET_MILLISECONDS: number = 480_000;
+
+//endregion Constants
+
+//region The parts
+
+/**
+ One file with its estimated time.
+ */
+type TimedFile = {
+  /**
+   The file relative to its package folder.
+   */
+  readonly file: string;
+  /**
+   Its last known or average time, in milliseconds.
+   */
+  readonly milliseconds: number;
+};
+
+/**
+ One part of a package's unit test files.
+ */
+export type PackageTestPart = {
+  /**
+   The package folder.
+   */
+  readonly folder: string;
+  /**
+   The part's one-based number.
+   */
+  readonly index: number;
+  /**
+   How many parts the package has.
+   */
+  readonly total: number;
+  /**
+   The part's unit test files, relative to the package folder, sorted by path.
+   */
+  readonly files: readonly string[];
+  /**
+   How long the part's files take together when run one after another, in milliseconds.
+   */
+  readonly fileMilliseconds: number;
+  /**
+   The slowest file of the part, relative to the package folder.
+   */
+  readonly longestFile: string;
+  /**
+   The slowest file's time, in milliseconds.
+   */
+  readonly longestFileMilliseconds: number;
+  /**
+   Whether this part also runs what the package has beside its unit test files.
+   */
+  readonly includesOtherWork: boolean;
+  /**
+   The part's estimated time for the machine that runs it: its files' time plus what the package has beside them when
+   this part runs that, in milliseconds.
+   */
+  readonly milliseconds: number;
+};
+
+/**
+ One package's unit test files divided into parts, or left whole under the target.
+ */
+export type PackageTestPartition = {
+  /**
+   Whether the package is over the target and runs in several parts.
+   */
+  readonly split: boolean;
+  /**
+   The parts, empty when the package stays whole.
+   */
+  readonly parts: readonly PackageTestPart[];
+};
+
+/**
+ One package's unit test files divided into parts by their estimated times.
+
+ Every part holds at most the part target or the slowest file, whichever is more, of its files' time; at least two parts
+ hold one file each, so a package of one file stays whole. The first part carries what the package has beside its unit
+ test files; its files are packed without that time so the bound above holds for every part's files.
+
+ @param folder - the package folder
+
+ @param files - the package's unit test files, relative to its folder
+
+ @param fileMillisecondsOf - the estimated time of one file
+
+ @param nonFileMilliseconds - what the package has beside its unit test files, added to the first part's time
+
+ @param targetMilliseconds - the wall time one part aims for
+
+ @returns the parts, or a partition that is not split
+
+ @example
+ ```ts
+ partitionOfPackageTestFiles({
+   folder: 'package/a/core',
+   files: ['src/a.unit.test.ts'],
+   fileMillisecondsOf: () => 10_000,
+   nonFileMilliseconds: 1_000,
+   targetMilliseconds: PACKAGE_PART_TARGET_MILLISECONDS,
+ });
+ ```
+ */
+export function partitionOfPackageTestFiles({
+  folder,
+  files,
+  fileMillisecondsOf,
+  nonFileMilliseconds,
+  targetMilliseconds,
+}: {
+  readonly folder: string;
+  readonly files: readonly string[];
+  readonly fileMillisecondsOf: (file: string,) => number;
+  readonly nonFileMilliseconds: number;
+  readonly targetMilliseconds: number;
+},): PackageTestPartition {
+  if (files.length < 2) return {
+    split: false,
+    parts: [],
+  };
+  /**
+   Each file with its estimated time.
+   */
+  const timed: readonly TimedFile[] = files
+    .map(function timeOfFile(file: string,): TimedFile {
+      return {
+        file,
+        milliseconds: fileMillisecondsOf(file,),
+      };
+    },)
+    .toSorted(function longestFirst(
+      left: TimedFile,
+      right: TimedFile,
+    ): number {
+      /**
+       The difference between the two files' times.
+       */
+      const difference = right.milliseconds - left.milliseconds;
+      if (difference !== 0) return difference;
+      return left.file.localeCompare(right.file,);
+    },);
+  /**
+   The time all the files take together.
+   */
+  const sum = timed.reduce(
+    function addTime(
+      total: number,
+      item: TimedFile,
+    ): number {
+      return total + item.milliseconds;
+    },
+    0,
+  );
+  if (sum <= targetMilliseconds) return {
+    split: false,
+    parts: [],
+  };
+  /**
+   The slowest file's time.
+   */
+  const slowest = timed[0]?.milliseconds ?? 0;
+  /**
+   The most file time one part may hold.
+   */
+  const capacity = Math.max(
+    targetMilliseconds,
+    slowest,
+  );
+  /**
+   How many parts the files' sum and the target ask for, and no more than there are files.
+   */
+  const asked = Math.min(
+    files.length,
+    Math.max(
+      2,
+      Math.ceil(sum / targetMilliseconds,),
+    ),
+  );
+  /**
+   Each part's files and their time while packing starts.
+   */
+  const bins: {
+    readonly items: TimedFile[];
+    load: number;
+  }[] = Array.from(
+    { length: asked, },
+    function emptyBin() {
+      return {
+        items: [] as TimedFile[],
+        load: 0,
+      };
+    },
+  );
+  for (const item of timed) {
+    /**
+     The lightest bin this file fits in, ties going to the lower index.
+     */
+    let chosen = -1;
+    for (let at = 0; at < bins.length; at += 1) {
+      /**
+       The bin at this index.
+       */
+      const bin = bins[at];
+      if (bin === undefined) continue;
+      if ((bin.load + item.milliseconds) > capacity) continue;
+      if ((chosen === (-1)) || (bin.load < (bins[chosen]?.load ?? Number.POSITIVE_INFINITY))) chosen = at;
+    }
+    if (chosen === (-1)) {
+      bins.push({
+        items: [item,],
+        load: item.milliseconds,
+      },);
+      continue;
+    }
+    /**
+     The chosen bin, which the loop just confirmed.
+     */
+    const bin = bins[chosen];
+    if (bin === undefined) throw new Error(`part index ${String(chosen,)} is outside ${String(bins.length,)} parts`,);
+    bin.items.push(item,);
+    bin.load += item.milliseconds;
+  }
+  /**
+   How many parts there are.
+   */
+  const total = bins.length;
+  return {
+    split: true,
+    parts: bins.map(function partOfBin(
+      bin,
+      at,
+    ): PackageTestPart {
+      /**
+       The files of this part, sorted by path.
+       */
+      const partFiles = bin.items
+        .map(function fileOf(item: TimedFile,): string {
+          return item.file;
+        },)
+        .toSorted(function byPath(
+          left: string,
+          right: string,
+        ): number {
+          return left.localeCompare(right,);
+        },);
+      /**
+       The slowest file of this part.
+       */
+      const longest = bin.items.toSorted(function longestFirst(
+        left: TimedFile,
+        right: TimedFile,
+      ): number {
+        /**
+         The difference between the two files' times.
+         */
+        const difference = right.milliseconds - left.milliseconds;
+        if (difference !== 0) return difference;
+        return left.file.localeCompare(right.file,);
+      },)[0];
+      /**
+       The part's one-based number.
+       */
+      const index = at + 1;
+      /**
+       Whether this part runs what the package has beside its unit test files.
+       */
+      const includesOtherWork = index === 1;
+      return {
+        folder,
+        index,
+        total,
+        files: partFiles,
+        fileMilliseconds: bin.load,
+        longestFile: longest?.file ?? '',
+        longestFileMilliseconds: longest?.milliseconds ?? 0,
+        includesOtherWork,
+        milliseconds: bin.load + (includesOtherWork ? nonFileMilliseconds : 0),
+      };
+    },),
+  };
+}
+
+//endregion The parts
+
+//region Checking the parts together
+
+/**
+ Why a set of parts does not hold every one of a package's unit test files exactly once: a file in no part, a file in two
+ parts, a part naming a file that is no unit test file of the package, or a part with no files.
+
+ @param files - every unit test file of the package, relative to its folder
+
+ @param parts - the parts to check together
+
+ @returns each problem, empty when every file is in exactly one part and every part has a file
+
+ @example
+ ```ts
+ partitionProblemsOf({ files: ['src/a.unit.test.ts'], parts: [] }); // ['src/a.unit.test.ts is in no part']
+ ```
+ */
+export function partitionProblemsOf({
+  files,
+  parts,
+}: {
+  readonly files: readonly string[];
+  readonly parts: readonly PackageTestPart[];
+},): readonly string[] {
+  /**
+   Every file the package holds.
+   */
+  const known = new Set(files,);
+  /**
+   Where each file was seen, by its name.
+   */
+  const seen = new Map<string, number>();
+  /**
+   The problems found so far.
+   */
+  const problems: string[] = [];
+  for (const part of parts) {
+    if (part.files.length === 0) {
+      problems.push(`part ${String(part.index,)}/${String(part.total,)} of ${part.folder} has no files`,);
+      continue;
+    }
+    for (const file of part.files) {
+      if (!known.has(file,)) {
+        problems.push(`${file} of part ${String(part.index,)}/${String(part.total,)} of ${part.folder} is no unit test file of the package`,);
+        continue;
+      }
+      /**
+       The earlier part that already held this file, when one did.
+       */
+      const earlier = seen.get(file,);
+      if (earlier !== undefined) {
+        problems.push(`${file} is in parts ${String(earlier,)} and ${String(part.index,)} of ${part.folder}`,);
+        continue;
+      }
+      seen.set(
+        file,
+        part.index,
+      );
+    }
+  }
+  for (const file of files) {
+    if (!seen.has(file,)) problems.push(`${file} is in no part of the package`,);
+  }
+  return problems;
+}
+
+//endregion Checking the parts together

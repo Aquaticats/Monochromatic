@@ -33,6 +33,7 @@ import {
   type JudgedRun,
   type RunTools,
 } from './ci-push-checks-package-tests-judged-runs.ts';
+import type { PackageTestWork, } from './ci-push-checks-package-test-parts-of-packages.ts';
 import { join, } from 'node:path';
 
 import {
@@ -67,6 +68,22 @@ export type PackageTestOutcome = {
    The task references that run again what failed, none for a pass or a package never started.
    */
   readonly redTasks: readonly string[];
+  /**
+   Commands that run again what failed where no Pants task does, such as one part of a package's unit test files.
+   */
+  readonly redCommands?: readonly string[];
+  /**
+   The part's one-based number, absent for a whole package.
+   */
+  readonly partIndex?: number;
+  /**
+   How many parts the package has, absent for a whole package.
+   */
+  readonly partCount?: number;
+  /**
+   The part's unit test files, relative to the package folder, absent for a whole package.
+   */
+  readonly files?: readonly string[];
   /**
    How long its builds, type check and tests took, in milliseconds.
    */
@@ -200,6 +217,14 @@ export type ShardTools = RunTools & {
    */
   readonly build: (folder: string,) => Promise<OxlintProgramAnswer>;
   /**
+   Runs one part of one package's unit test files.
+   */
+  readonly runTestFiles: (request: {
+    readonly folder: string;
+    readonly files: readonly string[];
+    readonly cwd: string;
+  },) => Promise<PackageTestRun>;
+  /**
    Reads the builds of one package that come before its own tests.
    */
   readonly ownBuildsOf: (folder: string,) => Promise<OwnBuilds>;
@@ -234,10 +259,30 @@ export type ShardTools = RunTools & {
 export async function outcomeOf({
   folder,
   tools,
+  work,
 }: {
   readonly folder: string;
   readonly tools: ShardTools;
+  readonly work?: PackageTestWork;
 },): Promise<Omit<PackageTestOutcome, 'milliseconds'>> {
+  /**
+   Whether this run is one part of a packaged divided by time.
+   */
+  const split = (work?.partCount ?? 1) > 1;
+  /**
+   The part's unit test files when this is one part.
+   */
+  const partFiles = work?.files ?? [];
+  /**
+   The part's fields an outcome carries, none for a whole package.
+   */
+  const partFields = split
+    ? {
+      partIndex: work?.partIndex ?? 1,
+      partCount: work?.partCount ?? 1,
+      files: partFiles,
+    }
+    : {};
   /**
    Which of the package's tasks the check runs.
    */
@@ -248,11 +293,22 @@ export async function outcomeOf({
     windowTestTask,
     testTasks,
   } = await tools.checksOf(folder,);
+  if (split && (partFiles.length === 0)) {
+    return {
+      folder,
+      verdict: 'failed',
+      reason: `its part ${String(work?.partIndex ?? 1,)}/${String(work?.partCount ?? 1,)} has no unit test files`,
+      failingLines: [],
+      redTasks: [],
+      ...partFields,
+    };
+  }
   // A package with no task is run as if it had tests, which fails, so a red package stays red when its targets go.
   /**
    Whether the package's unit test task runs.
    */
-  const runsTests = (unitTestTask !== '')
+  const runsTests = split
+    || (unitTestTask !== '')
     || ((typeCheckTask === '')
       && (windowTestTask === '')
       && (testTasks.length === 0));
@@ -320,7 +376,8 @@ export async function outcomeOf({
         };
       },),
     // A test task that builds the package itself is left to do it, which saves a second start of Pants and a second build.
-    ...(own.testsRunThem ? [] : own.builds)
+    // A part of a package runs its files through the discovery program, so it builds the package itself first.
+    ...((!split) && own.testsRunThem ? [] : own.builds)
       .map(function building(build: () => Promise<OxlintProgramAnswer>,) {
         return async function buildSelf(): Promise<Absence<BuildRefusal>> {
           return buildRefusalOf({
@@ -354,6 +411,7 @@ export async function outcomeOf({
       reason,
       failingLines: failingLinesOf({ output, },),
       redTasks: [task,],
+      ...partFields,
     };
   }
   /* oxlint-enable eslint/no-await-in-loop */
@@ -365,10 +423,12 @@ export async function outcomeOf({
     typeCheckTask,
     typeCheckPrints,
     runsTests,
-    testsFirst: own.testsRunThem,
+    testsFirst: split ? false : own.testsRunThem,
     windowTestTask,
     testTasks,
     tools,
+    ...(split ? { unitTestFiles: partFiles, } : {}),
+    ...(split && (!(work?.includesOtherWork ?? true)) ? { otherWork: false, } : {}),
   },);
   /**
    Every reason the package is red, in the order the runs gave them.
@@ -380,6 +440,15 @@ export async function outcomeOf({
       return text !== '';
     },)
     .join('; ',);
+  /**
+   The commands that run again what failed.
+   */
+  const redCommands = runs.filter(function failed(run: JudgedRun,): boolean {
+    return (run.reason !== '') && (run.repeatCommand !== undefined);
+  },)
+    .map(function commandOfRun(run: JudgedRun,): string {
+      return run.repeatCommand ?? '';
+    },);
   return {
     folder,
     verdict: reason === '' ? 'passed' : 'failed',
@@ -388,11 +457,13 @@ export async function outcomeOf({
       return run.failingLines;
     },),
     redTasks: runs.filter(function failed(run: JudgedRun,): boolean {
-      return run.reason !== '';
+      return (run.reason !== '') && (run.repeatCommand === undefined);
     },)
       .map(function taskOfRun(run: JudgedRun,): string {
         return run.task;
       },),
+    ...(redCommands.length === 0 ? {} : { redCommands, }),
+    ...partFields,
   };
 }
 

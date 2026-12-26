@@ -34,6 +34,8 @@ import {
   PACKAGE_TESTS_MARKER,
   packageTestsShardCountOf,
   packageTestsShardFoldersOf,
+  packageTestsShardWorksOf,
+  packageTestWorksOfSelection,
   packageUnitTestTaskOf,
   selectTestedPackages,
   stepsNeededBy,
@@ -43,6 +45,7 @@ import {
   leftOutAddressesOf,
   packageTasksOf,
   targetsIn,
+  workKeyOf,
   type CommitTextReader,
   type PackageSelection,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
@@ -1593,21 +1596,35 @@ await describe({
       name: packageTestsShardCountOf.name,
       children: [
         it({
-          name: 'starts no more shards than packages, and gives every package to exactly one shard',
+          name: 'starts no more shards than work items, and gives every package or part to exactly one shard',
           fn: async () => {
-            expect(packageTestsShardCountOf({ packages: 'package/a/core', },),).toBe(1,);
+            expect(packageTestsShardCountOf({
+              packages: 'package/a/core',
+              cwd: REPOSITORY_ROOT,
+            },),).toBe(1,);
             /**
              Every testable package of this checkout.
              */
             const all = [...TESTABLE.tested
               .keys(),].join(' ',);
             /**
+             Every work item those packages make.
+             */
+            const works = packageTestWorksOfSelection({
+              folders: all.split(' ',),
+              cwd: REPOSITORY_ROOT,
+            },);
+            /**
              How many shards they need.
              */
-            const total = packageTestsShardCountOf({ packages: all, },);
+            const total = packageTestsShardCountOf({
+              packages: all,
+              cwd: REPOSITORY_ROOT,
+              works,
+            },);
             expect(total,).toBeGreaterThan(1,);
             /**
-             The packages of every shard together.
+             The work items of every shard together.
              */
             const dealt = Array.from(
               { length: total, },
@@ -1615,8 +1632,10 @@ await describe({
                 _value: unknown,
                 at: number,
               ) {
-                return packageTestsShardFoldersOf({
+                return packageTestsShardWorksOf({
                   packages: all,
+                  cwd: REPOSITORY_ROOT,
+                  works,
                   shard: {
                     index: at + 1,
                     total,
@@ -1624,8 +1643,25 @@ await describe({
                 },);
               },
             ).flat();
-            expect(dealt.toSorted(),).toStrictEqual(all.split(' ',)
+            expect(dealt.map(function keyOf(work) {
+              return workKeyOf(work,);
+            },)
+              .toSorted(),).toStrictEqual(works.map(function keyOf(work) {
+              return workKeyOf(work,);
+            },)
               .toSorted(),);
+            expect(packageTestsShardFoldersOf({
+              packages: all,
+              cwd: REPOSITORY_ROOT,
+              works,
+              shard: {
+                index: 1,
+                total,
+              },
+            },).every(function isAFolder(folder: string,): boolean {
+              return all.split(' ',)
+                .includes(folder,);
+            },),).toBe(true,);
           },
         },),
       ],

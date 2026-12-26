@@ -10,6 +10,8 @@
 import { packageUnitTestTaskOf, } from './ci-push-checks-package-tests-targets.ts';
 import {
   failingLinesOf,
+  filePartCommandOf,
+  partRedReasonOf,
   redReasonOf,
   typeCheckRedReasonOf,
   type PackageTestRun,
@@ -35,6 +37,14 @@ export type RunTools = {
    Runs one package's unit test task.
    */
   readonly runTest: PackageTestRunner;
+  /**
+   Runs one part of one package's unit test files.
+   */
+  readonly runTestFiles?: (request: {
+    readonly folder: string;
+    readonly files: readonly string[];
+    readonly cwd: string;
+  },) => Promise<PackageTestRun>;
   /**
    Runs one package's window test task.
    */
@@ -73,9 +83,13 @@ export type JudgedRun = {
    */
   readonly failingLines: readonly string[];
   /**
-   The task reference that was run.
+   The task reference that was run, or the part's discovery command when it ran unit test files.
    */
   readonly task: string;
+  /**
+   The command that runs again what failed, when no Pants task does.
+   */
+  readonly repeatCommand?: string;
 };
 
 /**
@@ -86,6 +100,8 @@ export type JudgedRun = {
  @param reason - why the run is red, or an empty string
 
  @param task - the task reference that was run
+
+ @param failingLines - the lines that say what failed, defaulting to those read from the run's output
 
  @returns the reason and the failing lines, none for a green run, and the task
 
@@ -98,14 +114,16 @@ function judgedRunOf({
   run,
   reason,
   task,
+  failingLines = failingLinesOf({ output: run.output, },),
 }: {
   readonly run: PackageTestRun;
   readonly reason: string;
   readonly task: string;
+  readonly failingLines?: readonly string[];
 },): JudgedRun {
   return {
     reason,
-    failingLines: reason === '' ? [] : failingLinesOf({ output: run.output, },),
+    failingLines: reason === '' ? [] : failingLines,
     task,
   };
 }
@@ -160,9 +178,70 @@ async function judgedTestTaskOf({
 }
 
 /**
+ Runs one part of one package's unit test files and judges it, naming its files and the command that runs them again.
+
+ @param folder - the package
+
+ @param files - the part's unit test files, relative to the package folder
+
+ @param tools - what the shard checks with
+
+ @returns the run judged
+
+ @throws When the tools have no file part runner
+
+ @example
+ ```ts
+ await judgedPartOf({ folder: 'package/a/core', files: ['src/a.unit.test.ts'], tools });
+ ```
+ */
+async function judgedPartOf({
+  folder,
+  files,
+  tools,
+}: {
+  readonly folder: string;
+  readonly files: readonly string[];
+  readonly tools: RunTools;
+},): Promise<JudgedRun> {
+  if (tools.runTestFiles === undefined) throw new Error('the tools name no runner for a part of a package\'s unit test files',);
+  /**
+   What running the part left.
+   */
+  const run = await tools.runTestFiles({
+    folder,
+    files,
+    cwd: tools.cwd,
+  },);
+  /**
+   Why it is red, or an empty string.
+   */
+  const reason = partRedReasonOf({ run, },);
+  /**
+   The command that runs this part again.
+   */
+  const command = filePartCommandOf({
+    folder,
+    files,
+  },);
+  return {
+    reason: reason === '' ? '' : `${command}: ${reason}`,
+    failingLines: reason === ''
+      ? []
+      : [
+        `part files: ${files.join(' ',)}`,
+        ...failingLinesOf({ output: run.output, },),
+      ],
+    task: command,
+    repeatCommand: command,
+  };
+}
+
+/**
  Runs a package's type check, then its unit tests, then its window test, then its other test tasks, each whatever the
  ones before answered, so one push names everything red. Where the unit test task is what builds the package, it comes
- before the type check, which may read that build.
+ before the type check, which may read that build. For one part of a package's unit test files, only its files run and,
+ on the part that carries the package's other work, the type check, window test and other tasks.
 
  @param folder - the package
 
@@ -179,6 +258,10 @@ async function judgedTestTaskOf({
  @param testTasks - its other test, check and verify tasks
 
  @param tools - what the shard checks with
+
+ @param unitTestFiles - the part's files when this runs one part of the package's unit test files
+
+ @param otherWork - whether this run also does what the package has beside its unit test files
 
  @returns each run judged, in the order they ran
 
@@ -205,6 +288,8 @@ export async function judgedRunsOf({
   windowTestTask,
   testTasks,
   tools,
+  unitTestFiles,
+  otherWork = true,
 }: {
   readonly folder: string;
   readonly typeCheckTask: string;
@@ -214,16 +299,18 @@ export async function judgedRunsOf({
   readonly windowTestTask: string;
   readonly testTasks: readonly string[];
   readonly tools: RunTools;
+  readonly unitTestFiles?: readonly string[];
+  readonly otherWork?: boolean;
 },): Promise<readonly JudgedRun[]> {
   /**
    The runs so far.
    */
   const runs: JudgedRun[] = [];
   /**
-   Runs the type check, when there is one.
+   Runs the type check, when there is one and this part does that work.
    */
   async function checkTypes(): Promise<void> {
-    if (typeCheckTask === '') return;
+    if ((!otherWork) || (typeCheckTask === '')) return;
     /**
      What the type check left.
      */
@@ -239,21 +326,30 @@ export async function judgedRunsOf({
   }
   if (!testsFirst) await checkTypes();
   if (runsTests) {
-    /**
-     What the test task left.
-     */
-    const run = await tools.runTest({
-      folder,
-      cwd: tools.cwd,
-    },);
-    runs.push(judgedRunOf({
-      run,
-      reason: redReasonOf({ run, },),
-      task: packageUnitTestTaskOf({ folder, },),
-    },),);
+    if (unitTestFiles === undefined) {
+      /**
+       What the test task left.
+       */
+      const run = await tools.runTest({
+        folder,
+        cwd: tools.cwd,
+      },);
+      runs.push(judgedRunOf({
+        run,
+        reason: redReasonOf({ run, },),
+        task: packageUnitTestTaskOf({ folder, },),
+      },),);
+    }
+    else {
+      runs.push(await judgedPartOf({
+        folder,
+        files: unitTestFiles,
+        tools,
+      },),);
+    }
   }
   if (testsFirst) await checkTypes();
-  if (windowTestTask !== '') {
+  if (otherWork && (windowTestTask !== '')) {
     /**
      What the window test left.
      */
@@ -265,7 +361,7 @@ export async function judgedRunsOf({
     },),);
   }
   /* oxlint-disable eslint/no-await-in-loop -- the tasks share the checkout's build outputs, so they run one after another. */
-  for (const task of testTasks) {
+  for (const task of otherWork ? testTasks : []) {
     runs.push(await judgedTestTaskOf({
       folder,
       task,

@@ -313,11 +313,61 @@ export function longestFirstShardFoldersOf({
   readonly shard: PackageShard;
   readonly millisecondsOf: (folder: string,) => number;
 },): readonly string[] {
+  return longestFirstShardItemsOf({
+    items: folders,
+    shard,
+    millisecondsOf,
+    keyOf: function keyOfFolder(folder: string,): string {
+      return folder;
+    },
+    compareOf: function compareFolders(
+      left: string,
+      right: string,
+    ): number {
+      return left.localeCompare(right,);
+    },
+  },);
+}
+
+/**
+ Some items of one shard divided by estimated time: the items longest first, each onto the shard with the least work so
+ far, ties going to the lower shard index and then to the key.
+
+ @param items - every item, each once
+
+ @param shard - the shard to take
+
+ @param millisecondsOf - the estimated time of one item
+
+ @param keyOf - what names one item when two have the same time
+
+ @param compareOf - how two items of the result are ordered
+
+ @returns this shard's items
+
+ @example
+ ```ts
+ longestFirstShardItemsOf({ items: ['a', 'b'], shard: { index: 1, total: 2 }, millisecondsOf: () => 1, keyOf: (item) => item, compareOf: (a, b) => a.localeCompare(b) }); // ['a']
+ ```
+ */
+export function longestFirstShardItemsOf<Item>({
+  items,
+  shard,
+  millisecondsOf,
+  keyOf,
+  compareOf,
+}: {
+  readonly items: readonly Item[];
+  readonly shard: PackageShard;
+  readonly millisecondsOf: (item: Item,) => number;
+  readonly keyOf: (item: Item,) => string;
+  readonly compareOf: (left: Item, right: Item,) => number;
+},): readonly Item[] {
   if (shard.total < 1) return [];
   /**
-   Each shard's folders, filled as the assignment runs.
+   Each shard's items, filled as the assignment runs.
    */
-  const parts: string[][] = Array.from(
+  const parts: Item[][] = Array.from(
     { length: shard.total, },
     function emptyPart() {
       return [];
@@ -333,20 +383,21 @@ export function longestFirstShardFoldersOf({
     },
   );
   /**
-   The folders longest first, so a long package lands before a short one fills the same shard.
+   The items longest first, so a long item lands before a short one fills the same shard.
    */
-  const longestFirst = [...folders,].toSorted(function byEstimateThenPath(
-    left: string,
-    right: string,
+  const longestFirst = [...items,].toSorted(function byEstimateThenKey(
+    left: Item,
+    right: Item,
   ): number {
     /**
-     The estimated difference between the two folders.
+     The estimated difference between the two items.
      */
     const difference = millisecondsOf(right,) - millisecondsOf(left,);
     if (difference !== 0) return difference;
-    return left.localeCompare(right,);
+    return keyOf(left,)
+      .localeCompare(keyOf(right,),);
   },);
-  for (const folder of longestFirst) {
+  for (const item of longestFirst) {
     /**
      The index of the currently lightest shard, ties going to the lower index.
      */
@@ -355,19 +406,14 @@ export function longestFirstShardFoldersOf({
       if ((totals[at] ?? 0) < (totals[lightest] ?? 0)) lightest = at;
     }
     /**
-     The chosen shard's folder list, which the parts array always holds for a valid index.
+     The chosen shard's item list, which the parts array always holds for a valid index.
      */
     const chosen = parts[lightest];
     if (chosen === undefined) throw new PackageShardError(`shard index ${String(lightest,)} is outside ${String(shard.total,)} parts`,);
-    chosen.push(folder,);
-    totals[lightest] = (totals[lightest] ?? 0) + millisecondsOf(folder,);
+    chosen.push(item,);
+    totals[lightest] = (totals[lightest] ?? 0) + millisecondsOf(item,);
   }
-  return (parts[shard.index - 1] ?? []).toSorted(function byPath(
-    left: string,
-    right: string,
-  ): number {
-    return left.localeCompare(right,);
-  },);
+  return [...(parts[shard.index - 1] ?? []),].toSorted(compareOf,);
 }
 
 //endregion Assigning the packages

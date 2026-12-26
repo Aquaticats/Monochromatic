@@ -1,22 +1,42 @@
 /**
- Sharding for the package tests check: how many matrix jobs a run starts from the measured package times, and which
- packages each shard builds and tests.
+ Sharding for the package tests check: how many matrix jobs a run starts from the measured package and file times, and
+ which packages or package parts each shard builds and tests.
 
  @module
  */
 
 import {
   listedFoldersOf,
-  longestFirstShardFoldersOf,
+  longestFirstShardItemsOf,
   shardCountOfWork,
   shardMatrixOf,
   type PackageShard,
 } from './ci-push-checks-per-package-shards.ts';
 import { orderedFoldersOf, } from './ci-push-checks-per-package-selection.ts';
 import {
-  DEFAULT_TESTED_PACKAGE_MILLISECONDS,
-  TESTED_PACKAGE_MILLISECONDS,
-} from './ci-push-checks-tested-package-times.data.ts';
+  PACKAGE_PART_TARGET_MILLISECONDS,
+  type PackageTestPartition,
+} from './ci-push-checks-package-test-parts.ts';
+import {
+  packageTestWorksOfSelection,
+  type PackageTestWork,
+} from './ci-push-checks-package-test-parts-of-packages.ts';
+import {
+  TESTED_PACKAGE_FILE_MILLISECONDS,
+} from './ci-push-checks-tested-package-file-times.data.ts';
+
+export {
+  PACKAGE_PART_TARGET_MILLISECONDS,
+  type PackageTestPartition,
+} from './ci-push-checks-package-test-parts.ts';
+export {
+  packageTestWorkPartOf,
+  packageTestWorksOf,
+  packageTestWorksOfSelection,
+  testedPackageMillisecondsOf,
+  workKeyOf,
+  type PackageTestWork,
+} from './ci-push-checks-package-test-parts-of-packages.ts';
 
 //region The measured shard sizing
 
@@ -32,53 +52,59 @@ export const PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS: number = 900_000;
  */
 export const PACKAGE_TESTS_SETUP_MILLISECONDS: number = 100_000;
 
-/**
- What one package's type check adds to its leg: the median Pants run of a type check target in the legs of run
- 51696884631, about a fifth of it the compiler and the rest Pants. The measured package times hold none of it.
- */
-export const TYPE_CHECK_MILLISECONDS: number = 2_200;
-
 //endregion The measured shard sizing
 
 //region Sizing and filling the shards
 
-/**
- The measured time of one package's build and tests, or the default for a package no run has measured, with its type
- check.
-
- @param folder - the package folder
-
- @returns the time in milliseconds
-
- @example
- ```ts
- testedPackageMillisecondsOf({ folder: 'package/a/core' });
- ```
- */
-export function testedPackageMillisecondsOf({ folder, }: { readonly folder: string; },): number {
-  return (TESTED_PACKAGE_MILLISECONDS.get(folder,) ?? DEFAULT_TESTED_PACKAGE_MILLISECONDS) + TYPE_CHECK_MILLISECONDS;
-}
+export { TYPE_CHECK_MILLISECONDS, } from './ci-push-checks-package-test-parts-of-packages.ts';
 
 /**
- One folder's measured time, as the shared assignment reads it.
-
- @param folder - the package folder
-
- @returns the time in milliseconds
-
- @example
- ```ts
- millisecondsOfFolder('package/a/core');
- ```
- */
-function millisecondsOfFolder(folder: string,): number {
-  return testedPackageMillisecondsOf({ folder, },);
-}
-
-/**
- How many shards one run's selected packages need.
+ Each work item one selected package list makes, in package order.
 
  @param packages - the plan's package list, or empty when nothing is selected
+
+ @param cwd - the checkout root
+
+ @param fileTimes - the last known file times by package folder and file
+
+ @param targetMilliseconds - the wall time one part aims for
+
+ @returns each work item
+
+ @example
+ ```ts
+ packageTestWorksOfPackages({ packages: 'package/a/core' });
+ ```
+ */
+function packageTestWorksOfPackages({
+  packages,
+  cwd,
+  fileTimes,
+  targetMilliseconds,
+}: {
+  readonly packages: string;
+  readonly cwd: string;
+  readonly fileTimes?: ReadonlyMap<string, ReadonlyMap<string, number>>;
+  readonly targetMilliseconds?: number;
+},): readonly PackageTestWork[] {
+  return packageTestWorksOfSelection({
+    folders: orderedFoldersOf(listedFoldersOf({ packages, },),),
+    cwd,
+    ...(fileTimes === undefined ? {} : { fileTimes, }),
+    ...(targetMilliseconds === undefined ? {} : { targetMilliseconds, }),
+  },);
+}
+
+/**
+ How many shards one run's selected packages and their parts need.
+
+ @param packages - the plan's package list, or empty when nothing is selected
+
+ @param cwd - the checkout root
+
+ @param fileTimes - the last known file times by package folder and file
+
+ @param targetMilliseconds - the wall time one part aims for
 
  @returns at least one shard
 
@@ -87,20 +113,37 @@ function millisecondsOfFolder(folder: string,): number {
  packageTestsShardCountOf({ packages: 'package/a/core' }); // 1
  ```
  */
-export function packageTestsShardCountOf({ packages, }: { readonly packages: string; },): number {
+export function packageTestsShardCountOf({
+  packages,
+  cwd = process.cwd(),
+  fileTimes = TESTED_PACKAGE_FILE_MILLISECONDS,
+  targetMilliseconds = PACKAGE_PART_TARGET_MILLISECONDS,
+  works,
+}: {
+  readonly packages: string;
+  readonly cwd?: string;
+  readonly fileTimes?: ReadonlyMap<string, ReadonlyMap<string, number>>;
+  readonly targetMilliseconds?: number;
+  readonly works?: readonly PackageTestWork[];
+},): number {
   /**
-   The selected folders, each once.
+   Each work item the selected packages make.
    */
-  const folders = orderedFoldersOf(listedFoldersOf({ packages, },),);
+  const items = works ?? packageTestWorksOfPackages({
+    packages,
+    cwd,
+    fileTimes,
+    targetMilliseconds,
+  },);
   /**
    What they are estimated to take.
    */
-  const estimated = folders.reduce(
-    function addFolder(
+  const estimated = items.reduce(
+    function addWork(
       total: number,
-      folder: string,
+      work: PackageTestWork,
     ): number {
-      return total + millisecondsOfFolder(folder,);
+      return total + work.milliseconds;
     },
     0,
   );
@@ -108,7 +151,7 @@ export function packageTestsShardCountOf({ packages, }: { readonly packages: str
     estimatedMilliseconds: estimated,
     targetMilliseconds: PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS,
     setupMilliseconds: PACKAGE_TESTS_SETUP_MILLISECONDS,
-    packageCount: folders.length,
+    packageCount: items.length,
   },);
 }
 
@@ -117,6 +160,12 @@ export function packageTestsShardCountOf({ packages, }: { readonly packages: str
 
  @param packages - the plan's package list, or empty when nothing is selected
 
+ @param cwd - the checkout root
+
+ @param fileTimes - the last known file times by package folder and file
+
+ @param targetMilliseconds - the wall time one part aims for
+
  @returns one JSON line holding the matrix's legs as an array
 
  @example
@@ -124,8 +173,89 @@ export function packageTestsShardCountOf({ packages, }: { readonly packages: str
  packageTestsShardMatrixOf({ packages: '' }); // '[{"shard":1,"shards":1}]'
  ```
  */
-export function packageTestsShardMatrixOf({ packages, }: { readonly packages: string; },): string {
-  return shardMatrixOf({ shards: packageTestsShardCountOf({ packages, },), },);
+export function packageTestsShardMatrixOf({
+  packages,
+  cwd = process.cwd(),
+  fileTimes = TESTED_PACKAGE_FILE_MILLISECONDS,
+  targetMilliseconds = PACKAGE_PART_TARGET_MILLISECONDS,
+}: {
+  readonly packages: string;
+  readonly cwd?: string;
+  readonly fileTimes?: ReadonlyMap<string, ReadonlyMap<string, number>>;
+  readonly targetMilliseconds?: number;
+},): string {
+  return shardMatrixOf({
+    shards: packageTestsShardCountOf({
+      packages,
+      cwd,
+      fileTimes,
+      targetMilliseconds,
+    },),
+  },);
+}
+
+/**
+ The work items one matrix leg builds and tests, each package whole or one part of it.
+
+ @param packages - the plan's package list
+
+ @param shard - the matrix leg
+
+ @param cwd - the checkout root
+
+ @param fileTimes - the last known file times by package folder and file
+
+ @param targetMilliseconds - the wall time one part aims for
+
+ @returns the leg's work items, sorted by package folder and part
+
+ @example
+ ```ts
+ packageTestsShardWorksOf({ packages: 'package/a/core', shard: { index: 1, total: 1 } });
+ ```
+ */
+export function packageTestsShardWorksOf({
+  packages,
+  shard,
+  cwd = process.cwd(),
+  fileTimes = TESTED_PACKAGE_FILE_MILLISECONDS,
+  targetMilliseconds = PACKAGE_PART_TARGET_MILLISECONDS,
+  works,
+}: {
+  readonly packages: string;
+  readonly shard: PackageShard;
+  readonly cwd?: string;
+  readonly fileTimes?: ReadonlyMap<string, ReadonlyMap<string, number>>;
+  readonly targetMilliseconds?: number;
+  readonly works?: readonly PackageTestWork[];
+},): readonly PackageTestWork[] {
+  return longestFirstShardItemsOf({
+    items: works ?? packageTestWorksOfPackages({
+      packages,
+      cwd,
+      fileTimes,
+      targetMilliseconds,
+    },),
+    shard,
+    millisecondsOf: function millisecondsOfWork(work: PackageTestWork,): number {
+      return work.milliseconds;
+    },
+    keyOf: function keyOfWork(work: PackageTestWork,): string {
+      return `${work.folder}#${String(work.partIndex,)}/${String(work.partCount,)}`;
+    },
+    compareOf: function compareWorks(
+      left: PackageTestWork,
+      right: PackageTestWork,
+    ): number {
+      /**
+       The difference between the two package folders.
+       */
+      const byFolder = left.folder.localeCompare(right.folder,);
+      if (byFolder !== 0) return byFolder;
+      if (left.partIndex !== right.partIndex) return left.partIndex - right.partIndex;
+      return 0;
+    },
+  },);
 }
 
 /**
@@ -135,7 +265,13 @@ export function packageTestsShardMatrixOf({ packages, }: { readonly packages: st
 
  @param shard - the matrix leg
 
- @returns the leg's folders, sorted
+ @param cwd - the checkout root
+
+ @param fileTimes - the last known file times by package folder and file
+
+ @param targetMilliseconds - the wall time one part aims for
+
+ @returns the leg's packages, each once, sorted
 
  @example
  ```ts
@@ -145,14 +281,33 @@ export function packageTestsShardMatrixOf({ packages, }: { readonly packages: st
 export function packageTestsShardFoldersOf({
   packages,
   shard,
+  cwd = process.cwd(),
+  fileTimes = TESTED_PACKAGE_FILE_MILLISECONDS,
+  targetMilliseconds = PACKAGE_PART_TARGET_MILLISECONDS,
+  works,
 }: {
   readonly packages: string;
   readonly shard: PackageShard;
+  readonly cwd?: string;
+  readonly fileTimes?: ReadonlyMap<string, ReadonlyMap<string, number>>;
+  readonly targetMilliseconds?: number;
+  readonly works?: readonly PackageTestWork[];
 },): readonly string[] {
-  return longestFirstShardFoldersOf({
-    folders: orderedFoldersOf(listedFoldersOf({ packages, },),),
+  return [...new Set(packageTestsShardWorksOf({
+    packages,
     shard,
-    millisecondsOf: millisecondsOfFolder,
+    cwd,
+    fileTimes,
+    targetMilliseconds,
+    ...(works === undefined ? {} : { works, }),
+  },)
+    .map(function folderOfWork(work: PackageTestWork,): string {
+      return work.folder;
+    },),),].toSorted(function byPath(
+    left: string,
+    right: string,
+  ): number {
+    return left.localeCompare(right,);
   },);
 }
 

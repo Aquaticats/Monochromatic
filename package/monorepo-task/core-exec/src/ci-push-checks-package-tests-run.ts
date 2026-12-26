@@ -58,9 +58,16 @@ import {
 import {
   runNeededStep,
   runPackageTest,
+  runPackageTestFiles,
+  type PackageTestFilesRunner,
   type PackageTestRun,
   type PackageTestRunner,
 } from './ci-push-checks-package-tests-task.ts';
+import {
+  packageTestWorksOf,
+  workKeyOf,
+  type PackageTestWork,
+} from './ci-push-checks-package-test-parts-of-packages.ts';
 import {
   PACKAGE_TEST_OWN_BUILDS,
   PACKAGE_TEST_RUNNER_NEEDS,
@@ -90,6 +97,8 @@ const MILLISECONDS_PER_SECOND = 1_000;
 
  @param folders - the shard's package folders, in the order they run
 
+ @param works - the shard's work items, a whole package or one part of it, or nothing to run each folder whole
+
  @param cwd - the checkout root
 
  @param deadline - the moment after which no further package starts, in milliseconds since the epoch
@@ -114,6 +123,8 @@ const MILLISECONDS_PER_SECOND = 1_000;
 
  @param runTest - runs one package's unit test task
 
+ @param runTestFiles - runs one part of a package's unit test files
+
  @param runWindowTest - runs one package's window test task
 
  @param runTestTask - runs one of a package's other test tasks
@@ -131,6 +142,7 @@ const MILLISECONDS_PER_SECOND = 1_000;
  */
 export async function testPackages({
   folders,
+  works,
   cwd,
   deadline = Number.POSITIVE_INFINITY,
   now = Date.now,
@@ -146,12 +158,14 @@ export async function testPackages({
   },),
   runTypeCheck = runNeededStep,
   runTest = runPackageTest,
+  runTestFiles = runPackageTestFiles,
   runWindowTest = runNeededStep,
   runTestTask = runPackageTask,
   print = say,
   printError = sayOnStandardError,
 }: {
   readonly folders: readonly string[];
+  readonly works?: readonly PackageTestWork[];
   readonly cwd: string;
   readonly deadline?: number;
   readonly now?: () => number;
@@ -164,11 +178,22 @@ export async function testPackages({
   readonly leftOutAddresses?: ReadonlySet<string>;
   readonly runTypeCheck?: NeededStepRunner;
   readonly runTest?: PackageTestRunner;
+  readonly runTestFiles?: PackageTestFilesRunner;
   readonly runWindowTest?: NeededStepRunner;
   readonly runTestTask?: PackageTaskRunner;
   readonly print?: (line: string,) => void;
   readonly printError?: (line: string,) => void;
 },): Promise<readonly PackageTestOutcome[]> {
+  /**
+   The work items this shard runs.
+   */
+  const shardWorks: readonly PackageTestWork[] = works
+    ?? folders.flatMap(function worksOfFolder(folder: string,): readonly PackageTestWork[] {
+      return packageTestWorksOf({
+        folder,
+        cwd,
+      },);
+    },);
   /**
    Builds one folder, or answers with what an earlier package's request left.
    */
@@ -213,6 +238,24 @@ export async function testPackages({
     },): Promise<PackageTestRun> {
       return await runTestTask({
         task,
+        cwd,
+        environment: environmentNeededBy({
+          folder,
+          needs,
+        },),
+      },);
+    },
+    runTestFiles: async function runningTestFiles({
+      folder,
+      files,
+    }: {
+      readonly folder: string;
+      readonly files: readonly string[];
+      readonly cwd: string;
+    },): Promise<PackageTestRun> {
+      return await runTestFiles({
+        folder,
+        files,
         cwd,
         environment: environmentNeededBy({
           folder,
@@ -345,38 +388,64 @@ export async function testPackages({
     },
   };
   /**
-   What became of each package.
+   What became of each package or part.
    */
   const outcomes: PackageTestOutcome[] = [];
   /* oxlint-disable eslint/no-await-in-loop -- the packages share the checkout's build outputs, so they are tested one after another. */
-  for (const [at, folder,] of folders.entries()) {
+  for (const [at, work,] of shardWorks.entries()) {
+    /**
+     The package folder of this work item.
+     */
+    const folder = work.folder;
+    /**
+     Whether this work item is one part of a package divided by time.
+     */
+    const split = work.partCount > 1;
+    /**
+     The part's label in lines, empty for a whole package.
+     */
+    const partLabel = split ? ` part ${String(work.partIndex,)}/${String(work.partCount,)}` : '';
+    /**
+     The part fields an outcome carries, none for a whole package.
+     */
+    const partFields = split
+      ? {
+        partIndex: work.partIndex,
+        partCount: work.partCount,
+        files: work.files,
+      }
+      : {};
     if (now() >= deadline) {
       /**
-       Why a package the leg had no time left for is red.
+       Why a package or part the leg had no time left for is red.
        */
       const reason = 'the shard\'s time ran out before it started';
-      printError(`::error::${folder} was not looked at: ${reason}`,);
+      printError(`::error::${folder}${partLabel} was not looked at: ${reason}`,);
       outcomes.push({
         folder,
         verdict: 'not-looked-at',
         reason,
         failingLines: [],
         redTasks: [],
+        ...partFields,
         milliseconds: 0,
       },);
       continue;
     }
     /**
-     When this package started.
+     When this work item started.
      */
     const startedAt = now();
-    print(`::group::${folder} (${String(at + 1,)} of ${String(folders.length,)})`,);
+    if (split) print(`::group::${folder}${partLabel} (${String(at + 1,)} of ${String(shardWorks.length,)})`,);
+    else print(`::group::${folder} (${String(at + 1,)} of ${String(shardWorks.length,)})`,);
+    if (split) print(`part-files ${workKeyOf(work,)} ${work.files.join(' ',)}`,);
     /**
-     What became of the package.
+     What became of the package or part.
      */
     const outcome = await outcomeOf({
       folder,
       tools,
+      work,
     },);
     print('::endgroup::',);
     /**
@@ -387,9 +456,12 @@ export async function testPackages({
      The time in seconds, for the run's line.
      */
     const seconds = (milliseconds / MILLISECONDS_PER_SECOND).toFixed(1,);
-    print(`package-time ${folder} ${String(milliseconds,)}`,);
-    if (outcome.verdict === 'passed') print(`Passed ${folder} in ${seconds} s`,);
-    else printError(`::error::${folder} is red: ${outcome.reason} (after ${seconds} s)`,);
+    if (split) {
+      print(`package-time ${folder} ${String(milliseconds,)} part=${String(work.partIndex,)}/${String(work.partCount,)} longest-file=${work.longestFile ?? ''} longest-file-milliseconds=${String(work.longestFileMilliseconds,)}`,);
+    }
+    else print(`package-time ${folder} ${String(milliseconds,)}`,);
+    if (outcome.verdict === 'passed') print(`Passed ${folder}${partLabel} in ${seconds} s`,);
+    else printError(`::error::${folder}${partLabel} is red: ${outcome.reason} (after ${seconds} s)`,);
     outcomes.push({
       ...outcome,
       milliseconds,
@@ -413,21 +485,48 @@ export async function testPackages({
  */
 export function summaryLinesOf({ outcomes, }: { readonly outcomes: readonly PackageTestOutcome[]; },): readonly string[] {
   /**
-   The packages that are red.
+   Each package with what became of it: a package passes only when none of its parts is red.
    */
-  const red = outcomes.filter(function isRed(outcome: PackageTestOutcome,): boolean {
-    return outcome.verdict !== 'passed';
+  const packages = new Map<string, { red: PackageTestOutcome[]; }>();
+  for (const outcome of outcomes) {
+    /**
+     What this folder holds so far.
+     */
+    const held = packages.get(outcome.folder,)
+      ?? { red: [] as PackageTestOutcome[], };
+    if (outcome.verdict !== 'passed') held.red.push(outcome,);
+    packages.set(
+      outcome.folder,
+      held,
+    );
+  }
+  /**
+   The packages with a red part.
+   */
+  const red = [...packages,].filter(function hasRed([, held,]: readonly [string, { readonly red: readonly PackageTestOutcome[]; }],): boolean {
+    return held.red.length > 0;
   },);
   return [
-    `${String(outcomes.length - red.length,)} package(s) passed, ${String(red.length,)} red`,
-    ...red.flatMap(function linesOf(outcome: PackageTestOutcome,): readonly string[] {
-      return [
-        `red ${outcome.folder}: ${outcome.reason}`,
-        ...outcome.failingLines
-          .map(function indented(line: string,): string {
-            return `    ${line}`;
-          },),
-      ];
+    `${String(packages.size - red.length,)} package(s) passed, ${String(red.length,)} red`,
+    ...red.flatMap(function linesOf([, held,]: readonly [string, { readonly red: readonly PackageTestOutcome[]; }],): readonly string[] {
+      return held.red.flatMap(function linesOfPart(outcome: PackageTestOutcome,): readonly string[] {
+        /**
+         The part's label in lines, empty for a whole package.
+         */
+        const partLabel = (outcome.partCount ?? 1) > 1
+          ? ` part ${String(outcome.partIndex ?? 1,)}/${String(outcome.partCount ?? 1,)}`
+          : '';
+        return [
+          `red ${outcome.folder}${partLabel}: ${outcome.reason}`,
+          ...((outcome.files?.length ?? 0) > 0 && partLabel !== ''
+            ? [`    files: ${outcome.files?.join(' ',) ?? ''}`,]
+            : []),
+          ...outcome.failingLines
+            .map(function indented(line: string,): string {
+              return `    ${line}`;
+            },),
+        ];
+      },);
     },),
   ];
 }
