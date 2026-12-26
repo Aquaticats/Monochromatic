@@ -138,6 +138,8 @@ function candidateText({ candidate, }: {
 
  @param question - optional focus question from tool arguments
 
+ @param serverStartedAtMs - wall-clock milliseconds when the MCP server started
+
  @param waitLimitMs - maximum milliseconds to wait for a late script message
 
  @param pollIntervalMs - milliseconds between polls
@@ -165,6 +167,7 @@ async function findScriptCallingConversation({
   projectFolder,
   toolUseId,
   question,
+  serverStartedAtMs,
   waitLimitMs,
   pollIntervalMs,
   reader,
@@ -177,6 +180,7 @@ async function findScriptCallingConversation({
   readonly projectFolder: string;
   readonly toolUseId: string;
   readonly question?: string;
+  readonly serverStartedAtMs: number;
   readonly waitLimitMs: number;
   readonly pollIntervalMs: number;
   readonly reader: TranscriptRecordReader;
@@ -225,6 +229,17 @@ async function findScriptCallingConversation({
         if (matching.length > 0) possible = matching;
       }
     }
+    if (possible.length > 1) {
+      /**
+       Candidates whose REPL message is not older than the server start, or has no
+       parseable timestamp.
+       */
+      const current = possible.filter(function startedAfterServer(candidate,) {
+        return (candidate.scriptTimestampMs === undefined)
+          || (candidate.scriptTimestampMs >= serverStartedAtMs);
+      },);
+      if (current.length > 0) possible = current;
+    }
     if (possible.length === 1) {
       /**
        The single chosen running script candidate.
@@ -252,9 +267,13 @@ async function findScriptCallingConversation({
       },)
       .join('; ',);
     log.warn(`script call ${toolUseId} has ${String(possible.length,)} running script candidates: ${candidatesListText}`,);
+    /**
+     Server start rendered in the ambiguity refusal.
+     */
+    const serverStartText = new Date(serverStartedAtMs,).toISOString();
     throw new CallingConversationFinderError({
       kind: 'script-call-ambiguous',
-      message: `More than one Claude Code conversation could have made the script call ${toolUseId}: ${candidatesListText}. The finder cannot tell which conversation made this call and will not choose the newest by guess. Pass a focus question that appears in only one running script, or call the advisor tool directly from the conversation that needs the review instead of from a script, then call it again.`,
+      message: `More than one Claude Code conversation could have made the script call ${toolUseId}: ${candidatesListText}. The finder cannot tell which conversation made this call and will not choose the newest by guess. Scripts whose REPL message started before this server (${serverStartText}) are left out when a newer running script remains, because a script running before the server started is usually not the one calling it now. Pass a focus question that appears in only one running script, or call the advisor tool directly from the conversation that needs the review instead of from a script, then call it again.`,
       sessionId,
       projectFolder,
       toolUseId,

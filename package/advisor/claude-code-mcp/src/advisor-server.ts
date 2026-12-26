@@ -63,6 +63,10 @@ export type CreateAdvisorServerOptions = Readonly<{
    Optional reviewer executable override; defaults to `claude` on `PATH`.
    */
   readonly executable?: string;
+  /**
+   Wall-clock milliseconds when the server started; defaults to construction time.
+   */
+  readonly serverStartedAtMs?: number;
 }>;
 
 //endregion Types
@@ -172,6 +176,10 @@ export function createAdvisorServer(
    Working folder used when `CLAUDE_PROJECT_DIR` is absent.
    */
   const cwd = options.cwd ?? process.cwd();
+  /**
+   Wall-clock milliseconds when this server started.
+   */
+  const serverStartedAtMs = options.serverStartedAtMs ?? Date.now();
   return createMcpServer({
     config: {
       name: ADVISOR_SERVER_NAME,
@@ -223,6 +231,7 @@ export function createAdvisorServer(
               ...(options.home === undefined ? {} : { home: options.home, }),
               ...(options.effort === undefined ? {} : { effort: options.effort, }),
               ...(options.executable === undefined ? {} : { executable: options.executable, }),
+              serverStartedAtMs,
             },);
             l.debug(`advisor tool call returned${result.isError === true ? ' a refusal' : ' an answer'}`,);
             return result;

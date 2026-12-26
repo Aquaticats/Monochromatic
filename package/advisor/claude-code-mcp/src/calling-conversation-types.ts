@@ -115,6 +115,11 @@ type FindCallingConversationOptions = Readonly<{
    */
   readonly question?: string;
   /**
+   Wall-clock milliseconds when the MCP server started; scripts whose REPL message
+   predates this are set aside when a newer running script remains.
+   */
+  readonly serverStartedAtMs?: number;
+  /**
    Home folder holding `.claude/projects`; defaults to the runtime's home folder.
    */
   readonly homeFolder?: string;

@@ -11,6 +11,8 @@ import type {
 } from '@monochromatic-dev/claude-code-plugin-session-transcript/ts';
 import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
+import { recordDeliversEvalId, } from './repl-eval-event-delivery.ts';
+
 //region Constants
 
 /**
@@ -91,160 +93,6 @@ function timestampMsOf({
    */
   const parsed = Date.parse(value,);
   return Number.isFinite(parsed,) ? parsed : NO_TIMESTAMP;
-}
-
-/**
- Reports whether text contains one decimal integer not adjacent to another digit.
-
- @param text - text to search
-
- @param digits - decimal digits without sign
-
- @returns whether a standalone occurrence exists
-
- @example
- ```ts
- containsStandaloneInteger({ text: 'id 42 done', digits: '42' }); // true
- ```
- */
-function containsStandaloneInteger({
-  text,
-  digits,
-}: {
-  readonly text: string;
-  readonly digits: string;
-},): boolean {
-  if (digits.length === 0) return false;
-  /**
-   Search offset for the next candidate occurrence.
-   */
-  /* oxlint-disable-next-line no-restricted-syntax/no-function-root-let -- one advancing search offset keeps this scan linear. */
-  let from = 0;
-  for (;;) {
-    /**
-     Index of the next occurrence.
-     */
-    const index = text.indexOf(
-      digits,
-      from,
-    );
-    /**
-     Whether the digits are absent.
-     */
-    const absent = (index + 1) === 0;
-    if (absent) return false;
-    /**
-     Character immediately before the match, when any.
-     */
-    const before = index > 0 ? text.charAt(index - 1,) : '';
-    /**
-     Character immediately after the match, when any.
-     */
-    const after = text.charAt(index + digits.length,);
-    /**
-     Whether the character before the match is not a digit.
-     */
-    /**
-     Whether the before character is empty.
-     */
-    const beforeEmpty = before === '';
-    /**
-     Whether the before character is a digit.
-     */
-    const beforeDigit = (before >= '0') && (before <= '9');
-    /**
-     Whether the before character is not a digit.
-     */
-    const beforeNotDigit = beforeEmpty || (!beforeDigit);
-    /**
-     Whether the character after the match is not a digit.
-     */
-    /**
-     Whether the after character is empty.
-     */
-    const afterEmpty = after === '';
-    /**
-     Whether the after character is a digit.
-     */
-    const afterDigit = (after >= '0') && (after <= '9');
-    /**
-     Whether the after character is not a digit.
-     */
-    const afterNotDigit = afterEmpty || (!afterDigit);
-    if (beforeNotDigit && afterNotDigit) return true;
-    from = index + 1;
-  }
-}
-
-/**
- Reports whether one user record delivers a finished eval id in its tool result.
-
- @param record - known session record
-
- @param digits - decimal eval id text
-
- @returns whether a tool result string contains the standalone eval id
-
- @example
- ```ts
- recordDeliversEvalId({ record, digits: '42' });
- ```
- */
-function recordDeliversEvalId({
-  record,
-  digits,
-}: {
-  readonly record: KnownSessionRecord;
-  readonly digits: string;
-},): boolean {
-  if (record.type !== 'user') return false;
-  /**
-   Top-level tool result payload, when it is an object.
-   */
-  const toolUseResult = isRecord(record.toolUseResult,)
-    ? record.toolUseResult
-    : {};
-  /**
-   Result content string from the top-level payload.
-   */
-  const { content, } = toolUseResult;
-  if ((typeof content) === 'string') {
-    /**
-     Whether the content delivers the eval id.
-     */
-    const delivered = containsStandaloneInteger({
-      text: content,
-      digits,
-    },);
-    if (delivered) return true;
-  }
-  /**
-   User message object.
-   */
-  const { message, } = record;
-  /**
-   Message content blocks.
-   */
-  const blocks = message?.content;
-  if (!Array.isArray(blocks,)) return false;
-  for (const block of blocks) {
-    if (!isRecord(block,)) continue;
-    /**
-     Block content string.
-     */
-    const blockContent = block.content;
-    if ((typeof blockContent) === 'string') {
-      /**
-       Whether the block content delivers the eval id.
-       */
-      const delivered = containsStandaloneInteger({
-        text: blockContent,
-        digits,
-      },);
-      if (delivered) return true;
-    }
-  }
-  return false;
 }
 
 //endregion Helpers
@@ -475,7 +323,6 @@ export type {
 };
 export {
   ADVISOR_SCRIPT_TOOL_NAME,
-  containsStandaloneInteger,
   runningScriptCandidatesOfRecords,
   timestampMsOf,
 };

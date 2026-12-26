@@ -401,6 +401,9 @@ Its inputs are what an MCP server knows when its tool is called:
   the value of `_meta['claudecode/toolUseId']` from the `tools/call` request;
 - optional `homeFolder` (defaulting to the runtime's home folder),
   `logger`,
+  `serverStartedAtMs` (defaulting to the finder's call time;
+  `createAdvisorServer`
+  captures its own start time and passes it through),
   `waitLimitMs` and `pollIntervalMs`.
 
 The project folder is resolved to an absolute path
@@ -487,8 +490,18 @@ in the measured real transcripts it stood 127 to 836 ms before the call
 started in subagents and 528 to 631 ms before it in main.
 A running script also has an early async placeholder result
 (`toolUseResult.asyncDispatched: true`) written about 90 ms after that message;
-another script in the same window is running while no later Poll result
-delivers its standalone `evalId`.
+another script in the same window is running while no later record delivers its
+end event.
+The end event is an event element of kind `repl-eval` whose own opening tag
+names its `eval` number,
+like `<event nonce="..." kind="repl-eval" at="..." eval="776" ms="5042" status="settled">`,
+with its attributes in any order.
+Real records carried it in the content of a Poll result,
+in `poll_events` attachments and in queued delivery records;
+an immediate result without an event also finishes the script.
+A bare matching number in other text,
+a status line such as `1 eval pending: #776 running`,
+and an event quoted inside another event body are not deliveries.
 The finder therefore looks for running REPL script candidates whose script text
 contains the advisor tool name,
 in every candidate main file (where a matching `call-started` record is also
@@ -497,12 +510,17 @@ as today) and every direct `subagents` file.
 Exactly one candidate is read up to and with that REPL message.
 More than one candidate is narrowed by the focus question when the tool got one
 that literally stands in the script text;
-if that leaves exactly one,
+if that leaves more than one,
+candidates whose REPL message started before the server's own start
+(`serverStartedAtMs`) are left out when at least one newer candidate remains,
+so a script that never got an end before a restart does not make every later
+call ambiguous.
+If exactly one candidate remains,
 that conversation is read;
 otherwise the finder refuses with `script-call-ambiguous`,
-naming every
-candidate and telling the caller to pass a focus question that appears in only
-one running script or call the advisor tool directly.
+naming every remaining candidate and the server start rule,
+and telling the caller to pass a focus question that appears in only one
+running script or call the advisor tool directly.
 No candidate within the bounded wait refuses with
 `script-call-record-not-found`,
 saying the REPL message naming the advisor tool
@@ -548,7 +566,8 @@ What the finder does not cover:
   which is refused with
   `script-call-record-not-found` instead of guessed;
 - several running scripts that could be the caller when no focus question
-  stands in only one script,
+  stands in only one script and no newer script stands after the server's
+  start,
   which is refused with `script-call-ambiguous` instead of choosing one;
 - nested subagents,
   where only direct `subagents` files are searched.
@@ -678,7 +697,13 @@ a script call in one subagent transcript named by its description,
 two subagent transcripts where one holds the call,
 two running subagent scripts disambiguated by focus question,
 two running script candidates refused as ambiguous,
-a finished script whose eval id was delivered is ignored,
+a later bare eval number keeping a script running,
+a later pending status line keeping a script running,
+a quoted `repl-eval` event inside a delivered event keeping its script
+running,
+a stale script before the server start left out beside a newer running one,
+two scripts running after the server start still refused as ambiguous,
+a finished script whose `repl-eval` event was delivered is ignored,
 a running script message written late is found after a bounded wait,
 a script message cut off mid-line,
 a running script candidate near the end of a very long transcript,
