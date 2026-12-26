@@ -26,6 +26,27 @@ read every red job of the run and of its push checks,
 the Android ones too,
 before another run.
 
+- The second trial is done:
+  the app lived through a first start,
+  five restarts and a rescan,
+  held at most 170 of 256 MB (161 in the restarts),
+  and showed the whole list after 5.2 s to 5.7 s.
+  Figures:
+  [`plan-a-million-tracks-on-android.md`](../../package/music-player/design/plan-a-million-tracks-on-android.md),
+  its last section.
+- It showed faults that are mended and on main,
+  to be measured in the third trial,
+  which runs since 2026-12-26 01:03 (unit `mp-million-six`):
+  - a tapped song sounded after 2.4 s to 4.3 s in folders whose program names songs by numbers
+    (cloud drives,
+    Android's media store);
+  - the page of the list was read again about 75 times a second while songs are measured;
+  - measuring began a minute after it was asked for,
+    because every row's address was built,
+    taken apart and looked up again;
+  - the last song came back after a minute,
+    now as soon as the folder's place answers,
+    before the other rows.
 When the run has ended:
 
 - the public downloads and their attestations,
