@@ -4,7 +4,9 @@
 //!     measures how far its files lie apart and orders the groups.
 //! Why:
 //!     Chained pairs can relate hundreds of passages that have little to do with each other,
-//!     so a passage joins a group only when its pairs with at least half of the passages already in it are reported ones,
+//!     so a passage joins a group only when its pairs with at least half of the passages already in it are reported ones.
+//!     A pair whose passages do not come into one group this way gets a group of its own,
+//!     so no reported pair is lost,
 //!     and far-apart copies should come first when two groups score nearly the same.
 //!
 //! In TS you'd write (pseudocode):
@@ -47,18 +49,6 @@ use crate::report_group_identity::{
     group_folder_distance,
     group_identifier,
 };
-/// Import the folder-distance bonus.
-/// What:
-///     `FOLDER_DISTANCE_BONUS` is the small score added per folder step;
-///     its siblings are the threshold and identifier width.
-/// Why:
-///     Group ordering reads this named setting rather than a repeated literal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { FOLDER_DISTANCE_BONUS } from './reportSettings.ts';
-/// ```
-use crate::report_settings::FOLDER_DISTANCE_BONUS;
 /// Import the shared records.
 /// What:
 ///     `ReportPassage` is the passage record,
@@ -76,28 +66,28 @@ use crate::report_model::{
     ReportPassage,
     ScoredPair,
 };
-
+/// Import the folder-distance bonus.
 /// What:
-///     One group while passages are being added and merged.
+///     `FOLDER_DISTANCE_BONUS` is the small score added per folder step;
+///     its siblings are the threshold and identifier width.
 /// Why:
-///     The member list keeps output order while the set answers half-of-the-group checks quickly.
+///     Group ordering reads this named setting rather than a repeated literal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type GroupBuild = { members: number[]; memberSet: Set<number> };
+/// import { FOLDER_DISTANCE_BONUS } from './reportSettings.ts';
 /// ```
-struct GroupBuild {
-    /// Passage indexes of the group in the order they joined.
-    members: Vec<usize>,
-    /// The same passage indexes for fast membership checks.
-    member_set: HashSet<usize>,
-}
+use crate::report_settings::FOLDER_DISTANCE_BONUS;
 
 /// What:
-///     Groups the scored pairs under the half-of-the-group rule and orders the groups for the report.
+///     Groups the scored pairs and orders the groups for the report.
 /// Why:
-///     Every passage joins only when it pairs with at least half of the current group,
-///     which stops a chain from becoming one unrelated group.
+///     Each round joins what belongs together and leaves the pairs whose passages went into different groups.
+///     Those pairs go into the next round,
+///     so in the end each pair stands in a group,
+///     and a passage may stand in several.
+///     A round always places its strongest pair,
+///     so the rounds come to an end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -107,337 +97,189 @@ pub(crate) fn build_groups(
     passages: &[ReportPassage],
     pairs: &[ScoredPair],
 ) -> Vec<ReportGroup> {
-    // `HashMap::new()` holds each passage's reported partners for half-of-the-group checks.
-    let mut adjacency: HashMap<usize, Vec<usize>> = HashMap::new();
-    for pair in pairs.iter() {
-        adjacency.entry(pair.first).or_default().push(pair.second);
-        adjacency.entry(pair.second).or_default().push(pair.first);
-    }
-    // `Vec::new()` holds the pairs before sorting them from strongest to weakest.
-    let mut sorted_pairs: Vec<&ScoredPair> = pairs.iter().collect();
-    sorted_pairs.sort_unstable_by(|left, right| {
+    let mut report_groups: Vec<ReportGroup> = Vec::new();
+    // `to_vec` copies the borrowed pairs, because the rounds use the list up.
+    let mut waiting: Vec<ScoredPair> = pairs.to_vec();
+    waiting.sort_unstable_by(|left, right| {
         return right
             .score
             .total_cmp(&left.score)
             .then_with(|| return left.first.cmp(&right.first))
             .then_with(|| return left.second.cmp(&right.second));
     });
-    // `Vec::new()` holds group slots while merges can empty a slot.
-    let mut groups: Vec<Option<GroupBuild>> = Vec::new();
-    // `HashMap::new()` maps each grouped passage to its group slot.
-    let mut group_of: HashMap<usize, usize> = HashMap::new();
-    for pair in sorted_pairs {
-        let first_group: Option<usize> = group_of.get(&pair.first).copied();
-        let second_group: Option<usize> = group_of.get(&pair.second).copied();
-        match (first_group, second_group) {
-            (None, None) => {
-                start_group(pair.first, pair.second, &mut groups, &mut group_of);
+    while !waiting.is_empty() {
+        let group_of: HashMap<usize, usize> = join_pairs(waiting.as_slice());
+        let mut scores: HashMap<usize, f64> = HashMap::new();
+        let mut left_over: Vec<ScoredPair> = Vec::new();
+        for pair in waiting {
+            let group: Option<&usize> = group_of.get(&pair.first);
+            match group {
+                Some(number) if group_of.get(&pair.second) == group => {
+                    // The pairs come strongest first, so the first one of a group has its highest score.
+                    scores.entry(*number).or_insert(pair.score);
+                }
+                _ => left_over.push(pair),
             }
-            (Some(group_id), None) => {
-                try_add_member(
-                    pair.second,
-                    group_id,
-                    &adjacency,
-                    &mut groups,
-                    &mut group_of,
-                );
+        }
+        let mut members_of: HashMap<usize, Vec<usize>> = HashMap::new();
+        for (passage, number) in group_of {
+            members_of.entry(number).or_default().push(passage);
+        }
+        for (number, members) in members_of {
+            if let Some(score) = scores.get(&number) {
+                report_groups.push(report_group(passages, members, *score));
             }
-            (None, Some(group_id)) => {
-                try_add_member(
-                    pair.first,
-                    group_id,
-                    &adjacency,
-                    &mut groups,
-                    &mut group_of,
-                );
-            }
-            (Some(first_id), Some(second_id)) if first_id != second_id => {
-                merge_groups(
-                    first_id,
-                    second_id,
-                    &adjacency,
-                    &mut groups,
-                    &mut group_of,
-                );
-            }
-            _ => {}
         }
-    }
-    // `HashMap::new()` keeps each final group's highest pair score.
-    let mut max_scores: HashMap<usize, f64> = HashMap::new();
-    for pair in pairs.iter() {
-        let first_group: Option<usize> = group_of.get(&pair.first).copied();
-        let second_group: Option<usize> = group_of.get(&pair.second).copied();
-        let (Some(first_id), Some(second_id)) = (first_group, second_group) else {
-            continue;
-        };
-        if first_id != second_id {
-            continue;
-        }
-        if !groups_has_slot(&groups, first_id) {
-            continue;
-        }
-        let current: f64 = match max_scores.get(&first_id) {
-            Some(score) => *score,
-            None => pair.score,
-        };
-        if pair.score > current {
-            max_scores.insert(first_id, pair.score);
-        } else {
-            max_scores.insert(first_id, current);
-        }
-    }
-    // `Vec::new()` collects one report group per non-empty group slot.
-    let mut report_groups: Vec<ReportGroup> = Vec::new();
-    for (group_id, maybe_group) in groups.into_iter().enumerate() {
-        let Some(group) = maybe_group else {
-            continue;
-        };
-        if group.members.len() < 2 {
-            continue;
-        }
-        let score: f64 = match max_scores.get(&group_id) {
-            Some(value) => *value,
-            None => continue,
-        };
-        let mut members: Vec<usize> = group.members;
-        members.sort_by(|left, right| {
-            let left_passage: &ReportPassage = &passages[*left];
-            let right_passage: &ReportPassage = &passages[*right];
-            return left_passage
-                .path
-                .cmp(&right_passage.path)
-                .then_with(|| return left_passage.start_line.cmp(&right_passage.start_line))
-                .then_with(|| return left_passage.text.cmp(&right_passage.text));
-        });
-        let folder_distance: usize = group_folder_distance(passages, members.as_slice());
-        let id: String = group_identifier(passages, members.as_slice());
-        report_groups.push(ReportGroup {
-            id,
-            score,
-            folder_distance,
-            passages: members,
-        });
+        waiting = left_over;
     }
     report_groups.sort_by(|left, right| {
-        let left_rank: f64 = left.score
-            + (left.folder_distance as f64) * FOLDER_DISTANCE_BONUS;
-        let right_rank: f64 = right.score
-            + (right.folder_distance as f64) * FOLDER_DISTANCE_BONUS;
-        return right_rank
-            .total_cmp(&left_rank)
+        return rank(right)
+            .total_cmp(&rank(left))
             .then_with(|| return left.id.cmp(&right.id));
     });
     return report_groups;
 }
 
 /// What:
-///     Says whether one group slot still holds a live group.
+///     The number the report orders groups by:
+///     the score and a small bonus for files that lie far apart.
 /// Why:
-///     A fully merged donor slot is emptied and must not count its pairs as its own.
+///     Nobody sees two copies in distant folders side by side,
+///     so between nearly equal scores those come first.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function groupsHasSlot(groups: (GroupBuild | undefined)[], id: number): boolean {
-///   return groups[id] !== undefined;
-/// }
+/// function rank(group: ReportGroup): number
 /// ```
-fn groups_has_slot(
-    groups: &[Option<GroupBuild>],
-    group_id: usize,
-) -> bool {
-    return matches!(groups.get(group_id), Some(Some(_group)));
+fn rank(group: &ReportGroup) -> f64 {
+    return group.score + (group.folder_distance as f64) * FOLDER_DISTANCE_BONUS;
 }
 
 /// What:
-///     Starts a new two-passage group from the first strongest pair of two ungrouped passages.
+///     Turns the passages of one group into the form the report prints.
 /// Why:
-///     Every group begins with a pair that is reported above the threshold.
+///     The identifier must not depend on the order in which the passages joined,
+///     so they are sorted by path and line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function startGroup(first: number, second: number, groups, groupOf): void {
-///   groups.push({ members: [first, second], memberSet: new Set([first, second]) });
-///   groupOf.set(first, groups.length - 1); groupOf.set(second, groups.length - 1);
-/// }
+/// function reportGroup(passages: ReportPassage[], members: number[], score: number): ReportGroup
 /// ```
-fn start_group(
-    first: usize,
-    second: usize,
-    groups: &mut Vec<Option<GroupBuild>>,
-    group_of: &mut HashMap<usize, usize>,
-) {
-    let group_id: usize = groups.len();
-    // `HashSet::new()` holds both starting passages for future half checks.
-    let mut member_set: HashSet<usize> = HashSet::new();
-    member_set.insert(first);
-    member_set.insert(second);
-    groups.push(Some(GroupBuild {
-        members: vec![first, second],
-        member_set,
-    }));
-    group_of.insert(first, group_id);
-    group_of.insert(second, group_id);
+fn report_group(
+    passages: &[ReportPassage],
+    mut members: Vec<usize>,
+    score: f64,
+) -> ReportGroup {
+    members.sort_by(|left, right| {
+        let left_passage: &ReportPassage = &passages[*left];
+        let right_passage: &ReportPassage = &passages[*right];
+        return left_passage
+            .path
+            .cmp(&right_passage.path)
+            .then_with(|| return left_passage.start_line.cmp(&right_passage.start_line))
+            .then_with(|| return left.cmp(right));
+    });
+    return ReportGroup {
+        id: group_identifier(passages, members.as_slice()),
+        score,
+        folder_distance: group_folder_distance(passages, members.as_slice()),
+        passages: members,
+    };
 }
 
 /// What:
-///     Counts whether a passage has reported pairs with at least half of the passages in a group.
+///     Goes through the pairs once,
+///     strongest first,
+///     and answers the number of the group each passage came into.
 /// Why:
-///     The half-of-the-group rule prevents long chains from joining passages that share only one neighbour.
+///     A group only grows:
+///     a passage joins it,
+///     or a smaller group joins it whole.
+///     So two passages that came together stay together,
+///     and every group holds at least the pair it began with.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function hasHalfPairs(member: number, groupId: number, adjacency, groups): boolean {
-///   const group = groups[groupId]; if (!group) return false;
-///   let count = 0;
-///   for (const neighbor of adjacency.get(member) ?? []) if (group.memberSet.has(neighbor)) count++;
-///   return count * 2 >= group.memberSet.size;
-/// }
+/// function joinPairs(pairs: ScoredPair[]): Map<number, number>
 /// ```
-fn has_half_pairs(
-    member: usize,
-    group_id: usize,
-    adjacency: &HashMap<usize, Vec<usize>>,
-    groups: &[Option<GroupBuild>],
+fn join_pairs(pairs: &[ScoredPair]) -> HashMap<usize, usize> {
+    let mut partners: HashMap<usize, Vec<usize>> = HashMap::new();
+    for pair in pairs.iter() {
+        partners.entry(pair.first).or_default().push(pair.second);
+        partners.entry(pair.second).or_default().push(pair.first);
+    }
+    let mut groups: Vec<HashSet<usize>> = Vec::new();
+    let mut group_of: HashMap<usize, usize> = HashMap::new();
+    for pair in pairs.iter() {
+        // `copied` takes the number out of the borrowed answer, so the map can change afterwards.
+        let first_group: Option<usize> = group_of.get(&pair.first).copied();
+        let second_group: Option<usize> = group_of.get(&pair.second).copied();
+        match (first_group, second_group) {
+            (None, None) => {
+                group_of.insert(pair.first, groups.len());
+                group_of.insert(pair.second, groups.len());
+                groups.push(HashSet::from([pair.first, pair.second]));
+            }
+            (Some(number), None) => {
+                if goes_with(pair.second, &groups[number], &partners) {
+                    groups[number].insert(pair.second);
+                    group_of.insert(pair.second, number);
+                }
+            }
+            (None, Some(number)) => {
+                if goes_with(pair.first, &groups[number], &partners) {
+                    groups[number].insert(pair.first);
+                    group_of.insert(pair.first, number);
+                }
+            }
+            (Some(first_number), Some(second_number)) => {
+                if first_number == second_number {
+                    continue;
+                }
+                let (larger, smaller): (usize, usize) =
+                    if groups[first_number].len() >= groups[second_number].len() {
+                        (first_number, second_number)
+                    } else {
+                        (second_number, first_number)
+                    };
+                let all_go: bool = groups[smaller]
+                    .iter()
+                    .all(|passage| return goes_with(*passage, &groups[larger], &partners));
+                if all_go {
+                    // `take` moves the smaller group out and leaves an empty one in its place.
+                    let moved: HashSet<usize> = std::mem::take(&mut groups[smaller]);
+                    for passage in moved {
+                        groups[larger].insert(passage);
+                        group_of.insert(passage, larger);
+                    }
+                }
+            }
+        }
+    }
+    return group_of;
+}
+
+/// What:
+///     Says whether a passage has reported pairs with at least half of a group.
+/// Why:
+///     One pair is enough to say that two passages agree,
+///     but in a long chain the ends have nothing to do with each other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function goesWith(passage: number, group: Set<number>, partners: Map<number, number[]>): boolean
+/// ```
+fn goes_with(
+    passage: usize,
+    group: &HashSet<usize>,
+    partners: &HashMap<usize, Vec<usize>>,
 ) -> bool {
-    let Some(Some(group)) = groups.get(group_id) else {
+    let Some(known) = partners.get(&passage) else {
         return false;
     };
-    let Some(neighbors) = adjacency.get(&member) else {
-        return false;
-    };
-    // `usize` counts the passage's reported partners already in this group.
-    let mut count: usize = 0;
-    for neighbor in neighbors.iter() {
-        if group.member_set.contains(neighbor) {
-            count += 1;
-        }
-    }
-    return count * 2 >= group.member_set.len();
-}
-
-/// What:
-///     Adds one passage to a group when the half-of-the-group rule allows it.
-/// Why:
-///     A rejected passage can still join another group later through its other pairs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function tryAddMember(member, groupId, adjacency, groups, groupOf): void {
-///   if (!hasHalfPairs(member, groupId, adjacency, groups)) return;
-///   const group = groups[groupId]!; group.members.push(member); group.memberSet.add(member);
-///   groupOf.set(member, groupId);
-/// }
-/// ```
-fn try_add_member(
-    member: usize,
-    group_id: usize,
-    adjacency: &HashMap<usize, Vec<usize>>,
-    groups: &mut [Option<GroupBuild>],
-    group_of: &mut HashMap<usize, usize>,
-) {
-    if !has_half_pairs(member, group_id, adjacency, groups) {
-        return;
-    }
-    add_member(member, group_id, groups, group_of);
-}
-
-/// What:
-///     Adds a passage known to qualify into a group and records its group.
-/// Why:
-///     Both normal addition and group merging need the same three updates.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function addMember(member, groupId, groups, groupOf): void {
-///   const group = groups[groupId]!; group.members.push(member); group.memberSet.add(member);
-///   groupOf.set(member, groupId);
-/// }
-/// ```
-fn add_member(
-    member: usize,
-    group_id: usize,
-    groups: &mut [Option<GroupBuild>],
-    group_of: &mut HashMap<usize, usize>,
-) {
-    let Some(Some(group)) = groups.get_mut(group_id) else {
-        return;
-    };
-    group.members.push(member);
-    group.member_set.insert(member);
-    group_of.insert(member, group_id);
-}
-
-/// What:
-///     Merges two groups one donor passage at a time under the half-of-the-group rule.
-/// Why:
-///     A dense clique can start two groups before a cross-pair arrives,
-///     and each donor passage must qualify against the growing recipient group.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function mergeGroups(firstId, secondId, adjacency, groups, groupOf): void {
-///   // choose larger recipient, then move qualifying donor members in index order
-/// }
-/// ```
-fn merge_groups(
-    first_id: usize,
-    second_id: usize,
-    adjacency: &HashMap<usize, Vec<usize>>,
-    groups: &mut [Option<GroupBuild>],
-    group_of: &mut HashMap<usize, usize>,
-) {
-    let first_size: usize = group_size(groups, first_id);
-    let second_size: usize = group_size(groups, second_id);
-    let (recipient, donor): (usize, usize) = if first_size > second_size
-        || (first_size == second_size && first_id < second_id)
-    {
-        (first_id, second_id)
-    } else {
-        (second_id, first_id)
-    };
-    // `Vec::new()` collects donor members before moving any of them.
-    let mut donor_members: Vec<usize> = match groups.get(donor) {
-        Some(Some(group)) => group.members.clone(),
-        _ => Vec::new(),
-    };
-    donor_members.sort_unstable();
-    for member in donor_members {
-        if has_half_pairs(member, recipient, adjacency, groups) {
-            add_member(member, recipient, groups, group_of);
-        }
-    }
-    // `retain` keeps donor members that failed the half rule.
-    let donor_empty: bool = match groups.get_mut(donor) {
-        Some(Some(group)) => {
-            group
-                .members
-                .retain(|member| return group_of.get(member) == Some(&donor));
-            group.member_set = group.members.iter().copied().collect();
-            group.members.is_empty()
-        }
-        _ => true,
-    };
-    if donor_empty {
-        groups[donor] = None;
-    }
-}
-
-/// What:
-///     Returns the number of passages in one live group slot.
-/// Why:
-///     Merging keeps the larger group as recipient so fewer passages can fail the half rule.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function groupSize(groups, id): number { return groups[id]?.members.length ?? 0; }
-/// ```
-fn group_size(
-    groups: &[Option<GroupBuild>],
-    group_id: usize,
-) -> usize {
-    return match groups.get(group_id) {
-        Some(Some(group)) => group.members.len(),
-        _ => 0,
-    };
+    let in_group: usize = known
+        .iter()
+        .filter(|partner| return group.contains(*partner))
+        .count();
+    return in_group * 2 >= group.len();
 }

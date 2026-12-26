@@ -90,18 +90,18 @@ mod report_ignore;
 /// Why:
 ///     The report steps share these records without importing one another's work.
 mod report_model;
-/// Declare the module that filters report groups by file or folder paths.
-/// What:
-///     `mod report_paths;` links `src/report_paths.rs` as a private module.
-/// Why:
-///     A person working on one package wants only groups with a passage in its paths.
-mod report_paths;
 /// Declare the module that scans current passages and checks vectors.
 /// What:
 ///     `mod report_passages;` links `src/report_passages.rs` as a private module.
 /// Why:
 ///     The report covers the passages as they are now.
 mod report_passages;
+/// Declare the module that filters report groups by file or folder paths.
+/// What:
+///     `mod report_paths;` links `src/report_paths.rs` as a private module.
+/// Why:
+///     A person working on one package wants only groups with a passage in its paths.
+mod report_paths;
 /// Declare the module that finds scored report pairs.
 /// What:
 ///     `mod report_scores;` links `src/report_scores.rs` as a private module.
@@ -242,24 +242,6 @@ pub use passages::{
     Passage,
     passages_of_markdown,
 };
-/// Re-export the rerank constants that tests and callers name directly.
-/// What:
-///     The two models,
-///     the instruction,
-///     the rerank endpoint variable and URL,
-///     and both request limits are public constants.
-/// Why:
-///     Integration tests derive their expected request bodies and keys from these names.
-pub use rerank_api::{
-    MAX_RERANK_DOCUMENTS_PER_REQUEST,
-    MAX_RERANK_QUERY_TOKENS,
-    MAX_RERANK_TOKENS_PER_REQUEST,
-    RERANK_INSTRUCTED_MODEL,
-    RERANK_INSTRUCTION,
-    RERANK_LITE_MODEL,
-    VOYAGE_RERANK_ENDPOINT_ENV,
-    VOYAGE_RERANK_URL,
-};
 /// Re-export the report command entry point.
 /// What:
 ///     `pub use` exposes `report_passages` from the private report module at the crate root.
@@ -284,6 +266,24 @@ pub use report_settings::{
     IGNORE_FILE_NAME,
     REPORT_PASSAGE_TEXT_CHARS,
     REPORT_THRESHOLD,
+};
+/// Re-export the rerank constants that tests and callers name directly.
+/// What:
+///     The two models,
+///     the instruction,
+///     the rerank endpoint variable and URL,
+///     and both request limits are public constants.
+/// Why:
+///     Integration tests derive their expected request bodies and keys from these names.
+pub use rerank_api::{
+    MAX_RERANK_DOCUMENTS_PER_REQUEST,
+    MAX_RERANK_QUERY_TOKENS,
+    MAX_RERANK_TOKENS_PER_REQUEST,
+    RERANK_INSTRUCTED_MODEL,
+    RERANK_INSTRUCTION,
+    RERANK_LITE_MODEL,
+    VOYAGE_RERANK_ENDPOINT_ENV,
+    VOYAGE_RERANK_URL,
 };
 /// Re-export the scoring command entry point.
 /// What:
@@ -344,6 +344,20 @@ pub use voyage_api::{
     VOYAGE_VECTOR_WIDTH,
     price_for,
 };
+
+/// Declare the speed test of the report's grouping.
+/// What:
+///     `mod report_speed_tests;` compiles `src/report_speed_tests.rs` only in tests on Unix,
+///     where the helper's processor clock exists.
+/// Why:
+///     The report groups every pair of the repository at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // report-speed.unit.test.ts
+/// ```
+#[cfg(all(test, unix))]
+mod report_speed_tests;
 
 /// Declare the speed test of the per-passage embedding preparation.
 /// What:

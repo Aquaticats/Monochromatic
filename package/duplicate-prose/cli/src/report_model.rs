@@ -1,7 +1,8 @@
 //! What:
 //!     The small record types shared by the report steps:
 //!     one current passage,
-//!     one scored pair and one group.
+//!     one scored pair,
+//!     one group and what the report says beside the groups.
 //! Why:
 //!     Scanning,
 //!     scoring,
@@ -48,6 +49,7 @@ pub(crate) struct ReportPassage {
 /// ```ts
 /// type ScoredPair = { first: number; second: number; score: number };
 /// ```
+#[derive(Clone, Copy)]
 pub(crate) struct ScoredPair {
     /// Index into the scanned passage list of the lower passage.
     pub(crate) first: usize,
@@ -78,4 +80,25 @@ pub(crate) struct ReportGroup {
     /// Passage indexes of the group,
     /// sorted by path and source line.
     pub(crate) passages: Vec<usize>,
+}
+
+/// What:
+///     What the report tells a reader beside the groups themselves.
+/// Why:
+///     Hidden groups,
+///     stale dismissals and passages without a score all change how the list must be read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ReportNotes = { dismissed: number; unmatched: string[]; passagesNotScored: number; pairsNotScored: number };
+/// ```
+pub(crate) struct ReportNotes {
+    /// How many groups are left out because the file of dismissals names them.
+    pub(crate) dismissed: usize,
+    /// Dismissed identifiers that belong to no group any more.
+    pub(crate) unmatched: Vec<String>,
+    /// The passages `score` has not compared yet.
+    pub(crate) passages_not_scored: usize,
+    /// The pairs of texts that wait for the second model.
+    pub(crate) pairs_not_scored: usize,
 }

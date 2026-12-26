@@ -146,11 +146,8 @@ fn the_command_parses_its_report_subcommand_and_options() {
             ref paths,
         } if from == 0.6 && paths.len() == 2
     ));
-    let all: command_line::Cli = command_line::Cli::parse_from([
-        "duplicate-prose",
-        "report",
-        "--all",
-    ]);
+    let all: command_line::Cli =
+        command_line::Cli::parse_from(["duplicate-prose", "report", "--all"]);
     assert!(matches!(
         all.command,
         command_line::Command::Report {
@@ -160,14 +157,8 @@ fn the_command_parses_its_report_subcommand_and_options() {
         }
     ));
     assert!(
-        command_line::Cli::try_parse_from([
-            "duplicate-prose",
-            "report",
-            "--all",
-            "--limit",
-            "5"
-        ])
-        .is_err()
+        command_line::Cli::try_parse_from(["duplicate-prose", "report", "--all", "--limit", "5"])
+            .is_err()
     );
 }
 

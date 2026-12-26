@@ -1,8 +1,8 @@
 //! What:
 //!     The `report` command:
 //!     it scans the passages as they are now,
-//!     requires their stored vectors and scores,
-//!     groups the pairs above the threshold,
+//!     finds the pairs above the threshold in the stored scores,
+//!     groups them,
 //!     leaves out dismissed groups and prints the rest.
 //! Why:
 //!     This is the one library entry point behind `duplicate-prose report`,
@@ -77,21 +77,29 @@ use crate::report_grouping::build_groups;
 /// import { readDismissals } from './reportIgnore.ts';
 /// ```
 use crate::report_ignore::read_dismissals;
-/// Import the current-passage scan and vector check.
+/// Import what the report prints beside the groups.
 /// What:
-///     `scan_current_passages` reads the listed passages,
-///     and `require_stored_vectors` refuses the run when a vector is missing.
+///     `ReportNotes` holds the dismissed groups,
+///     stale dismissals and what has no score yet.
+/// Why:
+///     The printing step takes them as one value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ReportNotes } from './reportModel.ts';
+/// ```
+use crate::report_model::ReportNotes;
+/// Import the current-passage scan.
+/// What:
+///     `scan_current_passages` reads the listed passages.
 /// Why:
 ///     The report covers every listed passage as it is now.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { requireStoredVectors, scanCurrentPassages } from './reportPassages.ts';
+/// import { scanCurrentPassages } from './reportPassages.ts';
 /// ```
-use crate::report_passages::{
-    require_stored_vectors,
-    scan_current_passages,
-};
+use crate::report_passages::scan_current_passages;
 /// Import the optional path filter and its group check.
 /// What:
 ///     `build_path_selector` turns file or folder arguments into a filter,
@@ -108,32 +116,21 @@ use crate::report_paths::{
     build_path_selector,
     group_matches_selector,
 };
-/// Import the scored pair finder and the default search threads.
+/// Import the step that finds the pairs in the stored scores.
 /// What:
-///     `score_report_pairs` reads stored scores and returns pairs above the threshold,
-///     and `DEFAULT_SEARCH_THREADS` is the plan's thread count;
-///     their siblings are the report settings.
+///     `stored_pairs` answers with a `StoredPairs`:
+///     the pairs from the cut-off up and how much `score` has not compared yet.
 /// Why:
-///     The report runs the same candidate search the score command ran.
+///     The report costs no request and no search.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { scoreReportPairs } from './reportScores.ts';
-/// import { DEFAULT_SEARCH_THREADS } from './scoringSettings.ts';
+/// import { storedPairs, type StoredPairs } from './reportScores.ts';
 /// ```
-use crate::report_scores::score_report_pairs;
-/// Import the scoring thread default.
-/// What:
-///     `DEFAULT_SEARCH_THREADS` is four unless the score command was told otherwise;
-///     its siblings are the neighbour count and score thresholds.
-/// Why:
-///     The report's candidate search uses the plan's thread count.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DEFAULT_SEARCH_THREADS } from './scoringSettings.ts';
-/// ```
-use crate::scoring_settings::DEFAULT_SEARCH_THREADS;
+use crate::report_scores::{
+    StoredPairs,
+    stored_pairs,
+};
 /// Import the named report text length and setting exports.
 /// What:
 ///     `REPORT_THRESHOLD` is the default score cut-off;
@@ -153,13 +150,14 @@ use crate::report_settings::REPORT_THRESHOLD;
 /// Why:
 ///     This is the one library entry point behind the command;
 ///     it never writes any file and succeeds however many groups it finds.
+///     Passages without a score are counted in the output,
+///     because other sessions edit documents all the time and the rest is still worth reading.
 ///
 /// # Errors
 ///
 /// Returns a message naming the file,
-/// command or passage and what to do when the settings,
-/// dismissals,
-/// stored vectors or stored scores are incomplete.
+/// command or passage and what to do when the settings or the dismissals are wrong
+/// or the database cannot be read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -183,20 +181,13 @@ pub fn report_passages<W: Write>(
     }
     // `scan_current_passages` scans exactly the passages the other commands see.
     let current = scan_current_passages()?;
-    // `require_stored_vectors` refuses the run and names `embed` when any passage lacks a vector.
-    require_stored_vectors(current.passages.as_slice())?;
-    // `build_path_selector` resolves optional file or folder arguments before paid lookups.
+    // `build_path_selector` resolves optional file or folder arguments before the scores are read.
     let path_selector = build_path_selector(current.root.as_path(), paths)?;
-    // `read_dismissals` checks the dismissal file before the search spends time.
+    // `read_dismissals` checks the dismissal file before the scores are read.
     let dismissals: Vec<String> = read_dismissals(current.root.as_path())?;
-    // `score_report_pairs` reads stored scores and refuses the run and names `score` when any pair lacks one.
-    let pairs = score_report_pairs(
-        current.passages.as_slice(),
-        from,
-        DEFAULT_SEARCH_THREADS,
-    )?;
+    let found: StoredPairs = stored_pairs(&current, from)?;
     // `build_groups` joins qualifying pairs and orders the groups.
-    let all_groups = build_groups(current.passages.as_slice(), pairs.as_slice());
+    let all_groups = build_groups(current.passages.as_slice(), found.pairs.as_slice());
     // `HashSet::new()` collects every found group identifier for the unmatched check.
     let mut found_ids: HashSet<String> = HashSet::new();
     for group in all_groups.iter() {
@@ -241,8 +232,12 @@ pub fn report_passages<W: Write>(
         output,
         current.passages.as_slice(),
         visible.as_slice(),
-        dismissed_count,
-        unmatched.as_slice(),
+        &ReportNotes {
+            dismissed: dismissed_count,
+            unmatched,
+            passages_not_scored: found.passages_not_scored,
+            pairs_not_scored: found.pairs_not_scored,
+        },
         json,
         effective_limit,
     )?;

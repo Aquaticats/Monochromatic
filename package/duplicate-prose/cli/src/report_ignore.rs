@@ -158,7 +158,9 @@ pub(crate) fn parse_dismissals(text: &str) -> Result<Vec<String>, String> {
         // `to_ascii_lowercase` accepts uppercase digits in a hand-written file and compares the same way.
         let identifier: String = identifier_text.to_ascii_lowercase();
         let valid_hex: bool = identifier.len() == GROUP_ID_HEX_DIGITS
-            && identifier.chars().all(|character| return character.is_ascii_hexdigit());
+            && identifier
+                .chars()
+                .all(|character| return character.is_ascii_hexdigit());
         if !valid_hex {
             return Err(format!(
                 "{IGNORE_FILE_NAME}: line {line_number}: {identifier_text:?} is not a {GROUP_ID_HEX_DIGITS}-digit hexadecimal group identifier; copy the identifier from a report line and keep its `#` reason, then run duplicate-prose report again"

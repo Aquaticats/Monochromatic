@@ -29,18 +29,6 @@ use sha2::{
     Sha256,
 };
 
-/// Import the group identifier width.
-/// What:
-///     `GROUP_ID_HEX_DIGITS` is how many hexadecimal digits the identifier keeps;
-///     its siblings are the report threshold and text length.
-/// Why:
-///     Identifiers read this named setting rather than a repeated literal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { GROUP_ID_HEX_DIGITS } from './reportSettings.ts';
-/// ```
-use crate::report_settings::GROUP_ID_HEX_DIGITS;
 /// Import the shared passage record.
 /// What:
 ///     `ReportPassage` holds one current passage's path,
@@ -55,6 +43,18 @@ use crate::report_settings::GROUP_ID_HEX_DIGITS;
 /// import type { ReportPassage } from './reportModel.ts';
 /// ```
 use crate::report_model::ReportPassage;
+/// Import the group identifier width.
+/// What:
+///     `GROUP_ID_HEX_DIGITS` is how many hexadecimal digits the identifier keeps;
+///     its siblings are the report threshold and text length.
+/// Why:
+///     Identifiers read this named setting rather than a repeated literal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GROUP_ID_HEX_DIGITS } from './reportSettings.ts';
+/// ```
+use crate::report_settings::GROUP_ID_HEX_DIGITS;
 
 /// What:
 ///     Builds the stable identifier of one group from its passages' paths and texts.

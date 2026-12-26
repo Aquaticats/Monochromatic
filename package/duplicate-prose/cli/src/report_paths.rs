@@ -25,6 +25,21 @@ use crate::report_model::{
     ReportGroup,
     ReportPassage,
 };
+/// Import the borrowed and owned path types.
+/// What:
+///     `Path` borrows a file system path and `PathBuf` owns one;
+///     their siblings are `&str` and `String`.
+/// Why:
+///     Arguments may be relative or absolute and are canonicalized before matching.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: string paths.
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Import the folder lookup and path canonicalizer.
 /// What:
 ///     `std::env::current_dir` reads the folder the command started in,
@@ -43,21 +58,6 @@ use crate::report_model::{
 use std::{
     env,
     fs,
-};
-/// Import the borrowed and owned path types.
-/// What:
-///     `Path` borrows a file system path and `PathBuf` owns one;
-///     their siblings are `&str` and `String`.
-/// Why:
-///     Arguments may be relative or absolute and are canonicalized before matching.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: string paths.
-/// ```
-use std::path::{
-    Path,
-    PathBuf,
 };
 
 /// What:
@@ -229,10 +229,7 @@ pub(crate) fn group_matches_selector(
                 } => path == relative.as_str(),
                 SelectedPath::Folder {
                     relative,
-                } => {
-                    relative.is_empty()
-                        || path.starts_with(format!("{relative}/").as_str())
-                }
+                } => relative.is_empty() || path.starts_with(format!("{relative}/").as_str()),
             };
             if matches {
                 return true;

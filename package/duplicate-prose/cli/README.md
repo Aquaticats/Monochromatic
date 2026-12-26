@@ -267,13 +267,13 @@ so one lost connection does not end a run with thousands of requests.
 
 ## Report
 
-`duplicate-prose report` prints the passages as they are now:
-it scans the listed passages,
-requires a stored `voyage-4-large` vector for every passage,
-requires the stored rerank scores every candidate pair needs,
-and exits with a failure naming how many are missing and which command to run when any is missing.
-A missing vector names `duplicate-prose embed`,
-and a missing score names `duplicate-prose score`.
+`duplicate-prose report` prints groups of passages that say the same thing.
+It lists the passages as they are now and looks their texts up in the stored scores,
+so it needs no key,
+asks Voyage nothing and searches nothing again.
+What `duplicate-prose score` has not compared yet is counted in the second line,
+and the rest is shown:
+in a repository that several people edit there is nearly always a new paragraph without a score.
 It never changes a file and exits with success however many groups it finds.
 
 The deciding score is the averaged `rerank-2.5` score with the plan's instruction.
@@ -283,8 +283,10 @@ from the plan's "Which score decides" section);
 `--from` changes it for one run.
 Two passages with the same text in different files are reported with score `1` without asking Voyage.
 A passage joins a group only when its pairs with at least half of the passages already in the group are reported ones,
-so a chain of neighbouring pairs cannot chain unrelated passages into one group;
-a group keeps its highest pair score.
+so a chain of neighbouring pairs cannot chain unrelated passages into one group.
+A pair whose passages do not come into one group this way gets a group of its own,
+so a passage can stand in several groups and no pair is lost.
+A group keeps its highest pair score.
 Groups are ordered by their highest score plus a small bonus per folder step
 (`FOLDER_DISTANCE_BONUS` in `src/report_settings.rs`),
 so between groups with nearly the same score the one whose files lie further apart comes first.
@@ -454,7 +456,8 @@ The scoring tests cover:
 The report tests cover:
 
 - three passages joined through one middle passage form one group;
-- a chain of neighbouring pairs does not become one group of four;
+- a chain of neighbouring pairs does not become one group of four,
+  and its last pair still gets a group;
 - paths limit the report to groups with a passage in them;
 - the default twenty-group limit,
   the more line,
@@ -465,7 +468,8 @@ The report tests cover:
   and returns after its text or a path changes;
 - a dismissal without a reason fails,
   and a dismissal matching no group is named;
-- missing vectors and missing scores name the count and the command to run;
+- passages and pairs without a score are counted and the rest is shown;
+- grouping time grows linearly with the number of pairs;
 - the default `0.72` cut-off and `--from`;
 - equal texts in different files are reported;
 - plain text cuts long non-ASCII text without breaking a character,
@@ -481,8 +485,3 @@ unapproved and non-final;
 this README was updated in the run that built the report step,
 its tests passed against fixture databases,
 and real Voyage and `secret run` were not invoked in this run.
-A report run over a copy of the main checkout's database stopped naming
-68 passages without vectors and missing stored scores,
-so it printed no groups;
-that database was still missing its instructed second-model scores
-and had fallen behind the main checkout's Markdown.

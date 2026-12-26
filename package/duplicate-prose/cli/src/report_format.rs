@@ -80,6 +80,7 @@ use crate::command_output::{
 /// ```
 use crate::report_model::{
     ReportGroup,
+    ReportNotes,
     ReportPassage,
 };
 /// Import the ignore file name and readable text length.
@@ -106,11 +107,11 @@ use crate::report_settings::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type SummaryRecord = { groups: number; passages: number; files: number; dismissed: number; unmatchedDismissals: string[] };
+/// type SummaryRecord = { groups: number; passages: number; files: number; dismissed: number; unmatchedDismissals: string[]; passagesNotScored: number; pairsNotScored: number };
 /// ```
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct SummaryRecord {
+struct SummaryRecord<'notes> {
     /// How many groups the report prints after dismissals.
     groups: usize,
     /// How many passages appear in those groups.
@@ -120,7 +121,11 @@ struct SummaryRecord {
     /// How many found groups were dismissed and left out.
     dismissed: usize,
     /// Dismissal identifiers that matched no group in this report.
-    unmatched_dismissals: Vec<String>,
+    unmatched_dismissals: &'notes [String],
+    /// Passages whose text `score` has not compared yet.
+    passages_not_scored: usize,
+    /// Pairs of texts that wait for the second model.
+    pairs_not_scored: usize,
 }
 
 /// What:
@@ -172,25 +177,24 @@ struct GroupRecord<'a> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writeReport(output, passages, groups, dismissed, unmatched, json): void
+/// function writeReport(output, passages, groups, notes: ReportNotes, json, limit): void
 /// ```
 pub(crate) fn write_report<W: Write>(
     output: &mut W,
     passages: &[ReportPassage],
     groups: &[ReportGroup],
-    dismissed: usize,
-    unmatched: &[String],
+    notes: &ReportNotes,
     json: bool,
     limit: usize,
 ) -> Result<(), String> {
     // `BTreeSet::new()` counts each file of the visible groups once.
     let mut files: BTreeSet<&str> = BTreeSet::new();
-    // `usize` adds up the passages of the visible groups.
-    let mut passage_count: usize = 0;
+    // A passage can stand in several groups, so a set counts it once.
+    let mut shown_passages: BTreeSet<usize> = BTreeSet::new();
     for group in groups {
-        passage_count += group.passages.len();
         for passage_index in group.passages.iter() {
             files.insert(passages[*passage_index].path.as_str());
+            shown_passages.insert(*passage_index);
         }
     }
     // `take` selects the highest groups allowed by `--limit`, or every group for `--all`.
@@ -200,10 +204,12 @@ pub(crate) fn write_report<W: Write>(
     if json {
         let summary = SummaryRecord {
             groups: groups.len(),
-            passages: passage_count,
+            passages: shown_passages.len(),
             files: files.len(),
-            dismissed,
-            unmatched_dismissals: unmatched.to_vec(),
+            dismissed: notes.dismissed,
+            unmatched_dismissals: notes.unmatched.as_slice(),
+            passages_not_scored: notes.passages_not_scored,
+            pairs_not_scored: notes.pairs_not_scored,
         };
         let line: String = serde_json::to_string(&summary).map_err(|error| {
             return format!(
@@ -213,8 +219,7 @@ pub(crate) fn write_report<W: Write>(
         write_summary_line(output, "report", line.as_str())?;
         for group in printed_groups {
             // `Vec::with_capacity` reserves one JSON passage per group member.
-            let mut json_passages: Vec<JsonPassage<'_>> =
-                Vec::with_capacity(group.passages.len());
+            let mut json_passages: Vec<JsonPassage<'_>> = Vec::with_capacity(group.passages.len());
             for passage_index in group.passages.iter() {
                 let passage: &ReportPassage = &passages[*passage_index];
                 json_passages.push(JsonPassage {
@@ -237,9 +242,8 @@ pub(crate) fn write_report<W: Write>(
             write_summary_line(output, "report", group_line.as_str())?;
         }
         if more > 0 {
-            let more_line: String = format!(
-                "{{\"moreGroups\":{more},\"showWith\":\"--all or --limit <n>\"}}"
-            );
+            let more_line: String =
+                format!("{{\"moreGroups\":{more},\"showWith\":\"--all or --limit <n>\"}}");
             write_summary_line(output, "report", more_line.as_str())?;
         }
         return Ok(());
@@ -247,12 +251,19 @@ pub(crate) fn write_report<W: Write>(
     let summary_line: String = format!(
         "groups: {}, passages: {}, files: {}, dismissed: {}",
         groups.len(),
-        passage_count,
+        shown_passages.len(),
         files.len(),
-        dismissed
+        notes.dismissed
     );
     write_summary_line(output, "report", summary_line.as_str())?;
-    for identifier in unmatched.iter() {
+    if notes.passages_not_scored > 0 || notes.pairs_not_scored > 0 {
+        let waiting: String = format!(
+            "not compared yet: passages: {}, pairs: {}; run duplicate-prose score to compare them",
+            notes.passages_not_scored, notes.pairs_not_scored
+        );
+        write_summary_line(output, "report", waiting.as_str())?;
+    }
+    for identifier in notes.unmatched.iter() {
         let warning: String = format!(
             "{IGNORE_FILE_NAME}: {identifier} matches no group; remove the line or correct the identifier to clean the file"
         );
@@ -264,10 +275,7 @@ pub(crate) fn write_report<W: Write>(
         for passage_index in group.passages.iter() {
             let passage: &ReportPassage = &passages[*passage_index];
             let shown: String = shorten_passage_text(passage.text.as_str());
-            let line: String = format!(
-                "  {}:{}: {shown}",
-                passage.path, passage.start_line
-            );
+            let line: String = format!("  {}:{}: {shown}", passage.path, passage.start_line);
             write_summary_line(output, "report", line.as_str())?;
         }
     }

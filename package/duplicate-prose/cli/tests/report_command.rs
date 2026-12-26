@@ -13,6 +13,46 @@
 //! // report-command.test.ts: build a fixture repo, insert vectors and scores, run the command.
 //! ```
 
+/// Import the crate's public names and settings.
+/// What:
+///     These are the database names,
+///     model names,
+///     instruction and report settings the command uses;
+///     their siblings are the private module helpers.
+/// Why:
+///     Tests derive fixture keys and expected values from these names instead of repeating literals.
+use monochromatic_duplicate_prose::{
+    DATABASE_DIRECTORY,
+    DATABASE_FILE_NAME,
+    IGNORE_FILE_NAME,
+    MINIMUM_PASSAGE_WORDS,
+    REPORT_PASSAGE_TEXT_CHARS,
+    REPORT_THRESHOLD,
+    RERANK_INSTRUCTED_MODEL,
+    RERANK_INSTRUCTION,
+    RERANK_LITE_MODEL,
+    SCHEMA_VERSION,
+    SECOND_MODEL_THRESHOLD,
+    VOYAGE_MODEL,
+    VOYAGE_VECTOR_WIDTH,
+};
+/// Import the vector collection that quantizes fixture vectors.
+/// What:
+///     `Vectors` turns float vectors into the signed bytes SQLite stores;
+///     its sibling `Neighbour` is a search answer entry.
+/// Why:
+///     Fixture vectors must match what the real embed command stores.
+use monochromatic_nearest_vectors::Vectors;
+/// Import the SQLite connection and parameter macro to plant fixture rows.
+/// What:
+///     `Connection` opens the fixture database and `params!` binds query values;
+///     its sibling `Transaction` groups writes.
+/// Why:
+///     The report reads vectors and scores the earlier commands would have stored.
+use rusqlite::{
+    Connection,
+    params,
+};
 /// Import the JSON value reader for checking printed lines.
 /// What:
 ///     `serde_json::Value` reads each stdout line and lets a test inspect fields;
@@ -29,46 +69,6 @@ use serde_json::Value;
 use sha2::{
     Digest,
     Sha256,
-};
-/// Import the vector collection that quantizes fixture vectors.
-/// What:
-///     `Vectors` turns float vectors into the signed bytes SQLite stores;
-///     its sibling `Neighbour` is a search answer entry.
-/// Why:
-///     Fixture vectors must match what the real embed command stores.
-use monochromatic_nearest_vectors::Vectors;
-/// Import the crate's public names and settings.
-/// What:
-///     These are the database names,
-///     model names,
-///     instruction and report settings the command uses;
-///     their siblings are the private module helpers.
-/// Why:
-///     Tests derive fixture keys and expected values from these names instead of repeating literals.
-use monochromatic_duplicate_prose::{
-    DATABASE_DIRECTORY,
-    DATABASE_FILE_NAME,
-    IGNORE_FILE_NAME,
-    MINIMUM_PASSAGE_WORDS,
-    RERANK_INSTRUCTED_MODEL,
-    RERANK_INSTRUCTION,
-    RERANK_LITE_MODEL,
-    REPORT_PASSAGE_TEXT_CHARS,
-    REPORT_THRESHOLD,
-    SCHEMA_VERSION,
-    SECOND_MODEL_THRESHOLD,
-    VOYAGE_MODEL,
-    VOYAGE_VECTOR_WIDTH,
-};
-/// Import the SQLite connection and parameter macro to plant fixture rows.
-/// What:
-///     `Connection` opens the fixture database and `params!` binds query values;
-///     its sibling `Transaction` groups writes.
-/// Why:
-///     The report reads vectors and scores the earlier commands would have stored.
-use rusqlite::{
-    Connection,
-    params,
 };
 /// Import the owned and borrowed OS string types for PATH values.
 /// What:
@@ -377,13 +377,7 @@ impl Fixture {
         second_text: &str,
         score: f64,
     ) {
-        self.insert_pair_score(
-            first_text,
-            second_text,
-            RERANK_LITE_MODEL,
-            "",
-            score,
-        );
+        self.insert_pair_score(first_text, second_text, RERANK_LITE_MODEL, "", score);
     }
 
     /// Stores the instructed second-model scores of a pair.
@@ -409,11 +403,7 @@ impl Fixture {
         second_text: &str,
         instructed_score: f64,
     ) {
-        self.insert_lite_pair(
-            first_text,
-            second_text,
-            SECOND_MODEL_THRESHOLD + 0.05,
-        );
+        self.insert_lite_pair(first_text, second_text, SECOND_MODEL_THRESHOLD + 0.05);
         self.insert_instructed_pair(first_text, second_text, instructed_score);
     }
 
@@ -546,7 +536,10 @@ fn first_group_id(output: &Output) -> String {
 /// What:
 ///     Checks a group identifier is hexadecimal digits of the named width.
 fn assert_group_id(identifier: &str) {
-    assert_eq!(identifier.len(), monochromatic_duplicate_prose::GROUP_ID_HEX_DIGITS);
+    assert_eq!(
+        identifier.len(),
+        monochromatic_duplicate_prose::GROUP_ID_HEX_DIGITS
+    );
     assert!(
         identifier
             .chars()
@@ -586,14 +579,29 @@ fn three_passages_joined_through_one_form_one_group() {
         text.starts_with("groups: 1, passages: 3, files: 3, dismissed: 0\n"),
         "first line differs:\n{text}"
     );
-    assert!(text.contains("score 0.8000"), "group keeps its highest score:\n{text}");
-    assert!(text.contains("  a.md:1: "), "first file passage addressed:\n{text}");
-    assert!(text.contains("  b.md:1: "), "middle file passage addressed:\n{text}");
-    assert!(text.contains("  c.md:1: "), "third file passage addressed:\n{text}");
+    assert!(
+        text.contains("score 0.8000"),
+        "group keeps its highest score:\n{text}"
+    );
+    assert!(
+        text.contains("  a.md:1: "),
+        "first file passage addressed:\n{text}"
+    );
+    assert!(
+        text.contains("  b.md:1: "),
+        "middle file passage addressed:\n{text}"
+    );
+    assert!(
+        text.contains("  c.md:1: "),
+        "third file passage addressed:\n{text}"
+    );
     let identifier: String = first_group_id(&output);
     assert_group_id(identifier.as_str());
     let after: Vec<u8> = fs::read(fixture.database_path()).expect("read the fixture database");
-    assert_eq!(before, after, "the report must leave the database byte for byte as it was");
+    assert_eq!(
+        before, after,
+        "the report must leave the database byte for byte as it was"
+    );
 }
 
 /// What:
@@ -635,12 +643,8 @@ fn groups_with_nearly_the_same_score_put_far_apart_files_first() {
         text.starts_with("groups: 2, passages: 4, files: 4, dismissed: 0\n"),
         "first line differs:\n{text}"
     );
-    let far_position: usize = text
-        .find("score 0.7990")
-        .expect("far-apart group appears");
-    let near_position: usize = text
-        .find("score 0.8000")
-        .expect("near group appears");
+    let far_position: usize = text.find("score 0.7990").expect("far-apart group appears");
+    let near_position: usize = text.find("score 0.8000").expect("near group appears");
     assert!(
         far_position < near_position,
         "far-apart group must come before near group:\n{text}"
@@ -686,10 +690,7 @@ fn dismissed_group_stays_hidden_when_lines_move_and_returns_when_text_changes() 
         !dismissed_text.contains(identifier.as_str()),
         "a matched dismissal is not named as unmatched:\n{dismissed_text}"
     );
-    fixture.write(
-        "one.md",
-        format!("# Heading\n\n{text_a}\n").as_str(),
-    );
+    fixture.write("one.md", format!("# Heading\n\n{text_a}\n").as_str());
     let moved: Output = fixture.run_report(&[]);
     expect_success(&moved);
     let moved_text: String = stdout_text(&moved);
@@ -711,9 +712,8 @@ fn dismissed_group_stays_hidden_when_lines_move_and_returns_when_text_changes() 
     let returned_identifier: String = first_group_id(&returned);
     assert_ne!(returned_identifier, identifier);
     assert!(
-        returned_text.contains(
-            format!("{IGNORE_FILE_NAME}: {identifier} matches no group").as_str()
-        ),
+        returned_text
+            .contains(format!("{IGNORE_FILE_NAME}: {identifier} matches no group").as_str()),
         "old dismissal must be named for cleanup:\n{returned_text}"
     );
 }
@@ -742,7 +742,9 @@ fn dismissed_group_returns_when_a_file_path_changes() {
     );
     let dismissed: Output = fixture.run_report(&[]);
     expect_success(&dismissed);
-    assert!(stdout_text(&dismissed).starts_with("groups: 0, passages: 0, files: 0, dismissed: 1\n"));
+    assert!(
+        stdout_text(&dismissed).starts_with("groups: 0, passages: 0, files: 0, dismissed: 1\n")
+    );
     fs::create_dir_all(fixture.repo.join("deep")).expect("make destination folder");
     fixture.git(&["mv", "--", "two.md", "deep/two.md"]);
     let moved: Output = fixture.run_report(&[]);
@@ -753,9 +755,9 @@ fn dismissed_group_returns_when_a_file_path_changes() {
         "path change must bring the group back:\n{moved_text}"
     );
     assert_ne!(first_group_id(&moved), identifier);
-    assert!(moved_text.contains(
-        format!("{IGNORE_FILE_NAME}: {identifier} matches no group").as_str()
-    ));
+    assert!(
+        moved_text.contains(format!("{IGNORE_FILE_NAME}: {identifier} matches no group").as_str())
+    );
 }
 
 /// What:
@@ -771,9 +773,18 @@ fn a_dismissal_without_a_reason_is_an_error() {
     let bare: Output = fixture.run_report(&[]);
     assert!(!bare.status.success(), "bare dismissal must fail");
     let bare_error: String = stderr_text(&bare);
-    assert!(bare_error.contains(IGNORE_FILE_NAME), "error names file: {bare_error}");
-    assert!(bare_error.contains("line 1"), "error names line: {bare_error}");
-    assert!(bare_error.contains("no reason"), "error names reason: {bare_error}");
+    assert!(
+        bare_error.contains(IGNORE_FILE_NAME),
+        "error names file: {bare_error}"
+    );
+    assert!(
+        bare_error.contains("line 1"),
+        "error names line: {bare_error}"
+    );
+    assert!(
+        bare_error.contains("no reason"),
+        "error names reason: {bare_error}"
+    );
     fixture.write(IGNORE_FILE_NAME, "abcdef012345 #\n");
     let empty_reason: Output = fixture.run_report(&[]);
     assert!(!empty_reason.status.success(), "empty reason must fail");
@@ -810,70 +821,111 @@ fn a_dismissal_that_matches_nothing_is_named() {
 }
 
 /// What:
-///     Checks missing vectors fail naming the count and the embed command.
+///     Checks passages and pairs without a score are counted while the rest is shown.
+/// Why:
+///     Other sessions edit documents all the time,
+///     so a report that refused to start over one new paragraph would never start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('what has no score yet is counted and the rest is shown', () => { ... });
+/// ```
 #[test]
-fn missing_vectors_name_the_count_and_the_embed_command() {
-    let text_a: String = passage_text("vectorleft");
-    let text_b: String = passage_text("vectorright");
+fn what_has_no_score_yet_is_counted_and_the_rest_is_shown() {
+    let text_a: String = passage_text("knownleft");
+    let text_b: String = passage_text("knownright");
+    let text_c: String = passage_text("waiting");
+    let text_d: String = passage_text("brandnew");
     let fixture: Fixture = fixture_with(
-        "missingvector",
-        &[("one.md", text_a.as_str()), ("two.md", text_b.as_str())],
+        "notscored",
+        &[
+            ("a.md", text_a.as_str()),
+            ("b.md", text_b.as_str()),
+            ("c.md", text_c.as_str()),
+            ("d.md", text_d.as_str()),
+        ],
         "{\"excludedPatterns\": [], \"neverComparedPairs\": []}\n",
     );
-    fixture.create_database();
-    fixture.insert_vector(text_a.as_str());
-    let output: Output = fixture.run_report(&[]);
-    assert!(!output.status.success(), "missing vector must fail");
-    assert!(output.stdout.is_empty(), "failure prints no report");
-    let error: String = stderr_text(&output);
+    let without_database: Output = fixture.run_report(&[]);
+    expect_success(&without_database);
+    let empty: String = stdout_text(&without_database);
     assert!(
-        error.contains("1 passage has no stored") && error.contains("two.md:1"),
-        "error names count and passage: {error}"
+        empty.contains("not compared yet: passages: 4, pairs: 0; run duplicate-prose score"),
+        "every passage waits:\n{empty}"
     );
+    fixture.create_database();
+    fixture.insert_scored_pair(text_a.as_str(), text_b.as_str(), 0.80);
+    fixture.insert_lite_pair(text_a.as_str(), text_c.as_str(), SECOND_MODEL_THRESHOLD);
+    let output: Output = fixture.run_report(&[]);
+    expect_success(&output);
+    let text: String = stdout_text(&output);
     assert!(
-        error.contains("duplicate-prose embed"),
-        "error names the embed command: {error}"
+        text.starts_with(
+            "groups: 1, passages: 2, files: 2, dismissed: 0\nnot compared yet: passages: 1, pairs: 1; run duplicate-prose score"
+        ),
+        "first lines differ:\n{text}"
+    );
+    let as_json: Output = fixture.run_report(&["--json"]);
+    expect_success(&as_json);
+    let lines: Vec<Value> = json_lines(&as_json);
+    assert_eq!(lines[0]["passagesNotScored"], 1);
+    assert_eq!(lines[0]["pairsNotScored"], 1);
+    fixture.insert_instructed_pair(text_a.as_str(), text_c.as_str(), 0.10);
+    fixture.insert_lite_pair(text_a.as_str(), text_d.as_str(), 0.10);
+    let complete: String = stdout_text(&fixture.run_report(&[]));
+    assert!(
+        !complete.contains("not compared yet"),
+        "nothing waits:\n{complete}"
     );
 }
 
 /// What:
-///     Checks missing first-model and second-model scores fail naming the count and score command.
+///     Checks a chain whose neighbours all match shows its last pair in a group of its own.
+/// Why:
+///     The last passage pairs with one of three and does not join them,
+///     yet its pair is over the cut-off,
+///     and a reported pair must not get lost.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a pair that joins no larger group is still shown', () => { ... });
+/// ```
 #[test]
-fn missing_scores_name_the_count_and_the_score_command() {
-    let text_a: String = passage_text("scoreleft");
-    let text_b: String = passage_text("scoreright");
+fn a_pair_that_joins_no_larger_group_is_still_shown() {
+    let text_a: String = passage_text("linkone");
+    let text_b: String = passage_text("linktwo");
+    let text_c: String = passage_text("linkthree");
+    let text_d: String = passage_text("linkfour");
     let fixture: Fixture = fixture_with(
-        "missingscore",
-        &[("one.md", text_a.as_str()), ("two.md", text_b.as_str())],
+        "chainpair",
+        &[
+            ("a.md", text_a.as_str()),
+            ("b.md", text_b.as_str()),
+            ("c.md", text_c.as_str()),
+            ("d.md", text_d.as_str()),
+        ],
         "{\"excludedPatterns\": [], \"neverComparedPairs\": []}\n",
     );
     fixture.create_database();
-    fixture.insert_vector(text_a.as_str());
-    fixture.insert_vector(text_b.as_str());
-    let no_scores: Output = fixture.run_report(&[]);
-    assert!(!no_scores.status.success(), "missing lite score must fail");
-    let no_scores_error: String = stderr_text(&no_scores);
-    assert!(
-        no_scores_error.contains("1 candidate passage pair has no stored rerank score"),
-        "error names count: {no_scores_error}"
-    );
-    assert!(
-        no_scores_error.contains("duplicate-prose score"),
-        "error names the score command: {no_scores_error}"
-    );
-    fixture.insert_lite_pair(text_a.as_str(), text_b.as_str(), SECOND_MODEL_THRESHOLD);
-    let no_instructed: Output = fixture.run_report(&[]);
-    assert!(!no_instructed.status.success(), "missing instructed score must fail");
-    let no_instructed_error: String = stderr_text(&no_instructed);
-    assert!(
-        no_instructed_error.contains("1 candidate passage pair has no stored rerank score"),
-        "error names count: {no_instructed_error}"
-    );
-    assert!(no_instructed_error.contains("duplicate-prose score"));
-    fixture.insert_instructed_pair(text_a.as_str(), text_b.as_str(), 0.80);
-    let complete: Output = fixture.run_report(&[]);
-    expect_success(&complete);
-    assert!(stdout_text(&complete).starts_with("groups: 1, passages: 2, files: 2, dismissed: 0\n"));
+    fixture.insert_scored_pair(text_a.as_str(), text_b.as_str(), 0.90);
+    fixture.insert_scored_pair(text_b.as_str(), text_c.as_str(), 0.85);
+    fixture.insert_scored_pair(text_c.as_str(), text_d.as_str(), 0.80);
+    let output: Output = fixture.run_report(&["--json"]);
+    expect_success(&output);
+    let lines: Vec<Value> = json_lines(&output);
+    assert_eq!(lines[0]["groups"], 2);
+    // The third passage stands in both groups and is counted once.
+    assert_eq!(lines[0]["passages"], 4);
+    let paths_of = |group: &Value| -> Vec<String> {
+        return group["passages"]
+            .as_array()
+            .expect("a group lists its passages")
+            .iter()
+            .map(|passage| return passage["path"].as_str().unwrap_or_default().to_string())
+            .collect();
+    };
+    assert_eq!(paths_of(&lines[1]), ["a.md", "b.md", "c.md"]);
+    assert_eq!(paths_of(&lines[2]), ["c.md", "d.md"]);
 }
 
 /// What:
@@ -913,14 +965,21 @@ fn plain_text_cuts_non_ascii_safely_and_json_keeps_whole_texts() {
         .lines()
         .filter(|line| return line.starts_with("  "))
         .collect();
-    assert_eq!(passage_lines.len(), 2, "both passages appear:\n{plain_text}");
+    assert_eq!(
+        passage_lines.len(),
+        2,
+        "both passages appear:\n{plain_text}"
+    );
     for line in passage_lines {
         let displayed: &str = line
             .split_once(": ")
             .expect("passage line has path:line: text")
             .1;
         assert_eq!(displayed, expected_prefix, "cut keeps whole characters");
-        assert!(!displayed.contains('\u{fffd}'), "no broken character marker");
+        assert!(
+            !displayed.contains('\u{fffd}'),
+            "no broken character marker"
+        );
     }
     let json: Output = fixture.run_report(&["--json"]);
     expect_success(&json);
@@ -967,16 +1026,8 @@ fn the_default_cut_off_reports_at_or_above_and_from_changes_it() {
     for text in [&high_a, &high_b, &low_a, &low_b] {
         fixture.insert_vector(text.as_str());
     }
-    fixture.insert_scored_pair(
-        high_a.as_str(),
-        high_b.as_str(),
-        REPORT_THRESHOLD,
-    );
-    fixture.insert_scored_pair(
-        low_a.as_str(),
-        low_b.as_str(),
-        REPORT_THRESHOLD - 0.01,
-    );
+    fixture.insert_scored_pair(high_a.as_str(), high_b.as_str(), REPORT_THRESHOLD);
+    fixture.insert_scored_pair(low_a.as_str(), low_b.as_str(), REPORT_THRESHOLD - 0.01);
     for (left, right) in [
         (&high_a, &low_a),
         (&high_a, &low_b),
@@ -992,7 +1043,10 @@ fn the_default_cut_off_reports_at_or_above_and_from_changes_it() {
         default_text.starts_with("groups: 1, passages: 2, files: 2, dismissed: 0\n"),
         "default threshold reports only the 0.72 group:\n{default_text}"
     );
-    assert!(default_text.contains("score 0.7200"), "boundary pair reported:\n{default_text}");
+    assert!(
+        default_text.contains("score 0.7200"),
+        "boundary pair reported:\n{default_text}"
+    );
     let from_lower: Output = fixture.run_report(&["--from", "0.70"]);
     expect_success(&from_lower);
     let from_lower_text: String = stdout_text(&from_lower);
@@ -1000,7 +1054,10 @@ fn the_default_cut_off_reports_at_or_above_and_from_changes_it() {
         from_lower_text.starts_with("groups: 2, passages: 4, files: 4, dismissed: 0\n"),
         "--from 0.70 reports both groups:\n{from_lower_text}"
     );
-    assert!(from_lower_text.contains("score 0.7100"), "lower group reported:\n{from_lower_text}");
+    assert!(
+        from_lower_text.contains("score 0.7100"),
+        "lower group reported:\n{from_lower_text}"
+    );
 }
 
 /// What:
@@ -1028,11 +1085,7 @@ fn a_chain_of_neighbours_does_not_become_one_group_of_four() {
     fixture.insert_scored_pair(text_a.as_str(), text_b.as_str(), 0.90);
     fixture.insert_scored_pair(text_b.as_str(), text_c.as_str(), 0.80);
     fixture.insert_scored_pair(text_c.as_str(), text_d.as_str(), 0.70);
-    for (left, right) in [
-        (&text_a, &text_c),
-        (&text_a, &text_d),
-        (&text_b, &text_d),
-    ] {
+    for (left, right) in [(&text_a, &text_c), (&text_a, &text_d), (&text_b, &text_d)] {
         fixture.insert_lite_pair(left.as_str(), right.as_str(), 0.10);
     }
     let output: Output = fixture.run_report(&[]);
