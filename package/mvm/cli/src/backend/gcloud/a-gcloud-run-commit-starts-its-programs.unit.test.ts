@@ -395,7 +395,7 @@ function startedProgramOf({
    Script this Node process runs.
    */
   const script = raw.args[0] ?? '';
-  if (script === CLI_PATH) {
+  if (script.endsWith('/package/mvm/cli/src/cli.ts',) || script === CLI_PATH) {
     if (raw.args.includes('--internal-iap-tunnel',)) {
       /**
        Reason the hidden tunnel process is needed.
