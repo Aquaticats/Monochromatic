@@ -291,10 +291,17 @@ and 8000 tokens for the query
 (`https://docs.voyageai.com/docs/reranker`,
 read on 2026-12-26).
 Rerank requests are split under both limits,
-and a too-large refusal splits the documents in two halves;
-a single refused document stops with an error.
+and a too-large refusal splits the documents in two halves.
 
-A 429 or 5xx answer is retried up to five attempts with waits that start at 200 ms and double.
+A 5xx answer is retried up to five attempts with waits that start at 200 ms and double.
+A 429 only slows the run:
+the tool waits as long as the answer asks,
+or 200 ms doubling up to 15 seconds,
+and gives up after five minutes of waiting for one request
+(`RATE_LIMIT_PATIENCE` in `src/voyage_refusals.rs`),
+because Voyage counts its limits per minute
+(`https://docs.voyageai.com/docs/rate-limits`,
+read on 2026-12-26).
 A connection refused,
 reset or timed out is retried with the same attempts and waits.
 Other refusals stop with the HTTP status and what to do.
@@ -352,6 +359,7 @@ The embedding tests cover:
 - a missing key names both ways to start the tool;
 - a 429 is retried after the first wait,
   measured against the named wait constant;
+- waits after a rate limit outlast a minute and end after five;
 - a lost connection is retried like a 5xx;
 - a too-large refusal is split into halves;
 - `--estimate` prints the missing count and cost without a key or database;
