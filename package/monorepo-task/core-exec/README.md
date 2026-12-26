@@ -2725,10 +2725,57 @@ in its own job,
 `package-tests`,
 which needs only `quick`.
 Each matrix leg is one shard;
-`ci-push-checks-package-tests-shards.ts` sizes the shards from each package's measured time
-(`ci-push-checks-tested-package-times.data.ts`),
+`ci-push-checks-package-tests-shards.ts` sizes the shards from each package's and each file's measured time
+(`ci-push-checks-tested-package-times.data.ts` and `ci-push-checks-tested-package-file-times.data.ts`),
 with what its type check adds,
-and gives each shard its packages longest first.
+and gives each shard its packages and package parts longest first.
+
+#### Its parts
+
+A package whose measured file times stay under the part target,
+8 minutes (`PACKAGE_PART_TARGET_MILLISECONDS` in `ci-push-checks-package-test-parts.ts`),
+stays whole,
+so nothing changes for all other packages.
+A package over it is divided into parts:
+the number comes from the sum of its files' measured times and the target,
+never from a fixed count or a list of packages,
+and no part holds more file time than the target or the slowest file,
+whichever is more.
+`ci-push-checks-tested-package-file-times.data.json` holds each file's last known GitHub time,
+measured from the `unit test file passed` and `unit test file failed` lines a job log already holds;
+a file with no measured time counts as the average file of its package,
+the measured package time divided by its file count.
+`ci-push-checks-tested-package-file-times-from-log.ts` renews the table from one job log
+without a person choosing numbers:
+`node package/monorepo-task/core-exec/src/ci-push-checks-tested-package-file-times-from-log.ts <job log>`
+prints the updated JSON for the data file.
+`ci-push-checks-package-test-parts.ts` hands files out longest first by that time,
+each to the part with the least file time so far,
+and `partitionProblemsOf` checks the parts together:
+a file in no part or in two parts,
+or a part holding no file,
+fails.
+A part for which the discovery program finds no file fails before it starts.
+
+What a package has beside its unit test files,
+its type check,
+its window test and its other test,
+check and verify tasks,
+runs in the part that carries the package's other work,
+the first part.
+Every part builds what its unit test files import and the package itself;
+on one machine the check's `buildingOnce` shares that build among all parts of the package it runs,
+while parts on different machines each build once,
+which is the cost a part cannot avoid when it cannot share another machine's build.
+Each part runs its files through `root-unit-test-discovery.ts` with the file paths,
+stopped at its part limit,
+and `ci-push-checks-package-tests-shards.ts` gives the parts to the same longest-first shard assignment as the packages,
+so parts of one package may share a machine or stand on different ones by time.
+
+A package is recorded as passed only when all its parts passed:
+a red part names its files and the command that runs them again at the checkout root,
+the package folder is in the state token,
+and the next push selects the whole package again.
 
 The type check runs in this job and not in one of its own,
 because it reads the builds the tests are built from.
@@ -2962,22 +3009,28 @@ and a name that reads as malformed tests every package.
 A record store that cannot be read fails the check without running it,
 as for every heavy check.
 
-One task of a package is stopped after twenty minutes,
+One part of a package is stopped after twenty minutes,
 with everything it started,
 and the package is red for it,
 so a test that never ends does not take the rest of its leg.
+That limit is the limit of a part (`PART_LIMIT_MILLISECONDS` in `ci-push-checks-package-tests-task.ts`),
+with its reason beside it:
+the slowest measured file took 376 s on a rented machine,
+the part target is 8 minutes,
+and 1,200 s ends before the leg's 30-minute start limit.
 A printed line is cut after 32,000 characters,
 because a failed test of one package printed a line of a million characters
 that held its leg for minutes (run 51688631828).
 
-A leg stops starting packages after `START_LIMIT_MINUTES` and records the ones it did not start as red,
+A leg stops starting packages and parts after `START_LIMIT_MINUTES` and records the ones it did not start as red,
 so its record step still runs inside the job's time limit and the next push tests them.
-A leg whose package list is empty fails and records nothing.
+A leg whose package or part list is empty fails and records nothing.
 
 The leg's last step is the one every job with a check ends with:
 it turns the job red and prints the command that runs each red package again.
 The commands are what the leg's step publishes:
 the type check or the tests that failed,
+the discovery command of a red part,
 or the build or needed task that kept them from running.
 
 #### What a package needs of the runner
