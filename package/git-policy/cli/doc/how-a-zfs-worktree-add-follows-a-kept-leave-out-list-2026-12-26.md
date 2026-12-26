@@ -56,6 +56,12 @@ Both the capture and the pool difference therefore describe the same origin snap
 The walk that writes a new list walks the mounted clone at the add's destination,
 which is a clone of that origin snapshot,
 and asks the pool for each left-out folder's identity in the add's own origin snapshot.
+Before the walk or the kept-list route runs,
+the copied nested worktrees registered inside the source are set aside into the trash.
+A kept list entry whose folder is already gone from the clone after that is dropped from the new list and its move,
+so a second add beside an earlier worktree fails no add;
+an entry still present is handled as before.
+The real-pool control compares the new list with a full walk of the second origin snapshot after the same nested worktrees are left out.
 A kept list found and followed writes no walk;
 the new list is the old list reconciled with the changed paths.
 
