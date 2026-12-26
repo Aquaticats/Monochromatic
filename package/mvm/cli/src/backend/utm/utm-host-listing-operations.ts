@@ -13,11 +13,13 @@ import type {
 } from '../types.ts';
 import type { VmInfo, } from '../../list.ts';
 import {
+  askEveryHost,
   hostLeftoversOnHost,
   listHostFolder,
   listMachinesOnHost,
   readHostNotes,
   removeHostNote,
+  type HostEntry,
 } from '../hosts/index.ts';
 import { utmBaseFolder, } from './config.ts';
 import { endUtmMachine, } from './utm-end.ts';
@@ -111,26 +113,20 @@ export async function leftovers(args?: { readonly host?: string; },): Promise<re
 //region List
 
 /**
- Lists the noted machines on the Mac with the state UTM reports for each. A
- ready note whose identifier UTM no longer lists has its machine ended and its
- note removed once nothing remains.
+ Lists the noted machines of one Mac, clearing ready notes whose machine UTM no
+ longer lists before it asks the states.
 
- @param args - optional host alias
+ @param entry - host entry of this Mac
 
  @returns one row per machine, matched by note identifier
-
- @example
- ```ts
- const rows = await list({ host: 'm1' });
- ```
  */
-export async function list(args?: { readonly host?: string; },): Promise<readonly VmInfo[]> {
+async function listOneMac(entry: HostEntry,): Promise<readonly VmInfo[]> {
   /**
-   Alias of the Mac.
+   Alias of this Mac.
    */
-  const alias = await utmAliasOf((args?.host === undefined ? {} : { host: args.host, }),);
+  const { alias, } = entry;
   /**
-   Notes standing on the Mac.
+   Notes standing on this Mac.
    */
   const notes = await readHostNotes({
     alias,
@@ -172,10 +168,35 @@ export async function list(args?: { readonly host?: string; },): Promise<readonl
   return await listMachinesOnHost({
     askStates: askUtmMachineStates,
     backend: 'utm',
-    entry: {
-      alias,
-      backends: ['utm',],
-    },
+    entry,
+  },);
+}
+
+/**
+ Lists the noted machines on every Mac the hosts file names, with the state UTM
+ reports for each. A ready note whose identifier UTM no longer lists has its
+ machine ended and its note removed once nothing remains.
+
+ @param args - optional host alias
+
+ @returns one row per machine, matched by note identifier
+
+ @example
+ ```ts
+ const rows = await list({ host: 'm1' });
+ ```
+ */
+export async function list(args?: { readonly host?: string; },): Promise<readonly VmInfo[]> {
+  /**
+   Rows of the Macs that answered, in the hosts file's order.
+   */
+  const { values, } = await askEveryHost({
+    ask: listOneMac,
+    backend: 'utm',
+    ...(args?.host === undefined ? {} : { host: args.host, }),
+  },);
+  return values.flatMap(function rows(hostRows,) {
+    return hostRows;
   },);
 }
 

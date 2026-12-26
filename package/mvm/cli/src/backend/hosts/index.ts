@@ -101,6 +101,7 @@ export {
   withHostHold,
 } from './host-hold.ts';
 export {
+  askEveryHost,
   leftoversOnHosts,
   listMachinesOnHost,
   listOnHosts,
