@@ -1,34 +1,41 @@
 //! What:
-//!     Builds the passage index the score command searches:
+//!     Lists the passages once,
+//!     finds the texts among them that have no vector,
+//!     and builds the passage index the score command searches:
 //!     one position per listed passage with its file id,
 //!     start line,
 //!     text hash and token estimate,
 //!     the quantized vectors as bytes,
 //!     and the candidate pairs from the nearest neighbour search.
 //! Why:
-//!     Holding only vectors and small passage facts keeps peak memory near the vectors' own size,
-//!     while texts are read only for the pairs a request asks.
+//!     One list for embedding and comparing keeps a run whole while other sessions edit the files,
+//!     and vectors held as bytes keep the peak memory low.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // scoringIndex.ts
-//! export function buildPassageIndex(command: string): PassageIndex
+//! export function listPassages(): ListedPassages
+//! export function textsWithoutVector(listed: ListedPassages, databaseFile: string, command: string): MissingText[]
+//! export function buildPassageIndex(listed: ListedPassages, command: string): PassageIndex
 //! export function computeCandidatePairs(index: PassageIndex, threads: number): CandidatePair[]
-//! export function loadPassageTexts(root, index, passageIndices): string[]
 //! ```
 
-/// Import the hashing helper.
+/// Import the hashing helper and the form a text takes before it is embedded.
 /// What:
-///     `hash_of_text` computes the 32-byte SHA-256 of a passage text;
-///     its sibling `hash_and_estimate` is test-only.
+///     `hash_of_text` computes the 32-byte SHA-256 of a passage text,
+///     and `MissingText` is a text that has no vector yet.
 /// Why:
-///     Each passage position and each stored score key use this same hash.
+///     Each passage position and each stored score key use this same hash,
+///     and the texts without a vector go to the embedding requests in that form.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { hashOfText } from './embeddings.ts';
+/// import { hashOfText, type MissingText } from './embeddings.ts';
 /// ```
-use crate::embeddings::hash_of_text;
+use crate::embeddings::{
+    MissingText,
+    hash_of_text,
+};
 /// Import the vector collection that quantizes and holds signed bytes.
 /// What:
 ///     `monochromatic_nearest_vectors::Vectors` owns vectors of one width and searches them;
@@ -56,30 +63,22 @@ use std::collections::{
     HashMap,
     HashSet,
 };
-/// Import the file reader for passage texts fetched on demand.
-/// What:
-///     `std::fs::read_to_string` reads one UTF-8 file at a time;
-///     its sibling `read` returns bytes.
-/// Why:
-///     A request needs only the texts of its query and documents,
-/// which are read when that request starts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readFileSync } from 'node:fs';
-/// ```
-/// Import the path types for the repository root and joined file paths.
+/// Import the path types for the database file.
 /// What:
 ///     `Path` borrows a file-system path and `PathBuf` owns one;
 ///     their siblings are `&str` and `String`.
 /// Why:
-///     The index keeps the root path and joins each stored relative path under it.
+///     The search for texts without a vector borrows the path its caller built,
+///     and the index builds its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: string paths.
 /// ```
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Import the listing scan and its environment.
 /// What:
@@ -148,22 +147,25 @@ use crate::voyage_api::{
 };
 
 /// What:
-///     One listed passage's small facts without its text.
+///     One listed passage with its text and the facts the search and the scoring need.
 /// Why:
-///     The search and scoring need the file id,
-///     line number,
-///     text hash and token estimate,
-///     but not the whole text in memory.
+///     A run asks about the texts it listed at its start.
+///     Other sessions edit files while it runs,
+///     so reading a text again later could find another one or none.
+///     All texts of the repository together are a fraction of the vectors' size.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PassagePosition = { pathId: number; startLine: number; textSha256: Uint8Array; estimatedTokens: number };
+/// type PassagePosition = { pathId: number; startLine: number; text: string; textSha256: Uint8Array; estimatedTokens: number };
 /// ```
 pub(crate) struct PassagePosition {
     /// Index into `PassageIndex.paths` of the passage's file.
     pub path_id: usize,
     /// Inclusive 1-based first source line of the passage.
     pub start_line: usize,
+    /// The passage as it was listed,
+    /// which is what Voyage is asked about.
+    pub text: String,
     /// The 32-byte SHA-256 of the passage text,
     /// which keys its vector and every rerank score.
     pub text_sha256: [u8; 32],
@@ -178,11 +180,9 @@ pub(crate) struct PassagePosition {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PassageIndex = { repositoryRoot: string; neverComparedPairs: [string,string][]; paths: string[]; positions: PassagePosition[]; vectors: Vectors; vectorToPassage: number[] };
+/// type PassageIndex = { neverComparedPairs: [string,string][]; paths: string[]; positions: PassagePosition[]; vectors: Vectors; vectorToPassage: number[] };
 /// ```
 pub(crate) struct PassageIndex {
-    /// The checkout root used to read passage texts on demand.
-    pub repository_root: PathBuf,
     /// The checked never-compared file pairs from the settings file.
     pub never_compared_pairs: Vec<[String; 2]>,
     /// Repository-relative Markdown paths indexed by path id.
@@ -215,25 +215,42 @@ pub(crate) struct CandidatePair {
 }
 
 /// What:
-///     Scans listed passages,
-///     loads their stored vectors as bytes and checks none is missing.
+///     Every passage of the repository as one scan found it,
+///     without vectors.
 /// Why:
-///     A passage without a vector cannot be compared,
-///     and the command must stop with advice to run `duplicate-prose embed` before paying for any score.
+///     Embedding and comparing must look at the same list.
+///     Each scan can find other texts,
+///     because other sessions edit the files at any time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function buildPassageIndex(command: string): PassageIndex
+/// type ListedPassages = { neverComparedPairs: [string,string][]; paths: string[]; positions: PassagePosition[] };
 /// ```
-pub(crate) fn build_passage_index(command: &'static str) -> Result<PassageIndex, String> {
+pub(crate) struct ListedPassages {
+    /// The checked never-compared file pairs from the settings file.
+    pub never_compared_pairs: Vec<[String; 2]>,
+    /// Repository-relative Markdown paths indexed by path id.
+    pub paths: Vec<String>,
+    /// One entry per listed passage in listing order.
+    pub positions: Vec<PassagePosition>,
+}
+
+/// What:
+///     Scans the repository once and keeps every passage with its text.
+/// Why:
+///     This is the only look a `score` run takes at the files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function listPassages(): ListedPassages
+/// ```
+pub(crate) fn list_passages() -> Result<ListedPassages, String> {
     // `Vec::new()` collects path ids as they first appear in the scan.
     let mut paths: Vec<String> = Vec::new();
     // `HashMap::new()` maps an owned path to its id in `paths`.
     let mut path_ids: HashMap<String, usize> = HashMap::new();
     // `Vec::new()` collects one position per listed passage.
     let mut positions: Vec<PassagePosition> = Vec::new();
-    // `HashMap::new()` counts how many passages share each text hash.
-    let mut hash_counts: HashMap<[u8; 32], usize> = HashMap::new();
     // The scan returns the root and checked never-compared pairs.
     let environment = scan_passages(|path: &str, passage: &Passage| -> Result<(), String> {
         // `entry(path.to_string())` looks up the path and inserts its id when absent.
@@ -247,24 +264,120 @@ pub(crate) fn build_passage_index(command: &'static str) -> Result<PassageIndex,
             }
         };
         let text_hash: [u8; 32] = hash_of_text(passage.text.as_str());
-        *hash_counts.entry(text_hash).or_insert(0) += 1;
         positions.push(PassagePosition {
             path_id,
             start_line: passage.start_line,
+            // `.clone()` makes a copy of the text for the index, because the scan keeps the passage only for this call.
+            text: passage.text.clone(),
             text_sha256: text_hash,
             estimated_tokens: crate::voyage_api::estimated_tokens_for_text(passage.text.as_str()),
         });
         return Ok(());
     })?;
-    // `drop` releases the path-id map once positions hold numeric ids.
-    drop(path_ids);
+    return Ok(ListedPassages {
+        never_compared_pairs: environment.never_compared_pairs,
+        paths,
+        positions,
+    });
+}
+
+/// What:
+///     Collects each listed text that has no stored vector,
+///     once however many files hold it.
+/// Why:
+///     These are the texts to embed before the search.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function textsWithoutVector(listed: ListedPassages, databaseFile: string, command: string): MissingText[]
+/// ```
+pub(crate) fn texts_without_vector(
+    listed: &ListedPassages,
+    database_file: &Path,
+    command: &'static str,
+) -> Result<Vec<MissingText>, String> {
+    // The set starts with the stored texts and then takes each missing one, so a second copy is passed over.
+    let mut known: HashSet<[u8; 32]> =
+        match VectorStore::open_existing_read_only(database_file, command)? {
+            Some(store) => store.stored_hashes(VOYAGE_MODEL)?,
+            None => HashSet::new(),
+        };
+    let mut missing: Vec<MissingText> = Vec::new();
+    for position in listed.positions.iter() {
+        // `insert` answers false for a text the set already holds.
+        if known.insert(position.text_sha256) {
+            missing.push(MissingText {
+                hash: position.text_sha256,
+                // `.clone()` copies the text, because the list keeps its own for the scoring requests.
+                text: position.text.clone(),
+                estimated_tokens: position.estimated_tokens,
+            });
+        }
+    }
+    return Ok(missing);
+}
+
+/// What:
+///     Takes the passages whose text has no vector out of the list.
+/// Why:
+///     An estimate stores nothing,
+///     so it can only count pairs of texts that have a vector already.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function leaveOut(listed: ListedPassages, missing: MissingText[]): ListedPassages
+/// ```
+pub(crate) fn leave_out(
+    listed: ListedPassages,
+    missing: &[MissingText],
+) -> ListedPassages {
+    // `collect` turns the hashes into a set, which answers at once whether a text is missing.
+    let missing_hashes: HashSet<[u8; 32]> = missing.iter().map(|text| return text.hash).collect();
+    let mut positions: Vec<PassagePosition> = Vec::with_capacity(listed.positions.len());
+    for position in listed.positions {
+        if !missing_hashes.contains(&position.text_sha256) {
+            positions.push(position);
+        }
+    }
+    return ListedPassages {
+        never_compared_pairs: listed.never_compared_pairs,
+        paths: listed.paths,
+        positions,
+    };
+}
+
+/// What:
+///     Loads the stored vectors of the listed passages as bytes and checks none is missing.
+/// Why:
+///     A passage without a vector cannot be compared.
+///     The command stores the missing ones first,
+///     so a gap here means that somebody replaced the database during the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function buildPassageIndex(listed: ListedPassages, command: string): PassageIndex
+/// ```
+pub(crate) fn build_passage_index(
+    listed: ListedPassages,
+    command: &'static str,
+) -> Result<PassageIndex, String> {
+    // This takes the list apart into its three fields, each under its own name.
+    let ListedPassages {
+        never_compared_pairs,
+        paths,
+        positions,
+    } = listed;
+    // `HashMap::new()` counts how many passages share each text hash.
+    let mut hash_counts: HashMap<[u8; 32], usize> = HashMap::new();
+    for position in positions.iter() {
+        *hash_counts.entry(position.text_sha256).or_insert(0) += 1;
+    }
     if positions.is_empty() {
         // `Vectors::new` makes an empty collection of the model width so the search answers no queries.
         let vectors: Vectors = Vectors::with_capacity(VOYAGE_VECTOR_WIDTH, 0)
             .map_err(|error| return format!("cannot build the vector collection: {error}; report this defect, then run duplicate-prose {command} again"))?;
         return Ok(PassageIndex {
-            repository_root: environment.repository_root,
-            never_compared_pairs: environment.never_compared_pairs,
+            never_compared_pairs,
             paths,
             positions,
             vectors,
@@ -277,7 +390,7 @@ pub(crate) fn build_passage_index(command: &'static str) -> Result<PassageIndex,
         VectorStore::open_existing_read_only(database_file.as_path(), command)?;
     let Some(existing_store) = store else {
         return Err(format!(
-            "{}: no passage has a stored {VOYAGE_MODEL} vector; run duplicate-prose embed to store the vectors, then run duplicate-prose score again",
+            "{}: no passage has a stored {VOYAGE_MODEL} vector; run duplicate-prose {command} again, which stores them",
             database_file.display()
         ));
     };
@@ -303,7 +416,7 @@ pub(crate) fn build_passage_index(command: &'static str) -> Result<PassageIndex,
         let signed: Vec<i8> = vector_bytes.iter().map(|value| return *value as i8).collect();
         let vector_index: usize = vectors.add_bytes(signed.as_slice()).map_err(|error| {
             return format!(
-                "{}: a stored vector is unusable: {error}; run duplicate-prose embed to store the vectors again, then run duplicate-prose score again",
+                "{}: a stored vector is unusable: {error}; move the database aside, then run duplicate-prose {command} again, which stores the vectors again",
                 database_file.display()
             );
         })?;
@@ -321,7 +434,7 @@ pub(crate) fn build_passage_index(command: &'static str) -> Result<PassageIndex,
         if seen_first.insert(position.text_sha256) {
             let Some(row) = first_vector_index.get(&position.text_sha256) else {
                 return Err(format!(
-                    "{}: passage at line {} has no stored {VOYAGE_MODEL} vector; run duplicate-prose embed to store it, then run duplicate-prose score again",
+                    "{}: passage at line {} has no stored {VOYAGE_MODEL} vector; run duplicate-prose {command} again, which stores it",
                     paths[position.path_id], position.start_line
                 ));
             };
@@ -330,13 +443,13 @@ pub(crate) fn build_passage_index(command: &'static str) -> Result<PassageIndex,
         }
         let Some(bytes) = duplicate_bytes.get(&position.text_sha256) else {
             return Err(format!(
-                "{}: passage at line {} has no stored {VOYAGE_MODEL} vector; run duplicate-prose embed to store it, then run duplicate-prose score again",
+                "{}: passage at line {} has no stored {VOYAGE_MODEL} vector; run duplicate-prose {command} again, which stores it",
                 paths[position.path_id], position.start_line
             ));
         };
         let row: usize = vectors.add_bytes(bytes.as_slice()).map_err(|error| {
             return format!(
-                "{}: a stored vector is unusable: {error}; run duplicate-prose embed to store the vectors again, then run duplicate-prose score again",
+                "{}: a stored vector is unusable: {error}; move the database aside, then run duplicate-prose {command} again, which stores the vectors again",
                 database_file.display()
             );
         })?;
@@ -354,8 +467,7 @@ pub(crate) fn build_passage_index(command: &'static str) -> Result<PassageIndex,
         vector_to_passage[row] = passage_index;
     }
     return Ok(PassageIndex {
-        repository_root: environment.repository_root,
-        never_compared_pairs: environment.never_compared_pairs,
+        never_compared_pairs,
         paths,
         positions,
         vectors,

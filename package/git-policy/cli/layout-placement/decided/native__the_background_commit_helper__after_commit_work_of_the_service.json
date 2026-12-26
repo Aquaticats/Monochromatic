@@ -5,6 +5,12 @@
     "file": "service_sweeping_lock_holder_records_beside_it",
     "why": "It is work a serving service does beside the commands, which no person waits for."
   },
+  "native/the_background_commit_helper/after_commit_work_of_the_service/finished_work_records_that_go_in_time.rs": {
+    "crate": "cli",
+    "folder": "after_commit_work_of_the_service",
+    "file": "finished_work_records_that_go_in_time",
+    "why": "It removes a finished work record once the longest reader of its kind no longer needs it."
+  },
   "native/the_background_commit_helper/after_commit_work_of_the_service/failed_work_records_that_say_why_and_go_in_time.rs": {
     "crate": "cli",
     "folder": "after_commit_work_of_the_service",

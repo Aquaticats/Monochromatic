@@ -535,20 +535,17 @@ pub(crate) struct HoldersWalk {
 pub const RESTART_MANAGER_TARGET_VARIABLE: &str = "CLI_GIT_RM_TARGET";
 
 /// What:
-///  The holder scan this program hands to every caller that takes one as a value,
+///  The holder scan of the program for a question where only a writer of a lock counts,
 ///  with the program's own variable name filled in.
 /// Why:
-///  A scan travels as a function value (`gather_with`,
-///  `Platform::scan`,
-///  `remove_if_unheld`),
-///  and the name of the variable the Windows route reads is the program's,
-///  so one named function here carries it and every value use names this function.
+///  A Git lock is held open for writing by its maker and opened read-only by a judge,
+///  so only a write descriptor is a holder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const theHolderScan = (path, device, inode) => scanPlatformHolders(path, device, inode, RESTART_MANAGER_TARGET_VARIABLE);
+/// const scan = (path, device, inode) => scanPlatformHolders(path, device, inode, RESTART_MANAGER_TARGET_VARIABLE, 'only-a-writer-of-a-lock');
 /// ```
-pub fn the_holder_scan(
+pub fn the_holder_scan_where_only_a_writer_counts(
     lock_path: &Path,
     device: u64,
     inode: u64,
@@ -558,19 +555,20 @@ pub fn the_holder_scan(
         device,
         inode,
         RESTART_MANAGER_TARGET_VARIABLE,
+        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::OnlyAWriterOfALock,
     );
 }
 
 /// What:
-///  The bounded holder scan the program hands to every caller that takes one as a value,
+///  The bounded holder scan for a question where only a writer of a lock counts,
 ///  with the program's own variable name filled in,
-///  and its reason as `the_holder_scan`'s.
+///  and its reason as `the_holder_scan_where_only_a_writer_counts`'s.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const theBoundedHolderScan = (path, device, inode) => scanPlatformHoldersBounded(path, device, inode, RESTART_MANAGER_TARGET_VARIABLE);
+/// const scan = (path, device, inode) => scanPlatformHoldersBounded(path, device, inode, RESTART_MANAGER_TARGET_VARIABLE, 'only-a-writer-of-a-lock');
 /// ```
-pub fn the_bounded_holder_scan(
+pub fn the_bounded_holder_scan_where_only_a_writer_counts(
     lock_path: &Path,
     device: u64,
     inode: u64,
@@ -580,6 +578,57 @@ pub fn the_bounded_holder_scan(
         device,
         inode,
         RESTART_MANAGER_TARGET_VARIABLE,
+        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::OnlyAWriterOfALock,
+    );
+}
+
+/// What:
+///  The holder scan of the program for a question where any open descriptor counts,
+///  with the program's own variable name filled in.
+/// Why:
+///  For a person's file,
+///  a copy aside,
+///  a worktree,
+///  a build folder or a dataset any open descriptor counts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scan = (path, device, inode) => scanPlatformHolders(path, device, inode, RESTART_MANAGER_TARGET_VARIABLE, 'anyone-with-it-open');
+/// ```
+pub fn the_holder_scan_where_any_open_descriptor_counts(
+    lock_path: &Path,
+    device: u64,
+    inode: u64,
+) -> HolderEvidence {
+    return monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::programs_holding_a_file_open::scan_platform_holders(
+        lock_path,
+        device,
+        inode,
+        RESTART_MANAGER_TARGET_VARIABLE,
+        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::AnyoneWithItOpen,
+    );
+}
+
+/// What:
+///  The bounded holder scan for a question where any open descriptor counts,
+///  with the program's own variable name filled in,
+///  and its reason as `the_holder_scan_where_any_open_descriptor_counts`'s.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scan = (path, device, inode) => scanPlatformHoldersBounded(path, device, inode, RESTART_MANAGER_TARGET_VARIABLE, 'anyone-with-it-open');
+/// ```
+pub fn the_bounded_holder_scan_where_any_open_descriptor_counts(
+    lock_path: &Path,
+    device: u64,
+    inode: u64,
+) -> HolderEvidence {
+    return monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::programs_holding_a_file_open::scan_platform_holders_bounded(
+        lock_path,
+        device,
+        inode,
+        RESTART_MANAGER_TARGET_VARIABLE,
+        monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder::AnyoneWithItOpen,
     );
 }
 
@@ -683,7 +732,11 @@ fn gather_when(
 /// await gatherIndexLockEvidence({ realIndexPath })
 /// ```
 pub fn gather_index_lock_evidence(real_index: &Path) -> std::io::Result<Option<Evidence>> {
-    return gather_with(real_index, host_pid_process, the_holder_scan);
+    return gather_with(
+        real_index,
+        host_pid_process,
+        the_holder_scan_where_only_a_writer_counts,
+    );
 }
 
 /// Evidence controls stay out of the release executable.

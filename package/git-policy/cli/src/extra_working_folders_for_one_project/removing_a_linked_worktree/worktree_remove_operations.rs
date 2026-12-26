@@ -188,6 +188,24 @@ pub trait RemoveOperations {
             "this stand-in proves no file by content, so the state stays unproven",
         ));
     }
+    /// What:
+    ///  Whether a clean,
+    ///  unforced removal of this plain directory may delete it entry by entry with a record
+    ///  that lets a later command go on.
+    /// Why:
+    ///  A stand-in proves nothing clean by content and none of its tests are about this route,
+    ///  so the default answers no and every existing control keeps its ending.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// plainRemovalAllowed(path): boolean; // false by default
+    /// ```
+    fn plain_removal_allowed(
+        &self,
+        _path: &Path,
+    ) -> bool {
+        return false;
+    }
     /// Destroy the subvolume that `held` holds,
     /// and nothing else.
     fn destroy(
@@ -316,6 +334,13 @@ impl RemoveOperations for LinuxOperations {
             target,
             registration,
         );
+    }
+
+    fn plain_removal_allowed(
+        &self,
+        path: &Path,
+    ) -> bool {
+        return !self.is_subvolume_root(path);
     }
 
     fn destroy(

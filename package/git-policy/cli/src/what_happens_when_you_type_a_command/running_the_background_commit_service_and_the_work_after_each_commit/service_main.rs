@@ -46,6 +46,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_progr
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_sweeping_lock_holder_records_beside_it::{
     start_sweeping_failed_records_beside_the_service,
+    start_sweeping_finished_records_beside_the_service,
     start_sweeping_holder_records_beside_the_service,
     times_of_this_service,
 };
@@ -483,6 +484,7 @@ pub fn run(arguments: &[String]) -> i32 {
         let times = times_of_this_service();
         start_sweeping_holder_records_beside_the_service(git_dir, times);
         start_sweeping_failed_records_beside_the_service(git_dir, times);
+        start_sweeping_finished_records_beside_the_service(git_dir, times);
     }
     // The repository this service served before warms its compiled rules now, on the blocking pool, so an upgrade's new cache is
     //  filled before the first commit that would compile it.

@@ -54,6 +54,66 @@ mod listing;
 /// Why:
 ///     Both the listing and the speed tests extract passages from source text.
 mod passages;
+/// Declare the module that runs the report command.
+/// What:
+///     `mod report;` links `src/report.rs` as a private module.
+/// Why:
+///     The binary calls its entry point for the `report` subcommand.
+mod report;
+/// Declare the module that formats report lines.
+/// What:
+///     `mod report_format;` links `src/report_format.rs` as a private module.
+/// Why:
+///     Plain text and JSON lines share one formatting step.
+mod report_format;
+/// Declare the module that builds group identifiers and folder distances.
+/// What:
+///     `mod report_group_identity;` links `src/report_group_identity.rs` as a private module.
+/// Why:
+///     Identifiers and folder distances are separate from the grouping rule.
+mod report_group_identity;
+/// Declare the module that groups scored pairs.
+/// What:
+///     `mod report_grouping;` links `src/report_grouping.rs` as a private module.
+/// Why:
+///     Pairs sharing a passage become one ordered group there.
+mod report_grouping;
+/// Declare the module that reads dismissed group identifiers.
+/// What:
+///     `mod report_ignore;` links `src/report_ignore.rs` as a private module.
+/// Why:
+///     A bare dismissal or unreadable file must stop the report.
+mod report_ignore;
+/// Declare the module that holds report records.
+/// What:
+///     `mod report_model;` links `src/report_model.rs` as a private module.
+/// Why:
+///     The report steps share these records without importing one another's work.
+mod report_model;
+/// Declare the module that scans current passages and checks vectors.
+/// What:
+///     `mod report_passages;` links `src/report_passages.rs` as a private module.
+/// Why:
+///     The report covers the passages as they are now.
+mod report_passages;
+/// Declare the module that filters report groups by file or folder paths.
+/// What:
+///     `mod report_paths;` links `src/report_paths.rs` as a private module.
+/// Why:
+///     A person working on one package wants only groups with a passage in its paths.
+mod report_paths;
+/// Declare the module that finds scored report pairs.
+/// What:
+///     `mod report_scores;` links `src/report_scores.rs` as a private module.
+/// Why:
+///     The report reads stored rerank scores and refuses incomplete scores.
+mod report_scores;
+/// Declare the module that holds report settings.
+/// What:
+///     `mod report_settings;` links `src/report_settings.rs` as a private module.
+/// Why:
+///     Every report number lives in one named constant.
+mod report_settings;
 /// Declare the module that owns the rerank endpoint contract.
 /// What:
 ///     `mod rerank_api;` links `src/rerank_api.rs` into this crate as a private module.
@@ -94,15 +154,9 @@ mod scoring_setup;
 /// What:
 ///     `mod scoring_task;` links `src/scoring_task.rs` into this crate as a private module.
 /// Why:
-///     The worker loop loads texts,
-/// splits refusals and sends answers to the writer.
+///     The worker loop sends the requests,
+///     splits refusals and sends answers to the writer.
 mod scoring_task;
-/// Declare the module that reads passage texts on demand.
-/// What:
-///     `mod scoring_texts;` links `src/scoring_texts.rs` into this crate as a private module.
-/// Why:
-///     Workers load only the texts their request asks for.
-mod scoring_texts;
 /// Declare the module that runs rerank workers and the batching writer.
 /// What:
 ///     `mod scoring_workers;` links `src/scoring_workers.rs` into this crate as a private module.
@@ -148,6 +202,12 @@ mod voyage_api;
 /// Why:
 ///     Both commands share the same key and endpoint messages.
 mod voyage_connection;
+/// Declare the module that holds the price of each Voyage model.
+/// What:
+///     `mod voyage_prices;` links `src/voyage_prices.rs` into this crate as a private module.
+/// Why:
+///     Embedding and reranking write down their costs from one price table.
+mod voyage_prices;
 /// Declare the module that holds shared Voyage refusal and retry helpers.
 /// What:
 ///     `mod voyage_refusals;` links `src/voyage_refusals.rs` into this crate as a private module.
@@ -182,6 +242,31 @@ pub use passages::{
     Passage,
     passages_of_markdown,
 };
+/// Re-export the report command entry point.
+/// What:
+///     `pub use` exposes `report_passages` from the private report module at the crate root.
+/// Why:
+///     The binary and integration tests can run the report without process startup.
+pub use report::{
+    DEFAULT_REPORT_FROM,
+    report_passages,
+};
+/// Re-export the named report settings.
+/// What:
+///     The threshold,
+///     folder bonus,
+///     readable text length,
+///     identifier width and ignore file name are public constants.
+/// Why:
+///     Tests and callers use the named settings instead of repeating the plan's numbers.
+pub use report_settings::{
+    DEFAULT_REPORT_LIMIT,
+    FOLDER_DISTANCE_BONUS,
+    GROUP_ID_HEX_DIGITS,
+    IGNORE_FILE_NAME,
+    REPORT_PASSAGE_TEXT_CHARS,
+    REPORT_THRESHOLD,
+};
 /// Re-export the rerank constants that tests and callers name directly.
 /// What:
 ///     The two models,
@@ -192,6 +277,7 @@ pub use passages::{
 ///     Integration tests derive their expected request bodies and keys from these names.
 pub use rerank_api::{
     MAX_RERANK_DOCUMENTS_PER_REQUEST,
+    MAX_RERANK_QUERY_TOKENS,
     MAX_RERANK_TOKENS_PER_REQUEST,
     RERANK_INSTRUCTED_MODEL,
     RERANK_INSTRUCTION,
@@ -245,6 +331,7 @@ pub use vector_store::{
 ///     The API key variable,
 /// endpoint override variable,
 /// first retry wait,
+/// most attempts,
 /// model name and vector width are public constants.
 /// Why:
 ///     Integration tests use the exact variable names and wait value rather than repeating literals.
@@ -252,10 +339,25 @@ pub use voyage_api::{
     VOYAGE_API_KEY_ENV,
     VOYAGE_ENDPOINT_ENV,
     VOYAGE_FIRST_RETRY_WAIT,
+    VOYAGE_MAX_ATTEMPTS,
     VOYAGE_MODEL,
     VOYAGE_VECTOR_WIDTH,
     price_for,
 };
+
+/// Declare the speed test of the report's grouping.
+/// What:
+///     `mod report_speed_tests;` compiles `src/report_speed_tests.rs` only in tests on Unix,
+///     where the helper's processor clock exists.
+/// Why:
+///     The report groups every pair of the repository at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // report-speed.unit.test.ts
+/// ```
+#[cfg(all(test, unix))]
+mod report_speed_tests;
 
 /// Declare the speed test of the per-passage embedding preparation.
 /// What:

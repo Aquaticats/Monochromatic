@@ -625,13 +625,13 @@ fn whole_milliseconds_drop_the_part_of_a_millisecond() {
 /// A record of a commit that did not wait states null.
 #[test]
 fn the_holder_kind_follows_what_the_notice_says() {
-    use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::COMMIT_WITHDRAWN;
+    use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::THE_WAIT_ENDS;
     use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wait_for_the_answer::holder_kind_of;
     use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING;
     let end: crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::WaitEnd<'_> =
         crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::WaitEnd {
             within: LANDING_LOCK_CEILING,
-            ending: COMMIT_WITHDRAWN,
+            ending: THE_WAIT_ENDS,
         };
     let proven: String = crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::proven_holder_line(
         42,
@@ -780,13 +780,13 @@ fn the_record_states_every_index_build_with_whether_it_kept_the_stat_data() {
 /// and a notice that proves an earlier unproven wait counts.
 #[test]
 fn a_holder_proven_alive_stays_proven_after_any_later_notice() {
-    use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::COMMIT_WITHDRAWN;
+    use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_holder_look::THE_WAIT_ENDS;
     use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wait_for_the_answer::holder_kind_after;
     use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING;
     let end: crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::WaitEnd<'_> =
         crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::WaitEnd {
             within: LANDING_LOCK_CEILING,
-            ending: COMMIT_WITHDRAWN,
+            ending: THE_WAIT_ENDS,
         };
     let proven: String = crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::index_lock_evidence_words::proven_holder_line(
         7,

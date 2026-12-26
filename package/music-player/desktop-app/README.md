@@ -721,15 +721,18 @@ These words are proposed and not decided.
 
 ## Flatpak
 
-Installed from the player's own repository it is updated by `flatpak update`:
+Installed from the player's own repository or from the released single file,
+it is updated by `flatpak update`:
 
 ```sh
 flatpak install --user https://music-player-flatpak.aquaticat.workers.dev/music-player.flatpakref
+flatpak install --user dev.monochromatic.musicplayer.flatpak
 ```
 
-A released single file is installed with `flatpak install --user dev.monochromatic.musicplayer.flatpak`.
-It brings no updates:
-install the file of a newer release over it.
+The single file carries the repository's address,
+the runtime repository and the public signing key:
+installing it does not need the repository to answer,
+and `flatpak update` later brings newer releases from it.
 Both start with `flatpak run dev.monochromatic.musicplayer`,
 and the runtime comes from Flathub.
 The installation gives the player the Music folder permission from the start,
@@ -741,9 +744,13 @@ The two description files
 [`flatpak/music-player.flatpakrepo`](flatpak/music-player.flatpakrepo) and
 [`flatpak/music-player.flatpakref`](flatpak/music-player.flatpakref)
 hold a placeholder where the release step puts the public signing key before the upload.
+The public key the single file trusts,
+and the release step checks the secret against,
+is
+[`flatpak/music-player-release-signing-key.pub.asc`](flatpak/music-player-release-signing-key.pub.asc).
 
 `pants --no-pantsd export-codegen //package/music-player/desktop-app:build.flatpak` builds the commit checked out
-into the unsigned repository folder `dist/flatpak/repo`
+into the repository folder `dist/flatpak/repo`
 and `dist/flatpak/dev.monochromatic.musicplayer.flatpak` (the single file),
 with the license notices inside.
 Uncommitted changes are not built.
@@ -755,6 +762,10 @@ It needs `flatpak`,
 `flatpak-builder`,
 `git` and a network for the runtime and the crates of `Cargo.lock`;
 compiling has no network.
+The release job also sets `FLATPAK_GPG_PRIVATE_KEY`,
+whose public halves must be the committed key file,
+so the commit in the single file is signed by the repository key;
+without it a local build makes a single file without updates and without an embedded key.
 The task writes the license notices first,
 with `cargo-about` of the repository's tools
 (`pants --no-pantsd run //:chromapm.install`),
@@ -2597,6 +2608,23 @@ and holds an ignored measurement of the times.
 The timing tests print the median with the minimum and maximum of five runs in release builds.
 Run them with `--release` and `--no-capture` to read the numbers.
 
+The release workflow's `speed` job calls `.github/workflows/music-player-speed.yml` (D184).
+Its `limits` job builds this package's tests in a release build without fat LTO on `ubuntu-24.04`
+and runs only the tests that call `hold_to_the_limit`,
+one at a time with `--no-capture`;
+a passed limit fails the job.
+The nextest profile `limits` in `.config/nextest.toml` selects those tests,
+and `hold_to_the_limit` checks every test's `NEXTEST_TEST_NAME` against that filter in every build,
+so a caller missing from it fails the ordinary suite.
+Run the limits by hand from this folder:
+
+```bash
+# package/music-player/desktop-app
+CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
+  SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types \
+  cargo nextest run --profile limits --release --locked --no-capture
+```
+
 ## Keyboard
 
 The keyboard map and the focus model are decision D106 (extending D102) in `package/music-player/design/decisions.md`.
@@ -3255,12 +3283,15 @@ Once the drive or folder is gone:
    because that record is the newer one;
    the music folder's record stays as it was until the player next writes a place.
 
-The folder is waited for as at a start with a missing folder,
-under the same path only.
+The folder is waited for as at a start with a missing folder.
+When its drive is mounted under another path,
+the folder is found there
+([how the drive is found](#the-saved-folder-is-found-by-its-drive-not-by-its-path-alone)),
+with its list,
+its selected track and the place in the song.
 Once it answers,
 the list is compared with it,
 and a file whose size and modified time are unchanged is not measured again.
-A folder found under another path is not looked for.
 
 The folder's own entry is looked at (`folder_presence.rs`,
 on a thread of its own) when something hints at a loss:
@@ -3455,6 +3486,8 @@ when it begins,
 and taken back when it ends and when the player quits.
 A quit waits half a second at most for the server,
 so one that is slower then keeps the notification.
+On Windows the player clears every standing toast of its own id while it quits.
+On Windows a click on a notification body while another window covers the player asks the taskbar button for attention instead of bringing the player forward.
 A dismissed one does not come back until the state has ended and begun anew.
 It is posted without expiry,
 as `resident` when the server offers buttons,

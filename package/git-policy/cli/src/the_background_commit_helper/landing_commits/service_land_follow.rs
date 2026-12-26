@@ -19,6 +19,7 @@
 //! and the awaited one a task of the runtime asks (`reset_entries_awaiting`,
 //! `derived_names_awaiting`),
 //! which awaits every Git child on the runtime.
+//!  The reset and its two faces stand in the owed-index folder that both landing and merge may use.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -78,16 +79,15 @@ const INDEX_ATTEMPTS: usize = 5;
 /// the longest hold measured for one of Git's own short commands (see `INDEX_ATTEMPTS`).
 const INDEX_PAUSE: std::time::Duration = std::time::Duration::from_millis(100);
 
-/// The entries a landing installs in the index and the reset that installs them,
-/// kept in a file of their own to stay under the file-size limit.
-#[path = "service_land_follow_index_reset.rs"]
-pub mod index_reset;
-use self::index_reset::reset_once;
-use crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths;
+/// The reset that installs a landing's index entries.
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::{
+    IndexPaths,
+    reset_once,
+};
 /// The awaited derived names,
 /// read by the control that compares both faces of the reset.
 #[cfg(test)]
-use crate::the_background_commit_helper::landing_commits::service_land_follow_index_reset_paths::derived_names_awaiting;
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::derived_names_awaiting;
 
 /// What:
 ///  Updates the index entries of the commit's paths to the commit `new`,

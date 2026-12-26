@@ -23,6 +23,7 @@ use crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_wi
     LandingState,
     on_the_landing_state,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_prestage_the_markers_made_ahead::birth_ns_of;
 use std::os::unix::fs::{
     FileExt,
     MetadataExt,
@@ -48,8 +49,9 @@ pub enum Ownership {
 ///  Whether the lock at `lock` is still the file `held` names,
 /// holding exactly `marker`.
 /// Why:
-///   The same inode with the same content is the holder's own lock;
-/// a different inode,
+///   The same device,
+/// inode and birth time with the same content is the holder's own lock;
+/// a different one,
 /// or none,
 /// is another taker's,
 /// and the inode cannot be a reused number while `held` pins it.
@@ -72,7 +74,10 @@ pub fn inspect_ownership(
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ownership::Replaced,
         Err(error) => return Ownership::Unreadable(error),
     };
-    if on_path.dev() != ours.dev() || on_path.ino() != ours.ino() {
+    if on_path.dev() != ours.dev()
+        || on_path.ino() != ours.ino()
+        || birth_ns_of(&on_path) != birth_ns_of(&ours)
+    {
         return Ownership::Replaced;
     }
     // One byte more than the marker, so a longer text is told from it.

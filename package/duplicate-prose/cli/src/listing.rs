@@ -259,18 +259,16 @@ pub fn list_passages<W: Write>(output: &mut W) -> Result<(), String> {
 }
 
 /// What:
-///     The checkout facts the score command needs beside the visited passages.
+///     The setting the score command needs beside the visited passages.
 /// Why:
-///     The score command reads passage texts later from files under the root and skips configured pairs,
+///     The score command skips the configured pairs of files,
 ///     which the scan already loaded and checked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ScanEnvironment = { repositoryRoot: string; neverComparedPairs: [string, string][] };
+/// type ScanEnvironment = { neverComparedPairs: [string, string][] };
 /// ```
 pub(crate) struct ScanEnvironment {
-    /// The checkout root the tracked files were read from.
-    pub(crate) repository_root: PathBuf,
     /// The checked pairs of Markdown paths that are never compared with each other.
     pub(crate) never_compared_pairs: Vec<[String; 2]>,
 }
@@ -386,7 +384,6 @@ where
         }
     }
     return Ok(ScanEnvironment {
-        repository_root,
         never_compared_pairs: settings.never_compared_pairs,
     });
 }

@@ -1264,6 +1264,23 @@ fn main() -> Result<()> {
     folder_write_notifier.shutdown();
     // Takes the lasting notifications back.
     state_notifier.shutdown();
+    #[cfg(windows)]
+    {
+        let started = std::time::Instant::now();
+        match monochromatic_desktop_notification::windows::clear_history(
+            music_player::identity::WINDOWS_APP_USER_MODEL_ID,
+        ) {
+            Ok(()) => tracing::info!(
+                elapsed_ms = started.elapsed().as_millis() as u64,
+                "standing notifications were taken back at quit"
+            ),
+            Err(error) => tracing::warn!(
+                error = %error,
+                elapsed_ms = started.elapsed().as_millis() as u64,
+                "standing notifications could not be taken back at quit"
+            ),
+        }
+    }
     SweepGate::shared().close();
     finish_step(StartupStep::EventLoop, run_result)?;
     return Ok(());

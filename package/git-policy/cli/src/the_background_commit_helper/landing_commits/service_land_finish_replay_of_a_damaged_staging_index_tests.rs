@@ -131,10 +131,11 @@ fn replayed_with_a_staging_index_in(
     named.staging_index = Some(staging.clone());
     write_intent(world.context.journal.as_path(), &named)
         .expect("the intent names the staging index");
-    let owed: PathBuf = crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::path_of(
-        world.repo.join(".git").as_path(),
-        1,
-    );
+    let owed: PathBuf =
+        crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::path_of(
+            world.repo.join(".git").as_path(),
+            1,
+        );
     assert!(
         owed.exists(),
         "{}: the batch owes the index update the failed build did not make",

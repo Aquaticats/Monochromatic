@@ -1,14 +1,12 @@
 //! What:
 //!  Which user namespace and which process namespace this process stands in,
 //!  read from its own namespace links in the process table it was given.
-//!  The commit service asks before it judges a folder,
-//!  and a forwarded command asks about both before it removes a dead index lock
+//!  A forwarded command asks about both before it removes a dead index lock
 //!  (`removing_a_dead_lock_before_a_command_begins.rs`).
 //! Why:
-//!  A service that stands in another user namespace than the machine's first one
-//!  cannot place the processes outside it in a folder,
-//!  so it must not judge whether a worktree or a leftover folder is in use:
-//!  a service that can see does that.
+//!  A command that stands in another user namespace than the machine's first one
+//!  cannot place the processes outside it,
+//!  so it must not remove a dead index lock another program may hold.
 //!  The kernel names a user namespace by the inode its `/proc/<pid>/ns/user` link spells:
 //!  `namespaces(7)` gives the link's `user:[<inode>]` form
 //!  and says two processes in one namespace share its device and inode,
@@ -22,7 +20,7 @@
 //!  `PID_NS_INIT_INO = 0xEFFFFFFC` (`pid:[4026531836]`),
 //!  read from `/proc/<pid>/ns/pid`.
 //!  A container whose user namespace is not the first one is such a place too:
-//!  a service inside it leaves every removal to a service in the first namespace,
+//!  a command inside it leaves the dead lock to a command in the first namespace,
 //!  although its own PID namespace shows it every process of the container.
 //!  A link that cannot be read proves no namespace either way,
 //!  and a hidden process keeps nothing on its own,
@@ -60,11 +58,11 @@ pub(crate) const THE_FIRST_USER_NAMESPACE: &str = "user:[4026531837]";
 ///  in another one,
 ///  or in an answer that could not be read.
 /// Why:
-///  Only `First` may judge whether a worktree is in use;
-///  `Another` leaves that judgment to a service in the first namespace,
+///  Only `First` may remove a dead index lock;
+///  `Another` leaves that removal to a command in the first namespace,
 ///  and `Unreadable` leaves it too,
 ///  because a process table whose namespace link
-///  cannot be read gives no evidence that this service sees every process.
+///  cannot be read gives no evidence that no program outside holds the lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

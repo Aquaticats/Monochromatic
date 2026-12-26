@@ -14,6 +14,7 @@ export * from './elf-needs-from-objdump.ts';
 export * from './ide-release-install-text.ts';
 export * from './ide-release-layout.ts';
 export * from './music-player-flatpak-repository-order.ts';
+export * from './music-player-flatpak-repository-signing-key.ts';
 export * from './ide-release-notes.ts';
 export * from './product-release-layout.ts';
 export * from './release-decision.ts';

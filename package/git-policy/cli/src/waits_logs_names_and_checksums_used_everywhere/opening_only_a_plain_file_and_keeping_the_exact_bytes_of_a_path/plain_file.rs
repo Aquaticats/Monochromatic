@@ -28,7 +28,10 @@
 //! writePlainFile(path, bytes);              // the same, for a name the wrapper writes
 //! ```
 
-use std::os::unix::fs::OpenOptionsExt;
+use std::os::unix::fs::{
+    OpenOptionsExt,
+    PermissionsExt,
+};
 use std::path::Path;
 
 /// How many bytes of a small file this reads:
@@ -467,10 +470,35 @@ pub fn read_plain_text_at(
 /// function openedForWriting(path: string): File { const file = openSync(path, 'w', 0o666, O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW); return fstatSync(file).isFile() ? file : refuse(); }
 /// ```
 fn opened_for_writing(path: &Path) -> std::io::Result<std::fs::File> {
+    return opened_for_writing_with_mode(path, MODE_OF_A_NEW_FILE);
+}
+
+/// The permission bits a new file asks for when its writer names none:
+/// reading and writing for everybody,
+/// less what the account's `umask` takes away.
+/// It is what `std::fs::OpenOptions` asks for too.
+const MODE_OF_A_NEW_FILE: u32 = 0o666;
+
+/// What:
+///  `opened_for_writing`,
+///  with the permission bits a file asks for that is not there yet.
+/// Why:
+///  A copy of a private file has to be private from its first moment:
+///  a program that opened the new file while others could read it keeps reading after the bits are taken away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openedForWritingWithMode(path: string, mode: number): File; // openSync(path, 'w', mode, ...)
+/// ```
+fn opened_for_writing_with_mode(
+    path: &Path,
+    mode: u32,
+) -> std::io::Result<std::fs::File> {
     let file: std::fs::File = match std::fs::OpenOptions::new()
         .write(true)
         .create(true)
         .truncate(true)
+        .mode(mode)
         .custom_flags(libc::O_NONBLOCK | libc::O_CLOEXEC | libc::O_NOFOLLOW)
         .open(path)
     {
@@ -661,13 +689,41 @@ pub(crate) fn copy_file_bytes_by_reading_and_writing(
     source: &Path,
     destination: &Path,
 ) -> std::io::Result<u64> {
-    let mut input: std::fs::File = opened_plain(source, Links::Followed)?;
-    let metadata: std::fs::Metadata = input.metadata()?;
-    let mut output: std::fs::File = opened_for_writing(destination)?;
-    let copied: u64 = copy_open_bytes_by_reading_and_writing(&mut input, &mut output)?;
-    output.set_permissions(metadata.permissions())?;
-    return Ok(copied);
+    let (mut input, mut output): (std::fs::File, std::fs::File) =
+        opened_for_a_copy(source, destination)?;
+    return copy_open_bytes_by_reading_and_writing(&mut input, &mut output);
 }
+
+/// What:
+///  The two files of one plain copy,
+///  open,
+///  the destination empty and with the permission bits of the source.
+/// Why:
+///  A copy that fails or is killed half-way leaves what it wrote.
+///  With the bits set after the bytes,
+///  that rest of a private file could be read by other accounts.
+///  A destination that was there before keeps its own bits when it is opened,
+///  so they are set on the open file as well.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openedForACopy(source: string, destination: string): [File, File]; // fchmod before the first write
+/// ```
+fn opened_for_a_copy(
+    source: &Path,
+    destination: &Path,
+) -> std::io::Result<(std::fs::File, std::fs::File)> {
+    let input: std::fs::File = opened_plain(source, Links::Followed)?;
+    let permissions: std::fs::Permissions = input.metadata()?.permissions();
+    let output: std::fs::File =
+        opened_for_writing_with_mode(destination, permissions.mode() & PERMISSION_BITS)?;
+    output.set_permissions(permissions)?;
+    return Ok((input, output));
+}
+
+/// The bits of a file's mode that are permissions:
+/// the rest says what kind of file it is.
+const PERMISSION_BITS: u32 = 0o7777;
 
 /// What:
 ///  Reads `reader` in pieces until it answers end of file,
