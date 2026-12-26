@@ -81,7 +81,9 @@ if (command === 'show') {
 }
 if (command === 'ls-remote') {
   if (statusOf('lsRemoteStatus') !== 0) process.exit(statusOf('lsRemoteStatus'));
-  process.stdout.write(answers.lsRemote ?? '');
+  const ref = argv[3] ?? '';
+  const byTag = answers.lsRemoteByTag ?? {};
+  process.stdout.write(typeof byTag[ref] === 'string' ? byTag[ref] : (answers.lsRemote ?? ''));
   process.exit(0);
 }
 if (command === 'fetch') {
@@ -132,6 +134,10 @@ export type GitAnswers = {
    Text `ls-remote --tags` prints, which holds the tag line when the tag exists; absent means nothing.
    */
   readonly lsRemote?: string;
+  /**
+   Per-ref answers of `ls-remote --tags`, keyed by the full `refs/tags/...` argument; a ref absent here uses `lsRemote`.
+   */
+  readonly lsRemoteByTag?: Readonly<Record<string, string>>;
   /**
    Status of `ls-remote`; absent means 0.
    */

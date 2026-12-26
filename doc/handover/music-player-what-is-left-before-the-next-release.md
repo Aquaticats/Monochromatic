@@ -51,8 +51,7 @@ When the run has ended:
 The session reads the whole difference of a branch before it lands.
 
 Finished and on main since 05:30,
-for the release after 0.2.0
-(its changelog does not name them yet):
+so they come with 0.2.0:
 
 - Windows notifications that are clicked.
 - The last song among a million on Android.
@@ -66,17 +65,14 @@ for the release after 0.2.0
 - The two Windows builds of a release take less time
   ([measured](../planning/music-player-windows-second-build-measured-2026-12-26.md));
   the next release that is not an alpha shows how much.
+- Alphas of the player come out of the release workflow
+  ([D185](../../package/music-player/design/decisions.md),
+  [the runbook's section](../runbook/release-the-music-player.md#an-alpha-release));
+  no alpha has tried it yet.
 
 Still being worked on,
 each on its own branch:
 
-- Alphas of the player come out of the release workflow,
-  `feat/music-player-release-workflow-brings-out-alphas-without-the-long-gates`
-  ([D185](../../package/music-player/design/decisions.md)):
-  built and read;
-  its own tests have not run yet,
-  and an alpha must save no Alpine cache.
-  The first alpha may come before or after 0.2.0.
 - The release times the new version against the last one,
   `test/music-player-desktop-app-a-test-that-times-two-players-in-turns`.
 - Why Windows refuses to eject a stick while its songs are measured,
