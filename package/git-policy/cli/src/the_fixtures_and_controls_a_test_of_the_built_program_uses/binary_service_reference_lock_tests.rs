@@ -26,6 +26,7 @@ use super::commit::{
 };
 use super::support::{
     bounded_for,
+    give_service_environment,
     wrapper_first_path,
 };
 /// The full pipe nobody drains,
@@ -126,6 +127,16 @@ fn a_repository_with_one_tracked_file(fixture: &Fixture) -> PathBuf {
 /// and the branch the commits go to.
 fn scene(name: &str) -> (Fixture, PathBuf, FixtureService) {
     let fixture: Fixture = fixture(name);
+    give_service_environment(
+        &fixture,
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::STALL_VARIABLE,
+        "held-after-the-branch-write",
+    );
+    give_service_environment(
+        &fixture,
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::STALL_MILLISECONDS_VARIABLE,
+        "120000",
+    );
     let repo: PathBuf = a_repository_with_one_tracked_file(&fixture);
     let service: FixtureService = start_fixture_service(&fixture);
     service.serve(&fixture, repo.join(".git").as_path());
