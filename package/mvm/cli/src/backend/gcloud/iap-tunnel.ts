@@ -519,7 +519,8 @@ export class IapTunnel {
     if (this.#closed)
       return;
     if (!this.#connected) {
-      this.#settleHandshake?.reject(new Error(reason,),);
+      if (this.#settleHandshake !== undefined)
+        this.#settleHandshake.reject(new Error(reason,),);
       return;
     }
     if (this.#reconnecting)

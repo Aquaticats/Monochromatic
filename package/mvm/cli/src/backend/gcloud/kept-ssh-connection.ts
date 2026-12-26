@@ -359,7 +359,7 @@ export async function runOnGcloudMachine({
   /**
    How `ssh` connects to it by itself.
    */
-  const way = directWay({
+  const way = await directWay({
     name,
     target,
   },);

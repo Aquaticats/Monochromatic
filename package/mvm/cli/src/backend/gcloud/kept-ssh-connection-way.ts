@@ -4,6 +4,7 @@
  @module
  */
 
+import { scriptOfTheMvmCommand, } from '../background-process.ts';
 import { VM_PREFIX, } from '../../config.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import {
@@ -90,13 +91,13 @@ export function keptOptions(socket: string,): readonly string[] {
 
  @returns OpenSSH option tokens
  */
-function tunnelOptions({
+async function tunnelOptions({
   target,
   name,
 }: {
   readonly target: GcloudTarget;
   readonly name: string;
-},): readonly string[] {
+},): Promise<readonly string[]> {
   /**
    Whether this run stands in for gcloud through MVM_GCLOUD_COMMAND, where the
    stand-in tunnel is the only tunnel a test has.
@@ -107,9 +108,10 @@ function tunnelOptions({
    on one line when it cannot open, or gcloud itself when a stand-in `gcloud`
    is named, each word quoted for the shell OpenSSH runs it with.
    */
+  const script = await scriptOfTheMvmCommand();
   const quoted = shellLineFromWords({
     osFamily: 'linux',
-    words: gcloudIsStandIn
+    words: gcloudIsStandIn || (script === '')
       ? [
         ...gcloudCommand(),
         'compute',
@@ -125,10 +127,7 @@ function tunnelOptions({
       ]
       : [
         process.execPath,
-        ...process.argv.slice(
-          1,
-          2,
-        ),
+        script,
         '--internal-iap-tunnel',
         target.project
           .id,
@@ -172,13 +171,13 @@ function tunnelOptions({
  const way = directWay({ target, name: 'dev-01' });
  ```
  */
-export function directWay({
+export async function directWay({
   target,
   name,
 }: {
   readonly target: GcloudTarget;
   readonly name: string;
-},): GcloudSshWay | typeof NO_DIRECT_WAY {
+},): Promise<GcloudSshWay | typeof NO_DIRECT_WAY> {
   /**
    Machine read from the listing.
    */
@@ -203,7 +202,7 @@ export function directWay({
    How the bytes reach the machine.
    */
   const routeOptions = (target.route === 'iap-nat')
-    ? tunnelOptions({
+    ? await tunnelOptions({
       name,
       target,
     },)

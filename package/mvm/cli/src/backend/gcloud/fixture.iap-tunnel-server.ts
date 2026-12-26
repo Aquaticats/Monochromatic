@@ -1,17 +1,18 @@
 /**
  A stand-in IAP tunnel server speaking the frame layout mvm's own tunnel
- implements, made for tests and not a capture of Google's service.
-
- It accepts one WebSocket per connection, answers connect with a session id,
- echoes DATA frames back, acknowledges received bytes, keeps a session's sent
- bytes for reconnect, and can refuse a token, never answer, or cut a connection.
+ implements, on the `ws` library. It is made for tests and is not a capture of
+ Google's service: it answers connect with a session id, echoes DATA frames,
+ acknowledges received bytes, and can refuse a token, never answer or cut a
+ connection.
 
  @module
  */
 
-import { createHash, } from 'node:crypto';
+import type { IncomingMessage, } from 'node:http';
 import { createServer, } from 'node:http';
 import type { Duplex, } from 'node:stream';
+
+import { WebSocketServer, } from 'ws';
 
 /**
  Options one stand-in server runs with.
@@ -33,34 +34,19 @@ export type RunningIapTunnelServer = AsyncDisposable & {
 };
 
 /**
- Server-side session state for reconnect.
+ The `ws` server the stand-in upgrades connections through.
  */
-type Session = {
-  sid: Uint8Array;
-  received: number;
-  sent: Uint8Array[];
-};
-
-const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
-
-function unmaskedFrame(opcode: number, payload: Uint8Array,): Buffer {
-  const header = payload.length <= 125
-    ? Buffer.from([
-      0x80 | opcode,
-      payload.length,
-    ],)
-    : Buffer.from([
-      0x80 | opcode,
-      126,
-      (payload.length >> 8) & 0xFF,
-      payload.length & 0xFF,
-    ],);
-  return Buffer.concat([
-    header,
-    Buffer.from(payload,),
-  ],);
+function makeServer(): WebSocketServer {
+  return new WebSocketServer({ noServer: true, },);
 }
 
+/**
+ Builds a server DATA frame carrying bytes.
+
+ @param data - payload bytes
+
+ @returns frame bytes
+ */
 function serverDataFrame(data: Uint8Array,): Buffer {
   const payload = Buffer.alloc(6 + data.length,);
   payload.writeUInt16BE(
@@ -73,29 +59,45 @@ function serverDataFrame(data: Uint8Array,): Buffer {
   );
   Buffer.from(data,)
     .copy(payload, 6,);
-  return unmaskedFrame(
-    2,
-    payload,
-  );
+  return payload;
 }
 
-function serverAckFrame(bytes: number,): Buffer {
+/**
+ Builds one server frame with a 64-bit count.
+
+ @param tag - frame tag
+
+ @param bytes - count
+
+ @returns frame bytes
+ */
+function countFrame({
+  bytes,
+  tag,
+}: {
+  readonly bytes: number;
+  readonly tag: number;
+},): Buffer {
   const payload = Buffer.alloc(10,);
   payload.writeUInt16BE(
-    0x0007,
+    tag,
     0,
   );
   payload.writeBigUInt64BE(
     BigInt(bytes,),
     2,
   );
-  return unmaskedFrame(
-    2,
-    payload,
-  );
+  return payload;
 }
 
-function serverSidFrame(sid: Uint8Array,): Buffer {
+/**
+ Builds the connect answer carrying the session id.
+
+ @param sid - session id bytes
+
+ @returns frame bytes
+ */
+function sidFrame(sid: Uint8Array,): Buffer {
   const payload = Buffer.alloc(6 + sid.length,);
   payload.writeUInt16BE(
     0x0001,
@@ -107,89 +109,23 @@ function serverSidFrame(sid: Uint8Array,): Buffer {
   );
   Buffer.from(sid,)
     .copy(payload, 6,);
-  return unmaskedFrame(
-    2,
-    payload,
-  );
+  return payload;
 }
 
-function serverReconnectAckFrame(bytes: number,): Buffer {
-  const payload = Buffer.alloc(10,);
-  payload.writeUInt16BE(
-    0x0002,
-    0,
-  );
-  payload.writeBigUInt64BE(
-    BigInt(bytes,),
-    2,
-  );
-  return unmaskedFrame(
-    2,
-    payload,
-  );
-}
+/**
+ Sends one binary protocol message through a WebSocket.
 
-function parseClientFrames(
-  socket: Duplex,
-  onFrame: (tag: number, rest: Buffer,) => void,
-  onClose: () => void,
+ @param socket - open WebSocket
+
+ @param message - frame payload
+
+ @returns nothing once queued
+ */
+function sendFrame(
+  socket: { send: (data: Buffer,) => void },
+  message: Buffer,
 ): void {
-  let pending = Buffer.alloc(0,);
-  socket.on(
-    'data',
-    function received(chunk: Buffer,) {
-      pending = Buffer.concat([
-        pending,
-        chunk,
-      ],);
-      for (;;) {
-        if (pending.length < 2)
-          return;
-        const first = pending[0] ?? 0;
-        const second = pending[1] ?? 0;
-        const opcode = first & 0x0F;
-        const masked = (second & 0x80) !== 0;
-        let length = second & 0x7F;
-        let offset = 2;
-        if (length === 126) {
-          if (pending.length < 4)
-            return;
-          length = pending.readUInt16BE(2,);
-          offset = 4;
-        }
-        if (masked) {
-          offset += 4;
-        }
-        if (pending.length < offset + length)
-          return;
-        const mask = masked
-          ? pending.subarray(
-            offset - 4,
-            offset,
-          )
-          : undefined;
-        const payload = Buffer.from(pending.subarray(
-          offset,
-          offset + length,
-        ),);
-        pending = pending.subarray(offset + length,);
-        if (mask !== undefined) {
-          for (let index = 0; index < payload.length; index += 1)
-            payload[index] = (payload[index] ?? 0) ^ (mask[index % 4] ?? 0);
-        }
-        if (opcode === 0x8) {
-          onClose();
-          return;
-        }
-        if (opcode === 0x2) {
-          onFrame(
-            payload.readUInt16BE(0,),
-            payload.subarray(2,),
-          );
-        }
-      }
-    },
-  );
+  socket.send(message,);
 }
 
 /**
@@ -198,110 +134,139 @@ function parseClientFrames(
  @param options - token expected and behaviour switches
 
  @returns the running server
+
+ @example
+ ```ts
+ await using server = await startIapTunnelServer({ token: 'test-token' });
+ ```
  */
 export async function startIapTunnelServer(options: IapTunnelServerOptions = {},): Promise<RunningIapTunnelServer> {
-  const sessions = new Map<string, Session>();
+  /**
+   Sessions kept for reconnect, keyed by their id text.
+   */
+  const sessions = new Map<string, { received: number; sent: Uint8Array[] }>();
+  /**
+   Authorization headers received.
+   */
   const tokens: string[] = [];
+  /**
+   Data payloads the server received.
+   */
   const sent: Uint8Array[] = [];
-  let connections = 0;
+  /**
+   Upgrade sockets the server holds, so disposal ends them.
+   */
   const sockets = new Set<Duplex>();
+  /**
+   Connections accepted.
+   */
+  const state = { connections: 0, };
+  const wss = makeServer();
   const server = createServer();
-  server.on(
-    'upgrade',
-    function upgraded(request, socket,) {
-      connections += 1;
-      sockets.add(socket,);
-      socket.on(
-        'close',
-        () => {
-          sockets.delete(socket,);
-        },
-      );
-      const auth = request.headers.authorization ?? '';
-      tokens.push(auth,);
-      const expectedToken = options.token ?? 'test-token';
-      if (auth !== `Bearer ${expectedToken}`) {
-        socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n',);
-        socket.destroy();
-        return;
-      }
-      if (options.neverAnswer === true) {
-        const key = request.headers['sec-websocket-key'] ?? '';
-        const accept = createHash('sha1',)
-          .update(`${key}${GUID}`,)
-          .digest('base64',);
-        socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\nSec-WebSocket-Protocol: relay.tunnel.cloudproxy.app\r\n\r\n`,);
-        return;
-      }
-      const key = request.headers['sec-websocket-key'] ?? '';
-      const accept = createHash('sha1',)
-        .update(`${key}${GUID}`,)
-        .digest('base64',);
-      socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\nSec-WebSocket-Protocol: relay.tunnel.cloudproxy.app\r\n\r\n`,);
+  wss.on(
+    'connection',
+    function connected(socket, request: IncomingMessage,) {
       const url = new URL(
         request.url ?? '/',
         'http://127.0.0.1',
       );
+      if (options.neverAnswer === true)
+        return;
       let dataFrames = 0;
       if (url.pathname.endsWith('/reconnect')) {
-        const sidText = url.searchParams.get('sid') ?? '';
-        const session = sessions.get(sidText);
+        const session = sessions.get(url.searchParams.get('sid') ?? '',);
         if (session === undefined) {
-          socket.destroy();
+          socket.close();
           return;
         }
-        socket.write(serverReconnectAckFrame(session.received,),);
-        parseClientFrames(
+        sendFrame(
           socket,
-          (tag, rest) => {
-            if (tag === 0x0004) {
-              incoming += rest.readUInt32BE(0,);
-              session.received += rest.readUInt32BE(0,);
-              const data = rest.subarray(4, 4 + rest.readUInt32BE(0,));
-              session.sent.push(data,);
-              sent.push(data,);
-              socket.write(serverAckFrame(session.received,),);
-              socket.write(serverDataFrame(data,),);
-            }
-          },
-          () => {
-            socket.destroy();
-          },
+          countFrame({
+            bytes: session.received,
+            tag: 0x0002,
+          },),
         );
-        return;
       }
-      const sid = Buffer.from(`stand-in-session-${String(connections,)}`,);
-      const session: Session = {
-        received: 0,
-        sent: [],
-        sid,
-      };
-      sessions.set(Buffer.from(sid,)
-        .toString('latin1',), session,);
-      socket.write(serverSidFrame(sid,),);
-      parseClientFrames(
-        socket,
-        (tag, rest) => {
+      else {
+        const sid = Buffer.from(`stand-in-session-${String(state.connections,)}`,);
+        sessions.set(sid.toString('utf8',), {
+          received: 0,
+          sent: [],
+        },);
+        sendFrame(
+          socket,
+          sidFrame(sid,),
+        );
+      }
+      socket.on(
+        'message',
+        function message(data: Buffer, isBinary: boolean,) {
+          if (!isBinary)
+            return;
+          const tag = data.readUInt16BE(0,);
           if (tag !== 0x0004)
             return;
-          const length = rest.readUInt32BE(0,);
-          const data = rest.subarray(
-            4,
-            4 + length,
+          const length = data.readUInt32BE(2,);
+          const payload = data.subarray(
+            6,
+            6 + length,
           );
-          session.received += data.length;
-          session.sent.push(Buffer.from(data,),);
-          sent.push(Buffer.from(data,),);
-          socket.write(serverAckFrame(session.received,),);
+          const session = sessions.get(url.pathname.endsWith('/reconnect')
+            ? (url.searchParams.get('sid') ?? '')
+            : `stand-in-session-${String(state.connections,)}`,);
+          if (session === undefined)
+            return;
+          session.received += payload.length;
+          session.sent.push(Buffer.from(payload,),);
+          sent.push(Buffer.from(payload,),);
           dataFrames += 1;
           if ((options.cutAfterDataFrames !== undefined) && (dataFrames >= options.cutAfterDataFrames)) {
-            socket.destroy();
+            socket.terminate();
             return;
           }
-          socket.write(serverDataFrame(data,),);
+          sendFrame(
+            socket,
+            countFrame({
+              bytes: session.received,
+              tag: 0x0007,
+            },),
+          );
+          sendFrame(
+            socket,
+            serverDataFrame(payload,),
+          );
         },
-        () => {
-          socket.destroy();
+      );
+    },
+  );
+  server.on(
+    'upgrade',
+    function upgraded(request, socket,) {
+      sockets.add(socket,);
+      socket.on(
+        'close',
+        function gone() {
+          sockets.delete(socket,);
+        },
+      );
+      state.connections += 1;
+      const auth = request.headers.authorization ?? '';
+      tokens.push(auth,);
+      if (auth !== `Bearer ${options.token ?? 'test-token'}`) {
+        socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n',);
+        socket.destroy();
+        return;
+      }
+      wss.handleUpgrade(
+        request,
+        socket,
+        Buffer.alloc(0,),
+        function accepted(webSocket,) {
+          wss.emit(
+            'connection',
+            webSocket,
+            request,
+          );
         },
       );
     },
@@ -318,13 +283,16 @@ export async function startIapTunnelServer(options: IapTunnelServerOptions = {},
   const address = server.address();
   const port = ((address !== null) && ((typeof address) === 'object')) ? address.port : 0;
   return {
-    connections: () => connections,
+    connections: () => state.connections,
     sent,
     tokens,
     url: `ws://127.0.0.1:${String(port,)}/v4`,
     async [Symbol.asyncDispose](): Promise<void> {
       for (const socket of sockets)
         socket.destroy();
+      for (const client of wss.clients)
+        client.terminate();
+      wss.close();
       server.closeAllConnections();
       await new Promise<void>(function closed(resolve,) {
         server.close(() => {
