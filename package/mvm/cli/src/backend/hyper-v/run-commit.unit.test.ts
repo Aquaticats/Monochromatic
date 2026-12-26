@@ -380,6 +380,7 @@ await describe({
         await rm(reached, { force: true, },);
         await rm(release, { force: true, },);
         await withEnv({
+          MVM_GUEST_SSH_LONG_MARKER: 'long-marker',
           MVM_GUEST_SSH_STREAM_MARKER: 'stream-marker',
           MVM_GUEST_SSH_STREAM_REACHED: reached,
           MVM_GUEST_SSH_STREAM_RELEASE: release,
