@@ -1,9 +1,10 @@
 package dev.monochromatic.musicplayer
 
 import dev.monochromatic.musicplayer.core.SweepPauseGate
+import dev.monochromatic.musicplayer.core.waitUntil
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -120,6 +121,8 @@ class PeakSweepCoordinatorTest {
     fun cancellationStopsWorkAndStillRunsFinalFlush() = runBlocking {
         val started = AtomicInteger(0)
         val flushes = AtomicInteger(0)
+        /** Never completed, so every worker stays on its claimed item until cancelled. */
+        val held = CompletableDeferred<Unit>()
         val job = launch {
             sweepTracksInParallel(
                 items = (0 until HUGE_COUNT).toList(),
@@ -129,22 +132,17 @@ class PeakSweepCoordinatorTest {
                 maxTracks = Int.MAX_VALUE,
                 process = {
                     started.incrementAndGet()
-                    delay(PER_ITEM_MS)
+                    held.await()
                     SweepOutcome.MEASURED
                 },
                 onFlush = { flushes.incrementAndGet() },
                 onProgress = { _, _ -> },
             )
         }
-        delay(SETTLE_MS)
+        waitUntil("every worker to claim its first item") { started.get() == FEW_WORKERS }
         val before = started.get()
         job.cancelAndJoin()
-        delay(SETTLE_MS)
-        val after = started.get()
-        assertTrue(
-            "workers must stop claiming after cancel (before=$before after=$after)",
-            after - before <= FEW_WORKERS,
-        )
+        assertEquals("workers must stop claiming after cancel", before, started.get())
         assertTrue("the final flush must run even on cancellation", flushes.get() >= 1)
     }
 
@@ -193,7 +191,7 @@ class PeakSweepCoordinatorTest {
                 pauseGate = gate,
             )
         }
-        delay(SETTLE_MS)
+        waitUntil("every worker to wait at the paused gate") { gate.waitingWorkers == FEW_WORKERS }
         assertEquals("a paused gate must stop every claim", 0, calls.get())
         gate.resume()
         withTimeout(WAIT_MS) { sweep.join() }
@@ -207,6 +205,8 @@ class PeakSweepCoordinatorTest {
         val gate = SweepPauseGate()
         val calls = AtomicInteger(0)
         val seen = ConcurrentHashMap.newKeySet<Int>()
+        /** Released once the gate is paused, so each worker stays on its first claim until then. */
+        val firstClaims = CompletableDeferred<Unit>()
         val sweep = launch(Dispatchers.Default) {
             sweepTracksInParallel(
                 items = (0 until PAUSE_ITEMS).toList(),
@@ -215,9 +215,11 @@ class PeakSweepCoordinatorTest {
                 notifyEvery = Int.MAX_VALUE,
                 maxTracks = Int.MAX_VALUE,
                 process = { item ->
-                    calls.incrementAndGet()
+                    val claimed = calls.incrementAndGet()
                     seen.add(item)
-                    delay(PER_ITEM_MS)
+                    if (claimed <= FEW_WORKERS) {
+                        firstClaims.await()
+                    }
                     SweepOutcome.MEASURED
                 },
                 onFlush = { },
@@ -225,13 +227,12 @@ class PeakSweepCoordinatorTest {
                 pauseGate = gate,
             )
         }
-        delay(SETTLE_MS)
+        waitUntil("every worker to claim its first item") { calls.get() == FEW_WORKERS }
         gate.pause()
-        // In-flight decodes may still finish, but no worker may claim after the gate closed.
-        delay(PER_ITEM_MS * 3)
+        firstClaims.complete(Unit)
+        waitUntil("every worker to wait at the paused gate") { gate.waitingWorkers == FEW_WORKERS }
         val atPause = calls.get()
-        delay(SETTLE_MS)
-        assertEquals("no claims while paused", atPause, calls.get())
+        assertEquals("no claims while paused", FEW_WORKERS, atPause)
         assertTrue("the sweep must not have finished while paused", atPause < PAUSE_ITEMS)
         gate.resume()
         withTimeout(WAIT_MS) { sweep.join() }
@@ -258,7 +259,7 @@ class PeakSweepCoordinatorTest {
                 pauseGate = gate,
             )
         }
-        delay(SETTLE_MS)
+        waitUntil("every worker to wait at the paused gate") { gate.waitingWorkers == FEW_WORKERS }
         withTimeout(WAIT_MS) { sweep.cancelAndJoin() }
         assertTrue("the final flush must run even when cancelled while paused", flushes.get() >= 1)
     }
@@ -313,8 +314,6 @@ class PeakSweepCoordinatorTest {
         private const val OUTCOME_ITEMS = 400
         private const val HUGE_COUNT = 10_000
         private const val SERIAL_COUNT = 30
-        private const val PER_ITEM_MS = 20L
-        private const val SETTLE_MS = 80L
         private const val PAUSE_ITEMS = 60
         private const val WAIT_MS = 5_000L
         private const val NO_WORKERS = 0
