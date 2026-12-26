@@ -276,10 +276,58 @@ The observed pair is the symptom above from push run 51976546105 on 2026-12-26.
 The failing path is `sync_db_validate` lines 113-135,
 `_alpm_check_pgp_helper` lines 855-862,
 `_alpm_process_siglist` lines 960-973 and `sync_syncdbs` lines 167-180 above.
-The reproduction harness and its run are in
-[the repository wrapper section](#verified-workarounds) below;
-the control build without the wrapper stops on
-the same two lines and the build with the wrapper succeeds on the next mirror.
+
+### The reproduction harness and its runs
+
+On a rented Google Cloud machine from pushed commit `cbb5100fd31` on 2026-12-26,
+a small Node HTTP server ran on the loopback address as the first mirror in a mirror list,
+with `https://us.cachyos.org/repo/$arch_v4/$repo` second.
+The server took the real `cachyos-extra-v4.db` and its `.db.sig` from the US mirror,
+flipped one byte in the list and served the pair for every `.db` and `.db.sig` request.
+The Containerfile copied that mirror list to `/etc/pacman.d/cachyos-v4-mirrorlist` and ran
+`pacman --disable-sandbox --sync --refresh --noconfirm`.
+
+Control build without the wrapper,
+run directly with `podman build --network=host`:
+
+```text
+# proof-run-3.log control build on 2026-12-26
+STEP 3/4: RUN pacman --disable-sandbox --sync --refresh --noconfirm
+error: cachyos-v4: signature from "CachyOS <admin@cachyos.org>" is invalid
+error: cachyos-core-v4: signature from "CachyOS <admin@cachyos.org>" is invalid
+error: cachyos-extra-v4: signature from "CachyOS <admin@cachyos.org>" is invalid
+error: failed to synchronize all databases (unexpected error)
+Error: building at STEP "RUN pacman --disable-sandbox --sync --refresh --noconfirm": while running runtime: exit status 1
+```
+
+The wrapper build,
+run through `package/test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts`
+with `--image localhost/monochromatic/pacman-mirror-proof --containerfile Containerfile --force -- --network=host`,
+finished with exit status 0:
+
+```text
+# proof-run-3.log wrapper build on 2026-12-26
+STEP 3/5: RUN pacman --disable-sandbox --sync --refresh --noconfirm
+error: cachyos-v4: signature from "CachyOS <admin@cachyos.org>" is invalid
+error: cachyos-core-v4: signature from "CachyOS <admin@cachyos.org>" is invalid
+error: cachyos-extra-v4: signature from "CachyOS <admin@cachyos.org>" is invalid
+error: failed to synchronize all databases (unexpected error)
+:: Synchronizing package databases...
+...
+STEP 4/5: RUN echo mirror proof image built
+mirror proof image built
+COMMIT localhost/monochromatic/pacman-mirror-proof
+pacman refresh failed with an invalid signature; retrying with another mirror first (retry 1 of 3)
+```
+
+The server's request list showed each of the three CachyOS `.db` files and their `.sig` files requested twice:
+once while the local server was first,
+and once after the wrapper moved it behind the US mirror.
+`podman image exists localhost/monochromatic/pacman-mirror-proof` exited 0.
+The wrapper accepted no invalid signature:
+the first attempt failed,
+the mirror list rotated,
+and the second attempt downloaded valid pairs from the next mirror.
 
 ## Verified workarounds
 
