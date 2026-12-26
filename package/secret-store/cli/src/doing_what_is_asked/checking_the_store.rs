@@ -1,5 +1,5 @@
 //! What:
-//! `secret check`.
+//! `secret doctor`.
 //! Why:
 //! Most mistakes would otherwise show only as a program that cannot sign in.
 //! It shows names and never a value,

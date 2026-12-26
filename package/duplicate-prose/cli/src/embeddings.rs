@@ -69,18 +69,8 @@ use std::collections::HashSet;
 /// // Built in: const queue: Array<Range> = []; queue.unshift(...).
 /// ```
 use std::collections::VecDeque;
-/// Import the environment lookup for the key and the endpoint override.
-/// What:
-///     `std::env::var` reads one named environment variable into an owned `String`;
-///     its sibling `var_os` keeps non-UTF-8 values.
-/// Why:
-///     The key arrives as `DUPLICATE_PROSE_VOYAGE_API_KEY` and tests override the endpoint through another variable.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: process.env.NAME.
-/// ```
-use std::env;
+/// Import the environment lookup is now owned by the shared connection module,
+/// so this file imports no environment reader directly.
 /// Import the writer trait so the command can write its summary to standard output or a test buffer.
 /// What:
 ///     `Write` is the trait of anything that accepts bytes and reports write failures;
@@ -106,6 +96,32 @@ use std::io::Write;
 /// ```
 use std::path::PathBuf;
 
+/// Import the shared summary writers.
+/// What:
+///     `write_summary_line` writes one line with the embed write-failure message,
+///     and `flush_summary` flushes before paid work.
+/// Why:
+///     The scoring command uses the same writers with its own command name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { flushSummary, writeSummaryLine } from './command_output.ts';
+/// ```
+use crate::command_output::{
+    flush_summary,
+    write_summary_line,
+};
+/// Import the embeddings endpoint client.
+/// What:
+///     `EmbeddingsClient` builds the embedding request and validates the answer.
+/// Why:
+///     The embed command sends each batch through this one client.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EmbeddingsClient } from './embedding_api.ts';
+/// ```
+use crate::embedding_api::EmbeddingsClient;
 /// Import the passage visitor from the listing module.
 /// What:
 ///     `visit_passages` runs the tracked-file scan and calls its closure once per passage;
@@ -147,35 +163,45 @@ use crate::vector_store::{
     VectorStore,
     database_path,
 };
-/// Import the Voyage client and its constants.
+/// Import the Voyage client constants and helpers.
 /// What:
-///     `VoyageClient` sends one batch with retries,
-///     `VoyageFailure` separates a too-large refusal from a final stop,
-///     and the constants name the model,
+///     The model,
 /// width,
 /// limits,
-/// key variable,
-/// endpoint and price rule.
+/// failure type and price rules name every Voyage value the embed command reads.
 /// Why:
-///     The command needs each of those values without repeating any Voyage number or variable name.
+///     The embed command needs each of those values without repeating any Voyage number or variable name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { costUsDollars, estimatedTokensForText, priceFor, VoyageClient, VoyageFailure, VOYAGE_API_KEY_ENV, VOYAGE_ENDPOINT_ENV, VOYAGE_EMBEDDINGS_URL, VOYAGE_MODEL, VOYAGE_VECTOR_WIDTH, MAX_TEXTS_PER_REQUEST, MAX_TOKENS_PER_REQUEST } from './voyage_api.ts';
+/// import { costUsDollars, estimatedTokensForText, priceFor, VoyageFailure, VOYAGE_ENDPOINT_ENV, VOYAGE_EMBEDDINGS_URL, VOYAGE_MODEL, VOYAGE_VECTOR_WIDTH, MAX_TEXTS_PER_REQUEST, MAX_TOKENS_PER_REQUEST } from './voyage_api.ts';
 /// ```
 use crate::voyage_api::{
     MAX_TEXTS_PER_REQUEST,
     MAX_TOKENS_PER_REQUEST,
-    VOYAGE_API_KEY_ENV,
     VOYAGE_EMBEDDINGS_URL,
     VOYAGE_ENDPOINT_ENV,
     VOYAGE_MODEL,
     VOYAGE_VECTOR_WIDTH,
-    VoyageClient,
     VoyageFailure,
     cost_us_dollars,
     estimated_tokens_for_text,
     price_for,
+};
+/// Import the shared key and endpoint readers.
+/// What:
+///     `read_api_key` reports both ways to start the tool when the key is absent,
+///     and `read_endpoint` applies the endpoint override.
+/// Why:
+///     Both commands use the same two readers with their own endpoint variable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readApiKey, readEndpoint } from './voyage_connection.ts';
+/// ```
+use crate::voyage_connection::{
+    read_api_key,
+    read_endpoint,
 };
 
 /// What:
@@ -330,52 +356,6 @@ fn request_ranges(items: &[MissingText]) -> Vec<(usize, usize)> {
 }
 
 /// What:
-///     Writes one summary line to the command's output writer.
-/// Why:
-///     Every summary line shares the same failure message when standard output is closed or full.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function writeLine(output: Writable, line: string): void {
-///   output.write(line + '\n');
-/// }
-/// ```
-fn write_line<W: Write>(
-    output: &mut W,
-    line: &str,
-) -> Result<(), String> {
-    // `writeln!` writes the line and its line break and reports a closed or full stream.
-    writeln!(output, "{line}").map_err(|error| {
-        return format!(
-            "standard output: cannot write the embed summary: {error}; check that standard output is open and writable, then run duplicate-prose embed again"
-        );
-    })?;
-    return Ok(());
-}
-
-/// What:
-///     Flushes the summary writer before requests begin or the command ends.
-/// Why:
-///     A reader must see the estimate before a long paid request starts,
-///     and a closed pipe must fail before finishing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function flushOutput(output: Writable): void {
-///   output.flush();
-/// }
-/// ```
-fn flush_output<W: Write>(output: &mut W) -> Result<(), String> {
-    // `flush` pushes buffered bytes to the underlying stream.
-    output.flush().map_err(|error| {
-        return format!(
-            "standard output: cannot flush the embed summary: {error}; check that standard output is open and writable, then run duplicate-prose embed again"
-        );
-    })?;
-    return Ok(());
-}
-
-/// What:
 ///     Runs `duplicate-prose embed`,
 ///     printing the missing count and cost estimate,
 ///     then asking Voyage only for texts without a stored vector.
@@ -398,11 +378,11 @@ pub fn embed_passages<W: Write>(
     estimate_only: bool,
 ) -> Result<(), String> {
     // Look up the model price first so a model without a price stops before scanning.
-    let price = price_for(VOYAGE_MODEL)?;
+    let price = price_for(VOYAGE_MODEL, "embed")?;
     let database_file: PathBuf = database_path()?;
     // A missing database file means no stored hashes; an existing newer one is refused here.
     let stored_hashes: HashSet<[u8; 32]> =
-        match VectorStore::open_existing_read_only(database_file.as_path())? {
+        match VectorStore::open_existing_read_only(database_file.as_path(), "embed")? {
             Some(store) => store.stored_hashes(VOYAGE_MODEL)?,
             // `HashSet::new()` supplies the empty set for a first run.
             None => HashSet::new(),
@@ -414,16 +394,19 @@ pub fn embed_passages<W: Write>(
         .map(|item| return item.estimated_tokens as u64)
         .sum();
     let estimated_dollars: f64 = cost_us_dollars(estimated_tokens, price);
-    write_line(
+    write_summary_line(
         output,
+        "embed",
         format!("texts without a vector: {}", missing.len()).as_str(),
     )?;
-    write_line(
+    write_summary_line(
         output,
+        "embed",
         format!("estimated tokens: {estimated_tokens}").as_str(),
     )?;
-    write_line(
+    write_summary_line(
         output,
+        "embed",
         format!(
             "estimated US dollars: {estimated_dollars:.8} ({} at {} US dollars per million tokens, {}, read on {})",
             price.model,
@@ -433,34 +416,21 @@ pub fn embed_passages<W: Write>(
         )
         .as_str(),
     )?;
-    flush_output(output)?;
+    flush_summary(output, "embed")?;
     if estimate_only {
         return Ok(());
     }
     if missing.is_empty() {
-        write_line(output, "tokens spent: 0")?;
-        write_line(output, "US dollars spent: 0.00000000")?;
-        flush_output(output)?;
+        write_summary_line(output, "embed", "tokens spent: 0")?;
+        write_summary_line(output, "embed", "US dollars spent: 0.00000000")?;
+        flush_summary(output, "embed")?;
         return Ok(());
     }
-    // `env::var` reads the stand-in key the owner's `secret run` provides; its form is never checked.
-    let key: String = env::var(VOYAGE_API_KEY_ENV).map_err(|error| {
-        return format!(
-            "{VOYAGE_API_KEY_ENV}: cannot read the Voyage API key: {error}; start the tool with `duplicate-prose embed` in a new terminal or `secret run -- duplicate-prose embed` in an older terminal or from an agent, then run it again"
-        );
-    })?;
-    let endpoint: String = match env::var(VOYAGE_ENDPOINT_ENV) {
-        Ok(value) => value,
-        // `VarError::NotPresent` means the override is unset, so the real Voyage address is used.
-        Err(env::VarError::NotPresent) => VOYAGE_EMBEDDINGS_URL.to_string(),
-        Err(env::VarError::NotUnicode(_)) => {
-            return Err(format!(
-                "{VOYAGE_ENDPOINT_ENV}: the endpoint is not UTF-8 text; remove it or set it to a UTF-8 URL, then run duplicate-prose embed again"
-            ));
-        }
-    };
-    let client: VoyageClient = VoyageClient::new(endpoint);
-    let mut store: VectorStore = VectorStore::open_for_writing(database_file.as_path())?;
+    // `read_api_key` reads the stand-in key and names both ways to start the tool.
+    let key: String = read_api_key("embed")?;
+    let endpoint: String = read_endpoint("embed", VOYAGE_ENDPOINT_ENV, VOYAGE_EMBEDDINGS_URL)?;
+    let client: EmbeddingsClient = EmbeddingsClient::new(endpoint, "embed");
+    let mut store: VectorStore = VectorStore::open_for_writing(database_file.as_path(), "embed")?;
     // `collect` turns the initial request ranges into a queue whose front is the next request.
     let mut pending: VecDeque<(usize, usize)> =
         request_ranges(missing.as_slice()).into_iter().collect();
@@ -534,17 +504,24 @@ pub fn embed_passages<W: Write>(
                 pending.push_front((middle, end));
                 pending.push_front((start, middle));
             }
-            Err(VoyageFailure::Stop(message)) => {
+            Err(VoyageFailure::Stop {
+                message,
+            }) => {
                 return Err(message);
             }
         }
     }
-    write_line(output, format!("tokens spent: {spent_tokens}").as_str())?;
-    write_line(
+    write_summary_line(
         output,
+        "embed",
+        format!("tokens spent: {spent_tokens}").as_str(),
+    )?;
+    write_summary_line(
+        output,
+        "embed",
         format!("US dollars spent: {spent_dollars:.8}").as_str(),
     )?;
-    flush_output(output)?;
+    flush_summary(output, "embed")?;
     return Ok(());
 }
 

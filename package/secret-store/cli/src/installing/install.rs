@@ -192,7 +192,7 @@ pub fn install(
     say("  secret rules      says which programs and sites get it");
     say("  secret init       gives every new terminal stand-ins");
     say("  secret shell      starts one shell with stand-ins");
-    say("  secret check      says what is not in order");
+    say("  secret doctor     says what is not in order");
     say("");
     say("Each secret is locked with one of two master keys, and secret set asks which:");
     say("  this-computer  for what you could simply get again; it opens only here");
