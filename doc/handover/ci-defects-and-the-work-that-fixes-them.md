@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T02:15-05:00.
+as of 2026-12-26T02:19-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -89,11 +89,10 @@ Being worked on:
   its window test compiled 6 minutes 46 seconds for 57 seconds of tests,
   in the job that ended last.
   With a writer.
-- `fix/monorepo-task-core-exec-the-update-reports-a-package-only-while-it-is-red`:
-  the daily update opened four issues on 2026-12-26 for packages mended the evening before.
-  Those and seven older ones are closed,
-  each with the run that passes the package.
-  With a writer.
+
+Since 2026-12-26T02:16-05:00 the daily update reports a package only while the newest push run still has it red,
+and closes its own open reports once a run passes the package,
+with a comment that names the run.
 
 Since 2026-12-26T01:55-05:00 the plan of a run names the files that made it go over every package,
 the first three by path and how many more there are,
