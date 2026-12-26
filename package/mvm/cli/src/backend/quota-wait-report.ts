@@ -21,7 +21,7 @@
  is measured from the last line printed, and a change of reason or place
  prints at once.
  */
-export const QUOTA_WAIT_REPORT_INTERVAL_MS = 3 * 60 * 1000;
+export const QUOTA_WAIT_REPORT_INTERVAL_MS: number = 3 * 60 * 1000;
 
 //endregion Constants
 
