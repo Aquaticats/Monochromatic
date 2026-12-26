@@ -58,7 +58,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 /// import type { WalkWork } from './worktreeTrashLeaveOutCounts';
 /// ```
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_leave_out_counts::WalkWork;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::KeptList;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::KeptList;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_follow_a_list::{
     Followed,
     follow_an_earlier_list,
@@ -69,7 +69,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     note_the_walked_list,
     walk_and_list_for_a_zfs_add,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_from_kept_list_and_changes::LeaveOutAnswer;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_changes_reconciler::LeaveOutAnswer;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_mounted_tree::MountedSnapshotTree;
 use std::time::{
     SystemTime,
@@ -109,7 +109,7 @@ use protected_paths::{
     tracked_paths,
 };
 
-pub use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::{
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::{
     MAIN_SNAPSHOT_NOTE,
     Pruned,
 };
@@ -318,7 +318,7 @@ fn prune_snapshot_with(
     }
     left_out_found = kept_left_out;
     if let Some(list) = list_to_save.as_mut() {
-        let mut kept_entries: Vec<crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::KeptLeftOut> = Vec::new();
+        let mut kept_entries: Vec<crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::KeptLeftOut> = Vec::new();
         for entry in std::mem::take(&mut list.entries) {
             if !under_a_nested_copy(entry.relative.as_slice(), nested_bytes.as_slice()) {
                 kept_entries.push(entry);

@@ -32,10 +32,12 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     apply_identity_checks,
     check_list_and_relevant_changes,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::{
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::{
     LEAVE_OUT_RULES_VERSION,
     KeptLeftOut,
     KeptList,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::{
     SnapshotIdentity,
 };
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
@@ -96,7 +98,7 @@ fn shorter_path_first(
     };
 }
 
-pub use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_changes_reconciler::{
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_changes_reconciler::{
     LeaveOutAnswer,
     LeaveOutWork,
     LeftOutFolder,

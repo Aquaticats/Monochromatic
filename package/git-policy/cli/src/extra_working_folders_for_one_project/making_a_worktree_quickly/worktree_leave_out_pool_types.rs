@@ -15,7 +15,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     DifferenceWork,
     SnapshotChanges,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::ObjectIdentity;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::ObjectIdentity;
 
 /// The kind of a range of objects that are in use,
 /// `DDR_INUSE` in OpenZFS `include/sys/zfs_ioctl.h`.

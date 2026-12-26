@@ -24,22 +24,26 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::{
-    KeptList,
-    ObjectIdentity,
-    encode_kept_list,
-    leave_out_list_file_name,
-    list_file_owner,
-    read_kept_list,
     tracked_dirs_digest,
     write_kept_list_atomically,
 };
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::{
+    KeptList,
+    ObjectIdentity,
+    encode_kept_list,
+    read_kept_list,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::{
+    leave_out_list_file_name,
+    list_file_owner,
+};
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_changed_since_the_kept_list::DifferenceWork;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_changes::{
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_types::{
     DiffRecord,
     PoolObjectFacts,
     RangeKind,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_from_kept_list_and_changes::{
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_changes_reconciler::{
     ListedChild,
     TreeOfTheSnapshot,
 };
@@ -813,7 +817,7 @@ fn an_encoded_list_of_a_new_snapshot_carries_its_walk_time_and_timestamp() {
     let identity: SnapshotIdentity = snapshot(5, 6);
     let list: KeptList = list_of(identity, 1_234, 2_000, &tracked);
     let bytes: Vec<u8> = encode_kept_list(&list).expect("the list encodes");
-    let decoded: KeptList = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::decode_kept_list(bytes.as_slice()).expect("the list decodes");
+    let decoded: KeptList = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::decode_kept_list(bytes.as_slice()).expect("the list decodes");
     assert_eq!(decoded.walk_ms, 1_234);
     assert_eq!(decoded.walked_at_seconds, 2_000);
     assert_eq!(decoded.tracked_dirs_digest, list.tracked_dirs_digest);
