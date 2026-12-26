@@ -252,6 +252,17 @@ fn a_worktree_with_read_only_folders(label: &str) -> (Fixture, PathBuf, PathBuf)
     );
     let linked: PathBuf = fixture.root.join("linked");
     record(repo.join(".git").as_path(), linked.as_path()).expect("the record of this program");
+    // Make one tracked file's modification time later than any index Git writes, so the removal's stat proof refuses
+    // it and the landed sweep hands the removal to Git, where the armed fault points and a stand-in Git are reached.
+    // Written in the index's own second, a file is already refused as racy; written after the second began, it passes
+    // the proof and the service removes the plain worktree itself without running Git.
+    let ignore: std::fs::File = std::fs::OpenOptions::new()
+        .write(true)
+        .open(linked.join(".gitignore"))
+        .expect("the tracked ignore file");
+    ignore
+        .set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(3600))
+        .expect("a modification time later than the index");
     std::fs::create_dir_all(linked.join("target/outer/middle/inner")).expect("build output");
     for file in [
         "target/outer/one",
