@@ -23,6 +23,9 @@ import {
   optionQuotaRefusalOf,
   runGcloud,
 } from '../../../dist/final/node/index.mjs';
+import { join, } from 'node:path';
+import { setTimeout as delay, } from 'node:timers/promises';
+
 import { it, } from '../../fixture.test-limits.ts';
 import {
   createGcloudHttpsWriteStandIn,
@@ -554,6 +557,95 @@ await describe({
           },
         },);
         expect(await fixture.calls(),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'starts no gcloud for a run-commit write sequence, where the stand-in path starts one per write',
+      fn: async () => {
+        await using fixture = await prepareGcloudHttpsFixture({ project: PROJECT, },);
+        const standIn = createGcloudHttpsWriteStandIn();
+        await using server = await startGcloudHttpsServer(standIn.handler,);
+        async function runSequence(): Promise<void> {
+          await runGcloud({ args: diskCreateArgs('mvm-wt-a',), },);
+          await runGcloud({ args: instanceCreateArgs('mvm-wt-b', 'mvm-wt-a',), },);
+          await runGcloud({
+            args: ['compute', 'disks', 'update', 'mvm-wt-a', `--zone=${ZONE}`, '--update-labels=mvm-run-commit=wt-a',],
+          },);
+          await runGcloud({
+            args: ['compute', 'instances', 'delete', 'mvm-wt-b', `--zone=${ZONE}`, '--quiet', '--delete-disks=all',],
+          },);
+        }
+        await withGcloudHttpsEnvironment({
+          apiUrl: server.apiUrl,
+          extra: { MVM_GCLOUD_COMMAND: JSON.stringify([join(fixture.bin, 'gcloud'),],), MVM_TEST_GCLOUD_ANSWER: '[]', },
+          fixture,
+          work: runSequence,
+        },);
+        const before = (await fixture.calls()).length;
+        expect(before,).toBe(4,);
+        await withGcloudHttpsEnvironment({
+          apiUrl: server.apiUrl,
+          fixture,
+          work: async () => {
+            await runSequence();
+          },
+        },);
+        const after = (await fixture.calls()).length;
+        expect(after,).toBe(before,);
+        expect(standIn.state.requests.length,).toBeGreaterThan(0,);
+      },
+    },),
+    it({
+      name: 'an interrupt while a create is under way answers no whole answer and a delete leaves nothing behind',
+      fn: async () => {
+        await using fixture = await prepareGcloudHttpsFixture({ project: PROJECT, },);
+        const standIn = createGcloudHttpsWriteStandIn();
+        await using server = await startGcloudHttpsServer(async function delayed(
+          request,
+          response,
+          url,
+        ) {
+          if ((request.method === 'POST') && url.pathname.endsWith('/instances',)) {
+            await delay(100,);
+            standIn.handler(
+              request,
+              response,
+              url,
+            );
+            return;
+          }
+          standIn.handler(
+            request,
+            response,
+            url,
+          );
+        },);
+        const args = instanceCreateArgs('mvm-wt-cut', 'mvm-wt-disk',);
+        await withGcloudHttpsEnvironment({
+          apiUrl: server.apiUrl,
+          fixture,
+          work: async () => {
+            const controller = new AbortController();
+            await runGcloud({
+              args: ['compute', 'disks', 'create', 'mvm-wt-disk', `--zone=${ZONE}`, '--size=50GB', '--type=pd-balanced', '--image-family=ubuntu-2404-lts-amd64', '--image-project=ubuntu-os-cloud', '--labels=mvm=true',],
+            },);
+            setTimeout(function abortIt() {
+              controller.abort();
+            }, 20,);
+            const cut = await runGcloud({
+              args,
+              signal: controller.signal,
+            },);
+            expect(cut.timedOut || (cut.apiUnanswered === true),).toBe(true,);
+            await delay(200,);
+            const deleted = await runGcloud({
+              args: ['compute', 'instances', 'delete', 'mvm-wt-cut', `--zone=${ZONE}`, '--quiet', '--delete-disks=all',],
+            },);
+            expect(deleted.status,).toBe(0,);
+            expect(standIn.state.instances.size,).toBe(0,);
+            expect(standIn.state.disks.size,).toBe(0,);
+          },
+        },);
       },
     },),
   ],
