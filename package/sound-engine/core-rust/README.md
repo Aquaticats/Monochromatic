@@ -20,7 +20,8 @@ section "Whether the sound engine could be a package of its own") names this cra
 The output's underrun meter,
 the per-sample gain and clamp,
 frame-to-seconds conversion,
-and the audible playback clock.
+the audible playback clock,
+and the keeper of a lost sound output.
 The meter,
 the gain and the conversion moved from
 `package/music-player/desktop-app/src/audio_meter.rs` and `playback.rs`;
@@ -60,20 +61,29 @@ and its tests moved with it.
   the function type that opens one.
 - `OutputError`:
   the failure an open or stream build returns.
+- `OutputKeeper`:
+  owns the open output,
+  the opener,
+  the ring's home and the recovery state,
+  and opens a lost output again on a helper thread.
+- `OutputNotice`:
+  one thing the player must do or tell after a keeper call.
+- `PausedOutput`:
+  whether a paused player keeps trying or tries once.
 
 These name no player,
 no file and no track;
 the meter imports only the standard library,
 the clock uses the gain and conversion helpers of this crate,
-and the output module takes the ring's read end from `sound-output-recovery`.
+the output module takes the ring's read end from `sound-output-recovery`,
+and the keeper uses `tracing` and the shared waits.
 
 The rest of the sound engine is still in the desktop player's `Controller`
 (`package/music-player/desktop-app/src/controller.rs` and its sibling files):
 the sound loop,
 the ring producer,
-the gain movement,
-the gapless boundary
-and the state for reopening an output.
+the gain movement
+and the gapless boundary.
 Each of those needs a cut or a trait before it can move here.
 
 ## Use

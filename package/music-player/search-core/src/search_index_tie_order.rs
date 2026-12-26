@@ -15,31 +15,6 @@
 //! const firstOfTie = (tie: Named[], places: number) => tie.sort(fullOrder).slice(0, places);
 //! ```
 
-/// Imports the ordering type that candidates compare with.
-use std::cmp::Ordering;
-/// Import the standard library's threads.
-/// What:
-///     `std::thread` starts operating system threads.
-/// Why:
-///     A large tie is ordered on several of them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Worker } from 'node:worker_threads';
-/// ```
-use std::thread;
-/// Import ICU4X's collator in its borrowed form.
-/// What:
-///     `CollatorBorrowed` is the collator of the `icu_collator` library,
-/// lending its data.
-/// Why:
-///     Its `compare` orders two names without building a key for either.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: Intl.Collator
-/// ```
-use icu_collator::CollatorBorrowed;
 /// Imports the bit,
 /// slot and marker constants that classify a candidate.
 use crate::search_index::{
@@ -57,6 +32,31 @@ use crate::search_index_view::ResultView;
 /// Imports the title that a candidate shows,
 /// borrowed from its path.
 use crate::track_entries::title_of;
+/// Import ICU4X's collator in its borrowed form.
+/// What:
+///     `CollatorBorrowed` is the collator of the `icu_collator` library,
+/// lending its data.
+/// Why:
+///     Its `compare` orders two names without building a key for either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Intl.Collator
+/// ```
+use icu_collator::CollatorBorrowed;
+/// Imports the ordering type that candidates compare with.
+use std::cmp::Ordering;
+/// Import the standard library's threads.
+/// What:
+///     `std::thread` starts operating system threads.
+/// Why:
+///     A large tie is ordered on several of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Worker } from 'node:worker_threads';
+/// ```
+use std::thread;
 
 /// What:
 ///      `struct Named<'a> { ranked, name, sort_path }`.
@@ -298,9 +298,8 @@ pub(crate) fn first_of_tie_on_threads<'view, V: ResultView + Sync + ?Sized>(
         let mut workers: Vec<thread::ScopedJoinHandle<'_, Vec<Named<'view>>>> = Vec::new();
         for slice in candidates.chunks(slice_len) {
             // `move` gives the thread its own copy of the borrowed values.
-            workers.push(
-                scope.spawn(move || return first_of_tie(view, collator, slice, cut, places)),
-            );
+            workers
+                .push(scope.spawn(move || return first_of_tie(view, collator, slice, cut, places)));
         }
         let mut all: Vec<Named<'view>> = Vec::new();
         for worker in workers {

@@ -1,30 +1,5 @@
 //! Taking over another device's records.
 
-/// Import the public take-over shape.
-/// What:
-///     `TakeOverReport` carries the records to append.
-/// Why:
-///     The app writes exactly these records into its own facts file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { TakeOverReport } from "./types";
-/// ```
-use super::types::TakeOverReport;
-/// Import the observed file type.
-/// What:
-///     `ObservedFile` is one file present here,
-///     with path,
-///     size,
-///     and time.
-/// Why:
-///     A foreign record is taken over only for a present file it recognizes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ObservedFile } from "./types";
-/// ```
-use super::types::ObservedFile;
 /// Import the library facts holder and bare fact builder.
 /// What:
 ///     `LibraryFacts` owns the facts map and `bare_fact` starts an unmeasured record.
@@ -73,6 +48,31 @@ use super::recognition::{
 /// import type { Level } from "./types";
 /// ```
 use super::types::Level;
+/// Import the observed file type.
+/// What:
+///     `ObservedFile` is one file present here,
+///     with path,
+///     size,
+///     and time.
+/// Why:
+///     A foreign record is taken over only for a present file it recognizes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ObservedFile } from "./types";
+/// ```
+use super::types::ObservedFile;
+/// Import the public take-over shape.
+/// What:
+///     `TakeOverReport` carries the records to append.
+/// Why:
+///     The app writes exactly these records into its own facts file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TakeOverReport } from "./types";
+/// ```
+use super::types::TakeOverReport;
 /// Import the fact record type.
 /// What:
 ///     `TrackFact` is one fact from either device's file.
@@ -344,7 +344,12 @@ pub(super) fn take_over(
             .facts
             .find(&file.path)
             .filter(|at| {
-                return matches_same_path(library.facts.size(*at), library.facts.time_nanos(*at), &file.path, file);
+                return matches_same_path(
+                    library.facts.size(*at),
+                    library.facts.time_nanos(*at),
+                    &file.path,
+                    file,
+                );
             })
             .map(|at| return library.facts.fact(at));
         // `as_ref()` lends the record inside the `Option` without moving it.

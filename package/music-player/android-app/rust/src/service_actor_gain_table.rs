@@ -21,10 +21,10 @@ use truepeak_core::{
     track_gain_key,
 };
 
-/// Import the startable message the actor receives from the player.
-use crate::service::StartableRequest;
 /// Import the actor state these operations extend.
 use super::ActorState;
+/// Import the startable message the actor receives from the player.
+use crate::service::StartableRequest;
 
 /// Number of tracks filled in one idle slice of the table.
 /// What:
@@ -258,11 +258,8 @@ impl ActorState {
                     self.startable_keys_built += 1;
                 }
             }
-            self.gain_table_fill.saved_key = self
-                .gain_table_fill
-                .saved
-                .as_deref()
-                .map(track_gain_key);
+            self.gain_table_fill.saved_key =
+                self.gain_table_fill.saved.as_deref().map(track_gain_key);
         }
         // What:     Keep the playing page cursor when its page identity is unchanged, otherwise restart it.
         // Why:      Scrolling the same page must not walk its already visited rows again.
@@ -451,7 +448,8 @@ impl ActorState {
             || self.page_pending(&self.gain_table_fill.playing)
             || self.page_pending(&self.gain_table_fill.open)
             || self.gain_table_fill.visible_page_cursor < self.gain_table_fill.visible_page.len()
-            || self.gain_table_fill.visible_search_cursor < self.gain_table_fill.visible_search.len()
+            || self.gain_table_fill.visible_search_cursor
+                < self.gain_table_fill.visible_search.len()
         {
             return true;
         }

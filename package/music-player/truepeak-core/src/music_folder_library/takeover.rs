@@ -1,5 +1,13 @@
 //! Taking over levels from other devices' facts files.
 
+/// Import the trait and entry shape of the cache folder.
+use super::traits::{
+    AppFolder,
+    CacheFolder,
+};
+/// What:
+/// imports `super::types::CacheFileEntry` so takeover can reach the shared types and helpers it names.
+use super::types::CacheFileEntry;
 /// Import the record types read from another device's file.
 use crate::appended_records::{
     FileKind,
@@ -17,14 +25,6 @@ use crate::facts_of_a_library::{
 };
 /// Import the I/O result type.
 use std::io;
-/// Import the trait and entry shape of the cache folder.
-use super::traits::{
-    AppFolder,
-    CacheFolder,
-};
-/// What:
-/// imports `super::types::CacheFileEntry` so takeover can reach the shared types and helpers it names.
-use super::types::CacheFileEntry;
 
 /// What:
 /// `TakeOverResult` carries the records taken over and notes to store after they are written.
@@ -205,7 +205,10 @@ pub(crate) fn take_over_other_devices(
                     pending_notes.push((key, note));
                     break;
                 }
-                ReadOutcome::NewerVersion { .. } | ReadOutcome::Unrecognized => {
+                ReadOutcome::NewerVersion {
+                    ..
+                }
+                | ReadOutcome::Unrecognized => {
                     // What:     Leave this file alone and try the previous numbered file.
                     // Why:      a newer or damaged start is not read as this version's records.
                     //
@@ -256,7 +259,8 @@ impl super::MusicFolderLibrary {
             .extend(result.report.records_to_add.iter().cloned());
         for (key, bytes) in result.pending_notes {
             // A later look at the same file replaces its waiting note.
-            self.takeover_notes.retain(|(waiting, _bytes)| return *waiting != key);
+            self.takeover_notes
+                .retain(|(waiting, _bytes)| return *waiting != key);
             self.takeover_notes.push((key, bytes));
         }
         // With no record waiting, every level taken from the noted files is in the own file.

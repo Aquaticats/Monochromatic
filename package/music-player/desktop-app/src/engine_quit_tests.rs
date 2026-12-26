@@ -171,22 +171,26 @@ fn a_quit_on_a_drive_that_answers_ends_within_the_waits_it_had() {
 ///     The name that marks the child process of the hung-read test.
 /// Why:
 ///     the child hangs a read in the kernel and must still be ended by the quit timer.
+#[cfg(unix)]
 const HUNG_READ_CHILD: &str = "MP_TEST_HUNG_READ_CHILD";
 /// What:
 ///     The name of the folder the child opens.
 /// Why:
 ///     the child replaces the track there with a fifo after the folder is listed.
+#[cfg(unix)]
 const HUNG_READ_ROOT: &str = "MP_TEST_HUNG_READ_ROOT";
 /// What:
 ///     How long the child waits for its hung read to reach the kernel.
 /// Why:
 ///     a test that never reaches the read fails instead of hanging.
+#[cfg(unix)]
 const HUNG_READ_BEGINS_WITHIN: Duration = Duration::from_secs(10);
 /// What:
 ///     How much longer than the exit timer the parent allows the child to start and end.
 /// Why:
 ///     the child starts a test binary,
 ///     then the timer ends it at its own time.
+#[cfg(unix)]
 const CHILD_START_ALLOWANCE: Duration = Duration::from_secs(2);
 
 /// What:

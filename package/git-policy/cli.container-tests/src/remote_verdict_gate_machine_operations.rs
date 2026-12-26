@@ -194,15 +194,16 @@ impl RemoteGateMachineOperations for SystemMachineOperations {
         return start_this_program_as_the_checks_call(request);
     }
 
-    /// Create the checks machine with the gate machine left standing.
+    /// Create the checks machine beside the gate machine,
+    /// whose listing already named no other machine.
     fn make_the_checks_machine(
         &self,
         chosen: &GuestFacts,
         backend: &GuestBackend,
         create_words: &[String],
-        gate_machine: &str,
+        _gate_machine: &str,
     ) -> Result<bool, RemoteVerdictError> {
-        return self.make_beside(chosen, backend, create_words, Some(gate_machine));
+        return self.make_beside_after_a_listing(chosen, backend, create_words);
     }
 
     /// Start the script detached in the machine and follow its log.

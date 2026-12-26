@@ -1,0 +1,3 @@
++ user=other
++ shift
++ sudo --non-interactive --user=other --set-home -- env HOME=/home/other XDG_RUNTIME_DIR=/home/other/runtime XDG_DATA_HOME=/home/other/.local/share XDG_CACHE_HOME=/home/other/.cache XDG_CONFIG_HOME=/home/other/.config flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo

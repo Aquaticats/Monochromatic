@@ -31,9 +31,9 @@ import {
   publishStagesOf,
 } from './publish-order.ts';
 
+export { checksumOrder, } from './checksum-order.ts';
 export {
   type BuildLeg,
-  checksumOrder,
   type PublishLeg,
   type ReleaseLeg,
   type TestLeg,
@@ -357,14 +357,14 @@ export async function planPublish({
     state,
   } of jobs) {
     if (!state.goesToCratesIo)
-      notes.push(`${crate} ${state.version} ships binary archives only; its publish job uploads nothing to crates.io.`);
+      notes.push(`${crate} ${state.version} goes to its GitHub release only; its publish job uploads nothing to crates.io.`);
   }
   /**
    Crates that have a release to build: the tag is free, or the run is a rehearsal.
    */
   const building: readonly Building[] = publishing.flatMap(function releasing(one: PublishingCrate) {
     /**
-     The crate's release settings, absent for a library.
+     The crate's release settings, absent for a crate without a release.
      */
     const release = one.entry
       .publishSettings

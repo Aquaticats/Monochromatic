@@ -1,0 +1,2 @@
++ sudo --non-interactive --user=consumer --set-home -- env HOME=/home/consumer XDG_RUNTIME_DIR=/home/consumer/runtime XDG_DATA_HOME=/home/consumer/.local/share XDG_CACHE_HOME=/home/consumer/.cache XDG_CONFIG_HOME=/home/consumer/.config flatpak remotes --user --show-disabled --columns=name,url,options
+music-player	http://127.0.0.1:8080/repo/

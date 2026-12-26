@@ -530,7 +530,8 @@ await describe({
         // A check that runs on every push runs on every request too.
         expect(answerOf({ output: run.output, name: 'check-unit-container-limit-core-runs', },),).toBe('true',);
         expect(answerOf({ output: run.output, name: 'check-pnpr-config-drift-runs', },),).toBe('true',);
-        expect(answerOf({ output: run.output, name: 'check-oxlint-packages-packages', },),).toBe('package/logger/core',);
+        // A change to logger-core selects every package: the shared Oxlint configuration and its plugins import it.
+        expect(answerOf({ output: run.output, name: 'check-oxlint-packages-packages', },),).toBe('*',);
         expect(answerOf({ output: run.output, name: 'check-closure-rust-runs', },),).toBe('false',);
         // The scan of a request compares with the merge base of `main`, which the plan's deepening makes readable.
         expect(await scanComparisonOf({ fixture, },),).toEqual({

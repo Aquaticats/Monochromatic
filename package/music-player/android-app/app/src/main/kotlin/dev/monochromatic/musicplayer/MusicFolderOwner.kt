@@ -269,7 +269,7 @@ internal class MusicFolderOwner(
                 if (walk.complete && heldLists.keeps(folder)) {
                     /** The walk's tracks, kept until the folder's answer tells whether its list needs a seal. */
                     val walked: List<Track> = walk.tracks
-                    known.atFirstAnswer(folder) {
+                    known.atFirstAnswer(folder, AtFirstAnswer.KEEP_THE_LIST) {
                         heldWork.execute { hold(folder, walked) }
                     }
                 }

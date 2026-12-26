@@ -43,7 +43,11 @@ import {
   settingsName,
 } from './avif-settings.ts';
 import { renderCaptureList, } from './capture-list.ts';
-import { writeCapturesDocument, } from './captures-document.ts';
+import {
+  searchedEvery,
+  writeCaptureList,
+  writeCapturesDocument,
+} from './captures-document.ts';
 import { PNG_DIRECTORY, } from './capture-run.ts';
 import { galleryPaths, } from './gallery-paths.ts';
 import { carriedAvifRecord, } from './avif-record-merge.ts';
@@ -323,90 +327,4 @@ export async function runAvif(
     },),
   },);
   rl.info(`searched ${String(searched.length,)} images and wrote ${paths.capturesDocument}`,);
-}
-
-/**
- Writes the list of captures from whichever capture records exist: the desktop half, the Android half, or both.
-
- Each capture writes the list when it finishes, so a reader who runs one platform's task gets that platform's images
- recorded with their pixel sizes and the width the README must give them, and the AVIF search rewrites it with the
- settings it kept.
-
- @throws CheckFailureError when no capture record exists at all
-
- @example
- ```ts
- await writeCaptureList();
- ```
- */
-export async function writeCaptureList(): Promise<void> {
-  /**
-   The paths the list and the records live at.
-   */
-  const paths = galleryPaths();
-  /**
-   The desktop record, absent when that capture has not run.
-   */
-  const desktop = await pathExists(paths.capturesRecord,)
-    ? await readCapturesRecord(paths.capturesRecord,)
-    : undefined;
-  /**
-   The Android record, absent when that capture has not run.
-   */
-  const android = await pathExists(paths.androidCapturesRecord,)
-    ? await readAndroidCapturesRecord(paths.androidCapturesRecord,)
-    : undefined;
-  if ((desktop === undefined) && (android === undefined))
-    throw new CheckFailureError(
-      `${paths.capturesRecord} and ${paths.androidCapturesRecord} are both missing; run a capture first`,
-    );
-  await writeCapturesDocument({
-    path: paths.capturesDocument,
-    markdown: renderCaptureList({
-      ...desktop === undefined ? {} : {
-        desktop: {
-          images: desktop.images,
-          summary: {
-            avifSearched: desktop.images
-              .every(function hasAvif(image,): boolean {
-                return image.avifBytes !== undefined;
-              },),
-            commit: desktop.commit,
-            host: desktop.host,
-          },
-        },
-      },
-      ...android === undefined ? {} : {
-        android: {
-          images: android.images,
-          summary: {
-            avifSearched: android.images
-              .every(function hasAvif(image,): boolean {
-                return image.avifBytes !== undefined;
-              },),
-            commit: android.commit,
-            host: android.host,
-          },
-        },
-      },
-    },),
-  },);
-}
-
-/**
- Whether the AVIF search measured every image of one half.
-
- @param images - that half's images
-
- @returns whether each image carries the size of the AVIF kept for it
-
- @example
- ```ts
- searchedEvery([{ avifBytes: 400, },]); // true
- ```
- */
-function searchedEvery(images: readonly { readonly avifBytes?: number }[],): boolean {
-  return images.every(function hasAvif(image,): boolean {
-    return image.avifBytes !== undefined;
-  },);
 }

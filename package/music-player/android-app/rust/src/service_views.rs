@@ -6,14 +6,14 @@
 //! The service keeps each view's file metadata in memory so a time lock or an Opus lock can open the library secret,
 //! and so changed files append fresh locks after a view's lookups.
 
+/// Import the hash map that indexes one view's files by their metadata.
+use std::collections::HashMap;
 /// Import the owned file type used to wrap an Android descriptor handed over by Kotlin.
 use std::fs::File;
 /// Import the standard I/O result type for the positional-read adapter.
 use std::io;
 /// Import positional reads for the owned descriptor without moving its cursor.
 use std::os::unix::fs::FileExt;
-/// Import the hash map that indexes one view's files by their metadata.
-use std::collections::HashMap;
 /// Import shared ownership for the opener and view metadata called from the actor thread.
 use std::sync::Arc;
 
