@@ -122,7 +122,7 @@ use crate::telling_the_person::lines_for_a_person::{
 };
 
 /// What:
-/// Who the administrator is,
+/// Who the administrator is and how to become it,
 /// opening the folder and a place for the copy.
 /// Why:
 /// Editing needs the last and saving the first two.
@@ -133,7 +133,10 @@ use crate::telling_the_person::lines_for_a_person::{
 /// ```
 use crate::doing_what_is_asked::{
     a_place_for_a_moment::a_place_for_a_moment,
-    becoming_the_administrator::is_the_administrator,
+    becoming_the_administrator::{
+        ThroughSudo,
+        is_the_administrator,
+    },
     changing_a_secret::open_their_folder,
     looking_at_the_store::whose_secrets,
 };
@@ -191,7 +194,6 @@ use crate::places_on_this_computer::where_everything_is::{
     COMMAND,
     folder_files,
     folder_of,
-    place_of_sudo,
 };
 
 /// What:
@@ -279,12 +281,15 @@ pub fn change_the_rules() -> Result<i32, String> {
             return Err(String::from("nothing was changed"));
         }
     }
-    let saved: io::Result<ExitStatus> = Command::new(place_of_sudo())
-        .args(["--", COMMAND, "rules", "--save"])
-        .arg(&copy)
-        .status();
+    let arguments: [OsString; 3] = [
+        OsString::from("rules"),
+        OsString::from("--save"),
+        copy.clone().into_os_string(),
+    ];
+    let saved: Result<i32, String> = ThroughSudo::prepare(Path::new(COMMAND), &arguments)?
+        .wait("your changes are shown to you once more, and saved only if you then answer y");
     return match saved {
-        Ok(status) if status.success() => {
+        Ok(0) => {
             remove_the_copy(&copy);
             Ok(0)
         }
@@ -293,7 +298,7 @@ pub fn change_the_rules() -> Result<i32, String> {
             copy.display()
         )),
         Err(problem) => Err(format!(
-            "sudo cannot be started ({problem}); your changes are still in {}",
+            "{problem}; your changes are still in {}",
             copy.display()
         )),
     };

@@ -3,10 +3,11 @@
 /**
  The "Write the license notices" step of a release build: writes what the built program prints for `--licenses`, in an
  empty environment, byte for byte to the notices file, checks that the file starts with the release's version line when
- `FIRST_LINE_PREFIX` is set, and compares it with the notices file the build embedded when `COMPARE_WITH` is set.
+ `FIRST_LINE_PREFIX` is set, compares it with the notices file the build embedded when `COMPARE_WITH` is set, and checks
+ that it names the compiler of the job when `NOTICES_NAME_COMPILER` is `true`.
 
- Reads `PROGRAM`, `NOTICES_FILE`, optionally `FIRST_LINE_PREFIX` (what the first line must start with) and optionally
- `COMPARE_WITH` (a notices file the output must equal). Imports only `node:` modules and sibling files that do, so it
+ Reads `PROGRAM`, `NOTICES_FILE`, optionally `FIRST_LINE_PREFIX` (what the first line must start with), optionally
+ `COMPARE_WITH` (a notices file the output must equal) and optionally `NOTICES_NAME_COMPILER`. Imports only `node:` modules and sibling files that do, so it
  runs on the runner's own Node.
 
  @example
@@ -28,6 +29,7 @@ import {
   say,
   StepExitError,
 } from './github-actions-step-support.ts';
+import { requireNoticesToNameTheCompiler, } from './require-notices-to-name-the-compiler.ts';
 import { runProgramIntoFileOrEnd, } from './run-program-into-file.ts';
 
 await runStep(async function writeLicenseNotices(): Promise<void> {
@@ -86,6 +88,14 @@ await runStep(async function writeLicenseNotices(): Promise<void> {
         expected,
         notices,
       ],
+      cwd: process.cwd(),
+    },);
+  }
+  if (process.env
+    .NOTICES_NAME_COMPILER
+    === 'true') {
+    await requireNoticesToNameTheCompiler({
+      notices,
       cwd: process.cwd(),
     },);
   }

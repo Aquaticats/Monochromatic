@@ -171,7 +171,7 @@ TODO
   `README.md` beside this file says what rules can hold.
 - Keep a copy of the key that opens everything,
   outside of this computer.
-  `sudo cat ~/.config/secret/key` shows it.
+  `secret key` shows it.
 
 ## Restore
 

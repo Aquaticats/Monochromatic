@@ -11,6 +11,22 @@
 //! // passagesOfMarkdown(source: string): Passage[]
 //! ```
 
+/// Import the type for a stretch of the source.
+/// What:
+///     `Range` belongs to Rust's standard library and holds where something starts and where it ends,
+///     the end not included.
+///     `1..4` in Rust makes one.
+/// Why:
+///     The Markdown parser hands out such a range with every event,
+///     and a passage takes its first and last line from them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import.
+/// const range = { start: 1, end: 4 };
+/// ```
+use std::ops::Range;
+
 /// Import the event stream and parser options of the Markdown parser the repository linter uses.
 /// What:
 ///     `satteri-pulldown-cmark` is a fork of pulldown-cmark with byte ranges and MDX support;
@@ -74,29 +90,6 @@ pub struct Passage {
 }
 
 /// What:
-///     Which block a passage describes.
-///     The siblings are headings,
-///     code,
-///     HTML and metadata blocks,
-///     which are never passages.
-/// Why:
-///     A paragraph inside a list item must belong to that item,
-///     while a nested list item needs a passage of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PassageKind = 'paragraph' | 'listItem';
-/// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum PassageKind {
-    /// A Markdown paragraph that is not inside a list item.
-    Paragraph,
-    /// A Markdown list item,
-    /// excluding its nested list items.
-    ListItem,
-}
-
-/// What:
 ///     One passage that is still being read.
 /// Why:
 ///     A block's text arrives in several events before its end event gives the final line,
@@ -104,11 +97,9 @@ enum PassageKind {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type OpenPassage = { kind: PassageKind; startOffset: number; lastContentEnd: number; text: string };
+/// type OpenPassage = { startOffset: number; lastContentEnd: number; text: string };
 /// ```
 struct OpenPassage {
-    /// Whether this block is a paragraph or a list item.
-    kind: PassageKind,
     /// Byte offset of the block's opening token in the source.
     start_offset: usize,
     /// Byte offset just past the last accepted text or line-break event.
@@ -122,8 +113,8 @@ struct OpenPassage {
 ///     One open parser tag on the stack.
 ///     Its siblings are open passages and tags such as emphasis and links that hold no passage of their own.
 /// Why:
-///     We need to know whether an outer block is ignored or a list item,
-///     and where text events should be appended.
+///     We need to know whether an outer block is ignored,
+///     and which open passage should collect text events.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -195,31 +186,6 @@ fn tag_is_ignored(tag: &Tag<'_>) -> bool {
             | Tag::TableRow
             | Tag::TableCell
     );
-}
-
-/// What:
-///     Whether any frame on the stack is a list item passage.
-/// Why:
-///     A paragraph inside a list item is part of that item's passage,
-///     not a second passage.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function hasOpenListItem(frames: Frame[]): boolean
-/// ```
-fn has_open_list_item(frames: &[Frame]) -> bool {
-    // `iter()` walks the frames from the oldest to the newest.
-    for frame in frames {
-        // `if let` opens only the passage variant and reads its kind.
-        if let Frame::Passage {
-            passage,
-        } = frame
-            && passage.kind == PassageKind::ListItem
-        {
-            return true;
-        }
-    }
-    return false;
 }
 
 /// What:
@@ -326,12 +292,12 @@ fn finish_passage(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function appendText(frames: Frame[], text: &str, endOffset: number): void
+/// function appendText(frames: Frame[], text: string, range: { start: number; end: number }): void
 /// ```
 fn append_text(
     frames: &mut [Frame],
     text: &str,
-    end_offset: usize,
+    range: &Range<usize>,
 ) {
     // `iter_mut().rev()` walks from the innermost open tag outward.
     for frame in frames.iter_mut().rev() {
@@ -344,11 +310,74 @@ fn append_text(
             passage,
         } = frame
         {
+            // The first text after a block inside the item starts a new passage, which begins where that text does.
+            if passage.text.trim().is_empty() {
+                passage.start_offset = range.start;
+            }
             passage.text.push_str(text);
-            passage.last_content_end = end_offset;
+            passage.last_content_end = range.end;
             return;
         }
     }
+}
+
+/// What:
+///     Says whether a tag opens a block that can stand inside a list item.
+///     Its siblings are the tags inside a sentence,
+///     such as emphasis and links.
+/// Why:
+///     Such a block ends the text before it,
+///     while a link in the middle of a sentence does not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function endsTheTextBefore(tag: Tag): boolean
+/// ```
+fn ends_the_text_before(tag: &Tag<'_>) -> bool {
+    // `matches!` is true when the tag is one of the listed kinds; `{ .. }` and `(..)` ignore what the kind carries.
+    return matches!(
+        tag,
+        Tag::Paragraph
+            | Tag::Heading { .. }
+            | Tag::BlockQuote(..)
+            | Tag::CodeBlock(..)
+            | Tag::HtmlBlock
+            | Tag::List(..)
+            | Tag::Table(..)
+    );
+}
+
+/// What:
+///     Takes the text a list item has collected so far out of its open passage,
+///     and leaves that passage empty for text that follows.
+/// Why:
+///     In an item without blank lines the parser reports the text before and after a code block without any mark
+///     between them,
+///     so the tool has to end the first text itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeTextSoFar(frames: Frame[]): OpenPassage | undefined
+/// ```
+fn take_text_so_far(frames: &mut [Frame]) -> Option<OpenPassage> {
+    // `last_mut()` lends the innermost open tag so that it can be changed;
+    // `let ... else` leaves the function when that tag collects no text.
+    let Some(Frame::Passage {
+        passage,
+    }) = frames.last_mut()
+    else {
+        return None;
+    };
+    if passage.text.trim().is_empty() {
+        return None;
+    }
+    // `std::mem::take` moves the text out and puts an empty `String` in its place, without copying it.
+    let text: String = std::mem::take(&mut passage.text);
+    return Some(OpenPassage {
+        start_offset: passage.start_offset,
+        last_content_end: passage.last_content_end,
+        text,
+    });
 }
 
 /// What:
@@ -375,6 +404,15 @@ pub fn passages_of_markdown(source: &str) -> Vec<Passage> {
             Event::Start(tag) => {
                 // A tag inside an ignored block stays ignored.
                 let parent_ignored: bool = matches!(frames.last(), Some(Frame::Ignored));
+                // A block inside a tight item ends the text that stands before it in that item.
+                if ends_the_text_before(&tag)
+                    && let Some(earlier) = take_text_so_far(frames.as_mut_slice())
+                {
+                    let start_offset: usize = earlier.start_offset;
+                    if let Some(finished) = finish_passage(earlier, source, starts.as_slice()) {
+                        found.push((start_offset, finished));
+                    }
+                }
                 if parent_ignored || tag_is_ignored(&tag) {
                     frames.push(Frame::Ignored);
                     continue;
@@ -382,9 +420,11 @@ pub fn passages_of_markdown(source: &str) -> Vec<Passage> {
                 // `match` on the tag decides whether this block opens a passage.
                 match tag {
                     Tag::Item => {
+                        // A tight list item's text stands in no paragraph,
+                        // so the item itself collects that text,
+                        // one passage for each stretch between blocks.
                         frames.push(Frame::Passage {
                             passage: OpenPassage {
-                                kind: PassageKind::ListItem,
                                 start_offset: range.start,
                                 last_content_end: range.start,
                                 // `String::new()` creates empty owned text for this passage.
@@ -393,19 +433,17 @@ pub fn passages_of_markdown(source: &str) -> Vec<Passage> {
                         });
                     }
                     Tag::Paragraph => {
-                        if has_open_list_item(frames.as_slice()) {
-                            frames.push(Frame::Other);
-                        } else {
-                            frames.push(Frame::Passage {
-                                passage: OpenPassage {
-                                    kind: PassageKind::Paragraph,
-                                    start_offset: range.start,
-                                    last_content_end: range.start,
-                                    // `String::new()` gives this paragraph its own text buffer.
-                                    text: String::new(),
-                                },
-                            });
-                        }
+                        // Every paragraph is its own passage,
+                        // whether it stands inside a list item or not,
+                        // so two paragraphs of one item never glue their text together.
+                        frames.push(Frame::Passage {
+                            passage: OpenPassage {
+                                start_offset: range.start,
+                                last_content_end: range.start,
+                                // `String::new()` gives this paragraph its own text buffer.
+                                text: String::new(),
+                            },
+                        });
                     }
                     _ => frames.push(Frame::Other),
                 }
@@ -429,23 +467,23 @@ pub fn passages_of_markdown(source: &str) -> Vec<Passage> {
             }
             Event::Text(text) => {
                 if !matches!(frames.last(), Some(Frame::Ignored)) {
-                    append_text(frames.as_mut_slice(), text.as_ref(), range.end);
+                    append_text(frames.as_mut_slice(), text.as_ref(), &range);
                 }
             }
             Event::Code(code) => {
                 if !matches!(frames.last(), Some(Frame::Ignored)) {
-                    append_text(frames.as_mut_slice(), code.as_ref(), range.end);
+                    append_text(frames.as_mut_slice(), code.as_ref(), &range);
                 }
             }
             Event::SoftBreak | Event::HardBreak => {
                 if !matches!(frames.last(), Some(Frame::Ignored)) {
-                    append_text(frames.as_mut_slice(), " ", range.end);
+                    append_text(frames.as_mut_slice(), " ", &range);
                 }
             }
             Event::InlineHtml(_) => {
                 // Inline HTML tags and comments are not prose; a space keeps words on either side apart.
                 if !matches!(frames.last(), Some(Frame::Ignored)) {
-                    append_text(frames.as_mut_slice(), " ", range.end);
+                    append_text(frames.as_mut_slice(), " ", &range);
                 }
             }
             Event::FootnoteReference(_) | Event::Rule | Event::TaskListMarker(_) => {}

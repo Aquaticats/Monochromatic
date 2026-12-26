@@ -6,21 +6,62 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // trackedPaths(): string[]; isMarkdownPath(path: string): boolean
+//! // repositoryRoot(): string; trackedPaths(root: string): string[]; isMarkdownPath(path: string): boolean
 //! ```
 
-/// Import path parsing for the Markdown extension check.
+/// Import the call that reads the folder the command started in.
+/// What:
+///     `std::env::current_dir` returns the current working folder as an owned `PathBuf`;
+///     its sibling `set_current_dir` changes the folder instead of reading it.
+/// Why:
+///     The checkout root search starts at the folder the command was started in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: process.cwd().
+/// ```
+use std::env;
+/// Import the file system call that checks for a checkout's `.git` entry.
+/// What:
+///     `std::fs::symlink_metadata` reads a path's own entry without following a symbolic link;
+///     its sibling `metadata` follows a link to its target.
+/// Why:
+///     Checking whether `.git` exists in each parent folder finds the checkout root without running Git from a subfolder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { lstatSync } from 'node:fs';
+/// ```
+use std::fs;
+/// Import the error kind that tells a missing `.git` entry from an unreadable one.
+/// What:
+///     `std::io::ErrorKind::NotFound` names the operating system's "no such file" answer;
+///     its siblings such as `PermissionDenied` describe other failures.
+/// Why:
+///     A parent folder without `.git` is normal while walking upward,
+///     while any other failure must stop the search with its real error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: error.code === 'ENOENT'.
+/// ```
+use std::io;
+/// Import path parsing for the repository root and the Markdown extension check.
 /// What:
 ///     `Path` is a borrowed file system path;
 ///     its sibling `PathBuf` owns one.
 /// Why:
-///     Splitting a path into its extension avoids matching a dot anywhere earlier in the name.
+///     The repository root is an owned `PathBuf` returned to the listing,
+///     and splitting a tracked path into its extension avoids matching a dot earlier in the name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { extname } from 'node:path';
 /// ```
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Import the type that runs `git ls-files`.
 /// What:
 ///     `std::process::Command` starts another program and captures its streams;
@@ -35,19 +76,78 @@ use std::path::Path;
 use std::process::Command;
 
 /// What:
-///     Runs `git ls-files -z` and returns every tracked path in Git's order.
+///     Walks upward from the current folder to the checkout root holding a `.git` entry.
 /// Why:
+///     The settings file,
+///     `git ls-files` and `file-enforcer outputs` all address the checkout root,
+///     whatever folder the command starts in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function repositoryRoot(): string // throws when no parent holds .git
+/// ```
+pub(crate) fn repository_root() -> Result<PathBuf, String> {
+    // `current_dir` reads the folder the command was started in as the first candidate.
+    let current: PathBuf = env::current_dir().map_err(|error| {
+        return format!(
+            "cannot read the current folder: {error}; run duplicate-prose from inside the repository's Git checkout, then run it again"
+        );
+    })?;
+    // `let mut` lets the loop replace each candidate with its parent folder.
+    // `.clone()` copies the starting folder's path so the error message can still name it after the walk.
+    let mut candidate: PathBuf = current.clone();
+    loop {
+        // `join` builds the path of the `.git` entry in this candidate folder.
+        let git_entry: PathBuf = candidate.join(".git");
+        // `symlink_metadata` checks the entry without following a link, so a worktree's `.git` file counts.
+        match fs::symlink_metadata(&git_entry) {
+            // Finding `.git` makes this candidate the checkout root.
+            Ok(_metadata) => {
+                return Ok(candidate);
+            }
+            // A missing `.git` entry means this candidate is not the root, so the search goes up.
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            // Any other failure reading `.git` must stop the search and name the path.
+            Err(error) => {
+                return Err(format!(
+                    "{}: cannot check for checkout metadata: {error}; check that the folder is readable, then run duplicate-prose again",
+                    git_entry.display()
+                ));
+            }
+        }
+        // `parent` gives the next folder upward while one exists.
+        match candidate.parent() {
+            // A parent folder becomes the next candidate after owning a copy of its path.
+            Some(parent) => {
+                candidate = parent.to_path_buf();
+            }
+            // Reaching the filesystem root with no `.git` entry means the command is outside a checkout.
+            None => {
+                return Err(format!(
+                    "not inside a Git checkout: no .git entry was found at or above {}; run duplicate-prose from inside the repository's Git checkout, then run it again",
+                    current.display()
+                ));
+            }
+        }
+    }
+}
+
+/// What:
+///     Runs `git ls-files -z` at the checkout root and returns every tracked path in Git's order.
+/// Why:
+///     Running at the root gives root-relative paths from any starting folder,
 ///     NUL-separated output keeps names with spaces or line breaks as one path,
 ///     and a failed command stops the scan instead of silently reading nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function trackedPaths(): string[] // throws with git's own error
+/// function trackedPaths(root: string): string[] // throws with git's own error
 /// ```
-pub(crate) fn tracked_paths() -> Result<Vec<String>, String> {
-    // `Command::new("git").args(["ls-files", "-z"])` lists every file in the index.
+pub(crate) fn tracked_paths(root: &Path) -> Result<Vec<String>, String> {
+    // `Command::new("git").args(["ls-files", "-z"])` lists every file in the index at the root folder.
     let output = Command::new("git")
         .args(["ls-files", "-z"])
+        .current_dir(root)
         .output()
         .map_err(|error| {
             return format!(

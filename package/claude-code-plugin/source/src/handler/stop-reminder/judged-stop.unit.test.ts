@@ -785,7 +785,10 @@ await describe({
               reply: verdictReply('waits_on_background_work',),
             },);
 
-            const output = await h.run({ background_tasks: [], },);
+            const output = await h.run({
+              background_tasks: [],
+              last_assistant_message: 'I go on when the other session reports back.',
+            },);
 
             expect(output.decision,).toBeUndefined();
             const [record,] = await records(h.logPath,);
@@ -832,12 +835,52 @@ await describe({
               reply: verdictReply('waits_on_background_work',),
             },);
 
-            const output = await h.run({ background_tasks: [], },);
+            const output = await h.run({
+              background_tasks: [],
+              last_assistant_message: 'I go on when the other session reports back.',
+            },);
 
             expect(output.decision,).toBeUndefined();
             const [record,] = await records(h.logPath,);
             expect(record?.action,).toBe('release',);
             expect(String(record?.detail,),).toContain('transcript proves a live peer session',);
+          },
+        },),
+        it({
+          name: 'blocks a wait on a run that never started, although a peer wrote about something else',
+          fn: async () => {
+            const h = await harness({
+              lines: [...OPEN, PEER_MESSAGE,],
+              reply: verdictReply('waits_on_background_work',),
+            },);
+
+            // The reply of 2026-12-26 that cost the owner ten minutes.
+            const output = await h.run({
+              background_tasks: [],
+              last_assistant_message: 'While the last run goes through (about three minutes), here is where things stand. When the run has passed, I will commit.',
+            },);
+
+            expect(output.decision,).toBe('block',);
+            expect(output.reason,).toContain('no background task is running',);
+            expect(output.reason,).toContain('it may have failed to start',);
+            const [record,] = await records(h.logPath,);
+            expect(String(record?.detail,),).toContain('peer session is not mentioned',);
+          },
+        },),
+        it({
+          name: 'releases a background wait that names the peer by its name',
+          fn: async () => {
+            const h = await harness({
+              lines: [...OPEN, PEER_MESSAGE,],
+              reply: verdictReply('waits_on_background_work',),
+            },);
+
+            const output = await h.run({
+              background_tasks: [],
+              last_assistant_message: 'I wait for `Synthetic DeepSeek 1214, Neuralwatt flex 10` to finish its part.',
+            },);
+
+            expect(output.decision,).toBeUndefined();
           },
         },),
         it({
@@ -881,7 +924,10 @@ await describe({
               reply: verdictReply('waits_on_background_work',),
             },);
 
-            expect((await h.run({ background_tasks: [], },)).decision,).toBeUndefined();
+            expect((await h.run({
+              background_tasks: [],
+              last_assistant_message: 'I go on when the other session reports back.',
+            },)).decision,).toBeUndefined();
           },
         },),
         it({
