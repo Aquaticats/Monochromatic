@@ -6386,9 +6386,10 @@ and 71 songs still went above full level after being turned down.
 
 It now uses a filter of the kind the standard for such meters (ITU-R BS.1770) uses,
 from forty samples and at three points between every two.
-No song of the 884 goes above full level any more,
-for a quarter more time in the meter.
-Fifty-two samples would halve the last tenths of a decibel for a fifth more time;
+No song of the 884 goes above full level any more.
+On a computer that costs no more time than before,
+on a phone's kind of processor a quarter more.
+Fifty-two samples would bring the largest error from 0.23 to 0.16 dB for a fifth more time;
 twelve,
 as the standard's own example has,
 were up to 1.94 dB off on invented signals.

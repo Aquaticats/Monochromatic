@@ -9,15 +9,17 @@
 
 /// What:
 ///     `peak_between` answers the largest magnitude between the samples of one channel;
-///     `TAPS` is how many samples it needs around a place.
+///     `TAPS` is how many samples it needs around a place,
+///     and `PLACES_AT_ONCE` how many places it works out in one go.
 /// Why:
 ///     The meter only hands it lines of samples.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { TAPS, peakBetween } from './meter-filter';
+/// import { PLACES_AT_ONCE, TAPS, peakBetween } from './meter-filter';
 /// ```
 use crate::meter_filter::{
+    PLACES_AT_ONCE,
     TAPS,
     peak_between,
 };
@@ -25,10 +27,6 @@ use crate::meter_filter::{
 /// Samples of a channel that stay for the next piece:
 /// the first new place needs all but one of the filter's samples before it.
 const KEPT: usize = TAPS - 1;
-
-/// Samples of a channel that are worked on at once.
-/// A few kilobytes stay in the processor's nearest cache.
-const NEW_AT_ONCE: usize = 512;
 
 /// The samples of one channel that the next places need.
 struct ChannelSamples {
@@ -73,7 +71,7 @@ impl TruePeakMeter {
         let mut lines = Vec::with_capacity(channels);
         for _ in 0..channels {
             lines.push(ChannelSamples {
-                line: vec![0.0; KEPT + NEW_AT_ONCE],
+                line: vec![0.0; KEPT + PLACES_AT_ONCE],
                 held: 0,
             });
         }
@@ -136,7 +134,7 @@ impl ChannelSamples {
         // ```ts
         // for (let start = 0; start < interleaved.length; start += length) { const part = interleaved.subarray(start, start + length); }
         // ```
-        for part in interleaved.chunks(NEW_AT_ONCE * step) {
+        for part in interleaved.chunks(PLACES_AT_ONCE * step) {
             let count = part.len().div_ceil(step);
             let free = &mut self.line[self.held..self.held + count];
             for (place, sample) in free.iter_mut().zip(part.iter().step_by(step)) {

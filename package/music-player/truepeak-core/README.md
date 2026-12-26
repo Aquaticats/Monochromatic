@@ -118,9 +118,13 @@ measured on 2026-12-25:
   at most 0.23 dB off.
   [A test](src/meter_reference_tests.rs) keeps it there.
 
-It takes 1.23 times as long as the meter before on an x86_64 computer;
-one minute of stereo at 44.1 kHz takes about 0.03 s of one processor core.
-[A test](src/meter_filter_tests.rs) fails when working on several places at once stops being worth it.
+One minute of stereo at 44.1 kHz takes 0.02 s of one processor core on an x86_64 computer,
+as long as the meter before,
+and 0.05 s on a rented ARM machine,
+1.26 times as long as the meter before.
+How the loops are written decides that ([`meter_filter.rs`](src/meter_filter.rs) says why):
+measure on both kinds of processors after changing them.
+[A test](src/meter_filter_tests.rs) fails when it takes more than half the time of the plain way to write the filter.
 
 The gain math turns a measured peak into one constant per-track gain that brings the
 track down to a `-1 dBTP` ceiling and never amplifies,

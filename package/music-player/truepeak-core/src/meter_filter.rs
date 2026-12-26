@@ -30,10 +30,13 @@ pub(crate) const PHASES: usize = 4;
 /// Pairs of samples that stand mirrored about the middle.
 pub(crate) const PAIRS: usize = TAPS / 2;
 
-/// How many places are worked out at once.
-/// Every loop over them has this fixed length and no branch,
-/// so the compiler makes it two vector instructions of four values on every processor the players run on.
-const PLACES_AT_ONCE: usize = 8;
+/// How many places are worked out in one go.
+/// The numbers of one go take a few kilobytes,
+/// which stay in the processor's nearest cache.
+pub(crate) const PLACES_AT_ONCE: usize = 512;
+
+/// How many magnitudes are compared side by side when the largest is looked for.
+const LANES: usize = 8;
 
 /// The shape of the Kaiser window (its "beta"):
 /// a larger one fades out sooner,
@@ -170,68 +173,113 @@ const fn weights_of_all_pairs() -> [PairWeights; PAIRS] {
 pub(crate) fn peak_between(samples: &[f32]) -> f32 {
     let mut peak = 0.0_f32;
     let places = (samples.len() + 1).saturating_sub(TAPS);
-    let mut place = 0;
-    while place + PLACES_AT_ONCE <= places {
-        peak = peak.max(peak_at_places::<PLACES_AT_ONCE>(
-            &samples[place..place + TAPS - 1 + PLACES_AT_ONCE],
-        ));
-        place += PLACES_AT_ONCE;
-    }
-    // The few places left over go one by one, through the same steps in the same order, so the answer is the same
-    // to the last bit however the samples were cut into pieces.
-    while place < places {
-        peak = peak.max(peak_at_places::<1>(&samples[place..place + TAPS]));
-        place += 1;
+    let mut done = 0;
+    while done < places {
+        let now = PLACES_AT_ONCE.min(places - done);
+        peak = peak.max(peak_at_places(&samples[done..done + now + TAPS - 1], now));
+        done += now;
     }
     return peak;
 }
 
 /// What:
-///     `fn peak_at_places<const COUNT: usize>(samples: &[f32]) -> f32` works out the three points for `COUNT` places
-///     that follow each other.
-///     `const COUNT: usize` is a number known while the program is built,
-///     like a type parameter that is a number.
+///     The largest magnitude at the three points of each of `places` places that follow each other.
+///     The inner loop goes over the places,
+///     and the outer one over the pairs of samples,
+///     two pairs a turn.
 /// Why:
-///     Fixed lengths let the compiler turn each short loop into vector instructions,
+///     Written the other way round,
+///     with a few places in the inner loop,
+///     the compiler made vector instructions of it for x86_64 and none for ARM,
+///     where the meter took three times as long as this way (measured 2026-12-25).
+///     A long inner loop without a branch becomes vector instructions on both,
 ///     with no processor named and no unsafe code.
+///     Two pairs a turn save half of the loading and storing of the sums.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function peakAtPlaces(count: number, samples: Float32Array): number { ... }
+/// function peakAtPlaces(samples: Float32Array, places: number): number { ... }
 /// ```
-fn peak_at_places<const COUNT: usize>(samples: &[f32]) -> f32 {
-    let mut quarter_sums = [0.0_f32; COUNT];
-    let mut quarter_differences = [0.0_f32; COUNT];
-    let mut halves = [0.0_f32; COUNT];
-    for (pair, weights) in WEIGHTS.iter().enumerate() {
-        // Copies of a fixed length: the compiler loads them as whole vectors and checks the bounds once.
-        let mut early = [0.0_f32; COUNT];
-        early.copy_from_slice(&samples[pair..pair + COUNT]);
-        let mut late = [0.0_f32; COUNT];
-        late.copy_from_slice(&samples[TAPS - 1 - pair..TAPS - 1 - pair + COUNT]);
-        for place in 0..COUNT {
-            let sum = early[place] + late[place];
-            let difference = early[place] - late[place];
-            quarter_sums[place] += sum * weights.quarter_of_sum;
-            quarter_differences[place] += difference * weights.quarter_of_difference;
-            halves[place] += sum * weights.half_of_sum;
+fn peak_at_places(
+    samples: &[f32],
+    places: usize,
+) -> f32 {
+    let mut quarter_sums_store = [0.0_f32; PLACES_AT_ONCE];
+    let mut quarter_differences_store = [0.0_f32; PLACES_AT_ONCE];
+    let mut halves_store = [0.0_f32; PLACES_AT_ONCE];
+    // Slices of exactly the length the inner loop runs to: the compiler then checks the bounds once and not each time.
+    let quarter_sums = &mut quarter_sums_store[..places];
+    let quarter_differences = &mut quarter_differences_store[..places];
+    let halves = &mut halves_store[..places];
+    // What:     `as_chunks::<2>()` looks at the list as a list of twos, and answers it with what is left over.
+    // Why:      Two pairs a turn; nothing is left over, which the check after this function makes sure of.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [twos, rest] = chunksOfTwo(WEIGHTS);
+    // ```
+    let (twos, _none_left) = WEIGHTS.as_chunks::<2>();
+    for (turn, [outer, inner]) in twos.iter().enumerate() {
+        let first = 2 * turn;
+        let last = TAPS - 1 - first;
+        let outer_early = &samples[first..first + places];
+        let outer_late = &samples[last..last + places];
+        let inner_early = &samples[first + 1..first + 1 + places];
+        let inner_late = &samples[last - 1..last - 1 + places];
+        for place in 0..places {
+            let outer_sum = outer_early[place] + outer_late[place];
+            let outer_difference = outer_early[place] - outer_late[place];
+            let inner_sum = inner_early[place] + inner_late[place];
+            let inner_difference = inner_early[place] - inner_late[place];
+            quarter_sums[place] +=
+                outer_sum * outer.quarter_of_sum + inner_sum * inner.quarter_of_sum;
+            quarter_differences[place] += outer_difference * outer.quarter_of_difference
+                + inner_difference * inner.quarter_of_difference;
+            halves[place] += outer_sum * outer.half_of_sum + inner_sum * inner.half_of_sum;
         }
     }
-    let mut largest = [0.0_f32; COUNT];
-    for place in 0..COUNT {
+    let magnitudes = halves;
+    for place in 0..places {
         // The two mirrored points are the sum with the difference added and taken off;
         // the larger magnitude of the two is the sum of both magnitudes.
         let quarters = quarter_sums[place].abs() + quarter_differences[place].abs();
-        let half = halves[place].abs();
-        // A plain comparison and no `f32::max`, which also looks for "not a number" and keeps the loop from becoming
-        // vector instructions: with it the whole meter took twice as long.
-        largest[place] = if quarters > half { quarters } else { half };
+        magnitudes[place] = larger(quarters, magnitudes[place].abs());
     }
-    let mut peak = 0.0_f32;
-    for magnitude in largest {
-        peak = peak.max(magnitude);
+    return largest_of(magnitudes);
+}
+
+/// The pairs come in twos.
+const _: () = assert!(
+    PAIRS.is_multiple_of(2),
+    "peak_at_places takes two pairs a turn"
+);
+
+/// The larger of two magnitudes.
+/// A plain comparison and no `f32::max`,
+/// which also looks for "not a number":
+/// with it a loop does not become vector instructions,
+/// and the whole meter took twice as long.
+fn larger(
+    one: f32,
+    other: f32,
+) -> f32 {
+    return if one > other { one } else { other };
+}
+
+/// The largest of many magnitudes,
+/// compared in several lanes side by side.
+fn largest_of(magnitudes: &[f32]) -> f32 {
+    let mut lanes = [0.0_f32; LANES];
+    for some in magnitudes.chunks(LANES) {
+        for (lane, magnitude) in lanes.iter_mut().zip(some) {
+            *lane = larger(*magnitude, *lane);
+        }
     }
-    return peak;
+    let mut largest = 0.0_f32;
+    for lane in lanes {
+        largest = larger(lane, largest);
+    }
+    return largest;
 }
 
 /// The tests of this file stand beside it.
