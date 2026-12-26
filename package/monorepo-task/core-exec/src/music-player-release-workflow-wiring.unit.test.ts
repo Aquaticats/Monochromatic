@@ -430,10 +430,10 @@ await describe({
           name: 'gives the Flatpak signing secret only to main',
           fn: async function flatpakSecretOnMain() {
             expect(flattened('build-flatpak',),).toContain(
-              "FLATPAK_GPG_PRIVATE_KEY: \u0024{{ github.ref == 'refs/heads/main' && secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY || '' }}",
+              `FLATPAK_GPG_PRIVATE_KEY: \${{ github.ref == 'refs/heads/main' && secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY || '' }}`,
             );
             expect(flattened('build-flatpak',),).not.toContain(
-              'FLATPAK_GPG_PRIVATE_KEY: \u0024{{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}',
+              `FLATPAK_GPG_PRIVATE_KEY: \${{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}`,
             );
           },
         },),
@@ -529,7 +529,7 @@ await describe({
           name: 'calls the reusable speed workflow beside the builds and needs it before publishing',
           fn: async function speedGatesPublication() {
             const speed = flattened('speed',);
-            expect(speed,).toContain("if: \u0024{{ needs.detect.outputs.should_build == 'true' }}",);
+            expect(speed,).toContain(`if: \${{ needs.detect.outputs.should_build == 'true' }}`,);
             expect(speed,).toContain('uses: ./.github/workflows/music-player-speed.yml',);
             expect(flattened('release',),).toContain(
               'needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',
