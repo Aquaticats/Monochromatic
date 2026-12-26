@@ -40,7 +40,9 @@ export function compilersSentence(
 /**
  Puts each value where its placeholder stands, in the order given, taking the value as it is.
 
- @param options - The notes text before filling and each placeholder with its value
+ @param text - The notes text before filling
+
+ @param values - Each placeholder and its value, in order
 
  @returns The notes
 
