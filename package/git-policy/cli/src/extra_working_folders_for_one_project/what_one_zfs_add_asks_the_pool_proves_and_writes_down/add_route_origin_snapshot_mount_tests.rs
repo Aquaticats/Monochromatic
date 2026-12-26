@@ -143,7 +143,7 @@ fn a_receipt_after_the_bound_is_accepted_while_the_round_is_open() {
     std::fs::create_dir_all(kstat_root.join("one").as_path()).expect("the stand-in pool");
     std::fs::create_dir_all(results.as_path()).expect("the results folder");
     std::fs::set_permissions(results.as_path(), std::fs::Permissions::from_mode(0o755))
-    .expect("the results folder mode");
+        .expect("the results folder mode");
     std::fs::write(proc_root.join("uptime").as_path(), "100.00 100.00\n")
         .expect("the stand-in uptime");
     std::fs::write(
@@ -157,11 +157,12 @@ fn a_receipt_after_the_bound_is_accepted_while_the_round_is_open() {
         root_half_program: "/nonexistent-root-half",
     };
     let dataset: DatasetGuid = DatasetGuid::parse("9007199254740993").expect("guid");
-    let nonce: RequestNonce = RequestNonce::parse("0123456789abcdef0123456789abcdef").expect("nonce");
+    let nonce: RequestNonce =
+        RequestNonce::parse("0123456789abcdef0123456789abcdef").expect("nonce");
     let receipt: CloneMountReceipt = CloneMountReceipt {
         dataset,
         operation: MountOperation::Mount,
-        nonce,
+        nonce: nonce.clone(),
         outcome: ReceiptOutcome::Done,
         mount: None,
         failed_step: None,
