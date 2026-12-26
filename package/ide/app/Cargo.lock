@@ -2616,6 +2616,8 @@ dependencies = [
  "i-slint-backend-testing",
  "i-slint-backend-winit",
  "ignore",
+ "monochromatic-nested-wayland-session-starting-a-program-in-a-test",
+ "monochromatic-speed-comparison-in-turns",
  "notify",
  "parley 0.14.0",
  "serde",
@@ -3205,6 +3207,17 @@ dependencies = [
  "wasi",
  "windows-sys 0.61.2",
 ]
+
+[[package]]
+name = "monochromatic-nested-wayland-session-starting-a-program-in-a-test"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "monochromatic-speed-comparison-in-turns",
+]
+
+[[package]]
+name = "monochromatic-speed-comparison-in-turns"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "moxcms"

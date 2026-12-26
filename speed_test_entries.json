@@ -239,9 +239,6 @@
       "reason": "its cost is the caller's: the speed test of package/mcp/mvm runs through it."
     }
   },
-  "package/ide/app": {
-    "test-still-to-be-written": "a window app; its first-picture speed test is still to be written and its latency test is ignored by default."
-  },
   "package/installing-a-user-unit/core-rust": {
     "covered-by": {
       "package": "package/cargo-shadow/cli",
