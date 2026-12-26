@@ -77,7 +77,7 @@ impl Rig {
             CacheHandle::open_degraded(),
         );
         controller.handle_command(Command::OpenRoot { root, select: None, play: true });
-        assert!(controller.playing, "the folder opened and plays");
+        assert!(controller.audio.is_playing(), "the folder opened and plays");
         return Rig { tree, controller, updates };
     }
 
@@ -162,9 +162,9 @@ fn transport_goes_on_while(tag: &str, ask: impl Fn(&Path) -> Command) {
     rig.send(Command::Next);
     assert_eq!(rig.selected(), Some(rig.tree.path("a2.flac")), "skipped while waiting");
     rig.send(Command::Pause);
-    assert!(!rig.controller.playing);
+    assert!(!rig.controller.audio.is_playing());
     rig.send(Command::Play);
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
     rig.send(Command::SelectIndex(2));
     assert_eq!(rig.names(), NAMES, "nothing changes before the drive answers");
     drive.release();
@@ -285,11 +285,11 @@ fn a_playing_track_removed_is_told_when_the_late_answer_comes() {
     let drive = HungDrive::hang(&rig.tree.root);
     std::fs::remove_file(rig.tree.path("a1.flac")).expect("removed");
     rig.send(named(rig.tree.path("a1.flac")));
-    assert!(rig.controller.playing, "the loaded audio goes on until the drive answered");
+    assert!(rig.controller.audio.is_playing(), "the loaded audio goes on until the drive answered");
     drive.release();
     rig.finish();
     assert_eq!(rig.file_gone(), 1);
-    assert!(!rig.controller.playing);
+    assert!(!rig.controller.audio.is_playing());
     assert_eq!(rig.selected(), None);
 }
 
@@ -396,7 +396,7 @@ fn a_refresh_sweep_reads_the_listings_off_the_controllers_thread() {
         std::thread::sleep(Duration::from_millis(1));
     }
     rig.send(Command::Pause);
-    assert!(!rig.controller.playing);
+    assert!(!rig.controller.audio.is_playing());
 }
 
 #[test]

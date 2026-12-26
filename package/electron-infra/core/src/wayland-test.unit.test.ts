@@ -1135,6 +1135,49 @@ await describe({
       },
     },),
     it({
+      name: 'gives the app variables and steps the throwaway fixture place it made',
+      timeout: boundaryTestTimeoutMs,
+      fn: async () => {
+        await using fixture = await makeTestDirectory({ prefix: 'electron-infra-wayland-place-', },);
+        /**
+         Staged app, compositor stand-in and what the stand-in records.
+         */
+        const {
+          appDir,
+          binaryPath,
+          recordPath,
+        } = await boundaryStandIn({ root: fixture.root, },);
+        /**
+         The home folder the steps received, empty before they ran.
+         */
+        let seenHomePath = '';
+        await runWaylandElectronBoundaryTest({
+          appDir,
+          appEnvironment: async function appEnvironmentOfPlace(place,) {
+            await writeFile(join(place.homePath, 'marker.txt',), 'made in the throwaway home\n', 'utf8',);
+            return { ELECTRON_INFRA_TEST_APP_SETTING: place.homePath, };
+          },
+          nestedWaylandBinary: binaryPath,
+          packageRoot: fixture.root,
+          statePathEnvironmentVariable: 'ELECTRON_INFRA_TEST_STATE',
+          steps: async function stepsOfPlace(place,) {
+            seenHomePath = place.homePath;
+            return [];
+          },
+        },);
+        /**
+         What the stand-in was started with.
+         */
+        const started = JSON.parse(await readFile(recordPath, 'utf8',),) as StartedWith;
+        expect(seenHomePath,).not.toBe('',);
+        expect(started.env
+          .HOME,).toBe(seenHomePath,);
+        expect(started.env
+          .ELECTRON_INFRA_TEST_APP_SETTING,).toBe(seenHomePath,);
+        expect(existsSync(seenHomePath,),).toBe(false,);
+      },
+    },),
+    it({
       name: 'fails when the compositor ends before the app opens a window, though every state would match',
       timeout: boundaryTestTimeoutMs,
       fn: async () => {

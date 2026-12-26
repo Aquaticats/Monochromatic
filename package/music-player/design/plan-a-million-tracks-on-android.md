@@ -956,6 +956,70 @@ the running app or a phone with this writer;
 the times at 100 and 100,000 rows are from separate rented-machine runs,
 not from a same-machine alternation.
 
+### The kept list written and read in seconds, 2026-12-26
+
+**Written by Claude**,
+open to a veto.
+The kept list file form is unchanged.
+Its digest now runs over each row's stored document id and path,
+not over the whole address.
+The writer builds each document id from the packed row's parts,
+and a reusable piece buffer removes the extra copies of each megabyte piece.
+The digest is taken before the writing,
+in a pass of its own,
+because most starts find nothing changed
+and a million songs are 75 MB that must not be written for nothing.
+The reader fills packed rows directly from the stored id and path
+through `PackedTracksBuilder.addStored`,
+so it no longer builds each full address with `DocumentsContract`
+and takes it apart again,
+and it feeds the digest from the stored texts.
+
+Figures from `MusicFolderHeldListProbeTest` on a rented gcloud e2-standard-8
+(8 vCPUs,
+32 GiB),
+one run before the mends and one after,
+for 1,000,000 invented rows:
+
+- Before (commit `265ab9f737c`,
+  lazy rows):
+  digest 2.2 s and 134 MB heap peak;
+  write clear 3.4 s with 136 MB peak and 2.42 GB allocated;
+  write sealed with AES-256-GCM 3.5 s with 136 MB peak and 2.53 GB allocated;
+  read clear 3.1 s and 220 MB peak;
+  read sealed 3.1 s and 217 MB peak;
+  a read list rests in about 90 MB.
+- After (commit `b8e1a08d61c`,
+  same machine shape):
+  packed-row digest 0.74 s;
+  write clear 1.19 s and 135 MB peak;
+  write sealed 1.18 s and 165 MB peak
+  (both measured while the writer still took the digest on its way);
+  read clear 1.40 s and 200 MB peak;
+  read sealed 1.35 s and 218 MB peak;
+  the read list still rests in about 90 MB.
+- Old read split measured by the probe:
+  pieces 0.11 s,
+  readUTF 0.28 s,
+  building each address 0.86 s,
+  taking addresses apart into packed rows 0.79 s,
+  digest 0.72 s.
+  Removing the address build and its taking apart cut the production read from 3.1 s to 1.35 to 1.40 s.
+- Heap in `KeptListHeapTest` at 1,000,000 rows:
+  built rows 95 bytes a song,
+  writing added 0 bytes a song,
+  read list rested in 95 bytes a song,
+  peak 95,
+  inside the neighbour bars of 165 resting and 170 peak.
+- Growth in `MusicFolderHeldListPiecesTest`:
+  4,000 rows to 16,000 took 3.67 times as long;
+  the bar is 8.
+
+Not yet shown:
+this JVM probe in the running app or on a phone;
+the emulator's kept list was read for 44 s before these mends,
+and the app after them has not been timed there.
+
 ### Figures
 
 Java heap in MB after a collection and at its highest,
@@ -1526,6 +1590,24 @@ over the phone heap);
 the first list shown and settled **212 bytes a song**;
 peak 282.
 
-Not yet measured after this change:
-the running app or a phone;
-the trial script is readied in `keep/` and not run.
+Not measured on a phone after this change.
+
+What the running app's snapshots of a release build at 1,000,000 songs show
+(**Written by Claude**,
+from `oom-95.hprof.gz` and `oom-150.hprof.gz` of the 2026-12-25 trial,
+read beside `apks-r4-mapping.txt`):
+the app died of `OutOfMemoryError` 184 s and 171 s after two starts,
+with the 256 MB Java heap limit.
+Its own rows took about 109 MB (54 MB text,
+55 MB columns),
+and `OpeningRead.built` held a second set,
+30 MB at 95 s and 76 MB at 150 s and still growing.
+`OpeningRead.installed` held 116,864 rows,
+a part of the list the walk had shown,
+not the whole 1,000,000-row kept list;
+no row matched,
+because the file's first song was not in that part,
+and after that first song `OpeningRead.buildMatched` stopped comparing,
+so every later song was added to `built`.
+The branch `fix/music-player-android-app-a-start-holds-one-copy-of-a-million-songs`
+compares only with the whole list and keeps comparing after a differing song.

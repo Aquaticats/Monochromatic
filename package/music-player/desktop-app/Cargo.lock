@@ -3320,8 +3320,10 @@ dependencies = [
 name = "monochromatic-sound-engine"
 version = "0.1.0"
 dependencies = [
+ "ringbuf",
  "sound-output-recovery",
  "tracing",
+ "truepeak-core",
 ]
 
 [[package]]

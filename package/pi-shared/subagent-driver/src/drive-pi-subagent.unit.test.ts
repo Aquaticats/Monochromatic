@@ -1169,6 +1169,21 @@ type RequestForARunWhoseWallClockMustReachItsLine = Omit<RunRequest, 'wallSecond
    the run.
    */
   readonly workOutlastsTheClock?: boolean;
+
+  /**
+   What else the run has to reach before its wall clock ends, when its feed line alone does not say that it got there.
+   */
+  readonly alsoReached?: {
+    /**
+     Whether a finished run reached it.
+     */
+    readonly by: (run: Finished,) => boolean;
+
+    /**
+     What it is, for the failure that names what no run reached.
+     */
+    readonly what: string;
+  };
 };
 
 /**
@@ -1180,7 +1195,8 @@ type RequestForARunWhoseWallClockMustReachItsLine = Omit<RunRequest, 'wallSecond
  reaches. When the run leaves work behind, that work lives WORK_OUTLASTS_THE_CLOCK_TIMES longer than the clock of that attempt,
  so the longer clock is still outlasted by the work.
 
- @param request - the run's options, the feed line kind it has to show and whether its work must outlast its wall clock
+ @param request - the run's options, the feed line kind it has to show, what else it has to reach, and whether its work must
+ outlast its wall clock
 
  @returns the first run that showed the line, and every wall clock given before and including that run
 
@@ -1189,6 +1205,7 @@ type RequestForARunWhoseWallClockMustReachItsLine = Omit<RunRequest, 'wallSecond
 async function runUntilItsFeedShowsItsLineBeforeItsClockEnds({
   kind,
   workOutlastsTheClock = false,
+  alsoReached,
   environment = {},
   ...request
 }: RequestForARunWhoseWallClockMustReachItsLine,): Promise<{
@@ -1222,7 +1239,7 @@ async function runUntilItsFeedShowsItsLineBeforeItsClockEnds({
     clocksTriedMilliseconds.push(clockMilliseconds,);
     // oxlint-disable-next-line eslint/no-await-in-loop -- the work of one attempt is ended before the next attempt starts; see doc/lint/sequential-awaits.md
     await endTheWorkLeftRunning(run.markers,);
-    if (run.feed.some((entry,) => entry.kind === kind)) {
+    if (run.feed.some((entry,) => entry.kind === kind) && (alsoReached?.by(run,) ?? true)) {
       return { run, clocksTriedMilliseconds, };
     }
     attempts.push({ clockMilliseconds, run, },);
@@ -1231,7 +1248,9 @@ async function runUntilItsFeedShowsItsLineBeforeItsClockEnds({
     }
   }
   throw new Error(
-    `no run showed "${kind}" on its feed before its wall clock ended; clocks tried were ${
+    `no run showed "${kind}" on its feed${
+      alsoReached === undefined ? '' : ` and reached ${alsoReached.what}`
+    } before its wall clock ended; clocks tried were ${
       clocksTriedMilliseconds.map((clock) => `${String(Math.round(clock,))} ms`).join(', ',)
     } and what each feed held was:\n${
       attempts.map(({ clockMilliseconds, run }) =>
@@ -1663,6 +1682,11 @@ await describe({
         const { run } = await runUntilItsFeedShowsItsLineBeforeItsClockEnds({
           scenario: 'leaves-work-running-past-its-wall-clock',
           kind: 'waiting',
+          // The last-stretch message goes out in the last fifth of the clock, which a slow machine can spend before it is sent.
+          alsoReached: {
+            by: (reached,) => reached.sentCommands.filter((command,) => command.type === 'prompt').length > 1,
+            what: 'the prompt of its last stretch',
+          },
           // The work this run leaves behind outlasts the clock it was given, so only that clock can end the run.
           workOutlastsTheClock: true,
           idleSeconds: 0,
