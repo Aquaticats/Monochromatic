@@ -80,6 +80,7 @@ pub(crate) fn land_batch_body(
         TheAttempt::of(context, seq, requests, announce, timing, settings)?;
     // A control lets a lock go here, while this new batch is about to be tried.
     service_fault::reach("before-a-batch-reads-the-branch");
+    let held_ahead: Option<Vec<PathBuf>> = locks_of_a_held_commit_ahead(&the);
     loop {
         let attempt_began: Instant = Instant::now();
         the.timing.attempts += 1;
@@ -92,6 +93,14 @@ pub(crate) fn land_batch_body(
             WhatTheReadsSay::Finish(answer) => return Ok(answer),
         }
         let built: WhatTheBatchBuilt = build_the_batch(&mut the)?;
+        if let Some(locks) = held_ahead.as_ref() {
+            return hold_behind_an_earlier_held_commit(
+                &mut the,
+                &built,
+                locks.clone(),
+                attempt_began,
+            );
+        }
         // What: the stat data Git records for the entries whose files moved, learned on a copy of the index.
         // Why:  finding them asks the file system about every tracked file, and no other commit of the worktree may
         //  wait for that, so it is done before the index lock is asked for.
