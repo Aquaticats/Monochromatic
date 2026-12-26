@@ -3,7 +3,7 @@
 Container-native mutation testing framework built on yuku.
 
 Replaces the StrykerJS-based `dev-script-mutation-test`:
-mutants are enumerated host-side with `yuku-parser` and applied by span splicing,
+mutants are enumerated host-side with `yuku` and applied by span splicing,
 then executed in sharded disposable Podman containers with taint-aware re-runs.
 
 ## What it does
@@ -260,7 +260,7 @@ Those omissions are deliberate for the packages this engine runs on;
 <https://github.com/Aquaticat/Monochromatic/issues/247#issuecomment-4887670850>
 (one correction:
 parser JS bindings,
-oxc-parser then and yuku-parser now,
+oxc-parser then and yuku now,
 return UTF-16 string offsets,
 so the splicer works on JS string slices,
 not Buffers).
