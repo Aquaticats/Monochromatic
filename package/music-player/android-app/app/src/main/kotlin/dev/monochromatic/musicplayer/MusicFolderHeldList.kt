@@ -528,11 +528,13 @@ internal class MusicFolderHeldListFiles(
         val rows = PackedTracksBuilder()
         // The walk files its rows under the folder's address; knowing it, the rows take them in place.
         rows.knowsUnit(folder)
+        /** Text every track address of [folder] starts with, through its document segment. */
+        val base: String = documentBaseOf(Uri.parse(folder))
         /** The hash of the rows as they are read, for the stamp of the list. */
         val digest: MessageDigest = MessageDigest.getInstance("SHA-256")
         /** What the scan found. */
-        val scanned: ScannedList = scanRows(folder, digest) { uri, path ->
-            rows.add(uri = uri, displayPath = path, sizeBytes = 0L, modifiedMs = 0L)
+        val scanned: ScannedList = scanRows(folder, digest) { id, path ->
+            rows.addStored(base = base, documentId = id, displayPath = path)
         }
         if (!scanned.valid) {
             return HeldList(emptyList(), sealed = false)
@@ -542,6 +544,17 @@ internal class MusicFolderHeldListFiles(
             sealed = scanned.sealed,
             stamp = HeldListStamp(digest = digestText(digest), sealed = scanned.sealed),
         )
+    }
+
+    /** Text every track address under [tree] starts with, through its document segment. */
+    private fun documentBaseOf(tree: Uri): String {
+        /** Marker whose encoded form ends the sample address. */
+        val marker = "x"
+        /** One full document address under [tree]. */
+        val sample: String = DocumentsContract.buildDocumentUriUsingTree(tree, marker).toString()
+        /** The marker as the address spells it. */
+        val suffix: String = Uri.encode(marker)
+        return sample.substring(0, sample.length - suffix.length)
     }
 
     /**
@@ -574,15 +587,13 @@ internal class MusicFolderHeldListFiles(
     private fun scanRows(
         folder: String,
         digest: MessageDigest,
-        visit: ((uri: String, path: String) -> Unit)?,
+        visit: ((id: String, path: String) -> Unit)?,
     ): ScannedList {
         /** The folder's file. */
         val file: File = fileOf(folder)
         if (!file.isFile) {
             return ScannedList(valid = false, sealed = false)
         }
-        /** The folder's address, parsed to build the tracks' addresses. */
-        val tree: Uri = Uri.parse(folder)
         return try {
             // `use` closes the stream however the block ends.
             openInput(file).use { input ->
@@ -655,11 +666,7 @@ internal class MusicFolderHeldListFiles(
                                 /** Path of the row below the folder. */
                                 val path: String = data.readUTF()
                                 feedDigest(digest, id, path)
-                                if (visit != null) {
-                                    /** Address of the row that document id names. */
-                                    val uri: String = DocumentsContract.buildDocumentUriUsingTree(tree, id).toString()
-                                    visit(uri, path)
-                                }
+                                visit?.invoke(id, path)
                             }
                             // The clear piece must end exactly at its row count.
                             if (data.read() != -1) {

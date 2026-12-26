@@ -9,6 +9,15 @@
 // ```
 package dev.monochromatic.musicplayer
 
+// What:     `Uri` is Android's parsed address type.
+// Why:      a row beyond the stem limit falls back to the whole address encoded once.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // the built-in URL
+// ```
+import android.net.Uri
+
 // What:     `BitSet` is a growable set of small whole numbers, one bit each.
 // Why:      it names the rows to take from another list.
 //
@@ -265,6 +274,72 @@ internal class PackedTracksBuilder {
             )
             position = positions.nextSetBit(position + 1)
         }
+    }
+
+    /**
+     * Appends one row read from a kept list, from the folder address base, its stored document id and display path.
+     *
+     * Why:      the file holds the id and path already, so building the whole address and taking it apart again
+     *           for the packed columns would only cost time and heap.
+     */
+    fun addStored(base: String, documentId: String, displayPath: String) {
+        /** The row's element in its block. */
+        val row: Int = count % ROWS_PER_BLOCK
+        if (row == 0) {
+            blocks.add(PackedRowBlock())
+        }
+        /** The block the row goes into. */
+        val block: PackedRowBlock = blocks.last()
+        /** Where the last part of the path begins. */
+        val cut: Int = displayPath.lastIndexOf('/') + 1
+        block.folder[row] = folderOf(displayPath, cut)
+        block.name[row] = text.addText(displayPath, cut, displayPath.length)
+        /** What stands before the display path in the id, when the id ends in it. */
+        val idPrefix: String? = if (documentId.endsWith(displayPath)) {
+            documentId.substring(0, documentId.length - displayPath.length)
+                .takeIf { it.isEmpty() || it.endsWith(':') || it.endsWith('/') }
+        } else {
+            null
+        }
+        /** The id as a fixed beginning and a plain number, when it has that form. */
+        val numbered: NumberedId? = if (idPrefix == null) numberedIdIn(documentId) else null
+        /** How the address will be made. */
+        val wanted: Byte = if (idPrefix != null) {
+            ADDRESS_FROM_PATH
+        } else if (numbered != null) {
+            ADDRESS_FROM_NUMBER
+        } else {
+            ADDRESS_FROM_DOCUMENT_ID
+        }
+        /** What the stem holds of the id: what stands before the path or the number. */
+        val beginning: String = idPrefix ?: numbered?.idPrefix ?: ""
+        /** What the address begins with, when it is not held whole. */
+        val beginnings = AddressStem(base, beginning)
+        /** The stem's number, or -1 when every number is taken. */
+        val stem: Int = stemNumber(beginnings)
+        /** How the address is made. */
+        val form: Byte = if (stem < 0) ADDRESS_HELD_WHOLE else wanted
+        block.stem[row] = maxOf(stem, 0).toByte()
+        block.form[row] = form.toByte()
+        if (form == ADDRESS_HELD_WHOLE) {
+            block.address[row] = text.add(packText(base + Uri.encode(documentId)))
+        } else if (form == ADDRESS_FROM_DOCUMENT_ID) {
+            block.address[row] = text.add(packText(documentId))
+        } else if (form == ADDRESS_FROM_NUMBER) {
+            block.address[row] = numbered!!.number
+        }
+        if (form == ADDRESS_FROM_PATH) {
+            folderAddressNumber = -1
+            fromPath = beginnings
+            fromPathNumber = stem
+        } else if (form == ADDRESS_FROM_NUMBER) {
+            fromNumber = beginnings
+            fromNumberNumber = stem
+        }
+        block.unit[row] = unitNumber("").toByte()
+        block.sizeBytes[row] = 0L
+        block.modifiedMs[row] = 0L
+        count += 1
     }
 
     /** Writes what is known about the song at [place] into its row. */
