@@ -233,7 +233,7 @@ export async function readFileTimes({ home, }: { readonly home: string; },): Pro
    The list file's text, absent when there is no file.
    */
   const text = await listTextIfPresent(home,);
-  if (text === undefined) {
+  if ((text === undefined) || (text.trim() === '')) {
     return {
       kind: 'missing',
       entries: new Map(),
