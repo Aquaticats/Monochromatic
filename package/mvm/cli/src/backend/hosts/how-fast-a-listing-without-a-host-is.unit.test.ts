@@ -32,10 +32,13 @@ const COMMAND_PATH = new URL('../../../dist/final/node/cli.mjs', import.meta.url
  program, timed in turns.
 
  One host file read is never done on this path, so the listing stays close to
- the command's own start. In turns on this loaded computer on 2026-12-26, main measured 17.62 to 20.91 times and this branch 18.15 to 23.10; the bound leaves room while
- still catching a listing that reads the hosts file on every call.
+ the command's own start. In turns on this loaded computer on 2026-12-26, main
+ measured 17.62 to 20.91 times and this branch 18.15 to 23.10; on a rented
+ machine with a faster empty Node program (11.8 ms against about 17 ms here)
+ the branch measured 30.46 times. The bound leaves the same margin over both
+ while still catching a listing that reads the hosts file on every call.
  */
-const MOST_TIMES_EMPTY_NODE = 28;
+const MOST_TIMES_EMPTY_NODE = 38;
 
 await describe({
   name: 'how fast a listing with no host named is',

@@ -49,6 +49,10 @@ const SSH_STAND_IN = join(
 /**
  Short runtime folder a hold socket path fits in.
  */
+await mkdir(
+  join(homedir(), 'temp', 'agent',),
+  { recursive: true, },
+);
 const SHORT_RUNTIME = await mkdtemp(join(
   homedir(),
   'temp',
