@@ -49,6 +49,22 @@ import {
  */
 const l = tagged({ tag: 'mvm', },);
 
+/**
+ Why a host backend left a leftovers listing with no hosts file, or empty text.
+
+ @param reason - rejection reason the host backend gave
+
+ @returns its message when only a missing hosts file refused it, else empty
+ */
+function missingHostsFileWhy(reason: unknown,): string {
+  if (!Error.isError(reason,))
+    return '';
+  return reason.message
+    .includes('no hosts file at ',)
+    ? reason.message
+    : '';
+}
+
 //region Constants
 
 //endregion Constants
@@ -178,23 +194,12 @@ export async function leftoversOverChain({ ctx, }: { readonly ctx: VirtualContex
     if (answer.status === 'rejected') {
       if (isHostProviderName(provider,)) {
         /**
-         Why the host backend refused.
+         Why the host was left out when only a missing hosts file refused it.
          */
-        const { reason, } = answer;
-        if (Error.isError(reason,)) {
-          /**
-           Whether it refused only because no hosts file stands.
-           */
-          const missingHostsFile = reason.message
-            .includes('no hosts file at ',);
-          if (missingHostsFile) {
-            /**
-             Sentence naming why the host was left out.
-             */
-            const { message: why, } = reason;
-            l.info(`${providerLabel(provider,)} was left out of this leftovers listing: ${why}`,);
-            return;
-          }
+        const why = missingHostsFileWhy(answer.reason,);
+        if (why !== '') {
+          l.info(`${providerLabel(provider,)} was left out of this leftovers listing: ${why}`,);
+          return;
         }
       }
       if ((provider === 'aws') && (answer.reason instanceof AwsSignInError)) {
