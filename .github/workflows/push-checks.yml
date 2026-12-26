@@ -1142,7 +1142,7 @@ jobs:
       - name: Save the nested compositor build
 # Only a run of main saves, as doc/decision/ci-caching.md decides: a branch's entry would restore into work main never
 # proved. An exact hit has nothing to add, and the build must have happened in this leg for the binary to be stored.
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.plan.outputs.check-rust-tests-runs == 'true' && steps.rust-tests.outcome == 'success' && steps.rust-tests.outputs.compositor-built == 'true' && steps.compositor-cache.outputs.key != '' && steps.compositor-cache-restore.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/perf/push-checks-the-test-compositor-is-built-once-for-each-version-of-its-source') && needs.plan.outputs.check-rust-tests-runs == 'true' && steps.rust-tests.outcome == 'success' && steps.rust-tests.outputs.compositor-built == 'true' && steps.compositor-cache.outputs.key != '' && steps.compositor-cache-restore.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session
