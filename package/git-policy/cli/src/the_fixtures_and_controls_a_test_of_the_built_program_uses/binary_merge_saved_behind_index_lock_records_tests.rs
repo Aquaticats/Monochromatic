@@ -913,8 +913,8 @@ fn two_commands_that_meet_one_saved_merge_finish_it_behind_a_brief_live_git_lock
     std::fs::write(lock.as_path(), b"").expect("the brief live Git lock stands");
     std::fs::write(pid_file.as_path(), format!("pid {}\n", live_git.id()))
         .expect("the lock's PID file names the live Git process");
-    let first: Held = status_held_at(&fixture, repo.as_path(), "merge-recovery-lock-seen", "first");
     let second: Held = status_held_at(&fixture, repo.as_path(), "merge-recovery-planned", "second");
+    let first: Held = status_held_at(&fixture, repo.as_path(), "merge-recovery-lock-seen", "first");
     release(&second);
     let (second_code, second_said): (Option<i32>, String) = ended(second);
     std::fs::remove_file(lock.as_path()).expect("the brief live Git lock goes");
