@@ -616,14 +616,15 @@ with the job's steps in a throwaway workflow on a probe branch:
 Every uploaded file,
 including `SHA256SUMS`,
 is attested with `actions/attest-build-provenance` on the exact bytes uploaded.
-Since 2026-12-25 the `checksums` job attests all of them,
-once the `proof` job succeeded,
+Since 2026-12-26 the `checksums` job attests all of them,
+once the `tests` job succeeded,
 so that nothing is attested or released from a commit whose suites have not passed
-([a product release takes a commit the push checks passed](a-product-release-takes-a-commit-the-push-checks-passed.md));
+([a product release runs its own tests](a-product-release-takes-a-commit-the-push-checks-passed.md));
 before that each job attested what it built.
 Only the `checksums` job holds `id-token: write` and `attestations: write`.
-The release job holds `contents: write` to publish,
-and the `proof` job holds it for the short-lived branch a test run may need.
+The release job holds `contents: write` to publish;
+no other job holds a write permission,
+and no job waits for another run.
 The release notes say how to run `gh attestation verify`.
 
 ### Android signing
@@ -659,7 +660,11 @@ the build fails.
 
 The workflow reads the secrets in one step of the Android job,
 and only for runs on `main`.
-It writes the keystore to `RUNNER_TEMP` and deletes it in a step that always runs.
+Before that step the job runs the Android app's host checks (`music-player-android-app`),
+after the toolchain and SDK are on `PATH` and before any release key is read,
+and the job needs the `tests` job of the player's Rust crates.
+So no APK is signed with the release key before the tests passed.
+The job writes the keystore to `RUNNER_TEMP` and deletes it in a step that always runs.
 Every other ref signs with a throwaway key generated for that run,
 with a masked random password.
 On a real release the job also fails unless the APK's certificate SHA-256 equals the fingerprint written in the

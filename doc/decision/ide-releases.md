@@ -265,8 +265,11 @@ Local results are in the section "Checks run before landing".
   they compile the debug profile again (the local debug target directory is 23 GB,
   the release one 3.5 GB),
   and the native ones render on the hardware GPU with `/dev/dri`.
-  The release jobs run none of them.
-  Since 2026-12-25 the release is published only after `test` passed
+  The release's tests job runs `test` of `package/ide/app`;
+  the release jobs run none of the others.
+  Since 2026-12-26 the release runs the IDE's Rust tests itself in its `tests` job,
+  and nothing is attested,
+  tagged or published before they passed
   (section "Tests before publishing").
 - `inspect:bundle-guards`:
   it damages copies and observes the checks fail,
@@ -295,15 +298,21 @@ whose text was:
 > nothing is published,
 > and the run names the test.
 
-How it is built,
-and what was weighed:
-[a product release takes a commit the push checks passed](a-product-release-takes-a-commit-the-push-checks-passed.md).
-One case differs from that text:
-when a push run of `main` that tests the same files is already under way,
-the release waits for its result instead of starting a second one.
+On 2026-12-26 at about 05:13 (-05:00) the owner answered two questions about the IDE and the music player:
+"Change both (Recommended)"
+and "No stop there (Recommended)".
+How it is built now,
+with the owner's words and what was tried before,
+is [a product release runs its own tests](a-product-release-takes-a-commit-the-push-checks-passed.md).
 
-A release that had to start its tests came 5 minutes later than its builds,
-11 minutes of the tests' time being a wait for a free runner
+The release runs the tests itself in a `tests` job beside the builds,
+through `.github/actions/release-rust-tests`.
+It starts no other run and waits for none.
+Nothing is attested,
+tagged or published before the `tests` job succeeded,
+so a red test stops the release and the run names the test in the job's log.
+A dry run runs the tests too.
+The measured release tests took 20 minutes
 ([how much later a release comes](a-product-release-takes-a-commit-the-push-checks-passed.md#how-much-later-a-release-comes)).
 
 The tests are `test` of `package/ide/app`,
@@ -680,10 +689,10 @@ the `checksums` job attests `SHA256SUMS`.
 Every released file is attested,
 as before.
 
-Since 2026-12-25 the `checksums` job attests all of them,
-once the `proof` job succeeded,
+Since 2026-12-26 the `checksums` job attests all of them,
+once the `tests` job succeeded,
 and the `build` legs attest nothing
-([a product release takes a commit the push checks passed](a-product-release-takes-a-commit-the-push-checks-passed.md)).
+([a product release runs its own tests](a-product-release-takes-a-commit-the-push-checks-passed.md)).
 
 ### The notices stay one file
 

@@ -3630,8 +3630,7 @@ A manual run of `rust-tests` may name the crates to test in its `packages` input
 It records nothing the plan reads.
 Its record step names the red crates and,
 as `looked=<count>:<folder>,...`,
-the crates it looked at,
-for the product releases ([below](#product-releases-take-the-push-checks-results)).
+the crates it looked at.
 
 #### What passes
 
@@ -4277,8 +4276,6 @@ and writes a summary to the run's page.
 Each leg's record step carries `part=<shard>/<total> state=0`,
 so the record reader counts the check recorded only when every leg wrote its part,
 and one red leg leaves the check unrecorded.
-The failed step keeps the name `failed music-player-android-app ci-push-checks-music-player-android-app-v1`
-that product releases read.
 The status job reads the Kotlin linter's outcome from a one-file artifact,
 because a matrix job's outputs keep only the last leg's value.
 A task passes when it exits 0 and also shows that it did its work
@@ -5888,38 +5885,42 @@ because the ledger it tests reads every tracked file.
   Like every manual run,
   it records nothing the plan reads.
 
-### Product releases take the push checks' results
+### Product releases run their own tests
 
-`.github/workflows/ide-release.yml` and `.github/workflows/music-player-release.yml` have a `proof` job
+`.github/workflows/ide-release.yml` and `.github/workflows/music-player-release.yml` have a `tests` job
 beside their builds,
 and the jobs that attest and publish need it.
-`src/product-release-proof-products.data.ts` names what each product needs passed:
-the Rust tests of the crates it is built from,
-and for the music player the Android host checks.
+`src/product-release-products.data.ts` names the crate folders each product is built from.
+`src/product-release-tested-crates.ts` selects the crates the Rust tests check tests in the released files,
+closed through `path =` entries,
+and refuses a crate whose tests another check has and a product with no tested crate.
+`src/product-release-tests-packages.ts` writes the selection as the `packages` output,
+and `.github/actions/release-rust-tests/action.yml` runs the steps of the push checks' `rust-tests` job
+in the same order,
+saving no cache and writing no record step.
 
-- A suite counts as passed from a push run of `main`,
-  or from a manual run of the released commit,
-  that tested it as the commit holds it.
-  A manual run counts only for the crates its record says it looked at.
-- A suite no run passed,
-  and none under way will,
-  the job runs:
-  it makes a branch `release-proof/<product>/<run>-<attempt>` at the released commit,
-  starts `push-checks.yml` there with those checks and crates,
-  and removes the branch when it ends.
-- A red suite refuses the release,
-  naming the suite and the run.
-  A red newer than a pass wins,
-  and what cannot be read is never a pass
-  (the decision record says how each case is read).
-- Only a push run that is queued or in progress is waited for.
-  A `pending` one may still be replaced by a newer push.
+- The IDE release tests `package/ide/app` and every crate it reaches;
+  the music player release tests `package/music-player/desktop-app`,
+  `package/music-player/android-app` and every crate they reach.
+- The music player's `build-android` job also runs the Android host checks
+  (`music-player-android-app`) itself,
+  for all tasks in one leg,
+  after the toolchain is on `PATH` and before the release key is read.
+  No APK is signed with the release key before the tests passed.
+- No job looks for,
+  waits for,
+  or starts another run.
+  No job holds `actions: write` or `contents: write` except `release`,
+  which creates the tag and the release.
+- A red test fails its job,
+  and the run names the failing test in that job's log.
+  Nothing is attested,
+  tagged,
+  published or signed with the release key before it passed.
+- A dry run runs the tests too.
 
-The job needs `contents: write` for the branch and `actions: write` to start,
-read and cancel runs.
-The job's own token may make a branch at a commit whose workflow files differ from the default branch's,
-and gets `403` without `contents: write`
-([run 51757797934](https://github.com/Aquaticats/Monochromatic/actions/runs/51757797934)).
+The owner's decision and the proof design it replaced are
+[the release decision](../../../doc/decision/a-product-release-takes-a-commit-the-push-checks-passed.md).
 
 ### Limits
 

@@ -1,9 +1,11 @@
-# A product release takes a commit whose suites the push checks passed
+# A product release runs its own tests
 
 ## Status
 
-Built on 2026-12-25
+Built on 2026-12-26
 (**Written by Claude**).
+How it is built is Claude's and open to the owner's veto.
+The page keeps its old file name so existing links stay valid.
 
 That a release publishes only after its suites passed is the owner's:
 
@@ -13,16 +15,13 @@ That a release publishes only after its suites passed is the owner's:
 - For the IDE,
   the answer of 2026-12-25 at about 04:12
   ([tests before publishing](ide-releases.md#tests-before-publishing)).
+- For the system monitor,
+  written on 2026-12-26 at about 04:06:
+  "On publish - the publish workflow should include the tests directly
+  and we shouldn't waste time and compute to run tests separately."
+  [That release does](system-monitor-releases.md#the-tests-run-inside-the-release).
 
-How it is built is not the owner's:
-the coordinating Claude session chose D under "What was weighed" on 2026-12-25,
-and the choices under "Choices made while building it" are Claude's and open to the owner's veto.
-
-On 2026-12-26 the owner wrote about the release of the system monitor
-that "the publish workflow should include the tests directly".
-[That release now does](system-monitor-releases.md#the-tests-run-inside-the-release).
-
-At about 05:13 (-05:00) the same day the owner answered two questions about the IDE and the music player:
+At about 05:13 (-05:00) on 2026-12-26 the owner answered two questions about the IDE and the music player:
 
 - Whether their releases should change too:
   "Change both (Recommended)".
@@ -33,39 +32,74 @@ At about 05:13 (-05:00) the same day the owner answered two questions about the 
   "No stop there (Recommended)".
   They keep publishing by themselves once tests and builds pass.
 
-Until that is built,
-they work as this page says.
-
-## The question
-
-The IDE release ran none of the IDE's suites,
-and the music player's Linux and Android files shipped without theirs.
-The push checks run those suites for every change.
-How does a release learn that they passed,
-without running them a second time?
+Rule `1GO` in `AGENTS.md` is the reason:
+when one thing needs another,
+do both in one go,
+and never run a part first when the whole runs anyway.
 
 ## What holds
 
-`.github/workflows/ide-release.yml` and `.github/workflows/music-player-release.yml` have a `proof` job,
-`package/monorepo-task/core-exec/src/product-release-proof.ts`.
-The builds start beside it,
-but for the Android build,
-whose APKs are signed with the release key:
-it waits for the proof,
-because anybody can fetch the artifacts of a public repository's run.
-The jobs that attest and publish need the proof too,
-so nothing is attested,
-tagged or released from a commit that has not passed:
-the `checksums` job attests every file,
-the builds attest nothing,
-and the `release` job publishes.
-The other built files are workflow artifacts beside the proof,
-downloadable from the run before it has answered,
-as before.
-They carry no signature of ours,
-and anyone can build them from the public source.
+`.github/workflows/ide-release.yml` and `.github/workflows/music-player-release.yml`
+have a `tests` job beside their builds.
+It runs `.github/actions/release-rust-tests/action.yml`,
+which tests the released product's Rust crates on an `ubuntu-latest` runner
+with the steps of the `rust-tests` job of `push-checks.yml` in the same order:
+the task setup,
+the step program that names the product's crates from the checked-out commit,
+the runner needs step,
+the Ubuntu packages,
+the pinned Rust toolchain with its components,
+the repository tools,
+the nested compositor cache restore,
+`ci-push-checks-rust-tests-changed.ts`,
+and the upload of `target/window-test-evidence/` when a test failed.
+The action saves no cache and writes no record step.
+The caller checks the repository out.
 
-The job needs all of this passed:
+`package/monorepo-task/core-exec/src/product-release-products.data.ts`
+names each product's crate folders,
+and `src/product-release-tested-crates.ts` holds the selection and its refusals:
+a crate whose tests another check has refuses the release,
+and so does a product for which the Rust tests check tests no crate.
+`src/product-release-tests-packages.ts` prints the selected crates as the action's `packages` output.
+
+The tests run in the release itself.
+No job looks for a push run,
+waits for one,
+or starts one:
+there is no `proof` job,
+no branch made for a test run,
+and no job holds `actions: write`.
+The `tests` job holds only `contents: read`.
+Only the `release` job holds `contents: write`,
+to create the tag and the release.
+
+Nothing is attested,
+tagged or published before the tests passed:
+
+- IDE:
+  the `tests` job runs the Rust tests of `package/ide/app`
+  and of every crate it reaches through `path =` entries.
+  `checksums` and `release` need `tests` as well as `build`.
+  The builds run beside `tests`,
+  and their files are workflow artifacts meanwhile.
+- Music player:
+  the `tests` job runs the Rust tests of the crates the player is built from,
+  and `build-android`,
+  `checksums` and `release` need it where they needed `proof`,
+  keeping each condition's meaning,
+  a partial run included.
+  `build-android` runs the Android host checks (`music-player-android-app`)
+  itself,
+  for all tasks in one leg,
+  after the toolchain is on `PATH` and the Android SDK is exported,
+  and before the step that restores the release key.
+  No APK is signed with the release key before the Rust tests and the Android host checks passed.
+  Its time limit is raised from 45 to 66 minutes by the measured 21 minutes of the checks
+  (run 51681402680).
+  `android-fresh-runner` repeats the same steps and time limit.
+
+The tests' sets are unchanged:
 
 - IDE:
   the Rust tests of `package/ide/app`.
@@ -75,151 +109,164 @@ The job needs all of this passed:
   and of every crate they reach through `path =` entries;
   and the Android host checks (`music-player-android-app`).
 
-A suite counts as passed from a push run of `main`,
-or from a manual run of the released commit,
-that tested it as the commit holds it,
-by the rule the push checks themselves use for what a change needs tested again.
-A manual run counts only for the crates its record says it looked at.
-A pass by older checks counts:
-the compiler,
-the test runner and Pants are rows of the tool lock that already move every crate,
-so it is the same code under the same tools.
+A red suite fails its job and the run names the failing test in that job's log.
+No attestation,
+tag or release is made from a run whose tests failed.
+A dry run does the same as a real release,
+including its tests.
 
-A red that is newer than a pass wins,
-and what cannot be read is never a pass.
+The Windows,
+macOS,
+Alpine and Flatpak legs of the player's release run their own suites as before,
+because the push checks run on none of those.
 
-- The newest run that says anything of a suite decides it.
-- A red is read from whatever the run left:
-  a crate one leg recorded red counts although another leg recorded nothing,
-  and the Android check,
-  whose record is written only when it passed,
-  states in a step of its own that it ran and did not
-  (`failed music-player-android-app …` in `push-checks.yml`,
-  which no reader of record steps sees).
-  A check that was not planned,
-  or that a cancel or a time limit cut off,
-  is no result.
-- A suite red while a newer run is under way is held:
-  no older run stands in for it,
-  and the release waits.
-- A push run that ended as cancelled is read before a pass older than it is taken,
-  and only then,
-  because most of them were replaced before they started and hold no job.
+## What was tried before
 
-- A suite already passed is not run again.
-- A push run that is queued or in progress is waited for.
-  A `pending` one may still be replaced by a newer push,
-  so it is not.
-- A suite no run passed,
-  and none under way will,
-  the job runs:
-  it makes a branch `release-proof/<product>/<run>-<attempt>` at the released commit
-  and starts `push-checks.yml` there with the checks and crates still open.
-  Its own branch gives that run a concurrency group of its own,
-  so it waits for no run of `main` and replaces none.
-  The branch is written down before it is made,
-  removed however the job ends,
-  and the run is cancelled when the release is.
-  A branch that cannot be removed is said and stops no release.
-- A red suite refuses the release,
-  naming the suite,
-  the failing tests,
-  the run and the commit that run tested.
-- The job looks every two minutes.
-  Its token has a thousand API requests an hour for the whole repository,
-  and by the review's reckoning a commit a day old costs five to seven hundred of them.
-  When every look of a quarter of an hour fails,
-  it ends with the reason.
-- A dry run does all of this,
-  so it shows what a real release would do.
-- The Windows,
-  macOS,
-  Alpine and Flatpak legs of the player's release run their own suites as before,
-  because the push checks run on none of those.
-
-The job holds `contents: write` and `actions: write`,
-and no other job gained a permission.
-The job's own token with `contents: write` creates and removes branches and tags
-at a commit whose workflow files differ from the default branch's:
-a branch head,
-the head of `main` and older commits of `main`.
-Without it the API answers `403`
+From 2026-12-25 until this change,
+the two workflows had a `proof` job instead,
+`package/monorepo-task/core-exec/src/product-release-proof.ts`,
+built as option D below.
+It made sure a push run of `main` had passed the released commit's suites,
+or waited for one already queued or in progress,
+and when neither held it made a branch `release-proof/<product>/<run>-<attempt>` at the released commit,
+started `push-checks.yml` there with the open crates and checks,
+and removed the branch when it ended.
+It needed `contents: write` for the branch and `actions: write` to start,
+read and cancel runs.
+The job's own token with `contents: write` created and removed branches and tags
+at a commit whose workflow files differ from the default branch's;
+without it the API answered `403`
 ([run 51757797934](https://github.com/Aquaticats/Monochromatic/actions/runs/51757797934),
 2026-12-25).
-No `workflows` permission is involved,
+No `workflows` permission was involved,
 which a job's token cannot have.
 
-## When GitHub refuses the branch
+The proof job also read the push checks' record steps,
+counted a manual run only for the crates its record named,
+treated a newer red as beating an older pass,
+held a suite while a newer run was under way,
+read a cancelled push run before taking a pass older than it,
+and refused a red suite naming the suite,
+the failing tests,
+the run and the commit that run tested.
+`push-checks.yml` carried a `failed music-player-android-app …` step
+that stated a failed Android check,
+because its record step was written only when it passed.
 
-GitHub has refused a job's token new refs at some commits,
-with `403 Resource not accessible by integration`,
-and `gh release create` at the same commits
-(measured with tags on 2026-10-26,
-cause not found:
-`doc/handover/slint-ide-0x.md`,
-"THE 403").
-The `proof` job then fails when it tries to make its branch,
-says so,
-and nothing is released.
-A commit whose suites already passed needs no branch,
-so there the refusal shows at publishing,
-as it did before this job existed.
-The way out in both cases is a newer commit of `main`.
+The first trial of a gate waited for a push run of `main` and refused when none could speak for the commit.
+In the fourteen hours to 2026-12-25T02:28-05:00,
+479 of the 500 newest push runs of `main` were replaced before they started.
+For 120 of the replaced commits,
+a quarter of them,
+the next run that did start read the release's suites the same for 95 (IDE) and for 13 (music player).
+So it would have refused most releases of the player for no fault of theirs.
 
-A red run that a release started stays red at the commit,
-and every re-run of that release reads it.
-`gh run rerun <run id> --failed` runs its failed jobs again:
-on 2026-12-25 GitHub took that for run 51766965007,
-whose branch was already gone,
-and the re-run's checkout succeeded.
+The design options weighed then were:
 
-A runner that dies takes the cleanup step with it,
-and the branch stays.
-It hurts no later release,
-whose branch has another run and attempt in its name,
-and `git push origin --delete <branch>` removes it.
+- **A.**
+  A push that raises a product's version gets a concurrency group of its own.
+  Its run is never replaced.
+  It goes against the owner's answer of 2026-12-18 that `main` has one whole run at a time and one waiting
+  ([push runs on main finish](../planning/push-runs-on-main-finish.md)).
+- **B.**
+  The release runs the suites itself in jobs of its own.
+  Push checks stay as they are,
+  and each release workflow carries copies of the runner setup of two checks.
+- **C.**
+  A release takes the newest commit a push run passed.
+  Cheapest in machine time,
+  and it can ship what the changelog of the version does not name,
+  in a release that cannot be changed.
+- **D**,
+  built then and replaced now.
+  A release starts the push checks itself for what nothing else ran.
+  It spent a job that could write to the repository,
+  a wait that could hold the release group for hours,
+  and a second run of those suites when a later push run of `main` covered the same change:
+  the push checks' plan reads push runs alone,
+  so it did not know the release ran them.
+  The release waited for a push run already queued or in progress instead of starting one beside it.
+  A refusal named the red suites and the runs,
+  and the player was held by the shared crates its files were built from,
+  including crates only its tests used.
+  A release was refused when one of its crates had its tests run by another check,
+  because the Rust tests record would not say whether they passed.
 
-## How much later a release comes
-
-A release whose suites already passed waits about a minute,
-mostly for the checkout.
-One that has to start its tests was measured on 2026-12-25,
-with dry runs at commits no run had tested:
+The old proof job's measurements,
+as history:
 
 - IDE
-  ([run 51766564678](https://github.com/Aquaticats/Monochromatic/actions/runs/51766564678)).
-  The builds took 24 minutes (x64) and 19 (arm64).
-  The `proof` job took 29:
-  2 of them planning the test run,
+  ([run 51766564678](https://github.com/Aquaticats/Monochromatic/actions/runs/51766564678)):
+  the builds took 24 minutes (x64) and 19 (arm64);
+  the `proof` job took 29:
+  2 planning the test run,
   11 waiting for a free runner and 15 testing.
-  The release came 5 minutes later than its builds alone would have allowed.
-  Without the wait for a runner the proof would have ended inside the builds.
 - Music player
   ([run 51766589841](https://github.com/Aquaticats/Monochromatic/actions/runs/51766589841),
-  the builds switched off).
-  The `proof` job refused a red suite after 25 minutes.
+  the builds switched off):
+  the `proof` job refused a red suite after 25 minutes.
   The test jobs ran 19 minutes (the Rust tests of 18 crates) and 21 (Android),
   beside each other,
   and were done 27 minutes after detection.
-  A full release's longest build takes longer
-  (61 minutes for Windows x64 in dry run 51723983874),
-  so starting the tests would not delay it unless GitHub's runners are all taken.
-
-The dry runs were repeated the same day on the mended gate:
-
-- IDE
-  ([run 51800331214](https://github.com/Aquaticats/Monochromatic/actions/runs/51800331214)).
-  The tests took 20 minutes,
-  and the release came 8 minutes later than its builds alone would have allowed.
-- Music player
+- Repeated on the mended gate:
+  IDE
+  ([run 51800331214](https://github.com/Aquaticats/Monochromatic/actions/runs/51800331214))
+  took 20 minutes of tests and released 8 minutes later than its builds alone would have allowed;
+  music player
   ([run 51800341627](https://github.com/Aquaticats/Monochromatic/actions/runs/51800341627),
-  the builds switched off,
-  with a failing test planted in a Rust crate and one in the Android app).
-  Refused after 21 minutes,
+  with planted failures in a Rust crate and the Android app)
+  refused after 21 minutes,
   naming the crate and its test.
-  The Android job of the run it started
-  ([run 51800770933](https://github.com/Aquaticats/Monochromatic/actions/runs/51800770933))
-  wrote the step that states the failed check.
+
+A second Claude,
+not an independent reviewer,
+reviewed the proof gate on 2026-12-25 and found cases it fixed:
+a run under way letting an older pass beat a newer red,
+a failed Android check never reading as red,
+a red leg lost when another leg recorded nothing,
+a cancelled push run ignored with its red,
+the cleanup step failing a passed proof,
+a lasting refusal looking like waiting,
+a refusal naming the wrong commit,
+looks spending the hourly API requests,
+a red run seeming to stick,
+and built files being workflow artifacts beside the proof.
+Those fixes belonged to the proof design,
+which this change replaced.
+
+On 2026-12-26 the owner wrote that the system monitor's publish workflow should include the tests directly
+and not run them separately,
+and chose "Change both" and "No stop there" for the IDE and the music player.
+That ended the proof design:
+each release now runs its own tests,
+waits for no run,
+starts no branch,
+and needs no repository-writing permission for tests.
+
+## How much later a release comes
+
+The tests run beside the builds,
+so a release waits for the slower of its builds and its tests.
+
+- IDE:
+  the measured release tests took 20 minutes
+  ([run 51800331214](https://github.com/Aquaticats/Monochromatic/actions/runs/51800331214),
+  2026-12-25),
+  and the x64 build takes about 24 minutes.
+  The old proof job took 29 minutes at worst,
+  5 minutes longer than its builds alone.
+- Music player:
+  the measured Rust tests took 19 minutes
+  ([run 51766589841](https://github.com/Aquaticats/Monochromatic/actions/runs/51766589841),
+  2026-12-25),
+  and the Android host checks took 21 minutes
+  ([run 51681402680](https://github.com/Aquaticats/Monochromatic/actions/runs/51681402680),
+  2026-12-24).
+  A full release's longest build takes longer
+  (61 minutes for Windows x64 in dry run 51723983874).
+  `build-android` waits for the Rust tests,
+  then runs its APK build and the Android host checks before restoring the release key,
+  with a 66-minute limit for both.
 
 ## What the push checks pass, and what nobody runs
 
@@ -227,7 +274,7 @@ Read from the steps and logs of push run 51727000959 (commit `34f848695519`,
 2026-12-24).
 All of it on Linux x86_64.
 
-Passed by the push checks:
+Passed by the push checks and by the release's own tests:
 
 - `//package/ide/app:test`:
   the library and integration tests without the `gui` feature.
@@ -260,133 +307,3 @@ so no release has them:
 - Anything of the IDE on ARM64,
   and anything of the player on ARM64 Linux with glibc,
   although both releases ship such files.
-
-## What was weighed
-
-The first build waited for a push run of `main` and refused when none could speak for the commit.
-A push to `main` that arrives while a push run is under way replaces the run that waits behind it.
-In the fourteen hours to 2026-12-25T02:28-05:00,
-479 of the 500 newest push runs of `main` were replaced before they started.
-For 120 of the replaced commits,
-a quarter of them,
-the next run that did start read the release's suites the same for 95 (IDE) and for 13 (music player).
-So it would have refused most releases of the player for no fault of theirs.
-
-- **A.**
-  A push that raises a product's version gets a concurrency group of its own.
-  Its run is never replaced.
-  It goes against the owner's answer of 2026-12-18 that `main` has one whole run at a time and one waiting
-  ([push runs on main finish](../planning/push-runs-on-main-finish.md)).
-- **B.**
-  The release runs the suites itself in jobs of its own.
-  Push checks stay as they are,
-  and each release workflow carries copies of the runner setup of two checks.
-- **C.**
-  A release takes the newest commit a push run passed.
-  Cheapest in machine time,
-  and it can ship what the changelog of the version does not name,
-  in a release that cannot be changed.
-- **D**,
-  built.
-  A release starts the push checks itself for what nothing else ran.
-  The suites and their setups stay in one place,
-  and the released commit is the one asked for.
-  It costs machine time when `main` did not run the commit,
-  one job that may write to the repository,
-  and a second run of those suites when a later push run of `main` covers the same change:
-  the push checks' plan reads push runs alone,
-  so it does not know the release ran them.
-
-`workflow_call` is not a way to do D:
-a called run carries the caller's event,
-so a release started by a push to `main` would start the jobs of `push-checks.yml` that publish to the registry.
-
-## Choices made while building it
-
-The release waits for a push run already queued or in progress instead of starting one beside it,
-so that it runs no suite that is about to have a result.
-This differs from the text the owner chose for the IDE,
-which says the release starts the tests itself when the push checks have not passed them.
-
-A refusal names the red suites,
-their runs,
-and the failing tests as far as the logs of the failed jobs name them.
-
-A red suite that no newer run can overrule refuses at once.
-The release does not run a red suite again;
-a failure that is not the commit's is cleared by re-running the failed jobs of that run.
-
-The player is held by the tests of the shared crates it is built from,
-not by its own crates alone,
-because their code is in the released files.
-The crates only its tests use are required too:
-when a test helper is red,
-what it helped to prove is in doubt.
-`package/monorepo-task/core-exec/src/product-release-proof-products.data.ts` names each product's crate folders.
-A release is refused when one of those crates has its tests run by another check,
-because the Rust tests record would not say whether they passed.
-
-The player's releases wait for their tests,
-although each is a GitHub pre-release.
-The owner's "an alpha waits for no tests" is about versions `-alpha.N`
-([the owner's answers of 2026-11-11](wrapper-release-and-reviewer-owner-answers-of-2026-11-11.md)).
-Neither product can have such a version:
-their `detect` jobs refuse a suffix,
-and [the player's release decision](music-player-releases.md) marks every release as a pre-release
-because the project is under active development,
-and asks that required checks stop publication in the production run.
-
-## The second look
-
-A second Claude,
-not an independent reviewer,
-reviewed the gate on 2026-12-25 and ran its own program against a stand-in GitHub;
-the coordinating session ran the reproduction again with the same result.
-The workflow wiring held.
-What it found and what came of it:
-
-- A run under way let an older pass beat a newer red:
-  mended,
-  the suite is held.
-- A failed Android check never read as red:
-  mended,
-  the check states it.
-  The review proposed reading a carried pass of an older commit,
-  with no record at the commit,
-  as a failure.
-  That would also read a check that never ran,
-  such as one whose setup failed,
-  as red,
-  and it says nothing for a manual run,
-  which carries nothing.
-- A red leg was lost when another leg recorded nothing:
-  mended.
-- A cancelled push run was ignored with its red:
-  mended.
-- The cleanup step could fail a proof that had passed:
-  mended.
-- A refusal that lasts looked like waiting:
-  mended,
-  a quarter of an hour.
-- The refusal named the released commit where another one was tested:
-  mended.
-- The looks could spend the repository's hourly requests:
-  they are half as frequent.
-- A red run a release started seemed to stick:
-  GitHub takes a re-run of it,
-  and the runbooks say so.
-- A pass by older checks counts:
-  kept,
-  for the reason under "What holds".
-- Crates only tests use stay required:
-  kept,
-  and the sentence that gave a wrong reason is corrected.
-- Built files are workflow artifacts beside the proof:
-  the signed Android files no longer,
-  since the Android build waits for the proof;
-  the others are,
-  as before this job,
-  and the sentences that claimed more
-  are corrected.
-- A proof can hold the release group for hours:
-  the runbooks say so.
