@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T04:38-05:00.
+as of 2026-12-26T04:49-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -79,8 +79,8 @@ Being worked on:
   ([the decision](../decision/a-changed-program-that-runs-the-tests-is-tried-on-a-sample.md)).
   Oxlint and the browser tests are with a writer
   (`perf/push-checks-a-changed-program-that-runs-oxlint-or-the-browser-tests-is-tried-on-a-sample`);
-  the three Rust checks start when the writer of the package lists is done,
-  because both change the same files.
+  the three Rust checks have a writer since 2026-12-26T04:47-05:00
+  (`perf/push-checks-a-changed-program-that-runs-the-rust-checks-is-tried-on-a-sample-of-crates`).
 - **Pull requests used 1,822 machine-minutes in 23 hours**
   (2026-12-25T03:53-05:00 to 2026-12-26T02:47-05:00),
   because the fixed checks read a changed file whole:
