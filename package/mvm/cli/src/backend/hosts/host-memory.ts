@@ -163,7 +163,7 @@ function numberAfter({
  splitWhitespace('a  b'); // ['a', 'b']
  ```
  */
-function splitWhitespace(text: string,): readonly string[] {
+export function splitWhitespace(text: string,): readonly string[] {
   /**
    Pieces collected so far.
    */

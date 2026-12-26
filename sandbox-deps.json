@@ -1598,7 +1598,37 @@
         "version": "26.6.12"
       }
     },
+    "package/config/flatpak-r2-worker": {
+      "@monochromatic-dev/config-r2-bucket-worker-support": {
+        "kind": "workspace",
+        "path": "package/config/r2-bucket-worker-support"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/config/lfs-r2-worker": {
+      "@monochromatic-dev/config-r2-bucket-worker-support": {
+        "kind": "workspace",
+        "path": "package/config/r2-bucket-worker-support"
+      },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
         "path": "package/config/rolldown"
@@ -1748,6 +1778,28 @@
       "yaml": {
         "kind": "store",
         "version": "3.0.0-2"
+      }
+    },
+    "package/config/r2-bucket-worker-support": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
+      },
+      "@monochromatic-dev/or-throw-core": {
+        "kind": "workspace",
+        "path": "package/or-throw/core"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
       }
     },
     "package/config/rolldown": {
@@ -7532,10 +7584,6 @@
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
-      },
-      "@sindresorhus/is": {
-        "kind": "store",
-        "version": "8.1.0"
       },
       "@types/node": {
         "kind": "store",

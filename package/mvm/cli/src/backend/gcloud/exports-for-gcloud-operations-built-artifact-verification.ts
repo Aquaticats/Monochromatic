@@ -20,6 +20,7 @@ export {
   gcloudMetadataArg,
   gcloudNetworkArgs,
   gcloudProvisioningArgs,
+  roundLabelOf,
   roundPrefixOf,
 } from './create-arguments.ts';
 export { runCommitInstanceArgs, } from './run-commit-machine-args.ts';

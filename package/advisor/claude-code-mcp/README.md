@@ -15,8 +15,11 @@ It finds which Claude Code session file holds the conversation that made one MCP
 and the record that conversation ends at,
 reads the owner's global settings file,
 appends one line per call to the call ledger,
-and returns the reviewer's answer with a final line naming the model,
-any fallback reason and whether the review saw a cut conversation.
+and returns the reviewer's answer with a final line naming the conversation
+it read,
+the model,
+any fallback reason and whether the review saw a cut
+conversation.
 It registers nothing and changes no owner setting.
 
 ## Status
@@ -256,7 +259,8 @@ The tool handler composes the package pieces in this order:
 - send the full text to `runReviewer`,
   and after each `input-too-large` refusal send again with a whole-message fit from `fitWholeMessages`;
 - format the answer with `formatAdvisorAnswer`,
-  whose last line names the answering model,
+  whose last line names the conversation it read,
+  the answering model,
   earlier fallback reasons,
   any unknown record kinds the parser skipped,
   and any cut conversation;
@@ -397,6 +401,9 @@ Its inputs are what an MCP server knows when its tool is called:
   the value of `_meta['claudecode/toolUseId']` from the `tools/call` request;
 - optional `homeFolder` (defaulting to the runtime's home folder),
   `logger`,
+  `serverStartedAtMs` (defaulting to the finder's call time;
+  `createAdvisorServer`
+  captures its own start time and passes it through),
   `waitLimitMs` and `pollIntervalMs`.
 
 The project folder is resolved to an absolute path
@@ -469,20 +476,71 @@ Unchanged files are not reread;
 the reader caches a file's tail window by size and modification time.
 
 For a call made from a script in Code Mode,
-the request's `toolUseId` starts `repl_` and no record holds it while the call runs,
-as probe six measured.
-The finder selects the newest candidate root file (the file written last),
-reads its newest `call-started` record from the end,
-and waits for the complete assistant record holding that started call's `toolUseId`.
-That assistant record is the model's message holding the script,
-and the conversation ends there.
+the request's `toolUseId` starts `repl_`.
+Real transcripts on 2026-12-25 and 2026-12-26 showed the record such a call
+leaves with the exact `repl_` id is written later than the call:
+in measured subagent transcripts from 11 ms to 928 ms after the advisor call
+finished,
+and in measured main transcripts about 60 s after the call started,
+when the call moved to a background task.
+That record therefore cannot find a live call.
+What is on disk before the call starts is the assistant message holding the
+REPL `tool_use` whose script text names the advisor tool:
+in the measured real transcripts it stood 127 to 836 ms before the call
+started in subagents and 528 to 631 ms before it in main.
+A running script also has an early async placeholder result
+(`toolUseResult.asyncDispatched: true`) written about 90 ms after that message;
+another script in the same window is running while no later record delivers its
+end event.
+The end event is an event element of kind `repl-eval` whose own opening tag
+names its `eval` number,
+like `<event nonce="..." kind="repl-eval" at="..." eval="776" ms="5042" status="settled">`,
+with its attributes in any order.
+Real records carried it in the content of a Poll result,
+in `poll_events` attachments and in queued delivery records;
+an immediate result without an event also finishes the script.
+A bare matching number in other text,
+a status line such as `1 eval pending: #776 running`,
+and an event quoted inside another event body are not deliveries.
+The finder therefore looks for running REPL script candidates whose script text
+contains the advisor tool name,
+in every candidate main file (where a matching `call-started` record is also
+required,
+as today) and every direct `subagents` file.
+Exactly one candidate is read up to and with that REPL message.
+More than one candidate is narrowed by the focus question when the tool got one
+that literally stands in the script text;
+if that leaves more than one,
+candidates whose REPL message started before the server's own start
+(`serverStartedAtMs`) are left out when at least one newer candidate remains,
+so a script that never got an end before a restart does not make every later
+call ambiguous.
+If exactly one candidate remains,
+that conversation is read;
+otherwise the finder refuses with `script-call-ambiguous`,
+naming every remaining candidate and the server start rule,
+and telling the caller to pass a focus question that appears in only one
+running script or call the advisor tool directly.
+No candidate within the bounded wait refuses with
+`script-call-record-not-found`,
+saying the REPL message naming the advisor tool
+was not on disk yet and telling the caller to call the advisor tool directly.
+It never chooses the newest file by guess.
 
 The result carries `transcriptPath`,
 `endRecord`,
 `endRecordUuid` when the record has one,
-`foundBy` (`call-record` or `newest-started-call`) and `foundIn` (`environment-named-file` or `environment-naming-file`,
+`foundBy` (`call-record`,
+`newest-started-call` or `running-script`),
+`foundIn` (`environment-named-file` or `environment-naming-file`,
 naming the selected root file;
-a subagent transcript sits under that root session's `subagents` folder).
+a subagent transcript sits under that root session's `subagents` folder),
+`conversationKind` (`main-conversation` or `subagent-conversation`)
+and `conversationDescription` for a subagent when its sibling `.meta.json`
+file records a non-blank `description`.
+The answer's last line names the conversation it read:
+the main conversation,
+or the subagent by its description.
 
 Refusals are `CallingConversationFinderError` instances with plain messages naming what was looked for and where
 and one of these kinds:
@@ -492,6 +550,8 @@ and one of these kinds:
 `session-file-not-found`,
 `session-file-search-bound-reached`,
 `call-record-not-found`,
+`script-call-ambiguous`,
+`script-call-record-not-found`,
 `started-call-not-found` and `started-call-record-not-found`.
 The finder also exports `CALLING_CONVERSATION_RECENT_FILE_WINDOW_MS`,
 `CALLING_CONVERSATION_TAIL_WINDOW_BYTES` and `CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES`
@@ -501,12 +561,16 @@ What the finder does not cover:
 
 - a resume inside one process,
   which the probe record did not measure;
-- a subagent that calls the tool from a script,
-  since the script path reads only the active root session file;
-- several scripts running at once,
-  since the newest `call-started` record cannot identify which script made the call;
-- nested subagents or several subagent files holding the same tool-call id,
-  where only direct `subagents` files are searched and the first in name order wins.
+- a script call whose running REPL message naming the advisor tool is not on
+  disk within the bounded wait,
+  which is refused with
+  `script-call-record-not-found` instead of guessed;
+- several running scripts that could be the caller when no focus question
+  stands in only one script and no newer script stands after the server's
+  start,
+  which is refused with `script-call-ambiguous` instead of choosing one;
+- nested subagents,
+  where only direct `subagents` files are searched.
 
 Second and later `/clear` commands in one process are covered through `session_id`,
 because probe eight measured all cleared files carrying the calling process's id that way.
@@ -565,7 +629,10 @@ uses a stand-in `claude` written by the test,
 and builds session folders by hand in disposable homes.
 It covers the tool list entry and decision-point instructions,
 a direct call from start to answer,
-a call from a script in Code Mode,
+a script call from a running script in the main transcript whose answer names
+the main conversation,
+a script call from a subagent transcript whose answer names its description,
+a script call refused when no running script names the advisor tool,
 a subagent call,
 the focus question passed on,
 the advisor turned off,
@@ -624,7 +691,22 @@ and two writer processes appending at once.
 from the record shapes in the probe records.
 It covers a direct call found at once,
 a direct call whose record appears after a wait,
-a script call,
+a script call in the main conversation whose running script names the advisor
+tool,
+a script call in one subagent transcript named by its description,
+two subagent transcripts where one holds the call,
+two running subagent scripts disambiguated by focus question,
+two running script candidates refused as ambiguous,
+a later bare eval number keeping a script running,
+a later pending status line keeping a script running,
+a quoted `repl-eval` event inside a delivered event keeping its script
+running,
+a stale script before the server start left out beside a newer running one,
+two scripts running after the server start still refused as ambiguous,
+a finished script whose `repl-eval` event was delivered is ignored,
+a running script message written late is found after a bounded wait,
+a script message cut off mid-line,
+a running script candidate near the end of a very long transcript,
 a subagent call,
 a conversation after `/clear` where the environment names the stale file,
 two files that both name the environment id where the one written last wins,
@@ -653,9 +735,9 @@ pants --no-pantsd export-codegen //package/advisor/claude-code-mcp:lint
 - The spread between repeated reviews is not measured,
   so the comparison of reviewer efforts decides nothing yet.
 - The finder does not cover a resume inside one process,
-  a subagent calling from a script,
-  several scripts at once,
-  or nested and duplicate-call-id subagent files,
+  nested subagent files,
+  or script calls whose running REPL message naming the advisor tool is not on
+  disk within the bounded wait,
   as the section above states.
 - Whether a size refusal reports a context window is unmeasured;
   the retry uses a reported window when present,

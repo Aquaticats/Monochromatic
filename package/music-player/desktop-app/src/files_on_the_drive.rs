@@ -24,6 +24,17 @@ use std::io::{
     SeekFrom,
 };
 /// What:
+///     `Path` is a borrowed file path and `PathBuf` an owned one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Path = string;
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// What:
 ///     `AtomicU64` is a number several threads change safely without a lock;
 ///     `Ordering` says how strictly a change is seen by other threads.
 /// Why:
@@ -51,17 +62,6 @@ use std::sync::{
     Condvar,
     Mutex,
     PoisonError,
-};
-/// What:
-///     `Path` is a borrowed file path and `PathBuf` an owned one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Path = string;
-/// ```
-use std::path::{
-    Path,
-    PathBuf,
 };
 /// What:
 ///     `Duration` is a length of time and `Instant` a moment on a clock that only goes forward.
@@ -97,7 +97,11 @@ struct OnTheDrive {
 
 /// One lock for both,
 /// so no eject can begin between the look at the folder and the count.
-static OPEN: Mutex<OnTheDrive> = Mutex::new(OnTheDrive { open: 0, files: 0, leaving: None });
+static OPEN: Mutex<OnTheDrive> = Mutex::new(OnTheDrive {
+    open: 0,
+    files: 0,
+    leaving: None,
+});
 /// Said when `OPEN` goes down.
 static CLOSED_ONE: Condvar = Condvar::new();
 /// How many opens and reads were refused since the program started.
@@ -165,7 +169,9 @@ impl OpenOnTheDrive {
         open.files += 1;
         #[cfg(test)]
         COUNTED_SO_FAR.fetch_add(1, Ordering::AcqRel);
-        return Ok(OpenOnTheDrive { file: true });
+        return Ok(OpenOnTheDrive {
+            file: true,
+        });
     }
 
     /// Count a folder listing of `folder`,
@@ -193,7 +199,9 @@ impl OpenOnTheDrive {
             return None;
         }
         open.open += 1;
-        return Some(OpenOnTheDrive { file: false });
+        return Some(OpenOnTheDrive {
+            file: false,
+        });
     }
 
     /// Count one more open file,
@@ -207,7 +215,9 @@ impl OpenOnTheDrive {
         open.files += 1;
         #[cfg(test)]
         COUNTED_SO_FAR.fetch_add(1, Ordering::AcqRel);
-        return OpenOnTheDrive { file: true };
+        return OpenOnTheDrive {
+            file: true,
+        };
     }
 }
 
@@ -387,7 +397,10 @@ impl<File> Counted<File> {
 impl<File: Read> Read for Counted<File> {
     /// Refuse while the drive leaves,
     /// else read.
-    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+    fn read(
+        &mut self,
+        buffer: &mut [u8],
+    ) -> std::io::Result<usize> {
         // What: the trailing `?` hands the error on to the caller at once.
         refuse_while_the_drive_leaves()?;
         return self.file.read(buffer);
@@ -398,7 +411,10 @@ impl<File: Read> Read for Counted<File> {
 impl<File: Seek> Seek for Counted<File> {
     /// A move reads nothing,
     /// so it is passed on.
-    fn seek(&mut self, position: SeekFrom) -> std::io::Result<u64> {
+    fn seek(
+        &mut self,
+        position: SeekFrom,
+    ) -> std::io::Result<u64> {
         return self.file.seek(position);
     }
 }
@@ -435,7 +451,9 @@ impl<File: symphonia::core::io::MediaSource> symphonia::core::io::MediaSource fo
 /// ```ts
 /// class Counted implements Drive {}
 /// ```
-impl<File: monochromatic_file_read_ahead::Drive> monochromatic_file_read_ahead::Drive for Counted<File> {
+impl<File: monochromatic_file_read_ahead::Drive> monochromatic_file_read_ahead::Drive
+    for Counted<File>
+{
     /// Refuses once a quit was asked for,
     /// else passes the stamp question on to the file.
     fn stamp(&mut self) -> std::io::Result<monochromatic_file_read_ahead::Stamp> {
@@ -452,7 +470,11 @@ impl<File: monochromatic_file_read_ahead::Drive> monochromatic_file_read_ahead::
 
     /// Refuses once a quit was asked for,
     /// else passes the piece question on to the file.
-    fn read_at(&mut self, offset: u64, into: &mut [u8]) -> std::io::Result<usize> {
+    fn read_at(
+        &mut self,
+        offset: u64,
+        into: &mut [u8],
+    ) -> std::io::Result<usize> {
         // What: the trailing `?` hands a quit's refusal on before the drive reads a piece.
         // Why: the next song read ahead must not start another piece after the quit.
         //

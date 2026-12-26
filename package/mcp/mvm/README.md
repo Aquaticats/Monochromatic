@@ -256,6 +256,8 @@ all with the same `backend` argument on every follow-up call.
    Linux only.
    Its `run-commit` keeps one qcow2 template per worktree under
    `~/.local/share/mvm/run-commit/`,
+   named with the worktree's folder or branch words and a short hash,
+   and `--prefix` takes words saying the work,
    and `leftovers` names the kept templates while `destroy --all` reports them
    rather than deleting a warm cache;
    the CLI's `mvm --backend libvirt remove-template <name>` removes one that no

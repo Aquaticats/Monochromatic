@@ -7,7 +7,15 @@
  @module
  */
 
-import { isAmongSharedPaths, } from './ci-push-checks-per-package-selection.ts';
+import {
+  toolLockChangesOf,
+  type ToolLockChange,
+} from './ci-push-checks-tool-lock-rows.ts';
+import { sharedPathsAmong, } from './ci-push-checks-per-package-selection.ts';
+import {
+  namedListOf,
+  sharedInputsChangedOf,
+} from './ci-push-checks-reason-lists.ts';
 import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
 import {
   NOTHING_FOUND,
@@ -21,11 +29,6 @@ import {
  The id of the job in the workflow.
  */
 export const WINDOWS_FIREWALL_JOB_ID = 'windows-firewall-tests';
-
-/**
- The workflow that holds the job, of which only the job's own lines are read.
- */
-export const PUSH_CHECKS_WORKFLOW_PATH = '.github/workflows/push-checks.yml';
 
 /**
  The lock of the repository's tools, of which only the two tools that build and run the tests are read.
@@ -66,80 +69,6 @@ export const WINDOWS_FIREWALL_JOB_INPUT_PATTERNS: readonly string[] = [
 ];
 
 //endregion What the job is made of
-
-//region Reading the job out of the workflow
-
-/**
- Whether one line of a workflow ends the block of the job above it: the key of the next job, or a key at the top level.
-
- @param line - one line that is no comment and not blank
-
- @returns whether the job's block ended before it
-
- @example
- ```ts
- endsJobBlock('  status:'); // true
- endsJobBlock('    runs-on: windows-latest'); // false
- ```
- */
-function endsJobBlock(line: string,): boolean {
-  if (!line.startsWith(' ',)) return true;
-  return line.startsWith('  ',) && (!line.startsWith('   ',));
-}
-
-/**
- One job's lines in a workflow, without comments and blank lines, which change nothing the runner does.
-
- @param text - the workflow's text
-
- @param job - the job's id, as `jobs.<id>` spells it
-
- @returns the lines joined, or an empty string for a workflow without the job
-
- @example
- ```ts
- jobBlockOf({ text: 'jobs:\n  a:\n    runs-on: x\n', job: 'a' }); // '    runs-on: x'
- ```
- */
-export function jobBlockOf({
-  text,
-  job,
-}: {
-  readonly text: string;
-  readonly job: string;
-},): string {
-  /**
-   The lines the runner reads.
-   */
-  const lines = text.split('\n',)
-    .filter(function isStructure(line: string,): boolean {
-      /**
-       The line without its indentation.
-       */
-      const trimmed = line.trim();
-      return (trimmed !== '') && (!trimmed.startsWith('#',));
-    },);
-  /**
-   Where the job's own key stands.
-   */
-  const keyAt = lines.indexOf(`  ${job}:`,);
-  if (keyAt === (-1)) return '';
-  /**
-   Every line after the key.
-   */
-  const below = lines.slice(keyAt + 1,);
-  /**
-   Where the next job or top-level key begins.
-   */
-  const end = below.findIndex(endsJobBlock,);
-  return below.slice(
-    0,
-    end === (-1) ? below.length : end,
-  )
-    .join('\n',);
-}
-
-//endregion Reading the job out of the workflow
 
 //region Reading the tools out of the lock
 
@@ -270,37 +199,13 @@ export async function jobChangeOf({
   readonly textAt: CommitTextReader;
 },): Promise<Absence<string>> {
   /**
-   The first changed path every change of which changes the job.
+   The changed paths every change of which changes the job.
    */
-  const input = paths.find(function isInput(path: string,): boolean {
-    return isAmongSharedPaths({
-      path,
-      patterns: WINDOWS_FIREWALL_JOB_INPUT_PATTERNS,
-    },);
+  const inputs = sharedPathsAmong({
+    paths,
+    patterns: WINDOWS_FIREWALL_JOB_INPUT_PATTERNS,
   },);
-  if (input !== undefined) return present(`${input} is part of the job`,);
-  if (paths.includes(PUSH_CHECKS_WORKFLOW_PATH,)) {
-    /**
-     The workflow at each end of the range.
-     */
-    const [before, after,] = await endsOf({
-      path: PUSH_CHECKS_WORKFLOW_PATH,
-      start,
-      headCommit,
-      textAt,
-    },);
-    /**
-     The job's lines at the start of the range, or nothing when they cannot be read, which counts as a change.
-     */
-    const blockBefore = jobBlockOf({
-      text: before,
-      job: WINDOWS_FIREWALL_JOB_ID,
-    },);
-    if ((blockBefore === '') || (blockBefore !== jobBlockOf({
-      text: after,
-      job: WINDOWS_FIREWALL_JOB_ID,
-    },))) return present(`${PUSH_CHECKS_WORKFLOW_PATH} changed the job's own steps`,);
-  }
+  if (inputs.length > 0) return present(`${sharedInputsChangedOf(inputs)} as part of the job`,);
   if (paths.includes(TOOL_LOCK_PATH,)) {
     /**
      The tool lock at each end of the range.
@@ -311,8 +216,25 @@ export async function jobChangeOf({
       headCommit,
       textAt,
     },);
-    if ((jobToolsOf(before,) === '') || ((jobToolsOf(before,)) !== (jobToolsOf(after,)))) {
-      return present(`${TOOL_LOCK_PATH} changed the Rust toolchain or cargo-nextest`,);
+    /**
+     Whether the versions of the two tools the job installs changed, which is what selects every crate.
+     */
+    const moved = (jobToolsOf(before,) === '') || (jobToolsOf(before,) !== jobToolsOf(after,));
+    if (moved) {
+      /**
+       What the lock change did to the rows the job installs.
+       */
+      const change: ToolLockChange = toolLockChangesOf({
+        before,
+        after,
+        names: [
+          'rust',
+          'cargo-nextest',
+        ],
+      },);
+      return present(change.readable
+        ? `${TOOL_LOCK_PATH} changed the row(s) ${namedListOf(change.rows)} the job installs`
+        : `${TOOL_LOCK_PATH} could not be read as a tool lock`,);
     }
   }
   return NOTHING_FOUND;

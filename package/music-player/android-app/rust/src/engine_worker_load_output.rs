@@ -212,10 +212,8 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
     /// ```ts
     /// closeOldOutput(): void {
     ///   this.state.stream = null;
-    ///   this.state.prod = null;
+    ///   this.state.producer.clearTrack();
     ///   this.state.source = null;
-    ///   this.state.pending.clear();
-    ///   this.state.pendingPos = 0;
     /// }
     /// ```
     fn close_old_output(&mut self) {
@@ -230,14 +228,15 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
         self.state.lost = None;
         self.state.asks_unchanged_since = None;
         self.state.ring_home = None;
-        // What:     `self.state.prod = None;` drops the old ring producer.
-        // Why:      The old ring has no consumer once the old stream closed.
+        // What:     `self.state.producer.clear_track();` forgets the format, staged song, ring and carryover.
+        // Why:      The old ring has no consumer once the old stream closed,
+        //           and old samples must not play under the new track's gain.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.state.prod = null;
+        // this.state.producer.clearTrack();
         // ```
-        self.state.prod = None;
+        self.state.producer.clear_track();
         // What:     `self.state.source = None;` drops the old decoder.
         // Why:      The old track is being replaced.
         //
@@ -246,22 +245,6 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
         // this.state.source = null;
         // ```
         self.state.source = None;
-        // What:     `self.state.pending.clear();` empties the carryover samples from the old track.
-        // Why:      Old samples must not play under the new track's gain.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.state.pending.length = 0;
-        // ```
-        self.state.pending.clear();
-        // What:     `self.state.pending_pos = 0;` resets the carryover cursor.
-        // Why:      The emptied carryover starts at its front.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.state.pendingPos = 0;
-        // ```
-        self.state.pending_pos = 0;
     }
 
     /// What:

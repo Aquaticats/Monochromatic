@@ -157,45 +157,6 @@ internal class FolderRescanList(private val listed: PackedTracks, private val un
 }
 
 /**
- * The first position with [path] and [uri] that [taken] does not hold, or -1. A binary search by path, then the
- * songs of that one path.
- */
-internal fun PackedTracks.unseenPositionOf(path: String, uri: String, taken: BitSet): Int {
-    /** The path looked for. */
-    val wanted = PackedPathSpan()
-    wanted.whole(packText(path))
-    /** The path being compared with it. */
-    val here = PackedPathSpan()
-    /** Start of the part still searched. */
-    var low = 0
-    /** End of the part still searched. */
-    var high: Int = size
-    while (low < high) {
-        /** Halfway. */
-        val middle: Int = (low + high) ushr 1
-        rows.fill(here, order[middle])
-        if (here.compareTo(wanted) < 0) {
-            low = middle + 1
-        } else {
-            high = middle
-        }
-    }
-    /** Where the songs of the path are read from, one after another. */
-    var position: Int = low
-    while (position < size) {
-        rows.fill(here, order[position])
-        if (here.compareTo(wanted) != 0) {
-            break
-        }
-        if (!taken.get(position) && uriAt(position) == uri) {
-            return position
-        }
-        position += 1
-    }
-    return -1
-}
-
-/**
  * The same list with each song's file facts, in rows that hold nothing else. The measured levels are not copied
  * here: [MusicFolderKnownLevels] carries them over, under its lock, when the app takes the new list.
  */

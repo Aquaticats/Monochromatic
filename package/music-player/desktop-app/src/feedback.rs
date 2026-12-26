@@ -641,7 +641,11 @@ impl FeedbackQueue {
     /// nextExpiryMs(): number | null { return min(this.entries.map(e => e.dueAtMs()).filter(x => x !== null)) ?? null; }
     /// ```
     pub fn next_expiry_ms(&self) -> Option<i64> {
-        return self.entries.iter().filter_map(FeedbackEntry::due_at_ms).min();
+        return self
+            .entries
+            .iter()
+            .filter_map(FeedbackEntry::due_at_ms)
+            .min();
     }
 }
 

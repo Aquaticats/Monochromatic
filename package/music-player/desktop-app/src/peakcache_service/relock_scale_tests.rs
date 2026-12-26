@@ -59,7 +59,10 @@ fn row(index: usize) -> PageListingRow {
     let artist = album / PER_ARTIST;
     let folder = vec![format!("Artist {artist:05}"), format!("Album {album:06}")];
     let name = format!("{:02}.flac", index % PER_ALBUM);
-    let path = PathBuf::from("/invented").join(&folder[0]).join(&folder[1]).join(&name);
+    let path = PathBuf::from("/invented")
+        .join(&folder[0])
+        .join(&folder[1])
+        .join(&name);
     return PageListingRow {
         path,
         listed: PrivacyCacheListed {
@@ -97,8 +100,9 @@ fn start(
     dir: &Path,
     rows: &[usize],
 ) -> ActorState {
-    let mut library = PrivacyCacheLibrary::open(dir, crate::peakcache::cache_identity(), 64 << 20, 16 << 20)
-        .expect("the cache opens");
+    let mut library =
+        PrivacyCacheLibrary::open(dir, crate::peakcache::cache_identity(), 64 << 20, 16 << 20)
+            .expect("the cache opens");
     library
         .unlock(&[], KeystoreAnswer::Opened(SECRET), &mut |_| return None)
         .expect("the cache unlocks");
@@ -156,7 +160,10 @@ fn renew(
             bytes += state.0;
         }
     }
-    let removed = before.keys().filter(|path| return !after.contains_key(*path)).count();
+    let removed = before
+        .keys()
+        .filter(|path| return !after.contains_key(*path))
+        .count();
     eprintln!(
         "SCALE {label}: thread {:.3} s in {steps} steps, longest step {:.3} s, last step {:.3} s, {bytes} bytes in {written} files written, {removed} removed",
         total.as_secs_f64(),
@@ -167,29 +174,54 @@ fn renew(
 
 /// The renewals at one size.
 fn measure(count: usize) {
-    let dir = crate::test_scratch::scratch_root().join(format!("relock-scale-{}-{count}", std::process::id()));
+    let dir = crate::test_scratch::scratch_root()
+        .join(format!("relock-scale-{}-{count}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("scratch folder");
     let mut rows: Vec<usize> = (0..count).collect();
-    let every = |listed: &[usize]| -> Vec<PathBuf> { return listed.iter().map(|index| return row(*index).path).collect() };
+    let every = |listed: &[usize]| -> Vec<PathBuf> {
+        return listed.iter().map(|index| return row(*index).path).collect();
+    };
 
     let mut actor = start(&dir, &rows);
-    renew(&format!("{count} first renewal"), &mut actor, &dir, every(&rows));
+    renew(
+        &format!("{count} first renewal"),
+        &mut actor,
+        &dir,
+        every(&rows),
+    );
 
     // A file far from the first folder, whose records name the unit.
-    for (label, index, whole) in [("changed file alone asked", count / 2, false), ("every track asked", count / 3, true)] {
+    for (label, index, whole) in [
+        ("changed file alone asked", count / 2, false),
+        ("every track asked", count / 3, true),
+    ] {
         let mut changed = row(index);
         changed.listed.mtime_ns += 5_000_000_000;
         actor.refresh_listings(vec![(changed.path.clone(), Some(changed.listed))]);
-        let asked = if whole { every(&rows) } else { vec![changed.path] };
-        renew(&format!("{count} one changed file, {label}"), &mut actor, &dir, asked);
+        let asked = if whole {
+            every(&rows)
+        } else {
+            vec![changed.path]
+        };
+        renew(
+            &format!("{count} one changed file, {label}"),
+            &mut actor,
+            &dir,
+            asked,
+        );
     }
     drop(actor);
 
     // The next start, one file having gone while the app was closed.
     rows.remove(count * 2 / 3);
     let mut again = start(&dir, &rows);
-    renew(&format!("{count} start after one file was removed"), &mut again, &dir, every(&rows));
+    renew(
+        &format!("{count} start after one file was removed"),
+        &mut again,
+        &dir,
+        every(&rows),
+    );
     drop(again);
     let _ = std::fs::remove_dir_all(&dir);
 }

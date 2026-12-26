@@ -272,14 +272,16 @@ fn build(
 /// Forgets the pending build and stops looking for it.
 fn finish_pending(app: &AppWindow) {
     PENDING.set(None);
-        poller().stop();
+    poller().stop();
     app.global::<PickerLayout>().set_pending(false);
 }
 
 /// What the pending build sends,
 /// waited for.
 #[cfg(test)]
-fn blocked_for(pending: &Option<(PickerBuilt, Receiver<Made>)>) -> Option<(PickerBuilt, Option<Made>)> {
+fn blocked_for(
+    pending: &Option<(PickerBuilt, Receiver<Made>)>
+) -> Option<(PickerBuilt, Option<Made>)> {
     let (wanted, receive) = pending.as_ref()?;
     return Some((wanted.clone(), receive.recv().ok()));
 }
@@ -352,7 +354,9 @@ pub(crate) fn finish_building(app: &AppWindow) {
 /// What the pending build has sent,
 /// `None` while it runs,
 /// and no list when its thread ended without one.
-fn received(pending: &Option<(PickerBuilt, Receiver<Made>)>) -> Option<(PickerBuilt, Option<Made>)> {
+fn received(
+    pending: &Option<(PickerBuilt, Receiver<Made>)>
+) -> Option<(PickerBuilt, Option<Made>)> {
     let (wanted, receive) = pending.as_ref()?;
     return match receive.try_recv() {
         Ok(made) => Some((wanted.clone(), Some(made))),
@@ -364,7 +368,7 @@ fn received(pending: &Option<(PickerBuilt, Receiver<Made>)>) -> Option<(PickerBu
 /// Shows a build that has finished,
 /// then starts on the newest list if that is another one.
 fn take_finished(app: &AppWindow) {
-        let finished = PENDING.with_borrow(received);
+    let finished = PENDING.with_borrow(received);
     let Some((wanted, made)) = finished else {
         return;
     };

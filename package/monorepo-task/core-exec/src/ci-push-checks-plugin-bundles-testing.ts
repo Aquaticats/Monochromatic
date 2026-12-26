@@ -16,6 +16,7 @@ export {
   type PluginBundleProgramRunner,
 } from './ci-push-checks-plugin-bundles.ts';
 export {
+  builtFolderOfPath,
   committedPluginBundlesOf,
   pluginBuildCommandOf,
   pluginBuildTaskOf,

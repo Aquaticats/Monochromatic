@@ -113,18 +113,6 @@ use crate::command::{
 /// ```
 use crate::controller::Controller;
 /// What:
-///      `use monochromatic_sound_engine::MeterReporter;` brings the once-a-second reporter
-///      for the output's underrun counters from the sound engine crate
-///      (`package/sound-engine/core-rust`).
-/// Why:
-///      `run` owns one reporter and asks it once per turn of the loop.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MeterReporter } from "monochromatic-sound-engine";
-/// ```
-use monochromatic_sound_engine::MeterReporter;
-/// What:
 ///      `use crate::peakcache::CacheHandle;`.
 ///  The synchronous handle to the peak-cache actor.
 /// Why:
@@ -136,6 +124,18 @@ use monochromatic_sound_engine::MeterReporter;
 /// import { CacheHandle } from "./peakcache";
 /// ```
 use crate::peakcache::CacheHandle;
+/// What:
+///      `use monochromatic_sound_engine::MeterReporter;` brings the once-a-second reporter
+///      for the output's underrun counters from the sound engine crate
+///      (`package/sound-engine/core-rust`).
+/// Why:
+///      `run` owns one reporter and asks it once per turn of the loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MeterReporter } from "monochromatic-sound-engine";
+/// ```
+use monochromatic_sound_engine::MeterReporter;
 
 /// What the controller asks of an output,
 /// and how one is opened.
@@ -600,7 +600,9 @@ impl Engine {
     ) -> Engine
     where
         F: Fn(Update) + Send + 'static,
-        A: FnOnce(Thread) -> Result<Box<dyn monochromatic_sound_engine::SoundOutput>, PlayerError> + Send + 'static,
+        A: FnOnce(Thread) -> Result<Box<dyn monochromatic_sound_engine::SoundOutput>, PlayerError>
+            + Send
+            + 'static,
     {
         let setup_audio: AudioSetup = sound_output_setup::answering_once(audio_setup);
         let updates: Arc<UpdateRelay> = Arc::new(UpdateRelay::new(Box::new(on_update)));
@@ -684,7 +686,16 @@ impl Engine {
         let known_place: Arc<Mutex<Option<PlaceAtQuit>>> = Arc::new(Mutex::new(None));
         let worker_place: Arc<Mutex<Option<PlaceAtQuit>>> = Arc::clone(&known_place);
         let handle = thread::spawn(move || {
-            run(rx, self_tx, cache, setup_audio, run_updates, folder_write_notifier, worker_place, stages_out);
+            run(
+                rx,
+                self_tx,
+                cache,
+                setup_audio,
+                run_updates,
+                folder_write_notifier,
+                worker_place,
+                stages_out,
+            );
         });
 
         // What:     `let worker = handle.thread().clone();`. `handle.thread()` borrows the
@@ -934,7 +945,9 @@ fn run(
         move |change| {
             return self_sender.send(match change {
                 monochromatic_debounced_folder_watch::Change::Everything => Command::Rescan,
-                paths @ monochromatic_debounced_folder_watch::Change::Paths(_) => Command::SourceChanged(paths),
+                paths @ monochromatic_debounced_folder_watch::Change::Paths(_) => {
+                    Command::SourceChanged(paths)
+                }
             });
         },
     );
@@ -1072,7 +1085,11 @@ fn run(
         let folder_wait_worked = controller.poll_folder_wait();
         // The watch over the open folder, which tells when it or its drive has gone.
         let folder_gone_now = controller.poll_folder_presence();
-        let restore_worked = controller.tend_drive_watch() || restore_events_worked || music_folder_worked || folder_wait_worked || folder_gone_now;
+        let restore_worked = controller.tend_drive_watch()
+            || restore_events_worked
+            || music_folder_worked
+            || folder_wait_worked
+            || folder_gone_now;
 
         // What:     `if let Some((before, open)) = pending_audio_setup.take()` runs once.
         // Why:      The first output is looked for after the first queued commands were handled.

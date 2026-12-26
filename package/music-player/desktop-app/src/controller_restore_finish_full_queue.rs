@@ -44,5 +44,4 @@ impl Controller {
             self.seek(position);
         }
     }
-
 }

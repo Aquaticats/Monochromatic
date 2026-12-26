@@ -68,11 +68,11 @@ fn spec() -> AudioSpec {
 /// ```ts
 /// function newArm() { const part = RingProducer.new(); const home = part.newRing(spec()); return [part, home.consumer]; }
 /// ```
-fn new_arm() -> (RingProducer, ringbuf::HeapCons<f32>) {
-    // What:     `RingProducer::new()` makes an empty part; `new_ring(spec())` makes one second of ring.
+fn new_arm(capacity: usize) -> (RingProducer, ringbuf::HeapCons<f32>) {
+    // What:     `RingProducer::new()` makes an empty part; `new_ring(capacity)` makes the ring.
     // Why:      The read end comes home for the output.
     let mut part = RingProducer::new();
-    let home = part.new_ring(spec());
+    let home = part.new_ring(capacity);
     // `lock().expect(...).take().expect(...)` takes the read end out of its home.
     let consumer = home
         .lock()
@@ -93,8 +93,8 @@ fn new_arm() -> (RingProducer, ringbuf::HeapCons<f32>) {
 /// ```ts
 /// function oldArm() { return split(new HeapRb(96_000)); }
 /// ```
-fn old_arm() -> (HeapProd<f32>, ringbuf::HeapCons<f32>) {
-    return HeapRb::<f32>::new(96_000).split();
+fn old_arm(capacity: usize) -> (HeapProd<f32>, ringbuf::HeapCons<f32>) {
+    return HeapRb::<f32>::new(capacity).split();
 }
 
 /// What:
@@ -154,7 +154,9 @@ fn new_turn(
     let push = if part.has_pending() {
         part.push_pending()
     } else {
-        part.push_chunk(chunk())
+        let mut chunk = chunk();
+        part.level_chunk(&mut chunk);
+        part.push_chunk(chunk)
     };
     // `part.record_pushed(...)` counts the written frames in the clock.
     part.record_pushed(push.pushed_samples, clock);
@@ -258,7 +260,8 @@ fn old_turn(
 fn a_sound_loop_turn_through_the_ring_producer_costs_no_more_than_the_old_direct_push() {
     // What:     Builds both arms with the same ring size and settles their level movement.
     // Why:      Each arm does the same gain, clamp, push and drain work per turn.
-    let (old_producer, old_consumer_end) = old_arm();
+    let capacity = spec().rate as usize * spec().channels as usize;
+    let (old_producer, old_consumer_end) = old_arm(capacity);
     let mut old = OldPump {
         producer: old_producer,
         pending: Vec::new(),
@@ -267,7 +270,7 @@ fn a_sound_loop_turn_through_the_ring_producer_costs_no_more_than_the_old_direct
     };
     // `old_consumer` drains the same split the old pump writes into.
     let mut old_consumer = old_consumer_end;
-    let (mut new_part, mut new_consumer) = new_arm();
+    let (mut new_part, mut new_consumer) = new_arm(capacity);
     new_part.set_spec(spec());
     new_part.start_track(48_000, 2, 0.5);
     let mut clock = PlaybackClock::new();

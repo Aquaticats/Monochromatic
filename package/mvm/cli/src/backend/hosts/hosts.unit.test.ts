@@ -53,13 +53,43 @@ const SSH_STAND_IN = join(
 );
 
 /**
+ Stand-in `utmctl` the tests point the UTM backend at: the listing these notes
+ name, with the machine identifier the test notes carry.
+ */
+const UTMCTL_STAND_IN = JSON.stringify([
+  process.execPath,
+  '-e',
+  String.raw`process.stdout.write("UUID Status Name\nmachine-1 started mvm-mac-1\n")`,
+],);
+
+/**
+ Longest a host that does answer is waited for, in milliseconds: long, so that a
+ busy computer under the test is never taken for a silent host.
+ */
+const ANSWERING_HOST_WAIT_MS = 30_000;
+
+/**
+ Longest a host is waited for where the case is about its silence, in
+ milliseconds.
+ */
+const SILENT_HOST_WAIT_MS = 3_000;
+
+/**
+ How late the late host answers, in milliseconds: far beyond its wait, so a
+ listing that ends before it has not waited for the answer.
+ */
+const LATE_ANSWER_MS = 60_000;
+
+/**
  Builds the environment pointing mvm at the stand-in ssh and a throwaway state.
  */
 function standInEnv({
   alias,
   root,
   state,
+  waitMs = ANSWERING_HOST_WAIT_MS,
 }: {
+  readonly waitMs?: number;
   readonly alias?: string;
   readonly root: string;
   readonly state: string;
@@ -72,13 +102,14 @@ function standInEnv({
       state,
       'hosts.jsonc',
     ),
-    MVM_HOST_COMMAND_TIMEOUT_MS: '800',
+    MVM_HOST_COMMAND_TIMEOUT_MS: String(waitMs,),
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '500',
     MVM_HOST_SSH_COMMAND: JSON.stringify([
       process.execPath,
       SSH_STAND_IN,
     ],),
+    MVM_UTMCTL_COMMAND: UTMCTL_STAND_IN,
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
   };
 }
@@ -468,13 +499,14 @@ await describe({
             alias: 'awake-host',
             root,
             state,
+            waitMs: SILENT_HOST_WAIT_MS,
           },),
           sandbox,
         },);
         expect(both.exitCode,).toBe(0,);
         expect(both.stdout,).toContain('awake-machine',);
         expect(both.stderr,).toContain('silent-host',);
-        expect(both.stderr,).toContain('did not answer within 800 ms',);
+        expect(both.stderr,).toContain(`did not answer within ${String(SILENT_HOST_WAIT_MS,)} ms`,);
         /**
          Only the silent host offers the other backend.
          */
@@ -494,12 +526,13 @@ await describe({
             alias: 'silent-only',
             root,
             state,
+            waitMs: SILENT_HOST_WAIT_MS,
           },),
           sandbox,
         },);
         expect(silent.exitCode,).toBe(1,);
         expect(silent.stderr,).toContain('silent-only',);
-        expect(silent.stderr,).toContain('did not answer within 800 ms',);
+        expect(silent.stderr,).toContain(`did not answer within ${String(SILENT_HOST_WAIT_MS,)} ms`,);
         expect(Date.now() - startedAt,).toBeLessThan(30_000,);
       },
     },),
@@ -522,7 +555,7 @@ await describe({
         await prepareHost({
           alias: 'late-host',
           backends: ['hyper-v',],
-          delayMs: 4_000,
+          delayMs: LATE_ANSWER_MS,
           mode: 'late',
           state,
         },);
@@ -547,13 +580,14 @@ await describe({
             alias: 'late-host',
             root,
             state,
+            waitMs: SILENT_HOST_WAIT_MS,
           },),
           sandbox,
         },);
         expect(result.exitCode,).toBe(1,);
         expect(result.stderr,).toContain('late-host',);
-        expect(result.stderr,).toContain('did not answer within 800 ms',);
-        expect(Date.now() - startedAt,).toBeLessThan(6_000,);
+        expect(result.stderr,).toContain(`did not answer within ${String(SILENT_HOST_WAIT_MS,)} ms`,);
+        expect(Date.now() - startedAt,).toBeLessThan(LATE_ANSWER_MS,);
       },
     },),
     it({

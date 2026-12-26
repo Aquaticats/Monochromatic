@@ -33,16 +33,16 @@ use truepeak_core::{
 
 /// Import the actor state these gain-table operations extend.
 use super::actor::ActorState;
+/// Import the helper that copies one startable preference's remembered sources.
+use super::actor_gain_fill_order::copied_startable_sources;
+/// Import the priority-queue helper that requeues missing startable tracks.
+use super::actor_gain_fill_order::queue_priority_if_missing;
 /// Re-export the fill state and key helpers from the sibling fill-order module.
 pub(super) use super::actor_gain_fill_order::{
     GAIN_FILL_SLICE,
     GainFillState,
     key_of_path,
 };
-/// Import the priority-queue helper that requeues missing startable tracks.
-use super::actor_gain_fill_order::queue_priority_if_missing;
-/// Import the helper that copies one startable preference's remembered sources.
-use super::actor_gain_fill_order::copied_startable_sources;
 
 /// Methods that record gains,
 /// schedule preload,
@@ -118,8 +118,7 @@ impl ActorState {
         // ```ts
         // this.gainFill.startableRequeuePending = this.gainFill.startablePreference !== null;
         // ```
-        self.gain_fill.startable_requeue_pending =
-            self.gain_fill.startable_preference.is_some();
+        self.gain_fill.startable_requeue_pending = self.gain_fill.startable_preference.is_some();
         // What:     Rewind the rest-of-library cursor so the emptied table walks the catalog from its start.
         // Why:      The table was emptied, and the walk must reach every row once the cache answers again.
         //
@@ -397,13 +396,10 @@ impl ActorState {
         for (index, path) in paths.iter().enumerate() {
             let decision: Option<truepeak_core::Decision> = decisions.get(index).copied().flatten();
             match decision {
-                Some(found) => self.gain_ranking.record(
-                    &mut self.gains,
-                    path,
-                    found.gain,
-                    found.kind,
-                    false,
-                ),
+                Some(found) => {
+                    self.gain_ranking
+                        .record(&mut self.gains, path, found.gain, found.kind, false)
+                }
                 None => {
                     let key = key_of_path(path);
                     if !self.gain_ranking.keeps_missing_decision(&self.gains, key) {

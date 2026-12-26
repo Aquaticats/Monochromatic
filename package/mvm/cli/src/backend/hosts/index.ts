@@ -74,10 +74,11 @@ export {
   hostAvailableMemoryBytes,
   parseMacVmStat,
   parseWindowsMemory,
+  splitWhitespace,
 } from './host-memory.ts';
 export {
   makerProcessPath,
-  NOT_MAKER_PROCESS,
+  NO_MAKER_PROCESS,
   parseMakerProcess,
   readMakerProcess,
   type MakerProcess,
@@ -100,6 +101,7 @@ export {
   withHostHold,
 } from './host-hold.ts';
 export {
+  askEveryHost,
   leftoversOnHosts,
   listMachinesOnHost,
   listOnHosts,
@@ -125,23 +127,7 @@ export {
 /**
  The Hyper-V host backend.
  */
-/**
- The Hyper-V host backend.
- */
-/**
- The Hyper-V host backend.
- */
 export { hyperVBackend, } from '../hyper-v/operations.ts';
-/**
- The UTM host backend.
- */
-/**
- The UTM host backend.
- */
-export const utmBackend: Backend = hostBackend({ backend: 'utm', },);
-/**
- The Windows Sandbox host backend.
- */
 /**
  The Windows Sandbox host backend.
  */

@@ -31,7 +31,7 @@ import type { GcloudProject, } from './runner.ts';
 
 /**
  Deletes every machine an earlier run of this name from this data folder left,
- keeping its disks, and waits until the listing lets each one go.
+ removing its disks with it, and waits until the listing lets each one go.
 
  A removal that fails is said and does not end the run: its disk is then still in
  use, which the disk takeover that follows says.

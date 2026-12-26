@@ -1256,7 +1256,10 @@ fn the_text_size_page_answers_escape_with_back_and_keeps_the_players_chords_iner
         assert!(
             !matches!(
                 action,
-                ShortcutAction::Search | ShortcutAction::Settings | ShortcutAction::Mode | ShortcutAction::Toggle
+                ShortcutAction::Search
+                    | ShortcutAction::Settings
+                    | ShortcutAction::Mode
+                    | ShortcutAction::Toggle
             ),
             "{name} acted on the Text size page: {action:?}"
         );
@@ -1269,12 +1272,27 @@ fn control_z_is_undo_only_while_the_message_is_there_and_outside_text_fields() {
         undo_offered: true,
         ..ctrl("z")
     };
-    for zone in [FocusZone::Surface, FocusZone::TrackList, FocusZone::Button, FocusZone::DeckButton] {
-        assert_eq!(shortcut_action(&in_zone(zone, offered.clone())), ShortcutAction::Undo, "{zone:?}");
+    for zone in [
+        FocusZone::Surface,
+        FocusZone::TrackList,
+        FocusZone::Button,
+        FocusZone::DeckButton,
+    ] {
+        assert_eq!(
+            shortcut_action(&in_zone(zone, offered.clone())),
+            ShortcutAction::Undo,
+            "{zone:?}"
+        );
     }
-    assert_eq!(shortcut_action(&in_zone(FocusZone::TextField, offered.clone())), ShortcutAction::Owner);
+    assert_eq!(
+        shortcut_action(&in_zone(FocusZone::TextField, offered.clone())),
+        ShortcutAction::Owner
+    );
     assert_eq!(shortcut_action(&ctrl("z")), ShortcutAction::Unbound);
-    assert_eq!(shortcut_action(&in_zone(FocusZone::Button, ctrl("z"))), ShortcutAction::Owner);
+    assert_eq!(
+        shortcut_action(&in_zone(FocusZone::Button, ctrl("z"))),
+        ShortcutAction::Owner
+    );
     let held = ShortcutRequest {
         repeat: true,
         ..offered

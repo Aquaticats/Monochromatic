@@ -12,6 +12,7 @@
 
 import type { Logger, } from '@monochromatic-dev/logger-core/ts/types.ts';
 
+import { runningScriptCandidatesOfRecords, } from './running-script-candidates.ts';
 import {
   findAssistantRecordHoldingToolCall,
   newestCallStartedToolUseId,
@@ -25,6 +26,7 @@ import {
 } from './session-file-tail-bounds.ts';
 import type {
   AssistantCallFileSearch,
+  ScriptCandidatesFileSearch,
   SessionIdMembership,
   StartedCallFileSearch,
   TranscriptRecordReader,
@@ -369,10 +371,104 @@ function createTranscriptRecordReader({
     }
   }
 
+  /**
+   Scans a recent file from its end for running REPL scripts whose text names
+   the advisor tool, growing the window only while none is found.
+
+   @param transcriptPath - file to search
+
+   @param advisorToolName - MCP tool name the script text must contain
+
+   @param requireCallStarted - whether a matching `call-started` record is required
+
+   @returns running candidates, absence, stale skip, or a bounded miss
+
+   @example
+   ```ts
+   await reader.findScriptCandidates({ transcriptPath: '/session.jsonl', advisorToolName: 'mcp__advisor__advisor', requireCallStarted: false });
+   ```
+   */
+  async function findScriptCandidates({
+    transcriptPath,
+    advisorToolName,
+    requireCallStarted,
+  }: {
+    readonly transcriptPath: string;
+    readonly advisorToolName: string;
+    readonly requireCallStarted: boolean;
+  },): Promise<ScriptCandidatesFileSearch> {
+    /**
+     Current file metadata or absence.
+     */
+    const current = await tailReader.presentMetadataOf({ transcriptPath, },);
+    if (current.kind === 'absent') return { kind: 'absent', };
+    if (!isFileRecent({ metadata: current, },)) return { kind: 'stale', };
+    /**
+     Tail size requested for the next expansion step.
+     */
+    const state = { requestedBytes: CALLING_CONVERSATION_TAIL_WINDOW_BYTES, };
+    for (;;) {
+      /**
+       Window read for this expansion step.
+       */
+      /* oxlint-disable-next-line eslint/no-await-in-loop -- each window grows only after the previous suffix lacked a running script. */
+      const tail = await tailReader.readTailWindow({
+        transcriptPath,
+        metadata: current,
+        requestedBytes: state.requestedBytes,
+      },);
+      if (tail.kind === 'absent') return { kind: 'absent', };
+      /**
+       Running script candidates found in this window.
+       */
+      const scan = runningScriptCandidatesOfRecords({
+        records: tail.records,
+        advisorToolName,
+        requireCallStarted,
+      },);
+      /**
+       Candidates found in this window.
+       */
+      const { candidates, } = scan;
+      if (candidates.length > 0) {
+        return {
+          kind: 'present',
+          candidates,
+          coveredWholeFile: tail.coveredWholeFile,
+          reachedSearchLimit: false,
+          searchedBytes: tail.windowBytes,
+        };
+      }
+      if (tail.coveredWholeFile) {
+        return {
+          kind: 'present',
+          candidates: [],
+          coveredWholeFile: true,
+          reachedSearchLimit: false,
+          searchedBytes: tail.windowBytes,
+        };
+      }
+      if (tail.windowBytes >= CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES) {
+        return {
+          kind: 'present',
+          candidates: [],
+          coveredWholeFile: false,
+          reachedSearchLimit: true,
+          searchedBytes: tail.windowBytes,
+        };
+      }
+      state.requestedBytes = nextTailWindowBytes({
+        size: current.size,
+        currentBytes: tail.windowBytes,
+      },);
+    }
+  }
+
   return {
     sessionIdMembership,
     findAssistantCall,
     findStartedCall,
+    findScriptCandidates,
   };
 }
 

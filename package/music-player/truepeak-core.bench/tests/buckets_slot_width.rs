@@ -154,7 +154,10 @@ fn a_hot_profile_slot_seeds_the_bin_at_its_own_time() {
     );
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
-    assert!(output.status.success(), "the run failed: {stdout}\n{stderr}");
+    assert!(
+        output.status.success(),
+        "the run failed: {stdout}\n{stderr}"
+    );
     assert!(
         stdout.contains("clamped=0 (flac=0"),
         "the bones probe missed the hot bin at {HOT_SECOND}s:\n{stdout}"

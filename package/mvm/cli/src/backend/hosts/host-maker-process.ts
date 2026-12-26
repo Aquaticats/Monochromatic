@@ -39,6 +39,12 @@ export function makerProcessPath(folder: string,): string {
 //region Parsing
 
 /**
+ Sentinel returned when the maker's script wrote no process record: a note
+ written before the maker runs has no record until its first act writes one.
+ */
+export const NO_MAKER_PROCESS: unique symbol = Symbol('returned when the maker wrote no process record yet');
+
+/**
  One maker's process on a host, as the maker's script recorded it.
  */
 export type MakerProcess = {
@@ -47,17 +53,12 @@ export type MakerProcess = {
 };
 
 /**
- Unique sentinel a parse answers when the text holds no maker process.
- */
-export const NOT_MAKER_PROCESS: unique symbol = Symbol('the text holds no positive whole process number and start time separated by a tab',);
-
-/**
  Parses the maker's process record: its process number and start time on one
  line, apart by a tab, as `ps -o lstart=` prints the time.
 
  @param text - record content
 
- @returns the process, or {@link NOT_MAKER_PROCESS} when the text is not one
+ @returns the process, or {@link NO_MAKER_PROCESS} when the text is not a record
 
  @throws Error when the text holds a process number but no start time
 
@@ -66,13 +67,13 @@ export const NOT_MAKER_PROCESS: unique symbol = Symbol('the text holds no positi
  parseMakerProcess('42\tThu Dec 25 21:00:00 2026\n'); // { pid: 42, startedAt: 'Thu Dec 25 21:00:00 2026' }
  ```
  */
-export function parseMakerProcess(text: string,): MakerProcess | typeof NOT_MAKER_PROCESS {
+export function parseMakerProcess(text: string,): MakerProcess | typeof NO_MAKER_PROCESS {
   /**
    Trimmed record text.
    */
   const trimmed = text.trim();
   if (trimmed === '')
-    return NOT_MAKER_PROCESS;
+    return NO_MAKER_PROCESS;
   /**
    Tab position between the two fields.
    */
@@ -87,14 +88,10 @@ export function parseMakerProcess(text: string,): MakerProcess | typeof NOT_MAKE
     tab,
   ),);
   if ((!Number.isInteger(pid,)) || (pid <= 0)) {
-    /**
-     Process number text the record held before the tab.
-     */
-    const numberText = trimmed.slice(
+    throw new Error(`the maker process record names an invalid process number "${trimmed.slice(
       0,
       tab,
-    );
-    throw new Error(`the maker process record names an invalid process number "${numberText}"`,);
+    )}"`,);
   }
   /**
    Start time the record names.
@@ -123,7 +120,7 @@ export function parseMakerProcess(text: string,): MakerProcess | typeof NOT_MAKE
 
  @param folder - attempt folder mvm chose on the host
 
- @returns the recorded process, or {@link NOT_MAKER_PROCESS}
+ @returns the recorded process, or {@link NO_MAKER_PROCESS} when none was written
 
  @throws Error when the record is damaged or the host did not answer
 
@@ -140,7 +137,7 @@ export async function readMakerProcess({
   readonly alias: string;
   readonly os: HostOs;
   readonly folder: string;
-},): Promise<MakerProcess | typeof NOT_MAKER_PROCESS> {
+},): Promise<MakerProcess | typeof NO_MAKER_PROCESS> {
   /**
    Record content, empty when the file stands not there.
    */

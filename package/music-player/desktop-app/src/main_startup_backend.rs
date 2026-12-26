@@ -9,6 +9,11 @@
 //! the backend must become the process platform before the first window exists,
 //! and the entry point stays the one place that wires the pieces together.
 
+/// Import the startup-failure guard helpers.
+use crate::main_startup_failure::{
+    finish_step,
+    forced_failure,
+};
 /// What:
 /// `use anyhow::Result` brings the success-or-error return type that carries a failed backend build.
 /// Why:
@@ -34,11 +39,6 @@ use i_slint_backend_winit::Backend;
 use music_player::launcher;
 /// Import the startup step the backend build reports a failure under.
 use music_player::startup_failure::StartupStep;
-/// Import the startup-failure guard helpers.
-use crate::main_startup_failure::{
-    finish_step,
-    forced_failure,
-};
 
 /// Install Slint's winit backend explicitly,
 /// with a window-attributes hook that stamps the Wayland app id,

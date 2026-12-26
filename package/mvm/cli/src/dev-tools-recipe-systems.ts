@@ -12,7 +12,7 @@ import {
   DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES,
   DEV_TOOLS_PACKAGES,
   DEV_TOOLS_VIRTUALIZATION_PACKAGES,
-} from './dev-tools-recipe-pins.ts';
+} from './dev-tools-recipe-packages.ts';
 
 //region Shapes
 

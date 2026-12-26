@@ -10,22 +10,12 @@
  @module
  */
 
-import { execFileSync, } from 'node:child_process';
-import {
-  mkdir,
-  writeFile,
-} from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
-import {
-  fixtureGitEnvironment,
-  standingGitProgram,
-} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   GCLOUD_STREAM_GIVE_UP_ENV,
@@ -36,6 +26,7 @@ import {
   createSandbox,
   runCli,
 } from './fixture.cli-harness.ts';
+import { copyGitRepository, } from './fixture.git-repository.ts';
 import {
   beamCalls,
   beamEnv,
@@ -58,7 +49,8 @@ const GIT_DIRECTORY = '/usr/bin';
 const STREAM_GIVE_UP_MS = '900';
 
 /**
- Makes one checkout whose commit is pushed to a bare remote.
+ Makes one checkout whose commit is pushed to a bare remote, copied from the
+ process's shared pushed repository.
 
  @param sandbox - sandbox holding the fixture
  */
@@ -68,62 +60,7 @@ async function gitFixture(sandbox: {
   readonly commit: string;
   readonly work: string;
 }> {
-  const root = join(
-    sandbox.home,
-    'git-fixture',
-  );
-  const bare = join(
-    root,
-    'bare.git',
-  );
-  const work = join(
-    root,
-    'work',
-  );
-  await mkdir(
-    bare,
-    { recursive: true, },
-  );
-  await mkdir(
-    work,
-    { recursive: true, },
-  );
-  const env = {
-    ...fixtureGitEnvironment(),
-    GIT_CONFIG_GLOBAL: '/dev/null',
-    GIT_CONFIG_NOSYSTEM: '1',
-    HOME: sandbox.home,
-  };
-  const git = (args: readonly string[]) => execFileSync(
-    standingGitProgram,
-    args,
-    { env, },
-  );
-  const remote = 'https://example.invalid/owner/repo.git';
-  git(['init', '--bare', '--quiet', bare,],);
-  git(['init', '--quiet', '--initial-branch', 'main', work,],);
-  git(['-C', work, 'config', 'user.email', 'test@example.invalid',],);
-  git(['-C', work, 'config', 'user.name', 'Test',],);
-  git(['-C', work, 'remote', 'add', 'origin', remote,],);
-  git(['-C', work, 'config', `url.${bare}.insteadOf`, remote,],);
-  await writeFile(
-    join(
-      work,
-      'file.txt',
-    ),
-    'one\n',
-  );
-  git(['-C', work, 'add', 'file.txt',],);
-  git(['-C', work, 'commit', '--quiet', '--message', 'first', '--', 'file.txt',],);
-  git(['-C', work, 'push', '--quiet', 'origin', 'main',],);
-  return {
-    commit: execFileSync(
-      standingGitProgram,
-      ['-C', work, 'rev-parse', 'HEAD',],
-      { encoding: 'utf8', env, },
-    ).trim(),
-    work,
-  };
+  return await copyGitRepository({ root: join(sandbox.home, 'git-fixture',), },);
 }
 
 /**
@@ -145,7 +82,7 @@ await describe({
   concurrency: 1,
   children: [
     it({
-      name: 'on Beam creates the template between the setup phase and the command phase',
+      name: 'on Beam saves the template once, after the command, so its snapshot never stands in the command\'s way',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         const fixture = await gitFixture(sandbox,);
@@ -175,8 +112,11 @@ await describe({
           return call.includes('vm exec') && call.includes('echo hi',) && (!call.includes(RUN_COMMIT_SETUP_MARKER,));
         },);
         expect(setupAt,).toBeGreaterThanOrEqual(0,);
-        expect(templateAt,).toBeGreaterThan(setupAt,);
-        expect(commandAt,).toBeGreaterThan(templateAt,);
+        expect(commandAt,).toBeGreaterThan(setupAt,);
+        expect(templateAt,).toBeGreaterThan(commandAt,);
+        expect(calls.filter(function isTemplate(call,) {
+          return call.includes('vm template create',);
+        },),).toHaveLength(1,);
         const world = await readBeamWorld({ state, },);
         expect(Object.keys(world.templates ?? {},),).toHaveLength(1,);
       },

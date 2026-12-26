@@ -10,6 +10,7 @@ import type {
   KnownSessionRecord,
 } from '@monochromatic-dev/claude-code-plugin-session-transcript/ts';
 
+import type { RunningScriptCandidate, } from './running-script-candidates.ts';
 import type { FileMetadataPresent, } from './session-file-records.ts';
 
 //region Types
@@ -104,6 +105,45 @@ type AssistantCallFileSearch =
       readonly kind: 'not-found';
     /**
      Whether the read reached the start of the file.
+     */
+      readonly coveredWholeFile: boolean;
+    /**
+     Whether the search stopped at the byte bound before the file's start.
+     */
+      readonly reachedSearchLimit: boolean;
+    /**
+     Bytes read from the file's end.
+     */
+      readonly searchedBytes: number;
+    }>;
+
+/**
+ Result of scanning one file from its end for running advisor REPL scripts.
+ */
+type ScriptCandidatesFileSearch =
+  | Readonly<{
+    /**
+     The file is not present now.
+     */
+    readonly kind: 'absent';
+  }>
+    | Readonly<{
+    /**
+     The file has not changed within the recent-file window, so it was not opened.
+     */
+      readonly kind: 'stale';
+    }>
+    | Readonly<{
+    /**
+     The tail window was read.
+     */
+      readonly kind: 'present';
+    /**
+     Running script candidates found in the window.
+     */
+      readonly candidates: readonly RunningScriptCandidate[];
+    /**
+     Whether the window starts at the file's first byte.
      */
       readonly coveredWholeFile: boolean;
     /**
@@ -295,6 +335,18 @@ type TranscriptRecordReader = Readonly<{
   readonly findStartedCall: (options: {
     readonly transcriptPath: string;
   },) => Promise<StartedCallFileSearch>;
+  /**
+   Scans a recent file from its end for running REPL scripts naming the advisor tool.
+
+   @param options - file to search, advisor tool name and whether call-started is required
+
+   @returns running candidates, absence, stale skip, or a bounded miss
+   */
+  readonly findScriptCandidates: (options: {
+    readonly transcriptPath: string;
+    readonly advisorToolName: string;
+    readonly requireCallStarted: boolean;
+  },) => Promise<ScriptCandidatesFileSearch>;
 }>;
 
 //endregion Types
@@ -302,6 +354,7 @@ type TranscriptRecordReader = Readonly<{
 export type {
   AssistantCallFileSearch,
   CachedTailWindow,
+  ScriptCandidatesFileSearch,
   SearchBoundNote,
   SessionIdMembership,
   StartedCallFileSearch,

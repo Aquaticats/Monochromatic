@@ -1,7 +1,7 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/figma-to-penpot",
-  "version": "0.1.99",
+  "version": "0.1.101",
   "private": true,
   "type": "module",
   "exports": {

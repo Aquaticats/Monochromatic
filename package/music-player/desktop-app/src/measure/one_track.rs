@@ -4,16 +4,16 @@
 //! read it,
 //! store and report what was found.
 
+/// A worker's turn to read.
+use super::reading_turns::Turn;
+/// The answers of the table of taken files.
+use super::tracks_taken_by_sweeps::Claim;
 /// What the sweep shares,
 /// and reporting the unreadable files.
 use super::{
     SweepShared,
     report_unreadable,
 };
-/// A worker's turn to read.
-use super::reading_turns::Turn;
-/// The answers of the table of taken files.
-use super::tracks_taken_by_sweeps::Claim;
 /// The report sent back to the controller.
 use crate::sweep_report::SweepReport;
 /// The row values the window shows.

@@ -456,11 +456,17 @@ await describe({
           )
             .join(' ',);
         },);
-        expect(calls,).toEqual(['issue list', 'issue create',],);
+        expect(calls,).toEqual([
+          'issue list',
+          'issue create',
+          'issue list',
+        ],);
         /**
          The create call, with the title and the body it sent.
          */
-        const created = night.world.ghCalls.at(-1,);
+        const created = night.world.ghCalls.findLast(function isCreate(call,) {
+          return call.args[1] === 'create';
+        },);
         expect(created?.args,).toContain('toolchain update held node',);
         expect(created?.stdin,).toContain(NODE_MARKER,);
         expect(created?.stdin,).toContain('toolchain daily update report',);
@@ -497,8 +503,14 @@ await describe({
             .join(' ',);
         },);
         // The open issue is found by the search and commented on, so the first night stays the only one.
-        expect(calls,).toEqual(['issue list', 'issue comment',],);
-        expect(night.world.ghCalls.at(-1,)?.args,).toEqual([
+        expect(calls,).toEqual([
+          'issue list',
+          'issue comment',
+          'issue list',
+        ],);
+        expect(night.world.ghCalls.findLast(function isComment(call,) {
+          return call.args[1] === 'comment';
+        },)?.args,).toEqual([
           'issue',
           'comment',
           '501',
@@ -512,8 +524,12 @@ await describe({
         expect(logged,).toContain('held tool issue toolchain update held node: commented #501',);
         expect(logged,).not.toContain('issue opened',);
         // The comment says the night is not a new hold, so the issue tells the first night from the rest.
-        expect(night.world.ghCalls.at(-1,)?.stdin,).toContain('This is the first night\'s issue',);
-        expect(night.world.ghCalls.at(-1,)?.stdin,).toContain('still held by the daily update',);
+        expect(night.world.ghCalls.findLast(function isComment(call,) {
+          return call.args[1] === 'comment';
+        },)?.stdin,).toContain('This is the first night\'s issue',);
+        expect(night.world.ghCalls.findLast(function isComment(call,) {
+          return call.args[1] === 'comment';
+        },)?.stdin,).toContain('still held by the daily update',);
         // The tool was named on its first night, so the desktop stays quiet and the journal carries this one.
         expect(notifiedOf(night,),).toBe('',);
         expect(logged,).toContain('`node` is held:');
@@ -586,8 +602,14 @@ await describe({
         expect(told,).toContain('`pants --no-pantsd run //:chromapm.update` exited with status 1',);
         expect(told,).toContain('chromapm update: 1 lookups failed; chromapm.lock.json was not written',);
         // Nothing is named as held; the failed step opens one issue naming the step.
-        expect(callsOf(night,),).toEqual(['issue list', 'issue create',],);
-        expect(night.world.ghCalls.at(-1,)?.stdin,).toContain(
+        expect(callsOf(night,),).toEqual([
+          'issue list',
+          'issue create',
+          'issue list',
+        ],);
+        expect(night.world.ghCalls.findLast(function isCreate(call,) {
+          return call.args[1] === 'create';
+        },)?.stdin,).toContain(
           'failed-step group=repository toolchain step=update and install the repository toolchain',
         );
       },
@@ -603,8 +625,14 @@ await describe({
         expect(repositoryGroupOf(result.reports,).outcome,).toBe('failed',);
         expect(result.exitCode,).toBe(1,);
         expect(toldOf(night,),).toContain('`pants --no-pantsd run //:chromapm.update` exited with status 4',);
-        expect(callsOf(night,),).toEqual(['issue list', 'issue create',],);
-        expect(night.world.ghCalls.at(-1,)?.stdin,).toContain(
+        expect(callsOf(night,),).toEqual([
+          'issue list',
+          'issue create',
+          'issue list',
+        ],);
+        expect(night.world.ghCalls.findLast(function isCreate(call,) {
+          return call.args[1] === 'create';
+        },)?.stdin,).toContain(
           'failed-step group=repository toolchain step=update and install the repository toolchain',
         );
       },
@@ -628,11 +656,19 @@ await describe({
         expect(told,).toContain('A night with no network ends exactly this way',);
         expect(told,).not.toContain('is held:');
         // The failed step opens one issue, so a night the network was down leaves no issue per tool behind.
-        expect(callsOf(night,),).toEqual(['issue list', 'issue create',],);
-        expect(night.world.ghCalls.at(-1,)?.stdin,).toContain(
+        expect(callsOf(night,),).toEqual([
+          'issue list',
+          'issue create',
+          'issue list',
+        ],);
+        expect(night.world.ghCalls.findLast(function isCreate(call,) {
+          return call.args[1] === 'create';
+        },)?.stdin,).toContain(
           'failed-step group=repository toolchain step=update and install the repository toolchain',
         );
-        expect(night.world.ghCalls.at(-1,)?.stdin,).not.toContain('held=');
+        expect(night.world.ghCalls.findLast(function isCreate(call,) {
+          return call.args[1] === 'create';
+        },)?.stdin,).not.toContain('held=');
       },
     },),
     //endregion The nights that are still failures
@@ -647,7 +683,7 @@ await describe({
         expect(repositoryGroupOf(result.reports,).outcome,).toBe('landed',);
         expect(result.exitCode,).toBe(0,);
         expect(night.world.notifications,).toEqual([],);
-        expect(callsOf(night,),).toEqual([],);
+        expect(callsOf(night,),).toEqual(['issue list',],);
         // The commit still waits for GitHub's checks.
         expect(night.world.checkState.kind === 'present' ? night.world.checkState.waiting.map(entry => entry.check) : [],)
           .toEqual([...GITHUB_CHECK_IDS,],);
@@ -737,8 +773,14 @@ await describe({
         // The one event of a night with no network, which Pants's own lines kept this reading from reaching.
         expect(told,).toContain('no tool is named as held here',);
         expect(told,).not.toContain('could not read',);
-        expect(callsOf(night,),).toEqual(['issue list', 'issue create',],);
-        expect(night.world.ghCalls.at(-1,)?.stdin,).toContain(
+        expect(callsOf(night,),).toEqual([
+          'issue list',
+          'issue create',
+          'issue list',
+        ],);
+        expect(night.world.ghCalls.findLast(function isCreate(call,) {
+          return call.args[1] === 'create';
+        },)?.stdin,).toContain(
           'failed-step group=repository toolchain step=update and install the repository toolchain',
         );
       },

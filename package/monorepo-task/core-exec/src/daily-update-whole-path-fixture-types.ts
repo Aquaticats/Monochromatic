@@ -130,6 +130,10 @@ export type WholePathResult = {
    Calls the stand-in `systemd-run` received, in order.
    */
   readonly systemdRunCalls: readonly RecordedSystemdRunCall[];
+  /**
+   Text of the environment launcher's committed bundle after the run.
+   */
+  readonly launcherBundleText: string;
 };
 
 /**
@@ -165,4 +169,16 @@ export type WholePathOptions = {
    credential stores are laid out in the fixture's own folders.
    */
   readonly mvmUnusableBackends?: readonly string[];
+  /**
+   What the stand-in GitHub answers for the update's commit on `plugin-bundles`: green by default, or red with an
+   artifact holding one bundle file.
+   */
+  readonly pluginBundles?: {
+    readonly conclusion: 'failure' | 'success';
+    readonly artifact?: {
+      readonly path: string;
+      readonly text: string;
+    };
+    readonly log?: string;
+  };
 };
