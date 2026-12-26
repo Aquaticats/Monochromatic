@@ -370,6 +370,26 @@ await describe({
           },
         },),
         it({
+          name: 'chooses a package naming a path in text when a changed file reaches that path through true importers',
+          fn: async () => {
+            /**
+             The graph with `g/core` naming `a/core`'s helper in text, while `a/core`'s entry imports the helper.
+             */
+            const graph = importGraphOfEdges({
+              importersOf: { 'package/a/core/src/helper.ts': ['package/a/core/src/index.ts',], },
+              literalPathNamingPackagesOf: { 'package/a/core/src/index.ts': ['package/g/core',], },
+            },);
+            /**
+             What a change of the imported helper selects.
+             */
+            const selected = selectFolders({
+              changedPaths: ['package/a/core/src/helper.ts',],
+              importGraph: graph,
+            },);
+            expect(selected,).toContain('package/g/core',);
+          },
+        },),
+        it({
           name: 'keeps a declared-read edge from a package whose declared inputs name a changed path',
           fn: async () => {
             expect(selectFolders({
