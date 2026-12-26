@@ -749,7 +749,7 @@ internal class MusicFolderHeldListFiles(
             var pieceIndex: Int = 0
             /** Temporary file stream, opened only after the first piece is ready. */
             var output: OutputStream? = null
-            /** Writes the piece in [clear] as piece [pieceIndex], sealed or clear, and returns whether it was written. */
+            /** Writes the piece in [clear] as piece [pieceIndex], sealed or clear, and says if it was written. */
             fun finishPiece(last: Boolean): Boolean {
                 data.flush()
                 /** The row count of the whole list: packed rows know theirs without asking the list. */

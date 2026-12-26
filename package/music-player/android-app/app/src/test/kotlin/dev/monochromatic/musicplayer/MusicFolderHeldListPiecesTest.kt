@@ -619,7 +619,7 @@ class MusicFolderHeldListPiecesTest {
         /** The old list's bytes. */
         val oldBytes: List<Byte> = file.readBytes().toList()
         /** The new list a killed write was part way through. */
-        val after: List<Pair<String, String>> = rowsUnder(FOLDER_B, SMALL_ROWS)
+        val after: List<Pair<String, String>> = rowsUnder(FOLDER_A, SMALL_ROWS + 1)
         /** A whole write of the new list, to cut part way. */
         val wholeDirectory: File = scratch.newFolder()
         /** The file class of the whole new write. */
@@ -672,12 +672,10 @@ class MusicFolderHeldListPiecesTest {
         }
         /** The packed view of [rows]. */
         val packed = PackedFileList(builder.snapshot())
-        /** The plain rows keep the order they were given. */
-        val plainExpected: List<Pair<String, String>> = rows
-        /** The packed rows are written in path order. */
-        val packedExpected: List<Pair<String, String>> = packed.toList()
+        /** Reading gives the rows back in path order, as the packed columns sort them. */
+        val expected: List<Pair<String, String>> = rows.sortedBy { (_, path) -> path }
         for (sealed in listOf(false, true)) {
-            for ((source, expected) in listOf(rows to plainExpected, packed to packedExpected)) {
+            for (source in listOf(rows, packed)) {
                 /** Temporary folder of this list. */
                 val directory: File = scratch.newFolder()
                 /** The file class under test. */
