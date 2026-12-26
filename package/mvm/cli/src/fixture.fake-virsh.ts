@@ -396,10 +396,13 @@ async function readState(scenario: Scenario,): Promise<State> {
 
  @returns what the change answered
  */
-async function changeState<Result>(
-  scenario: Scenario,
-  change: (current: State,) => readonly [State, Result],
-): Promise<Result> {
+async function changeState<Result>({
+  scenario,
+  change,
+}: {
+  readonly change: (current: State,) => readonly [State, Result];
+  readonly scenario: Scenario;
+},): Promise<Result> {
   return await changeJsonStateFile({
     change,
     path: statePath,
@@ -416,13 +419,19 @@ async function changeState<Result>(
 
  @param change - the state the change leaves
  */
-async function editState(scenario: Scenario, change: (current: State,) => State,): Promise<void> {
-  await changeState(
-    scenario,
-    function applyChange(current,) {
+async function editState({
+  scenario,
+  change,
+}: {
+  readonly change: (current: State,) => State;
+  readonly scenario: Scenario;
+},): Promise<void> {
+  await changeState({
+    change: function applyChange(current,) {
       return [change(current,), undefined,] as const;
     },
-  );
+    scenario,
+  },);
 }
 
 //endregion Files
@@ -623,15 +632,15 @@ async function guestExec({
   /**
    Position of this launch in the scenario's lists, taken atomically.
    */
-  const launchIndex = await changeState(
-    scenario,
-    function takeLaunchIndex(current,) {
+  const launchIndex = await changeState({
+    change: function takeLaunchIndex(current,) {
       return [{
         ...current,
         launches: current.launches + 1,
       }, current.launches,] as const;
     },
-  );
+    scenario,
+  },);
   /**
    Process ID for this launch: scripted when the scenario lists one, else counting up.
    */
@@ -684,9 +693,8 @@ async function guestExec({
       ...outcome,
       exitcode: scriptedExitCode,
     };
-  await editState(
-    scenario,
-    function addLaunchedEntry(current,) {
+  await editState({
+    change: function addLaunchedEntry(current,) {
       return {
         ...current,
         processes: scenario.loseLaunchedEntry === true
@@ -704,7 +712,8 @@ async function guestExec({
           ],
       };
     },
-  );
+    scenario,
+  },);
   reply({ pid, },);
 }
 
@@ -725,9 +734,8 @@ async function guestExecStatus({
   /**
    What this status read came to, decided under the state lock.
    */
-  const result = await changeState<GuestStatusAnswer>(
-    scenario,
-    function readStatus(current,): readonly [State, GuestStatusAnswer] {
+  const result = await changeState<GuestStatusAnswer>({
+    change: function readStatus(current,): readonly [State, GuestStatusAnswer] {
       /**
        State with this read counted; every branch stores a variant of it.
        */
@@ -789,7 +797,8 @@ async function guestExecStatus({
         kind: 'exited',
       },] as const;
     },
-  );
+    scenario,
+  },);
   if (result.kind === 'failed') {
     fail(result.message,);
     return;
@@ -1471,9 +1480,8 @@ async function runDomainCommand({
   const scripted = (subcommand === 'destroy') ? scenario.stopFailure : scenario.undefineFailure;
   if ((typeof scripted) === 'string') {
     if ((subcommand === 'undefine') && (scenario.undefineDropsDefinition === true)) {
-      await editState(
-        scenario,
-        function removeDefinition(current,) {
+      await editState({
+        change: function removeDefinition(current,) {
           return {
             ...current,
             removedDefinitions: [
@@ -1482,7 +1490,8 @@ async function runDomainCommand({
             ],
           };
         },
-      );
+        scenario,
+      },);
     }
     fail(scripted,);
     return;
@@ -1501,9 +1510,8 @@ async function runDomainCommand({
     }
   }
   else {
-    await editState(
-      scenario,
-      function removeDefinition(current,) {
+    await editState({
+      change: function removeDefinition(current,) {
         return {
           ...current,
           removedDefinitions: [
@@ -1512,7 +1520,8 @@ async function runDomainCommand({
           ],
         };
       },
-    );
+      scenario,
+    },);
   }
 
   process.stdout
@@ -1664,9 +1673,8 @@ else if (subcommand === 'define') {
    removed before stands again.
    */
   const definedName = await defineDomain(String(tokens[0],),);
-  await editState(
-    scenario,
-    function keepDefined(current,) {
+  await editState({
+    change: function keepDefined(current,) {
       return {
         ...current,
         removedDefinitions: current.removedDefinitions
@@ -1675,7 +1683,8 @@ else if (subcommand === 'define') {
           },),
       };
     },
-  );
+    scenario,
+  },);
 }
 else if (subcommand === 'start') {
   await startDomain({
@@ -1711,15 +1720,15 @@ else if (subcommand === 'domstats') {
   /**
    Position of this stats read, taken atomically before it answers.
    */
-  const readIndex = await changeState(
-    scenario,
-    function takeStatsRead(current,) {
+  const readIndex = await changeState({
+    change: function takeStatsRead(current,) {
       return [{
         ...current,
         statsReads: current.statsReads + 1,
       }, current.statsReads,] as const;
     },
-  );
+    scenario,
+  },);
   /**
    Position of the total answering this call: the next one, or the last.
    */

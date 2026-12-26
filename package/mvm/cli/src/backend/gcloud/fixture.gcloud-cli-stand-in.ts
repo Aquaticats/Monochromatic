@@ -198,6 +198,16 @@ type StandInFamilyQuotaRefusal = {
 type StandInListArrival = 'cut' | 'hangs' | 'killed' | 'pieces';
 
 /**
+ Sentinel answering that the world planned no list arrival.
+ */
+const NO_LIST_ARRIVAL: unique symbol = Symbol('no list arrival was planned in the world',);
+
+/**
+ Sentinel answering that no family quota entry refuses this call.
+ */
+const NO_FAMILY_REFUSAL: unique symbol = Symbol('no family quota entry refuses this call',);
+
+/**
  One scenario the stand-in answers from.
  */
 type StandInWorld = {
@@ -887,18 +897,20 @@ async function answerList({
   /**
    How this call's list arrives, taken from the world as it stands.
    */
-  let arrival: StandInListArrival | undefined;
-  await changeWorld(function takeArrival(current,) {
-    const [first, ...later] = current.machineTypesArrivals ?? [];
-    arrival = first;
+  const arrival = await changeWorld(function takeArrival(current,) {
+    /**
+     This call's planned arrival, when one stands.
+     */
+    const first = current.machineTypesArrivals?.[0];
     if (first === undefined)
-      return [current, undefined,] as const;
+      return [current, NO_LIST_ARRIVAL,] as const;
     return [{
       ...current,
-      machineTypesArrivals: later,
-    }, undefined,] as const;
+      machineTypesArrivals: (current.machineTypesArrivals ?? [])
+        .slice(1,),
+    }, first,] as const;
   },);
-  if (arrival === undefined) {
+  if (arrival === NO_LIST_ARRIVAL) {
     answerJson(records,);
     return;
   }
@@ -2005,8 +2017,7 @@ async function createInstance({
   /**
    Family-quota entry this attempt matches, when one is still refusing.
    */
-  let familyRefusal: StandInFamilyQuotaRefusal | undefined;
-  await changeWorld(function takeFamilyQuotaRefusal(current,) {
+  const familyRefusal = await changeWorld(function takeFamilyQuotaRefusal(current,) {
     /**
      Matching entry in the current world, before it counts down.
      */
@@ -2024,9 +2035,10 @@ async function createInstance({
           && (entry.region === regionOfZone(zone,))
           && ((entry.times === undefined) || (entry.times > 0));
       },);
-    familyRefusal = found;
-    if ((found === undefined) || (found.times === undefined))
-      return [current, undefined,] as const;
+    if (found === undefined)
+      return [current, NO_FAMILY_REFUSAL,] as const;
+    if (found.times === undefined)
+      return [current, found,] as const;
     return [{
       ...current,
       familyQuotaRefusals: (current.familyQuotaRefusals ?? [])
@@ -2038,9 +2050,9 @@ async function createInstance({
             }
             : entry;
         },),
-    }, undefined,] as const;
+    }, found,] as const;
   },);
-  if (familyRefusal !== undefined) {
+  if (familyRefusal !== NO_FAMILY_REFUSAL) {
     // Measured Google Cloud answer of 2026-12-23 quoted in this round's brief:
     // Quota 'C3_CPUS' exceeded. Limit: 24.0 in region asia-south2
     fail(`(gcloud.compute.instances.create) Could not fetch resource: - Quota '${familyRefusal.metric}' exceeded. Limit: ${String(familyRefusal.limit ?? 24,)}.0 in region ${familyRefusal.region}`,);

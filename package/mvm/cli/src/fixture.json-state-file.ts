@@ -74,15 +74,17 @@ async function removeStaleLock(lockPath: string,): Promise<void> {
     /**
      Process number the lock names.
      */
-    const pid = Number.parseInt(
-      text.trim(),
-      10,
+    const pid = Math.trunc(Number(text.trim(),),);
+    if (!Number.isSafeInteger(pid,))
+      return;
+    if (pid <= 0)
+      return;
+    if (processStands(pid,))
+      return;
+    await rm(
+      lockPath,
+      { force: true, },
     );
-    if (Number.isSafeInteger(pid,) && (pid > 0) && (!processStands(pid,)))
-      await rm(
-        lockPath,
-        { force: true, },
-      );
   }
   catch (error: unknown) {
     if (!(Error.isError(error,) && ('code' in error)
@@ -92,20 +94,24 @@ async function removeStaleLock(lockPath: string,): Promise<void> {
 }
 
 /**
- Runs work while holding one state file's lock.
+ One held state file lock, released when its scope ends.
+ */
+type StateFileLock = {
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ Acquires one state file's lock.
 
  @param path - path of the state file
 
- @param work - work whose state change the lock keeps whole
-
- @returns what the work answered
+ @returns the held lock
 
  @throws Error when the lock is still held at the last-resort bound
  */
-async function withStateFileLock<Answer,>(
-  path: string,
-  work: () => Promise<Answer>,
-): Promise<Answer> {
+async function acquireStateFileLock({ path, }: {
+  readonly path: string;
+},): Promise<StateFileLock> {
   /**
    Lock file this holder creates and removes.
    */
@@ -125,7 +131,11 @@ async function withStateFileLock<Answer,>(
           mode: 0o600,
         },
       );
-      break;
+      return {
+        async [Symbol.asyncDispose](): Promise<void> {
+          await rm(lockPath,);
+        },
+      };
     }
     catch (error: unknown) {
       if (!(Error.isError(error,) && ('code' in error)
@@ -138,12 +148,6 @@ async function withStateFileLock<Answer,>(
       throw new Error(`the state file lock stayed held to its deadline: ${lockPath}`,);
     // oxlint-disable-next-line no-await-in-loop -- the pause between tries
     await delay(LOCK_RETRY_MS,);
-  }
-  try {
-    return await work();
-  }
-  finally {
-    await rm(lockPath,);
   }
 }
 
@@ -199,27 +203,26 @@ export async function changeJsonStateFile<State, Result>({
 }: {
   readonly path: string;
   readonly read: () => Promise<State>;
-  readonly change: (current: State,) => readonly [State, Result];
+  readonly change: (current: State,) => readonly [
+    State,
+    Result,
+  ];
 },): Promise<Result> {
-  return await withStateFileLock(
-    path,
-    async function changeUnderLock(): Promise<Result> {
-      /**
-       State as it stands now, under the lock.
-       */
-      const current = await read();
-      /**
-       State to write and what to return.
-       */
-      const [next, result,] = change(current,);
-      if (next !== current)
-        await writeJsonAtomic({
-          path,
-          value: next,
-        },);
-      return result;
-    },
-  );
+  await using _lock = await acquireStateFileLock({ path, },);
+  /**
+   State as it stands now, under the lock.
+   */
+  const current = await read();
+  /**
+   State to write and what to return.
+   */
+  const [next, result,] = change(current,);
+  if (next !== current)
+    await writeJsonAtomic({
+      path,
+      value: next,
+    },);
+  return result;
 }
 
 /**
@@ -241,13 +244,9 @@ export async function writeJsonStateFile({
   readonly path: string;
   readonly value: unknown;
 },): Promise<void> {
-  await withStateFileLock(
+  await using _lock = await acquireStateFileLock({ path, },);
+  await writeJsonAtomic({
     path,
-    async function writeUnderLock(): Promise<void> {
-      await writeJsonAtomic({
-        path,
-        value,
-      },);
-    },
-  );
+    value,
+  },);
 }
