@@ -71,8 +71,11 @@ impl EarlierListPool for LiveEarlierListPool<'_> {
             Err(RecordRefusalAtTheFile::Missing) => return Ok(None),
             Err(_refusal) => return Ok(None),
         };
-        if record.origin_snapshot_guid.map(|guid| return guid.value()) != Some(snapshot.guid)
-            || record.origin_snapshot_createtxg != Some(snapshot.creation_txg)
+        let snapshot_guid_matches: bool = match record.origin_snapshot_guid {
+            Some(guid) => guid.value() == snapshot.guid,
+            None => false,
+        };
+        if !snapshot_guid_matches || record.origin_snapshot_createtxg != Some(snapshot.creation_txg)
         {
             return Ok(None);
         }

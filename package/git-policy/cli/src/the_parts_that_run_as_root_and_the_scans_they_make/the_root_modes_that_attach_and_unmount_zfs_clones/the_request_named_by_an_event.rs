@@ -116,12 +116,11 @@ pub(crate) fn event_names_unanswered_request(
                     ));
                 }
             };
-            if !matches!(
-                receipt
-                    .as_ref()
-                    .map(|answer| return standing_of(&snapshot_request, answer)),
-                Some(ReceiptStanding::Answer(_))
-            ) {
+            let mut standing: Option<ReceiptStanding> = None;
+            if let Some(answer) = receipt.as_ref() {
+                standing = Some(standing_of(&snapshot_request, answer));
+            }
+            if !matches!(standing, Some(ReceiptStanding::Answer(_))) {
                 return Ok(true);
             }
         }

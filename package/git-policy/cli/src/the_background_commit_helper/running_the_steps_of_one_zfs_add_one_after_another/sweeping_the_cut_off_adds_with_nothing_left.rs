@@ -22,28 +22,12 @@ use crate::converting_the_main_checkout::single_owner_claim::{
     take_claim,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
-    capture_name,
-    clone_written_name,
-    kept_path_name,
-    left_out_changes_name,
-    marker_name,
-    remove_capture,
-    restore_changes_name,
-    settle_name,
-    unanswered_proof_name,
-};
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::fill_tree_name;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::remove_capture;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
     Attempt,
     AttemptState,
     read_attempt,
     write_attempt,
-};
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_record_names::{
-    attempt_name,
-    clean_removes_name,
-    give_way_name,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
@@ -52,8 +36,6 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     read_binding,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
-    CLONE_INVENTORY_SUFFIX,
-    ORIGIN_INVENTORY_SUFFIX,
     SWEPT_CUT_OFF_ADD_SUFFIX,
     binding_name,
     claim_prefix,
@@ -66,6 +48,8 @@ use std::path::{
     Path,
     PathBuf,
 };
+use super::sweeping_the_cut_off_adds_with_nothing_left_record_folder::add_record_names;
+use super::sweeping_the_cut_off_adds_with_nothing_left_record_folder::slots_to_look_at;
 
 /// What:
 ///  The two questions the pool is asked before a record may go:
@@ -141,92 +125,6 @@ impl PoolLook for LivePoolLook {
             Err(reason) => Err(reason.clone()),
         };
     }
-}
-
-/// The records one add at one slot leaves in the record folder.
-fn add_record_names(slot: &str) -> Vec<String> {
-    return vec![
-        String::from(binding_name(slot)),
-        capture_name(slot),
-        marker_name(slot),
-        settle_name(slot),
-        fill_tree_name(slot),
-        kept_path_name(slot),
-        unanswered_proof_name(slot),
-        left_out_changes_name(slot),
-        restore_changes_name(slot),
-        clone_written_name(slot),
-        clean_removes_name(slot),
-        attempt_name(slot),
-        give_way_name(slot),
-        format!("{slot}.capture.pending"),
-        format!("{slot}.compare-clone"),
-        format!("{slot}{ORIGIN_INVENTORY_SUFFIX}"),
-        format!("{slot}{CLONE_INVENTORY_SUFFIX}"),
-    ];
-}
-
-/// The slot whose add record a file name is,
-/// or nothing for another file such as a claim or a retirement receipt.
-fn slot_of_add_record(name: &str) -> Option<String> {
-    let suffixes: [&str; 15] = [
-        ".binding",
-        ".capture",
-        ".capture.passed",
-        ".settle",
-        ".fill-tree",
-        ".kept-tree",
-        ".proof-unanswered",
-        ".left-out-changes",
-        ".restore-changes",
-        ".clone-written",
-        ".clean-removes",
-        ".capture.pending",
-        ".compare-clone",
-        ORIGIN_INVENTORY_SUFFIX,
-        CLONE_INVENTORY_SUFFIX,
-    ];
-    for suffix in suffixes {
-        if let Some(slot) = name.strip_suffix(suffix)
-            && !slot.is_empty()
-        {
-            return Some(String::from(slot));
-        }
-    }
-    return None;
-}
-
-/// Each slot with an add record in the record folder.
-fn slots_to_look_at(home: &Path) -> Result<BTreeSet<String>, String> {
-    let listing: std::fs::ReadDir = match std::fs::read_dir(home) {
-        Ok(listing) => listing,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(BTreeSet::new()),
-        Err(error) => {
-            return Err(format!(
-                "the record folder {} cannot be listed ({error})",
-                home.display()
-            ));
-        }
-    };
-    let mut slots: BTreeSet<String> = BTreeSet::new();
-    for listed in listing {
-        let entry: std::fs::DirEntry = match listed {
-            Ok(found) => found,
-            Err(error) => {
-                return Err(format!(
-                    "the record folder {} cannot be listed ({error})",
-                    home.display()
-                ));
-            }
-        };
-        let Some(name) = entry.file_name().to_str().map(String::from) else {
-            continue;
-        };
-        if let Some(slot) = slot_of_add_record(name.as_str()) {
-            slots.insert(slot);
-        }
-    }
-    return Ok(slots);
 }
 
 /// Why a slot's record cannot go yet,
@@ -421,8 +319,10 @@ fn note_why(
     nonce: &str,
     why: &str,
 ) {
-    let same: bool = read_attempt(home, slot, None)
-        .is_some_and(|attempt| return attempt.state == AttemptState::Stays && attempt.said == why);
+    let same: bool = match read_attempt(home, slot, None) {
+        Some(attempt) => attempt.state == AttemptState::Stays && attempt.said == why,
+        None => false,
+    };
     if same {
         return;
     }
@@ -492,9 +392,10 @@ pub(crate) fn sweep_cut_off_adds_with_nothing_left(
                 continue;
             }
         };
-        let nonce: String = read_binding(home.as_path(), slot.as_str())
-            .map(|record| return String::from(record.nonce.as_str()))
-            .unwrap_or_default();
+        let nonce: String = match read_binding(home.as_path(), slot.as_str()) {
+            Ok(record) => String::from(record.nonce.as_str()),
+            Err(_unreadable) => String::new(),
+        };
         let result = settle_this_slot(common_dir, home.as_path(), slot.as_str(), pool);
         let _released: Result<(), _> = claim.release();
         match result {

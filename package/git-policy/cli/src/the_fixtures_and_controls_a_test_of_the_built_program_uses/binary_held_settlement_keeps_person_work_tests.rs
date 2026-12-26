@@ -272,7 +272,16 @@ fn a_held_commit_from_a_detached_head_does_not_land_on_main() {
     end_every_service(&mut scene);
     std::fs::remove_file(&lock).expect("the holder lets go");
     git(&scene.fixture, &scene.repo, &["switch", "main"]);
-    let (resumed, said_now) = command(&scene, &["status"]);
+    // A Git that refreshes the index holds its lock for a moment, and a look in that moment answers that the commit
+    //  still waits for it: the look is made again until it met no lock.
+    let began: std::time::Instant = std::time::Instant::now();
+    let (resumed, said_now) = loop {
+        let (code_now, text) = command(&scene, &["status"]);
+        if !text.contains("it waits for the lock") || began.elapsed() > PATIENCE {
+            break (code_now, text);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    };
     assert_eq!(resumed, Some(0), "the settlement runs: {said_now}");
     assert_eq!(
         git_text(
