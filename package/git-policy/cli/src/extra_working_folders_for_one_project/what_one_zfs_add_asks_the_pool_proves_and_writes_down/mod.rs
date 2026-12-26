@@ -54,6 +54,8 @@
 //!   and ask for its mount.
 //! - `add_route_steps_slot_and_registration.rs`:
 //!   the empty slot's identity and Git's registration with the scan that settles one.
+//! - `add_route_steps_capture_before_the_snapshot.rs`:
+//!   the frozen capture taken from the live checkout before the snapshot.
 //! - `add_route_steps_snapshot_and_capture.rs`:
 //!   the checkout snapshot and the frozen capture taken from it.
 //! - `add_route_origin_snapshot_capture.rs`:
@@ -128,6 +130,9 @@ pub mod add_zfs_inventories;
 pub mod add_zfs_pool_answers;
 
 pub mod add_route_steps_slot_and_registration;
+
+/// The frozen capture taken from the live checkout before the snapshot.
+mod add_route_steps_capture_before_the_snapshot;
 
 pub mod add_route_steps_snapshot_and_capture;
 

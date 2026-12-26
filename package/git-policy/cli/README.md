@@ -1130,6 +1130,20 @@ run the real Git unchanged.
   naming that route,
   the last refusal and what to do at that name,
   including a new name such as `<slot>-2` for a later ZFS clone.
+  Git writes the worktree's index at the end of its checkout,
+  so a second add that finds the index there,
+  files in the slot and no standing `index.lock` removes only the add's records
+  and never runs the checkout again over a person's edits,
+  staged state,
+  commit or untracked file.
+  A slot with no finished checkout that holds files beside its `.git` pointer is finished without overwriting:
+  a dead `index.lock` goes on the package's proof that no live Git holds it,
+  a live one is refused unchanged,
+  the index is written from the commit without touching files,
+  and only the missing tracked files are created,
+  so every standing file stays byte for byte and one line says how many were already there and that `git status`
+  shows those that differ;
+  a folder holding only the pointer is completed by Git's own checkout.
   When a program holds the copy as the add is about to throw it away
   (a working folder or an open file in it,
   a mount of it in another mount namespace,
@@ -1159,6 +1173,9 @@ run the real Git unchanged.
   Once the clone was set aside,
   the add's binding no longer names a clone of that slot:
   the next add finishes the interrupted checkout without clone work,
+  keeps a person's work when the registration already has its index with files beside its pointer and no standing
+  `index.lock`,
+  finishes a slot holding files without overwriting them,
   and a `git worktree remove` without `--force` is refused,
   changes nothing and names the add again and `--force`.
   A `git worktree remove --force` drops the binding and lets Git remove the half-filled slot,
@@ -1179,8 +1196,10 @@ run the real Git unchanged.
   the line says that the commit service is settling it,
   and what a person can do meanwhile:
   wait for it to finish,
+  type the same `git worktree add` again,
   or remove the slot from the main checkout,
-  which makes the try let go.
+  each typed from there,
+  which makes the try let go at its next level of folders or group of objects.
   In the folder a failed add left with nobody holding it,
   the line names `git worktree add` to finish it,
   and for a registered slot also `git worktree remove` to remove it,
@@ -1212,12 +1231,33 @@ run the real Git unchanged.
   its clone's mount or the installed release changed,
   after a person undid the one difference that kept its tree (noticed after the next commit),
   or when a person asks with an add or a removal at that path.
-  A removal a person types does not wait behind a try:
-  it asks the try to let go and takes the slot when it has.
+  A removal a person types does not wait behind a try,
+  and neither does an add typed again:
+  the add or the removal asks the try to let go,
+  the try stops within one level of folders of a walk or one group of objects it asks the pool about,
+  and the add or the removal takes the slot when it has.
+  Before the try gives the slot back after unmounting its clone it writes `cloned` in the record,
+  so the add resumes from the phase the record names.
+  A try that was asked to let go is forgotten wherever in its proof the word reached it,
+  and stops there rather than starting a comparison.
+  A repeated add that mounts a record whose fill marker is this add's proves the tree
+  and keeps it when a person changed it,
+  instead of cleaning or resetting it.
   A command that stands inside the unfinished worktree,
   or names it with `-C`,
   `--git-dir` or `--work-tree`,
   still settles it before Git runs.
+  A record a tried add left at `snapshotted` without a clone GUID is finished by a retry settle:
+  it clears the clone fields,
+  destroys the origin snapshot,
+  returns the record to `registered` and removes the add's records.
+  A new origin snapshot clears an origin inventory of another snapshot GUID or creation transaction group,
+  and a standing registration is removed by rollback only when its live inode and birth match the record.
+  The pool's absence of an object is decided by its error number (`ENOENT`),
+  never by words of an error message.
+  A typed removal whose settle rolls the add back prints that the add was removed and ends successfully without starting Git;
+  when the rollback fails,
+  its line is printed and the removal goes on to Git as before.
   A settle,
   by the service or by such a command,
   takes the slot's claim and re-reads the binding under it,

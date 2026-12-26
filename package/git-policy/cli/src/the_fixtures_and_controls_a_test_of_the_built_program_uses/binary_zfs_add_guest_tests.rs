@@ -1381,6 +1381,20 @@ impl Fixture {
         return output_of_the_started_child(child);
     }
 
+    /// Run one add while nothing answers its mount requests,
+    /// so a clone that stands unmounted stays unmounted until the add has answered.
+    /// Why:
+    ///  `run_add` mounts the clone as soon as it sees it,
+    ///  and the words of an answer that names the mount would then depend on which of the two came first.
+    pub(super) fn run_add_while_nothing_mounts(
+        &self,
+        name: &str,
+    ) -> Output {
+        let mut command: Command = self.add_command(name, None);
+        let child: Child = spawn_owned(&mut command).expect("the add starts");
+        return output_of_the_started_child(child);
+    }
+
     /// While the add runs,
     /// serve the clone's mount and unmount requests at the slot as root,
     /// and file the receipt the unmount request waits for.
@@ -2215,6 +2229,22 @@ impl Fixture {
         while !met() {
             assert!(started.elapsed() < WAIT, "{what} did not happen");
             self.run_the_real_handler();
+            std::thread::sleep(POLL);
+        }
+    }
+
+    /// Wait until `met` answers true without running the root handler.
+    /// Why:
+    ///  A control that wants an unmounted clone to stay unmounted while a try notes it
+    ///  must not run a root-handler pass that mounts it again.
+    fn wait_without_serving_the_handler(
+        &self,
+        what: &str,
+        met: &dyn Fn() -> bool,
+    ) {
+        let started: Instant = Instant::now();
+        while !met() {
+            assert!(started.elapsed() < WAIT, "{what} did not happen");
             std::thread::sleep(POLL);
         }
     }
@@ -3856,6 +3886,29 @@ impl Fixture {
         return String::from_utf8_lossy(output.stdout.as_slice())
             .trim()
             .to_string();
+    }
+
+    /// One file's bytes at the commit the slot's `HEAD` names.
+    fn slot_file_at_head(
+        &self,
+        name: &str,
+        file: &str,
+    ) -> Vec<u8> {
+        let slot: PathBuf = self.slot(name);
+        // What: the slot's own `git show HEAD:<file>`, built as the command the bounded wait takes.
+        // Why:  a Git that waits for a lock would hold the guest run.
+        let mut command: Command = Command::new("/usr/bin/git");
+        command
+            .current_dir(slot.as_path())
+            .args(["show", format!("HEAD:{file}").as_str()]);
+        let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+            .expect("the show runs and answers within the arm's ceiling");
+        assert!(
+            output.status.success(),
+            "git show HEAD:{file} in {name} failed: {}",
+            String::from_utf8_lossy(output.stderr.as_slice())
+        );
+        return output.stdout;
     }
 }
 
@@ -7204,6 +7257,10 @@ fn an_edit_of_a_tracked_file_between_the_snapshot_and_the_proof_refuses_nothing(
 }
 
 //endregion The live checkout changes between the snapshot and the proof
+
+/// Guest controls of the changes a person makes before a fill and of a whole clone recorded as cloned.
+#[path = "binary_zfs_add_claims_and_kept_guest_tests.rs"]
+mod claims_and_kept;
 
 /// The root half's origin snapshot mount arm runs inside the add suite.
 #[path = "binary_zfs_origin_snapshot_mount_guest_tests.rs"]
