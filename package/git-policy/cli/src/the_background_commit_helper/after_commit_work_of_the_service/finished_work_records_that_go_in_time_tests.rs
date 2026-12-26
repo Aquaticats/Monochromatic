@@ -80,6 +80,12 @@ fn reading(
     );
 }
 
+/// The boot every reading of these controls belongs to,
+/// thirty-two hexadecimal digits as a recorded boot ID is.
+fn this_boot() -> String {
+    return String::from("a").repeat(32);
+}
+
 #[test]
 fn a_slice_reads_only_its_bounded_batch_and_counts_its_work() {
     let root: PathBuf = fixture("finished-sweep-slices");
@@ -94,7 +100,7 @@ fn a_slice_reads_only_its_bounded_batch_and_counts_its_work() {
     }
     let mut sweep: FinishedRecordsSweep =
         FinishedRecordsSweep::begin(work.as_path()).expect("a done folder to sweep");
-    let now: ClaimTime = reading("boot-a", 1_000, 1_000_000);
+    let now: ClaimTime = reading(this_boot().as_str(), 1_000, 1_000_000);
     let wall_now: SystemTime = at(1_000_000);
     let first: FinishedSlice = sweep.slice(5, &now, wall_now);
     assert_eq!(
@@ -154,7 +160,7 @@ fn a_young_record_a_living_command_waits_for_stays_without_an_open() {
     let work: PathBuf = work_directory(git_dir.as_path());
     let item: WorkItem = item_of(WorkKind::Push, root.as_path(), 0);
     write_done(work.as_path(), &item, item.encode().as_str(), at(1_000_000));
-    let now: ClaimTime = reading("boot-a", 1_000, 1_000_000);
+    let now: ClaimTime = reading(this_boot().as_str(), 1_000, 1_000_000);
     let removed: Vec<String> = sweep_finished_records(work.as_path(), &now, at(1_000_000));
     assert!(removed.is_empty(), "a young record stays");
     assert!(
@@ -172,10 +178,10 @@ fn a_wall_clock_that_steps_forward_removes_nothing_of_this_boot() {
     let git_dir: PathBuf = root.join("git");
     let work: PathBuf = work_directory(git_dir.as_path());
     let item: WorkItem = item_of(WorkKind::Push, root.as_path(), 0);
-    let settled: ClaimTime = reading("boot-a", 1_000, 1_000_000);
+    let settled: ClaimTime = reading(this_boot().as_str(), 1_000, 1_000_000);
     let stamped: String = WorkItem::with_settled_reading(item.encode().as_str(), &settled);
     write_done(work.as_path(), &item, stamped.as_str(), at(500_000));
-    let jumped: ClaimTime = reading("boot-a", 1_010, 1_000_000 + 864_000);
+    let jumped: ClaimTime = reading(this_boot().as_str(), 1_010, 1_000_000 + 864_000);
     let wall_jumped: SystemTime = at(1_000_000 + 864_000);
     let mut sweep: FinishedRecordsSweep =
         FinishedRecordsSweep::begin(work.as_path()).expect("a done folder to sweep");
@@ -192,7 +198,7 @@ fn a_wall_clock_that_steps_forward_removes_nothing_of_this_boot() {
         "the record stays"
     );
     let later: ClaimTime = ClaimTime::from_parts(
-        "boot-a",
+        this_boot().as_str(),
         Duration::from_millis(1_010 + A_FINISHED_PUSH_RECORD_IS_KEPT.as_millis() as u64 + 1_000),
         Duration::from_secs(1_000_000 + 864_000),
     );
@@ -212,7 +218,7 @@ fn a_wall_clock_that_steps_back_removes_nothing_and_opens_nothing() {
     let work: PathBuf = work_directory(git_dir.as_path());
     let item: WorkItem = item_of(WorkKind::Review, root.as_path(), 0);
     write_done(work.as_path(), &item, item.encode().as_str(), at(1_000_000));
-    let stepped_back: ClaimTime = reading("boot-a", 1_000, 400_000);
+    let stepped_back: ClaimTime = reading(this_boot().as_str(), 1_000, 400_000);
     let mut sweep: FinishedRecordsSweep =
         FinishedRecordsSweep::begin(work.as_path()).expect("a done folder to sweep");
     let slice: FinishedSlice = sweep.slice(10, &stepped_back, at(400_000));
@@ -240,7 +246,7 @@ fn two_services_sweeping_at_once_remove_every_old_record_once() {
         let item: WorkItem = item_of(WorkKind::Maintenance, root.as_path(), number);
         write_done(work.as_path(), &item, item.encode().as_str(), at(500_000));
     }
-    let now: ClaimTime = reading("boot-a", 1_000, 1_000_000);
+    let now: ClaimTime = reading(this_boot().as_str(), 1_000, 1_000_000);
     let mut first: FinishedRecordsSweep =
         FinishedRecordsSweep::begin(work.as_path()).expect("a done folder to sweep");
     let mut second: FinishedRecordsSweep =
@@ -280,7 +286,7 @@ fn a_sweep_dropped_in_the_middle_is_finished_by_the_next_pass() {
         let item: WorkItem = item_of(WorkKind::Trash, root.as_path(), number);
         write_done(work.as_path(), &item, item.encode().as_str(), at(500_000));
     }
-    let now: ClaimTime = reading("boot-a", 1_000, 1_000_000);
+    let now: ClaimTime = reading(this_boot().as_str(), 1_000, 1_000_000);
     let mut killed: FinishedRecordsSweep =
         FinishedRecordsSweep::begin(work.as_path()).expect("a done folder to sweep");
     let part: FinishedSlice = killed.slice(4, &now, at(1_000_000));
