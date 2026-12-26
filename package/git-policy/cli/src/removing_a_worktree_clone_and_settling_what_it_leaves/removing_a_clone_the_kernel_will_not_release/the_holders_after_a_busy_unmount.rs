@@ -165,11 +165,28 @@ fn scan_with_the_handlers_own_holders(
             }
         }
         if !mount_points.is_empty() {
+            // What: the mounts the own-namespace pass names, from the scan or built from this process's table.
+            // Why:  the pass takes each holder's mount from the list, and a scan with no own mounts has none.
+            let mounts: Vec<crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount> =
+                if scan.own_mounts.is_empty() {
+                    mount_points
+                        .iter()
+                        .map(|point| {
+                            crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount {
+                                mount_id: 0,
+                                root: PathBuf::from("/"),
+                                mount_point: point.clone(),
+                            }
+                        })
+                        .collect()
+                } else {
+                    scan.own_mounts.clone()
+                };
             added.extend(the_handlers_own_path_holders(
                 namespace,
                 records_root,
                 mount_points.as_slice(),
-                scan,
+                mounts.as_slice(),
             ));
         }
     }
@@ -205,7 +222,7 @@ fn the_handlers_own_path_holders(
     namespace: &str,
     records_root: &Path,
     mount_points: &[PathBuf],
-    scan: &HolderScan,
+    own_mounts: &[crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount],
 ) -> Vec<NamespaceHolder> {
     let Ok(listing) = std::fs::read_dir(records_root) else {
         return Vec::new();
@@ -233,7 +250,7 @@ fn the_handlers_own_path_holders(
         else {
             continue;
         };
-        let Some(mount) = the_mount_at(scan.own_mounts.as_slice(), &mount_point) else {
+        let Some(mount) = the_mount_at(own_mounts, &mount_point) else {
             continue;
         };
         holders.push(NamespaceHolder {
