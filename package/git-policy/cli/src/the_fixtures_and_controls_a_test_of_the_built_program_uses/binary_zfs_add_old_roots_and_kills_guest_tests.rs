@@ -299,16 +299,17 @@ fn assert_one_fallback_line(
     );
 }
 
-/// No mount table row below the origin snapshot mounts folder remains.
-fn assert_no_origin_snapshot_mount(_nonce: &str) {
+/// No mount table row for this add's snapshot mount remains.
+fn assert_no_origin_snapshot_mount(nonce: &str) {
     let table: String = std::fs::read_to_string("/proc/self/mountinfo").expect("the mount table");
+    let prefix: String = format!("{ORIGIN_SNAPSHOT_MOUNTS_FOLDER}/{nonce}/");
     let left: Vec<&str> = table
         .lines()
         .filter(|line| {
             return line
                 .split(' ')
                 .nth(4)
-                .is_some_and(|point| return point.starts_with(ORIGIN_SNAPSHOT_MOUNTS_FOLDER));
+                .is_some_and(|point| return point.starts_with(prefix.as_str()));
         })
         .collect();
     assert!(
