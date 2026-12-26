@@ -10,10 +10,8 @@
 //! const report = oldHalfRemovedPlainWorktree(context, common, target, admin);
 //! ```
 
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree::{
-    quoted_operand,
-    record_of_removal,
-};
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree::record_of_removal;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree_resume::quoted_operand;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_only_deletions::{
     Reported,
     reported_outside,

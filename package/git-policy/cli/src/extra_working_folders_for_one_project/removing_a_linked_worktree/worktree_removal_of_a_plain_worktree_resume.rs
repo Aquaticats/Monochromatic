@@ -18,7 +18,6 @@ use super::worktree_removal_of_a_plain_worktree::{
     read_plain_removal,
     forget_plain_record,
     mark_destroyed,
-    quoted_operand,
     record_of_removal,
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;
