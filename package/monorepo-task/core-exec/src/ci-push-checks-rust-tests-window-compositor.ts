@@ -262,7 +262,13 @@ export async function cachedCompositorVerdictOf({
   /**
    What it printed.
    */
-  const stdout = answer.stdout;
+  /**
+   What the restored build printed.
+   */
+  const { stdout, } = answer;
+  /**
+   That output without its trailing line break.
+   */
   const printed = stdout.trim();
   /**
    The line the manifest's name and version make.

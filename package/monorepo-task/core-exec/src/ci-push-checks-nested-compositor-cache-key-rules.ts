@@ -161,7 +161,8 @@ export type NestedCompositorCacheKey = {
  ```
  */
 function isRecord(value: unknown,): value is Record<string, unknown> {
-  return (typeof value === 'object') && (value !== null);
+  if ((typeof value) !== 'object') return false;
+  return value !== null;
 }
 
 /**
@@ -310,7 +311,10 @@ export function nestedCompositorCacheKeyOf({ parts, }: { readonly parts: NestedC
   /**
    Operating system label used in the key, falling back when a caller runs without a runner label.
    */
-  const runnerOs = parts.runnerImage.os;
+  const { os: runnerOs, } = parts.runnerImage;
+  /**
+   Operating system label the key names, or `unknown` when the runner reported none.
+   */
   const runner = runnerOs === ''
     ? 'unknown'
     : runnerOs;

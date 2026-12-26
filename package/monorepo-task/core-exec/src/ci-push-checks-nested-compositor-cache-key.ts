@@ -95,7 +95,10 @@ async function libraryVersionsOf({ cwd, }: { readonly cwd: string; },): Promise<
       /**
        What the module's version is, or why it could not be read.
        */
-      const stdout = answer.stdout;
+      /**
+       What pkg-config printed for the module.
+       */
+      const { stdout, } = answer;
       /**
        Its version without the trailing line break.
        */
