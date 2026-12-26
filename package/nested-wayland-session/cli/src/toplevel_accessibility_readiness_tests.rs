@@ -204,7 +204,10 @@ fn start_delayed_application() -> Result<(A11yService, Arc<AtomicBool>, zbus::Co
             .serve_at(DIALOG_PATH, DelayedDialog),
         "starting the delayed fake application",
     )?;
-    let unique = application.unique_name().map(ToString::to_string).unwrap_or_default();
+    let unique = application
+        .unique_name()
+        .map(ToString::to_string)
+        .unwrap_or_default();
     *bus_name.lock().unwrap_or_else(PoisonError::into_inner) = unique.clone();
     let registry = bus_test_client::Proxy::new(
         &application,
@@ -212,10 +215,7 @@ fn start_delayed_application() -> Result<(A11yService, Arc<AtomicBool>, zbus::Co
         ROOT_PATH,
         "org.a11y.atspi.Socket",
     )?;
-    let plug = (
-        unique,
-        zbus::OwnedObjectPath::try_from(ROOT_PATH)?,
-    );
+    let plug = (unique, zbus::OwnedObjectPath::try_from(ROOT_PATH)?);
     let _desktop: (String, zbus::OwnedObjectPath) =
         registry.call("Embed", &zbus::DynamicTuple((plug,)))?;
     return Ok((service, visible, application));

@@ -92,8 +92,7 @@ fn a_real_orca_speaks_an_electron_window() -> Result<()> {
     let outcome = (|| -> Result<()> {
         wait_for_ping(&socket, &mut session)?;
         wait_for_window_title(&socket, &mut session, PAGE_TITLE_SPOKEN)?;
-        let transcript =
-            read_speech_until(&socket, &[PAGE_TITLE_SPOKEN, FOCUSED_CONTROL_SPOKEN])?;
+        let transcript = read_speech_until(&socket, &[PAGE_TITLE_SPOKEN, FOCUSED_CONTROL_SPOKEN])?;
         assert!(
             transcript.contains(PAGE_TITLE_SPOKEN),
             "the Electron page title was not spoken: {transcript}"

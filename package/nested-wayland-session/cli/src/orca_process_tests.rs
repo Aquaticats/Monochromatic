@@ -128,11 +128,17 @@ fn an_exiting_orca_process_is_reported_by_name() {
     loop {
         if let Err(error) = process.ensure_running() {
             let message = format!("{error:#}");
-            assert!(message.contains("orca") || message.contains("bubblewrap"), "{message}");
+            assert!(
+                message.contains("orca") || message.contains("bubblewrap"),
+                "{message}"
+            );
             assert!(message.contains("debug log"), "{message}");
             break;
         }
-        assert!(Instant::now() < deadline, "the exiting Orca was never reported");
+        assert!(
+            Instant::now() < deadline,
+            "the exiting Orca was never reported"
+        );
         std::thread::sleep(Duration::from_millis(10));
     }
     let _ = std::fs::remove_dir_all(&directory);

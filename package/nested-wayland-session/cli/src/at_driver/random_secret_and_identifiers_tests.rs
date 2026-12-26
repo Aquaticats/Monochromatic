@@ -15,7 +15,11 @@ fn secrets_and_sessions_have_the_expected_shape() {
     assert_eq!(first.len(), 36);
     assert_eq!(first.as_bytes()[14], b'4');
     assert!(matches!(first.as_bytes()[19], b'8' | b'9' | b'a' | b'b'));
-    assert!(first.bytes().all(|byte| return byte.is_ascii_hexdigit() || byte == b'-'));
+    assert!(
+        first
+            .bytes()
+            .all(|byte| return byte.is_ascii_hexdigit() || byte == b'-')
+    );
 }
 
 /// Constant-time comparison accepts only equal secrets.

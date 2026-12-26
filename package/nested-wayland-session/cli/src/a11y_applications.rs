@@ -6,8 +6,8 @@
 
 /// Imports error context and the result channel.
 use anyhow::{
-    Result,
     Context,
+    Result,
 };
 
 /// Imports the object path type in the registry's reply.
@@ -56,9 +56,7 @@ use crate::{
 /// Fails when a helper exited,
 ///  when the registry cannot be reached,
 ///  or when the reply does not arrive within `BUS_STEP_BOUND`.
-pub fn registered_application_bus_names(
-    service: &mut A11yService,
-) -> Result<Vec<String>> {
+pub fn registered_application_bus_names(service: &mut A11yService) -> Result<Vec<String>> {
     service.check_helpers()?;
     let connection = service.accessibility_connection().clone();
     let work = async move {

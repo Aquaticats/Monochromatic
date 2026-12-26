@@ -10,7 +10,8 @@ use crate::orca_settings::settings_path;
 /// Creates a short runtime directory under `XDG_RUNTIME_DIR` for one test.
 fn runtime(name: &str) -> PathBuf {
     let root = std::env::var_os("XDG_RUNTIME_DIR").expect("XDG_RUNTIME_DIR is set");
-    let directory = PathBuf::from(root).join(format!("nws-orca-layout-{}-{name}", std::process::id()));
+    let directory =
+        PathBuf::from(root).join(format!("nws-orca-layout-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&directory);
     std::fs::create_dir_all(&directory).expect("make the test runtime directory");
     return directory;

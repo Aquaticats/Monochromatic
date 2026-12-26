@@ -11,11 +11,9 @@
 /// Smithay compositor types.
 use smithay::{
     reexports::{
-        calloop::{
-            timer::{
-                TimeoutAction,
-                Timer,
-            },
+        calloop::timer::{
+            TimeoutAction,
+            Timer,
         },
         wayland_protocols::xdg::shell::server::xdg_toplevel,
         wayland_server::{
@@ -38,12 +36,6 @@ use smithay::{
         },
     },
 };
-/// Structured logging.
-use tracing::{
-    debug,
-    info,
-    warn,
-};
 /// Imports the duration type of the first-focus readiness bounds,
 ///  and the lock recovery for reading the toplevel title.
 use std::{
@@ -52,6 +44,12 @@ use std::{
         Duration,
         Instant,
     },
+};
+/// Structured logging.
+use tracing::{
+    debug,
+    info,
+    warn,
 };
 
 /// Sibling modules of this crate.
@@ -393,7 +391,9 @@ pub fn schedule_mapped_focus(
             }
         },
         None => {
-            warn!("no accessibility bus address is available; first focus waits for its fallback bound");
+            warn!(
+                "no accessibility bus address is available; first focus waits for its fallback bound"
+            );
             None
         }
     };
@@ -438,7 +438,9 @@ fn on_initial_focus_timer(
     state: &mut Compositor,
 ) -> TimeoutAction {
     let due = match state.pending_focus.as_ref() {
-        Some(pending) => first_focus_is_due(Instant::now(), pending.deadline, pending.probe.as_ref()),
+        Some(pending) => {
+            first_focus_is_due(Instant::now(), pending.deadline, pending.probe.as_ref())
+        }
         None => {
             state.pending_focus_timer_scheduled = false;
             return TimeoutAction::Drop;
@@ -456,8 +458,14 @@ fn on_initial_focus_timer(
         .as_ref()
         .is_some_and(|probe| return probe.is_ready());
     if !accessible_ready {
-        let probe_error = pending.probe.as_ref().and_then(|probe| return probe.error());
-        debug!(?probe_error, "giving first keyboard focus at the readiness bound before the named accessible toplevel appeared");
+        let probe_error = pending
+            .probe
+            .as_ref()
+            .and_then(|probe| return probe.error());
+        debug!(
+            ?probe_error,
+            "giving first keyboard focus at the readiness bound before the named accessible toplevel appeared"
+        );
     }
     let surface = pending.surface;
     if !surface.is_alive() {
@@ -494,8 +502,7 @@ fn on_initial_focus_timer(
 pub fn configure_then_focus<C, F>(
     send_configure: C,
     give_focus: F,
-)
-where
+) where
     C: FnOnce(),
     F: FnOnce(),
 {

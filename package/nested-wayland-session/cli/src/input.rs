@@ -305,12 +305,8 @@ pub fn send_key(
     //           without forwarding to the client yet.
     // Why:      The Orca keyboard monitor must decide between intercepting and forwarding after
     //           seeing the same translated keysym and modifier state a client would see.
-    let (mut event, mods_changed) = keyboard.input_intercept(
-        state,
-        keycode,
-        key_state,
-        capture_key_event,
-    );
+    let (mut event, mods_changed) =
+        keyboard.input_intercept(state, keycode, key_state, capture_key_event);
     event.released = matches!(key_state, KeyState::Released);
 
     // What:     `if intercept_key(state, event) { return; }`. Ask the screen reader's keyboard
@@ -357,9 +353,8 @@ fn capture_key_event(
     modifiers: &ModifiersState,
     handle: KeysymHandle<'_>,
 ) -> crate::orca_keyboard_monitor::KeyEventData {
-    let state_mask = modifiers.serialized.depressed
-        | modifiers.serialized.latched
-        | modifiers.serialized.locked;
+    let state_mask =
+        modifiers.serialized.depressed | modifiers.serialized.latched | modifiers.serialized.locked;
     let keysym = handle.modified_sym();
     let unichar = keysym.key_char().map(u32::from).unwrap_or(0);
     let keycode = u16::try_from(handle.raw_code().raw()).unwrap_or(u16::MAX);

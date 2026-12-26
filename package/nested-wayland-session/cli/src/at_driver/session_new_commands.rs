@@ -5,15 +5,6 @@
 //! matches requested capabilities,
 //! and returns a UUID session id.
 
-/// Error context,
-/// results,
-/// and early failure.
-use anyhow::{
-    Result,
-    bail,
-};
-/// The compositor state holding the screen reader.
-use crate::state::Compositor;
 /// The active session record.
 use super::ActiveSession;
 /// The root AT Driver value holding connections and the active session.
@@ -36,6 +27,15 @@ use super::driver_connection_answers::send_text;
 use super::random_secret_and_identifiers::random_session_id;
 /// The screen-reader helper health check.
 use super::screen_reader_health::check_driver_helpers;
+/// The compositor state holding the screen reader.
+use crate::state::Compositor;
+/// Error context,
+/// results,
+/// and early failure.
+use anyhow::{
+    Result,
+    bail,
+};
 
 /// Creates a session when Orca is ready and the requested capabilities match.
 ///
@@ -79,11 +79,7 @@ pub(super) fn run_session_new(
         send_text(
             driver,
             connection,
-            error_response(
-                Some(id),
-                ERROR_SESSION_NOT_CREATED,
-                &format!("{error:#}"),
-            ),
+            error_response(Some(id), ERROR_SESSION_NOT_CREATED, &format!("{error:#}")),
         );
         return;
     }
@@ -93,11 +89,7 @@ pub(super) fn run_session_new(
             send_text(
                 driver,
                 connection,
-                error_response(
-                    Some(id),
-                    ERROR_SESSION_NOT_CREATED,
-                    &format!("{error:#}"),
-                ),
+                error_response(Some(id), ERROR_SESSION_NOT_CREATED, &format!("{error:#}")),
             );
             return;
         }
@@ -106,11 +98,7 @@ pub(super) fn run_session_new(
         send_text(
             driver,
             connection,
-            error_response(
-                Some(id),
-                ERROR_SESSION_NOT_CREATED,
-                &message,
-            ),
+            error_response(Some(id), ERROR_SESSION_NOT_CREATED, &message),
         );
         return;
     }
@@ -121,11 +109,7 @@ pub(super) fn run_session_new(
                 send_text(
                     driver,
                     connection,
-                    error_response(
-                        Some(id),
-                        ERROR_SESSION_NOT_CREATED,
-                        &format!("{error:#}"),
-                    ),
+                    error_response(Some(id), ERROR_SESSION_NOT_CREATED, &format!("{error:#}")),
                 );
                 return;
             }
@@ -311,7 +295,9 @@ fn parse_version_parts(text: &str) -> Option<Vec<u64>> {
     let mut digits_seen = false;
     for byte in text.bytes() {
         if byte.is_ascii_digit() {
-            value = value.saturating_mul(10).saturating_add(u64::from(byte - b'0'));
+            value = value
+                .saturating_mul(10)
+                .saturating_add(u64::from(byte - b'0'));
             digits_seen = true;
             continue;
         }
@@ -358,16 +344,8 @@ fn compare_version_parts(
     let length = left.len().max(right.len());
     let mut index = 0;
     while index < length {
-        let left_value = if index < left.len() {
-            left[index]
-        } else {
-            0
-        };
-        let right_value = if index < right.len() {
-            right[index]
-        } else {
-            0
-        };
+        let left_value = if index < left.len() { left[index] } else { 0 };
+        let right_value = if index < right.len() { right[index] } else { 0 };
         if left_value < right_value {
             return std::cmp::Ordering::Less;
         }

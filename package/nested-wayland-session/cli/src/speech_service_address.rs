@@ -244,9 +244,7 @@ fn parse_port(text: &str) -> Result<u16> {
     // ```
     let port = with_message(
         text.parse::<u16>(),
-        format_args!(
-            "{SPEECH_SERVICE_ADDRESS_VARIABLE} port {text:?} is not between 1 and 65535"
-        ),
+        format_args!("{SPEECH_SERVICE_ADDRESS_VARIABLE} port {text:?} is not between 1 and 65535"),
     )?;
     if port == 0 {
         bail!("{SPEECH_SERVICE_ADDRESS_VARIABLE} port must be between 1 and 65535");
@@ -302,9 +300,7 @@ fn parse_address(
     }
     if let Some(path_text) = text.strip_prefix("unix_socket:") {
         if path_text.is_empty() {
-            bail!(
-                "{SPEECH_SERVICE_ADDRESS_VARIABLE} has an empty Unix socket path in {text:?}"
-            );
+            bail!("{SPEECH_SERVICE_ADDRESS_VARIABLE} has an empty Unix socket path in {text:?}");
         }
         ensure_single_line("the user speech service socket path", path_text)?;
         // What: `path_text.to_owned()` makes an owned String from the borrowed slice.
@@ -334,9 +330,7 @@ fn parse_address(
         let (host, port) = match parts.as_slice() {
             [host] => {
                 if host.is_empty() {
-                    bail!(
-                        "{SPEECH_SERVICE_ADDRESS_VARIABLE} has an empty host in {text:?}"
-                    );
+                    bail!("{SPEECH_SERVICE_ADDRESS_VARIABLE} has an empty host in {text:?}");
                 }
                 // What: `SPEECH_DISPATCHER_DEFAULT_PORT` is the default TCP port.
                 // Why:  `inet_socket:HOST` in `libspeechd` leaves the port at 6560.
@@ -349,9 +343,7 @@ fn parse_address(
             }
             [host, port_text] => {
                 if host.is_empty() {
-                    bail!(
-                        "{SPEECH_SERVICE_ADDRESS_VARIABLE} has an empty host in {text:?}"
-                    );
+                    bail!("{SPEECH_SERVICE_ADDRESS_VARIABLE} has an empty host in {text:?}");
                 }
                 let port = parse_port(port_text)?;
                 (*host, port)

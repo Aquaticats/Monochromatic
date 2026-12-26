@@ -3,18 +3,10 @@
 //! Events arrive from connection threads through the calloop channel and run on the
 //! compositor thread so commands can touch the seat and screen reader state.
 
-/// The calloop channel event enum.
-use smithay::reexports::calloop::channel::Event;
-/// The compositor state holding the screen reader,
-/// seat,
-/// and endpoint.
-use crate::state::Compositor;
 /// The root AT Driver value holding connections and the active session.
 use super::AtDriver;
 /// The response builder.
 use super::answers_and_events::error_response;
-/// The incoming message parser.
-use super::message_validation::parse_incoming;
 /// The validated command types and error codes.
 use super::at_driver_commands::{
     DriverCommand,
@@ -25,10 +17,12 @@ use super::at_driver_commands::{
 };
 /// The connection event and outbound message types.
 use super::driver_connection_answers::send_text;
-/// The connection event type from the transport.
-use super::loopback_listener_and_connections::AtDriverEvent;
 /// The interaction command runner.
 use super::interaction_commands::run_user_intent;
+/// The connection event type from the transport.
+use super::loopback_listener_and_connections::AtDriverEvent;
+/// The incoming message parser.
+use super::message_validation::parse_incoming;
 /// The session creation command runner.
 use super::session_new_commands::run_session_new;
 /// The settings command runners.
@@ -37,6 +31,12 @@ use super::settings_commands::{
     run_settings_set,
     run_settings_supported,
 };
+/// The compositor state holding the screen reader,
+/// seat,
+/// and endpoint.
+use crate::state::Compositor;
+/// The calloop channel event enum.
+use smithay::reexports::calloop::channel::Event;
 
 /// The calloop channel callback for connection events.
 ///
@@ -169,13 +169,7 @@ fn handle_text_message(
         None => SessionState::None,
     };
     if matches!(parsed.command, DriverCommand::SessionNew { .. }) {
-        run_session_new(
-            state,
-            driver,
-            connection,
-            parsed.id,
-            &parsed.command,
-        );
+        run_session_new(state, driver, connection, parsed.id, &parsed.command);
         return;
     }
     if !matches!(session_state, SessionState::Active) {
@@ -190,13 +184,7 @@ fn handle_text_message(
         );
         return;
     }
-    run_active_command(
-        state,
-        driver,
-        connection,
-        parsed.id,
-        &parsed.command,
-    );
+    run_active_command(state, driver, connection, parsed.id, &parsed.command);
 }
 
 /// Whether a connection is associated with the active session.
@@ -239,7 +227,9 @@ fn run_active_command(
     command: &DriverCommand,
 ) {
     match command {
-        DriverCommand::SessionNew { .. } => {
+        DriverCommand::SessionNew {
+            ..
+        } => {
             send_text(
                 driver,
                 connection,

@@ -55,13 +55,8 @@ fn configuration_text_round_trips() {
 ///  or inverted bounds is refused.
 #[test]
 fn malformed_configurations_are_refused() {
-    let valid = recording_module_configuration_text(
-        Path::new("/run/user/1000/records"),
-        10,
-        20,
-        30,
-        None,
-    );
+    let valid =
+        recording_module_configuration_text(Path::new("/run/user/1000/records"), 10, 20, 30, None);
     let with_blank = format!("\n{valid}\n");
     assert!(parse_configuration(&with_blank).is_ok());
     let bad_texts = [
@@ -122,8 +117,7 @@ fn a_voice_list_request_during_a_hold_is_answered() -> anyhow::Result<()> {
         Write,
     };
     let runtime = std::env::var_os("XDG_RUNTIME_DIR").expect("XDG_RUNTIME_DIR is set");
-    let directory =
-        PathBuf::from(runtime).join(format!("nws-voice-list-{}", std::process::id()));
+    let directory = PathBuf::from(runtime).join(format!("nws-voice-list-{}", std::process::id()));
     std::fs::create_dir_all(&directory)?;
     let configuration = directory.join("recorder.conf");
     // A hold long enough that the request arrives while the message is still being spoken.
@@ -131,12 +125,13 @@ fn a_voice_list_request_during_a_hold_is_answered() -> anyhow::Result<()> {
         &configuration,
         recording_module_configuration_text(&directory.join("records.log"), 2000, 0, 2000, None),
     )?;
-    let mut module = std::process::Command::new(crate::helper_process_lifetime::supervisor_program()?)
-        .arg(&configuration)
-        .env(super::SPEECH_RECORDING_MODULE_VARIABLE, "1")
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .spawn()?;
+    let mut module =
+        std::process::Command::new(crate::helper_process_lifetime::supervisor_program()?)
+            .arg(&configuration)
+            .env(super::SPEECH_RECORDING_MODULE_VARIABLE, "1")
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .spawn()?;
     let mut input = module.stdin.take().expect("module stdin");
     input.write_all(b"INIT\nSPEAK\n<speak>Hello</speak>\n.\nLIST VOICES\n")?;
     let mut replies = Vec::new();
@@ -153,7 +148,9 @@ fn a_voice_list_request_during_a_hold_is_answered() -> anyhow::Result<()> {
     module.wait()?;
     std::fs::remove_dir_all(&directory)?;
     assert!(
-        replies.iter().any(|reply| return reply == "200 OK VOICE LIST SENT"),
+        replies
+            .iter()
+            .any(|reply| return reply == "200 OK VOICE LIST SENT"),
         "no voice list while speaking: {replies:?}"
     );
     return Ok(());
