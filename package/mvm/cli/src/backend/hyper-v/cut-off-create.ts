@@ -212,7 +212,8 @@ export function parseCutOffCreateOutcome(stdout: string,): CutOffCreateOutcome {
 export function cutOffCreateCleared(outcome: CutOffCreateOutcome,): boolean {
   if (!outcome.makerGone)
     return false;
-  if (outcome.machines.length > 0)
+  const machines = outcome.machines;
+  if (machines.length > 0)
     return false;
   return true;
 }
