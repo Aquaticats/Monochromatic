@@ -22,13 +22,14 @@ import type { ExecResult, } from '../../exec.ts';
 /**
  Whether the lower-case text contains any phrase.
 
- @param lower - lower-case text
-
- @param phrases - phrases to look for
+ @param args - lower-case text and phrases
 
  @returns whether any phrase appears
  */
-function includesAny(lower: string, phrases: readonly string[],): boolean {
+function includesAny({ lower, phrases }: {
+  readonly lower: string;
+  readonly phrases: readonly string[];
+},): boolean {
   for (const phrase of phrases) {
     if (lower
       .includes(phrase,))
@@ -37,47 +38,72 @@ function includesAny(lower: string, phrases: readonly string[],): boolean {
   return false;
 }
 
+/**
+ Names what one failed SSH attempt got from its lower-case text.
+
+ @param lower - lower-case combined stderr and stdout of the attempt
+
+ @returns one verdict phrase
+ */
 function windowsGuestSshVerdict(lower: string,): string {
   /**
    Whether the guest denied the key with publickey.
    */
-  const keyDenied = includesAny(lower, ['permission denied (',],)
-    && includesAny(lower, ['publickey',],);
+  const keyDenied = includesAny({
+    lower,
+    phrases: ['permission denied (',],
+  },)
+    && includesAny({
+      lower,
+      phrases: ['publickey',],
+    },);
   /**
    Whether the guest gave another key refusal.
    */
-  const otherKeyRefusal = includesAny(lower, [
-    'no more authentication methods',
-    'too many authentication failures',
-  ],);
+  const otherKeyRefusal = includesAny({
+    lower,
+    phrases: [
+      'no more authentication methods',
+      'too many authentication failures',
+    ],
+  },);
   if (keyDenied || otherKeyRefusal)
     return 'the key is not taken by the guest';
   /**
    Whether the forwarded port refused the connection.
    */
-  const portRefused = includesAny(lower, [
-    'channel 0: open failed',
-    'connect failed: connection refused',
-    'connection refused',
-  ],);
+  const portRefused = includesAny({
+    lower,
+    phrases: [
+      'channel 0: open failed',
+      'connect failed: connection refused',
+      'connection refused',
+    ],
+  },);
   /**
    Whether the text says banner exchange.
    */
-  const banner = includesAny(lower, ['banner exchange',],);
+  const banner = includesAny({
+    lower,
+    phrases: ['banner exchange',],
+  },);
   if (portRefused && (!banner))
     return 'nothing listens on the forwarded port';
   /**
    Whether the text says the connection closed or reset.
    */
-  const beforeAnswer = includesAny(lower, [
-    'banner exchange',
-    'connection closed',
-    'connection reset',
-    'kex_exchange_identification',
-    'connection timed out',
-    'operation timed out',
-    'broken pipe',
-  ],);
+  const beforeAnswer = includesAny({
+    lower,
+    phrases: [
+      'banner exchange',
+      'connection closed',
+      'connection reset',
+      'kex_exchange_identification',
+      'connection timed out',
+      'operation timed out',
+      'broken pipe',
+    ],
+  },);
   if (beforeAnswer)
     return 'the connection was refused before SSH answered';
   return 'the SSH attempt got no answer';
