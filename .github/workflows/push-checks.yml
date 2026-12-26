@@ -415,8 +415,7 @@ jobs:
         env:
 # The files come in one download after the fetch, which the action tries only once: in run 51928558014 one crawled for
 # 654 seconds. The limit ends it after a minute, and the next step starts over without one.
-          GIT_HTTP_LOW_SPEED_LIMIT: '900000000000'
-          GIT_HTTP_LOW_SPEED_TIME: '1'
+          GIT_HTTP_LOW_SPEED_LIMIT: ${{ (inputs.no-enforce-download-speed || vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
         with:
 # A partial clone: the plan reads file contents, never a blob of a commit it does not hold, and the fetch below
 # brings the commits its ranges are measured against.
@@ -613,8 +612,7 @@ jobs:
         env:
 # The files come in one download after the fetch, which the action tries only once: in run 51928558014 one crawled for
 # 654 seconds. The limit ends it after a minute, and the next step starts over without one.
-          GIT_HTTP_LOW_SPEED_LIMIT: '900000000000'
-          GIT_HTTP_LOW_SPEED_TIME: '1'
+          GIT_HTTP_LOW_SPEED_LIMIT: ${{ (inputs.no-enforce-download-speed || vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
         with:
 # A partial clone: the quick checks read file contents, never a blob of a commit they do not hold, and the fetch
 # below brings the commits their ranges are measured against.
