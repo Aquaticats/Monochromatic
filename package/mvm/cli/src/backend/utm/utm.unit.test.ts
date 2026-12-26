@@ -139,6 +139,7 @@ async function writeUtmRows({
   readonly state: string;
   readonly rows: readonly { readonly uuid: string; readonly status: string; readonly name: string; }[];
   readonly silent?: boolean;
+  readonly failDelete?: boolean;
 },): Promise<void> {
   await writeFile(
     join(state, 'utm.json',),

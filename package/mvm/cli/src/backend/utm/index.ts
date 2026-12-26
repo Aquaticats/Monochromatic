@@ -49,6 +49,7 @@ import { ensureUtmBase, } from './utm-base.ts';
 import { endUtmMachine, } from './utm-end.ts';
 import { askUtmMachineStates, } from './utm-states.ts';
 import { findNotedMachine, } from './utm-target.ts';
+import { utmIpAddress, } from './utm-list.ts';
 import {
   posixQuote,
   runUtmctl,
@@ -359,7 +360,7 @@ export const utmBackend: Backend = {
       machineId: uuid,
       memoryGiB,
       name: args.name,
-      maker: async function maker(place: {
+      maker: async function maker(_place: {
         readonly note: HostNoteMaking;
       },) {
         await makeUtmMachine({
@@ -718,6 +719,15 @@ export const utmBackend: Backend = {
   },
   async update(): Promise<void> {
     throw new Error('the utm backend updates nothing: its base is one Ubuntu 24.04 arm64 cloud image on the Mac\'s external drive',);
+  },
+  async clone(): Promise<void> {
+    throw new Error('the utm backend clones nothing yet: a copy of a running machine through cp -c -R is not built',);
+  },
+  async run(): Promise<never> {
+    throw new Error('the utm backend runs no throwaway machine yet: run-commit comes last',);
+  },
+  async shell(): Promise<never> {
+    throw new Error('the utm backend opens no interactive shell yet: use exec',);
   },
 };
 
