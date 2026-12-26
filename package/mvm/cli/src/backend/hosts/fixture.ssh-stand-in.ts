@@ -382,6 +382,23 @@ function quotedAfter({
 }
 
 /**
+ Reads this invocation's standard input as text, empty when none arrives.
+
+ @returns standard input text
+ */
+async function readAllStdin(): Promise<string> {
+  /**
+   Pieces collected so far.
+   */
+  const pieces: Buffer[] = [];
+  for await (const piece of process.stdin) {
+    pieces.push(Buffer.isBuffer(piece,) ? piece : Buffer.from(String(piece,),),);
+  }
+  return Buffer.concat(pieces,)
+    .toString('utf8',);
+}
+
+/**
  Reads the base64 JSON payload on a marker line of a script.
 
  @param marker - line prefix naming the request
@@ -592,7 +609,7 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
     for (const path of [stdoutPath, stderrPath, statusPath,]) {
       if (path === '')
         continue;
-      await mkdir(path.slice(0, Math.max(path.lastIndexOf('/'), path.lastIndexOf(String.raw`\`,),),), { recursive: true, },);
+      await mkdir(path.slice(0, Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\',),),), { recursive: true, },);
     }
     if (stdoutPath !== '')
       await writeFile(stdoutPath, stdout,);
@@ -696,14 +713,14 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
     const hostPath = String(operation.hostPath ?? '',);
     if (kind === 'push') {
       await mkdir(guestRoot, { recursive: true, },);
-      await writeFile(join(guestRoot, guestPath.replaceAll(String.raw`\`, '/'),), await readFile(hostPath,),);
+      await writeFile(join(guestRoot, guestPath.replaceAll('\\', '/'),), await readFile(hostPath,),);
     }
     else {
       /**
        Guest file.
        */
-      const guestFile = join(guestRoot, guestPath.replaceAll(String.raw`\`, '/'),);
-      await mkdir(hostPath.slice(0, Math.max(hostPath.lastIndexOf('/'), hostPath.lastIndexOf(String.raw`\`,),),), { recursive: true, },);
+      const guestFile = join(guestRoot, guestPath.replaceAll('\\', '/'),);
+      await mkdir(hostPath.slice(0, Math.max(hostPath.lastIndexOf('/'), hostPath.lastIndexOf('\\',),),), { recursive: true, },);
       try {
         await writeFile(hostPath, await readFile(guestFile,),);
       }
@@ -748,6 +765,27 @@ async function runPowerShellScript({
   if (script.includes('# mvm-sandbox-request ',)) {
     return await runSandboxRequest({ script, });
   }
+  if (script.includes('# mvm-sandbox-write-binary ',)) {
+    /**
+     Request payload line.
+     */
+    const payload = linePayload({ marker: '# mvm-sandbox-write-binary ', script, },);
+    /**
+     Destination path.
+     */
+    const path = String(payload.path ?? '',);
+    /**
+     Base64 bytes waiting on standard input.
+     */
+    const bytes = await readAllStdin();
+    await mkdir(path.slice(0, Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\',),),), { recursive: true, },);
+    await writeFile(path, Buffer.from(bytes.trim(), 'base64',),);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: '',
+    };
+  }
   if (script.includes('# mvm-sandbox-end-maker ',)) {
     /**
      Request payload line.
@@ -783,23 +821,6 @@ async function runPowerShellScript({
       status: 0,
       stderr: '',
       stdout: 'FOLDER_GONE\n',
-    };
-  }
-  if (script.includes('# mvm-sandbox-write-binary ',)) {
-    /**
-     Request payload line.
-     */
-    const payload = linePayload({ marker: '# mvm-sandbox-write-binary ', script, },);
-    /**
-     Destination path.
-     */
-    const path = String(payload.path ?? '',);
-    await mkdir(join(path, '..',), { recursive: true, },);
-    await writeFile(path, Buffer.from(String(payload.base64 ?? '',), 'base64',),);
-    return {
-      status: 0,
-      stderr: '',
-      stdout: '',
     };
   }
   if (script.includes('# mvm-sandbox-read-binary ',)) {
