@@ -461,6 +461,41 @@ await describe({
       },
     },),
 
+    it({
+      name: 'names the macOS machine in the desktop cache key and restore prefix, so entries of two kinds of machine never mix',
+      fn: async function macCacheMachine() {
+        const native = await readFile(
+          new URL('../../../../.github/actions/music-player-desktop/action.yml', import.meta.url,),
+          'utf8',
+        );
+        const lines = native.split('\n',);
+        const kindIndex = lines.findIndex(function isKindStep(line: string,): boolean {
+          return line.trim() === 'id: cache-machine';
+        },);
+        expect(kindIndex,).toBeGreaterThan(-1,);
+        const kindStep = lines.slice(kindIndex - 2, kindIndex + 4,)
+          .join('\n',);
+        expect(kindStep,).toContain(`if: \${{ runner.os == 'macOS' }}`,);
+        expect(kindStep,).toContain('suffix=-\${{ fromJSON(inputs.platform).runner }}',);
+        const keyIndex = lines.findIndex(function isCacheKey(line: string,): boolean {
+          return line.trim()
+            .startsWith('key: music-player-desktop-v1-',);
+        },);
+        expect(keyIndex,).toBeGreaterThan(kindIndex,);
+        const cacheKey = lines[keyIndex] ?? '';
+        expect(cacheKey,).toContain(
+          '\${{ fromJSON(inputs.platform).target }}\${{ steps.cache-machine.outputs.suffix }}-\${{ env.RUSTUP_TOOLCHAIN }}-',
+        );
+        const restoreIndex = lines.findIndex(function isRestoreKeys(line: string,): boolean {
+          return line.trim() === 'restore-keys: |';
+        },);
+        const restoreLine = lines[restoreIndex + 1] ?? '';
+        expect(restoreLine,).toContain(
+          '\${{ fromJSON(inputs.platform).target }}\${{ steps.cache-machine.outputs.suffix }}-\${{ env.RUSTUP_TOOLCHAIN }}-',
+        );
+      },
+    },
+
     //endregion The matrix jobs
 
     //region The jobs with no matrix
