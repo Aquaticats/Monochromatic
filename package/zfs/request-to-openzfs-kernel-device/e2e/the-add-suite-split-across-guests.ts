@@ -487,8 +487,17 @@ export function mergeAddSuiteLogs({
   const neverRan = new Set<string>();
   for (const part of parts) {
     lines.push(`==== guest ${part.label} ====`,);
-    if (part.text === undefined)
+    if (part.text === undefined) {
+      /**
+       Why no log came back.
+       */
+      const reason = part.failureReason ?? 'no log came back';
+      for (const name of part.assignedNames) {
+        lines.push(`        FAIL [   0.000s] (  1/1) monochromatic-git-policy-cli::native_binary ${name} (guest ${part.label} did not finish: ${reason})`,);
+        failed.add(name,);
+      }
       continue;
+    }
     /**
      The test names that produced a result row in this guest's log.
      */

@@ -352,13 +352,7 @@ async function attemptGuestShare({
       guest,
     },);
     timings.push(`${share.name} attempt ${attempt} teardown ${String(secondsSince(teardownStart,),)} s`,);
-    /**
-     When this guest's destroy started.
-     */
-    const destroyStart = Date.now();
-    destroy(guestOptions,);
-    machineState.mayExist = false;
-    timings.push(`${share.name} attempt ${attempt} destroy ${String(secondsSince(destroyStart,),)} s`,);
+
     return {
       log: {
         label: share.name,
@@ -375,15 +369,6 @@ async function attemptGuestShare({
      What failed this attempt, in its own words.
      */
     const failureText = String(error,);
-    if (machineState.mayExist) {
-      try {
-        destroy(guestOptions,);
-        timings.push(`${share.name} attempt ${attempt} destroy after failure ok`,);
-      }
-      catch (destroyFailure) {
-        console.error(`zfs add suite: destroying '${share.name}' after a failed attempt also failed: ${String(destroyFailure,)}`,);
-      }
-    }
     /**
      What the shared archive build answered, so an archive failure is not retried as a guest fault.
      */
