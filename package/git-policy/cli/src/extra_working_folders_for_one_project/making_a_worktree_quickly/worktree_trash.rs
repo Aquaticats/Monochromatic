@@ -422,9 +422,18 @@ fn prune_snapshot_with(
         // const relative = leftOut.relative;
         // ```
         let relative: &Path = Path::new(OsStr::from_bytes(left_out.relative.as_slice()));
+        let shown: PathBuf = stage.join(relative);
+        // An entry the clone no longer has was already left out before this walk or list.
+        match std::fs::symlink_metadata(shown.as_path()) {
+            Ok(_present) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) => {
+                return Err(format!("{} cannot be examined ({error})", shown.display()));
+            }
+        }
         // A directory that is another checkout is set aside whole, its pointer first.
         if left_out.checkout {
-            unlink_pointer(stage.join(relative).as_path())?;
+            unlink_pointer(shown.as_path())?;
         }
         // `?`: a move that fails ends the add, as before.
         aside.put(relative)?;

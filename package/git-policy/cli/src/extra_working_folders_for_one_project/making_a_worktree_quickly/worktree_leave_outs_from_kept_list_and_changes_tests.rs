@@ -517,6 +517,13 @@ impl TreeOfTheSnapshot for ModelTree<'_> {
         return Ok(children);
     }
 
+    fn contains_folder(
+        &mut self,
+        relative: &[u8],
+    ) -> Result<bool, String> {
+        return Ok(self.tree.nodes.contains_key(relative));
+    }
+
     fn identity_of(
         &mut self,
         relative: &[u8],
@@ -1040,6 +1047,83 @@ fn counts_are_zero_for_no_change_and_the_walk_is_chosen_when_changes_are_many() 
             panic!("changes at the walk's folder count must choose the walk")
         }
         LeaveOutAnswer::Walk(_reason) => {}
+    }
+    remove(root.as_path());
+}
+
+/// A kept list naming a worktree folder the clone no longer has drops that folder,
+/// keeps the folder that is still there,
+/// and does not invent one for another existing folder no change names.
+#[test]
+fn a_list_entry_gone_from_the_clone_is_dropped_and_a_present_one_stays() {
+    let root: PathBuf = fixture("leave-out-gone-worktree");
+    let mut tree: SnapshotTree = SnapshotTree::new(root.as_path());
+    tree.make_folder(b".claude".to_vec());
+    tree.make_folder(b".claude/worktrees".to_vec());
+    tree.make_folder(b".claude/worktrees/pool-list-a".to_vec());
+    tree.make_file(
+        b".claude/worktrees/pool-list-a/.git".to_vec(),
+        b"gitdir: a\n",
+    );
+    tree.make_folder(b".claude/worktrees/pool-list-b".to_vec());
+    tree.make_file(
+        b".claude/worktrees/pool-list-b/.git".to_vec(),
+        b"gitdir: b\n",
+    );
+    let tracked: HashSet<Vec<u8>> = HashSet::new();
+    let from: SnapshotIdentity = SnapshotIdentity {
+        guid: 7,
+        creation_txg: 70,
+    };
+    let (_left, list, _folders): (Vec<LeftOutFolder>, KeptList, usize) =
+        full_list(&tree, &tracked, from);
+    assert_eq!(
+        list.entries.len(),
+        2,
+        "the fixture list names both worktree folders"
+    );
+    // The add sets aside the registered nested worktree before it reads the list.
+    tree.remove_path(b".claude/worktrees/pool-list-a");
+    tree.make_folder(b".gradle".to_vec());
+    let to: SnapshotIdentity = SnapshotIdentity {
+        guid: 7,
+        creation_txg: 71,
+    };
+    let mut view: ModelTree<'_> = ModelTree {
+        tree: &tree,
+    };
+    let answer: LeaveOutAnswer = leave_outs_from_kept_list_and_changes(
+        &list,
+        from,
+        to,
+        &[],
+        false,
+        &tracked,
+        Prune::main_checkout(),
+        &mut view,
+    );
+    match answer {
+        LeaveOutAnswer::Walk(reason) => panic!("the present entry should not walk: {reason}"),
+        LeaveOutAnswer::FromList(found) => {
+            assert_eq!(
+                found.left_out,
+                vec![LeftOutFolder {
+                    relative: b".claude/worktrees/pool-list-b".to_vec(),
+                    checkout: true,
+                }],
+                "the gone worktree folder is dropped, the present one stays, and .gradle is not invented"
+            );
+            assert_eq!(
+                found
+                    .list
+                    .entries
+                    .iter()
+                    .map(|entry| return entry.relative.clone())
+                    .collect::<Vec<Vec<u8>>>(),
+                vec![b".claude/worktrees/pool-list-b".to_vec()],
+                "the new list drops the folder the clone already lost"
+            );
+        }
     }
     remove(root.as_path());
 }

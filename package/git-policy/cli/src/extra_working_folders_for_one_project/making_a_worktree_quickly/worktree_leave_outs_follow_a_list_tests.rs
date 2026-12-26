@@ -159,6 +159,13 @@ impl TreeOfTheSnapshot for FakeTree {
         return Ok(Vec::new());
     }
 
+    fn contains_folder(
+        &mut self,
+        relative: &[u8],
+    ) -> Result<bool, String> {
+        return Ok(self.identities.contains_key(relative));
+    }
+
     fn identity_of(
         &mut self,
         relative: &[u8],

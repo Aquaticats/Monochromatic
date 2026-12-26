@@ -338,6 +338,25 @@ impl TreeOfTheSnapshot for MountedTree {
         return Ok(children);
     }
 
+    fn contains_folder(
+        &mut self,
+        relative: &[u8],
+    ) -> Result<bool, String> {
+        let path: PathBuf = if relative.is_empty() {
+            self.root.clone()
+        } else {
+            self.root.join(OsStr::from_bytes(relative))
+        };
+        return match std::fs::symlink_metadata(path.as_path()) {
+            Ok(_found) => Ok(true),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+            Err(error) => Err(format!(
+                "the folder {} cannot be examined ({error})",
+                path.display()
+            )),
+        };
+    }
+
     fn identity_of(
         &mut self,
         relative: &[u8],
@@ -756,6 +775,63 @@ fn tracked_dirs_of(fixture: &Fixture) -> HashSet<Vec<u8>> {
         }
     }
     return directories;
+}
+
+/// Whether `path` is `ancestor` or lies below it.
+fn path_is_at_or_below(
+    path: &[u8],
+    ancestor: &[u8],
+) -> bool {
+    if path == ancestor {
+        return true;
+    }
+    return path.len() > ancestor.len()
+        && path.starts_with(ancestor)
+        && path.get(ancestor.len()) == Some(&b'/');
+}
+
+/// The registered linked worktrees inside the source at this moment,
+/// as repository-relative paths.
+/// These are the nested copies the add sets aside before its leave-out walk or list.
+fn registered_inside_source(fixture: &Fixture) -> Vec<Vec<u8>> {
+    let worktrees: PathBuf = fixture.common().join("worktrees");
+    let Ok(listing) = std::fs::read_dir(worktrees.as_path()) else {
+        return Vec::new();
+    };
+    let mut found: Vec<Vec<u8>> = Vec::new();
+    for entry in listing.flatten() {
+        let Ok(recorded) = std::fs::read(entry.path().join("gitdir")) else {
+            continue;
+        };
+        let line: &[u8] = recorded.strip_suffix(b"\n").unwrap_or(recorded.as_slice());
+        let pointer: PathBuf = PathBuf::from(OsStr::from_bytes(line));
+        let Some(root) = pointer.parent() else {
+            continue;
+        };
+        let Ok(relative) = root.strip_prefix(fixture.root.as_path()) else {
+            continue;
+        };
+        found.push(relative.as_os_str().as_bytes().to_vec());
+    }
+    found.sort();
+    found.dedup();
+    return found;
+}
+
+/// The full walk of the mounted snapshot at the moment the add saw it,
+/// with the nested worktrees it already set aside left out.
+fn full_walk_as_the_add_saw(
+    mount: &Path,
+    tracked: &HashSet<Vec<u8>>,
+    nested_before: &[Vec<u8>],
+) -> Vec<(Vec<u8>, bool)> {
+    let (mut left_out, _folders): (Vec<(Vec<u8>, bool)>, u64) = whole_walk(mount, tracked);
+    left_out.retain(|(relative, _checkout)| {
+        return !nested_before
+            .iter()
+            .any(|nested| return path_is_at_or_below(relative.as_slice(), nested.as_slice()));
+    });
+    return left_out;
 }
 
 /// One case of the pair of adds.
@@ -1213,6 +1289,7 @@ fn run_add_pair_case(
             );
         }
     }
+    let nested_before: Vec<Vec<u8>> = registered_inside_source(fixture);
     let second: Output = fixture.run_add(SECOND_SLOT);
     assert!(
         second.status.success(),
@@ -1263,8 +1340,8 @@ fn run_add_pair_case(
     let second_snapshot: String = second_record.origin_snapshot.clone();
     let mounted: SnapshotMount = mount_snapshot(second_snapshot.as_str());
     let tracked: HashSet<Vec<u8>> = tracked_dirs_of(fixture);
-    let (full_left_out, _folders): (Vec<(Vec<u8>, bool)>, u64) =
-        whole_walk(mounted.mount.as_path(), &tracked);
+    let full_left_out: Vec<(Vec<u8>, bool)> =
+        full_walk_as_the_add_saw(mounted.mount.as_path(), &tracked, nested_before.as_slice());
     let list: KeptList = list_of_slot(fixture, SECOND_SLOT);
     let listed: Vec<(Vec<u8>, bool)> = list
         .entries
@@ -1320,6 +1397,7 @@ fn a_small_tree_takes_the_walk_and_says_a_full_search_is_quicker() {
         "small tree: the first add failed: {}",
         String::from_utf8_lossy(first.stderr.as_slice())
     );
+    let nested_before: Vec<Vec<u8>> = registered_inside_source(&fixture);
     let second: Output = fixture.run_add(SECOND_SLOT);
     assert!(
         second.status.success(),
@@ -1350,8 +1428,8 @@ fn a_small_tree_takes_the_walk_and_says_a_full_search_is_quicker() {
         .expect("the second add's binding");
     let mounted: SnapshotMount = mount_snapshot(second_record.origin_snapshot.as_str());
     let tracked: HashSet<Vec<u8>> = tracked_dirs_of(&fixture);
-    let (full_left_out, _folders): (Vec<(Vec<u8>, bool)>, u64) =
-        whole_walk(mounted.mount.as_path(), &tracked);
+    let full_left_out: Vec<(Vec<u8>, bool)> =
+        full_walk_as_the_add_saw(mounted.mount.as_path(), &tracked, nested_before.as_slice());
     let list: KeptList = list_of_slot(&fixture, SECOND_SLOT);
     let listed: Vec<(Vec<u8>, bool)> = list
         .entries

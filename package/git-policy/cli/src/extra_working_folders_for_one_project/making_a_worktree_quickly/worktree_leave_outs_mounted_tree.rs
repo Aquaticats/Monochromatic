@@ -112,6 +112,21 @@ impl TreeOfTheSnapshot for MountedSnapshotTree<'_> {
         return Ok(children);
     }
 
+    fn contains_folder(
+        &mut self,
+        relative: &[u8],
+    ) -> Result<bool, String> {
+        let path: PathBuf = self.path_of(relative);
+        return match std::fs::symlink_metadata(path.as_path()) {
+            Ok(_found) => Ok(true),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+            Err(error) => Err(format!(
+                "the folder {} cannot be examined ({error})",
+                path.display()
+            )),
+        };
+    }
+
     fn identity_of(
         &mut self,
         relative: &[u8],

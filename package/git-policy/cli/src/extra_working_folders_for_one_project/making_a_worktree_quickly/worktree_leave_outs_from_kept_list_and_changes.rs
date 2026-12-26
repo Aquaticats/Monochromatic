@@ -62,6 +62,13 @@ pub trait TreeOfTheSnapshot {
         &mut self,
         relative: &[u8],
     ) -> Result<ObjectIdentity, String>;
+
+    /// Whether a folder at this relative path is still in the snapshot.
+    /// A folder the clone no longer has was left out before the list was read.
+    fn contains_folder(
+        &mut self,
+        relative: &[u8],
+    ) -> Result<bool, String>;
 }
 
 /// One folder the new worktree leaves out.
@@ -396,10 +403,18 @@ pub fn leave_outs_from_kept_list_and_changes(
         left_out: BTreeMap::new(),
         work: LeaveOutWork::default(),
     };
+    let mut present_entries: Vec<&KeptLeftOut> = Vec::new();
     for entry in &list.entries {
         if !valid_relative(entry.relative.as_slice()) {
             return LeaveOutAnswer::Walk(String::from("the kept list holds an invalid path"));
         }
+        match tree.contains_folder(entry.relative.as_slice()) {
+            Ok(true) => present_entries.push(entry),
+            Ok(false) => continue,
+            Err(reason) => return LeaveOutAnswer::Walk(reason),
+        }
+    }
+    for entry in present_entries.iter().copied() {
         let kept: LeftOutFolder = LeftOutFolder {
             relative: entry.relative.clone(),
             checkout: entry.checkout,
@@ -419,7 +434,7 @@ pub fn leave_outs_from_kept_list_and_changes(
         let Some(old) = old_path else {
             continue;
         };
-        for entry in &list.entries {
+        for entry in &present_entries {
             if entry.relative.as_slice() != old {
                 continue;
             }
