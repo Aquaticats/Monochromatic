@@ -35,8 +35,12 @@ const PROMPT: Duration = Duration::from_secs(20);
 /// which is what a person runs,
 /// it is the same as a visit's press bar in `controller_visit_tests`.
 /// The normal suite runs unoptimized code:
-/// there GitHub's Windows machines took 560 to 722 ms (three runs of 2026-12-26),
-/// so its bar is the one the other scale tests have for such a build,
+/// there GitHub's Windows machine took 600 to 641 ms alone and 646 to 667 ms beside other tests
+/// (six turns each,
+/// run 51919914798,
+/// 2026-12-26),
+/// where the release build had taken 339 ms.
+/// So its bar is the one the other scale tests have for such a build,
 /// which still catches a stage that looks through the whole list once for each song.
 const OPENING_BAR: Duration = if cfg!(debug_assertions) {
     Duration::from_millis(2000)
