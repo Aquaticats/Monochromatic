@@ -123,14 +123,15 @@ pub fn run(options: Options) -> anyhow::Result<()> {
     let workspace = Workspace::new(&options.project)?;
     // Helix roots every server at the working directory it reads first, so the project root
     // becomes the working directory before any thread starts or any Helix call is made.
-    // What: `enter_project_directory` changes the working directory and reports a failure before any window exists.
-    // Why: The language worker starts only after the first frame, so this runs earlier than the rest of language startup.
+    // What: `enter_project_directory` changes the working directory and keeps its error instead of ending the start.
+    // Why: The deferred language start returns that error after the first picture,
+    //      so a folder that cannot be entered leaves the window usable and language features give the reason.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // process.chdir(root);
+    // const enteringProjectDirectory = enterProjectDirectory(root);
     // ```
-    enter_project_directory(workspace.root())?;
+    let entering_project_directory = enter_project_directory(workspace.root());
     let project_root = workspace.root().to_path_buf();
     // Resolve initial-file paths relative to the explicit root, never the caller's ambient cwd.
     let file_path = if let Some(file) = options.file {
@@ -196,13 +197,18 @@ pub fn run(options: Options) -> anyhow::Result<()> {
     let _find_timer = find::bind(&window, &state)?;
     let (_navigation_timer, navigation_state) =
         navigation::bind_shared(&window, &state, workspace)?;
-    // What: `language_root` is the root the deferred worker starts in after the first frame begins.
-    // Why: Building the language registry and asking the toolchain does more than the first picture needs.
+    // What: `language_root` is the root the deferred worker starts in after the first frame begins,
+    //       and `entering_project_directory` is the result of making it the working directory.
+    // Why: Building the language registry and asking the toolchain does more than the first picture needs;
+    //      the deferred start answers with the directory's error first, as language features used to explain it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const languageRoot = projectRoot;
-    // const languageBinding = language.bindAfterFirstFrame(window, state, navigation, root, () => startLanguageWorker(languageRoot));
+    // const languageBinding = language.bindAfterFirstFrame(window, state, navigation, root, () => {
+    //   enteringProjectDirectory?.throw();
+    //   return startLanguageWorker(languageRoot);
+    // });
     // ```
     let language_root = project_root.clone();
     let language_binding = language::bind_after_first_frame(
@@ -210,7 +216,10 @@ pub fn run(options: Options) -> anyhow::Result<()> {
         &state,
         &navigation_state,
         &project_root,
-        move || return start_language_worker(&language_root),
+        move || {
+            entering_project_directory?;
+            return start_language_worker(&language_root);
+        },
     );
     render(&window, &state);
     // Debug builds started with `IDE_INSPECT_ANNOTATIONS` show that file's hints and diagnostics; see `inspect`.
