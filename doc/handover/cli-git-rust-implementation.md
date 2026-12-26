@@ -152,50 +152,55 @@ the others that of 2026-12-25 13:20.
   - a held commit keeps what was staged meanwhile (task 264);
   - the service lands a held commit by itself once its lock is gone (task 259).
 
-  The joined state is `6e54e678259`:
-  Clippy finds nothing,
-  and the 695 tests of held commits,
-  dead locks and the source rules are green.
+  - a dead empty index lock holds no commit (task 246,
+    issue 7289);
+  - a copied file tells by its birth time that it came with the add,
+    so a new name beside it holds no landed worktree (task 264);
+  - the removal of a plain worktree that was cut off is finished by the next one (task 262).
+
+  All parts are in,
+  with `main` of 2026-12-26 04:37.
+  Load runs and whole suites found five faults in the new landing of held commits,
+  each mended with a control that is red without it:
+  a commit whose lock's holder ended before the first look was never tried again;
+  every ordinary command spoke of a lock that never was;
+  two held commits could land in the wrong order;
+  the branch could move without its index;
+  a branch that moved during a try counted as tried.
+  Gate and ZFS suite run on the joined state.
+  One control is not explained:
+  `a_removal_the_service_was_killed_in_is_finished_later` was red once,
+  in a whole run on 2026-12-26 03:25,
+  and in none since;
+  its message now carries what the services said.
   The checks of each part stand in `keep/alpha-147-checks.md` of the session's scratch folder.
-- **What the next release still joins:**
-  - `perf/git-policy-cli-test-helpers-carry-no-debug-information-of-what-they-use` (task 246,
-    issue 7289):
-    a dead empty index lock holds no commit.
-    Its repairs are read by the session;
-    the proofs that each control is red without its repair are running.
-  - `fix/git-policy-cli-what-the-read-of-removals-found` (task 264):
-    a copied file tells by its birth time that it came with the add,
-    so a new name beside it holds no landed worktree.
-    One gap is being closed:
-    a note written while an add ran and moved in afterwards.
-  - `fix/git-policy-cli-a-cut-off-plain-removal-goes-on` (task 262):
-    the removal of a plain worktree that was cut off is finished by the next one.
-    Read by the session;
-    two gaps found there are mended,
-    and the whole suite runs on the state joined with the release.
 - **The release after that** holds the two faster adds:
   - `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills` (task 213):
     an add takes its snapshot first and reads index,
     `HEAD` and files from it,
     so another session's commit no longer refuses the copy.
-    110 of 110 tests are green on a real pool.
     Two reads of 2026-12-26 found what keeps it out of alpha.147:
     a program of the account can make the root half unmount a file system that is not the wrapper's,
     and an add that starts again can destroy the clone of a worktree somebody already works in.
     The reports are `root.md` and `order.md` in `keep/review-147-new-add/`.
-    The root half and the receipts are being mended;
-    then findings 1,
-    2,
-    4 and 5 of `order.md`,
-    then the ZFS suite and a second look at both findings.
+    Both are mended and read by the session;
+    left are a worktree also when the root half never answers,
+    the last red proofs,
+    and the ZFS suite.
+    The control that attacks the unmount had never run anywhere:
+    it was skipped and counted as passed.
+    It has to be seen red on the old code and green on the new one (task 271)
+    before this branch is joined.
   - `perf/git-policy-cli-an-add-follows-the-list-of-the-last-one` (task 254):
     an add uses the leave-out list of an earlier add and asks the pool only for what changed since.
     Of 910 real adds in 72 hours,
     834 had an earlier list for the same tracked folders;
     their searches took 29,347 s together,
     18.3 s at the median.
-    It holds the branch of task 213;
-    the ZFS suite with a tree of 65,000 folders is running.
+    It holds the branch of task 213.
+    The real pool found that a second add beside a first worktree failed;
+    that is mended,
+    and the ZFS suite runs again.
     It needs the ZFS permission `diff` on the dataset of the main checkout.
     The owner's yes of 2026-12-25 covers only the dataset that holds the worktree clones:
     ask with the next install.
@@ -205,6 +210,10 @@ the others that of 2026-12-25 13:20.
   It has to clone the main checkout too,
   and the timing record has to say why no clone was made.
   Starts when both faster adds are joined.
+- **A new commit behind a held one of its branch** (task 268) can still land first
+  when the lock goes while the new one is being tried.
+  The installed release has the fault too;
+  an author works on `fix/git-policy-cli-a-new-commit-lands-behind-a-held-one`.
 - **Branch locks a killed Git left** are never taken for dead,
   as `SPEC.md` explains;
   since 2026-12-04 no commit was held behind one,
@@ -395,15 +404,9 @@ the others that of 2026-12-25 13:20.
   The 83 and 245 s once shown for a command of 20 s did not come again in nine runs;
   their cause is not known.
 - **Build machines on the Windows computer** (task 170).
-  Windows Sandbox works for real on `feat/mvm-cli-windows-sandbox-on-the-windows-computer`:
-  making 28 s,
-  a command 8 s,
-  a file 9 s,
-  ending 24 s.
-  Linux machines under Hyper-V work for real on `feat/mvm-cli-a-linux-machine-under-hyper-v-from-create-to-destroy`.
-  Both are being brought up to `main` and land when their whole test suite is green.
+  Windows Sandbox and Linux machines under Hyper-V are on `main` since 2026-12-26 03:53 and 04:26.
+  Windows machines under Hyper-V are being written on `feat/mvm-cli-windows-machines-under-hyper-v`.
   Next:
-  Windows machines under Hyper-V,
   screenshots and a machine without network,
   the dev tools with `run-commit`,
   and `auto`,
@@ -414,10 +417,27 @@ the others that of 2026-12-25 13:20.
 - **Build machines on the Mac** (task 171).
   Linux machines through UTM are on `main` since 2026-12-26 02:23,
   macOS machines since 02:32.
-  `fix/mvm-cli-a-cut-off-base-build-blocks-no-later-one` is landing;
-  then the program makes a fresh base disk on the Mac from start to end.
-  Windows for Arm is being written on `feat/mvm-cli-windows-for-arm-machines-on-the-mac`.
+  Windows for Arm answers for real on `feat/mvm-cli-windows-for-arm-machines-on-the-mac`:
+  making 31 s,
+  a command 2.5 s,
+  a file 2.3 s,
+  ending 8.6 s.
+  Its tests and lint are being finished.
   UTM may be closed and opened again when it hangs and no machine runs.
+- **Each note on those computers is a file of its own** (task 266),
+  so two runs at once lose none.
+  Written on `fix/mvm-cli-each-note-on-a-host-is-a-file-of-its-own`;
+  the red proofs and the whole tests are running.
+- **`mvm exec` loses the last newline of an output**,
+  because `nano-spawn` cuts it.
+  Mended on `fix/zfs-e2e-the-suite-outlives-a-lost-connection`,
+  where a detached step of the ZFS recipe never saw its end for that reason;
+  its callers are being gone through.
+- **Three tests of the stand-in Google fail at random** in whole runs (task 269);
+  an author looks for the cause.
+- **A wait for room says its reason once and then nothing** (task 267):
+  a run waited 40 minutes for Google while the project's 128 processors were taken.
+  An author gives it a line every few minutes.
 - **Before `mvm` reaches either computer from a normal shell**,
   AppArmor has to let `ssh` and `ssh-keygen` write `mvm`'s keys and logs
   ([why][apparmor-hosts]).
