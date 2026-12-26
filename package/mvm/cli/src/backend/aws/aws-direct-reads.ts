@@ -125,12 +125,16 @@ export type AwsPriceFilter = {
  @returns the URL-encoded body
  */
 function queryBody(action: string, params: readonly (readonly [string, string])[],): string {
-  return new URLSearchParams([
+  /**
+   Form body with its first fields.
+   */
+  const body = new URLSearchParams([
     ['Action', action],
     ['Version', EC2_API_VERSION],
-    ...params,
-  ],)
-    .toString();
+  ],);
+  for (const [name, value] of params)
+    body.append(name, value,);
+  return body.toString();
 }
 
 /**
@@ -278,6 +282,7 @@ async function askEc2({
   readonly operation: Ec2AnswerOperation;
   readonly options: AwsDirectReadOptions;
   readonly region: string;
+  readonly service: AwsDirectService;
   readonly what: string;
 },): Promise<unknown> {
   /**

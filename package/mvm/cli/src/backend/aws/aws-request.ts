@@ -399,6 +399,13 @@ export async function sendAwsRequest({
     await wait(milliseconds,);
   });
   /**
+   Whether the caller's signal has aborted; read through a call so a check
+   before an await does not narrow the check after one.
+
+   @returns whether the caller aborted
+   */
+  const callerAborted = (): boolean => signal?.aborted === true;
+  /**
    Attempts allowed: one for a write, {@link AWS_CALL_ATTEMPTS} for a read.
    */
   const mostAttempts = read ? AWS_CALL_ATTEMPTS : 1;
@@ -410,7 +417,7 @@ export async function sendAwsRequest({
     region,
   );
   for (let attempt = 1; ; attempt += 1) {
-    if ((signal?.aborted === true) || (Date.now() >= deadlineAt))
+    if (callerAborted() || (Date.now() >= deadlineAt))
       throw deadlineError(
         what,
         deadlineMs,
@@ -422,7 +429,7 @@ export async function sendAwsRequest({
      Milliseconds left before the deadline.
      */
     const remainingMs = deadlineAt - Date.now();
-    if ((signal?.aborted === true) || (remainingMs <= 0))
+    if (callerAborted() || (remainingMs <= 0))
       throw deadlineError(
         what,
         deadlineMs,
@@ -474,7 +481,7 @@ export async function sendAwsRequest({
       },);
     }
     catch (error: unknown) {
-      if (timeoutSignal.aborted || (signal?.aborted === true))
+      if (timeoutSignal.aborted || callerAborted())
         throw deadlineError(
           what,
           deadlineMs,
@@ -499,7 +506,7 @@ export async function sendAwsRequest({
       text = await response.text();
     }
     catch (error: unknown) {
-      if (timeoutSignal.aborted || (signal?.aborted === true))
+      if (timeoutSignal.aborted || callerAborted())
         throw deadlineError(
           what,
           deadlineMs,

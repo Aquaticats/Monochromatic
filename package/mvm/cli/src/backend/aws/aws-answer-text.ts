@@ -261,6 +261,16 @@ export function parseXmlRoot(xml: string, what: string,): ParsedXmlElement {
        */
       const record = node as Record<string, unknown>;
       if (isTextNode(record,)) continue;
+      /**
+       Tag of this node, which is a processing instruction or declaration when
+       it opens with `?` or `!`.
+       */
+      const tag = Object.keys(record,)
+        .find(function notText(key,) {
+          return key !== '#text';
+        },);
+      if ((tag === undefined) || tag.startsWith('?',) || tag.startsWith('!',))
+        continue;
       return elementOfNode(
         record,
         what,

@@ -121,7 +121,7 @@ type LocalServer = AsyncDisposable & {
 
  @returns the server, its URL and recorded requests
  */
-async function startLocalServer(answer: (request: ServerRequest, index: number,) => ServerAnswer,): Promise<LocalServer> {
+async function startLocalServer(answer: (request: ServerRequest, index: number,) => ServerAnswer | Promise<ServerAnswer>,): Promise<LocalServer> {
   /**
    Requests received so far.
    */
@@ -151,7 +151,7 @@ async function startLocalServer(answer: (request: ServerRequest, index: number,)
     /**
      Answer of the handler.
      */
-    const reply = answer(
+    const reply = await answer(
       recorded,
       requests.length - 1,
     );
@@ -1057,7 +1057,6 @@ await describe({
                 },
                 SupportedBootModes: [],
                 SupportedUsageClasses: ['on-demand', 'spot',],
-                Container: undefined,
                 VCpuInfo: {
                   DefaultCores: 1,
                   DefaultThreadsPerCore: 2,
@@ -1301,7 +1300,7 @@ await describe({
          */
         const pricing = server.requests[3]!;
         expect(String(pricing.headers['x-amz-target'],),).toBe('AWSPriceListService.GetProducts',);
-        expect(pricing.body,).toContain('"Filters": [{"Field":"regionCode","Type":"TERM_MATCH","Value":"us-east-1"}]',);
+        expect(pricing.body,).toBe('{"Filters":[{"Field":"regionCode","Type":"TERM_MATCH","Value":"us-east-1"}],"ServiceCode":"AmazonEC2"}',);
         await using cutServer = await startLocalServer(function answer() {
           return {
             body: '{"Quotas":[',
