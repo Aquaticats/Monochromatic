@@ -50,6 +50,76 @@ use std::ffi::OsString;
 use std::path::Path;
 
 /// What:
+///  The most references one `git reflog expire --dry-run` is asked about.
+/// Why:
+///  Every reference was once put on one command line:
+///  7,318 refs made 676,529 characters (issue 7320,
+///  measured 2026-12-25 on the main checkout's commit service).
+///  Asking in portions keeps each command line bounded,
+///  in the same class of chunk size as `PATHSPEC_CHUNK_SIZE`
+///  (splitting one command into several starts of the same command,
+///  so only the number of starts changes).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REFERENCES_PER_EXPIRY_CALL = PATHSPEC_CHUNK_SIZE;
+/// ```
+pub(super) const REFERENCES_PER_EXPIRY_CALL: usize =
+    crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::paths_per_git_command::PATHSPEC_CHUNK_SIZE;
+
+/// What:
+///  The ranges of `asked` that one expiry question names.
+/// Why:
+///  Git's answer is read in the order the references were asked about,
+///  so splitting the questions keeps the answers in the same order as the entries they judge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function portionsOfReferences(asked: string[]): Range[]; // [{ start: 0, end: 2048 }, ...]
+/// ```
+pub(super) fn portions_of_references(asked: &[&str]) -> Vec<std::ops::Range<usize>> {
+    let mut portions: Vec<std::ops::Range<usize>> = Vec::new();
+    let mut start: usize = 0;
+    while start < asked.len() {
+        let end: usize = start
+            .saturating_add(REFERENCES_PER_EXPIRY_CALL)
+            .min(asked.len());
+        portions.push(start..end);
+        start = end;
+    }
+    return portions;
+}
+
+/// What:
+///  The arguments of one `git reflog expire --dry-run --verbose` question about `references`.
+/// Why:
+///  A question whose references were limited says the same option words and only the bounded list,
+///  so a control can read the words one call carries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const args = expiryCallArguments('/repo/.git', ['HEAD', 'refs/heads/main']);
+/// ```
+pub(super) fn expiry_call_arguments(
+    common_dir: &Path,
+    references: &[&str],
+) -> Vec<OsString> {
+    let mut arguments: Vec<OsString> = [
+        OsString::from("--git-dir"),
+        common_dir.as_os_str().to_os_string(),
+        OsString::from("reflog"),
+        OsString::from("expire"),
+        OsString::from("--dry-run"),
+        OsString::from("--verbose"),
+    ]
+    .to_vec();
+    for reference in references {
+        arguments.push(OsString::from(*reference));
+    }
+    return arguments;
+}
+
+/// What:
 ///  For each entry of the references named,
 ///  in the order they are named,
 ///  whether Git's own expiry keeps it,
@@ -75,42 +145,55 @@ pub(super) fn the_entries_git_keeps(
     context: &GitContext,
     common_dir: &Path,
     asked: &[&str],
+    messages_per_reference: &[usize],
     messages: &[&str],
 ) -> Result<Option<Vec<bool>>, String> {
-    let mut arguments: Vec<OsString> = [
-        OsString::from("--git-dir"),
-        common_dir.as_os_str().to_os_string(),
-        OsString::from("reflog"),
-        OsString::from("expire"),
-        OsString::from("--dry-run"),
-        OsString::from("--verbose"),
-    ]
-    .to_vec();
-    for reference in asked {
-        arguments.push(OsString::from(*reference));
-    }
-    let request: GitRequest = GitRequest {
-        cwd: common_dir.to_path_buf(),
-        arguments,
-        without_prefix: true,
-        ..GitRequest::default()
-    };
-    let output: GitOutput = match run_git(context, &request) {
-        Ok(output) => output,
-        Err(error) => {
+    let mut keeps: Vec<bool> = Vec::new();
+    let mut message_start: usize = 0;
+    for portion in portions_of_references(asked) {
+        let references: &[&str] = &asked[portion.clone()];
+        let count: usize = messages_per_reference[portion]
+            .iter()
+            .copied()
+            .fold(0usize, usize::saturating_add);
+        let message_end: usize = message_start.saturating_add(count);
+        let request: GitRequest = GitRequest {
+            cwd: common_dir.to_path_buf(),
+            arguments: expiry_call_arguments(common_dir, references),
+            without_prefix: true,
+            ..GitRequest::default()
+        };
+        let output: GitOutput = match run_git(context, &request) {
+            Ok(output) => output,
+            Err(error) => {
+                return Err(format!(
+                    "nothing proves which reflog entries outlive the worktree ({error})"
+                ));
+            }
+        };
+        if output.code != Some(0) {
             return Err(format!(
-                "nothing proves which reflog entries outlive the worktree ({error})"
+                "nothing proves which reflog entries outlive the worktree ({})",
+                String::from_utf8_lossy(output.stderr.as_slice()).trim()
             ));
         }
-    };
-    if output.code != Some(0) {
-        return Err(format!(
-            "nothing proves which reflog entries outlive the worktree ({})",
-            String::from_utf8_lossy(output.stderr.as_slice()).trim()
-        ));
+        let answer: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+        let Some(kept) = the_answers_git_gave(
+            answer.as_str(),
+            &messages[message_start.min(messages.len())..message_end.min(messages.len())],
+        )?
+        else {
+            // An answer about other entries than this program read keeps every entry out of the count.
+            return Ok(None);
+        };
+        keeps.extend(kept);
+        message_start = message_end;
     }
-    let answer: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
-    return the_answers_git_gave(answer.as_str(), messages);
+    if message_start != messages.len() {
+        // A reference list and the entries read from its logs disagreed, so no answer counts.
+        return Ok(None);
+    }
+    return Ok(Some(keeps));
 }
 
 /// What:

@@ -157,7 +157,7 @@ pub(crate) enum TheNameAnswers {
 /// ```ts
 /// const guardedDestroy = (name: string, guid: bigint, flag: string) => `test ... && zfs destroy ${flag}-- ${name}`;
 /// ```
-fn guarded_destroy(
+pub(crate) fn guarded_destroy(
     name: &str,
     guid: DatasetGuid,
     flag: &str,

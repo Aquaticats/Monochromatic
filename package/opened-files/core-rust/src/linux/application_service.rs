@@ -321,17 +321,17 @@ pub(crate) fn activation_of(platform: &HashMap<String, OwnedVariant>) -> Opened 
     // const paths: string[] = [];
     // ```
     let paths: Vec<std::path::PathBuf> = Vec::new();
-    // What:     `Opened { paths, activation_token, start_playing: false }` carries the token
-    //           and no play-at-once request.
-    // Why:      A start without files cannot ask to play a folder it did not name.
+    // What:     `Opened { paths, activation_token, start_playing }` carries the token
+    //           and the start-playing wish.
+    // Why:      The running player goes on playing its paused deck when the later start asked.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return { paths, activationToken: tokenOf(platform), startPlaying: false };
+    // return { paths, activationToken: tokenOf(platform), startPlaying: startPlayingOf(platform) };
     // ```
     return Opened {
         paths,
         activation_token: token_of(platform),
-        start_playing: false,
+        start_playing: start_playing_of(platform),
     };
 }

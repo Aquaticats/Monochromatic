@@ -68,9 +68,9 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   Issues 7277 and 7213 close when both have been seen in use.
 - **`mvm`.**
   `auto` is the combined provider of this computer,
-  Beam and Google Cloud;
-  Amazon is asked by name (`--backend aws`).
-  Beam refuses every machine since 2026-12-25 at about 11:11 because the account has no credits left.
+  Beam,
+  Google Cloud and Amazon.
+  Beam has credits again since the afternoon of 2026-12-25.
   The dev-tools images are on `main` ([the plan][dev-tools-plan]).
   Google Cloud holds its first image since 2026-12-23;
   no Beam template has reached 24 hours yet.
@@ -109,27 +109,33 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 Task numbers are the session's task list.
 The **release branch** is `perf/git-policy-cli-test-helpers-carry-no-debug-information-of-what-they-use`:
 everything the next wrapper release carries joins it first.
-The items hold the state of 2026-12-25 13:20.
+The items of the release and of `mvm` hold the state of 2026-12-25 18:45,
+the others that of 13:20.
 
 ### Git wrapper and its gate
 
 - **Release and install `0.6.1-alpha.145`** (task 198).
-  Everything planned for it is joined into the release branch,
-  whose whole suite is green apart from the tests that are red on every bare rented machine.
-  Three reviewers read it (`keep/review-145/` of the session's scratch folder),
-  and the release waits for what they found:
-  a clone set aside by a stopped add could be destroyed by the removal its own message prints,
-  and a repeated add never ended
-  (run `a-set-aside-clone-is-nobodys-to-destroy` on `fix/git-policy-cli-a-push-asks-only-for-its-own-large-files`);
-  the service's look through such a clone held up its other work
-  (run `a-long-look-holds-up-no-other-work`);
-  and five smaller ones about saved merges and kept worktrees,
-  mended on `fix/git-policy-cli-a-merge-leaves-no-markers-in-files-nobody-edited`.
-  Then join the three,
-  run the whole suite,
-  the gate (its image build may use 14 GiB now) and the ZFS guest suite side by side,
-  `//package/git-policy/cli:native.release` with `--commit`,
-  and install for the account and root.
+  Gate,
+  ZFS suite and the checks of the last changed test file are green,
+  and the release branch is on `main`.
+  GitHub publishes it since 18:23;
+  the unit `install-145-b-6360` then installs it for the account and as root handler.
+  Afterwards:
+  time real worktree adds against the median of 268 s with alpha.144,
+  run `doctor`,
+  and update the issues it repairs,
+  closing only those that real use has settled.
+- **Release `0.6.1-alpha.146`** on `perf/git-policy-cli-the-gate-reaches-its-first-stage-sooner`.
+  Its parts are joined and its test packages green
+  apart from tests that need what a bare rented machine lacks.
+  Still to decide or join:
+  the bounded copy of ignored files (task 238,
+  only if its measurement shows a gain beyond the spread),
+  the record of an ended look that stays `running` (task 241)
+  and guest builds that use all processors (task 242).
+  Then gate,
+  ZFS suite and release;
+  `release-146-first-checks.sh.txt` in the session's scratch folder checks the note's length first.
 - **Mend what the reviews of alpha.143 found** (task 134).
   Left:
   the command's own pass still shares 8,192 entries over its roots;
@@ -390,31 +396,25 @@ The items hold the state of 2026-12-25 13:20.
 
 ### `mvm`
 
-- **Make the whole test suite green for an ordinary user** (task 226) on
-  `perf/mvm-cli-a-command-starts-in-a-fraction-of-the-time`,
-  which also holds tasks 220 (a `gcloud` call without an answer ends no healthy machine) and 225 (pull tests).
-  It mends the bake of a stored image at Google,
-  which waited three minutes for a status and then failed,
-  so it has to be on `main` before the daily update of 00:37.
-  Run `the-whole-mvm-suite-green-again-linter-and-four-files` since 13:17.
-- **Start a first job at Google from the day's image** (task 221) on
-  `feat/mvm-cli-the-memory-of-a-rented-machine-follows-its-processors`.
-  Lands only if a first run is faster with it.
-- **Fit the processors to each job** (task 181) on
-  `feat/mvm-cli-a-job-without-a-size-takes-the-one-that-cost-least`:
+- **Fit the processors to each job** (task 181).
+  On `main`:
   a job without a size takes the one that cost least in its own records.
-  Its tests run.
-- **Shorten the checkout on a rented machine** (task 228).
-  464 to 1,296 s were measured on 2026-12-25.
-  Idea:
-  the day's image carries the repository's objects.
-- **Rent at Amazon through `auto` too** (task 207) on `feat/mvm-cli-a-commit-runs-on-a-machine-at-amazon`.
-  `mvm --backend aws run-commit` is on `main` and ran for real.
-  Its tests run;
-  then read and land.
-  Afterwards a kept template there:
-  without one a run's setup took 378 s.
+  Open until real runs without a size show the choice.
+- **Boot the image of the day at Amazon** (task 207) on
+  `feat/mvm-cli-the-memory-of-a-rented-machine-follows-its-processors`.
+  Tried at the real Amazon on 2026-12-25:
+  the image was ready 592 s after the first run,
+  a machine booted from it was set up in 126 s,
+  and `remove-image` took image and snapshot.
+  Its landing runs since 18:44.
+  The account may not list snapshots,
+  so `leftovers` cannot name one whose image is gone.
   The [AWS design and what the account reported][aws-plan] stands in the plan.
+- **Bake images in the background from the agents' server too** (task 243) on
+  `fix/mvm-cli-a-test-file-that-hangs-is-ended-and-named`.
+  The MCP server starts itself in place of `mvm` when it announces a bake,
+  so that image is never made.
+  Run `a-background-bake-always-runs-the-mvm-command` since 18:33.
 - **Offer Android emulators on a rented graphics card** (task 169).
   On `main` since 2026-12-25 10:02,
   with the price of N1 machines since 10:19.
@@ -432,18 +432,6 @@ The items hold the state of 2026-12-25 13:20.
   Windows for Arm is still tried.
   UTM hangs since 03:40 on a permission dialog (`keep/for-the-owner-in-the-morning.md`).
   The owner gave the Mac's permission at 03:28.
-- **Load an mvm backend at its first use** (task 149).
-  Loading late means reading newer source,
-  which commit `60536f95456` had ended.
-  Measured:
-  776 files opened and 30 times the processor time of an empty server now;
-  183 files and 9.5 times with no backend loaded.
-  Its options:
-  refuse a backend whose files changed;
-  keep it as is;
-  load from a copy;
-  or hand each call to a child process of `mvm`.
-  Decide when nothing more urgent waits.
 
 ### Old issues open to work
 

@@ -1,4 +1,10 @@
 {
+  "native/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_snapshot_source_attributes_in_untracked_folders.rs": {
+    "crate": "cli",
+    "folder": "filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there",
+    "file": "worktree_snapshot_source_attributes_in_untracked_folders",
+    "why": "It searches the folders Git lists as wholly untracked for a .gitattributes file, which the listing of the source's changes beside it asks before it starts Git again."
+  },
   "native/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_removed_notices.rs": {
     "crate": "cli",
     "folder": "filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there",

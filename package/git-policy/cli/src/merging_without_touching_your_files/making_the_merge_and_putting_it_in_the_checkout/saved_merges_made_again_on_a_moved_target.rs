@@ -55,11 +55,14 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     list_merge_intents,
     owner_liveness,
     parse_merge_intent,
+    remove_merge_intent,
+    waiting_marker,
 };
 /// The mark of a merge that is installing in this worktree.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard::{
-    dead_install_guard_owner,
-    install_guard_holder,
+    InstallGuard,
+    TakeOutcome,
+    take_install_guard,
 };
 /// Whether recovery may write the index now.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_index_lock::may_write;
@@ -81,7 +84,17 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitContext,
 };
 /// Whether the owner of a record still runs.
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::OwnerLiveness;
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
+    OwnerLiveness,
+    TransactionOwner,
+    current_transaction_owner,
+};
+/// A fresh transaction identifier for the pass's own install mark.
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
+/// An ISO 8601 time for the pass's own install mark.
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+/// The debug line.
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// An owned operating system string.
 use std::ffi::OsString;
 /// Writing the lines this prints.
@@ -98,6 +111,7 @@ use std::path::Path;
 /// import { WhereTheSavedMergesAre, Attempt, answer, is_behind, short } from './saved_merge_made_again_questions';
 /// ```
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::{
+    GitStartFailure,
     WhereTheSavedMergesAre,
     Attempt,
     answer,
@@ -127,8 +141,24 @@ use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_
 /// ```
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_record::{
     rewrite_the_record,
-    return_to_recovery,
     tell_that_it_was_not_made,
+    tell_that_it_waits,
+};
+/// Import why a saved merge waits.
+/// What:
+///  `TheWait` holds the cause and the two commits the merge was tried with,
+///  and `the_wait_of` reads it from the marker beside a record.
+/// Why:
+///  A merge of the same two commits that conflicted is not worked out again,
+///  and this file says each wait with the commits it depends on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type TheWait, theWaitOf } from '../the_record/notices_of_saved_merges_not_made_again';
+/// ```
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::notices_of_saved_merges_not_made_again::{
+    TheWait,
+    the_wait_of,
 };
 
 /// What:
@@ -154,10 +184,23 @@ pub(crate) fn make_saved_merges_again<W: Write + ?Sized>(
     // ```ts
     // const records = tryList(gitDir); if (!records) return false;
     // ```
+    let Ok(first_look) = list_merge_intents(place.git_dir) else {
+        return false;
+    };
+    if first_look.is_empty() {
+        return false;
+    }
+    // What: the mark that lets one pass run at a time in this worktree.
+    // Why:  two passes would read one record, make it again twice and write back a record the other removed.
+    let Some(_pass_mark) = take_the_pass_mark(place.git_dir) else {
+        return false;
+    };
+    // What: the records are listed again under the mark, so a record another pass removed is not read.
+    // Why:  what the mark holds is the list this pass acts on.
     let Ok(records) = list_merge_intents(place.git_dir) else {
         return false;
     };
-    if records.is_empty() || another_merge_installs(place.git_dir) {
+    if records.is_empty() {
         return false;
     }
     // What: a session whose Git always runs in this worktree, whatever folder the command was typed in.
@@ -175,6 +218,9 @@ pub(crate) fn make_saved_merges_again<W: Write + ?Sized>(
     };
     let mut any: bool = false;
     for record in records {
+        if !record.exists() {
+            continue;
+        }
         let Some(intent) = read_record(record.as_path()) else {
             continue;
         };
@@ -190,6 +236,30 @@ pub(crate) fn make_saved_merges_again<W: Write + ?Sized>(
                 any = true;
                 let _noted = out.write_all(lines.as_bytes());
             }
+            Attempt::Wait(why) => {
+                tell_that_it_waits(
+                    record.as_path(),
+                    &intent,
+                    &TheWait {
+                        why,
+                        commits: None,
+                    },
+                    place.say_wait_each_command,
+                    out,
+                );
+            }
+            Attempt::WaitForACommit(why, commits) => {
+                tell_that_it_waits(
+                    record.as_path(),
+                    &intent,
+                    &TheWait {
+                        why,
+                        commits: Some(commits),
+                    },
+                    place.say_wait_each_command,
+                    out,
+                );
+            }
             Attempt::Not(why) => tell_that_it_was_not_made(place, &intent, why.as_str(), out),
             Attempt::Leave => {}
         }
@@ -198,32 +268,42 @@ pub(crate) fn make_saved_merges_again<W: Write + ?Sized>(
 }
 
 /// What:
-///  Whether a merge that still runs,
-///  or a mark nothing can read,
-///  is installing here.
+///  Take the worktree's install mark for one pass over the saved merges,
+///  or nothing when another install or pass holds it.
 /// Why:
-///  Its records are its own until it ends;
-///  recovery waits for it the same way.
+///   The pass rewrites records and makes merge objects,
+///  and two passes at once made one saved merge twice and wrote a removed record back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const anotherMergeInstalls = (gitDir) => holder(gitDir) !== undefined && deadHolder(gitDir) === undefined;
+/// const mark = tryTakeInstallGuard(gitDir, newOwner()); if (!mark) return undefined;
 /// ```
-fn another_merge_installs(git_dir: &Path) -> bool {
-    // What: `matches!` is whether the pair has one of the two shapes: no mark, or a mark whose owner ended.
-    // Why:  every other answer, an unreadable mark included, means hands off.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return !(noMark || deadMark);
-    // ```
-    return !matches!(
-        (
-            install_guard_holder(git_dir),
-            dead_install_guard_owner(git_dir)
-        ),
-        (Ok(None), _) | (Ok(Some(_)), Ok(Some(_)))
-    );
+fn take_the_pass_mark(git_dir: &Path) -> Option<InstallGuard> {
+    let Ok(transaction_id) = random_uuid() else {
+        return None;
+    };
+    let Ok(owner): Result<TransactionOwner, _> =
+        current_transaction_owner(transaction_id.as_str(), now_iso().as_str())
+    else {
+        return None;
+    };
+    return match take_install_guard(git_dir, &owner) {
+        Ok(TakeOutcome::Took(guard)) => Some(guard),
+        Ok(TakeOutcome::HeldBy(holder_pid)) => {
+            debug(
+                "savedMergeMadeAgain",
+                format!("process {holder_pid} holds the install mark, so no saved merge is made again here").as_str(),
+            );
+            None
+        }
+        Err(error) => {
+            debug(
+                "savedMergeMadeAgain",
+                format!("the install mark could not be taken: {}", error.0).as_str(),
+            );
+            None
+        }
+    };
 }
 
 /// What:
@@ -262,6 +342,30 @@ fn try_again<W: Write + ?Sized>(
     intent: &MergeIntent,
     out: &mut W,
 ) -> Attempt {
+    return match try_again_reading(place, session, record, intent, out) {
+        Ok(attempt) => attempt,
+        Err(failure) => Attempt::Wait(format!("a Git process could not start: {}", failure.why)),
+    };
+}
+
+/// What:
+///  The reading steps of one attempt,
+///  with a Git process that could not start handed to the caller as a wait.
+/// Why:
+///  A Git that cannot start ends no saved merge:
+///  the record stays and the next command tries again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function tryAgainReading(place, session, record, intent, out): Attempt; // throws GitStartFailure
+/// ```
+fn try_again_reading<W: Write + ?Sized>(
+    place: &WhereTheSavedMergesAre<'_>,
+    session: &Session,
+    record: &Path,
+    intent: &MergeIntent,
+    out: &mut W,
+) -> Result<Attempt, GitStartFailure> {
     // What: a tuple of the three fields a saved merge has, matched at once.
     // Why:  a record without all three, or a parked one, is recovery's alone.
     //
@@ -274,23 +378,89 @@ fn try_again<W: Write + ?Sized>(
         intent.typed_ref.as_deref(),
         intent.target_ref.as_deref(),
     ) else {
-        return Attempt::Leave;
+        return Ok(Attempt::Leave);
     };
     if intent.conflict_paths.is_some()
         || intent.repository_root.as_path() != place.root
         || !matches!(owner_liveness(intent, record), Ok(OwnerLiveness::Dead))
-        || answer(session, &["symbolic-ref", "--quiet", "HEAD"]).as_deref() != Some(target)
     {
-        return Attempt::Leave;
+        return Ok(Attempt::Leave);
+    }
+    let checked_out: Option<String> = answer(session, &["symbolic-ref", "--quiet", "HEAD"])?;
+    if checked_out.as_deref() != Some(target) {
+        return Ok(Attempt::Leave);
+    }
+    // What: the side ref is gone, so the person gave the saved merge up with the printed command.
+    // Why:  the record and its wait marker go and nothing is made again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (await resolve(sideRef) === undefined) { removeRecord(record); return leave; }
+    // ```
+    let saved_at: String = match crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::look_up_name(session, side_ref)? {
+        crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::NameLookup::Here(oid) => oid,
+        crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::NameLookup::Missing => {
+            if waiting_marker(record).exists() {
+                let _removed: Result<(), _> = remove_merge_intent(record);
+                let _marker: Result<(), _> = std::fs::remove_file(waiting_marker(record));
+            }
+            return Ok(Attempt::Leave);
+        }
+        crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::NameLookup::Unknown => {
+            return Ok(Attempt::Leave);
+        }
+    };
+    if saved_at != intent.new_oid {
+        return Ok(Attempt::Leave);
     }
     let Some(head) = answer(
         session,
         &["rev-parse", "--verify", "--quiet", "HEAD^{commit}"],
-    ) else {
-        return Attempt::Leave;
+    )?
+    else {
+        return Ok(Attempt::Leave);
     };
-    if head == intent.old_oid || is_behind(session, intent.new_oid.as_str(), head.as_str()) {
-        return Attempt::Leave;
+    if head == intent.old_oid {
+        // The branch is where the merge was saved on, so recovery finishes it as it is.
+        // Recovery passes over a record whose marker says that it waits.
+        let _marker: Result<(), _> = std::fs::remove_file(waiting_marker(record));
+        return Ok(Attempt::Leave);
+    }
+    // What: the branch already holds the saved merge, so the person landed it by hand or it landed earlier.
+    // Why:  the record, its wait marker and its side ref go and no line is said.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (isAncestor(newOid, head)) { deleteSideRef(sideRef, newOid); removeRecord(record); return leave; }
+    // ```
+    if head == intent.new_oid {
+        return Ok(Attempt::Leave);
+    }
+    if is_behind(session, intent.new_oid.as_str(), head.as_str())? {
+        let deleted: bool = crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::step_succeeded(
+            session,
+            &[
+                "update-ref",
+                "-d",
+                "--no-deref",
+                "--",
+                side_ref,
+                intent.new_oid.as_str(),
+            ],
+        )?;
+        let gone: bool = if deleted {
+            true
+        } else {
+            matches!(
+                crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::look_up_name(session, side_ref)?,
+                crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::NameLookup::Missing
+            )
+        };
+        if gone {
+            let _removed: Result<(), _> = remove_merge_intent(record);
+            let _marker: Result<(), _> = std::fs::remove_file(waiting_marker(record));
+        }
+        return Ok(Attempt::Leave);
     }
     // What: a record holding the person's captured edits is never made again, and its owner is told so.
     // Why:  those bytes were taken against the target as it was; recovery puts them back and ends the record at once.
@@ -300,23 +470,69 @@ fn try_again<W: Write + ?Sized>(
     // if (carried) return isContained(typedRef, head) ? leave : not(...);
     // ```
     if intent.carried.is_some() {
-        if is_behind(session, typed, head.as_str()) {
-            return Attempt::Leave;
+        if is_behind(session, typed, head.as_str())? {
+            return Ok(Attempt::Leave);
         }
-        return Attempt::Not(String::from(
+        return Ok(Attempt::Not(String::from(
             "it was saved over uncommitted changes to files it writes, which only a merge run by hand carries",
-        ));
+        )));
     }
     if a_merge_is_open_in(place.git_dir) || !may_write(place.git_dir, false, out) {
-        return Attempt::Leave;
+        return Ok(Attempt::Leave);
     }
-    let typed_commit: String = format!("{typed}^{{commit}}");
-    let Some(tip) = answer(
-        session,
-        &["rev-parse", "--verify", "--quiet", typed_commit.as_str()],
-    ) else {
-        return Attempt::Not(format!("{} no longer exists", short(typed)));
+    // What: the commit the saved merge is made again from.
+    // Why:  a merge saved behind a held index lock keeps the commit that was typed, even when the name moved, went or was made anew;
+    //       a merge saved beside an open merge resolves the name again.
+    let (typed_tip, branch_moved_note): (String, String) = if intent.saved_behind_index_lock {
+        let second_parent: String = format!("{}^2", intent.new_oid);
+        let Some(commit) = answer(
+            session,
+            &["rev-parse", "--verify", "--quiet", second_parent.as_str()],
+        )?
+        else {
+            return Ok(Attempt::Not(String::from(
+                "the saved merge commit has no second parent to make the merge again from",
+            )));
+        };
+        let moved_note: String = match answer(
+            session,
+            &["rev-parse", "--verify", "--quiet", typed],
+        )? {
+            Some(now) if now == commit => String::new(),
+            Some(now) => format!(
+                "{typed_short} has moved on since the merge was typed, to {now}; this merge uses the commit {commit} that was typed. ",
+                typed_short = short(typed)
+            ),
+            None => format!(
+                "{typed_short} is gone since the merge was typed; this merge uses the commit {commit} that was typed. ",
+                typed_short = short(typed)
+            ),
+        };
+        (commit, moved_note)
+    } else {
+        let typed_commit: String = format!("{typed}^{{commit}}");
+        let Some(tip) = answer(
+            session,
+            &["rev-parse", "--verify", "--quiet", typed_commit.as_str()],
+        )?
+        else {
+            return Ok(Attempt::Not(format!("{} no longer exists", short(typed))));
+        };
+        (tip, String::new())
     };
+    // What: two commits that conflicted are not worked out again while neither side moved.
+    // Why:  working a merge out takes seconds and holds the mark every other merge of the worktree waits for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (theWaitOf(record)?.commits === commits) return { kind: 'waitForACommit', why, commits };
+    // ```
+    let commits: String = format!("{head} {typed_tip}");
+    if let Some(wait) = the_wait_of(record)
+        && wait.commits.as_ref() == Some(&commits)
+    {
+        return Ok(Attempt::WaitForACommit(wait.why, commits));
+    }
     // What: a target that already holds the branch gets no second merge.
     // Why:  the person made it by hand, and recovery ends the record as it does today.
     //
@@ -324,30 +540,92 @@ fn try_again<W: Write + ?Sized>(
     // ```ts
     // if (isBehind(tip, head)) return { kind: 'leave' };
     // ```
-    if is_behind(session, tip.as_str(), head.as_str()) {
-        return_to_recovery(place, intent);
-        return Attempt::Leave;
+    if is_behind(session, typed_tip.as_str(), head.as_str())? {
+        // The branch that was typed may have been set back since, and then nothing but the side ref
+        // names the commit that was to be merged: the record ends, the side ref stays, and it is said.
+        let saved_second: String = format!("{}^2", intent.new_oid);
+        if !is_behind(session, saved_second.as_str(), head.as_str())? {
+            return Ok(Attempt::Not(format!(
+                "{} was set back to a commit {} already holds, so the commit that was to be merged is in neither",
+                short(typed),
+                short(target)
+            )));
+        }
+        // The person typed the same merge again in the meantime and it landed: the saved one is done,
+        // so no second merge is made and both its record and its side ref go.
+        match answer(
+            session,
+            &[
+                "update-ref",
+                "-d",
+                "--no-deref",
+                side_ref,
+                intent.new_oid.as_str(),
+            ],
+        )? {
+            Some(_) => {}
+            None => return Ok(Attempt::Leave),
+        }
+        if let Err(error) = remove_merge_intent(record) {
+            debug(
+                "savedMergeMadeAgain",
+                format!(
+                    "the record {} could not be removed: {error}",
+                    record.display()
+                )
+                .as_str(),
+            );
+            return Ok(Attempt::Leave);
+        }
+        return Ok(Attempt::Leave);
     }
-    if !is_behind(session, intent.old_oid.as_str(), head.as_str()) {
-        return Attempt::Not(format!(
+    if !is_behind(session, intent.old_oid.as_str(), head.as_str())? {
+        return Ok(Attempt::Not(format!(
             "{} no longer holds the commit it was saved on",
             short(target)
-        ));
+        )));
     }
-    if is_behind(session, head.as_str(), tip.as_str()) {
-        return Attempt::Not(format!(
+    if is_behind(session, head.as_str(), typed_tip.as_str())? {
+        return Ok(Attempt::Not(format!(
             "{} now holds all of {}, so merging is a fast-forward and no longer the merge commit that was saved",
             short(typed),
             short(target)
-        ));
+        )));
     }
-    return match commit_the_merge(place, session, intent, (head.as_str(), tip.as_str(), typed)) {
+    return match commit_the_merge(
+        place,
+        session,
+        intent,
+        (head.as_str(), typed_tip.as_str(), typed),
+    ) {
         Ok((merged, report)) => {
-            rewrite_the_record(session, place, intent, side_ref, (head, merged, report))
+            let _reached = crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::reach_transaction_phase(
+                crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::Phase::MergeSavedMadeAgainMade,
+                None,
+            );
+            Ok(rewrite_the_record(
+                session,
+                place,
+                record,
+                intent,
+                side_ref,
+                (head, merged, report),
+                typed_tip.as_str(),
+                branch_moved_note.as_str(),
+            ))
         }
-        Err(why) => Attempt::Not(why),
+        Err(crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::AgainStop::Wait(why)) => {
+            Ok(Attempt::Wait(why))
+        }
+        Err(crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::AgainStop::Conflict(why)) => {
+            Ok(Attempt::WaitForACommit(why, commits))
+        }
+        Err(crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_questions::AgainStop::Not(why)) => {
+            Ok(Attempt::Not(why))
+        }
     };
 }
+
 /// What:
 ///  The same for a merge command,
 ///  followed by the recovery its round starts with.
@@ -389,6 +667,7 @@ pub(crate) fn recover_dead_merges_after_making_saved_ones_again(
             repository: repository.as_slice(),
             environment: input.environment,
             write_corrections: input.write_corrections,
+            say_wait_each_command: true,
         },
         &mut std::io::stderr(),
     );

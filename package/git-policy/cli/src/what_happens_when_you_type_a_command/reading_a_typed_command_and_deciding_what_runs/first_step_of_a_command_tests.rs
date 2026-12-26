@@ -339,3 +339,75 @@ fn the_link_gate_reads_the_home_the_invocation_names() {
     }
     remove(world.root.as_path());
 }
+
+/// What:
+///  A waiting saved merge is said at every commit,
+///  merge,
+///  pull and push,
+///  and once per cause at other commands.
+/// Why:
+///  The checkout is shared and the first command after the save is often another session's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const w of ['commit', 'merge', 'pull', 'push']) expect(movesOrPublishes(w)).toBe(true);
+/// expect(movesOrPublishes('status')).toBe(false);
+/// ```
+#[test]
+fn a_waiting_saved_merge_is_said_at_every_move_and_publish() {
+    for word in [b"commit".as_slice(), b"merge", b"pull", b"push"] {
+        assert!(
+            moves_or_publishes_a_branch(Some(word)),
+            "{word:?} moves or publishes the branch"
+        );
+    }
+    for word in [b"status".as_slice(), b"log", b"add", b"diff"] {
+        assert!(
+            !moves_or_publishes_a_branch(Some(word)),
+            "{word:?} does not move or publish the branch"
+        );
+    }
+    assert!(!moves_or_publishes_a_branch(None));
+}
+
+/// What:
+///  A record of a cut-off merge makes `git merge --abort` and `git merge --continue` go through recovery,
+///  while `git merge -h` is a help request that skips recovery.
+/// Why:
+///  `--abort` and `--continue` act on a merge and must still settle what a crash left;
+///  only `--help` and `-h` are help.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeRecord('.git/monochromatic-git-policy-cli-merges/record.json', 'bad');
+/// expect(recover(merge, ['--abort'])).toEqual(stop); expect(recover(merge, ['--continue'])).toEqual(stop); expect(recover(merge, ['-h'])).toEqual(clear);
+/// ```
+#[test]
+fn merge_abort_and_continue_recover_while_merge_help_does_not() {
+    let root: PathBuf = fixture("startup-gate-merge-abort-continue");
+    git(&root, &["init", "--quiet"]);
+    let records: PathBuf = root.join(".git/monochromatic-git-policy-cli-merges");
+    std::fs::create_dir_all(records.as_path()).expect("record folder");
+    let record: PathBuf = records.join("00000000-0000-4000-8000-000000000001.json");
+    std::fs::write(record.as_path(), b"a record a crash left").expect("the record");
+    let context = git_context();
+    let worktree: WorktreeIdentity = identity(root.as_path());
+    for word in [b"--abort".as_slice(), b"--continue"] {
+        let region: Vec<std::ffi::OsString> = vec![std::ffi::OsString::from(
+            String::from_utf8_lossy(word).as_ref(),
+        )];
+        match recover_for_command_for_word(&context, &worktree, &[], b"merge", region.as_slice()) {
+            Gate::Stop(_) => {}
+            other => panic!("merge {word:?} must go through recovery: {other:?}"),
+        }
+        assert!(record.exists(), "the cut-off merge's record stands");
+    }
+    let help_region: Vec<std::ffi::OsString> = vec![std::ffi::OsString::from("-h")];
+    assert_eq!(
+        recover_for_command_for_word(&context, &worktree, &[], b"merge", help_region.as_slice()),
+        Gate::Clear,
+        "merge -h is a help request and does not recover"
+    );
+    assert!(record.exists(), "the record stands after the help request");
+    remove(root.as_path());
+}

@@ -192,6 +192,7 @@ export { namePage, } from './page/name.ts';
 export {
   groupByLang,
   groupByName,
+  groupByTag,
 } from './lib/content-group.ts';
 
 /**

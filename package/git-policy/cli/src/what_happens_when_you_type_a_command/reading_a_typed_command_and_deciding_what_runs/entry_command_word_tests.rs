@@ -201,6 +201,7 @@ fn the_earlier_word_does_the_same_as_the_new_word_plus_one_notice_for_every_comm
     let filesystem_section =
         |_: &CheckoutViewpoint<'_>| -> String { return state.filesystem.clone() };
     let route_section = |_: &CheckoutViewpoint<'_>| -> String { return state.route.clone() };
+    let failed_work_section = |_: &CheckoutViewpoint<'_>| -> String { return String::new() };
     let owed_index_records_section =
         |_: &CheckoutViewpoint<'_>| -> String { return state.owed_index_records.clone() };
     let worktree_place_section =
@@ -211,6 +212,7 @@ fn the_earlier_word_does_the_same_as_the_new_word_plus_one_notice_for_every_comm
         filesystem: &filesystem_section,
         route: &route_section,
         owed_index_records: &owed_index_records_section,
+        failed_work: &failed_work_section,
         worktree_place: &worktree_place_section,
     };
     for &command in MANAGEMENT_COMMANDS {

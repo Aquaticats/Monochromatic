@@ -41,6 +41,28 @@ use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_af
 /// ```
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::settling_clone_notices::end_the_notices_of_ended_settlings;
 use std::path::Path;
+/// Import the look through the clones adds set aside.
+/// What:
+///     `settle_the_given_up_clones` takes them one at a time.
+/// Why:
+///     The service pass is where they are removed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { settleTheGivenUpClones } from './settling_given_up_clones';
+/// ```
+use super::settling_given_up_clones::settle_the_given_up_clones;
+/// Import the clones adds set aside.
+/// What:
+///     `given_up_clones` lists them.
+/// Why:
+///     A repository with none opens no device.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { givenUpClones } from './given_up_clone_records';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::given_up_clones;
 
 /// What:
 ///  Settle the live proof-refused clones of one repository
@@ -57,7 +79,34 @@ pub fn settle_the_live_proof_refused_clones(common_dir: &Path) -> Vec<String> {
     // The second copies adds handed over go first: each keeps a snapshot of the checkout standing.
     let mut lines: Vec<String> = settle_left_over_comparison_clones(common_dir);
     lines.extend(settle_the_clones_of_gone_worktrees(common_dir));
+    lines.extend(look_through_the_given_up_clones(common_dir));
     return lines;
+}
+
+/// What:
+///     The live pass over the clones adds set aside;
+///     a repository with none opens no device.
+/// Why:
+///     Each of them was set aside for this service to look through.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lines = lookThroughTheGivenUpClones(commonDir);
+/// ```
+fn look_through_the_given_up_clones(common_dir: &Path) -> Vec<String> {
+    if given_up_clones(common_dir).is_empty() {
+        return Vec::new();
+    }
+    // `match` takes the opened pool or the reason it did not open.
+    let pool: TheLiveSettlingClonePool = match TheLiveSettlingClonePool::open() {
+        Ok(pool) => pool,
+        Err(said) => {
+            return vec![format!(
+                "the set-aside clones could not be looked through because the pool could not be opened ({said})"
+            )];
+        }
+    };
+    return settle_the_given_up_clones(common_dir, &pool);
 }
 
 /// The settle of the proof-refused clones whose worktree is gone.

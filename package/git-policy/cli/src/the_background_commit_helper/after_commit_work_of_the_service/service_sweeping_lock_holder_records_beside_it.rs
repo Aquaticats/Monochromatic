@@ -35,20 +35,25 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::idl
 use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
 /// Import the sweep.
 /// What:
-///  `WholeFolderSweep` reads and removes a slice at a time,
-///  and `sweep_is_due` says whether to begin.
+///  `WholeFolderSweep` begins when a sweep is due and no other one runs,
+///  and reads and removes a slice at a time.
 /// Why:
-///  This file only decides when.
+///  This file only decides when to look.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { WholeFolderSweep, sweepIsDue } from './sweeping-every-holder-record';
+/// import { WholeFolderSweep, type Slice } from './sweeping-every-holder-record';
 /// ```
 use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::sweeping_every_holder_record_a_slice_at_a_time::{
     Slice,
     WholeFolderSweep,
-    sweep_is_due,
 };
+/// Import the failed-records sweep that reads its folder a bounded slice at a time.
+use crate::the_background_commit_helper::after_commit_work_of_the_service::failed_work_records_that_say_why_and_go_in_time::{
+    FailedRecordsSweep,
+    FailedSlice,
+};
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory;
 /// Import the name of the file a person states boots in.
 /// What:
 ///  `ENDED_BOOTS_FILE` is that file's name.
@@ -148,7 +153,10 @@ use std::path::{
 /// ```ts
 /// // Built in: a number of milliseconds.
 /// ```
-use std::time::Duration;
+use std::time::{
+    Duration,
+    SystemTime,
+};
 
 /// What:
 ///  When the task looks,
@@ -173,6 +181,8 @@ pub(crate) struct SweepTimes {
     /// How long after a finished sweep the next one is due.
     pub(crate) between_sweeps: Duration,
     /// How old the note of a running sweep is when its service is taken to have ended.
+    /// It decides only where no service holds the note:
+    /// a running sweep of this release holds it however old its last word grows.
     pub(crate) abandoned_after: Duration,
 }
 
@@ -290,9 +300,84 @@ pub(crate) fn start_sweeping_holder_records_beside_the_service(
 }
 
 /// What:
+///  Start the task that removes failed work records,
+///  a bounded slice at a time with pauses between slices,
+///  for as long as this service runs.
+/// Why:
+///  The first sweep after an installation meets older records,
+///  and a slice at a time keeps that disk work off the path a person waits for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startSweepingFailedRecords(gitDir: string, times: SweepTimes): void
+/// ```
+pub(crate) fn start_sweeping_failed_records_beside_the_service(
+    git_dir: &Path,
+    times: SweepTimes,
+) {
+    let common_dir: PathBuf = common_directory_of(git_dir);
+    let started = spawn_on_runtime(async move {
+        loop {
+            tokio::time::sleep(times.between_looks).await;
+            sweep_failed_once(common_dir.as_path(), times).await;
+            tokio::time::sleep(times.between_sweeps).await;
+        }
+    });
+    if started.is_none() {
+        warn("the failed work records are not swept by this service: no task could be started");
+    }
+}
+
+/// What:
+///  Sweep the failed records of one work directory a slice at a time,
+///  resting between slices and telling the log what each slice cost.
+/// Why:
+///  The holder-records sweep pauses the same way,
+///  so a large folder never takes the disk in one burst.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function sweepFailedOnce(commonDir: string, times: SweepTimes): Promise<void>
+/// ```
+async fn sweep_failed_once(
+    common_dir: &Path,
+    times: SweepTimes,
+) {
+    let work_dir: PathBuf = work_directory(common_dir);
+    let Some(mut sweep) = FailedRecordsSweep::begin(work_dir.as_path()) else {
+        return;
+    };
+    loop {
+        let ran = run_a_slow_job_within_the_budget(move || {
+            let _quiet: LoweredIoPriority = LoweredIoPriority::lower();
+            let slice: FailedSlice = sweep.slice(times.entries_per_slice, SystemTime::now());
+            return (sweep, slice);
+        })
+        .await;
+        let (handed_back, slice) = match ran {
+            Ok(pair) => pair,
+            Err(error) => {
+                warn(format!("a sweep of failed work records did not finish: {error}").as_str());
+                return;
+            }
+        };
+        sweep = handed_back;
+        log(format!(
+            "failed work records swept: {} entries, {} opens, {} stats, {} removals",
+            slice.entries, slice.opens, slice.stats, slice.removals
+        )
+        .as_str());
+        if slice.ended {
+            break;
+        }
+        tokio::time::sleep(times.between_slices).await;
+    }
+}
+
+/// What:
 ///  Run one whole sweep,
 ///  slice by slice,
-///  when one is due.
+///  when one is due and no other sweep of the repository runs.
 ///  `async fn` returns a promise.
 /// Why:
 ///  The pauses between slices leave the disk to others.
@@ -305,19 +390,21 @@ async fn sweep_once_if_due(
     common_dir: &Path,
     times: SweepTimes,
 ) {
-    if !sweep_is_due(common_dir, times.between_sweeps, times.abandoned_after) {
-        return;
-    }
-    // What: `let Some(..) else` leaves when there is nothing to sweep.
-    // Why:  A repository without the folder costs one look.
+    // What: `let Some(..) else` leaves when there is nothing to sweep now.
+    // Why:  No sweep is due, another service's sweep runs, or the repository has no record folder.
+    //       The sweep holds the note until it is dropped at the end of this function.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let sweep = WholeFolderSweep.begin(commonDir); if (!sweep) return;
+    // const sweep = WholeFolderSweep.beginIfDue(commonDir, ...); if (!sweep) return;
     // ```
-    let Some(mut sweep) = WholeFolderSweep::begin(common_dir) else {
+    let Some(mut sweep) =
+        WholeFolderSweep::begin_if_due(common_dir, times.between_sweeps, times.abandoned_after)
+    else {
         return;
     };
+    log("a sweep of the lock-holder records begins");
+    let mut read: usize = 0;
     let mut removed: usize = 0;
     let mut unjudged: BTreeMap<String, usize> = BTreeMap::new();
     loop {
@@ -345,6 +432,7 @@ async fn sweep_once_if_due(
             }
         };
         sweep = handed_back;
+        read += slice.read;
         removed += slice.removed;
         // What: `.entry(boot).or_insert(0)` is the counter of that boot, made at zero when new; `*` writes through it.
         // Why:  Count the records each boot keeps.
@@ -362,9 +450,11 @@ async fn sweep_once_if_due(
         tokio::time::sleep(times.between_slices).await;
     }
     sweep.note_done();
-    if removed > 0 {
-        log(format!("lock-holder records of ended processes removed: {removed}").as_str());
-    }
+    // The line that says the sweep ended, with what it read, so the log answers what a sweep cost.
+    log(
+        format!("lock-holder records of ended processes removed: {removed}, records read: {read}")
+            .as_str(),
+    );
     // What: `.iter().take(n)` walks at most the first `n` pairs.
     // Why:  Tell a person which boot keeps records and how to state that it is over.
     //

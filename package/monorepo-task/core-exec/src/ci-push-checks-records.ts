@@ -128,7 +128,7 @@ export const READ_ATTEMPTS = 3;
  How many requests of the run list and the jobs reads one plan was sized for: it reads jobs for one run fewer.
 
  A run counts against this only when it can hold a record, which is one that lists a record step or whose jobs could not
- be read. Every push run that finishes writes every known pass into its quick job, so the newest one normally answers for
+ be read. Every push run that finishes writes every known pass into its plan job, so the newest one normally answers for
  all of them; the cap stops a check that has never passed from having the whole page of runs read for it.
  */
 export const RUNS_READ_LIMIT = 20;
@@ -219,7 +219,7 @@ export async function readRecordsOf({
    */
   const stateOf = new Map<string, RecordState>();
   /**
-   Passes a quick-job carry step names from an earlier commit, used only for a check no run in the window passed at
+   Passes a plan-job carry step names from an earlier commit, used only for a check no run in the window passed at
    its own head.
    */
   const carriedOf = new Map<string, {

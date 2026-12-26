@@ -217,3 +217,17 @@ fn every_entry_the_wrapper_writes_is_known_and_any_other_is_still_named() {
     assert!(listed.captured.iter().map(String::as_str).eq(["two"]));
     assert!(listed.retired.iter().map(String::as_str).eq(["three"]));
 }
+
+/// The folder of the copies adds set aside holds no slot's record:
+/// the report reads it as neither a record nor an entry it does not know.
+#[test]
+fn the_folder_of_set_aside_copies_names_no_slot() {
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::given_up_folder;
+    let fixture = TheFixturesReaders::made("doctor-set-aside-folder");
+    let common = common_directory_in(&fixture.checkout);
+    let folder = given_up_folder(&common);
+    std::fs::create_dir_all(&folder).expect("the folder of set-aside copies");
+    let listed = names_in(&fixture.checkout, &common);
+    assert!(!listed.incomplete, "{:?}", listed.notes);
+    assert!(listed.bindings.is_empty() && listed.other_records.is_empty());
+}

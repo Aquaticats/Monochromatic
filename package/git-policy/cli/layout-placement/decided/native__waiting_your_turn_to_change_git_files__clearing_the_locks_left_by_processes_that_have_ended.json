@@ -10,5 +10,11 @@
     "folder": "clearing_the_locks_left_by_processes_that_have_ended",
     "file": "sweeping_every_holder_record_a_slice_at_a_time",
     "why": "It removes the records the lock proof reads, by the rule of the pass that stands beside it."
+  },
+  "native/waiting_your_turn_to_change_git_files/clearing_the_locks_left_by_processes_that_have_ended/the_note_that_lets_one_sweep_run_at_a_time.rs": {
+    "crate": "cli",
+    "folder": "clearing_the_locks_left_by_processes_that_have_ended",
+    "file": "the_note_that_lets_one_sweep_run_at_a_time",
+    "why": "It says which service sweeps the records the sweep beside it reads, and when."
   }
 }

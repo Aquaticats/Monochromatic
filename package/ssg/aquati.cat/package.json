@@ -325,6 +325,7 @@
     "@lezer/yaml": "catalog:",
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@monochromatic-dev/test-harness-core-expect": "workspace:*",
     "@types/node": "catalog:",
     "@types/hast": "catalog:",
     "@types/mdx": "catalog:"

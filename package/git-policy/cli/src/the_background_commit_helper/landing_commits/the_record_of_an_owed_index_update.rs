@@ -63,6 +63,11 @@ pub struct Owed {
     pub paths: Vec<Vec<u8>>,
     /// Whether the paths are every path that differs between `old` and `new`.
     pub derived: bool,
+    /// The corrections this landing still owes the files on disk:
+    /// each path,
+    /// the object name of the bytes read there
+    /// and the object name of the bytes the commit holds.
+    pub corrections: Vec<crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::CorrectionDebt>,
 }
 
 /// What:
@@ -87,6 +92,7 @@ pub fn of_intent(intent: &Intent) -> Owed {
         new: intent.new.clone(),
         paths: intent.paths.clone(),
         derived: intent.derived,
+        corrections: intent.corrections.clone(),
     };
 }
 
@@ -146,6 +152,7 @@ pub(crate) fn encode(owed: &Owed) -> String {
     }
     fields.insert(String::from("pathsHex"), Value::from(paths_as_bytes));
     fields.insert(String::from("derived"), Value::from(owed.derived));
+    fields.insert(String::from("corrections"), Value::from(crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::correction_debts_json(owed.corrections.as_slice())));
     return format!("{}\n", Value::Object(fields));
 }
 
@@ -199,6 +206,12 @@ fn decode(text: &str) -> Result<Owed, String> {
             .get("derived")
             .and_then(Value::as_bool)
             .unwrap_or(false),
+        corrections: crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::correction_debts_of_json(
+            value
+                .get("corrections")
+                .and_then(Value::as_str)
+                .unwrap_or("[]"),
+        ),
     });
 }
 
