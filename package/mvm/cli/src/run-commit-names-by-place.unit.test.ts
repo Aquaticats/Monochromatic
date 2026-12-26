@@ -15,6 +15,10 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
@@ -52,13 +56,11 @@ function cleanupOf(path: string,): AsyncDisposable {
  */
 function gitIn(folder: string, args: readonly string[],): void {
   execFileSync(
-    'git',
+    standingGitProgram,
     ['-C', folder, ...args,],
     {
       env: {
-        ...process.env,
-        GIT_CONFIG_GLOBAL: '/dev/null',
-        GIT_CONFIG_NOSYSTEM: '1',
+        ...fixtureGitEnvironment(),
         GIT_AUTHOR_EMAIL: 'test@example.invalid',
         GIT_AUTHOR_NAME: 'Test',
         GIT_COMMITTER_EMAIL: 'test@example.invalid',

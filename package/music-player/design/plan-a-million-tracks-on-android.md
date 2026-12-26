@@ -1667,3 +1667,21 @@ Seen in the same trial and not good yet:
   against 0.27 s on the first start.
   The main thread stood for 1.5 s of it (89 frames) between the tap's row and the start of the song,
   which was already in memory.
+  Its cause was `PlayerController.shownIndex()` asking `uris.indexOf(loadedUri)` for
+  `PackedTracks.positionOfUri`,
+  which tried the path search and then compared every row for a numbered provider,
+  about four walks over all rows on the main thread for one tap,
+  and the lookup of the opening song in `refresh` did the same.
+  **Written by Claude**:
+  `positionOfUri` now asks the list's own index of those addresses (`PackedTracks.byAddress`),
+  and `buildLibrary` makes it on the thread that builds the library,
+  so the main thread neither walks the rows nor makes the index.
+  On the host JVM at 100,000 songs (`PackedTracksAddressLookupTest`),
+  a tap,
+  a saved session and the media session's state compared 200,032,
+  300,048 and 200,032 rows of a numbered list before;
+  the test now holds each to a few path searches at either size.
+  The index costs 8 bytes a numbered song and no bytes a path song,
+  which the levels of the music folder ask for anyway,
+  and about 171 to 575 ns a song on the rented machine.
+  Not measured in the app yet.
