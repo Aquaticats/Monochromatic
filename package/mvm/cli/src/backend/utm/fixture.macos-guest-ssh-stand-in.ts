@@ -9,6 +9,7 @@
 
 import {
   appendFile,
+  readFile,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -39,9 +40,35 @@ await appendFile(
   `${JSON.stringify(args)}\n`,
 );
 
-if (command.includes('KEY_INSTALLED',))
-  process.stdout
-    .write('KEY_INSTALLED\n',);
+/**
+ Whether the state asks the stand-in to refuse key installation.
+ */
+const failKeyInstall = await (async function check(): Promise<boolean> {
+  try {
+    await readFile(
+      join(
+        state,
+        'fail-key-install',
+      ),
+    );
+    return true;
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return false;
+  }
+})();
+if (command.includes('KEY_INSTALLED',)) {
+  if (failKeyInstall) {
+    process.stderr
+      .write('the guest refused the key\n',);
+    process.exitCode = 1;
+  }
+  else
+    process.stdout
+      .write('KEY_INSTALLED\n',);
+}
 else if (command.includes('shutdown',))
   process.stdout
     .write('',);
