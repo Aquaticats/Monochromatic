@@ -716,16 +716,19 @@ fn a_switch_meeting_a_dead_lock_switches_while_the_service_runs() {
 }
 
 /// What:
-///  A client killed after its request was taken by the service,
+///  A client stopped and then killed after its request was taken by the service,
 ///  whose commit the living Git of this checkout holds behind the lock:
 ///  the held commit still lands by itself when that Git ends.
 /// Why:
 ///  Nobody waits for the commit and no later command is run,
 ///  so a held commit that only a later command settles is lost to a killed session.
+///  The client is stopped while the service decides,
+///  so its connection stays open until the commit is held,
+///  and it is killed once the held record is there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// startHolder(); spawnClient(); await queued(); killClient(); await holderEnd(); await commitOnBranch();
+/// startHolder(); spawnClient(); await queued(); stopClient(); await heldRecord(); killClient(); await holderEnd(); await commitOnBranch();
 /// ```
 #[test]
 fn a_held_commit_whose_client_is_gone_lands_by_itself() {
@@ -768,8 +771,17 @@ fn a_held_commit_whose_client_is_gone_lands_by_itself() {
         },
         &|| return service_log(fixture.root.as_path()),
     );
-    let _killed = client.kill();
-    let _waited = wait_within(client, PATIENCE).expect("the killed client is reaped");
+    // SAFETY: the signal goes to a child this control started, named by its returned process number.
+    let _stopped = unsafe { libc::kill(client.id() as i32, libc::SIGSTOP) };
+    wait_for_event(
+        "the client process is stopped after its request was taken",
+        PATIENCE,
+        &|| {
+            return std::fs::read_to_string(format!("/proc/{}/stat", client.id()))
+                .is_ok_and(|stat| return stat.contains(") T "));
+        },
+        &|| return service_log(fixture.root.as_path()),
+    );
     wait_for_event(
         "the service holds the commit while the living Git keeps the lock",
         SETTLED_PATIENCE,
@@ -783,6 +795,8 @@ fn a_held_commit_whose_client_is_gone_lands_by_itself() {
             );
         },
     );
+    let _killed = client.kill();
+    let _waited = wait_within(client, PATIENCE).expect("the killed client is reaped");
     assert!(
         lock.exists(),
         "the living Git of this checkout keeps the lock: {}",
@@ -1012,6 +1026,9 @@ fn two_services_meeting_one_dead_lock_land_both_batches_and_set_it_aside_once() 
         repo.as_path(),
         &["commit", "--quiet", "--message=base"],
     );
+    let subjects_before: usize = git_text(&fixture, repo.as_path(), &["log", "--format=%s"])
+        .lines()
+        .count();
     std::fs::write(repo.join("a.txt"), "mine one\n").expect("a.txt");
     std::fs::write(repo.join("b.txt"), "mine two\n").expect("b.txt");
     let (lock, inode): (PathBuf, u64) = write_dead_lock(repo.as_path());
@@ -1069,7 +1086,7 @@ fn two_services_meeting_one_dead_lock_land_both_batches_and_set_it_aside_once() 
     let lines: Vec<&str> = subjects.lines().collect();
     assert_eq!(
         lines.len(),
-        3,
+        subjects_before + 2,
         "both commits landed on the base: {subjects}"
     );
     assert!(
