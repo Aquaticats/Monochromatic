@@ -123,7 +123,10 @@ function cargoCommandsOf(body: BuildTarget,): readonly string[] {
           quote,
           start + 1,
         );
-        if ((end !== (-1)) && (script.slice(start + 1, end,) !== '')) {
+        if ((end !== (-1)) && (script.slice(
+          start + 1,
+          end,
+        ) !== '')) {
           commands.push(script.slice(
             start + 1,
             end,
@@ -180,8 +183,12 @@ function isCoveredBody({
         return COMMANDS_CLIPPY_COVERS.has(command,);
       },)
   ) return true;
-  if (body.invokes.length === 0) return false;
-  return body.invokes
+  /**
+   The targets this body starts.
+   */
+  const invoked = body.invokes;
+  if (invoked.length === 0) return false;
+  return invoked
     .every(function isRunAlready(address: string,): boolean {
       /**
        The started task as a folder and a name.
@@ -235,15 +242,19 @@ export function lintTasksClippyCovers({
       from: '',
       address,
     },);
-    if ((at.name !== LINT_FAMILY) && (!at.name.startsWith(`${LINT_FAMILY}.`,))) continue;
+    /**
+     The name the address gives.
+     */
+    const targetName = at.name;
+    if ((targetName !== LINT_FAMILY) && (!targetName.startsWith(`${LINT_FAMILY}.`,))) continue;
     /**
      The folder's targets.
      */
     const targets = targetsOf(at.folder,);
-    if (!targets.has(at.name,)) continue;
+    if (!targets.has(targetName,)) continue;
     for (const body of bodiesOf({
       targets,
-      name: at.name,
+      name: targetName,
     },)) runSignatures.add(signatureOf(body,),);
   }
   /**
