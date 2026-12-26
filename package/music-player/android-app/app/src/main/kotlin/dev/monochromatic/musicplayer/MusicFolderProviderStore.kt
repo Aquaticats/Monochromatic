@@ -580,16 +580,14 @@ internal class MusicFolderProviderStore(
     private fun openExistingFile(name: String, mode: String): Long {
         /** Id the file had at an earlier call, or null when nothing is remembered. */
         val remembered: String? = fileDocumentIds[name]
-        if (remembered != null) {
-            /** Descriptor answer under the remembered id, negative on failure. */
-            val answered: Long = openDescriptor(remembered, mode)
-            if (answered >= 0L) {
-                return answered
-            }
-            // Somebody may have removed or replaced the file since: it is looked up anew before anything is said about
-            // it, because a file that is gone is made again and a folder that refuses to be written is told to the person.
-            fileDocumentIds.remove(name)
+        /** Descriptor answer under the remembered id, negative on failure, or null when none was asked for. */
+        val answered: Long? = remembered?.let { id -> openDescriptor(id, mode) }
+        if (answered != null && answered >= 0L) {
+            return answered
         }
+        // Somebody may have removed or replaced the file since, so it is looked up anew before anything is said:
+        // a file that is gone is made again, while a folder that refuses to be written is told to the person.
+        fileDocumentIds.remove(name)
         /** Outcome of asking the provider for the named file. */
         val lookup: ChildLookup = findFileId(name)
         if (lookup.errorCode != MUSIC_FOLDER_ERROR_NONE) {
@@ -598,7 +596,8 @@ internal class MusicFolderProviderStore(
         /** Document id of the named file, or null when absent. */
         val childId: String = lookup.documentId
             ?: return -MUSIC_FOLDER_ERROR_MISSING_FILE.toLong()
-        return openDescriptor(childId, mode)
+        // The same file refused under the same id: its first answer says why, and it is not asked twice.
+        return if (answered != null && childId == remembered) answered else openDescriptor(childId, mode)
     }
 
     /**
