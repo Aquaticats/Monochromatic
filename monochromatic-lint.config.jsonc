@@ -233,6 +233,22 @@
       },
     },
   },
+  // The nearest-vectors crate was written with the two layout rules on and needs no allow list.
+  // Its name does not begin with `layout-` for the same reason as the block above.
+  {
+    "name": "folder-and-file-order-of-nearest-vectors",
+    "files": [
+      "package/nearest-vectors/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
   // The git wrapper switched the same two layout rules on for the whole crate on 2026-11-25, with the
   // loops it has and the rest of that day's findings on two allow lists that may only shrink
   // (doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md). Every line of either list is

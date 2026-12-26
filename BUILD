@@ -3772,6 +3772,11 @@ files(
 )
 
 files(
+    name="workspace_sources_package_nearest-vectors_core-rust",
+    sources=["package/speed-comparison-in-turns/core-rust/**"],
+)
+
+files(
     name="workspace_sources_package_nested-wayland-session_cli",
     sources=["package/speed-comparison-in-turns/core-rust/**"],
 )
@@ -7400,6 +7405,7 @@ adhoc_tool(
         "//package/mutation-test/cli-unused-export:build",
         "//package/mvm/cli:build",
         "//package/named-error/core:build",
+        "//package/nearest-vectors/core-rust:build",
         "//package/nested-wayland-session/cli:build",
         "//package/nested-wayland-session/starting-a-program-in-a-test-rust:build",
         "//package/null-record/core:build",
@@ -8049,6 +8055,7 @@ adhoc_tool(
         "//package/music-player/search-core:test",
         "//package/music-player/truepeak-core:test",
         "//package/music-player/truepeak-core.bench:test",
+        "//package/nearest-vectors/core-rust:test",
         "//package/nested-wayland-session/cli:test",
         "//package/nested-wayland-session/starting-a-program-in-a-test-rust:test",
         "//package/numeric-format/core:test",
@@ -8658,6 +8665,7 @@ adhoc_tool(
         "//package/mvm/cli:lint",
         "//package/mvm/guest-name:lint",
         "//package/named-error/core:lint",
+        "//package/nearest-vectors/core-rust:lint",
         "//package/nested-wayland-session/cli:lint",
         "//package/nested-wayland-session/starting-a-program-in-a-test-rust:lint",
         "//package/null-record/core:lint",
