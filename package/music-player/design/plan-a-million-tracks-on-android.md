@@ -1726,3 +1726,62 @@ Nothing ran out of memory and nothing crashed.
 
 The first try of the first start ended because the trial's own hand did not get the folder picker open;
 the second try is the one that counts.
+
+### Why the last song waited for the rows, 2026-12-26T02:38:28-05:00
+
+The log of that trial's second start (pid 15286) shows the place was ready long before it was used:
+
+- `1798266797.364 15286 15286 I MusicPlayer: first list of the folder: fromFile=true tracks=1000000 ms=6294`
+  is the complete list the app holds,
+  and `1798266797.365 ... MusicPlayerSearch: search library replaced
+  generation=2 tracks=0` starts the ingest that builds it.
+- From `1798266812.431` to `1798266816.615`,
+  thread 15417 (`DefaultDispatch`) fed the Search index a
+  hundred batches of 10,000,
+  each push taking about 19 to 25 ms;
+  the main thread 15286 logged nothing
+  between the first list and the install.
+- `1798266816.615 15286 15417 I MusicPlayerScan: library published tracks=1000000 installed=true
+  ms=19250.049763` is the install of all rows,
+  and `1798266816.639 ... PlaybackService streamed 1000000
+  tracks (RestoredSavedSession)` is the final load.
+- `1798266816.643 15286 15286 I MusicPlayer: last place of the folder: restored=true fromFolder=true
+  keptSealed=false` follows at once,
+  19.279 s after the first list.
+
+`simpleperf` over the same start names the work in that interval:
+`DefaultDispatch` 34.54 %,
+`music-folder-an` 29.64 % and `HeapTaskDaemon` 22.60 % of samples,
+with `LibraryIngest.finish` 6.77 %,
+`LibraryFeed.accept` 3.54 %,
+`SearchService` about 2.7 % and `PackedTracks` 17.49 % in callchains.
+Heap collections on thread 15291 freed about 23 MB every 100 ms,
+with the heap near 150 MB.
+
+The cause was ordering,
+not the folder's answer.
+`MusicFolderOwner` already completed the place from the
+first `Opened` run (`MusicFolderOwner.kt:569-576`),
+but `PlaybackService` called `restoreLastPlace` only
+after `scanner.scan` and `finishBuilt` had installed every row (before commit `21570bfbfcc`,
+`PlaybackService.kt:1852-1853`),
+and `FolderPlaceRestore.apply` then restored it
+(`FolderPlaceRestore.kt:333`).
+The answer waited in the owner while the ingest built,
+installed and fed
+all million rows.
+
+**Written by Claude**:
+`restoreLastPlace` now starts before the rows are read (`PlaybackService.kt:1630-1633`,
+and the picked-folder path at `PlaybackService.kt:2136`),
+`lastPlaces.awaiting` moves with it,
+and
+`PlayerController.restoreSavedSelectionAfterUnlock` loads the saved song paused by its address while
+the list is still loading (`PlayerController.kt:2015-2072`),
+with the list adopting its row when it
+stands.
+`FolderPlaceRestoreBeforeListTest` now expects the load before the list,
+and
+`MusicFolderOpeningPlaceTest.theLastSongStandsWithTheFirstSongsAfterOneRunOfRows` checks that one run of
+rows is enough for the last song to load.
+Not measured in the app yet.

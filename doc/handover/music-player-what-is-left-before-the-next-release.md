@@ -36,7 +36,8 @@ The fourth is the trial with a million songs on Android:
     because every row's address was built,
     taken apart and looked up again;
   - the last song came back after a minute,
-    now as soon as the list stands.
+    now as soon as the folder's place answers,
+    before the other rows.
 
 Then the four are tried together,
 the owner is told once more in the session,
