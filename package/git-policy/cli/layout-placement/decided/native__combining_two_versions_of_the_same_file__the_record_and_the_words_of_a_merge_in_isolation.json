@@ -1,4 +1,10 @@
 {
+  "native/combining_two_versions_of_the_same_file/the_record_and_the_words_of_a_merge_in_isolation/merge_record_claim.rs": {
+    "crate": "cli",
+    "folder": "the_record_and_the_words_of_a_merge_in_isolation",
+    "file": "merge_record_claim",
+    "why": "It is the per-record claim that lets one finisher work on one saved merge record at a time and lets a dead finisher's claim be taken over."
+  },
   "native/combining_two_versions_of_the_same_file/the_record_and_the_words_of_a_merge_in_isolation/merge_install_guard.rs": {
     "crate": "cli",
     "folder": "the_record_and_the_words_of_a_merge_in_isolation",

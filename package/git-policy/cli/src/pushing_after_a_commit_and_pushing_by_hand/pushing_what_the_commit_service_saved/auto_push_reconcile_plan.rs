@@ -291,3 +291,32 @@ pub fn attempt_of(
         Err(stopped) => Err(stopped),
     };
 }
+
+/// What a reconcile run answers with:
+/// its end,
+/// or the merge push it must have run before it can go on.
+/// Why:
+///   The push of an integrated race is a command the top level runs,
+///   never one this loop runs itself,
+///   so the loop stops where that push goes and is entered again with its answer
+///   (`doc/planning/cli-git-source-layout-target-tree.md`,
+///   "Run this next").
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ReconcileStep = { done: Integrated } | { pushMerge: { destination: Destination; mergeOid: string } };
+/// ```
+pub(crate) enum ReconcileStep {
+    /// The run is over:
+    /// the merge was published,
+    /// or the run says why it was not.
+    Done(Result<Integrated, SingleFlightError>),
+    /// Publish this merge to this destination,
+    /// then answer the run with the attempt that push ended in.
+    PushMerge {
+        /// Where the merge goes.
+        destination: Destination,
+        /// The merge commit the push publishes.
+        merge_oid: String,
+    },
+}

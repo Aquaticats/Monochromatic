@@ -28,6 +28,9 @@
 //! - `merge_isolation_journal.rs`:
 //!   the durable intent record of an isolated merge,
 //!   and whether the process that owns one still runs.
+//! - `merge_record_claim.rs`:
+//!   the claim on one merge record that lets one finisher work on it at a time,
+//!   and the takeover of a dead finisher's claim.
 //! - `merge_install_guard.rs`:
 //!   the one mark of a merge installing in a worktree,
 //!   the clearing of a dead mark,
@@ -59,6 +62,9 @@ pub mod merge_isolation_journal_conflict;
 
 /// The durable intent record of an isolated merge.
 pub mod merge_isolation_journal;
+
+/// The claim on one merge record that lets one finisher work on it at a time.
+pub mod merge_record_claim;
 
 /// The one mark of a merge installing in a worktree,
 /// the clearing of a dead mark,

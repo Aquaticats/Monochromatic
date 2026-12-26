@@ -389,7 +389,7 @@ fn continue_the_integration(
             merge_oid,
         } => {
             let command: NextCommand = gated_merge_push(
-                integrating.reconciling.git(),
+                &integrating.reconciling.git,
                 integrating.global_prefix.as_slice(),
                 integrating.tokens.as_slice(),
                 &destination,
@@ -458,7 +458,7 @@ fn the_words_of_a_stopped_integration(
     stderr: &mut dyn Write,
 ) -> i32 {
     debug(TAG, &format!("stacking the failed push stopped: {error}"));
-    let plan: &Reconcile = integrating.reconciling.plan();
+    let plan: &Reconcile = &integrating.reconciling.plan;
     let wording = wording_of(plan);
     let remote: &str = plan.destination.remote.as_str();
     let kept: &str = plan.local.as_str();

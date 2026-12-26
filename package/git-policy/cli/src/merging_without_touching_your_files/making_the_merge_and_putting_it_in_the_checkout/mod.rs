@@ -51,6 +51,10 @@
 //! - `saved_merge_made_again_record.rs`:
 //!   what becomes of the record after an attempt,
 //!   and who is told.
+//! - `saved_merge_made_again_capture.rs`:
+//!   the captured work with every layer the branch already holds removed.
+//! - `saved_merge_made_again_reading.rs`:
+//!   the reading steps of one attempt to make a saved merge again.
 //! - `saved_merges_made_again_on_a_moved_target.rs`:
 //!   a saved merge whose target moved,
 //!   made again before recovery reads its record.
@@ -97,6 +101,12 @@ pub(crate) mod saved_merge_made_again_commit;
 
 /// What becomes of the record of a saved merge after an attempt.
 pub(crate) mod saved_merge_made_again_record;
+
+/// The captured work with every layer the branch already holds removed.
+pub(crate) mod saved_merge_made_again_capture;
+
+/// The reading steps of one attempt to make a saved merge again.
+pub(crate) mod saved_merge_made_again_reading;
 
 /// The checks that run on a merge tree after the version rises rewrite it.
 pub mod merge_isolation_round_tree_checks_after_the_rises;

@@ -51,6 +51,9 @@ pub mod auto_push_reconcile_awaiting;
 /// and the record that settles a move left half done.
 pub mod auto_push_reconcile_branch_advance;
 
+/// Whether the branch a reconcile run was planned on has moved since.
+pub mod auto_push_reconcile_branch_moved;
+
 /// Everything a push decides before Git sends anything.
 pub mod deciding_what_a_push_would_send;
 

@@ -38,7 +38,10 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 /// Where recovery runs Git.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
 /// Whether the merge's commit is behind the head the branch moved to.
-use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::is_ancestor_awaiting;
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::{
+    is_ancestor_awaiting,
+    the_merge_is_in_the_branch_awaiting,
+};
 /// What one recovery came to,
 /// and the refusal that carries whether the merge began.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::{
@@ -86,7 +89,7 @@ pub(crate) async fn a_branch_that_moved_awaiting<W: Write + ?Sized>(
     //  to the moved head, and their own work is merged onto it rather than written back as it was before the merge, which
     //  would show the merge's lines undone. The record stays until their bytes are in the files.
     if intent.carried.is_some()
-        && is_ancestor_awaiting(place, root, intent.new_oid.as_str(), head).await?
+        && the_merge_is_in_the_branch_awaiting(place, root, intent, head).await?
     {
         let action: MergeRecoveryAction =
             settle_moving_the_record_aside_awaiting(place, record, intent, head, out).await?;
@@ -109,6 +112,19 @@ pub(crate) async fn a_branch_that_moved_awaiting<W: Write + ?Sized>(
                 branch_moved: false,
             }));
         }
+        drop_the_records_refs_then_the_record_or_say(
+            place,
+            root,
+            record,
+            intent,
+            SideRef::Drop,
+            began,
+            out,
+        )
+        .await?;
+        return Ok(MergeRecoveryAction::AlreadyLanded);
+    }
+    if the_merge_is_in_the_branch_awaiting(place, root, intent, head).await? {
         drop_the_records_refs_then_the_record_or_say(
             place,
             root,

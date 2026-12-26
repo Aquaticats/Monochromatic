@@ -19,12 +19,11 @@
 /// which recovery clears before the records are walked.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard::{
     InstallGuard,
-    TakeOutcome,
     a_dead_install_guard,
     clear_install_guard,
-    take_install_guard,
     dead_install_guard_owner,
     install_guard_holder,
+    the_mark_for_a_settle,
 };
 /// The one job of the blocking pool that reads the records,
 /// so a disk that makes a read wait holds no worker of the runtime
@@ -47,6 +46,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
     read_plain_file,
 };
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::owner_liveness;
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_record_claim::claim_or_leave_to_its_finisher;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
     MergeIntent,
     list_merge_intents,
@@ -193,43 +193,6 @@ fn a_dead_owners_record_is_among(planned: &[(PathBuf, MergeIntent, OwnerLiveness
         }
     }
     return false;
-}
-
-/// What:
-///  Take the worktree's install mark for a settle,
-///  or nothing when a command that still runs holds it.
-/// Why:
-///  A held mark means another command is writing this checkout,
-///  a merge or a settle,
-///  and it settles what it claimed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function theMarkForASettle(gitDir: string): InstallGuard | undefined;
-/// ```
-fn the_mark_for_a_settle(git_dir: &Path) -> Result<Option<InstallGuard>, RecoveryError> {
-    let transaction_id: String = match random_uuid() {
-        Ok(id) => id,
-        Err(error) => return Err(RecoveryError(error.0)),
-    };
-    let owner: TransactionOwner =
-        match current_transaction_owner(transaction_id.as_str(), now_iso().as_str()) {
-            Ok(found) => found,
-            Err(error) => return Err(RecoveryError(error.to_string())),
-        };
-    return Ok(match take_install_guard(git_dir, &owner)? {
-        TakeOutcome::Took(guard) => Some(guard),
-        TakeOutcome::HeldBy(holder_pid) => {
-            debug(
-                "recoverInterruptedMerges",
-                format!(
-                    "process {holder_pid} holds the install mark, so no record is settled here"
-                )
-                .as_str(),
-            );
-            None
-        }
-    });
 }
 
 /// What:
@@ -412,6 +375,16 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
         if liveness == OwnerLiveness::Dead && !record.exists() {
             continue;
         }
+        // What: this finisher's claim on the dead record, or nothing when another live finisher holds it.
+        // Why:  a finisher's pass over saved merges and another command's recovery can read one dead record together,
+        //       and each would make or install the merge again; one claim on the record lets one of them work.
+        let _claim: Option<crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_record_claim::RecordClaim> = match liveness {
+            OwnerLiveness::Alive => None,
+            OwnerLiveness::Dead => match claim_or_leave_to_its_finisher(record.as_path())? {
+                Some(held) => Some(held),
+                None => continue,
+            },
+        };
         // A record the pass over saved merges left waiting for a cause that can go away stays for the next command,
         //  so recovery does not end it now.
         if liveness == OwnerLiveness::Dead && waiting_marker(record.as_path()).exists() {

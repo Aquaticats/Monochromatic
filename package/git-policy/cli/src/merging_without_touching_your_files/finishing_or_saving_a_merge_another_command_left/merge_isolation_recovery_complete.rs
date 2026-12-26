@@ -19,15 +19,18 @@
 
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_changes::Change;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::MergeIntent;
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_moved::settle_moved_branch_awaiting;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_install::install_entries_awaiting;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::{
     resolve_commit_awaiting,
     symbolic_ref_awaiting,
+    the_merge_is_in_the_branch_awaiting,
 };
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::partly_installed;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::{
     Installed,
+    MergeRecoveryAction,
     MergeRefusal,
 };
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_refusals::{
@@ -127,11 +130,30 @@ pub async fn complete_awaiting<W: std::io::Write + ?Sized>(
     if let Err(error) =
         run_git_checked_awaiting(&place.git, &GitRequest::new(root, &arguments)).await
     {
-        // Another command may have landed this same merge between the branch's read and this write: its own compare-and-swap
-        //  then leaves the branch naming the merge, which is the merge landed and not a refusal to report (a trial reviewer's
-        //  finding). A checkout another command switched meanwhile keeps the record, as it does for a merge found landed.
-        if matches!(resolve_commit_awaiting(place, root, target).await, Ok(Some(found)) if found == intent.new_oid)
-        {
+        // Another command may have landed this same merge between the branch's read and this write,
+        //  or landed a merge of the same two commits made again under another commit id:
+        //  its second parent and carried work are in the branch now, so this merge is landed and not a refusal to report.
+        //  A checkout another command switched meanwhile keeps the record, as it does for a merge found landed.
+        let now_names: Option<String> = match resolve_commit_awaiting(place, root, target).await {
+            Ok(found) => found,
+            Err(error) => {
+                return Err(MergeRefusal {
+                    error,
+                    began: true,
+                });
+            }
+        };
+        let landed_there: bool = match now_names.as_deref() {
+            Some(found) if found == intent.new_oid => true,
+            Some(found) => {
+                match the_merge_is_in_the_branch_awaiting(place, root, intent, found).await {
+                    Ok(held) => held,
+                    Err(refusal) => return Err(refusal),
+                }
+            }
+            None => false,
+        };
+        if landed_there {
             let landed_here: Option<String> = symbolic_ref_awaiting(place, root)
                 .await
                 .map_err(partly_installed)?;
@@ -144,6 +166,15 @@ pub async fn complete_awaiting<W: std::io::Write + ?Sized>(
                         record,
                     ),
                 ));
+            }
+            if let Some(found) = now_names.as_deref()
+                && found != intent.new_oid
+            {
+                let settled: MergeRecoveryAction =
+                    settle_moved_branch_awaiting(place, record, intent, found, true, out).await?;
+                if settled == MergeRecoveryAction::IndexHeld {
+                    return Ok(Installed::IndexHeld);
+                }
             }
             return Ok(Installed::Written);
         }

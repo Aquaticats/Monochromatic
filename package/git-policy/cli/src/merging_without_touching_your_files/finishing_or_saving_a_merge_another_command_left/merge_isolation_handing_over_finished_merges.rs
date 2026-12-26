@@ -31,8 +31,8 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 };
 /// Import the questions about the branch a settle asks Git.
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::{
-    is_ancestor_awaiting,
     resolve_commit_awaiting,
+    the_merge_is_in_the_branch_awaiting,
 };
 /// Import the judgement of the push trigger,
 /// the watch it judges and the record it leaves.
@@ -180,21 +180,13 @@ pub(crate) async fn owe_the_push_if_the_branch_holds_the_merge_awaiting(
     let Some(tip) = resolve_commit_awaiting(place, root, branch).await? else {
         return Ok(());
     };
-    let brought_in: Option<String> =
-        resolve_commit_awaiting(place, root, format!("{}^2", intent.new_oid).as_str()).await?;
-    for merged in std::iter::once(intent.new_oid.as_str()).chain(brought_in.as_deref()) {
-        let holds: bool = match is_ancestor_awaiting(place, root, merged, tip.as_str()).await {
+    let holds: bool =
+        match the_merge_is_in_the_branch_awaiting(place, root, intent, tip.as_str()).await {
             Ok(found) => found,
             Err(refusal) => return Err(refusal.error),
         };
-        if holds {
-            return owe_the_push_of_a_merge(
-                &place.git,
-                place.git_dir.as_path(),
-                intent,
-                tip.as_str(),
-            );
-        }
+    if holds {
+        return owe_the_push_of_a_merge(&place.git, place.git_dir.as_path(), intent, tip.as_str());
     }
     return Ok(());
 }
