@@ -212,9 +212,7 @@ export function buildRunReportFromUsage({
   /**
    Cost at the create's hourly price for setup plus command time.
    */
-  const billableSeconds = usage.setupSeconds
-    + usage.commandSeconds
-    + (usage.afterCommandSeconds ?? 0);
+  const billableSeconds = usage.setupSeconds + usage.commandSeconds + (usage.afterCommandSeconds ?? 0);
   const cost = (size?.hourlyPrice === undefined)
     ? undefined
     : {
