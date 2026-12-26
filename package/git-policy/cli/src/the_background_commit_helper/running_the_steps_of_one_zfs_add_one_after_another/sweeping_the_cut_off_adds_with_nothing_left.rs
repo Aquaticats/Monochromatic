@@ -451,7 +451,7 @@ fn remove_leave_out_list_temps_when_no_writer_lives(home: &Path) {
         let prefix: OsString = claim_prefix(slot);
         match live_owner_at_generation(home, prefix.as_os_str(), generation) {
             Ok(None) => {}
-            Ok(Some(_owner)) | Err(_why) => return,
+            Ok(Some(_)) | Err(_) => return,
         }
     }
     for path in temps {
