@@ -9,15 +9,16 @@
 // ```
 package dev.monochromatic.musicplayer
 
-// What:     Imports from `dev.monochromatic.musicplayer.core` bring in the entry types the cases build.
-// Why:      The cases build rows and headers the same way the core layer does.
+// What:     Imports from `dev.monochromatic.musicplayer.core` bring in the entry type and shared row and header fixtures.
+// Why:      The cases build rows and headers the same way the core layer does, through one owner.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import type { TrackListEntry, TrackRowModel } from "core/TrackListEntries";
+// import { TrackListEntry, header, row } from "core/TrackListFixtures";
 // ```
 import dev.monochromatic.musicplayer.core.TrackListEntry
-import dev.monochromatic.musicplayer.core.TrackRowModel
+import dev.monochromatic.musicplayer.core.header
+import dev.monochromatic.musicplayer.core.row
 
 // What:     JUnit's assertions and test annotation register each folder reveal case.
 // Why:      Each case compares one expected list position with the function's result.
@@ -30,7 +31,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 // What:     `class TrackListFolderScrollTest` groups the folder reveal target cases.
-// Why:      One class keeps the row and header builders next to the cases that use them.
+// Why:      The cases share the row and header fixtures with the core track-list tests.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -38,29 +39,6 @@ import org.junit.Test
 // ```
 /** Verifies which list item the folder reveal scrolls to for each arrangement of playing row and headers. */
 class TrackListFolderScrollTest {
-    // What:     `private fun row(...)` builds one track row entry.
-    // Why:      Each case states only the library index; the playing row is named to the function under test by its
-    //           index, because the rows of a page carry no playing flag.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const row = (index: number): TrackListEntry => ({ kind: "row", row: { indexInLibrary: index } });
-    // ```
-    /** Builds one track row entry with the given library index. */
-    private fun row(index: Int): TrackListEntry = TrackListEntry.RowEntry(
-        TrackRowModel(indexInLibrary = index, title = "Track $index", supportingLine = null, isCurrent = false),
-    )
-
-    // What:     `private fun header(...)` builds one subfolder header entry.
-    // Why:      Each case names the subfolder that its following rows belong to.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const header = (name: string): TrackListEntry => ({ kind: "header", name, trackCount: 1 });
-    // ```
-    /** Builds one subfolder header entry with the given name. */
-    private fun header(name: String): TrackListEntry = TrackListEntry.HeaderEntry(name = name, trackCount = 1)
-
     // What:     `@Test fun playingRowInSubfolderScrollsToItsHeader()` checks a playing row under a subfolder header.
     // Why:      The header that sits directly above the row is the subfolder that holds it.
     //

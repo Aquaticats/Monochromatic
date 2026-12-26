@@ -24,14 +24,6 @@ import org.junit.Test
 // ```
 /** Verifies what the list reports to the measure refresh for each first visible position. */
 class FirstVisibleTrackTest {
-    /** Builds one track row entry with the given library index. */
-    private fun row(index: Int): TrackListEntry = TrackListEntry.RowEntry(
-        TrackRowModel(indexInLibrary = index, title = "Track $index", supportingLine = null, isCurrent = false),
-    )
-
-    /** Builds one subfolder header entry. */
-    private fun header(name: String): TrackListEntry = TrackListEntry.HeaderEntry(name = name, trackCount = 1)
-
     /** Collects what [reportFirstVisibleTrack] reports for [positions] over [entries]. */
     private fun reported(entries: List<TrackListEntry>, vararg positions: Int): List<Int> = runBlocking {
         /** Values reported so far, in report order. */
