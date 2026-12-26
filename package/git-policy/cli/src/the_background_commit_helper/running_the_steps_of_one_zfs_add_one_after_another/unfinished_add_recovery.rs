@@ -70,11 +70,9 @@ use super::unfinished_add_recovery_slots::{
     a_typed_add_or_removal_names_this_slot,
     canonical_or_itself,
     inside_this_slot,
-    names_the_same_slot,
     refuse_a_copied_administration_in_the_slots,
     selected_registration,
     slot_inside,
-    the_slot_path,
     the_slot_stood_in,
 };
 use super::add_proof_unmounted_clone::the_record_names_an_unmounted_clone as note_an_unmounted_clone;
