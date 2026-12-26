@@ -265,6 +265,9 @@ impl Worker {
             match receiver.recv() {
                 Ok(Input::Report(paths)) => self.handle(paths.as_slice()),
                 Ok(Input::Recovered(paths)) => {
+                    if self.ledger.is_none() {
+                        self.ledger = Ledger::restore_if_present();
+                    }
                     if let Some(ledger) = self.ledger.as_mut() {
                         ledger.recovered(&paths);
                     }
