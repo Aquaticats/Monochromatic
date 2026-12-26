@@ -574,8 +574,10 @@ Reproduces the shape the repo already uses:
 `package/forbidden-strings/core` is a library package consumed by
 `package/forbidden-strings/cli` over a `../../forbidden-strings/core` path dependency.
 No Cargo workspace is introduced,
-so the invariant in `doc/planning/cargo-toml-file-enforcer.md` ("the no-workspace architecture is deliberate",
-fifteen standalone `Cargo.toml` files) holds unchanged.
+so the invariant in [`doc/planning/cargo-toml-file-enforcer.md`](cargo-toml-file-enforcer.md)
+("the no-workspace architecture is deliberate",
+recorded in [`doc/decision/no-root-cargo-workspace.md`](../decision/no-root-cargo-workspace.md))
+holds unchanged.
 
 New crate names must be checked against `forbidden-strings.append.local.txt`
 before use (NCD),

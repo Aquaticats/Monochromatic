@@ -105,7 +105,10 @@ Approved plan:
    prune tracks whose files moved.
 - Cargo workspace:
    none.
-   `music-player` is standalone like `package/cli/forbidden-strings`.
+   `music-player` is standalone like `package/cli/forbidden-strings`
+   (now `package/forbidden-strings/cli`,
+   renamed 2026-10-29;
+   see [`doc/decision/no-root-cargo-workspace.md`](../../../doc/decision/no-root-cargo-workspace.md)).
 
 ## Build environment (important: host must stay clean)
 

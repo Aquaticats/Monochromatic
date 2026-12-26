@@ -640,5 +640,31 @@ await describe({
         expect(staging,).toContain('TruePeakGain.kt',);
       },
     },),
+    it({
+      name: 'the no-root-cargo-workspace decision records the current paths and is linked from the documents stating the rule',
+      fn: async () => {
+        const decision = await repositoryText('doc/decision/no-root-cargo-workspace.md',);
+        expect(decision,).toContain('package/forbidden-strings/cli/Cargo.toml',);
+        expect(decision,).toContain('package/forbidden-strings/core.fuzz/Cargo.toml',);
+        expect(decision,).toContain('package/music-player/desktop-app',);
+        expect(decision,).not.toContain('packages/cli/forbidden-strings',);
+        expect(decision,).not.toContain('packages/desktop-app/player',);
+        expect(decision,).toContain('BUILD',);
+        const pointer = await repositoryText('.out-of-scope/cargo-workspace.md',);
+        expect(pointer,).toContain('doc/decision/no-root-cargo-workspace.md',);
+        const readme = await repositoryText('README.md',);
+        expect(readme,).toContain('doc/decision/no-root-cargo-workspace.md',);
+        const enforcer = await repositoryText('doc/planning/cargo-toml-file-enforcer.md',);
+        expect(enforcer,).toContain('no-root-cargo-workspace.md',);
+        const rebalance = await repositoryText('doc/planning/package-category-rebalance.md',);
+        expect(rebalance,).toContain('no-root-cargo-workspace.md',);
+        const parity = await repositoryText('doc/planning/rust-linter-oxlint-parity.md',);
+        expect(parity,).toContain('no-root-cargo-workspace.md',);
+        const handover = await repositoryText('package/music-player/desktop-app/HANDOVER.md',);
+        expect(handover,).toContain('no-root-cargo-workspace.md',);
+        const clippy = await repositoryText('doc/troubleshooting/clippy-toml-unstable-note.md',);
+        expect(clippy,).toContain('no-root-cargo-workspace.md',);
+      },
+    },),
   ],
 },);

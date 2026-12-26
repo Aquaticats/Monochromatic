@@ -418,7 +418,7 @@ package-deprecated/         Deprecated packages retained for reference
 - **Languages**:
   TypeScript 7 with `tsrs` for type checking;
   Rust on the nightly toolchain as standalone crates without a root Cargo workspace
-  (see `.out-of-scope/cargo-workspace.md`);
+  (see [`doc/decision/no-root-cargo-workspace.md`](doc/decision/no-root-cargo-workspace.md));
   Kotlin on Gradle for the Android app,
   IntelliJ plugin,
   and Kotlin linter

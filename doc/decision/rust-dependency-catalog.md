@@ -15,7 +15,8 @@ Evidence,
 probes,
 rejected alternatives,
 and the pnpm feature map are in `doc/planning/rust-dependency-catalog.md`.
-Complements `.out-of-scope/cargo-workspace.md` and `doc/planning/cargo-toml-file-enforcer.md`.
+Complements [`doc/decision/no-root-cargo-workspace.md`](no-root-cargo-workspace.md) and
+`doc/planning/cargo-toml-file-enforcer.md`.
 
 ## Context
 
