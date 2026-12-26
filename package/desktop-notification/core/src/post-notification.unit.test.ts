@@ -21,7 +21,7 @@ import {
   type NotificationChannel,
   postNotification,
 } from '../dist/final/node/index.mjs';
-import type { JobNotification, } from './posting-program-fixture.ts';
+import type { JobNotification, } from './what-the-posting-program-is-asked-and-prints-fixture.ts';
 import {
   NO_BUS,
   startRecordingService,

@@ -216,15 +216,11 @@ fn a_hot_slot_past_the_last_bin_seeds_the_last_two_bins() {
 ///  a profile row states its slot width and an older row without one takes a tenth of a second.
 #[test]
 fn a_profile_row_reads_its_slot_seconds_and_defaults_to_a_tenth() {
-    let stated_text = format!(
-        r#"{{"path":"a.flac","slotSecs":{BIN_SECONDS},"bytes":[1]}}"#
-    );
-    let stated: ProfileRow = serde_json::from_str(&stated_text)
-        .expect("read a row with a slot width");
+    let stated_text = format!(r#"{{"path":"a.flac","slotSecs":{BIN_SECONDS},"bytes":[1]}}"#);
+    let stated: ProfileRow =
+        serde_json::from_str(&stated_text).expect("read a row with a slot width");
     assert_eq!(stated.slot_secs, BIN_SECONDS);
-    let old: ProfileRow = serde_json::from_str(
-        r#"{"path":"a.flac","bytes":[1]}"#,
-    )
-    .expect("read a row without a slot width");
+    let old: ProfileRow = serde_json::from_str(r#"{"path":"a.flac","bytes":[1]}"#)
+        .expect("read a row without a slot width");
     assert_eq!(old.slot_secs, DEFAULT_SLOT_SECONDS);
 }

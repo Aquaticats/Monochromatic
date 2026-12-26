@@ -172,7 +172,10 @@ pub(crate) fn played(path: &Path) -> (DriveWatch, mpsc::Sender<DriveNotice>) {
 /// ```ts
 /// function watchTheDrive(path: string, wake: () => void): DriveWatch
 /// ```
-pub(crate) fn watch_the_drive(path: &Path, wake: Thread) -> DriveWatch {
+pub(crate) fn watch_the_drive(
+    path: &Path,
+    wake: Thread,
+) -> DriveWatch {
     let (sender, notices) = mpsc::channel::<DriveNotice>();
     let stop: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     // What: `Arc::clone` makes a second holder of the same flag.
@@ -219,7 +222,7 @@ pub(crate) fn watch_the_drive(path: &Path, wake: Thread) -> DriveWatch {
 /// function asThePlayerHearsIt(notice: Notice): DriveNotice | undefined
 /// ```
 fn as_the_player_hears_it(
-    notice: monochromatic_drive_unmount_notice::Notice,
+    notice: monochromatic_drive_unmount_notice::Notice
 ) -> Option<DriveNotice> {
     /// What:
     ///     `use` shortens the long name inside this function.
@@ -227,7 +230,10 @@ fn as_the_player_hears_it(
     tracing::info!(?notice, "a notice about the drive of the opened folder");
     return match notice {
         // What: `Some` says there is a value.
-        Notice::UnmountRequested { answer, .. } => {
+        Notice::UnmountRequested {
+            answer,
+            ..
+        } => {
             #[cfg_attr(
                 dylint_lib = "monochromatic_lint_closure",
                 expect(
@@ -241,11 +247,21 @@ fn as_the_player_hears_it(
                 answer: answer_once,
             })
         }
-        Notice::RemovalCancelled { .. } => Some(DriveNotice::RemovalCancelled),
-        Notice::Removed { .. } => Some(DriveNotice::Removed),
-        Notice::Mounted { .. } => Some(DriveNotice::Mounted),
-        Notice::CannotTell { .. } => Some(DriveNotice::CannotTell),
+        Notice::RemovalCancelled {
+            ..
+        } => Some(DriveNotice::RemovalCancelled),
+        Notice::Removed {
+            ..
+        } => Some(DriveNotice::Removed),
+        Notice::Mounted {
+            ..
+        } => Some(DriveNotice::Mounted),
+        Notice::CannotTell {
+            ..
+        } => Some(DriveNotice::CannotTell),
         // The deadline passed: a cancel or a removal follows.
-        Notice::LetGoWithoutAnswer { .. } => None,
+        Notice::LetGoWithoutAnswer {
+            ..
+        } => None,
     };
 }

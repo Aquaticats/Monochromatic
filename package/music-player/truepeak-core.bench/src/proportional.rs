@@ -44,21 +44,53 @@ fn sampled_max(
         .max(1.0) as usize;
     let span = n.saturating_sub(window_bins);
     // Evenly spaced window starts, each covering `window_bins` bins; take the loudest bin.
-    return (0..count)
-        .map(|index| {
-            let start = if count <= 1 {
-                span / 2
-            } else {
-                ((index as f64 / (count - 1) as f64) * span as f64).round() as usize
-            };
-            let hi = (start + window_bins).min(n);
-            return bins
-                .get(start..hi)
-                .unwrap_or(&[])
-                .iter()
-                .fold(0.0_f32, |peak, &bin| return peak.max(bin));
-        })
-        .fold(0.0_f64, |peak, window| return peak.max(f64::from(window)));
+    // What:     `let mut peak = 0.0_f64` starts the overall loudest-window maximum;
+    //           `f64` matches the returned float.
+    // Why:      A loop replaces the map and fold closures.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let peak = 0;
+    // ```
+    let mut peak = 0.0_f64;
+    // What:     `for index in 0..count` walks each evenly spaced window index.
+    // Why:      Each window contributes one loudest-bin sample.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let index = 0; index < count; index++) {
+    // ```
+    for index in 0..count {
+        let start = if count <= 1 {
+            span / 2
+        } else {
+            ((index as f64 / (count - 1) as f64) * span as f64).round() as usize
+        };
+        let hi = (start + window_bins).min(n);
+        // What:     `let mut window_peak = 0.0_f32` starts the window's bin maximum;
+        //           `f32` matches the stored bin peaks.
+        // Why:      Take the loudest bin the window covers.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let windowPeak = 0;
+        // ```
+        let mut window_peak = 0.0_f32;
+        if let Some(slice) = bins.get(start..hi) {
+            for &bin in slice {
+                window_peak = window_peak.max(bin);
+            }
+        }
+        peak = peak.max(f64::from(window_peak));
+    }
+    // What:     `return peak` hands back the loudest sampled window.
+    // Why:      The caller computes the under-read from it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return peak;
+    // ```
+    return peak;
 }
 
 /// Evaluate the proportional probe over the corpus.
@@ -104,7 +136,24 @@ pub fn under_read_quantile(
     under_reads: &[UnderRead],
     fraction: f64,
 ) -> f64 {
-    let mut values: Vec<f64> = under_reads.iter().map(|u| return u.under_read_db).collect();
+    // What:     `Vec::with_capacity(under_reads.len())` reserves one float per track.
+    // Why:      The quantile sorts all under-reads ascending.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const values: number[] = [];
+    // ```
+    let mut values: Vec<f64> = Vec::with_capacity(under_reads.len());
+    // What:     `for under_read in under_reads` borrows each track record.
+    // Why:      Extract its under-read without a mapping closure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const underRead of underReads) values.push(underRead.underReadDb);
+    // ```
+    for under_read in under_reads {
+        values.push(under_read.under_read_db);
+    }
     values.sort_by(f64::total_cmp);
     let index = ((values.len() as f64 - 1.0) * fraction).round() as usize;
     return values.get(index).copied().unwrap_or(0.0);
@@ -141,22 +190,72 @@ pub fn margin_clamp_table(
     too_loud_db: f64,
 ) -> Vec<MarginRow> {
     // For each margin, count the tracks whose under-read the fixed margin cannot cover.
-    return margins
-        .iter()
-        .map(|&margin_db| {
-            let clamped: Vec<&UnderRead> = under_reads
-                .iter()
-                .filter(|u| return u.under_read_db - margin_db > too_loud_db)
-                .collect();
-            return MarginRow {
-                margin_db,
-                worst_quiet_db: -margin_db,
-                clamped: clamped.len(),
-                clamped_safe: clamped.iter().filter(|u| return u.safe).count(),
-                total: under_reads.len(),
-            };
-        })
-        .collect();
+    // What:     `Vec::with_capacity(margins.len())` reserves one row per margin
+    //           (TS `MarginRow[]`).
+    // Why:      The loop below fills one tradeoff row per margin.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rows: MarginRow[] = [];
+    // ```
+    let mut rows: Vec<MarginRow> = Vec::with_capacity(margins.len());
+    // What:     `for &margin_db in margins` copies each candidate margin.
+    // Why:      Count what each margin clamps without a mapping closure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const marginDb of margins) {
+    // ```
+    for &margin_db in margins {
+        // What:     `let mut clamped = 0usize` counts tracks the clamp catches;
+        //           `usize` matches other row count fields.
+        // Why:      The report prints how many tracks clamp per margin.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let clamped = 0;
+        // let clampedSafe = 0;
+        // ```
+        let mut clamped = 0usize;
+        // What:     `let mut clamped_safe = 0usize` counts safe-provenance clamped tracks.
+        // Why:      The report splits clamped tracks by provenance.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let clampedSafe = 0;
+        // ```
+        let mut clamped_safe = 0usize;
+        // What:     `for under_read in under_reads` borrows each track record.
+        // Why:      Count tracks whose under-read exceeds what the margin covers.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const u of underReads) {
+        // ```
+        for under_read in under_reads {
+            if under_read.under_read_db - margin_db > too_loud_db {
+                clamped += 1;
+                if under_read.safe {
+                    clamped_safe += 1;
+                }
+            }
+        }
+        rows.push(MarginRow {
+            margin_db,
+            worst_quiet_db: -margin_db,
+            clamped,
+            clamped_safe,
+            total: under_reads.len(),
+        });
+    }
+    // What:     `return rows` hands the table to the caller.
+    // Why:      The report prints one line per margin row.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return rows;
+    // ```
+    return rows;
 }
 
 /// What:

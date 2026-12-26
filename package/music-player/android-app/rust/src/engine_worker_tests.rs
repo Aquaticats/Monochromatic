@@ -49,8 +49,9 @@ fn a_rejected_seek_keeps_the_published_position_and_track_flags() {
             duration_secs: 10.0,
         },
     }));
-    state.pending = vec![0.5, -0.5];
-    state.pending_pos = 1;
+    let _ring_home = state.producer.new_ring(1);
+    let push = state.producer.push_chunk(vec![0.5, -0.5]);
+    assert!(push.ring_is_full);
     let control = Arc::new(Control::new());
     control.start_frame.store(123, Ordering::Release);
     control.frames_played.store(7, Ordering::Release);
@@ -63,8 +64,8 @@ fn a_rejected_seek_keeps_the_published_position_and_track_flags() {
     assert_eq!(control.frames_played.load(Ordering::Acquire), 7);
     assert!(control.decode_done.load(Ordering::Acquire));
     assert!(control.ended.load(Ordering::Acquire));
-    assert_eq!(state.pending, vec![0.5, -0.5]);
-    assert_eq!(state.pending_pos, 1);
+    assert_eq!(state.producer.pending_len(), 2);
+    assert_eq!(state.producer.pending_pos(), 1);
 }
 
 // A failed output start must leave no ring producer or stream behind.
@@ -78,7 +79,7 @@ fn a_failed_output_start_leaves_no_ring_producer_behind() {
     let result = reconfigure_output(&mut state, &control, 48000, 2);
 
     assert!(result.is_err());
-    assert!(state.prod.is_none());
+    assert!(!state.producer.has_producer());
     assert!(state.stream.is_none());
 }
 
@@ -183,7 +184,7 @@ fn a_change_of_track_drops_the_samples_of_the_old_one() {
     );
     fill(&mut state, &control);
     // The ring is full and part of a chunk waits for room, or there would be nothing to drop.
-    assert!(state.pending_pos < state.pending.len());
+    assert!(state.producer.has_pending());
     control.playing.store(true, Ordering::Release);
     handle_load(&mut state, &control, wav_track(&[OTHER; 8]), 1.0);
     fill(&mut state, &control);
@@ -204,7 +205,7 @@ fn a_seek_plays_from_the_new_place_and_publishes_it() {
     control.playing.store(true, Ordering::Release);
     handle_load(&mut state, &control, wav_track(&samples), 1.0);
     fill(&mut state, &control);
-    assert!(state.pending_pos < state.pending.len());
+    assert!(state.producer.has_pending());
     assert_eq!(block(&speaker), vec![HALF_VALUE; 4]);
     control.ended.store(true, Ordering::Release);
     handle_seek(&mut state, &control, 2.5);

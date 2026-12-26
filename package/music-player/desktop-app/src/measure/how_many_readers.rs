@@ -48,7 +48,12 @@ enum Trial {
 }
 
 /// True when going from `fewer` readers to `more` raised the rate enough to keep the extra ones.
-fn worth_it(fewer: usize, more: usize, fewer_rate: f64, more_rate: f64) -> bool {
+fn worth_it(
+    fewer: usize,
+    more: usize,
+    fewer_rate: f64,
+    more_rate: f64,
+) -> bool {
     // What:     `as f64` turns the whole numbers into fractions.
     // Why:      The share that extra readers would bring is a fraction, and one of 28 is small.
     //
@@ -118,7 +123,10 @@ impl ReaderCount {
         // ```ts
         // return { ...newReaderCount(most), ratesJump: true };
         // ```
-        return ReaderCount { rates_jump: true, ..ReaderCount::new(most) };
+        return ReaderCount {
+            rates_jump: true,
+            ..ReaderCount::new(most)
+        };
     }
 
     /// Readers allowed in the window that runs now.
@@ -137,7 +145,10 @@ impl ReaderCount {
     }
 
     /// Takes the bytes per second of the window that just ended and returns the readers for the next.
-    pub(crate) fn next(&mut self, rate: f64) -> usize {
+    pub(crate) fn next(
+        &mut self,
+        rate: f64,
+    ) -> usize {
         match self.trial {
             Trial::More(readers) => {
                 if worth_it(self.kept, readers, self.rate, rate) {
@@ -187,7 +198,15 @@ impl ReaderCount {
                 if self.rate == 0.0 {
                     self.rate = rate;
                     self.try_more();
-                } else if rate < self.rate * if self.rates_jump { FELL_WHEN_RATES_JUMP } else { FELL } && self.kept > 1 {
+                } else if rate
+                    < self.rate
+                        * if self.rates_jump {
+                            FELL_WHEN_RATES_JUMP
+                        } else {
+                            FELL
+                        }
+                    && self.kept > 1
+                {
                     self.kept -= 1;
                     self.rate = rate;
                     self.rest = REST;
@@ -195,7 +214,8 @@ impl ReaderCount {
                     // The files differ, so the rate to beat follows what is measured now.
                     // Where rates jump, one lucky window must not set the bar for the next trial.
                     self.rate = if self.rates_jump {
-                        self.rate * (1.0 - NEWEST_SHARE_WHEN_RATES_JUMP) + rate * NEWEST_SHARE_WHEN_RATES_JUMP
+                        self.rate * (1.0 - NEWEST_SHARE_WHEN_RATES_JUMP)
+                            + rate * NEWEST_SHARE_WHEN_RATES_JUMP
                     } else {
                         rate
                     };

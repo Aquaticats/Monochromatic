@@ -265,8 +265,8 @@ impl Controller {
         // `let ... else` takes the row out of the `Option`, or leaves.
         let Some(row) = at else {
             // While the list is on its way the song sounds at once, as a press during the walk does.
-            let list_is_on_its_way: bool = self.folder_questions.is_opening()
-                || self.music_folder_start.look.is_some();
+            let list_is_on_its_way: bool =
+                self.folder_questions.is_opening() || self.music_folder_start.look.is_some();
             if list_is_on_its_way {
                 self.press_the_song_while_the_list_comes(&song, play);
             } else {

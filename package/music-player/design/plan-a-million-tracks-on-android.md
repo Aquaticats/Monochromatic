@@ -1642,7 +1642,8 @@ so the figures say nothing about a phone's storage or decoding.
   in every restart.
   Up to 230 MB were seen between two collections.
 - The rescan found one new song among the million,
-  without a restart of the app.
+  without a restart of the app;
+  the heap held 170 MB after a collection meanwhile.
 
 Seen in the same trial and not good yet:
 
