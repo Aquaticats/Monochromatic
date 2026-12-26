@@ -11,6 +11,7 @@
 //! await runGitWithWorktreeCopy({ args, gitPath, identity, command, environment });
 //! ```
 
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward_linked_worktree_note::linked_worktree_add_note;
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
@@ -186,6 +187,9 @@ pub(super) fn run_settled(
         repair: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::from_arguments(arguments),
     };
     let mut stderr = std::io::stderr();
+    if let Some(line) = linked_worktree_add_note(&invocation, arguments) {
+        let _written = writeln!(stderr, "{line}");
+    }
     say_what_a_plain_add_copies(&invocation, arguments, &mut stderr);
     // The runner starts Git as a child, so the wrapper is still there to copy once Git returns.
     let mut run_git: ForwardedGit<'_> = ForwardedGit {

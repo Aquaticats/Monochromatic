@@ -358,6 +358,7 @@ fn an_add_the_ladder_does_not_serve_records_the_route_it_took() {
                 common.clone(),
                 false,
                 Some(clause.clone()),
+                "linked worktree",
             );
             note("steps", "none of the ladder's");
             finish(0);
@@ -373,7 +374,90 @@ fn an_add_the_ladder_does_not_serve_records_the_route_it_took() {
                 clause.as_str(),
                 "and why it did: {text}"
             );
+            assert_eq!(record["notes"]["cloneMade"], "no");
+            assert_eq!(record["notes"]["whyNoClone"], clause.as_str());
+            assert_eq!(record["notes"]["typedFrom"], "linked worktree");
             remove(root.as_path());
+        },
+    );
+}
+
+/// The record of one plain add through the ordinary route's recorder.
+/// Why:
+///  Each field has a control of its own,
+///  so a missing field fails its own test rather than the first assertion of one shared test.
+fn plain_route_record(label: &str) -> serde_json::Value {
+    let root: PathBuf = fixture(format!("add-timing-fields-{label}").as_str());
+    let common: PathBuf = root.join("common");
+    std::fs::create_dir_all(common.as_path()).expect("a common directory");
+    crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_on_route(
+        common.clone(),
+        true,
+        Some(String::from("ordinary checkout")),
+        "linked worktree",
+    );
+    finish(0);
+    let text: String =
+        std::fs::read_to_string(common.join(ADD_TIMING_FILE)).expect("the record was appended");
+    let record: serde_json::Value = parsed(text.lines().next().expect("one line"));
+    remove(root.as_path());
+    return record;
+}
+
+/// What:
+///  An add with no clone says so in the record.
+/// Why:
+///  A reader deciding whether the fast route served the add needs an explicit yes or no.
+#[test]
+fn every_add_record_says_whether_a_clone_was_made() {
+    run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "every_add_record_says_whether_a_clone_was_made",
+        || {
+            let record: serde_json::Value = plain_route_record("clone-made");
+            assert_eq!(record["notes"]["cloneMade"], "no", "{record}");
+        },
+    );
+}
+
+/// What:
+///  An add typed in a linked worktree records that place without a path.
+/// Why:
+///  The record names where the person typed the add without carrying a filesystem path.
+#[test]
+fn every_add_record_says_where_it_was_typed_from() {
+    run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "every_add_record_says_where_it_was_typed_from",
+        || {
+            let record: serde_json::Value = plain_route_record("typed-from");
+            assert_eq!(record["notes"]["typedFrom"], "linked worktree", "{record}");
+            assert!(
+                record["notes"]["typedFrom"]
+                    .as_str()
+                    .is_some_and(|place| return !place.contains('/')),
+                "the place carries no path: {record}"
+            );
+        },
+    );
+}
+
+/// What:
+///  An add with no clone says why in the record.
+/// Why:
+///  A missing clone needs a reason,
+///  also when the ordinary route follows the ladder's own refusal.
+#[test]
+fn a_record_without_a_clone_says_why_no_clone() {
+    run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "a_record_without_a_clone_says_why_no_clone",
+        || {
+            let record: serde_json::Value = plain_route_record("why-no-clone");
+            assert_eq!(
+                record["notes"]["whyNoClone"], "ordinary checkout",
+                "{record}"
+            );
         },
     );
 }

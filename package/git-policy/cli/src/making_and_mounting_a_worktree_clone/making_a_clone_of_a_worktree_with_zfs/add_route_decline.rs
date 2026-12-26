@@ -160,6 +160,17 @@ impl Decline {
     }
 
     /// What:
+    ///  The check and what it found,
+    ///  without the route's trailing sentence,
+    ///  for the timing record of the ordinary add that follows.
+    /// Why:
+    ///  The record has to say why no clone was made,
+    ///  and the line's wording belongs to the person's stream.
+    pub(crate) fn reason(&self) -> String {
+        return format!("{check} {found}", check = self.check, found = self.found);
+    }
+
+    /// What:
     ///  The one line a person reads for this decline,
     ///  ending with the newline the route's other lines end with.
     /// Why:

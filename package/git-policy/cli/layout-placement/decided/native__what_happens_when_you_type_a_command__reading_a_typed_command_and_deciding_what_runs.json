@@ -58,5 +58,23 @@
     "folder": "reading_a_typed_command_and_deciding_what_runs",
     "file": "a_typed_removal_and_what_git_leaves_of_it",
     "why": "It stands around the run of real Git for a typed worktree removal, beside the commands that start that run."
+  },
+  "native/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/worktree_copy_forward_linked_worktree_note.rs": {
+    "crate": "cli",
+    "file": "worktree_copy_forward_linked_worktree_note",
+    "folder": "reading_a_typed_command_and_deciding_what_runs",
+    "why": "It is a split of the linked-worktree note and its controls from worktree_copy_forward_settled_run.rs, so the note and the suggested command keep their own file under the 300-code-line limit."
+  },
+  "native/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/worktree_copy_forward_linked_worktree_note_tests.rs": {
+    "crate": "cli",
+    "file": "worktree_copy_forward_linked_worktree_note_tests",
+    "folder": "reading_a_typed_command_and_deciding_what_runs",
+    "why": "It is a split of the linked-worktree note and its controls from worktree_copy_forward_settled_run.rs, so the note and the suggested command keep their own file under the 300-code-line limit."
+  },
+  "native/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/worktree_copy_forward_linked_worktree_note_questions.rs": {
+    "crate": "cli",
+    "folder": "reading_a_typed_command_and_deciding_what_runs",
+    "file": "worktree_copy_forward_linked_worktree_note_questions",
+    "why": "It holds the Git questions the linked-worktree note asks in the typed worktree, so the note file stays under the 300-code-line limit."
   }
 }

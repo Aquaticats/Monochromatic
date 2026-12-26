@@ -14579,6 +14579,11 @@ and `otherMs` is the rest of `totalMs`),
 the tools' repairs and the source checks run side by side,
 so a name's sum can exceed the step that waited for it),
 and `notes.route` names the rung that served the add.
+Every add also records `notes.cloneMade` (`yes` or `no`) and `notes.typedFrom` (`main checkout` or `linked worktree`,
+with no path);
+when `notes.cloneMade` is `no`,
+`notes.whyNoClone` states why,
+including a ZFS route decline that handed the add to the ordinary route.
 
 For a managed ZFS add,
 look for `notes.route` equal to `zfs`.
