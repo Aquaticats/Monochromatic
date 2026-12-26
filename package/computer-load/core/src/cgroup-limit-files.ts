@@ -152,36 +152,10 @@ export function cgroupV2PathFrom({ text, }: { readonly text: string; },): string
  @returns absolute directory paths, leaf first and mount root last
  */
 export function cgroupDirectoriesOf({ cgroupPath, }: { readonly cgroupPath: string; },): readonly string[] {
-  /**
-   Names between the hierarchy's slashes.
-   */
-  const segments = cgroupPath.split('/',)
-    .filter(function hasName(segment,) {
-      return segment !== '';
-    },);
-  /**
-   Paths of the root and every prefix, deep to shallow.
-   */
-  const prefixes: string[] = ['/',];
-  for (const [
-    index,
-    _segment,
-  ] of segments.entries()) {
-    prefixes.push(
-      `/${segments.slice(
-        0,
-        index + 1,
-      )
-        .join('/',)}`,
-    );
-  }
-  return prefixes.toReversed()
-    .map(function directoryOf(prefix,) {
-      return resolve(
-        CGROUP_MOUNT,
-        `.${prefix}`,
-      );
-    },);
+  return [resolve(
+    CGROUP_MOUNT,
+    `.${cgroupPath}`,
+  ),];
 }
 
 //endregion Reading files through supplied sources
