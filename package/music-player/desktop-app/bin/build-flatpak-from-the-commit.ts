@@ -25,6 +25,7 @@ Uncommitted changes are not built.
 import { execFileSync, } from 'node:child_process';
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   readFileSync,
   rmSync,
@@ -290,9 +291,9 @@ function main(): void {
   const publicKey = join(packageFolder, 'flatpak', RELEASE_SIGNING_PUBLIC_KEY,);
   const gnupgHome = join(work, 'gnupg',);
   const armoredKeys = (process.env['FLATPAK_GPG_PRIVATE_KEY'] ?? '').trim();
-  const signingFingerprints = armoredKeys === '' ? [] : importSigningKeys({ armoredKeys, gnupgHome, },);
   // Keep the private key out of every child this script starts, including flatpak-builder and its cargo build scripts.
   delete process.env['FLATPAK_GPG_PRIVATE_KEY'];
+  let signingFingerprints: readonly string[] = [];
   const repositoryOrigin = (process.env['FLATPAK_REPOSITORY_URL'] ?? DEFAULT_FLATPAK_REPOSITORY_URL)
     .replace(/\/+$/u, '',);
 
@@ -335,6 +336,9 @@ function main(): void {
       ],
       env,
     },);
+    // Import only after the player and its crates have compiled, so the private key is never in a folder beside their build.
+    if (armoredKeys !== '')
+      signingFingerprints = importSigningKeys({ armoredKeys, gnupgHome, },);
     if (signingFingerprints.length > 0) {
       run({
         program: 'flatpak',
@@ -364,7 +368,7 @@ function main(): void {
     },);
   }
   finally {
-    if (signingFingerprints.length > 0) {
+    if (existsSync(gnupgHome,)) {
       try {
         execFileSync('gpgconf', ['--homedir', gnupgHome, '--kill', 'gpg-agent',], { stdio: 'ignore', },);
       }

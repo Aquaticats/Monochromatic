@@ -25,6 +25,8 @@ name: music-player-release
 # - Every release is flagged as a pre-release: the project is under active development.
 # - Android is signed with the project release key from repository secrets. The secrets are read
 #   only in the Android job, and only on main; every other ref signs with a throwaway key.
+# - The Flatpak signing secret is passed to the build only on main; every other ref builds the single
+#   file without updates.
 # - Windows and macOS binaries are not signed with a developer identity.
 # - Caches: each build job except the Windows GNU one restores the cargo registry and the
 #   target directory (and the Android job the Gradle caches) under a key made of the runner, target, toolchain
@@ -338,7 +340,8 @@ jobs:
 
     - name: Build the Flatpak
       env:
-        FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}
+        # Only main gets the project signing key; every other ref builds the single file without updates.
+        FLATPAK_GPG_PRIVATE_KEY: ${{ github.ref == 'refs/heads/main' && secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY || '' }}
       run: node package/monorepo-task/core-exec/src/music-player-flatpak-job.ts build
 
     - name: Run the package's tests inside the Flatpak runtime
