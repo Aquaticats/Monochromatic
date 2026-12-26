@@ -57,9 +57,9 @@ const HEADER_BYTES: usize = 8 + 4 + 8 + 8 + 8 + 4;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct SnapshotIdentity {
     /// The dataset or snapshot's GUID.
-    pub(crate) guid: u64,
+    pub guid: u64,
     /// The transaction group that created the snapshot.
-    pub(crate) creation_txg: u64,
+    pub creation_txg: u64,
 }
 
 /// What proves an object is the one a record names.
@@ -70,11 +70,11 @@ pub struct SnapshotIdentity {
 pub struct ObjectIdentity {
     /// The filesystem's object number,
     /// the inode number on a plain filesystem.
-    pub(crate) object: u64,
+    pub object: u64,
     /// The generation the object was created or reused with.
-    pub(crate) generation: u64,
+    pub generation: u64,
     /// The mode bits whose file type tells a folder from a file or link.
-    pub(crate) mode: u32,
+    pub mode: u32,
 }
 
 /// The mode bits whose file type says whether an object is a folder.
@@ -91,26 +91,26 @@ pub fn mode_is_folder(mode: u32) -> bool {
 pub struct KeptLeftOut {
     /// Its path below the checkout root,
     /// as exact bytes.
-    pub(crate) relative: Vec<u8>,
+    pub relative: Vec<u8>,
     /// Whether it is another checkout.
-    pub(crate) checkout: bool,
+    pub checkout: bool,
     /// What proves it is the same folder in the list's snapshot.
-    pub(crate) identity: ObjectIdentity,
+    pub identity: ObjectIdentity,
 }
 
 /// The kept list of one snapshot.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct KeptList {
     /// The snapshot the walk read.
-    pub(crate) snapshot: SnapshotIdentity,
+    pub snapshot: SnapshotIdentity,
     /// The leave-out rules the walk applied.
-    pub(crate) rules_version: u32,
+    pub rules_version: u32,
     /// How many folders that walk listed,
     /// the count the change path is weighed against.
-    pub(crate) folders_walked: u64,
+    pub folders_walked: u64,
     /// The folders it found to leave out,
     /// sorted by path.
-    pub(crate) entries: Vec<KeptLeftOut>,
+    pub entries: Vec<KeptLeftOut>,
 }
 
 /// Which bytes a serialized field occupies.

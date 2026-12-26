@@ -79,12 +79,12 @@ pub enum RangeKind {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct DiffRecord {
     /// In use or free.
-    pub(crate) kind: RangeKind,
+    pub kind: RangeKind,
     /// First object number.
-    pub(crate) first: u64,
+    pub first: u64,
     /// Last object number,
     /// inclusive.
-    pub(crate) last: u64,
+    pub last: u64,
 }
 
 /// One object's facts in one snapshot.
@@ -92,13 +92,13 @@ pub struct DiffRecord {
 pub struct PoolObjectFacts {
     /// Its path below the dataset root,
     /// without a leading slash.
-    pub(crate) path: Vec<u8>,
+    pub path: Vec<u8>,
     /// Its change time,
     /// seconds and nanoseconds.
     pub(crate) changed_at: [u64; 2],
     /// Its object number,
     /// generation and mode.
-    pub(crate) identity: ObjectIdentity,
+    pub identity: ObjectIdentity,
 }
 
 /// What the pool says about objects in the two snapshots.

@@ -119,10 +119,10 @@ const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_ADD_GUEST";
 const ROOT_VARIABLE: &str = "CLI_GIT_ZFS_ADD_ROOT";
 
 /// The pool the driver made.
-const POOL_VARIABLE: &str = "CLI_GIT_ZFS_ADD_POOL";
+pub(super) const POOL_VARIABLE: &str = "CLI_GIT_ZFS_ADD_POOL";
 
 /// The OpenZFS userspace the arm's own reads use.
-const SBIN_VARIABLE: &str = "CLI_GIT_ZFS_ADD_SBIN";
+pub(super) const SBIN_VARIABLE: &str = "CLI_GIT_ZFS_ADD_SBIN";
 
 /// The stop switch the kills use.
 const STOP_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ZFS_ADD_STOP_AFTER";
@@ -474,9 +474,9 @@ pub(super) struct Fixture {
     /// The checkout root.
     pub(super) root: PathBuf,
     /// The pool's name.
-    pool: String,
+    pub(super) pool: String,
     /// The OpenZFS userspace.
-    sbin: String,
+    pub(super) sbin: String,
     /// Both the Git command and its root handler must use the selected program.
     pub(super) wrapper: PathBuf,
 }
@@ -846,7 +846,7 @@ impl Fixture {
 
     /// The fixture paths before it touches the pool,
     /// for the halves that must import the pool before they can read or write anything on it.
-    fn bare() -> Fixture {
+    pub(super) fn bare() -> Fixture {
         let root: PathBuf = PathBuf::from(required(ROOT_VARIABLE));
         let pool: String = required(POOL_VARIABLE);
         let sbin: String = required(SBIN_VARIABLE);
@@ -1013,7 +1013,7 @@ impl Fixture {
     }
 
     /// Run one `zfs` command and answer its output.
-    fn zfs(
+    pub(super) fn zfs(
         &self,
         arguments: &[&str],
     ) -> Output {
@@ -6645,3 +6645,9 @@ fn what_happens_to_a_persons_files_written_before_the_restore() {
     fixture.clear_the_slot(name);
     _restore.forget();
 }
+
+/// The leave-out list route against the real pool:
+/// one snapshot pair per change,
+/// compared with a full walk of the same snapshot.
+#[path = "binary_zfs_leave_out_pool_guest_tests.rs"]
+mod leave_out_pool;

@@ -37,12 +37,12 @@ use std::collections::{
 pub struct ListedChild {
     /// Its name,
     /// one path component.
-    pub(crate) name: Vec<u8>,
+    pub name: Vec<u8>,
     /// Whether it is a folder;
     /// links and files are not followed.
-    pub(crate) folder: bool,
+    pub folder: bool,
     /// Whether it is the stand-in folder btrfs shows for a nested subvolume.
-    pub(crate) stand_in: bool,
+    pub stand_in: bool,
 }
 
 /// The folders and identities of the snapshot a new add reads.
@@ -69,9 +69,9 @@ pub trait TreeOfTheSnapshot {
 pub struct LeftOutFolder {
     /// Its path below the checkout root,
     /// as exact bytes.
-    pub(crate) relative: Vec<u8>,
+    pub relative: Vec<u8>,
     /// Whether it is another checkout.
-    pub(crate) checkout: bool,
+    pub checkout: bool,
 }
 
 /// What the reconciliation read,
@@ -79,11 +79,11 @@ pub struct LeftOutFolder {
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct LeaveOutWork {
     /// Folder listings made.
-    pub(crate) folders_listed: usize,
+    pub folders_listed: usize,
     /// Entry names those listings returned.
-    pub(crate) entries_listed: usize,
+    pub entries_listed: usize,
     /// Folder identities asked for.
-    pub(crate) identity_lookups: usize,
+    pub identity_lookups: usize,
 }
 
 /// The new list the change path produced.
@@ -91,11 +91,11 @@ pub struct LeaveOutWork {
 pub struct ListFromChanges {
     /// The folders to leave out,
     /// sorted by path.
-    pub(crate) left_out: Vec<LeftOutFolder>,
+    pub left_out: Vec<LeftOutFolder>,
     /// The list to keep for the new snapshot.
-    pub(crate) list: KeptList,
+    pub list: KeptList,
     /// What was read.
-    pub(crate) work: LeaveOutWork,
+    pub work: LeaveOutWork,
 }
 
 /// What the add does next.

@@ -32,21 +32,21 @@ pub enum ChangeKind {
 pub struct ChangedPath {
     /// The path in the later snapshot,
     /// or the old path for a removal.
-    pub(crate) relative: Vec<u8>,
+    pub relative: Vec<u8>,
     /// Which change this is.
-    pub(crate) kind: ChangeKind,
+    pub kind: ChangeKind,
     /// The old path when `kind` is `Renamed`.
-    pub(crate) renamed_from: Option<Vec<u8>>,
+    pub renamed_from: Option<Vec<u8>>,
     /// Whether the object is a folder;
     /// `None` when the source cannot tell and the caller must walk.
-    pub(crate) folder: Option<bool>,
+    pub folder: Option<bool>,
     /// The object number at the later path,
     /// or the old one for a removal.
-    pub(crate) object: u64,
+    pub object: u64,
     /// The generation that proves the object is not a reused number.
-    pub(crate) generation: u64,
+    pub generation: u64,
     /// The mode bits of the object.
-    pub(crate) mode: u32,
+    pub mode: u32,
 }
 
 /// What reading the difference cost,
@@ -54,14 +54,14 @@ pub struct ChangedPath {
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct DifferenceWork {
     /// Requests sent to the pool's device.
-    pub(crate) pool_requests: usize,
+    pub pool_requests: usize,
     /// Bytes the pool wrote into the caller's file.
-    pub(crate) bytes_read: usize,
+    pub bytes_read: usize,
     /// Path bytes the object facts answers carried.
-    pub(crate) path_bytes_read: usize,
+    pub path_bytes_read: usize,
     /// Object facts asked for,
     /// one per object in the rewritten ranges.
-    pub(crate) objects_asked: usize,
+    pub objects_asked: usize,
 }
 
 /// The changed paths and what reading them cost.
@@ -69,9 +69,9 @@ pub struct DifferenceWork {
 pub struct SnapshotChanges {
     /// The paths that changed,
     /// in the order the source reported them.
-    pub(crate) changes: Vec<ChangedPath>,
+    pub changes: Vec<ChangedPath>,
     /// The cost.
-    pub(crate) work: DifferenceWork,
+    pub work: DifferenceWork,
 }
 
 impl ChangedPath {
