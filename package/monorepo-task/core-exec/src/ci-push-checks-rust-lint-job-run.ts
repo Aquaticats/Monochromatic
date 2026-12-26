@@ -73,7 +73,11 @@ const MILLISECONDS_PER_SECOND = 1_000;
 /**
  The title of one crate's buffered output group.
 
- @param request - the crate folder, its place among the shard's crates and their count
+ @param folder - the crate folder
+
+ @param at - its place among the shard's crates, from zero
+
+ @param count - how many crates the shard has
 
  @returns the group title
 
@@ -104,10 +108,10 @@ function lintCrateGroupTitleOf({
 
  @example
  ```ts
- lintCrateNotLookedAtOf('package/a/core');
+ lintCrateNotLookedAtOf({ folder: 'package/a/core' });
  ```
  */
-function lintCrateNotLookedAtOf(folder: string,): Omit<CrateLintOutcome, 'milliseconds'> {
+function lintCrateNotLookedAtOf({ folder, }: { readonly folder: string; },): Omit<CrateLintOutcome, 'milliseconds'> {
   return {
     folder,
     verdict: 'not-looked-at',

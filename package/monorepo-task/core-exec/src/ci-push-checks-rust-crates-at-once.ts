@@ -264,7 +264,7 @@ export type BufferedCrateRun = {
  await runCratesInBoundedPool({
    folders: ['package/a/core'],
    groupTitleOf: ({ folder, at, count }) => `${folder}: test (${at + 1} of ${count})`,
-   notLookedAtOf: (folder, reason) => ({ folder, verdict: 'not-looked-at', reason, failingLines: [] }),
+   notLookedAtOf: ({ folder, reason }) => ({ folder, verdict: 'not-looked-at', reason, failingLines: [] }),
    runCrate: async () => ({ folder: 'package/a/core', verdict: 'passed', reason: '', failingLines: [] }),
    measuredTimeOf: { list: 'example', listedMillisecondsOf: () => 1 },
  });
@@ -297,10 +297,10 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
     readonly at: number;
     readonly count: number;
   },) => string;
-  readonly notLookedAtOf: (
-    folder: string,
-    reason: string,
-  ) => Outcome;
+  readonly notLookedAtOf: (request: {
+    readonly folder: string;
+    readonly reason: string;
+  },) => Outcome;
   readonly runCrate: (request: BufferedCrateRun,) => Promise<Outcome>;
   readonly measuredTimeOf: CrateMeasuredTime;
   readonly afterOutcomeOf?: (request: {
@@ -408,10 +408,10 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
   function notLookedAt({ folder, }: { readonly folder: string; },): Outcome & { readonly milliseconds: number } {
     printError(`::error::${folder} was not looked at: ${CRATE_TIME_RAN_OUT_REASON}`,);
     return {
-      ...notLookedAtOf(
+      ...notLookedAtOf({
         folder,
-        CRATE_TIME_RAN_OUT_REASON,
-      ),
+        reason: CRATE_TIME_RAN_OUT_REASON,
+      },),
       milliseconds: 0,
     };
   }

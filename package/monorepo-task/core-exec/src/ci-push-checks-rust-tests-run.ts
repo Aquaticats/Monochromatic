@@ -16,7 +16,10 @@ import {
   totalmem,
 } from 'node:os';
 
-import { prerequisiteOf, runsAloneOf, } from './ci-push-checks-rust-tests-leg-needs.ts';
+import {
+  prerequisiteOf,
+  runsAloneOf,
+} from './ci-push-checks-rust-tests-leg-needs.ts';
 import {
   neededStepsMetOnce,
   type NeededStepRunner,
@@ -31,7 +34,10 @@ import { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-nee
 import { runCrateTest, } from './ci-push-checks-rust-tests-task.ts';
 import * as measuredTime from './ci-push-checks-measured-time.ts';
 import * as rustTimes from './ci-push-checks-rust-tests-times.data.ts';
-import { say, sayOnStandardError, } from './github-actions-step-support.ts';
+import {
+  say,
+  sayOnStandardError,
+} from './github-actions-step-support.ts';
 import { runCratesInBoundedPool, } from './ci-push-checks-rust-crates-at-once.ts';
 import {
   fetchCrate,
@@ -53,7 +59,11 @@ export {
 /**
  The title of one crate's buffered output group.
 
- @param request - the crate folder, its place among the shard's crates and their count
+ @param folder - the crate folder
+
+ @param at - its place among the shard's crates, from zero
+
+ @param count - how many crates the shard has
 
  @returns the group title
 
@@ -86,13 +96,16 @@ function testCrateGroupTitleOf({
 
  @example
  ```ts
- notLookedAtCrateTestOf('package/a/core-rust', 'the shard\'s time ran out before it started');
+ notLookedAtCrateTestOf({ folder: 'package/a/core-rust', reason: 'the shard\'s time ran out before it started' });
  ```
  */
-function notLookedAtCrateTestOf(
-  folder: string,
-  reason: string,
-): Omit<CrateTestOutcome, 'milliseconds'> {
+function notLookedAtCrateTestOf({
+  folder,
+  reason,
+}: {
+  readonly folder: string;
+  readonly reason: string;
+},): Omit<CrateTestOutcome, 'milliseconds'> {
   return {
     folder,
     verdict: 'not-looked-at',
