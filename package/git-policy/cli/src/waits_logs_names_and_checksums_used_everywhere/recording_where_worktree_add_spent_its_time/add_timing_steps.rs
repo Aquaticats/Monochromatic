@@ -23,6 +23,7 @@
 //! endStep(entered);
 //! ```
 
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_record::Recorder;
 use std::cell::RefCell;
 use std::ffi::{
@@ -77,13 +78,28 @@ pub fn take_no_clone_reason() -> Option<String> {
     return PENDING_NO_CLONE_REASON.take();
 }
 
+/// What:
+///  Name the place the add was typed from,
+///  naming no path.
+/// Why:
+///  The record says whether the person typed the add in the main checkout or in a linked worktree,
+///  without carrying a filesystem path into the record.
+pub fn typed_from_of(identity: &WorktreeIdentity) -> &'static str {
+    return match identity {
+        WorktreeIdentity::MainWorktree { .. } => "main checkout",
+        WorktreeIdentity::LinkedWorktree { .. } => "linked worktree",
+        _ => "outside a worktree",
+    };
+}
+
 /// Begin recording the add of the repository whose common Git directory is `common_dir`,
 /// replacing any earlier recording of this thread.
 pub fn begin(
     common_dir: PathBuf,
     quiet: bool,
+    typed_from: &str,
 ) {
-    begin_on_route(common_dir, quiet, None);
+    begin_on_route(common_dir, quiet, None, typed_from);
 }
 
 /// What:
@@ -105,10 +121,12 @@ pub fn begin_on_route(
     common_dir: PathBuf,
     quiet: bool,
     plain: Option<String>,
+    typed_from: &str,
 ) {
     let began: Instant = Instant::now();
     ACTIVE.set(Some((began, Recorder::new(common_dir))));
     let pending_reason: Option<String> = take_no_clone_reason();
+    note("typedFrom", typed_from);
     // An add that is still running after a few seconds says which step it is in,
     // on a thread of its own,
     // so the wait is never
@@ -131,9 +149,10 @@ pub fn begin_on_route(
         crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice::the_plain_add_began(clause.as_str(), began);
     } else {
         note("cloneMade", "no");
-        if let Some(reason) = pending_reason {
-            note("whyNoClone", reason.as_str());
-        }
+        let why: String = pending_reason.unwrap_or_else(|| {
+            return String::from("the clone route did not serve this add");
+        });
+        note("whyNoClone", why.as_str());
     }
 }
 

@@ -31,7 +31,7 @@ fn a_zfs_attempt_records_only_its_own_answer() {
             let common: PathBuf = root.join(".git");
             std::fs::create_dir_all(&common).expect("make the shared Git directory");
             let file: PathBuf = common.join(ADD_TIMING_FILE);
-            let served = super::report_zfs_attempt(&common, true, || {
+            let served = super::report_zfs_attempt(&common, true, "main checkout", || {
                 let entered = begin_step("zfsFill");
                 let verified: Result<(), String> =
                     super::end_step_with(begin_step("zfsProof"), Ok(()));
@@ -45,13 +45,14 @@ fn a_zfs_attempt_records_only_its_own_answer() {
             let row: serde_json::Value = serde_json::from_str(&first).expect("one timing line");
             assert_eq!(row["notes"]["route"], "zfs");
             assert_eq!(row["notes"]["cloneMade"], "yes");
+            assert_eq!(row["notes"]["typedFrom"], "main checkout");
             assert!(row["notes"].get("whyNoClone").is_none());
             assert_eq!(row["exitCode"], 0);
             assert_eq!(row["steps"]["zfsFill"]["calls"], 1);
             assert_eq!(row["steps"]["zfsProof"]["calls"], 1);
             assert_eq!(row["work"]["repair"]["ms"], 7.0);
 
-            let refusal = super::report_zfs_attempt(&common, false, || {
+            let refusal = super::report_zfs_attempt(&common, false, "main checkout", || {
                 return super::end_step_with(
                     begin_step("zfsRegistration"),
                     Err(StepRefusal::git(23)),
@@ -60,7 +61,7 @@ fn a_zfs_attempt_records_only_its_own_answer() {
             assert_eq!(refusal, Some(ForwardedRun::Ran(23)));
             let before_decline =
                 std::fs::read_to_string(&file).expect("a refusal wrote its timing");
-            let declined = super::report_zfs_attempt(&common, true, || {
+            let declined = super::report_zfs_attempt(&common, true, "main checkout", || {
                 note_work("declined", std::time::Duration::from_millis(11));
                 return Ok(Answered::Declined(
                     Decline::a_source_the_proof_could_not_read(String::from("unreadable")),
@@ -73,7 +74,12 @@ fn a_zfs_attempt_records_only_its_own_answer() {
                 before_decline
             );
 
-            begin_on_route(common, true, Some(String::from("ordinary checkout")));
+            begin_on_route(
+                common,
+                true,
+                Some(String::from("ordinary checkout")),
+                "linked worktree",
+            );
             finish(0);
             let text = std::fs::read_to_string(&file).expect("the ordinary add wrote its timing");
             let rows: Vec<serde_json::Value> = text
@@ -87,8 +93,10 @@ fn a_zfs_attempt_records_only_its_own_answer() {
             assert_eq!(rows[1]["steps"]["zfsRegistration"]["calls"], 1);
             assert_eq!(rows[1]["notes"]["route"], "zfs");
             assert_eq!(rows[1]["notes"]["cloneMade"], "no");
+            assert_eq!(rows[1]["notes"]["typedFrom"], "main checkout");
             assert_eq!(rows[2]["notes"]["route"], "plain");
             assert_eq!(rows[2]["notes"]["cloneMade"], "no");
+            assert_eq!(rows[2]["notes"]["typedFrom"], "linked worktree");
             assert!(
                 rows[2]["notes"]["whyNoClone"]
                     .as_str()

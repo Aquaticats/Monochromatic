@@ -93,12 +93,13 @@ where
 pub(super) fn report_zfs_attempt<Attempt>(
     common: &std::path::Path,
     quiet: bool,
+    typed_from: &str,
     attempt: Attempt,
 ) -> Option<ForwardedRun>
 where
     Attempt: TheZfsAttempt,
 {
-    begin(common.to_path_buf(), quiet);
+    begin(common.to_path_buf(), quiet, typed_from);
     note("route", "zfs");
     note("cloneMade", "no");
     note(
@@ -123,9 +124,7 @@ where
             None
         }
         Err(failure) => {
-            if failure.message.is_empty() {
-                remove_note("whyNoClone");
-            } else {
+            if !failure.message.is_empty() {
                 note(
                     "whyNoClone",
                     format!(

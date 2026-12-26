@@ -358,6 +358,7 @@ fn an_add_the_ladder_does_not_serve_records_the_route_it_took() {
                 common.clone(),
                 false,
                 Some(clause.clone()),
+                "linked worktree",
             );
             note("steps", "none of the ladder's");
             finish(0);
@@ -373,6 +374,9 @@ fn an_add_the_ladder_does_not_serve_records_the_route_it_took() {
                 clause.as_str(),
                 "and why it did: {text}"
             );
+            assert_eq!(record["notes"]["cloneMade"], "no");
+            assert_eq!(record["notes"]["whyNoClone"], clause.as_str());
+            assert_eq!(record["notes"]["typedFrom"], "linked worktree");
             remove(root.as_path());
         },
     );

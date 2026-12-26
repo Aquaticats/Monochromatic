@@ -49,6 +49,10 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     RouteFacts,
     the_routes_add,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
+    set_no_clone_reason,
+    typed_from_of,
+};
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::{
     AddNames,
     Stops,
@@ -138,13 +142,27 @@ pub fn run_a_zfs_add(
         ..
     } = &facts.identity
     else {
+        set_no_clone_reason(String::from(
+            "the add is typed in a linked worktree; the ZFS clone route serves only the main checkout",
+        ));
         return None;
     };
-    let destination: &std::path::Path = facts.destination.as_deref()?;
-    let plan: &crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan = facts.add_plan.as_ref()?;
+    let Some(destination) = facts.destination.as_deref() else {
+        set_no_clone_reason(String::from("the add names no destination"));
+        return None;
+    };
+    let Some(plan) = facts.add_plan.as_ref() else {
+        set_no_clone_reason(String::from("the form of the add is not one this route reads"));
+        return None;
+    };
     let route: RouteFacts = match the_routes_add(&facts.identity, destination, &LiveMountedDatasets)
     {
-        Ok(None) => return None,
+        Ok(None) => {
+            set_no_clone_reason(String::from(
+                "the ZFS clone route does not serve this add on this computer",
+            ));
+            return None;
+        }
         Ok(Some(found)) => found,
         Err(reason) => {
             return Some(ForwardedRun::Failed {
@@ -157,8 +175,17 @@ pub fn run_a_zfs_add(
     // so a refusal leaves no managed object (`doc/decision/cli-git-zfs-start-probe.md`, Q-a and Q6).
     // Its runtime folder is read here, once, and handed to the check as an input: a variable that names no folder,
     // or a folder that is not a directory, refuses the managed attach in the same words a person already reads.
-    let runtime = crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::the_accounts_runtime_folder()?;
+    let runtime = match crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::the_accounts_runtime_folder() {
+        Some(runtime) => runtime,
+        None => {
+            set_no_clone_reason(String::from(
+                "the account companion's runtime folder is not readable",
+            ));
+            return None;
+        }
+    };
     if !crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::the_managed_attach_may_go_ahead(&runtime, facts.quiet) {
+        set_no_clone_reason(String::from("the managed attach may not run"));
         return None;
     }
     let context: GitContext = GitContext {
@@ -171,6 +198,7 @@ pub fn run_a_zfs_add(
     return report_zfs_attempt(
         common_dir,
         facts.quiet,
+        typed_from_of(&facts.identity),
         RunTheChosenRoute {
             route: &route,
             plan,

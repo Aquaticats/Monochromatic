@@ -11,6 +11,16 @@
 //! await runGitWithWorktreeCopy({ args, gitPath, identity, command, environment });
 //! ```
 
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_gate::{
+    destination_is_the_routes_slot,
+    the_routes_add,
+};
+use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::worktree_add_arguments::{
+    AddRequest,
+    read_add_request,
+};
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
@@ -144,6 +154,112 @@ fn say_what_a_plain_add_copies(
 }
 
 /// What:
+///  Tell the person who typed an add in a linked worktree that the same add for the main checkout clones,
+///  and write the command that does so,
+///  or answer nothing when the note would not be true.
+/// Why:
+///  An add typed in a linked worktree takes Git's own checkout and copies its ignored files one by one today,
+///  while the same add typed for the main checkout is served by the ZFS clone route;
+///  the note tells them before the copy starts,
+///  with the destination made absolute so the written command means the same place from the main checkout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = linkedWorktreeAddNote(invocation, args);
+/// ```
+#[cfg(unix)]
+fn linked_worktree_add_note(
+    invocation: &Invocation,
+    arguments: &[OsString],
+) -> Option<String> {
+    let WorktreeIdentity::LinkedWorktree {
+        common_dir,
+        ..
+    } = &invocation.identity
+    else {
+        return None;
+    };
+    let Some(plan) = invocation.add_plan.as_ref() else {
+        return None;
+    };
+    let Some(destination) = invocation.destination.as_deref() else {
+        return None;
+    };
+    let main_root: &Path = common_dir.parent()?;
+    let main_identity: WorktreeIdentity = WorktreeIdentity::MainWorktree {
+        common_dir: common_dir.clone(),
+        git_dir: common_dir.clone(),
+        worktree_root: main_root.to_path_buf(),
+    };
+    let main_served: bool = matches!(
+        the_routes_add(&main_identity, destination, &LiveMountedDatasets),
+        Ok(Some(_))
+    );
+    return linked_worktree_note_when_main_served(invocation, arguments, main_served);
+}
+
+/// What:
+///  Build the linked-worktree note for a known answer of the main checkout's route gate.
+/// Why:
+///  The route gate reads the machine's pool and mount table;
+///  keeping its answer an input lets controls prove the note's words and its three silences without a pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = linkedWorktreeNoteWhenMainServed(invocation, args, mainServed);
+/// ```
+#[cfg(unix)]
+fn linked_worktree_note_when_main_served(
+    invocation: &Invocation,
+    arguments: &[OsString],
+    main_served: bool,
+) -> Option<String> {
+    if invocation.quiet || !invocation.creates || !main_served {
+        return None;
+    }
+    let WorktreeIdentity::LinkedWorktree {
+        common_dir,
+        worktree_root,
+        ..
+    } = &invocation.identity
+    else {
+        return None;
+    };
+    let Some(plan) = invocation.add_plan.as_ref() else {
+        return None;
+    };
+    let Some(destination) = invocation.destination.as_deref() else {
+        return None;
+    };
+    let main_root: &Path = common_dir.parent()?;
+    if !destination_is_the_routes_slot(main_root, destination) {
+        return None;
+    }
+    let words: &[OsString] = arguments.get(plan.insert_at..)?;
+    let Some(AddRequest::Create(parsed)) = read_add_request(words) else {
+        return None;
+    };
+    let operand_at: usize = *parsed.operand_positions.first()?;
+    let mut quoted_words: Vec<String> = Vec::new();
+    for (at, word) in words.iter().enumerate() {
+        let written: &[u8] = if at == operand_at {
+            destination.as_os_str().as_encoded_bytes()
+        } else {
+            word.as_os_str().as_encoded_bytes()
+        };
+        quoted_words.push(
+            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(written),
+        );
+    }
+    let quoted_linked: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(worktree_root.as_os_str().as_encoded_bytes());
+    let quoted_main: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(main_root.as_os_str().as_encoded_bytes());
+    let command: String = quoted_words.join(" ");
+    return Some(format!(
+        "monochromatic-git-policy-cli: this add copies the ignored files of {quoted_linked} one by one; the same command for the main checkout clones in seconds with the main checkout's ignored files and build folders: `git -C {quoted_main} worktree add {command}`"
+    ));
+}
+
+/// What:
 ///  The settled run:
 /// the lifecycle with real Git as its runner and the process's standard error as its stream.
 /// Why:
@@ -186,6 +302,9 @@ pub(super) fn run_settled(
         repair: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::from_arguments(arguments),
     };
     let mut stderr = std::io::stderr();
+    if let Some(line) = linked_worktree_add_note(&invocation, arguments) {
+        let _written = writeln!(stderr, "{line}");
+    }
     say_what_a_plain_add_copies(&invocation, arguments, &mut stderr);
     // The runner starts Git as a child, so the wrapper is still there to copy once Git returns.
     let mut run_git: ForwardedGit<'_> = ForwardedGit {
@@ -256,5 +375,149 @@ pub(super) fn run_settled(
                 code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
             };
         }
+    }
+}
+
+#[cfg(all(test, unix))]
+mod linked_worktree_note_tests {
+    use super::{
+        Invocation,
+        linked_worktree_note_when_main_served,
+    };
+    use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_plan::AddPlan;
+    use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
+    use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+    use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+    use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
+    use std::ffi::OsString;
+    use std::path::{
+        Path,
+        PathBuf,
+    };
+
+    fn invocation_for(
+        main: &Path,
+        linked: &Path,
+        destination: &Path,
+        quiet: bool,
+    ) -> Invocation {
+        let common_dir: PathBuf = main.join(".git");
+        return Invocation {
+            identity: WorktreeIdentity::LinkedWorktree {
+                common_dir: common_dir.clone(),
+                git_dir: common_dir.join("worktrees/here"),
+                worktree_root: linked.to_path_buf(),
+            },
+            effective_cwd: linked.to_path_buf(),
+            creates: true,
+            destination: Some(destination.to_path_buf()),
+            opted_out: false,
+            short_circuit: false,
+            context: GitContext {
+                real_git: PathBuf::from("/bin/false"),
+                overlay: Vec::new(),
+                global_prefix: Vec::new(),
+                common_dir: Some(common_dir),
+                step_record: CurrentStepRecord::nothing(),
+            },
+            add_plan: Some(AddPlan {
+                destination: destination.to_path_buf(),
+                insert_at: 4,
+                quiet,
+                target: Some(OsString::from("HEAD")),
+                checks_out_a_branch: true,
+            }),
+            quiet,
+            #[cfg(target_os = "linux")]
+            repair: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::default(),
+        };
+    }
+
+    fn arguments_for(linked: &Path, destination_word: &str) -> Vec<OsString> {
+        return vec![
+            OsString::from("-C"),
+            linked.as_os_str().to_os_string(),
+            OsString::from("worktree"),
+            OsString::from("add"),
+            OsString::from("-b"),
+            OsString::from("topic"),
+            OsString::from(destination_word),
+            OsString::from("HEAD"),
+        ];
+    }
+
+    #[test]
+    fn a_relative_destination_becomes_the_real_destination_in_the_suggested_command() {
+        let main: PathBuf = PathBuf::from("/virtual/main checkout");
+        let linked: PathBuf = main.join(".claude/worktrees/here");
+        let destination: PathBuf = main.join(".claude/worktrees/next");
+        let invocation: Invocation = invocation_for(&main, &linked, &destination, false);
+        let arguments: Vec<OsString> =
+            arguments_for(&linked, "../../.claude/worktrees/next");
+        let line: Option<String> =
+            linked_worktree_note_when_main_served(&invocation, &arguments, true);
+        let line: String = line.expect("a served add writes the linked-worktree note");
+        let expected: String = format!(
+            "git -C {} worktree add -b topic {} HEAD",
+            shell_quote(main.as_os_str().as_encoded_bytes()),
+            shell_quote(destination.as_os_str().as_encoded_bytes()),
+        );
+        assert!(line.contains(expected.as_str()), "{line}");
+        assert!(
+            !line.contains("../../.claude/worktrees/next"),
+            "a relative destination would name another place from the main checkout: {line}"
+        );
+        assert!(
+            line.contains("copies the ignored files of"),
+            "the note names the copy: {line}"
+        );
+    }
+
+    #[test]
+    fn a_path_with_a_space_is_quoted_in_the_note_and_its_command() {
+        let main: PathBuf = PathBuf::from("/virtual/main checkout");
+        let linked: PathBuf = main.join(".claude/worktrees/with space");
+        let destination: PathBuf = main.join(".claude/worktrees/next topic");
+        let invocation: Invocation = invocation_for(&main, &linked, &destination, false);
+        let arguments: Vec<OsString> = arguments_for(&linked, "../next topic");
+        let line: String = linked_worktree_note_when_main_served(&invocation, &arguments, true)
+            .expect("a served add writes the linked-worktree note");
+        assert!(line.contains("'/virtual/main checkout'"), "{line}");
+        assert!(
+            line.contains("'/virtual/main checkout/.claude/worktrees/next topic'"),
+            "{line}"
+        );
+        assert!(
+            line.contains("'/virtual/main checkout/.claude/worktrees/with space'"),
+            "{line}"
+        );
+    }
+
+    #[test]
+    fn the_note_is_silent_without_a_route_elsewhere_and_for_a_quiet_add() {
+        let main: PathBuf = PathBuf::from("/virtual/main checkout");
+        let linked: PathBuf = main.join(".claude/worktrees/here");
+        let destination: PathBuf = main.join(".claude/worktrees/next");
+        let arguments: Vec<OsString> =
+            arguments_for(&linked, "../../.claude/worktrees/next");
+        let invocation: Invocation = invocation_for(&main, &linked, &destination, false);
+        assert_eq!(
+            linked_worktree_note_when_main_served(&invocation, &arguments, false),
+            None,
+            "no ZFS route on this computer"
+        );
+        let elsewhere: PathBuf = main.join("elsewhere/next");
+        let away: Invocation = invocation_for(&main, &linked, &elsewhere, false);
+        assert_eq!(
+            linked_worktree_note_when_main_served(&away, &arguments, true),
+            None,
+            "a destination elsewhere"
+        );
+        let quiet: Invocation = invocation_for(&main, &linked, &destination, true);
+        assert_eq!(
+            linked_worktree_note_when_main_served(&quiet, &arguments, true),
+            None,
+            "a quiet add"
+        );
     }
 }

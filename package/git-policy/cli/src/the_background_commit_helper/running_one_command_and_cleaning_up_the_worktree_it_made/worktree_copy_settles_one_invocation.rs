@@ -35,6 +35,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_workt
     begin_on_route as begin_timing_on_route,
     begin_step,
     end_step,
+    typed_from_of,
 };
 use crate::running_the_real_git_program::what_one_ignored_file_copy_is_handed_and_answers::worktree_copy::{
     GitRunner,
@@ -141,7 +142,12 @@ fn settle_invocation(
                 invocation.destination.as_deref(),
             )),
         };
-        begin_timing_on_route(observation.common_dir.clone(), invocation.quiet, plain);
+        begin_timing_on_route(
+            observation.common_dir.clone(),
+            invocation.quiet,
+            plain,
+            typed_from_of(&invocation.identity),
+        );
     }
     let settled: Result<Settlement, WorktreeCopyError> =
         settle_observed(invocation, &observation, run_git, stderr);

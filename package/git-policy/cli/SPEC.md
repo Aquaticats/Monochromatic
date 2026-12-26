@@ -1699,6 +1699,15 @@ why,
 the size and count of the ignored files that will be copied from which source
 (counted by the copy's own selection and leave-out rule),
 and the form that is cloned.
+An add typed in a linked worktree whose destination is a slot under the main checkout's `.claude/worktrees`
+and that the main checkout would serve as a ZFS clone writes one note at the start on standard error:
+that this add copies the ignored files of the linked worktree one by one,
+that the same command for the main checkout clones in seconds with its ignored files and build folders,
+and the ready-to-paste command `git -C <main checkout> worktree add <the same words>`,
+with every word shell-quoted and the destination made absolute so the command names the same place.
+The note is absent for a quiet add,
+a destination elsewhere,
+and a computer where the main checkout has no ZFS route.
 The copy of a plain add is the same selection the clone way gives:
 ignored build folders are copied
 (owner's decision of 2026-11-02,
@@ -29384,6 +29393,14 @@ Work handed to the service can continue after the add returns.
 The record covers only the work done before that return.
 A decline ends the progress notice and discards the attempted route's measurements before the ordinary route begins.
 Only the route that answers writes a timing line.
+Every add's line says `notes.cloneMade`,
+`yes` or `no`,
+and `notes.typedFrom`,
+`main checkout` or `linked worktree`,
+naming no path.
+When no clone was made,
+`notes.whyNoClone` gives the reason,
+including a decline of the ZFS route that handed the add to the ordinary route.
 
 The ordinary route records the steps it reaches in order.
 They include `recover`,
