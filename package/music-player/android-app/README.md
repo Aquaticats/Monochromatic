@@ -1566,6 +1566,271 @@ The permission is asked for once,
 when the first analysis starts while the app is on screen (D107),
 so a person who never saw an analysis was never asked.
 
+## A sound output lost while nobody touched the app
+
+**Written by Claude**,
+unapproved and non-final,
+from a run on 2026-12-26 in a rented Android emulator.
+The rules it tests are the project's own:
+D150 and D180 in [`design/decisions.md`](../design/decisions.md),
+and "A pulled-out output" and "A lost output" in
+[`desktop-app/README.md`](../desktop-app/README.md).
+
+### Machine and build
+
+- `gp-android-million-3`,
+  Android Emulator 37.3.10.0 (build 16970787),
+  headful on Xorg `:99` with `-gpu host` (Tesla T4),
+  image `system-images;android-37.2;google_apis_ps16k;x86_64` (userdebug).
+- Own AVD copy `vanish_out`,
+  ports 5684 and 5685,
+  adb server port 5084,
+  `HOME` `/home/ubuntu/vanish/home`.
+  `adb -P 5084 -s emulator-5684 emu avd path` answered
+  `/home/ubuntu/vanish/home/.android/avd/vanish_out.avd`.
+  It ran with `-memory 3072 -cores 4 -no-snapshot -no-boot-anim`
+  and `-audio pa` (no `-no-window` and no `-no-audio`).
+- Private PulseAudio 16.1 daemon on
+  `unix:/home/ubuntu/vanish/run/pulse/native`
+  with one null sink `emulator_out`;
+  QEMU's stream appeared as its sink input.
+  A `parec` recorder on `emulator_out.monitor` measured silence and sound.
+- Release APK built from commit
+  `d4166d6384bac7a52379592c0daf2c7bcbcbf252`
+  (`applicationId` `dev.monochromatic.musicplayer`,
+  sha256 `8a2f1a8c3de523a0f24ed894de5218e2141f8e3a6d218835b7d3f74d6c7b8632`)
+  by a separate `mvm --backend gcloud run-commit` machine,
+  destroyed after the build.
+  Installed after uninstalling the older copy on the AVD copy;
+  `READ_MEDIA_AUDIO` and `POST_NOTIFICATIONS` granted with `pm grant`.
+- Library:
+  two invented quiet sine tones in MediaStore,
+  ids 20 and 21,
+  first 8 kHz mono for one minute,
+  then 48 kHz stereo for two minutes.
+  The app logged `got Legacy, devIds = [2], perf = NO, burst = 960`
+  for the 48 kHz stream and `burst = 160` for the 8 kHz stream.
+- Times are UTC from logcat on the guest;
+  audio recorder times were shifted by the measured 0.42 s guest-to-host offset.
+  Position values are the app's milliseconds from `dumpsys media_session`.
+  No status bar,
+  personal name or music was used.
+
+### What this image takes for a wired headset
+
+The stock AVD copy took no switch event and had no `/sys/class/switch`.
+`/vendor/etc/primary_audio_policy_configuration.xml` had no
+`AUDIO_DEVICE_OUT_WIRED_HEADSET` or `AUDIO_DEVICE_OUT_WIRED_HEADPHONE` device port.
+A root helper calling `IAudioService.setWiredDeviceConnectionState(3, 1)` was refused by
+`APM failed to make available device 0x4 ... error=1` and
+`createDevice: could not find HW module for device type 'AUDIO_DEVICE_OUT_WIRED_HEADSET'`.
+`cmd audio` has no test command for wired connection state.
+On this run's own AVD copy only,
+we booted once with `-writable-system`,
+ran `adb remount` after `adb root`,
+rebooted,
+added `Wired Headset` and `Wired Headphone` device ports and routes to
+`/vendor/etc/primary_audio_policy_configuration.xml`,
+and restarted `audioserver`.
+Then the same root helper (`VanishAudio connect 3` and `disconnect 3`) drove
+AudioService's own wired connection path:
+`cmd audio get-connected-output-devices` listed `WIRED_HEADSET`
+and `cmd audio get-current-output-device` returned it.
+
+### Cases while playing
+
+- **Wired headset connected while playing** (8 kHz tone,
+  01:16:27 UTC tap,
+  01:16:29.832 to 01:16:31.037 connect).
+  Music went on playing:
+  MediaSession stayed `PLAYING(3)`,
+  position 9002 ms at 01:16:31.716 and 12004 ms at 01:16:34.718,
+  UI showed Pause,
+  no notification,
+  and no engine line.
+  The monitor was silent for 0.300 s,
+  from 01:16:30.008 to 01:16:30.308,
+  around `AudioSvc.DevInventory: device 0x4 now available` at 01:16:29.974.
+  The AAudio stream stayed open and no `the output was disconnected` was logged.
+  With `cmd audio set-preferred-output-device WIRED_HEADSET` the stream opened on device [21]
+  (`devIds = [21]`),
+  and a pull still logged no AAudio disconnect.
+- **Wired headset pulled while playing** (01:18:35 UTC).
+  `AudioSvc.DevInventory: NOISY: adding 0x4` and
+  `broadcast ACTION_AUDIO_BECOMING_NOISY` at 01:18:35.548;
+  the app's MediaSession became `PAUSED(2)` at 01:18:35.678,
+  0.130 s after the broadcast,
+  at position 35471 ms;
+  UI showed Play,
+  no notification was posted.
+  Sound ended at 01:18:35.882 (0.204 s after the pause state,
+  0.334 s after the broadcast).
+  Play at 01:18:42.3 made `PLAYING(3)` at position 35471 ms (35472 ms in the dump);
+  sound was back from 01:18:42.171,
+  0.273 s after the Play command.
+- **Audio server killed as root and coming back** (48 kHz tone,
+  `kill -9 $(pidof audioserver)` at 01:23:48.253).
+  `AudioService.onAudioServerDied` logged;
+  the app logged no `the output was disconnected`,
+  no attempt,
+  no pause and no notification.
+  MediaSession stayed `PLAYING(3)`;
+  sound stopped at 01:23:48.379 and returned at 01:23:49.028,
+  a 0.649 s gap (0.775 s after the kill).
+  `AudioTrack: restoreTrack_l(20): dead IAudioTrack, PCM, creating a new one from obtainBuffer()`
+  then `restoreTrack_l(20): failed status -38, retries 10` at 01:23:48.756;
+  the stream restored itself once the new audioserver was ready.
+- **Audio server kept away 20 s while playing** (48 kHz tone,
+  `setprop ctl.stop audioserver` at 01:20:30.709 and `start` at 01:20:50.247).
+  `AudioTrack` logged `restoreTrack_l(18): failed status -32, retries 10, 9, 8, 7`
+  about every 5.15 s;
+  the app logged no `the output was disconnected`,
+  no attempt,
+  no pause and no notification.
+  MediaSession stayed `PLAYING(3)`;
+  UI showed Pause and position 0:01,
+  not "No sound output".
+  Sound stopped at 01:20:30.880 and returned at 01:20:50.991,
+  a 20.111 s gap (0.744 s after the server returned).
+  Position was 583 ms before the stop,
+  1655 ms frozen during the outage,
+  and 8129 ms after the return,
+  so the decoded samples were kept and the track went on from where sound stopped.
+- **Audio server kept away 65 s while playing** (extra probe,
+  48 kHz tone).
+  `setprop ctl.stop audioserver` at 01:24:21.700;
+  sound stopped at 01:24:21.829;
+  `AudioTrack` retried from `retries 10` at 01:24:26.888 to `retries 1` and
+  `AudioTrack: processAudioBuffer(18): Error -32 obtaining an audio buffer, giving up.`
+  at 01:25:08.095 (46.3 s after the loss);
+  `setprop ctl.start audioserver` at 01:25:26.358.
+  Sound did not return through 01:25:35;
+  MediaSession stayed `PLAYING(3)` at 1586 ms;
+  the app logged no `the output was disconnected` and no attempt;
+  UI showed Pause and no notification;
+  Pause and Play left the monitor at peak 0;
+  `cmd media_session dispatch next` or `previous` opened a new stream (s#16,
+  s#17) and sound returned.
+- **Output changes while a track loads** (48 kHz tone,
+  audioserver stopped at 01:27:12.592,
+  track B tapped at 01:27:12.945/946).
+  `RustEngine.load 21 play=true keepsCurrent=true` and `track start from=memory, read ahead`
+  at 01:27:12.946;
+  `AAudioStreamBuilder_openStream()` was only called at 01:27:19.034 and returned s#13 at 01:27:19.055,
+  after audioserver was started at 01:27:18.512;
+  the load waited 6.10 s;
+  UI showed track A (1 of 2,
+  0:01) meanwhile.
+  Sound returned at 01:27:19.203 and B played from 92 ms;
+  no `the output was disconnected`,
+  no load failure and no notification.
+  A load while the audio server is away blocks inside AAudio open until the server returns.
+
+### Cases while paused
+
+- **Wired headset connected while paused** (01:16:46 UTC).
+  MediaSession stayed `PAUSED(2)` at 1100 ms before and after;
+  monitor peak 1 (no sound);
+  UI showed Play;
+  no notification;
+  `AudioSvc.DevInventory: not sending NOISY: state=1`.
+- **Wired headset pulled while paused** (01:18:54 UTC).
+  MediaSession stayed `PAUSED(2)` at 38770 ms before and after;
+  `broadcast ACTION_AUDIO_BECOMING_NOISY` at 01:18:54.740;
+  no sound and no notification.
+  Play at 01:19:01.5 gave `PLAYING(3)` at 38770 ms (38771 ms),
+  and sound was back from 01:19:01.364,
+  0.276 s after Play.
+- **Audio server killed and coming back while paused** (48 kHz tone,
+  kill at 01:23:59.143).
+  MediaSession stayed `PAUSED(2)` at 974 ms before and after;
+  no engine line and no notification;
+  `AudioTrack: restoreTrack_l(18): dead IAudioTrack ...` at 01:23:59.179;
+  Play at 01:24:05.678 gave `PLAYING(3)` at 977 ms,
+  sound from 01:24:05.461,
+  0.216 s after Play.
+- **Audio server kept away 20 s while paused** (48 kHz tone,
+  stop at 01:20:44.775 and start at 01:21:04.518).
+  MediaSession stayed `PAUSED(2)` at 849 ms before and after;
+  no sound and no notification;
+  `AudioTrack` retried `retries 10, 9, 8, 7`;
+  Play after the return gave `PLAYING(3)` at 850 ms and sound from 01:21:14.552.
+- **Output changes while a track loads while paused** (48 kHz tone,
+  paused at 872 ms,
+  audioserver stopped at 01:27:48.375,
+  track B tapped at 01:27:48.718).
+  `RustEngine.load 21 play=true keepsCurrent=true` waited for the server (back at 01:27:54.250);
+  mid-wait MediaSession read `PLAYING(3)` 1269 ms while UI still showed A (1 of 2,
+  0:00) and no sound;
+  AAudio opened s#15 at 01:27:54.782 and sound was back at 01:27:54.940;
+  B then played from its start (position 2950 ms at 01:27:59).
+  No `the output was disconnected`,
+  no notification.
+
+### One fault seen
+
+At 01:25:08.095 a stream died without AAudio's error callback.
+This emulator's primary output has no low-latency mix port,
+so AAudio fell back to Legacy (`perf = NO`):
+after an audio server outage,
+`AudioTrack` retries its track for about 46 s,
+then logs `processAudioBuffer(18): Error -32 obtaining an audio buffer, giving up.`
+and its data callback stops.
+No `AAudioStream_ERROR` or `the output was disconnected` ever arrived,
+so the Rust worker never closed the stream or started `Recovery`:
+the app stayed `PLAYING(3)`,
+UI showed Pause,
+the position stayed at 1586 ms,
+there was no "No sound output" line and no notification,
+and Play could not reopen the stream;
+only Next or Previous (a new load) recovered it.
+This breaks the project's rules that a lost output is opened again by itself
+(desktop README "A lost output") and that "No sound output" shows while output is missing (D150).
+The same root cause left the 20 s server outage invisible for 20 s,
+with sound returning only by AudioTrack's own restore at 01:20:50.991.
+**Smallest mend,
+not made here:**
+nothing in the app can see this state through AAudio's callback on this image;
+a mend needs a new signal.
+Add a callback counter in `Control`,
+incremented at the top of the data callback
+(measured normal period 20 ms:
+`burst = 960` at 48 kHz and `burst = 160` at 8 kHz);
+when an open stream's counter has not moved for 1 s in `tend_output`
+(twenty measured periods,
+chosen with the same 1 s settle margin as `SETTLE_AFTER_LOSS`),
+raise the stream's lost flag so the existing `note_lost` closes it and starts `Recovery`.
+That changes `Control`,
+`WorkerState`,
+`open_output` and `tend_output`,
+so it is more than a one-line guard and is left for a separate change;
+its test must use an output that stays open and stops calling `render`.
+
+### One second before the pause
+
+The 1 s `SETTLE_AFTER_LOSS` was long enough in every measured wired pull:
+the becoming-noisy pause arrived 0.130 s after the system broadcast
+and 0.072 s on a pull of a stream opened on device [21].
+The 1 s settle was never entered on this machine,
+because none of these cases ever logged `the output was disconnected`;
+AudioTrack's own silence was the only sign in the server outage.
+
+### What this run did not show
+
+- A Bluetooth headset was not produced in reasonable time:
+  `cmd bluetooth_manager enable` reached `STATE_ON` and
+  `dumpsys bluetooth_manager` reported `A2DP` with `active_a2dp_devices: []`;
+  no remote A2DP device existed for the virtual controller to remove.
+- No AAudio `Disconnected` error callback was ever delivered by this image,
+  so the Rust worker's one-second settle,
+  refusal attempts,
+  doubling waits and pause
+  were not seen on the emulator;
+their tests are in `rust/src/engine_worker_lost_output_tests.rs` and
+`sound-output-recovery/src/recovery.rs`.
+- No owner phone,
+  Mac or Windows laptop was touched (D180).
+
 ## The read-only folder message
 
 The texts and situations for a folder the app cannot write to live in
