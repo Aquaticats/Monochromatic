@@ -590,6 +590,53 @@ fn a_dead_root_half_ends_the_wait_with_words_that_say_so() {
 }
 
 /// What:
+///  A receipt after the old bound is accepted while a root process runs the root half,
+///  even with a quiet pool.
+/// Why:
+///  Root's pass was still running at 14:31:25 after the removal had given up at 14:31:13.
+#[test]
+fn a_receipt_after_the_old_bound_is_accepted_while_the_root_half_runs() {
+    let stand_in: PathBuf = a_liveness_probe("wait-alive-root", 100.0, Some(0.1));
+    let proc_root: PathBuf = stand_in.join("proc");
+    let kstat_root: PathBuf = stand_in.join("kstat");
+    let root_half: &str = "/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets";
+    let process: PathBuf = proc_root.join("4321");
+    std::fs::create_dir_all(process.as_path()).expect("the stand-in root process folder");
+    std::fs::write(process.join("cmdline").as_path(), format!("{root_half}\0"))
+        .expect("the stand-in root pass command line");
+    let probe: TheRequestsLiveness<'_> = TheRequestsLiveness {
+        kstat_root: kstat_root.as_path(),
+        proc_root: proc_root.as_path(),
+        root_half_program: root_half,
+    };
+    let folder: ReceiptsFolder = folder("wait-alive-root-results");
+    let answer: CloneMountReceipt = receipt(NONCE, MountOperation::Unmount);
+    let publisher: CloneMountReceipt = answer.clone();
+    let publishing_folder: ReceiptsFolder = folder.clone();
+    let publish = async move {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        publishing_folder
+            .publish(&publisher)
+            .expect("the late receipt is filed");
+    };
+    runtime().block_on(async {
+        let request: MountRequest = request();
+        let waited = wait_for_recorded_answer_while_alive(
+            &folder,
+            &request,
+            Duration::from_millis(100),
+            None,
+            &probe,
+        );
+        let (found, ()) = tokio::join!(waited, publish);
+        assert_eq!(
+            found.expect("a receipt after the deadline ends the wait while the root half runs"),
+            answer,
+        );
+    });
+}
+
+/// What:
 ///  A pool whose txgs file cannot be read ends the wait and says it was not read.
 /// Why:
 ///  Reading txgs needs no privilege on an ordinary machine,
