@@ -19,15 +19,6 @@ import { hyperVDataDir, } from './local-paths.ts';
 //region Parsing a look
 
 /**
- What one PowerShell Direct look's output says.
-
- @example
- ```ts
- parseWindowsDirectLook('DIRECT_READY MVM-WIN-BASE\n');
- // { computer: 'MVM-WIN-BASE', kind: 'ready' }
- ```
- */
-/**
  Look that PowerShell Direct answered with a computer name.
  */
 type WindowsReadyLook = {
@@ -57,11 +48,10 @@ type WindowsQuietLook = {
   readonly kind: 'quiet';
 };
 
-export type WindowsDirectLook =
-  | WindowsReadyLook
-  | WindowsGoneLook
-  | WindowsWaitingLook
-  | WindowsQuietLook;
+/**
+ What one PowerShell Direct look's output says.
+ */
+export type WindowsDirectLook = WindowsReadyLook | WindowsGoneLook | WindowsWaitingLook | WindowsQuietLook;
 
 /**
  What the look's stall lines say, when any.

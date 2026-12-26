@@ -17,7 +17,6 @@ import {
   removeHostFile,
   writeHostText,
 } from '../hosts/host-files.ts';
-import { IMAGES, } from '../../registry.ts';
 import {
   baseFileNameAtWindows,
   HYPERV_WINDOWS_BASE_MACHINE_NAME,
@@ -61,6 +60,7 @@ import {
   giveBackWindowsAttempt,
   runHostPowerShellFile,
   windowsBaseAttemptPaths,
+  windowsEvaluationImageSpec,
 } from './windows-base-attempt.ts';
 
 //region Constants
@@ -156,17 +156,7 @@ export async function makeWindowsBase({
   /**
    Registry entry of the Windows evaluation image.
    */
-  const spec = IMAGES.windows;
-  if (spec === undefined)
-    throw new Error('the image registry has no Windows evaluation image entry',);
-  if (spec.osFamily !== 'windows')
-    throw new Error('the image registry has no Windows evaluation image entry',);
-  /**
-   Digest the evaluation image's registry entry records.
-   */
-  const integrity = spec.integrity;
-  if (integrity.algorithm !== 'sha256')
-    throw new Error(`the Windows evaluation image uses a digest mvm cannot check: ${integrity.algorithm}`,);
+  const spec = windowsEvaluationImageSpec();
   /**
    Path of the kept evaluation ISO on the host.
    */

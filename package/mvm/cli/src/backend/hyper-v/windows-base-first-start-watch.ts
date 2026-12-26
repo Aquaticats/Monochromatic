@@ -116,23 +116,20 @@ async function reportLook({
     /**
      Whether the failed look printed nothing at all.
      */
-    /**
-     Standard output the look printed.
-     */
-    const stdoutText = look.stdout;
+    const { stdout: stdoutText, } = look;
     /**
      Trimmed standard output of the look.
      */
     const stdoutTrimmed = stdoutText.trim();
+    /**
+     Whether the look printed nothing at all.
+     */
     const silent = stdoutTrimmed === '';
     if (silent) {
       /**
-       Standard error text the host printed, trimmed.
-       */
-      /**
        Standard error text the look printed.
        */
-      const stderr = look.stderr;
+      const { stderr, } = look;
       /**
        Standard error text the look printed, trimmed.
        */
