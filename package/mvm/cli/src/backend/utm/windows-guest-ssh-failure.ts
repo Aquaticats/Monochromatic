@@ -22,11 +22,16 @@ import type { ExecResult, } from '../../exec.ts';
 /**
  Whether the lower-case text contains any phrase.
 
- @param args - lower-case text and phrases
+ @param lower - lower-case text
+
+ @param phrases - phrases to look for
 
  @returns whether any phrase appears
  */
-function includesAny({ lower, phrases }: {
+function includesAny({
+  lower,
+  phrases,
+}: {
   readonly lower: string;
   readonly phrases: readonly string[];
 },): boolean {
