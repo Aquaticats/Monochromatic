@@ -38,7 +38,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 use crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::{
     UnitFolders,
     UnitWorktree,
-    worktree_is_gone,
+    worktree_is_gone_for,
     worktree_of,
 };
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::talking_to_the_per_person_service_manager_over_the_session_bus::systemd_dbus::Bus;
@@ -79,7 +79,7 @@ pub fn own_worktree_gone(
     let UnitWorktree::Known(git_dir) = worktree_of(folders, instance) else {
         return None;
     };
-    return worktree_is_gone(git_dir.as_path()).then_some(git_dir);
+    return worktree_is_gone_for(folders, instance, git_dir.as_path()).then_some(git_dir);
 }
 
 /// What a service's own units are to it,
@@ -138,7 +138,9 @@ pub fn own_worktree_state(
     };
     return match worktree_of(&folders, instance) {
         UnitWorktree::Unmapped => OwnWorktree::Unmapped,
-        UnitWorktree::Known(git_dir) if worktree_is_gone(git_dir.as_path()) => {
+        UnitWorktree::Known(git_dir)
+            if worktree_is_gone_for(&folders, instance, git_dir.as_path()) =>
+        {
             OwnWorktree::Gone(git_dir)
         }
         UnitWorktree::Known(git_dir) => OwnWorktree::Served(git_dir),

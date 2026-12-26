@@ -130,6 +130,8 @@
 //!   before and after its unmount.
 //! - `add_proof_untouched_clone.rs`:
 //!   telling a copy nobody wrote into from its written space and change times since it was made.
+//! - `add_proof_gone_clone.rs`:
+//!   whether a clone whose worktree is gone needs no proof of its tree.
 //! - `add_route_steps_waiting.rs`:
 //!   waiting for the clone's mount and recording the verified mount.
 //! - `add_route_steps.rs`:
@@ -150,6 +152,9 @@
 //! - `add_proof_kept_clone.rs`:
 //!   finishing the worktree from the clone another mount namespace held,
 //!   using Git's own checkout in place.
+//! - `add_proof_fallback_checkout.rs`:
+//!   the fallback's checkout half:
+//!   releasing the lock and removing the add's records.
 //! - `add_proof_fallback.rs`:
 //!   the fallback that releases the lock,
 //!   runs Git's own checkout and removes the add's records.
@@ -316,6 +321,9 @@ pub(crate) mod add_proof_left_over_comparison_clone;
 /// Telling a copy nobody wrote into by the written space and the change times since it was made.
 pub(crate) mod add_proof_untouched_clone;
 
+/// Whether a clone whose worktree is gone needs no proof of its tree.
+pub(crate) mod add_proof_gone_clone;
+
 /// Letting the add's own trash folders pass the fresh-copy comparison.
 pub(crate) mod add_proof_origin_trash_folder;
 
@@ -368,6 +376,10 @@ mod add_proof_set_the_refused_clone_aside;
 
 /// Finishing the worktree from the clone another mount namespace held.
 pub(crate) mod add_proof_kept_clone;
+
+/// The fallback's checkout half:
+/// releasing the lock and removing the add's records.
+pub(crate) mod add_proof_fallback_checkout;
 
 /// The fallback that releases the lock and finishes with Git's own checkout.
 pub(crate) mod add_proof_fallback;

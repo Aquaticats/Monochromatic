@@ -349,7 +349,12 @@ pub fn run(arguments: &[String]) -> i32 {
                     stop_own_socket_when_the_worktree_is_gone(name, journal.as_path());
                 return EXIT_NOTHING_TO_SERVE;
             }
-            OwnWorktree::Served(git_dir) => own_git_dir = Some(git_dir),
+            OwnWorktree::Served(git_dir) => {
+                if let Some(runtime_dir) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::runtime_directory_of_this_session() {
+                    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_files_of_a_stopped_instance_note_beside_socket::note_worktree(runtime_dir.as_path(), name, git_dir.as_path());
+                }
+                own_git_dir = Some(git_dir);
+            }
             OwnWorktree::Unmapped => {}
         }
     }

@@ -237,7 +237,7 @@ fn a_clean_main_checkout_is_snapshotted_and_equals_gits_own_checkout() {
         &wrapped[git_words.len()..],
         format!(
             "{}{}",
-            git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::MAIN_SNAPSHOT_NOTE,
+            git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::MAIN_SNAPSHOT_NOTE,
             snapshot_line(repo.as_path())
         ),
         "a routine hand-over says nothing of its own: {wrapped}"

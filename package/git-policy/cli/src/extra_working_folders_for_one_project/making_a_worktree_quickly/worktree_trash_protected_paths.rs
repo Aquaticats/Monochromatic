@@ -13,7 +13,7 @@
 //! ```
 
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::is_directory_itself;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::is_directory_itself;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::is_subvolume_root;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::stored_stats;
 use std::collections::HashSet;

@@ -62,10 +62,7 @@ use super::add_proof_unmount::{
     AddedCloneUnmount,
     unmount_a_recorded_clone,
 };
-use super::add_proof_mount_request_back::{
-    a_mount_is_asked_for,
-    cancel_a_pending_mount,
-};
+use super::add_proof_mount_request_back::a_mount_is_asked_for;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_own_destroy::TheWaitAnAddLends;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::the_try_let_go;
 use super::add_proof_unmounted_clone::{
@@ -79,7 +76,6 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
     StepRefusal,
     Steps,
 };
-use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
@@ -87,11 +83,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_workt
     end_step,
     note,
 };
-use std::path::{
-    Path,
-    PathBuf,
-};
-
 /// The hold-step word a guest control names to write into the copy after the read while it is mounted
 /// and before its unmount.
 const HOLD_BEFORE_THE_UNMOUNT_STEP: &str = "untouched-before-unmount";
@@ -396,53 +387,6 @@ pub(crate) fn unmount_the_added_clone_if_nobody_wrote_into_it(
         steps.out.borrow_mut().push(line);
     }
     return Ok(made);
-}
-
-/// What:
-///  Whether the settle of a copy whose worktree is gone needs no proof of its tree:
-///  the copy is mounted neither at its slot nor at the private proof slot
-///  and still counts what it was made with.
-/// Why:
-///  Such a copy needs no private slot,
-///  mount or comparison.
-///  A copy a killed settle left mounted,
-///  and a private slot folder it left behind,
-///  go to the proof,
-///  which puts them away.
-///
-/// # Errors
-/// The mount table cannot be read,
-/// or a pending mount request cannot be cancelled.
-pub(crate) fn a_gone_clone_needs_no_proof(
-    device: &OpenedDevice,
-    home: &Path,
-    slot: &str,
-    record: &BindingRecord,
-    private_slot: &str,
-) -> Result<bool, String> {
-    let Some(slot_path) = record.slot_path() else {
-        return Ok(false);
-    };
-    let private_at: PathBuf = slot_path.with_file_name(private_slot);
-    if std::fs::symlink_metadata(private_at.as_path()).is_ok() {
-        return Ok(false);
-    }
-    // `slot` is the name the copy's records are filed under, which for a copy an add gave up is not the
-    // worktree's.
-    let Some(made_with) = written_space_when_made(home, slot, record) else {
-        return Ok(false);
-    };
-    for place in [slot_path.as_path(), private_at.as_path()] {
-        if the_clone_is_mounted(place, record)? {
-            return Ok(false);
-        }
-    }
-    // The request the add made outlives its worktree. There is no folder left to mount at, so it is
-    // replaced, and the handler keeps its hands off the copy.
-    cancel_a_pending_mount(device, record.clone_dataset.as_str())?;
-    return Ok(the_copy_holds_what_it_was_made_with(
-        device, slot, record, made_with,
-    ));
 }
 
 /// Controls stay out of the release executable.
