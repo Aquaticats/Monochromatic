@@ -19,6 +19,7 @@
 use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
 #[cfg(unix)]
 use crate::running_every_check_in_order::the_built_in_policies::policy_worktree_place_messages::{
+    inside_a_linked_worktree_message,
     outside_place_message,
     unreadable_destination_message,
 };
@@ -50,6 +51,9 @@ pub(crate) const WORKTREE_PLACE_CODE: &str = "outside-the-place";
 /// The finding code of a destination the wrapper could not read.
 pub(crate) const WORKTREE_PLACE_UNREADABLE_CODE: &str = "destination-unreadable";
 
+/// The finding code of a destination inside the linked worktree the command runs in.
+pub(crate) const WORKTREE_PLACE_INSIDE_LINKED_CODE: &str = "inside-a-linked-worktree";
+
 /// What:
 ///  The worktree-place check.
 /// Why:
@@ -75,15 +79,16 @@ pub(crate) fn check_worktree_place(
         Ok(found) => found,
         Err(message) => return fact_unavailable(message),
     };
-    let main_root: PathBuf = match &location.identity {
+    let (main_root, linked_root): (PathBuf, Option<PathBuf>) = match &location.identity {
         WorktreeIdentity::MainWorktree {
             worktree_root,
             ..
-        } => worktree_root.clone(),
+        } => (worktree_root.clone(), None),
         WorktreeIdentity::LinkedWorktree {
+            worktree_root,
             ..
         } => match facts.main_worktree_root() {
-            Ok(found) => found,
+            Ok(found) => (found, Some(worktree_root.clone())),
             Err(message) => return fact_unavailable(message),
         },
         WorktreeIdentity::BareRepository {
@@ -114,6 +119,19 @@ pub(crate) fn check_worktree_place(
             );
         }
         DestinationReading::Readable(destination) => {
+            if let Some(linked) = linked_root.as_ref()
+                && destination_is_under_place(destination.as_path(), linked.as_path())
+            {
+                return rejected(
+                    WORKTREE_PLACE_INSIDE_LINKED_CODE,
+                    inside_a_linked_worktree_message(
+                        &question,
+                        place.as_path(),
+                        destination.as_path(),
+                        linked.as_path(),
+                    ),
+                );
+            }
             if destination_is_under_place(destination.as_path(), place.as_path()) {
                 return clean();
             }

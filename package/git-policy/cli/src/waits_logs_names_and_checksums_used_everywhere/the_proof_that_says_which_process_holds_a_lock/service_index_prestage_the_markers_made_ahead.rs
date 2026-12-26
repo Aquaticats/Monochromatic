@@ -14,7 +14,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // landing/serviceIndexPrestageTheMarkersMadeAhead.ts
-//! export type Prestaged = { staged: PathBuf; held: File; marker: string };
+//! export type Prestaged = { staged: PathBuf; held: File; marker: string; identity: WrittenMarker };
 //! const madeAhead: MadeAhead[] = [];
 //! ```
 
@@ -30,6 +30,105 @@ use std::path::{
 };
 use std::sync::atomic::AtomicBool;
 use tokio::task::JoinHandle;
+/// What:
+///  The fields of a marker file that no other file can share:
+///  its device,
+///  inode,
+///  size,
+///  birth time where the filesystem reports one,
+///  and change time to the nanosecond.
+/// Why:
+///  A device and inode are reused at once on ext4 when a file is removed and another takes its name,
+///  while the birth time,
+///  size and change time of the new file differ from those of the marker written there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WrittenMarker = { device: number; inode: number; size: number; bornNs?: bigint; changeTimeSeconds: number; changeTimeNanoseconds: number };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) struct WrittenMarker {
+    /// The device of the file the making wrote.
+    pub(crate) device: u64,
+    /// The inode of the file the making wrote.
+    pub(crate) inode: u64,
+    /// The size in bytes of the file the making wrote.
+    pub(crate) size: u64,
+    /// The birth time in nanoseconds since the Unix epoch,
+    /// where the filesystem reports one.
+    pub(crate) born_ns: Option<u128>,
+    /// The change time of the file the making wrote,
+    /// in whole seconds since the Unix epoch.
+    pub(crate) change_time_seconds: i64,
+    /// The nanoseconds of that change time.
+    pub(crate) change_time_nanoseconds: i64,
+}
+
+/// What:
+///  The birth time of a file in nanoseconds since the Unix epoch,
+///  where the filesystem reports one.
+/// Why:
+///  A freed inode number can be handed out again at once while the change time is not yet another tick;
+///  the birth time is the file's own and stays with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const birthNs = (meta: Metadata) => { try { return BigInt(meta.createdMs) * 1000000n } catch { return undefined } };
+/// ```
+pub(crate) fn birth_ns_of(on_disk: &std::fs::Metadata) -> Option<u128> {
+    let born: std::time::SystemTime = on_disk.created().ok()?;
+    return match born.duration_since(std::time::UNIX_EPOCH) {
+        Ok(elapsed) => Some(elapsed.as_nanos()),
+        Err(_) => None,
+    };
+}
+
+/// What:
+///  Reads a `WrittenMarker` from the metadata of the file the making wrote.
+/// Why:
+///  The making records the identity once,
+///  and every later comparison uses the same fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writtenMarkerOf(onDisk: Metadata): WrittenMarker
+/// ```
+pub(crate) fn written_marker_of(on_disk: &std::fs::Metadata) -> WrittenMarker {
+    return WrittenMarker {
+        device: on_disk.dev(),
+        inode: on_disk.ino(),
+        size: on_disk.len(),
+        born_ns: birth_ns_of(on_disk),
+        change_time_seconds: on_disk.ctime(),
+        change_time_nanoseconds: on_disk.ctime_nsec(),
+    };
+}
+
+/// What:
+///  Whether the metadata `on_path` is a regular file with every field of `identity`.
+/// Why:
+///  The device and inode alone can name a new file after the old one was removed,
+///  so the birth time,
+///  size and change time to the nanosecond are compared as well,
+///  all from the one metadata read the caller already made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function namesTheWrittenMarker(identity: WrittenMarker, onPath: Metadata): boolean
+/// ```
+pub(crate) fn names_the_written_marker(
+    identity: &WrittenMarker,
+    on_path: &std::fs::Metadata,
+) -> bool {
+    return on_path.file_type().is_file()
+        && on_path.dev() == identity.device
+        && on_path.ino() == identity.inode
+        && on_path.len() == identity.size
+        && birth_ns_of(on_path) == identity.born_ns
+        && on_path.ctime() == identity.change_time_seconds
+        && on_path.ctime_nsec() == identity.change_time_nanoseconds;
+}
+
 /// A marked file that is flushed and ready to become the lock.
 #[derive(Debug)]
 pub struct Prestaged {
@@ -41,12 +140,9 @@ pub struct Prestaged {
     pub held: Option<std::fs::File>,
     /// The text in it.
     pub marker: String,
-    /// The device of the file the making wrote,
+    /// The identity of the file the making wrote,
     /// which a later open must still name.
-    pub(crate) device: u64,
-    /// The inode of the file the making wrote,
-    /// which a later open must still name.
-    pub(crate) inode: u64,
+    pub(crate) identity: WrittenMarker,
 }
 
 /// The marker being made or made for one lock path and one batch.
@@ -87,7 +183,7 @@ pub(crate) struct Slot {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// let madeAhead: { lock: string; seq: number; path: string; dev: number; ino: number }[] = [];
+/// let madeAhead: { lock: string; seq: number; path: string; identity: WrittenMarker }[] = [];
 /// ```
 pub(crate) static MADE_AHEAD: std::sync::Mutex<Vec<MadeAhead>> = std::sync::Mutex::new(Vec::new());
 
@@ -132,10 +228,8 @@ pub(crate) struct MadeAhead {
     /// The pathname of the file,
     /// which the landing thread renames onto the lock.
     pub(crate) path: PathBuf,
-    /// The device of the file written there.
-    pub(crate) device: u64,
-    /// The inode of the file written there.
-    pub(crate) inode: u64,
+    /// The identity of the file written there.
+    pub(crate) identity: WrittenMarker,
 }
 
 /// What:
@@ -176,8 +270,7 @@ pub(crate) fn record_the_file(
         lock: lock.to_path_buf(),
         seq,
         path: made.staged.clone(),
-        device: made.device,
-        inode: made.inode,
+        identity: made.identity,
     });
     return Ok(());
 }
@@ -193,12 +286,14 @@ pub(crate) fn no_longer_wanted() -> std::io::Error {
 
 /// Removes the file a record names when the pathname still names that file,
 /// and leaves any other file at the pathname alone.
+/// A file that took the same device and inode after the marker was removed is another file,
+/// and the birth time,
+/// size and change time the record holds tell them apart.
 pub(crate) fn remove_the_recorded_file(made: MadeAhead) {
     let Ok(on_path) = std::fs::symlink_metadata(made.path.as_path()) else {
         return;
     };
-    if on_path.file_type().is_file() && on_path.dev() == made.device && on_path.ino() == made.inode
-    {
+    if names_the_written_marker(&made.identity, &on_path) {
         let _removed = std::fs::remove_file(made.path.as_path());
     }
 }
@@ -213,26 +308,30 @@ pub static COMMIT_WAITING: std::sync::atomic::AtomicBool =
 ///  Whether the pathname of the staged file still names the file that was made and flushed:
 /// a regular file,
 /// not a link,
-/// with the device and inode the making recorded.
+/// with the device,
+/// inode,
+/// size,
+/// birth time and change time the making recorded.
 /// Why:
 ///   `metadata` follows links,
 /// and a link to the original file would pass a check by it and be placed as the link,
 /// which is not the file that was flushed.
+/// A new file that reuses the inode after the marker was removed has another birth time,
+/// size or change time,
+/// and the check uses the metadata it already read.
 /// The check is a preflight,
 /// not a guard:
 /// a replacement after it is not seen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const on = await lstat(path); on.isFile() && on.ino === made.inode && on.dev === made.device
+/// const on = await lstat(path); namesTheWrittenMarker(made.identity, on)
 /// ```
 pub(crate) fn still_there(made: &Prestaged) -> bool {
     let Ok(on_path) = std::fs::symlink_metadata(&made.staged) else {
         return false;
     };
-    return on_path.file_type().is_file()
-        && on_path.dev() == made.device
-        && on_path.ino() == made.inode;
+    return names_the_written_marker(&made.identity, &on_path);
 }
 
 /// Takes the record of the marker made for batch `seq` of the lock at `lock`,
@@ -264,7 +363,7 @@ pub(crate) fn take_the_record_of(
 ///   The making closes its descriptor when its flush ends,
 ///  so a marker waiting in a slot holds no descriptor of the Git directory;
 ///  the landing that takes it opens it for the hold,
-///  and the inode cannot be reused while the lock is held.
+///  and the identity of the file the making wrote is checked before the descriptor is taken.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -278,8 +377,7 @@ pub(crate) fn open_the_made_marker(made: &Prestaged) -> Option<std::fs::File> {
         .open(&made.staged)
         .ok()?;
     let on_disk: std::fs::Metadata = opened.metadata().ok()?;
-    if !on_disk.file_type().is_file() || on_disk.dev() != made.device || on_disk.ino() != made.inode
-    {
+    if !names_the_written_marker(&made.identity, &on_disk) {
         return None;
     }
     return Some(opened);

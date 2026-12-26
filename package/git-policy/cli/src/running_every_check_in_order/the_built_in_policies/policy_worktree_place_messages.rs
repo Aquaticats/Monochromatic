@@ -192,6 +192,39 @@ pub(crate) fn outside_place_message(
 }
 
 /// What:
+///  The one line for a destination inside the linked worktree the command runs in.
+/// Why:
+///  Worktrees belong under the place of the main checkout,
+///  never nested inside another worktree;
+///  the line names the place,
+///  the command that would be accepted and the one-command flag.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// insideALinkedWorktreeMessage({ question, place, destination, linked });
+/// ```
+pub(crate) fn inside_a_linked_worktree_message(
+    question: &WorktreePlaceQuestion,
+    place: &Path,
+    destination: &Path,
+    linked: &Path,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: refused `{}`: worktrees belong under {} below the main checkout, and {} lies inside the linked worktree {}, not under the place. {} Ways forward: add the worktree under the place, as in `{}`; pass {WORKTREE_PLACE_ESCAPE_HATCH} directly after `{}` to do it all the same for this one command; or run `/usr/bin/git {}` which does not go through this wrapper.",
+        joined(question.arguments.as_slice()),
+        quoted_path(place),
+        quoted_path(destination),
+        quoted_path(linked),
+        question.verb.did_nothing(),
+        accepted_command(question, place),
+        question.verb.word(),
+        joined(question.arguments.as_slice())
+            .strip_prefix("git ")
+            .unwrap_or(""),
+    );
+}
+
+/// What:
 ///  The sentence for a destination the wrapper cannot read.
 /// Why:
 ///   The message says what could not be read and why,

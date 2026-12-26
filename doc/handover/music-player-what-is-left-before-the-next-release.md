@@ -20,16 +20,15 @@ The mends are on main,
 the last of them since 04:57.
 The third run was started from main at 04:58:
 [51931393706](https://github.com/Aquaticats/Monochromatic/actions/runs/51931393706).
-State at 05:25:
-its push checks passed,
-the Android build starts,
-Windows x64 is due shortly after 06:00.
-The Mac job never started:
-GitHub had no free Mac and dropped it after 15 minutes.
-The unit `mp-release-mac-again` waits for the end of the run,
-then runs only the failed jobs again (`gh run rerun 51931393706 --failed`),
+State at 06:05:
+every build of the run is green except the Mac's,
+which never started:
+GitHub has no free Mac and drops the job after 15 minutes.
+Its second try is queued since 05:52.
+The unit `mp-release-mac-again-2` runs only the failed jobs again (`gh run rerun 51931393706 --failed`),
 up to eight times while no Mac is free,
-and stops when any other job is red.
+and stops when any other job is red
+(the checksum job is red as long as the Mac's file is missing).
 Its output is `mac-again.out` in the session's scratch folder `keep/release-0-2-0`.
 Without that unit,
 run that one command by hand once the run has ended.
@@ -69,6 +68,9 @@ for the release after 0.2.0
   ([D184](../../package/music-player/design/decisions.md)).
 - The place in the song when a stick comes back under another letter,
   and the USB stick cases that nobody had tried.
+- The two Windows builds of a release take less time
+  ([measured](../planning/music-player-windows-second-build-measured-2026-12-26.md));
+  the next release that is not an alpha shows how much.
 
 Still being worked on,
 each on its own branch:
@@ -84,10 +86,6 @@ each on its own branch:
   `test/music-player-desktop-app-a-test-that-times-two-players-in-turns`.
 - Why Windows refuses to eject a stick while its songs are measured,
   `test/music-player-desktop-app-why-windows-refuses-to-eject-a-stick-being-measured`.
-- Why the second Windows build of a release takes 34 minutes,
-  `perf/music-player-release-the-second-build-on-the-windows-machine-takes-less`;
-  the two builds stay in one job
-  ([the grouping stays](../decision/music-player-releases.md)).
 
 ## On the owner's phone
 

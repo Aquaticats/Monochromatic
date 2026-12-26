@@ -206,7 +206,11 @@ so a file that somebody edits or deletes during the run neither stops it nor cha
 The next run finds the edited text.
 Two texts are asked about each other once,
 in however many files they stand.
-A passage without a stored vector stops the command and tells the reader to run `duplicate-prose embed`.
+A text without a stored vector is embedded first,
+so `score` needs no `embed` run before it.
+The command reads the files once,
+at its start,
+and embeds and compares that one list.
 
 Each passage takes its five nearest neighbours
 (`NEAREST_NEIGHBOURS_PER_PASSAGE` in `src/scoring_settings.rs`,
@@ -350,10 +354,17 @@ and 8000 tokens for the query
 (`https://docs.voyageai.com/docs/reranker`,
 read on 2026-12-26).
 Rerank requests are split under both limits,
-and a too-large refusal splits the documents in two halves;
-a single refused document stops with an error.
+and a too-large refusal splits the documents in two halves.
 
-A 429 or 5xx answer is retried up to five attempts with waits that start at 200 ms and double.
+A 5xx answer is retried up to five attempts with waits that start at 200 ms and double.
+A 429 only slows the run:
+the tool waits as long as the answer asks,
+or 200 ms doubling up to 15 seconds,
+and gives up after five minutes of waiting for one request
+(`RATE_LIMIT_PATIENCE` in `src/voyage_refusals.rs`),
+because Voyage counts its limits per minute
+(`https://docs.voyageai.com/docs/rate-limits`,
+read on 2026-12-26).
 A connection refused,
 reset or timed out is retried with the same attempts and waits.
 Other refusals stop with the HTTP status and what to do.
@@ -411,6 +422,7 @@ The embedding tests cover:
 - a missing key names both ways to start the tool;
 - a 429 is retried after the first wait,
   measured against the named wait constant;
+- waits after a rate limit outlast a minute and end after five;
 - a lost connection is retried like a 5xx;
 - a too-large refusal is split into halves;
 - `--estimate` prints the missing count and cost without a key or database;
@@ -429,7 +441,8 @@ The scoring tests cover:
 - the process ended in the middle keeps its committed answers and resumes the rest;
 - scores returned in another order are stored by document index;
 - the cost of both models is recorded with their own prices;
-- a passage without a vector stops with advice to run `duplicate-prose embed`;
+- a text without a vector is embedded by the same run,
+  and an estimate says what that would cost;
 - a version 1 database is upgraded in place and keeps its vectors and cost rows;
 - `--estimate` prints both models' estimates without a key or a schema change;
 - a linked worktree finds the database of its main checkout;

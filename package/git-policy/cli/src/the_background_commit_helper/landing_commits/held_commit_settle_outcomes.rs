@@ -99,7 +99,7 @@ pub fn settled_words(
     let branch: String = held.reference.spoken();
     return match settled {
         Settled::WaitsForLocks(locks) => format!(
-            "batch {seq} {repository} is still held: the commit {} is kept, and the move of {branch} waits for {}. The branch moves as soon as the lock is gone, on this command or the next one in that worktree; nothing is needed from you unless no Git process is using that repository, and then removing the lock with `{}` lets the commit land.",
+            "batch {seq} {repository} is still held: the commit {} is kept, and the move of {branch} waits for {}. The branch moves as soon as the lock is gone, by the worktree's service while it runs or by a command in that worktree otherwise; nothing is needed from you unless no Git process is using that repository, and then removing the lock with `{}` lets the commit land.",
             held.new,
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::locks_named(locks.as_slice()),
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::removal(locks.as_slice())

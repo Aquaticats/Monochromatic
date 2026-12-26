@@ -262,8 +262,14 @@ fn an_unidentified_descriptor_is_no_holder_and_a_scan_that_did_not_finish() {
         lock.as_path(),
     );
     std::fs::write(proc_root.join("300/comm"), b"git\n").expect("holder comm");
-    let evidence: HolderEvidence =
-        scan_proc_fd_holders_with(proc_root.as_path(), device, inode, 7, read_refused);
+    let evidence: HolderEvidence = scan_proc_fd_holders_with(
+        proc_root.as_path(),
+        device,
+        inode,
+        7,
+        WhoCountsAsHolder::AnyoneWithItOpen,
+        read_refused,
+    );
     assert!(evidence.holders.is_empty(), "{evidence:?}");
     assert_eq!(evidence.unresolvable.len(), 1, "{evidence:?}");
     assert!(
@@ -308,7 +314,7 @@ fn describe_descriptor(
     std::fs::create_dir_all(records.as_path()).expect("descriptor records");
     std::fs::write(
         records.join(number.to_string()),
-        format!("pos:\t0\nflags:\t0100000\nmnt_id:\t{mount}\nino:\t{recorded_inode}\n"),
+        format!("pos:\t0\nflags:\t0100002\nmnt_id:\t{mount}\nino:\t{recorded_inode}\n"),
     )
     .expect("one record");
     let descriptors: PathBuf = process.join("fd");
@@ -369,8 +375,14 @@ fn the_proc_scan_matches_descriptors_by_identity() {
     std::fs::write(proc_root.join("103/fd"), b"not a directory")
         .expect("descriptors that cannot be listed");
 
-    let evidence: HolderEvidence =
-        scan_proc_fd_holders_with(proc_root.as_path(), device, inode, 7, read_the_link);
+    let evidence: HolderEvidence = scan_proc_fd_holders_with(
+        proc_root.as_path(),
+        device,
+        inode,
+        7,
+        WhoCountsAsHolder::AnyoneWithItOpen,
+        read_the_link,
+    );
     assert_eq!(evidence.method, "proc-fd");
     assert_eq!(
         evidence.holders,
@@ -438,6 +450,7 @@ fn a_scan_cut_short_looks_at_the_newest_processes_first() {
         device,
         inode,
         7,
+        WhoCountsAsHolder::AnyoneWithItOpen,
         ScanLimit {
             deadline: None,
             processes: Some(few),
@@ -466,7 +479,13 @@ fn a_scan_cut_short_looks_at_the_newest_processes_first() {
 #[test]
 fn an_unlistable_proc_root_is_partial() {
     let root: PathBuf = fixture("holders-proc-missing");
-    let evidence: HolderEvidence = scan_proc_fd_holders(root.join("no-proc").as_path(), 1, 2, 7);
+    let evidence: HolderEvidence = scan_proc_fd_holders(
+        root.join("no-proc").as_path(),
+        1,
+        2,
+        7,
+        WhoCountsAsHolder::AnyoneWithItOpen,
+    );
     assert!(evidence.holders.is_empty());
     assert_eq!(evidence.partial.len(), 1);
     assert!(evidence.partial[0].contains("no-proc"));
@@ -511,8 +530,14 @@ fn a_holder_that_reached_the_lock_through_another_mount_is_found() {
         lock.as_path(),
     );
     std::fs::write(proc_root.join("200/comm"), "git\n").expect("holder comm");
-    let evidence: HolderEvidence =
-        scan_proc_fd_holders_with(proc_root.as_path(), device, inode, 7, read_the_link);
+    let evidence: HolderEvidence = scan_proc_fd_holders_with(
+        proc_root.as_path(),
+        device,
+        inode,
+        7,
+        WhoCountsAsHolder::AnyoneWithItOpen,
+        read_the_link,
+    );
     assert_eq!(
         evidence.holders,
         vec![Holder {
@@ -546,8 +571,14 @@ fn a_descriptor_of_another_file_is_not_a_holder() {
         other.as_path(),
     );
     std::fs::write(proc_root.join("201/comm"), "sleep\n").expect("comm");
-    let evidence: HolderEvidence =
-        scan_proc_fd_holders_with(proc_root.as_path(), device, inode, 7, read_the_link);
+    let evidence: HolderEvidence = scan_proc_fd_holders_with(
+        proc_root.as_path(),
+        device,
+        inode,
+        7,
+        WhoCountsAsHolder::AnyoneWithItOpen,
+        read_the_link,
+    );
     assert!(
         evidence.holders.is_empty(),
         "another file is not the lock: {evidence:?}"

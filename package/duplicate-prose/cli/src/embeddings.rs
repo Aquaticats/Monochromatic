@@ -83,18 +83,22 @@ use std::collections::VecDeque;
 /// // Built in: NodeJS.WritableStream.
 /// ```
 use std::io::Write;
-/// Import the owned path type for the database file.
+/// Import the two path types for the database file.
 /// What:
-///     `PathBuf` owns a file-system path;
-///     its sibling `Path` borrows one and `String` is text rather than an OS path.
+///     `PathBuf` owns a file-system path and `Path` borrows one;
+///     their sibling `String` is text rather than an OS path.
 /// Why:
-///     The database path is built once and lent to the read-only and writing open calls.
+///     The database path is built once as a `PathBuf`,
+///     and the functions that open the file borrow it as a `Path`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: string paths.
 /// ```
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Import the shared summary writers.
 /// What:
@@ -215,14 +219,14 @@ use crate::voyage_connection::{
 /// ```ts
 /// type MissingText = { hash: Uint8Array; text: string; estimatedTokens: number };
 /// ```
-struct MissingText {
+pub(crate) struct MissingText {
     /// The SHA-256 digest of the passage text,
     /// which keys the vector row.
-    hash: [u8; 32],
+    pub(crate) hash: [u8; 32],
     /// The normalized passage text sent to Voyage.
-    text: String,
+    pub(crate) text: String,
     /// The estimated token count used for batching and the printed estimate.
-    estimated_tokens: usize,
+    pub(crate) estimated_tokens: usize,
 }
 
 /// What:
@@ -356,38 +360,21 @@ fn request_ranges(items: &[MissingText]) -> Vec<(usize, usize)> {
 }
 
 /// What:
-///     Runs `duplicate-prose embed`,
-///     printing the missing count and cost estimate,
-///     then asking Voyage only for texts without a stored vector.
+///     Prints how many texts have no vector and what embedding them costs by the estimate.
 /// Why:
-///     This is the one library entry point behind the command,
-///     and it holds one response's vectors at a time rather than every passage's.
-///
-/// # Errors
-///
-/// Returns a message naming the file,
-/// command,
-/// status or setting and what to do on any failure.
+///     `embed` and `score` both embed what is missing,
+///     and a reader sees the cost in the same words from both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function embedPassages(output: Writable, estimateOnly: boolean): void
+/// function writeMissingEstimate(output: Writable, missing: MissingText[], command: string): void
 /// ```
-pub fn embed_passages<W: Write>(
+pub(crate) fn write_missing_estimate<W: Write>(
     output: &mut W,
-    estimate_only: bool,
+    missing: &[MissingText],
+    command: &'static str,
 ) -> Result<(), String> {
-    // Look up the model price first so a model without a price stops before scanning.
-    let price = price_for(VOYAGE_MODEL, "embed")?;
-    let database_file: PathBuf = database_path()?;
-    // A missing database file means no stored hashes; an existing newer one is refused here.
-    let stored_hashes: HashSet<[u8; 32]> =
-        match VectorStore::open_existing_read_only(database_file.as_path(), "embed")? {
-            Some(store) => store.stored_hashes(VOYAGE_MODEL)?,
-            // `HashSet::new()` supplies the empty set for a first run.
-            None => HashSet::new(),
-        };
-    let missing: Vec<MissingText> = collect_missing_texts(&stored_hashes)?;
+    let price = price_for(VOYAGE_MODEL, command)?;
     // `sum` adds each unique missing text's estimated tokens into one total.
     let estimated_tokens: u64 = missing
         .iter()
@@ -396,17 +383,17 @@ pub fn embed_passages<W: Write>(
     let estimated_dollars: f64 = cost_us_dollars(estimated_tokens, price);
     write_summary_line(
         output,
-        "embed",
+        command,
         format!("texts without a vector: {}", missing.len()).as_str(),
     )?;
     write_summary_line(
         output,
-        "embed",
+        command,
         format!("estimated tokens: {estimated_tokens}").as_str(),
     )?;
     write_summary_line(
         output,
-        "embed",
+        command,
         format!(
             "estimated US dollars: {estimated_dollars:.8} ({} at {} US dollars per million tokens, {}, read on {})",
             price.model,
@@ -416,24 +403,56 @@ pub fn embed_passages<W: Write>(
         )
         .as_str(),
     )?;
-    flush_summary(output, "embed")?;
-    if estimate_only {
-        return Ok(());
-    }
-    if missing.is_empty() {
-        write_summary_line(output, "embed", "tokens spent: 0")?;
-        write_summary_line(output, "embed", "US dollars spent: 0.00000000")?;
-        flush_summary(output, "embed")?;
-        return Ok(());
-    }
+    return Ok(());
+}
+
+/// What:
+///     What the embedding requests of one run cost.
+/// Why:
+///     Both callers print it,
+///     each at its own place in its output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type EmbeddingCost = { tokens: number; usDollars: number };
+/// ```
+pub(crate) struct EmbeddingCost {
+    /// The tokens Voyage counted in all answers.
+    pub(crate) tokens: u64,
+    /// The list price of those tokens.
+    pub(crate) us_dollars: f64,
+}
+
+/// What:
+///     Asks Voyage for the vectors of the missing texts and stores each answer with its cost.
+/// Why:
+///     `score` has to embed the texts of its own list of passages.
+///     Other sessions edit documents all the time,
+///     so an `embed` run before it knows another list,
+///     and the first real run ended over one paragraph changed between the two.
+///
+/// # Errors
+///
+/// Returns a message naming the file,
+/// status or setting and what to do on any failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function storeMissingVectors(missing: MissingText[], databaseFile: string, command: string): EmbeddingCost
+/// ```
+pub(crate) fn store_missing_vectors(
+    missing: &[MissingText],
+    database_file: &Path,
+    command: &'static str,
+) -> Result<EmbeddingCost, String> {
+    let price = price_for(VOYAGE_MODEL, command)?;
     // `read_api_key` reads the stand-in key and names both ways to start the tool.
-    let key: String = read_api_key("embed")?;
-    let endpoint: String = read_endpoint("embed", VOYAGE_ENDPOINT_ENV, VOYAGE_EMBEDDINGS_URL)?;
-    let client: EmbeddingsClient = EmbeddingsClient::new(endpoint, "embed");
-    let mut store: VectorStore = VectorStore::open_for_writing(database_file.as_path(), "embed")?;
+    let key: String = read_api_key(command)?;
+    let endpoint: String = read_endpoint(command, VOYAGE_ENDPOINT_ENV, VOYAGE_EMBEDDINGS_URL)?;
+    let client: EmbeddingsClient = EmbeddingsClient::new(endpoint, command);
+    let mut store: VectorStore = VectorStore::open_for_writing(database_file, command)?;
     // `collect` turns the initial request ranges into a queue whose front is the next request.
-    let mut pending: VecDeque<(usize, usize)> =
-        request_ranges(missing.as_slice()).into_iter().collect();
+    let mut pending: VecDeque<(usize, usize)> = request_ranges(missing).into_iter().collect();
     let mut spent_tokens: u64 = 0;
     let mut spent_dollars: f64 = 0.0;
     while let Some((start, end)) = pending.pop_front() {
@@ -453,7 +472,7 @@ pub fn embed_passages<W: Write>(
                     Vectors::with_capacity(VOYAGE_VECTOR_WIDTH, answer.vectors.len()).map_err(
                         |error| {
                             return format!(
-                                "cannot build the vector collection for this answer: {error}; report this defect, then run duplicate-prose embed again"
+                                "cannot build the vector collection for this answer: {error}; report this defect, then run duplicate-prose {command} again"
                             );
                         },
                     )?;
@@ -461,7 +480,7 @@ pub fn embed_passages<W: Write>(
                     // `add_f32` divides by the largest absolute number, multiplies by 127 and rounds half away from zero.
                     vectors.add_f32(embedding.as_slice()).map_err(|error| {
                         return format!(
-                            "Voyage API returned an unusable vector at index {position}: {error}; check the model and report this defect, then run duplicate-prose embed again"
+                            "Voyage API returned an unusable vector at index {position}: {error}; check the model and report this defect, then run duplicate-prose {command} again"
                         );
                     })?;
                 }
@@ -470,7 +489,7 @@ pub fn embed_passages<W: Write>(
                 for (position, item) in request_items.iter().enumerate() {
                     let bytes: &[i8] = vectors.bytes_of(position).ok_or_else(|| {
                         return format!(
-                            "the vector collection has no row {position} for this answer; report this defect, then run duplicate-prose embed again"
+                            "the vector collection has no row {position} for this answer; report this defect, then run duplicate-prose {command} again"
                         );
                     })?;
                     // `map` casts each signed byte to the unsigned byte value SQLite stores in a blob.
@@ -496,7 +515,7 @@ pub fn embed_passages<W: Write>(
             Err(VoyageFailure::TooLarge) => {
                 if end - start <= 1 {
                     return Err(format!(
-                        "Voyage API refused the passage at index {start} as too large even alone; shorten that passage or raise its model's request limit, then run duplicate-prose embed again"
+                        "Voyage API refused the passage at index {start} as too large even alone; shorten that passage or raise its model's request limit, then run duplicate-prose {command} again"
                     ));
                 }
                 // `middle` splits the refused range into two halves, the first half sent first.
@@ -511,15 +530,66 @@ pub fn embed_passages<W: Write>(
             }
         }
     }
+    return Ok(EmbeddingCost {
+        tokens: spent_tokens,
+        us_dollars: spent_dollars,
+    });
+}
+
+/// What:
+///     Runs `duplicate-prose embed`,
+///     printing the missing count and cost estimate,
+///     then asking Voyage only for texts without a stored vector.
+/// Why:
+///     This is the one library entry point behind the command,
+///     and it holds one response's vectors at a time rather than every passage's.
+///
+/// # Errors
+///
+/// Returns a message naming the file,
+/// command,
+/// status or setting and what to do on any failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function embedPassages(output: Writable, estimateOnly: boolean): void
+/// ```
+pub fn embed_passages<W: Write>(
+    output: &mut W,
+    estimate_only: bool,
+) -> Result<(), String> {
+    let database_file: PathBuf = database_path()?;
+    // A missing database file means no stored hashes; an existing newer one is refused here.
+    let stored_hashes: HashSet<[u8; 32]> =
+        match VectorStore::open_existing_read_only(database_file.as_path(), "embed")? {
+            Some(store) => store.stored_hashes(VOYAGE_MODEL)?,
+            // `HashSet::new()` supplies the empty set for a first run.
+            None => HashSet::new(),
+        };
+    let missing: Vec<MissingText> = collect_missing_texts(&stored_hashes)?;
+    write_missing_estimate(output, missing.as_slice(), "embed")?;
+    flush_summary(output, "embed")?;
+    if estimate_only {
+        return Ok(());
+    }
+    if missing.is_empty() {
+        write_summary_line(output, "embed", "tokens spent: 0")?;
+        write_summary_line(output, "embed", "US dollars spent: 0.00000000")?;
+        flush_summary(output, "embed")?;
+        return Ok(());
+    }
+    // `.as_slice()` and `.as_path()` lend the list and the path, because the requests only read them.
+    let cost: EmbeddingCost =
+        store_missing_vectors(missing.as_slice(), database_file.as_path(), "embed")?;
     write_summary_line(
         output,
         "embed",
-        format!("tokens spent: {spent_tokens}").as_str(),
+        format!("tokens spent: {}", cost.tokens).as_str(),
     )?;
     write_summary_line(
         output,
         "embed",
-        format!("US dollars spent: {spent_dollars:.8}").as_str(),
+        format!("US dollars spent: {:.8}", cost.us_dollars).as_str(),
     )?;
     flush_summary(output, "embed")?;
     return Ok(());

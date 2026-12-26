@@ -32,8 +32,10 @@ pub(crate) fn what_a_batch_owes(
     intent: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent,
     programs: &[Option<crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms>],
 ) {
-    crate::the_background_commit_helper::landing_commits::owed_index_update::write(
-        &crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::of_intent(intent),
+    crate::what_a_landed_commit_owes_the_index::owed_index_update::write(
+        &crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::of_intent(
+            intent,
+        ),
     );
     hold_the_pushes_of(intent);
     remember_the_programs_of(intent, programs);
@@ -97,7 +99,7 @@ fn remember_the_programs_of(
 pub(crate) fn forget_what_a_batch_owes(
     intent: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent
 ) {
-    crate::the_background_commit_helper::landing_commits::owed_index_update::remove(
+    crate::what_a_landed_commit_owes_the_index::owed_index_update::remove(
         intent.git_dir.as_path(),
         intent.seq,
     );

@@ -64,11 +64,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_w
     remove_the_recorded_file,
     still_there,
     take_the_record_of,
+    written_marker_of,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::staging_files_of_the_lock::stage_marker;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::ProcessIdentityError;
-use std::os::unix::fs::MetadataExt as _;
 use std::path::{
     Path,
     PathBuf,
@@ -144,12 +144,12 @@ fn make_and_record(
             return Err(error);
         }
     };
+    let identity = written_marker_of(&on_disk);
     let made: Prestaged = Prestaged {
         staged,
         marker: String::from(marker),
         held: Some(held),
-        device: on_disk.dev(),
-        inode: on_disk.ino(),
+        identity,
     };
     if let Err(error) = record_the_file(lock, seq, &made) {
         remove_if_ours(made);

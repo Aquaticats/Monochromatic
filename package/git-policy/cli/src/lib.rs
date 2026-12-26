@@ -86,6 +86,10 @@ pub mod asking_the_commit_service_to_save_a_commit;
 /// and runs the Git LFS step a typed push needs.
 pub mod the_commit_command;
 
+/// What a landed commit still owes the index and the worktree,
+/// and the update that pays it.
+pub mod what_a_landed_commit_owes_the_index;
+
 /// The push the wrapper makes after each commit,
 /// the push you type,
 /// and what happens when someone else pushed first,

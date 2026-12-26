@@ -31,6 +31,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 };
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_placing::CopyFileFailure;
 use std::path::Path;
+use std::time::UNIX_EPOCH;
 /// What:
 ///  Creates one private directory with mode `0700`,
 /// parents included.
@@ -295,7 +296,8 @@ pub fn copy_file_exclusive_with(
             });
         }
     };
-    let before: Option<FileStamp> = input.metadata().ok().as_ref().and_then(stamp_of);
+    let source_metadata: Option<std::fs::Metadata> = input.metadata().ok();
+    let before: Option<FileStamp> = source_metadata.as_ref().and_then(stamp_of);
     // A successful clone already holds every byte, so only a refused clone copies them.
     if !clone(&input, &output) {
         let copied: std::io::Result<u64> = std::io::copy(&mut input, &mut output);
@@ -312,13 +314,43 @@ pub fn copy_file_exclusive_with(
                 made_the_destination: true,
             });
         }
+        give_the_source_times(source_metadata.as_ref(), &output)?;
         return Ok(None);
     }
+    give_the_source_times(source_metadata.as_ref(), &output)?;
     let after: Option<FileStamp> = input.metadata().ok().as_ref().and_then(stamp_of);
     return Ok(match (before, after) {
         (Some(first), Some(second)) if first == second && stamp_is_settled(second.changed) => {
             Some(second)
         }
         _ => None,
+    });
+}
+
+/// What:
+///  Give `output` the source's access and modification times.
+/// Why:
+///  A clone or a byte copy creates a new inode with the current time;
+///  the translation layer that compares and the landed-worktree proof both need the source's time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// copy.setTimes(source.mtime, source.atime);
+/// ```
+fn give_the_source_times(
+    source: Option<&std::fs::Metadata>,
+    output: &std::fs::File,
+) -> Result<(), CopyFileFailure> {
+    let Some(metadata) = source else {
+        return Ok(());
+    };
+    let times: std::fs::FileTimes = std::fs::FileTimes::new()
+        .set_accessed(metadata.accessed().unwrap_or(UNIX_EPOCH))
+        .set_modified(metadata.modified().unwrap_or(UNIX_EPOCH));
+    return output.set_times(times).map_err(|error| {
+        return CopyFileFailure {
+            error,
+            made_the_destination: true,
+        };
     });
 }
