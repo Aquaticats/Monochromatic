@@ -678,6 +678,64 @@ fn an_unreadable_pool_record_ends_the_wait_and_says_so() {
     );
 }
 
+/// What:
+///  The txgs file as the real pool writes it while healthy ends the wait at its deadline.
+/// Why:
+///  A healthy pool keeps one group in state O for four seconds,
+///  and its committed groups write in under 0.1 s;
+///  the wait must end at its deadline with a dead root half and a healthy pool.
+#[test]
+fn a_healthy_pool_open_round_ends_the_wait_at_its_deadline() {
+    let stand_in: PathBuf = fixture("wait-healthy-pool");
+    let proc_root: PathBuf = stand_in.join("proc");
+    let kstat_root: PathBuf = stand_in.join("kstat");
+    std::fs::create_dir_all(proc_root.as_path()).expect("the stand-in /proc is made");
+    std::fs::create_dir_all(kstat_root.join("one").as_path()).expect("the stand-in pool is made");
+    std::fs::write(proc_root.join("uptime").as_path(), "100.00 100.00\n")
+        .expect("the stand-in uptime is written");
+    std::fs::write(
+        kstat_root.join("one").join("txgs").as_path(),
+        "txg birth state ndirty nread nwritten reads writes otime qtime wtime stime\n\
+         1 80000000000 C 0 0 0 0 0 5000000000 0 0 5000000\n\
+         2 81000000000 C 0 0 0 0 0 5000000000 0 0 4000000\n\
+         3 96000000000 O 0 0 0 0 0 0 0 0 0\n",
+    )
+    .expect("the stand-in txgs file is written");
+    let probe: TheRequestsLiveness<'_> = TheRequestsLiveness {
+        kstat_root: kstat_root.as_path(),
+        proc_root: proc_root.as_path(),
+        root_half_program: "/nonexistent-root-half",
+    };
+    let folder: ReceiptsFolder = folder("wait-healthy-pool-results");
+    let started = std::time::Instant::now();
+    let ended = runtime().block_on(async {
+        tokio::time::timeout(
+            Duration::from_secs(1),
+            wait_for_recorded_answer_while_alive(
+                &folder,
+                &request(),
+                Duration::from_millis(80),
+                None,
+                &probe,
+            ),
+        )
+        .await
+    });
+    let elapsed = started.elapsed();
+    let refusal: WaitRefusal = ended
+        .expect("the wait ends at its deadline with a healthy pool")
+        .expect_err("no receipt is filed");
+    assert!(
+        elapsed < Duration::from_secs(1),
+        "the wait ended in {elapsed:?}"
+    );
+    let message: String = refusal.message();
+    assert!(
+        message.contains("The pool is not writing slowly"),
+        "the report says the pool is healthy: {message}"
+    );
+}
+
 /// Real private records around the existing receipt reader.
 #[path = "unanswered_requests_on_a_removal_and_its_reversal_tests.rs"]
 mod unanswered_requests_on_a_removal;
