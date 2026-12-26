@@ -52,11 +52,7 @@ fn a_non_positive_peak_is_very_negative_and_never_nan() {
 #[test]
 fn a_finite_feature_level_never_returns_a_non_finite_number() {
     for peak in [SILENCE, NEGATIVE_PEAK, f64::NAN, f64::INFINITY] {
-        assert_eq!(
-            finite_peak_dbtp(peak),
-            SILENCE_FLOOR_DB,
-            "peak {peak}"
-        );
+        assert_eq!(finite_peak_dbtp(peak), SILENCE_FLOOR_DB, "peak {peak}");
     }
     assert!(finite_peak_dbtp(FULL_SCALE).is_finite());
     assert_eq!(finite_peak_dbtp(HALF_SCALE), peak_dbtp(HALF_SCALE));

@@ -297,7 +297,10 @@ impl Controller {
         for answer in answers {
             handled = true;
             match answer {
-                OpenedSongAnswer::Song { path, presence } => {
+                OpenedSongAnswer::Song {
+                    path,
+                    presence,
+                } => {
                     let was_removed: bool = self.opened_songs_removed.contains(&path);
                     match presence {
                         OpenedSongPresence::Gone => {
@@ -316,11 +319,19 @@ impl Controller {
                         OpenedSongPresence::NoAnswer => {}
                     }
                 }
-                OpenedSongAnswer::Folder { folder, writable } => {
+                OpenedSongAnswer::Folder {
+                    folder,
+                    writable,
+                } => {
                     self.opened_folder_writable.insert(folder.clone(), writable);
-                    self.emit(Update::OpenedFolderWritable { folder, writable });
+                    self.emit(Update::OpenedFolderWritable {
+                        folder,
+                        writable,
+                    });
                 }
-                OpenedSongAnswer::DriveDone { drive } => {
+                OpenedSongAnswer::DriveDone {
+                    drive,
+                } => {
                     self.opened_songs_pending_drives.remove(&drive);
                     if self.opened_songs_refresh_wanted.remove(&drive) {
                         wanted_done.push(drive);
@@ -367,12 +378,12 @@ impl Controller {
                     self.emit_reconciled();
                 }
                 None => {
-                    let was_playing: bool = self.playing;
+                    let was_playing: bool = self.audio.is_playing();
                     self.queue.clear_selection();
                     self.unload_track();
                     self.emit_reconciled();
                     self.emit(Update::Position(0.0));
-                    if self.playing {
+                    if self.audio.is_playing() {
                         self.set_playing(false);
                     }
                     tracing::info!(

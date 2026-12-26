@@ -7,7 +7,7 @@
 //           budget (sibling `*_tests.rs` files are exempt from the linter).
 //
 // Desktop integration tests exercise the source. The gain math
-// (`normalization_gain`) and the Catmull-Rom spline are now owned by the shared
+// (`normalization_gain`) and the true-peak meter are now owned by the shared
 // `truepeak-core` crate and tested there (its `gain_tests.rs` and `meter_tests.rs`), so the
 // former desktop copies of those tests were removed rather than duplicated.
 
@@ -75,7 +75,10 @@ fn a_long_sequential_source_is_measured_in_one_pass_without_seeking() {
             return self.0.next_chunk();
         }
 
-        fn seek(&mut self, _secs: f64) -> Result<(), crate::error::PlayerError> {
+        fn seek(
+            &mut self,
+            _secs: f64,
+        ) -> Result<(), crate::error::PlayerError> {
             panic!("measuring this source must not start another decoder");
         }
     }

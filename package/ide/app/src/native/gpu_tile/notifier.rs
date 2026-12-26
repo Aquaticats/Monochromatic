@@ -20,8 +20,12 @@ use slint::{
     GraphicsAPI,
     RenderingState,
 };
-/// Shared ownership of the two cells the notifier writes.
-use std::rc::Rc;
+/// Shared ownership of the cells the notifier writes,
+/// and mutable access to the last drawn source text.
+use std::{
+    cell::RefCell,
+    rc::Rc,
+};
 
 /// What:
 ///  Install the one rendering notifier of `window`:
@@ -44,6 +48,8 @@ pub(in crate::native) fn bind(
 ) {
     let inner = Rc::clone(&gpu.inner);
     let shown = Rc::clone(&gpu.shown);
+    // The last source text whose picture this notifier recorded drawing.
+    let drawn_source = Rc::new(RefCell::new(String::new()));
     let weak = window.as_weak();
     let installed = window.window().set_rendering_notifier(move |state, api| {
         frame_trace::log_rendering_stage(&state);
@@ -59,6 +65,23 @@ pub(in crate::native) fn bind(
         let outcome = match state {
             RenderingState::RenderingSetup => inner.borrow_mut().setup(device, queue),
             RenderingState::BeforeRendering => inner.borrow_mut().draw_pending(),
+            RenderingState::AfterRendering => {
+                // After the toolkit drew a frame, log the source text it drew when that text is new.
+                // This is the moment the picture holds the source text; a readiness check reads this line.
+                if let Some(active) = weak.upgrade() {
+                    let source = active.get_source_text();
+                    let mut drawn = drawn_source.borrow_mut();
+                    if !source.is_empty() && drawn.as_str() != source.as_str() {
+                        *drawn = source.to_string();
+                        tracing::debug!(
+                            target: "monochromatic_ide::native::frame",
+                            source = ?source.as_str(),
+                            "the frame drew the source text"
+                        );
+                    }
+                }
+                return;
+            }
             RenderingState::RenderingTeardown => {
                 inner.borrow_mut().teardown();
                 return;

@@ -1,4 +1,6 @@
-//! The one folder look on its own thread and the controller methods that apply it.
+//! The controller methods that apply one folder look,
+//! and the types its walk collects;
+//! starting that look on its own thread lives in `controller_music_folder_look_thread.rs`.
 
 /// What:
 /// imports `super::*` so controller music folder look can reach the shared types and helpers it names.
@@ -9,6 +11,10 @@ use super::*;
 mod listener;
 /// The listener of a look's walk.
 use listener::LookListener;
+
+/// Running the one folder look on a thread of its own.
+#[path = "controller_music_folder_look_thread.rs"]
+mod look_thread;
 
 /// The comparison of a walk with the shown list.
 #[path = "controller_look_plan.rs"]
@@ -31,7 +37,11 @@ impl Controller {
         gaps: crate::drive_answer::Gaps,
     ) {
         let _ = root;
-        let crate::drive_answer::Gaps { ended_without_error, unread, .. } = gaps;
+        let crate::drive_answer::Gaps {
+            ended_without_error,
+            unread,
+            ..
+        } = gaps;
         let look = FolderLook {
             opened_folder: Vec::new(),
             files: observed,
@@ -40,94 +50,11 @@ impl Controller {
         if let Some(library) = self.music_folder_start.library.as_ref()
             && let Err(error) = library.look_leaving(look, unread, current_day())
         {
-            tracing::warn!(?error, "could not send the plain walk's look to the music-folder worker");
-        }
-    }
-
-    /// Start the one look at the folder on its own thread.
-    pub(crate) fn begin_look(
-        &mut self,
-        root: &Path,
-    ) {
-        self.music_folder_start.look_id = self.music_folder_start.look_id.wrapping_add(1);
-        let id: u64 = self.music_folder_start.look_id;
-        let (tx, rx) = mpsc::channel::<LookEvent>();
-        let root_path: PathBuf = root.to_path_buf();
-        // `shared_tracks` lends the shown list to the thread without copying it.
-        let listed: Arc<Vec<PathBuf>> = self.queue.shared_tracks();
-        let wake: Thread = thread::current();
-        #[cfg(test)]
-        let gate = self.music_folder_start.look_gate.clone();
-        let look_root: PathBuf = root_path.clone();
-        // A cache that is awake is fed by this walk, so that it needs none of its own.
-        let private: Option<wake::PrivateListing> = if self.peaks.is_asleep() {
-            None
-        } else {
-            Some(wake::PrivateListing::new(self.peaks.clone(), root_path.clone()))
-        };
-        let known = self.known_folders.clone();
-        let (listed_in, private_done) = mpsc::channel::<()>();
-        if private.is_some() {
-            self.music_folder_start.wake_feed = Some(private_done);
-        }
-        let _ = thread::spawn(move || {
-            #[cfg(test)]
-            if let Some(look_gate) = gate {
-                look_gate();
-            }
-            if let Some(feeding) = &private {
-                feeding.begin();
-            }
-            let mut listener = LookListener {
-                known,
-                private,
-                root: look_root.clone(),
-                observed: Vec::new(),
-                unanswered: Vec::new(),
-                denied: Vec::new(),
-            };
-            let tracks: Vec<PathBuf> = crate::scan_stream::scan_streaming(
-                &look_root,
-                usize::MAX,
-                &mut listener,
+            tracing::warn!(
+                ?error,
+                "could not send the plain walk's look to the music-folder worker"
             );
-            // `&listed` lends the shared list: the comparison only reads it.
-            let plan = plan_of_a_look(&listed, &tracks, &listener.unanswered);
-            // The new list and its pages are made on this thread.
-            let list = crate::prepared_track_list::PreparedList::edited(&listed, &look_root, &plan);
-            // The paths the locks are rebuilt over, copied because the list is handed over next.
-            let unit: Vec<PathBuf> = if listener.private.is_some() {
-                tracks.clone()
-            } else {
-                Vec::new()
-            };
-            let event = LookEvent::Done {
-                id,
-                root: look_root,
-                tracks,
-                listed,
-                plan,
-                list,
-                observed: listener.observed,
-                gaps: crate::drive_answer::Gaps::of(&listener.root, &listener.unanswered, &listener.denied),
-                unanswered: listener.unanswered,
-            };
-            if tx.send(event).is_ok() {
-                wake.unpark();
-            }
-            // Only now, with the list handed over, is the cache's thread waited for.
-            if let Some(feeding) = &listener.private {
-                feeding.end(&unit);
-                if listed_in.send(()).is_ok() {
-                    wake.unpark();
-                }
-            }
-        });
-        self.music_folder_start.look = Some(LookRun {
-            id,
-            generation: self.music_folder_start.rescan_generation,
-            events: rx,
-        });
+        }
     }
 
     /// Apply one finished look:
@@ -176,7 +103,8 @@ impl Controller {
             // if (retries < MAX) { lookRetry = [root, rescanGeneration]; return; }
             // ```
             if self.music_folder_start.look_retries < MAX_LOOK_RETRIES {
-                self.music_folder_start.look_retry = Some((root.clone(), self.music_folder_start.rescan_generation));
+                self.music_folder_start.look_retry =
+                    Some((root.clone(), self.music_folder_start.rescan_generation));
                 crate::prepared_track_list::free_elsewhere((tracks, listed, list, observed));
                 return;
             }
@@ -206,7 +134,8 @@ impl Controller {
             let _detached = thread::spawn(move || drop(tracks));
         } else if self.music_folder_start.look_retries < MAX_LOOK_RETRIES {
             // The list changed while the folder was walked: the look is made again.
-            self.music_folder_start.look_retry = Some((root, self.music_folder_start.rescan_generation));
+            self.music_folder_start.look_retry =
+                Some((root, self.music_folder_start.rescan_generation));
             crate::prepared_track_list::free_elsewhere((tracks, listed, list, observed));
             return;
         } else if !self.music_folder_start.look_planned_off_thread {
@@ -227,7 +156,11 @@ impl Controller {
             let planned_root: PathBuf = root.clone();
             let _ = thread::spawn(move || {
                 let again = plan_of_a_look(current.as_slice(), tracks.as_slice(), &unanswered);
-                let rebuilt = crate::prepared_track_list::PreparedList::edited_unnamed(current.as_slice(), &planned_root, &again);
+                let rebuilt = crate::prepared_track_list::PreparedList::edited_unnamed(
+                    current.as_slice(),
+                    &planned_root,
+                    &again,
+                );
                 let planned = LookEvent::Done {
                     id: plan_id,
                     root: planned_root,
@@ -254,7 +187,11 @@ impl Controller {
             // pressed song's list and the saved place are answered without waiting for the changes to stop.
             crate::prepared_track_list::free_elsewhere((listed, plan, list));
             let again = plan_of_a_look(self.queue.tracks(), &tracks, &unanswered);
-            let rebuilt = crate::prepared_track_list::PreparedList::edited_unnamed(self.queue.tracks(), &root, &again);
+            let rebuilt = crate::prepared_track_list::PreparedList::edited_unnamed(
+                self.queue.tracks(),
+                &root,
+                &again,
+            );
             the_list_changed = rebuilt.is_some();
             self.apply_look_plan(&root, &again, rebuilt);
             // A million paths take a while to free, which a thread of its own does.
@@ -274,7 +211,11 @@ impl Controller {
             self.answer_what_was_held(held);
         }
         self.choose_the_place_that_awaited_the_walk(&root, true);
-        let crate::drive_answer::Gaps { ended_without_error, unread, .. } = gaps;
+        let crate::drive_answer::Gaps {
+            ended_without_error,
+            unread,
+            ..
+        } = gaps;
         let look = FolderLook {
             opened_folder: Vec::new(),
             files: observed,
@@ -283,7 +224,10 @@ impl Controller {
         if let Some(library) = self.music_folder_start.library.as_ref()
             && let Err(error) = library.look_leaving(look, unread, current_day())
         {
-            tracing::warn!(?error, "could not send the folder look to the music-folder worker");
+            tracing::warn!(
+                ?error,
+                "could not send the folder look to the music-folder worker"
+            );
         }
     }
 
@@ -355,10 +299,11 @@ impl Controller {
         if changed || !self.music_folder_start.sweep_started {
             self.start_queue_measurement();
         }
-        self.music_folder_start.integrated_looks = self.music_folder_start.integrated_looks.wrapping_add(1);
+        self.music_folder_start.integrated_looks =
+            self.music_folder_start.integrated_looks.wrapping_add(1);
         // The answer lists every record of a first look, which takes a while to free.
-        let _detached = thread::spawn(move || drop((integration.look, integration.flush, integration.takeover)));
+        let _detached = thread::spawn(move || {
+            drop((integration.look, integration.flush, integration.takeover))
+        });
     }
-
-
 }

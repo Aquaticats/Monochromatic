@@ -7,19 +7,6 @@
 //!  and the ones that pump samples into the output in `src/controller_audio_playback.rs`.
 
 /// What:
-///      `use std::path::PathBuf;`.
-///  The owned filesystem-path type.
-/// Why:
-///       A staged track owns its path,
-///  so the record can outlive the folder walk that found it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // a path is just a string in TS
-/// ```
-use std::path::PathBuf;
-
-/// What:
 ///      `use std::path::Path;` brings the borrowed filesystem path type.
 /// Why:
 ///      Only `controller_position_tests.rs` names it,
@@ -44,8 +31,6 @@ use std::path::Path;
 /// import { Update } from "./command";
 /// ```
 use crate::command::Update;
-/// Import the late gain movement state that a seek returns to with the audible track.
-use truepeak_core::LateGainChange;
 
 /// What:
 ///      `use crate::controller::Controller;`.
@@ -61,20 +46,6 @@ use truepeak_core::LateGainChange;
 use crate::controller::Controller;
 
 /// What:
-///      `use crate::decode::AudioSpec;`.
-///  The rate,
-///           channels and length a decoder reports.
-/// Why:
-///       A staged track keeps the format it was opened with,
-///  so the handoff can compare it with the audible one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { AudioSpec } from "./decode";
-/// ```
-use crate::decode::AudioSpec;
-
-/// What:
 ///      `use crate::session::Session;`.
 ///  The serializable saved-state record.
 /// Why:
@@ -85,74 +56,6 @@ use crate::decode::AudioSpec;
 /// import { Session } from "./session";
 /// ```
 use crate::session::Session;
-
-/// What:
-///      `pub(crate) struct StagedTrack { ... }`.
-///  A track opened early so it can follow the audible one in the same ring buffer.
-///  It owns its path,
-/// so it is not `Copy`.
-/// Why:
-///       When the decoder reaches the end of a track and the next track has the same sample rate and channel count,
-/// the controller keeps one output stream and keeps pushing:
-/// the next track's first frame follows the last frame of the old one with nothing between them.
-///  The queue and the UI keep naming the old track until the output consumes its last frame;
-///  this record is what the controller needs to announce the next track at that moment.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type StagedTrack = { path: string; spec: AudioSpec; previousSpec: AudioSpec };
-/// ```
-pub(crate) struct StagedTrack {
-    /// What:
-    ///      `path: PathBuf`.
-    ///  The file the decoder moved on to.
-    /// Why:
-    ///       The queue's own next track must still be this file when the handoff happens;
-    ///  if the queue changed meanwhile,
-    /// the controller reloads instead.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// path: string;
-    /// ```
-    pub(crate) path: PathBuf,
-    /// What:
-    ///      `spec: AudioSpec`.
-    ///  The staged track's rate,
-    /// channels and length.
-    /// Why:
-    ///       Announced to the UI (seek-bar length) when the track becomes audible.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// spec: AudioSpec;
-    /// ```
-    pub(crate) spec: AudioSpec,
-    /// What:
-    ///      `previous_spec: AudioSpec`.
-    ///  The still-audible track's format.
-    /// Why:
-    ///       A seek in the last second applies to the audible track,
-    /// so the controller goes back to it.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// previousSpec: AudioSpec;
-    /// ```
-    pub(crate) previous_spec: AudioSpec,
-    /// What:
-    ///      `previous_gain_change: LateGainChange`.
-    ///  The still-audible track's gain movement state when the next track was staged.
-    /// Why:
-    ///       A seek back to the audible track must continue from its current level at the same limited rate,
-    ///  not restart at its table gain.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// previousGainChange: LateGainChange;
-    /// ```
-    pub(crate) previous_gain_change: LateGainChange,
-}
 
 /// What:
 ///      `impl Controller { ... }`.
@@ -195,11 +98,12 @@ impl Controller {
         //          positionSecs, playbackMode: this.queue.playbackMode() };
         // ```
         // A restored track still being opened keeps its stored position.
-        let position_now: f64 = if self.selection_open.is_some() && self.queue.current_path().is_none() {
-            stored.position_secs
-        } else {
-            position_secs
-        };
+        let position_now: f64 =
+            if self.selection_open.is_some() && self.queue.current_path().is_none() {
+                stored.position_secs
+            } else {
+                position_secs
+            };
         // What:     The sealed name, the position and its time are one place, so they are chosen together,
         //           as one tuple (a fixed-length array in TypeScript).
         // Why:      A name kept from before with a new position and time would be another track's place.
@@ -252,11 +156,18 @@ impl Controller {
                         }
                     }
                 }
-                None => (stored.selected_sealed.clone(), position_now, position_written_at_nanos),
+                None => (
+                    stored.selected_sealed.clone(),
+                    position_now,
+                    position_written_at_nanos,
+                ),
             };
         // The place by hash follows the selected track; without one the stored one of the same folder stays.
-        let present: Option<Vec<u8>> = match (self.source_root.as_ref(), self.queue.current_path()) {
-            (Some(root), Some(path)) => crate::music_folder_library_service::path_below_root(root, path),
+        let present: Option<Vec<u8>> = match (self.source_root.as_ref(), self.queue.current_path())
+        {
+            (Some(root), Some(path)) => {
+                crate::music_folder_library_service::path_below_root(root, path)
+            }
             _ => None,
         };
         let last_place: Option<crate::session::PlaceByHash> = match present {
@@ -293,7 +204,10 @@ impl Controller {
     /// ```ts
     /// putThePlayback(session: Session): void
     /// ```
-    fn put_the_playback(session: &mut Session, controller: &mut Controller) {
+    fn put_the_playback(
+        session: &mut Session,
+        controller: &mut Controller,
+    ) {
         // `clone()` duplicates the stored record, one copy for each of the two calls.
         let stored: Session = session.clone();
         // The next session is made first, because making it may take a sealed name into the controller.

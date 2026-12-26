@@ -7,7 +7,7 @@
 //!  it can sit above the largest stored sample.
 //!  The measurement policy (full-scan short tracks,
 //!  probe long ones),
-//!  the Catmull-Rom meter,
+//!  the true-peak meter,
 //!  the attenuate-only gain,
 //!  the window placement,
 //!  and the decision cache now all live once in the shared `truepeak-core` crate.
@@ -91,8 +91,8 @@ use truepeak_core::{
     TruePeakError,
     TruePeakSource,
     default_policy,
-    probe_inputs_from_file,
     probe_inputs_from_bytes,
+    probe_inputs_from_file,
     resolve_for_playback,
     resolve_full_scan,
 };

@@ -383,6 +383,24 @@ private class SharedHeldRead {
 }
 
 /**
+ * What:     one piece's clear bytes, keeping the buffer it filled so the writer can put the header in it and write
+ *           the clear piece without copying it.
+ * Why:      a copy of every megabyte piece cost time and heap the piece format does not need.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * class PieceBuffer extends Uint8Array { get bytes() { return this.buffer; } }
+ * ```
+ */
+private class PieceBuffer(initialBytes: Int) : ByteArrayOutputStream(initialBytes) {
+    /** The bytes filled so far, in the buffer the collector grows and resets. */
+    val filled: ByteArray get() = buf
+
+    /** How many bytes are filled. */
+    val length: Int get() = size()
+}
+
+/**
  * What:     one read of a kept list file, its pieces, and where a row goes.
  * Why:      reading the list and stamping the file share the format checks so their digests agree.
  */
@@ -490,11 +508,13 @@ internal class MusicFolderHeldListFiles(
         val rows = PackedTracksBuilder()
         // The walk files its rows under the folder's address; knowing it, the rows take them in place.
         rows.knowsUnit(folder)
+        /** Text every track address of [folder] starts with, through its document segment. */
+        val base: String = documentBaseOf(Uri.parse(folder))
         /** The hash of the rows as they are read, for the stamp of the list. */
         val digest: MessageDigest = MessageDigest.getInstance("SHA-256")
         /** What the scan found. */
-        val scanned: ScannedList = scanRows(folder, digest) { uri, path ->
-            rows.add(uri = uri, displayPath = path, sizeBytes = 0L, modifiedMs = 0L)
+        val scanned: ScannedList = scanRows(folder, digest) { id, path ->
+            rows.addStored(base = base, documentId = id, displayPath = path)
         }
         if (!scanned.valid) {
             return HeldList(emptyList(), sealed = false)
@@ -504,6 +524,17 @@ internal class MusicFolderHeldListFiles(
             sealed = scanned.sealed,
             stamp = HeldListStamp(digest = digestText(digest), sealed = scanned.sealed),
         )
+    }
+
+    /** Text every track address under [tree] starts with, through its document segment. */
+    private fun documentBaseOf(tree: Uri): String {
+        /** Marker whose encoded form ends the sample address. */
+        val marker = "x"
+        /** One full document address under [tree]. */
+        val sample: String = DocumentsContract.buildDocumentUriUsingTree(tree, marker).toString()
+        /** The marker as the address spells it. */
+        val suffix: String = Uri.encode(marker)
+        return sample.substring(0, sample.length - suffix.length)
     }
 
     /**
@@ -522,7 +553,7 @@ internal class MusicFolderHeldListFiles(
         /** The hash fed with every row of the file. */
         val digest: MessageDigest = MessageDigest.getInstance("SHA-256")
         /** What the scan found, or null when the file holds no valid list. */
-        val scanned: ScannedList = scanRows(folder, digest) { _, _ -> }
+        val scanned: ScannedList = scanRows(folder, digest, visit = null)
         if (!scanned.valid) {
             return null
         }
@@ -536,15 +567,13 @@ internal class MusicFolderHeldListFiles(
     private fun scanRows(
         folder: String,
         digest: MessageDigest,
-        visit: (uri: String, path: String) -> Unit,
+        visit: ((id: String, path: String) -> Unit)?,
     ): ScannedList {
         /** The folder's file. */
         val file: File = fileOf(folder)
         if (!file.isFile) {
             return ScannedList(valid = false, sealed = false)
         }
-        /** The folder's address, parsed to build the tracks' addresses. */
-        val tree: Uri = Uri.parse(folder)
         return try {
             // `use` closes the stream however the block ends.
             openInput(file).use { input ->
@@ -614,12 +643,10 @@ internal class MusicFolderHeldListFiles(
                             repeat(here) {
                                 /** Document id, written first. */
                                 val id: String = data.readUTF()
-                                /** Address of the row that document id names. */
-                                val uri: String = DocumentsContract.buildDocumentUriUsingTree(tree, id).toString()
                                 /** Path of the row below the folder. */
                                 val path: String = data.readUTF()
-                                feedDigest(digest, uri, path)
-                                visit(uri, path)
+                                feedDigest(digest, id, path)
+                                visit?.invoke(id, path)
                             }
                             // The clear piece must end exactly at its row count.
                             if (data.read() != -1) {
@@ -661,10 +688,15 @@ internal class MusicFolderHeldListFiles(
         return try {
             /** Random id every piece of this write carries, so a piece from another write is noticed. */
             val writeTag: Long = ThreadLocalRandom.current().nextLong()
-            /** Collects one piece's clear bytes. */
-            val clear = ByteArrayOutputStream()
+            /** Collects one piece's clear bytes in a buffer kept across pieces. */
+            val clear = PieceBuffer(pieceBytes + HELD_MAX_ROW_BYTES + HELD_PIECE_HEADER_BYTES)
             /** Stream that writes rows into [clear]. */
             val data = DataOutputStream(clear)
+            /** Four bytes taking each piece's length. */
+            val lengthPrefix = ByteArray(HELD_PIECE_LENGTH_BYTES)
+            /** Four bytes marking a clear file, made only when the list is clear. */
+            val clearMarker: ByteArray? =
+                if (sealed) null else ByteBuffer.allocate(HELD_PIECE_LENGTH_BYTES).putInt(HELD_CLEAR_FILE_MAGIC).array()
             /** Zero bytes taking the header's place until the piece is sealed. */
             val headerRoom = ByteArray(HELD_PIECE_HEADER_BYTES)
             /** Rows of the list written so far. */
@@ -675,32 +707,38 @@ internal class MusicFolderHeldListFiles(
             var pieceIndex: Int = 0
             /** Temporary file stream, opened only after the first piece is ready. */
             var output: OutputStream? = null
-            /** Writes [clear] as piece [pieceIndex], sealed or clear, and returns whether it was written. */
+            /** Writes the piece in [clear] as piece [pieceIndex], sealed or clear, and says if it was written. */
             fun finishPiece(last: Boolean): Boolean {
                 data.flush()
-                /** The piece's clear bytes, which begin with room for the header. */
-                val plain: ByteArray = clear.toByteArray()
+                /** The row count of the whole list: packed rows know theirs without asking the list. */
+                val totalRows: Int = if (tracks is PackedFileList) tracks.tracks.size else tracks.size
+                /** Clear bytes of this piece, in the buffer they were written into. */
+                val filled: ByteArray = clear.filled
+                /** Length of the clear piece. */
+                val length: Int = clear.length
                 /** Whether no piece follows, as the header says it. */
                 val lastFlag: Byte = if (last) 1 else 0
-                ByteBuffer.wrap(plain)
+                ByteBuffer.wrap(filled)
                     .putInt(HELD_LIST_MAGIC)
                     .putLong(writeTag)
                     .putInt(pieceIndex)
-                    .putInt(tracks.size)
+                    .putInt(totalRows)
                     .putInt(pieceRows)
                     .put(lastFlag)
                 /** The bytes written for this piece: sealed when asked, the clear bytes otherwise. */
                 val piece: ByteArray = if (sealed) {
                     /** Sealed bytes, or null when the private cache has no key. */
-                    val sealedPiece: ByteArray? = seal(plain)
+                    val sealedPiece: ByteArray? = seal(filled.copyOf(length))
                     if (sealedPiece == null) {
                         Log.w(HELD_LOG_TAG, "a folder's held list could not be sealed: the private cache has no key")
                         return false
                     }
                     sealedPiece
                 } else {
-                    plain
+                    filled
                 }
+                /** Length of the piece's bytes on disk. */
+                val pieceBytesOnDisk: Int = if (sealed) piece.size else length
                 clear.reset()
                 /** The stream receiving the piece; the first piece opens it, so a missing key creates no file. */
                 val stream: OutputStream = output ?: run {
@@ -713,24 +751,45 @@ internal class MusicFolderHeldListFiles(
                     output = opened
                     opened
                 }
-                if (!sealed && pieceIndex == 0) {
-                    stream.write(ByteBuffer.allocate(HELD_PIECE_LENGTH_BYTES).putInt(HELD_CLEAR_FILE_MAGIC).array())
+                if (clearMarker != null && pieceIndex == 0) {
+                    stream.write(clearMarker)
                 }
-                stream.write(ByteBuffer.allocate(HELD_PIECE_LENGTH_BYTES).putInt(piece.size).array())
-                stream.write(piece)
+                ByteBuffer.wrap(lengthPrefix).putInt(pieceBytesOnDisk)
+                stream.write(lengthPrefix)
+                if (sealed) {
+                    stream.write(piece)
+                } else {
+                    stream.write(piece, 0, length)
+                }
                 return true
             }
-            // One header placeholder is written at the start of every piece; the first one starts the buffer.
-            clear.write(headerRoom)
             try {
-                // `for ((a, b) in list)` takes each pair apart as it walks the list.
-                for ((uri, path) in tracks) {
-                    data.writeUTF(DocumentsContract.getDocumentId(Uri.parse(uri)))
+                /** The packed rows behind [tracks], when it has them, so each id is built from its parts. */
+                val packed: PackedTracks? = (tracks as? PackedFileList)?.tracks
+                /** Number of rows to write. */
+                val count: Int = packed?.size ?: tracks.size
+                // One header placeholder is written at the start of every piece; the first one starts the buffer.
+                clear.write(headerRoom)
+                for (position in 0 until count) {
+                    /** Provider's document id of this row. */
+                    val id: String
+                    /** Display path of this row. */
+                    val path: String
+                    if (packed != null) {
+                        id = packed.documentIdAt(position)
+                        path = packed.pathAt(position)
+                    } else {
+                        /** The row pair from a list that is not packed. */
+                        val (uri, rowPath) = tracks[position]
+                        id = DocumentsContract.getDocumentId(Uri.parse(uri))
+                        path = rowPath
+                    }
+                    data.writeUTF(id)
                     data.writeUTF(path)
                     pieceRows += 1
                     written += 1
-                    if (clear.size() >= pieceBytes || written == tracks.size) {
-                        if (!finishPiece(written == tracks.size)) {
+                    if (clear.length >= pieceBytes || written == count) {
+                        if (!finishPiece(written == count)) {
                             next.delete()
                             return false
                         }
@@ -740,7 +799,7 @@ internal class MusicFolderHeldListFiles(
                     }
                 }
                 // An empty list still has one piece, so its reader sees a complete file.
-                if (tracks.isEmpty()) {
+                if (count == 0) {
                     if (!finishPiece(true)) {
                         next.delete()
                         return false

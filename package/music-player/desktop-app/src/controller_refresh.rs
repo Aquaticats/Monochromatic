@@ -14,6 +14,16 @@
 //! not a walk and a stat of every file.
 
 /// What:
+/// `use std::collections::HashMap;` imports the key-to-value table (TypeScript's `Map`).
+/// Why:
+/// the asking thread hands over the size and time it read for each file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Map is global in TypeScript; nothing to import.
+/// ```
+use std::collections::HashMap;
+/// What:
 /// `use std::collections::HashSet;` imports the hash set type from the standard library (`std`).
 /// Siblings:
 /// `Vec` keeps duplicates and order,
@@ -27,16 +37,6 @@
 /// // Set is global in TypeScript; nothing to import.
 /// ```
 use std::collections::HashSet;
-/// What:
-/// `use std::collections::HashMap;` imports the key-to-value table (TypeScript's `Map`).
-/// Why:
-/// the asking thread hands over the size and time it read for each file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Map is global in TypeScript; nothing to import.
-/// ```
-use std::collections::HashMap;
 /// What:
 /// `use std::path::{Path, PathBuf};` imports a borrowed path view and an owned path.
 /// Why:
@@ -90,40 +90,6 @@ use crate::folder_question::DriveNow;
 /// ```
 use crate::change_plan::Plan;
 /// What:
-///     `PreparedList` is a list with its pages,
-///     made on the thread that planned the change.
-/// Why:
-///     the list is prepared on the thread that read it,
-///     not by the controller.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { PreparedList } from './prepared_track_list';
-/// ```
-use crate::prepared_track_list::PreparedList;
-/// What:
-///     `Relisted` is what a walk found,
-///     already compared with the list it was asked about.
-/// Why:
-///     the list is prepared on the thread that read it,
-///     not by the controller.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Relisted } from './folder_question';
-/// ```
-use crate::folder_question::Relisted;
-/// What:
-/// `use monochromatic_debounced_folder_watch::Change;` imports from the folder watcher's crate (`package/debounced-folder-watch/core-rust`).
-/// Why:
-/// the first method takes a "paths or everything" change.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Change } from "monochromatic-debounced-folder-watch";
-/// ```
-use monochromatic_debounced_folder_watch::Change;
-/// What:
 /// `use crate::command::Update;` imports the engine-to-window message enum.
 /// Why:
 /// the selection handling sends messages to the window.
@@ -144,6 +110,18 @@ use crate::command::Update;
 /// ```
 use crate::controller::Controller;
 /// What:
+///     `Relisted` is what a walk found,
+///     already compared with the list it was asked about.
+/// Why:
+///     the list is prepared on the thread that read it,
+///     not by the controller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Relisted } from './folder_question';
+/// ```
+use crate::folder_question::Relisted;
+/// What:
 /// `use crate::measure::spawn_queue_measurement;` imports the function that starts a background measurement sweep.
 /// Why:
 /// a refresh ends by measuring the files that changed.
@@ -153,6 +131,18 @@ use crate::controller::Controller;
 /// import { spawnQueueMeasurement } from "./measure";
 /// ```
 use crate::measure::spawn_queue_measurement;
+/// What:
+///     `PreparedList` is a list with its pages,
+///     made on the thread that planned the change.
+/// Why:
+///     the list is prepared on the thread that read it,
+///     not by the controller.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PreparedList } from './prepared_track_list';
+/// ```
+use crate::prepared_track_list::PreparedList;
 /// What:
 /// `use crate::refresh_coalescer::{Files, Launch, Work};` imports three types from `src/refresh_coalescer.rs`:
 /// the files a sweep looks at,
@@ -200,6 +190,16 @@ use crate::sweep_report::SweepJob;
 /// import { locate } from "./walk_order";
 /// ```
 use crate::walk_order::locate;
+/// What:
+/// `use monochromatic_debounced_folder_watch::Change;` imports from the folder watcher's crate (`package/debounced-folder-watch/core-rust`).
+/// Why:
+/// the first method takes a "paths or everything" change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Change } from "monochromatic-debounced-folder-watch";
+/// ```
+use monochromatic_debounced_folder_watch::Change;
 
 /// What:
 /// `impl Controller { ... }` opens a block of methods for the `Controller` struct.
@@ -445,7 +445,11 @@ impl Controller {
             return;
         };
         // `let Relisted { .. } = relisted` takes the three parts out.
-        let Relisted { base, list, removed } = relisted;
+        let Relisted {
+            base,
+            list,
+            removed,
+        } = relisted;
         // What:     `Arc::ptr_eq` asks whether the two shared pointers point at the same list.
         // Why:      the walk was compared with that list; after another change it is compared with the newer one,
         //           on a thread of its own. The folder is not walked again.
@@ -455,20 +459,35 @@ impl Controller {
         // if (base !== this.queue.tracks) { this.compareWithNewerList(...); return; }
         // ```
         if !Arc::ptr_eq(&base, &self.queue.shared_tracks()) {
-            tracing::debug!("the list changed while the folder was walked; the walk is compared with the newer list");
+            tracing::debug!(
+                "the list changed while the folder was walked; the walk is compared with the newer list"
+            );
             let current: Arc<Vec<PathBuf>> = self.queue.shared_tracks();
             // The parts are put together again and given to the thread, which also frees what it does not send back.
-            let older: Relisted = Relisted { base, list, removed };
+            let older: Relisted = Relisted {
+                base,
+                list,
+                removed,
+            };
             // The drive the folder was first seen on, which tells an empty folder from a mount point its drive has left.
-            let device: Option<u64> = self.folder_presence.as_ref().and_then(crate::folder_presence::FolderPresence::device);
+            let device: Option<u64> = self
+                .folder_presence
+                .as_ref()
+                .and_then(crate::folder_presence::FolderPresence::device);
             self.answer_from_a_thread(None, move |reply| {
-                let newer: Relisted = crate::folder_question::over_a_newer_list(older, current, &root);
+                let newer: Relisted =
+                    crate::folder_question::over_a_newer_list(older, current, &root);
                 // Comparing takes a while: a folder that went away meanwhile has its walk left unapplied, as after a walk.
                 if crate::folder_presence::is_gone(&root, device) {
                     reply.send(crate::folder_question::Answer::Gone);
                     return;
                 }
-                reply.send(crate::folder_question::Answer::Walked { relisted: newer, observed: observed_files, chunks, drive });
+                reply.send(crate::folder_question::Answer::Walked {
+                    relisted: newer,
+                    observed: observed_files,
+                    chunks,
+                    drive,
+                });
             });
             return;
         }
@@ -580,7 +599,7 @@ impl Controller {
                 // ```ts
                 // const wasPlaying: boolean = this.playing;
                 // ```
-                let was_playing: bool = self.playing;
+                let was_playing: bool = self.audio.is_playing();
                 // What:     `self.queue.clear_selection();` removes the selection from the queue.
                 // Why:      The selected file is gone, so no track is selected.
                 //
@@ -621,7 +640,7 @@ impl Controller {
                 // ```ts
                 // if (this.playing) this.setPlaying(false);
                 // ```
-                if self.playing {
+                if self.audio.is_playing() {
                     self.set_playing(false);
                 }
                 // What:     `if let Some(path) = selected_path { ... }` is a one-arm match: it runs the block only when the `Option` is
@@ -784,8 +803,12 @@ impl Controller {
             // ```ts
             // const [tracks, listed, announce]: [string[], boolean, string[]] = current.work.kind === "everything" ? [...] : [...];
             // ```
-            let (tracks, listed, announce, refresh_extra): (Arc<Vec<PathBuf>>, bool, Vec<PathBuf>, Option<Vec<PathBuf>>) = match current.work
-            {
+            let (tracks, listed, announce, refresh_extra): (
+                Arc<Vec<PathBuf>>,
+                bool,
+                Vec<PathBuf>,
+                Option<Vec<PathBuf>>,
+            ) = match current.work {
                 // What:     `Work::Everything => (self.queue.tracks().to_vec(), false, Vec::new()),` is the arm for "every track".
                 //           `.to_vec()` copies the borrowed slice into an owned `Vec`, `false` says that the list is not a subset,
                 //           and `Vec::new()` is an empty list of paths to announce.

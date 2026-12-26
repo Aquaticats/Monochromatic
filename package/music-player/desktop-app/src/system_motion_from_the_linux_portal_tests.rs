@@ -14,7 +14,13 @@ use std::time::Duration;
 use zbus::Variant;
 
 /// What is under test.
-use super::{APPEARANCE, KEY, PATH, SETTINGS, listen};
+use super::{
+    APPEARANCE,
+    KEY,
+    PATH,
+    SETTINGS,
+    listen,
+};
 
 /// The portal,
 /// in a module of its own so the lint's expectation covers what the macro writes.
@@ -25,10 +31,16 @@ mod portal {
     )]
 
     /// A D-Bus value of any type.
-    use zbus::{OwnedVariant, Variant};
+    use zbus::{
+        OwnedVariant,
+        Variant,
+    };
 
     /// The setting's namespace and key.
-    use super::{APPEARANCE, KEY};
+    use super::{
+        APPEARANCE,
+        KEY,
+    };
 
     /// A portal whose setting reads as `reduced`.
     pub(super) struct Portal {
@@ -62,7 +74,12 @@ fn what_the_portal_says_is_told_at_once_and_at_every_change() {
             let serving = zbus::connection::Builder::unix_stream(far)
                 .server(zbus::Guid::generate())
                 .p2p()
-                .serve_at(PATH, Portal { reduced: 1 })
+                .serve_at(
+                    PATH,
+                    Portal {
+                        reduced: 1,
+                    },
+                )
                 .build()
                 .await
                 .expect("the server's end");
@@ -72,7 +89,10 @@ fn what_the_portal_says_is_told_at_once_and_at_every_change() {
     let client = std::thread::spawn(move || {
         near.set_nonblocking(true).expect("non-blocking");
         let outcome: zbus::Result<()> = zbus::block_on(async move {
-            let connection = zbus::connection::Builder::unix_stream(near).p2p().build().await?;
+            let connection = zbus::connection::Builder::unix_stream(near)
+                .p2p()
+                .build()
+                .await?;
             return listen(&connection, move |less| {
                 let _ = told.send(less);
             })
@@ -83,9 +103,20 @@ fn what_the_portal_says_is_told_at_once_and_at_every_change() {
     let serving = server.join().expect("the server thread");
     let wait = Duration::from_secs(10);
     assert_eq!(heard.recv_timeout(wait), Ok(true), "read at the start");
-    for (namespace, value, expected) in [(APPEARANCE, 0_u32, Some(false)), ("org.example", 1, None), (APPEARANCE, 1, Some(true)), (APPEARANCE, 7, Some(false))] {
-        zbus::block_on(serving.emit_signal(None::<&str>, PATH, SETTINGS, "SettingChanged", &(namespace, KEY, Variant::from(value))))
-            .expect("the change is told");
+    for (namespace, value, expected) in [
+        (APPEARANCE, 0_u32, Some(false)),
+        ("org.example", 1, None),
+        (APPEARANCE, 1, Some(true)),
+        (APPEARANCE, 7, Some(false)),
+    ] {
+        zbus::block_on(serving.emit_signal(
+            None::<&str>,
+            PATH,
+            SETTINGS,
+            "SettingChanged",
+            &(namespace, KEY, Variant::from(value)),
+        ))
+        .expect("the change is told");
         if let Some(less) = expected {
             assert_eq!(heard.recv_timeout(wait), Ok(less), "{namespace} {value}");
         }

@@ -47,28 +47,6 @@ use std::collections::HashMap;
 /// // Built in: references are shared.
 /// ```
 use std::rc::Rc;
-/// Import the flag both threads read.
-/// What:
-///     `AtomicBool` is a boolean that threads may read and write without a lock.
-/// Why:
-///     The realtime callback must never wait.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Atomics on a SharedArrayBuffer
-/// ```
-use std::sync::atomic::AtomicBool;
-/// Import how strictly a write is ordered against reads.
-/// What:
-///     `Ordering` names that strictness.
-/// Why:
-///     Every write of the flag says it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: `Atomics` is always the strictest.
-/// ```
-use std::sync::atomic::Ordering;
 /// Import the shared owner across threads.
 /// What:
 ///     `Arc` is `Rc` with a count that threads may change.
@@ -102,6 +80,28 @@ use std::sync::Mutex;
 /// // No equivalent: one thread.
 /// ```
 use std::sync::MutexGuard;
+/// Import the flag both threads read.
+/// What:
+///     `AtomicBool` is a boolean that threads may read and write without a lock.
+/// Why:
+///     The realtime callback must never wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Atomics on a SharedArrayBuffer
+/// ```
+use std::sync::atomic::AtomicBool;
+/// Import how strictly a write is ordered against reads.
+/// What:
+///     `Ordering` names that strictness.
+/// Why:
+///     Every write of the flag says it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `Atomics` is always the strictest.
+/// ```
+use std::sync::atomic::Ordering;
 /// Import the point in time.
 /// What:
 ///     `Instant` reads a clock that never runs backwards.
@@ -139,29 +139,17 @@ use pipewire as pw;
 /// import { Core } from 'pipewire';
 /// ```
 use pw::core::CoreRc;
-/// Import the kinds of objects.
+/// Import the names of parameters.
 /// What:
-///     `ObjectType` names what a registry object is.
+///     `ParamType` says which list of a device is meant.
 /// Why:
-///     Each kind is heard differently.
+///     The listed routes and the ones in use are asked for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ObjectType } from 'pipewire';
+/// enum ParamType { EnumRoute, Route }
 /// ```
-use pw::types::ObjectType;
-/// Import the reader of PipeWire's binary values.
-/// What:
-///     A "pod" is PipeWire's binary form of a value;
-/// `Value` is it decoded.
-/// Why:
-///     A route arrives as one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Like `JSON.parse` of a binary format.
-/// ```
-use pw::spa::pod::deserialize::PodDeserializer;
+use pw::spa::param::ParamType;
 /// Import the decoded value.
 /// What:
 ///     `Value` is one of:
@@ -176,17 +164,29 @@ use pw::spa::pod::deserialize::PodDeserializer;
 /// type Value = number | string | object;
 /// ```
 use pw::spa::pod::Value;
-/// Import the names of parameters.
+/// Import the reader of PipeWire's binary values.
 /// What:
-///     `ParamType` says which list of a device is meant.
+///     A "pod" is PipeWire's binary form of a value;
+/// `Value` is it decoded.
 /// Why:
-///     The listed routes and the ones in use are asked for.
+///     A route arrives as one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// enum ParamType { EnumRoute, Route }
+/// // Like `JSON.parse` of a binary format.
 /// ```
-use pw::spa::param::ParamType;
+use pw::spa::pod::deserialize::PodDeserializer;
+/// Import the kinds of objects.
+/// What:
+///     `ObjectType` names what a registry object is.
+/// Why:
+///     Each kind is heard differently.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ObjectType } from 'pipewire';
+/// ```
+use pw::types::ObjectType;
 
 /// Import the decision and its input.
 /// What:
@@ -371,8 +371,12 @@ fn hear_route(
         // ```
         match (property.key, property.value) {
             (pw::spa::sys::SPA_PARAM_ROUTE_name, Value::String(text)) => name = Some(text),
-            (pw::spa::sys::SPA_PARAM_ROUTE_device, Value::Int(value)) => place = u32::try_from(value).ok(),
-            (pw::spa::sys::SPA_PARAM_ROUTE_direction, Value::Id(id)) => is_output = id.0 == pw::spa::sys::SPA_DIRECTION_OUTPUT,
+            (pw::spa::sys::SPA_PARAM_ROUTE_device, Value::Int(value)) => {
+                place = u32::try_from(value).ok()
+            }
+            (pw::spa::sys::SPA_PARAM_ROUTE_direction, Value::Id(id)) => {
+                is_output = id.0 == pw::spa::sys::SPA_DIRECTION_OUTPUT
+            }
             (pw::spa::sys::SPA_PARAM_ROUTE_available, Value::Id(id)) => {
                 if id.0 == pw::spa::sys::SPA_PARAM_AVAILABILITY_no {
                     plugged = Plugged::No;

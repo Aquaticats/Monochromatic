@@ -167,21 +167,6 @@ use std::time::Duration;
 use std::time::Instant;
 
 /// What:
-///      `use ringbuf::traits::Producer;`.
-///  This is a TRAIT (an interface):
-///  importing it brings its methods into scope.
-///  `Producer` gives `.push_slice(...)` (write samples into the WRITE end).
-///           In Rust a trait's methods are callable only when the trait is in scope.
-/// Why:
-///       This thread pushes the decoded samples into the ring.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // no equivalent: importing an interface just to unlock .pushSlice()
-/// ```
-use ringbuf::traits::Producer;
-
-/// What:
 ///      `use crate::engine::{Command, Control};`.
 ///  From this crate's `engine` module:
 ///  `Command` is the worker's input enum (`Load`/`Seek`/`SetNormalizationGain`/`Quit`);
@@ -889,23 +874,14 @@ fn handle_seek<O: AudioOutput>(
     if rate == 0 || channels == 0 {
         return;
     }
-    // What:     `state.pending.clear();`. Empty the carryover `Vec<f32>` in place.
+    // What:     `state.producer.clear_pending();` drops the carryover and resets its cursor.
     // Why:      Pre-seek leftover samples are stale; drop them so only post-seek audio plays.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // state.pending.length = 0;
+    // state.producer.clearPending();
     // ```
-    state.pending.clear();
-    // What:     `state.pending_pos = 0;`. Reset the carryover cursor to the front (plain
-    //           integer assignment).
-    // Why:      With `pending` cleared, the cursor must restart at 0.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // state.pendingPos = 0;
-    // ```
-    state.pending_pos = 0;
+    state.producer.clear_pending();
     // What:     `control.decode_done.store(false, Ordering::Release);`. Atomically clear the
     //           `decode_done` flag with `Release` ordering.
     // Why:      After seeking there is more to decode, even if we had hit EOF before.
@@ -1025,10 +1001,10 @@ fn reconfigure_output<O: AudioOutput>(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // try { openOutput(); } catch (error) { state.prod = undefined; throw error; }
+    // try { openOutput(); } catch (error) { state.producer.dropProducer(); throw error; }
     // ```
     if let Err(error) = open_output(state, control, rate, channels) {
-        state.prod = None;
+        state.producer.drop_producer();
         state.ring_home = None;
         return Err(error);
     }
@@ -1113,6 +1089,9 @@ fn open_output<O: AudioOutput>(
     // const flag = { value: false };
     // ```
     let flag = Arc::new(AtomicBool::new(false));
+    // A new output gets its own full second before it can be called stalled.
+    state.asks_seen = control.callback_asks.load(Ordering::Relaxed);
+    state.asks_unchanged_since = None;
     // What:     `let stream = state.output.open(rate, channels, flag, move |out: &mut [f32]| { ... })?;`.
     //           `move |out| { ... }` is a closure (an arrow function) that takes ownership of `ring`,
     //           `callback_control` and `callback_gain`; `out: &mut [f32]` is the lent block to fill,
@@ -1131,6 +1110,10 @@ fn open_output<O: AudioOutput>(
         channels,
         Arc::clone(&flag),
         move |out: &mut [f32]| {
+            // One relaxed add per requested block: no lock, no clock and no allocation on the audio thread.
+            callback_control
+                .callback_asks
+                .fetch_add(1, Ordering::Relaxed);
             // What:     `render_block(&mut cons, out, &callback_control, callback_channels, &mut callback_gain);`
             //           lends each captured value and the block to the function that fills it.
             // Why:      All that sounds is decided in one place the host tests run.
@@ -1179,7 +1162,7 @@ fn open_output<O: AudioOutput>(
 /// What:
 ///      `fn pump(state: &mut WorkerState, control: &Control) -> bool`.
 ///  A private function.
-///  `&mut WorkerState` exclusive borrow (we mutate `pending`/`prod`).
+///  `&mut WorkerState` exclusive borrow (we mutate the ring producer's state).
 ///           `&Control` is a shared READ-ONLY borrow of the control block directly (note:
 ///           NOT `&Arc<Control>` here,
 ///  just `&Control`;
@@ -1209,104 +1192,44 @@ fn pump<O: AudioOutput>(
     // let didWork = false;
     // ```
     let mut did_work = false;
-    // What:     `if state.pending_pos < state.pending.len() { ... }`. `state.pending.len()`
-    //           returns the `Vec`'s length as a `usize`. The `<` compares the read cursor to
-    //           the length; true means there is still carryover to push first. Comparison is
-    //           TS-identical.
-    // Why:      Drain the backpressure carryover before decoding anything new, so samples
-    //           stay in order.
+    // What:     `if state.producer.has_pending() { ... }` asks whether a full ring left
+    //           samples waiting in the carryover.
+    // Why:      Drain the carryover before decoding anything new, so samples stay in order.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (state.pendingPos < state.pending.length) { ... }
+    // if (state.producer.hasPending()) { ... }
     // ```
-    if state.pending_pos < state.pending.len() {
-        // What:     `let pushed = match state.prod.as_mut() { ... };`. `state.prod.as_mut()`
-        //           turns `&mut Option<HeapProd<f32>>` into `Option<&mut HeapProd<f32>>` (a
-        //           mutable borrow of the inner producer without moving it out). `match`
-        //           unpacks it: a producer exists or it does not.
-        // Why:      Get a mutable handle to the ring's write end to push carryover, or bail
-        //           if there is no ring.
+    if state.producer.has_pending() {
+        // What:     `let push = state.producer.push_pending();` pushes what the ring has room for
+        //           and reports how many samples went in.
+        // Why:      The shared producer owns the carryover cursor and clears a finished tail.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // let pushed: number;
-        // if (state.prod === null) return false;
+        // const push = state.producer.pushPending();
         // ```
-        let pushed = match state.prod.as_mut() {
-            // What:     `Some(prod) => prod.push_slice(&state.pending[state.pending_pos..])`.
-            //           Unwrap `Some` binding the producer to `prod`. `&state.pending[state.pending_pos..]`
-            //           borrows a SLICE of the carryover from the cursor to the end (the `..`
-            //           is range/slice syntax with no TS equivalent; `&` lends it read-only).
-            //           `push_slice(...)` copies as many of those samples into the ring as
-            //           fit and returns the count pushed (a `usize`). That count is the arm's
-            //           value, assigned to `pushed`.
-            // Why:      Push the not-yet-accepted carryover into the freed ring space.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // pushed = prod.pushSlice(state.pending.slice(state.pendingPos));
-            // ```
-            Some(prod) => prod.push_slice(&state.pending[state.pending_pos..]),
-            // What:     `None => return false`. No ring producer exists; `return false` exits
-            //           `pump` reporting "no work" (false).
-            // Why:      Without a ring there is nowhere to push; report idle.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // // if no producer: return false;
-            // ```
-            None => return false,
-        };
-        // What:     `state.pending_pos += pushed;`. Advance the carryover cursor by the
-        //           number of samples just pushed. `+=` is TS-identical integer increment.
-        // Why:      Record how much of the carryover the ring accepted.
+        let push = state.producer.push_pending();
+        // What:     `did_work |= push.pushed_samples > 0;` marks that work happened if at least one
+        //           sample went in.
+        // Why:      Report progress to the worker loop.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // state.pendingPos += pushed;
+        // didWork ||= push.pushedSamples > 0;
         // ```
-        state.pending_pos += pushed;
-        // What:     `did_work |= pushed > 0;`. `pushed > 0` is a boolean (did we push
-        //           anything?). `|=` is the OR-assign operator: set `did_work` to true if it
-        //           or the right side is true. Both operators exist in TS.
-        // Why:      Mark that work happened if at least one sample went in.
-        // Gotcha:   `|=` on a `bool` here is logical-or-assign; on integers `|=` would be
-        //           BITWISE or, but both operands are `bool` so it behaves like `||=`.
+        did_work |= push.pushed_samples > 0;
+        // What:     `if state.producer.has_pending() { return did_work; }` stops here while samples
+        //           still wait.
+        // Why:      The ring is full, so do not decode a fresh chunk on top.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // didWork ||= pushed > 0;
+        // if (state.producer.hasPending()) return didWork;
         // ```
-        did_work |= pushed > 0;
-        // What:     `if state.pending_pos < state.pending.len() { return did_work; }`. If the
-        //           cursor still has not reached the end, the ring filled up mid-carryover;
-        //           `return did_work` exits early (more carryover remains for next pump).
-        // Why:      The ring is full, so stop here; do not decode a fresh chunk on top.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (state.pendingPos < state.pending.length) return didWork;
-        // ```
-        if state.pending_pos < state.pending.len() {
+        if state.producer.has_pending() {
             return did_work;
         }
-        // What:     `state.pending.clear();`. The carryover was fully pushed; empty the `Vec`.
-        // Why:      Free the carryover buffer so the next chunk can reuse `pending`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // state.pending.length = 0;
-        // ```
-        state.pending.clear();
-        // What:     `state.pending_pos = 0;`. Reset the now-empty carryover cursor to 0.
-        // Why:      Keep the cursor consistent with the emptied `pending`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // state.pendingPos = 0;
-        // ```
-        state.pending_pos = 0;
     }
     // What:     `if control.decode_done.load(Ordering::Acquire) { return did_work; }`.
     //           `control.decode_done.load(Ordering::Acquire)` is the atomic READ of the
@@ -1415,79 +1338,26 @@ fn pump<O: AudioOutput>(
         // ```
         return did_work;
     }
-    // What:     `let pushed = match state.prod.as_mut() { ... };`. As before, `as_mut()`
-    //           gives `Option<&mut HeapProd<f32>>`; `match` pushes the fresh chunk if a
-    //           producer exists, else bails.
-    // Why:      Push the just-decoded chunk into the ring.
+    // What:     `let push = state.producer.push_chunk(chunk);` writes the decoded chunk as it is
+    //           and keeps the tail a full ring did not take as carryover.
+    // Why:      Android applies its late gain and volume in the audio callback, so the producer
+    //           writes the samples without a gain.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let pushed: number;
-    // if (state.prod === null) return false;
+    // const push = state.producer.pushChunk(chunk);
     // ```
-    let pushed = match state.prod.as_mut() {
-        // What:     `Some(prod) => prod.push_slice(&chunk)`. Unwrap `Some` to `prod`, then
-        //           `push_slice(&chunk)` copies as many of `chunk`'s samples into the ring as
-        //           fit, returning the count pushed. `&chunk` lends the whole `Vec` read-only
-        //           as a slice.
-        // Why:      Move the fresh samples into the ring for the callback to play.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // pushed = prod.pushSlice(chunk);
-        // ```
-        Some(prod) => prod.push_slice(&chunk),
-        // What:     `None => return false`. No producer; `return false` reports idle.
-        // Why:      Nowhere to push without a ring.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // // if no producer: return false;
-        // ```
-        None => return false,
-    };
-    // What:     `did_work |= pushed > 0;`. OR into `did_work` whether this push moved any
+    let push = state.producer.push_chunk(chunk);
+    // What:     `did_work |= push.pushed_samples > 0;` OR into `did_work` whether this push moved any
     //           samples (`pushed > 0`). `|=` on bools is logical-or-assign.
     // Why:      Mark progress if the fresh chunk was at least partly accepted.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // didWork ||= pushed > 0;
+    // didWork ||= push.pushedSamples > 0;
     // ```
-    did_work |= pushed > 0;
-    // What:     `if pushed < chunk.len() { ... }`. Compare how many samples were accepted to
-    //           the chunk's length. If fewer than all fit, the ring filled mid-chunk.
-    // Why:      Stash the unaccepted tail as carryover instead of dropping or re-decoding it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (pushed < chunk.length) { ... }
-    // ```
-    if pushed < chunk.len() {
-        // What:     `state.pending = chunk;`. MOVE the whole `chunk` `Vec` into the `pending`
-        //           field (ownership transfers; `chunk` is consumed). The unpushed tail lives
-        //           on as carryover.
-        // Why:      Keep the leftover samples so the next pump resumes from `pending_pos`.
-        // Gotcha:   This MOVES `chunk` (no copy); `chunk` is unusable afterward in Rust.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // state.pending = chunk;
-        // ```
-        state.pending = chunk;
-        // What:     `state.pending_pos = pushed;`. Set the carryover cursor to `pushed`, the
-        //           count already accepted, so the next pump starts at the first unpushed
-        //           sample.
-        // Why:      Resume pushing exactly where the ring stopped accepting.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // state.pendingPos = pushed;
-        // ```
-        state.pending_pos = pushed;
-    }
-    // What:     `did_work`. The bare variable as the function's TAIL EXPRESSION (no trailing
-    //           `;`), so its `bool` value is what `pump` returns.
+    did_work |= push.pushed_samples > 0;
+    // What:     `return did_work;`. The bare variable as the function's TAIL EXPRESSION.
     // Why:      Report to `worker_run` whether any samples were accepted this call (false
     //           means "nap").
     //

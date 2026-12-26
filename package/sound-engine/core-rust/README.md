@@ -21,6 +21,8 @@ The output's underrun meter,
 the per-sample gain and clamp,
 frame-to-seconds conversion,
 the audible playback clock,
+the ring's producer,
+the format of a decoded stream,
 and the keeper of a lost sound output.
 The meter,
 the gain and the conversion moved from
@@ -70,6 +72,26 @@ and its tests moved with it.
   one thing the player must do or tell after a keeper call.
 - `PausedOutput`:
   whether a paused player keeps trying or tries once.
+- `AudioSpec`:
+  the stream's rate,
+  channel count and length,
+  re-exported from `truepeak-core`.
+- `RingProducer`:
+  the ring's write end with its format,
+  the carryover samples not yet written,
+  whether the track plays,
+  the staged next song as an opaque ticket,
+  and the slow level change of `truepeak-core`'s `LateGainChange`.
+  `level_chunk` applies that level and the clamp to a chunk,
+  and `push_chunk` writes a chunk as it is;
+  `new_ring` takes the ring's capacity in samples from its caller.
+- `RingPush`:
+  how many samples a push wrote and whether the ring is full.
+- `AudibleNext`:
+  the staged song's ticket and format once it became audible.
+- `StagedSong`:
+  the staged next song's ticket,
+  formats and the audible track's saved level.
 
 These name no player,
 no file and no track;
@@ -81,9 +103,8 @@ and the keeper uses `tracing` and the shared waits.
 The rest of the sound engine is still in the desktop player's `Controller`
 (`package/music-player/desktop-app/src/controller.rs` and its sibling files):
 the sound loop,
-the ring producer,
-the gain movement
-and the gapless boundary.
+the decoder,
+and the gapless boundary's orchestration.
 Each of those needs a cut or a trait before it can move here.
 
 ## Use
@@ -126,18 +147,24 @@ and returns a change only when the underrun count moved or the buffer sizes were
 at one length and at four times that length,
 using `package/time-growth-with-input-size/core-rust`.
 The test fails when the time grows much faster than the number of changes.
+`src/ring_producer_speed_tests.rs` times one sound-loop turn through `RingProducer`
+in alternating before and after blocks against the old direct push,
+and reports the median ratio and its range.
 
 ## Android
 
-The Android player does not use this crate yet.
-Nothing in `package/music-player/android-app/rust` was changed.
-Its worker has code of the same kind
-(`src/engine_worker.rs`,
+The Android player's sound worker uses this crate's `RingProducer`
+for its ring's write end,
+carryover samples and pushes
+(`src/engine_worker_state.rs`,
+`src/engine_worker.rs`,
 `src/engine_worker_new_ring.rs`,
-`src/engine_worker_lost_output.rs`,
-`src/engine_worker_late_gain.rs`),
-and can take this crate over later,
-after the cuts named in the design.
+`src/engine_worker_load_output.rs`).
+Its audio callback applies the late gain through `CallbackGain`,
+so the worker pushes chunks as they are with `push_chunk`,
+and Android keeps its own `8192`-sample ring floor,
+stream closing and lost-output ask counting.
+The rest of Android's worker is still its own until the cuts named in the design.
 
 ## License
 

@@ -11,6 +11,15 @@
 #[path = "decode_he_aac.rs"]
 pub(crate) mod he_aac;
 
+/// Reading a track's audio codec parameters.
+#[path = "decode_audio_params.rs"]
+mod audio_params;
+/// Pass the parameter readers on to callers at this module's path.
+pub(crate) use audio_params::{
+    audio_params_of,
+    audio_params_or_unsupported,
+};
+
 /// What:
 ///      `use std::fs::File;` brings the file-handle type into scope.
 ///  `File` is an owning handle to an open OS file;
@@ -60,7 +69,6 @@ use std::path::Path;
 /// import { AudioDecoder, AudioDecoderOptions } from "symphonia/codecs/audio";
 /// ```
 use symphonia::core::codecs::audio::{
-    AudioCodecParameters,
     AudioDecoder,
     AudioDecoderOptions,
 };
@@ -276,7 +284,6 @@ use seeking::{
     reopen_after_the_end,
 };
 
-
 /// What:
 ///      `use crate::opus::OpusSource;` imports the Opus-specific decoder source defined
 ///           in our sibling `opus.rs` module.
@@ -289,88 +296,20 @@ use seeking::{
 /// ```
 use crate::opus::OpusSource;
 
-// What:     `#[derive(Clone, Copy, Debug)]` auto-generates three traits: `Clone` (explicit
-//           duplication), `Copy` (cheap implicit bitwise copy on assignment, since every
-//           field is a plain number), `Debug` (`{:?}` printing).
-// Why:      `Copy` lets us return an `AudioSpec` by value freely without ownership
-//           ceremony; `Debug` helps tests print mismatches.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // no decorator; just an interface below
-// ```
-#[derive(Clone, Copy, Debug)]
 /// What:
-///      `pub struct AudioSpec { ... }` declares a public record describing a decoded stream's shape.
-///  Fields:
-///           - `rate: u32`.
-///  Unsigned 32-bit integer of samples-per-second (e.g. 44100,
-///             48000).
-///  Siblings a reader might expect:
-///  `u16` (too small for 96000/192000),
-///             `u64`/`usize` (overkill),
-///  `i32` (rate is never negative).
-///           - `channels: u16`.
-///  Channel count (1 = mono,
-///  2 = stereo).
-///  Siblings:
-///  `u8` (would fit,
-///  but `u16` is the conventional audio-API width),
-///  `usize` (that's for memory indexing),
-///  `u32` (more range than any real layout needs).
-///           - `duration_secs: f64`.
-///  Track length in seconds as a 64-bit float.
-///  Sibling:
-///             `f32` (too coarse for long tracks),
-///  `u64` frames (the UI thinks in seconds),
-///             `Duration` (we standardised on bare f64 seconds across the engine).
+///      `pub use truepeak_core::AudioSpec;` hands on the stream descriptor from the shared true-peak crate.
+///  `pub use` re-exports another crate's public type,
+///  so callers keep writing `crate::decode::AudioSpec`.
 /// Why:
-///       Callers (engine,
-///  UI,
-///  tests) need rate + channels to configure PipeWire and the seek/position bar's total length.
+///       The decoder trait and every caller report one descriptor,
+///  and the shared crate already owns the same three fields
+///  (`package/music-player/truepeak-core/src/source.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AudioSpec = { rate: number; channels: number; durationSecs: number };
+/// export type { AudioSpec } from "truepeak-core";
 /// ```
-pub struct AudioSpec {
-    /// What:
-    ///      `pub rate: u32`.
-    ///  Samples per second;
-    ///  see the struct comment for the type choice.
-    /// Why:
-    ///       PipeWire needs the native rate to set up the stream.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// rate: number;
-    /// ```
-    pub rate: u32,
-    /// What:
-    ///      `pub channels: u16`.
-    ///  Channel count;
-    ///  see the struct comment for the type choice.
-    /// Why:
-    ///       Interleaving and PipeWire layout both need the channel count.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// channels: number;
-    /// ```
-    pub channels: u16,
-    /// What:
-    ///      `pub duration_secs: f64`.
-    ///  Total seconds;
-    ///  see the struct comment for the type choice.
-    /// Why:
-    ///       The seek bar's maximum and the "x:xx / y:yy" label use it.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// durationSecs: number;
-    /// ```
-    pub duration_secs: f64,
-}
+pub use truepeak_core::AudioSpec;
 
 /// A decoder belongs to one worker thread.
 /// Its samples feed playback and the peak meter.
@@ -450,46 +389,6 @@ pub trait Source: Send {
     ) -> Result<(), PlayerError>;
 }
 
-/// What:
-/// `audio_params_of` gives the audio codec parameters of a track,
-/// or nothing when the track carries none.
-/// Why:
-/// a track's parameters are an optional enum over audio,
-/// video and subtitles,
-/// and every reader here wants the audio variant or nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const audioParamsOf = (track: Track): AudioCodecParameters | null => track.codecParams?.audio() ?? null;
-/// ```
-pub(crate) fn audio_params_of(track: &Track) -> Option<&AudioCodecParameters> {
-    return match track.codec_params.as_ref() {
-        Some(params) => params.audio(),
-        None => None,
-    };
-}
-
-/// What:
-/// `audio_params_or_unsupported` gives the audio codec parameters of a track,
-/// or the unsupported error with this message.
-/// Why:
-/// a track without audio parameters cannot be decoded,
-/// and each caller names the step that found out.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function audioParamsOrUnsupported(track: Track, message: string): AudioCodecParameters { ... throw new PlayerError.Unsupported(message) ... }
-/// ```
-pub(crate) fn audio_params_or_unsupported<'track>(
-    track: &'track Track,
-    message: &str,
-) -> Result<&'track AudioCodecParameters, PlayerError> {
-    return match audio_params_of(track) {
-        Some(params) => Ok(params),
-        None => Err(PlayerError::Unsupported(message.to_string())),
-    };
-}
-
 /// Test counter of audio file opens,
 /// so a start can prove it opened no music file.
 #[cfg(test)]
@@ -536,7 +435,10 @@ pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
     // ```
     if let Some(held) = crate::read_ahead::join(path) {
         // Without a look at the end of the file, which would ask the drive for a piece far from the music.
-        return open_from(path, recognise::no_look_at_the_end(Box::new(crate::read_ahead::HeldMedia(held.reader()))));
+        return open_from(
+            path,
+            recognise::no_look_at_the_end(Box::new(crate::read_ahead::HeldMedia(held.reader()))),
+        );
     }
     // What:     `File::open(path)?`. `File::open` returns `Result<File, io::Error>`; the `?`
     //           operator UNWRAPS the `Ok` value, or RETURNS the error early (converting it
@@ -558,7 +460,6 @@ fn open_from(
     path: &Path,
     media: Box<dyn MediaSource>,
 ) -> Result<Box<dyn Source>, PlayerError> {
-
     // What:     `MediaSourceStream::new(Box::new(file), Default::default())`. `Box::new(file)`
     //           heap-allocates the file and erases it to the `MediaSource` trait object the
     //           stream wants. `Default::default()` builds the default options struct (type
@@ -1019,7 +920,9 @@ impl SymphoniaSource {
         // if (first.length === 0) throw new PlayerError("no sound");
         // ```
         if first.is_empty() {
-            return Err(PlayerError::Unsupported("no packet of the track could be decoded".to_string()));
+            return Err(PlayerError::Unsupported(
+                "no packet of the track could be decoded".to_string(),
+            ));
         }
 
         // What:     `let duration_secs = match (source.n_frames, source.spec.rate) { ... };`.
@@ -1509,7 +1412,9 @@ impl Source for SymphoniaSource {
         // if (!this.format) throw new PlayerError("no reader");
         // ```
         let Some(format) = self.format.as_mut() else {
-            return Err(PlayerError::Unsupported("seek: the file is not open".to_string()));
+            return Err(PlayerError::Unsupported(
+                "seek: the file is not open".to_string(),
+            ));
         };
         // What:     `seek_format(format.as_mut(), ...)` lends the demuxer to the shared helper,
         //           and `Some(...)` stores "a place to reach".

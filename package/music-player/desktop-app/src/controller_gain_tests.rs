@@ -189,7 +189,9 @@ fn write_level_wav(
 ///      The reference amplitude converts a sample taken from the ring back into its applied gain.
 fn first_decoded_sample(path: &Path) -> f32 {
     let mut source = crate::decode::open(path).expect("the reference track should open");
-    let chunk = source.next_chunk().expect("the reference track should decode");
+    let chunk = source
+        .next_chunk()
+        .expect("the reference track should decode");
     assert!(!chunk.is_empty(), "the reference track should hold audio");
     return chunk[0];
 }
@@ -293,7 +295,10 @@ fn a_start_returns_while_the_cache_actor_is_held_busy() {
         elapsed < Duration::from_millis(500),
         "a start took {elapsed:?} while the actor was held"
     );
-    assert!(approx_eq(controller.gain_change.current_gain(), fallback_track_gain()));
+    assert!(approx_eq(
+        controller.audio.current_gain(),
+        fallback_track_gain()
+    ));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -305,11 +310,14 @@ fn a_measured_track_starts_at_its_gain_with_no_later_change() {
     cache.seed_gain_for_test(&path, 0.42);
     let mut controller = controller_with_cache(cache);
     controller.prepare_peak_for_path(&path, spec(RATE, 1));
-    assert!(approx_eq(controller.gain_change.current_gain(), 0.42));
-    assert!(approx_eq(controller.gain_change.target_gain(), 0.42));
-    assert!(controller.pending_peak.is_none(), "a hit asks for no measurement");
+    assert!(approx_eq(controller.audio.current_gain(), 0.42));
+    assert!(approx_eq(controller.audio.target_gain(), 0.42));
+    assert!(
+        controller.pending_peak.is_none(),
+        "a hit asks for no measurement"
+    );
     let mut block = vec![1.0_f32; RATE as usize];
-    controller.gain_change.process(&mut block, 1.0);
+    controller.audio.process(&mut block, 1.0);
     assert!(
         block.iter().all(|sample| return approx_eq(*sample, 0.42)),
         "the level changed during the song"
@@ -324,8 +332,8 @@ fn an_unmeasured_track_starts_at_the_ceiling_and_moves_by_at_most_one_db_per_sec
     let mut controller = controller_with_cache(cache);
     for target in [0.5_f32, 1.0_f32] {
         controller.peak_generation = 1;
-        controller.gain_change.start_track(RATE, 1, fallback_track_gain());
-        assert!(approx_eq(controller.gain_change.current_gain(), CEILING));
+        controller.audio.start_track(RATE, 1, fallback_track_gain());
+        assert!(approx_eq(controller.audio.current_gain(), CEILING));
         // What:     Play one frame before the measurement arrives.
         // Why:      Only a level that has been heard moves slowly; before any sound the gain is taken at once.
         //
@@ -333,7 +341,7 @@ fn an_unmeasured_track_starts_at_the_ceiling_and_moves_by_at_most_one_db_per_sec
         // ```ts
         // controller.gainChange.process(new Float32Array([1]), 1);
         // ```
-        controller.gain_change.process(&mut [1.0_f32], 1.0);
+        controller.audio.process(&mut [1.0_f32], 1.0);
         let (sender, receiver) = mpsc::channel();
         controller.pending_peak = Some(PendingPeakMeasurement::from_receiver(receiver));
         sender
@@ -346,17 +354,17 @@ fn an_unmeasured_track_starts_at_the_ceiling_and_moves_by_at_most_one_db_per_sec
             })
             .expect("the pending channel should stay open");
         assert!(controller.poll_pending_peak());
-        assert!(approx_eq(controller.gain_change.target_gain(), target));
+        assert!(approx_eq(controller.audio.target_gain(), target));
         assert!(
-            !approx_eq(controller.gain_change.current_gain(), target),
+            !approx_eq(controller.audio.current_gain(), target),
             "a late gain must not jump straight to its target"
         );
         let mut block = vec![1.0_f32; RATE as usize];
-        let mut previous = controller.gain_change.current_gain();
+        let mut previous = controller.audio.current_gain();
         let mut steps = 0;
-        while !approx_eq(controller.gain_change.current_gain(), target) {
-            controller.gain_change.process(&mut block, 1.0);
-            let current = controller.gain_change.current_gain();
+        while !approx_eq(controller.audio.current_gain(), target) {
+            controller.audio.process(&mut block, 1.0);
+            let current = controller.audio.current_gain();
             let change_db = 20.0 * (f64::from(current) / f64::from(previous)).abs().log10();
             assert!(
                 change_db <= 1.0001,
@@ -369,7 +377,7 @@ fn an_unmeasured_track_starts_at_the_ceiling_and_moves_by_at_most_one_db_per_sec
             steps += 1;
             assert!(steps < 20, "the movement did not reach {target}");
         }
-        assert!(approx_eq(controller.gain_change.current_gain(), target));
+        assert!(approx_eq(controller.audio.current_gain(), target));
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -382,15 +390,15 @@ fn a_skip_in_the_middle_of_a_movement_starts_at_the_next_tracks_own_gain() {
     cache.seed_gain_for_test(&second, 0.77);
     let mut controller = controller_with_cache(cache);
     controller.peak_generation = 1;
-    controller.gain_change.start_track(RATE, 1, fallback_track_gain());
-    controller.gain_change.set_target(0.5);
+    controller.audio.start_track(RATE, 1, fallback_track_gain());
+    controller.audio.set_target(0.5);
     let mut block = vec![1.0_f32; RATE as usize];
-    controller.gain_change.process(&mut block, 1.0);
-    let moving = controller.gain_change.current_gain();
+    controller.audio.process(&mut block, 1.0);
+    let moving = controller.audio.current_gain();
     assert!(moving < fallback_track_gain() && moving > 0.5);
     controller.prepare_peak_for_path(&second, spec(RATE, 1));
-    assert!(approx_eq(controller.gain_change.current_gain(), 0.77));
-    assert!(approx_eq(controller.gain_change.target_gain(), 0.77));
+    assert!(approx_eq(controller.audio.current_gain(), 0.77));
+    assert!(approx_eq(controller.audio.target_gain(), 0.77));
     assert!(controller.pending_peak.is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -402,16 +410,16 @@ fn a_reload_starts_at_its_own_gain_at_once_in_the_middle_of_a_movement() {
     let path = dir.join("track.flac");
     let mut controller = controller_with_cache(cache);
     controller.peak_generation = 1;
-    controller.gain_change.start_track(RATE, 1, fallback_track_gain());
-    controller.gain_change.set_target(0.4);
+    controller.audio.start_track(RATE, 1, fallback_track_gain());
+    controller.audio.set_target(0.4);
     let mut block = vec![1.0_f32; RATE as usize];
-    controller.gain_change.process(&mut block, 1.0);
-    let moving = controller.gain_change.current_gain();
+    controller.audio.process(&mut block, 1.0);
+    let moving = controller.audio.current_gain();
     assert!(moving < fallback_track_gain() && moving > 0.4);
     controller.peaks.seed_gain_for_test(&path, 0.63);
     controller.prepare_peak_for_path(&path, spec(RATE, 1));
-    assert!(approx_eq(controller.gain_change.current_gain(), 0.63));
-    assert!(approx_eq(controller.gain_change.target_gain(), 0.63));
+    assert!(approx_eq(controller.audio.current_gain(), 0.63));
+    assert!(approx_eq(controller.audio.target_gain(), 0.63));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -424,11 +432,11 @@ fn a_staged_next_track_keeps_its_gain_when_the_previous_tracks_measurement_arriv
     cache.seed_gain_for_test(&second, 0.8);
     let mut controller = controller_with_cache(cache);
     controller.peak_generation = 1;
-    controller.gain_change.start_track(RATE, 1, fallback_track_gain());
+    controller.audio.start_track(RATE, 1, fallback_track_gain());
     let (sender, receiver) = mpsc::channel();
     controller.pending_peak = Some(PendingPeakMeasurement::from_receiver(receiver));
     controller.prepare_peak_for_path(&second, spec(RATE, 1));
-    assert!(approx_eq(controller.gain_change.current_gain(), 0.8));
+    assert!(approx_eq(controller.audio.current_gain(), 0.8));
     sender
         .send(PeakGainResult {
             fingerprint: None,
@@ -448,8 +456,8 @@ fn a_staged_next_track_keeps_its_gain_when_the_previous_tracks_measurement_arriv
     // ```
     controller.pending_start_decision = None;
     assert!(!controller.poll_pending_peak());
-    assert!(approx_eq(controller.gain_change.current_gain(), 0.8));
-    assert!(approx_eq(controller.gain_change.target_gain(), 0.8));
+    assert!(approx_eq(controller.audio.current_gain(), 0.8));
+    assert!(approx_eq(controller.audio.target_gain(), 0.8));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -465,23 +473,26 @@ fn pause_and_seek_keep_the_movement_level_where_it_is() {
     controller.queue.play_index(0);
     assert!(controller.load_current());
     controller.set_playing(true);
-    controller.gain_change.set_target(0.2);
+    controller.audio.set_target(0.2);
     let mut warmup = vec![1.0_f32; 400];
-    controller.gain_change.process(&mut warmup, 1.0);
-    let before_seek = controller.gain_change.current_gain();
+    controller.audio.process(&mut warmup, 1.0);
+    let before_seek = controller.audio.current_gain();
     assert!(before_seek < 0.5 && before_seek > 0.2);
     controller.seek(1.0);
-    assert_eq!(controller.gain_change.current_gain(), before_seek);
-    assert!(approx_eq(controller.gain_change.target_gain(), 0.2));
+    assert_eq!(controller.audio.current_gain(), before_seek);
+    assert!(approx_eq(controller.audio.target_gain(), 0.2));
     controller.set_playing(false);
     assert!(!controller.pump_audio());
-    assert_eq!(controller.gain_change.current_gain(), before_seek);
+    assert_eq!(controller.audio.current_gain(), before_seek);
     controller.set_playing(true);
     let mut one_frame = [1.0_f32];
-    let before_frame = controller.gain_change.current_gain();
-    controller.gain_change.process(&mut one_frame, 1.0);
-    assert!(approx_eq(one_frame[0], before_frame), "the track gain alone applies");
-    assert!(!approx_eq(controller.gain_change.current_gain(), 0.2));
+    let before_frame = controller.audio.current_gain();
+    controller.audio.process(&mut one_frame, 1.0);
+    assert!(
+        approx_eq(one_frame[0], before_frame),
+        "the track gain alone applies"
+    );
+    assert!(!approx_eq(controller.audio.current_gain(), 0.2));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -498,7 +509,7 @@ fn pump_audio_applies_the_gain_through_late_gain_change_and_clamps() {
     assert!(controller.load_current());
     controller.set_playing(true);
     let (producer, mut consumer) = ringbuf::HeapRb::<f32>::new(RATE as usize).split();
-    controller.producer = Some(producer);
+    controller.audio.set_producer(Some(producer));
     assert!(controller.pump_audio());
     let mut played: Vec<f32> = Vec::new();
     while played.len() < 64 {
@@ -565,12 +576,12 @@ fn starts_at_own_gain_for_names_that_differ_only_in_invalid_bytes() {
     let mut controller = controller_with_cache(cache);
     controller.prepare_peak_for_path(&first, spec(RATE, 1));
     assert!(
-        approx_eq(controller.gain_change.current_gain(), 0.31),
+        approx_eq(controller.audio.current_gain(), 0.31),
         "the first invalid-byte name started at the second name's gain"
     );
     controller.prepare_peak_for_path(&second, spec(RATE, 1));
     assert!(
-        approx_eq(controller.gain_change.current_gain(), 0.73),
+        approx_eq(controller.audio.current_gain(), 0.73),
         "the second invalid-byte name did not keep its own gain"
     );
     let _ = std::fs::remove_dir_all(&dir);
@@ -597,11 +608,13 @@ fn a_seek_during_hand_over_keeps_the_audible_tracks_level_moving() {
     cache.seed_gain_for_test(&first, 0.4);
     cache.seed_gain_for_test(&second, 0.8);
     let mut controller = controller_with_cache(cache);
-    controller.queue.set_tracks(vec![first.clone(), second.clone()]);
+    controller
+        .queue
+        .set_tracks(vec![first.clone(), second.clone()]);
     controller.queue.play_index(0);
     assert!(controller.load_current());
     let (producer, _consumer) = ringbuf::HeapRb::<f32>::new(RATE as usize).split();
-    controller.producer = Some(producer);
+    controller.audio.set_producer(Some(producer));
     // What:     Move the audible track from its table gain toward a lower target for one second.
     // Why:      The hand-over starts while the level is between the table gain and the target.
     //
@@ -609,11 +622,11 @@ fn a_seek_during_hand_over_keeps_the_audible_tracks_level_moving() {
     // ```ts
     // controller.gainChange.startTrack(RATE, 1, 0.4); controller.gainChange.setTarget(0.2);
     // ```
-    controller.gain_change.start_track(RATE, 1, 0.4);
-    controller.gain_change.set_target(0.2);
+    controller.audio.start_track(RATE, 1, 0.4);
+    controller.audio.set_target(0.2);
     let mut block = vec![0.0_f32; RATE as usize];
-    controller.gain_change.process(&mut block, 1.0);
-    let moving = controller.gain_change.current_gain();
+    controller.audio.process(&mut block, 1.0);
+    let moving = controller.audio.current_gain();
     assert!(
         moving < 0.4 && moving > 0.2,
         "the fixture must place the audible track mid-movement, got {moving}"
@@ -622,7 +635,7 @@ fn a_seek_during_hand_over_keeps_the_audible_tracks_level_moving() {
         controller.stage_next_track(),
         "the next track should stage behind the audible one"
     );
-    assert!(controller.staged.is_some());
+    assert!(controller.audio.has_staged());
     assert_eq!(
         controller.unheard_frames_for_current_track(),
         0,
@@ -636,23 +649,23 @@ fn a_seek_during_hand_over_keeps_the_audible_tracks_level_moving() {
     // controller.peaks.seedGainForTest(first, 0.2);
     // ```
     controller.peaks.seed_gain_for_test(&first, 0.2);
-    let staged = controller.staged.take().expect("the next track is staged");
+    assert!(controller.audio.has_staged(), "the next track is staged");
     let reopened = crate::decode::open(&first).expect("the audible track should reopen");
-    controller.install_audible_after_staging(staged, reopened);
-    assert!(controller.staged.is_none());
+    controller.install_audible_after_staging(reopened);
+    assert!(!controller.audio.has_staged());
     assert!(
-        approx_eq(controller.gain_change.current_gain(), moving),
+        approx_eq(controller.audio.current_gain(), moving),
         "the audible track jumped from {moving} to {} instead of continuing",
-        controller.gain_change.current_gain()
+        controller.audio.current_gain()
     );
     assert!(
-        approx_eq(controller.gain_change.target_gain(), 0.2),
+        approx_eq(controller.audio.target_gain(), 0.2),
         "the audible track kept its late target"
     );
     let mut one_frame = [0.0_f32; 1];
-    controller.gain_change.process(&mut one_frame, 1.0);
+    controller.audio.process(&mut one_frame, 1.0);
     let db_step: f64 = 20.0
-        * (f64::from(controller.gain_change.current_gain()) / f64::from(moving))
+        * (f64::from(controller.audio.current_gain()) / f64::from(moving))
             .abs()
             .log10();
     assert!(
@@ -690,11 +703,11 @@ fn a_seek_during_a_late_level_change_rewinds_by_the_unheard_ring_and_pending_fra
     assert!(controller.load_current());
     controller.set_playing(true);
     let (producer, mut consumer) = ringbuf::HeapRb::<f32>::new(RATE as usize).split();
-    controller.producer = Some(producer);
-    controller.gain_change.set_target(0.5);
+    controller.audio.set_producer(Some(producer));
+    controller.audio.set_target(0.5);
     pump_all(&mut controller);
     assert!(
-        controller.pending.len() > controller.pending_pos,
+        controller.audio.pending_len() > controller.audio.pending_pos(),
         "the fixture should leave a pending chunk tail"
     );
     let mut last_heard = 0.0_f32;
@@ -704,18 +717,18 @@ fn a_seek_during_a_late_level_change_rewinds_by_the_unheard_ring_and_pending_fra
             .expect("the ring should hold part of the audio");
     }
     let last_heard_gain = f64::from(last_heard) / f64::from(reference);
-    let before_seek = f64::from(controller.gain_change.current_gain());
+    let before_seek = f64::from(controller.audio.current_gain());
     assert!(
         (before_seek / last_heard_gain - 1.0).abs() > 0.01,
         "the fixture should have decoded ahead of what was heard"
     );
     controller.seek(1.0);
-    let after_seek = f64::from(controller.gain_change.current_gain());
+    let after_seek = f64::from(controller.audio.current_gain());
     assert!(
         (after_seek / last_heard_gain - 1.0).abs() < 1e-4,
         "seek left the level at {after_seek} instead of the last heard frame's {last_heard_gain}"
     );
-    assert!(approx_eq(controller.gain_change.target_gain(), 0.5));
+    assert!(approx_eq(controller.audio.target_gain(), 0.5));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -749,20 +762,22 @@ fn a_seek_during_a_staged_late_level_change_rewinds_only_the_old_tracks_unheard_
     cache.seed_gain_for_test(&first, 0.85);
     cache.seed_gain_for_test(&second, 0.7);
     let mut controller = controller_with_cache(cache);
-    controller.queue.set_tracks(vec![first.clone(), second.clone()]);
+    controller
+        .queue
+        .set_tracks(vec![first.clone(), second.clone()]);
     controller.queue.play_index(0);
     assert!(controller.load_current());
     controller.set_playing(true);
     let (producer, mut consumer) = ringbuf::HeapRb::<f32>::new(RATE as usize).split();
-    controller.producer = Some(producer);
-    controller.gain_change.set_target(0.5);
+    controller.audio.set_producer(Some(producer));
+    controller.audio.set_target(0.5);
     let total_old_frames = RATE as usize * 3;
     let mut old_frames_consumed = 0usize;
     let mut last_old_sample = 0.0_f32;
     let mut guard = 0;
-    while controller.staged.is_none() {
+    while !controller.audio.has_staged() {
         pump_all(&mut controller);
-        if controller.staged.is_some() {
+        if controller.audio.has_staged() {
             break;
         }
         let taken = consume(&mut consumer, 1_000);
@@ -774,11 +789,14 @@ fn a_seek_during_a_staged_late_level_change_rewinds_only_the_old_tracks_unheard_
         assert!(guard < 200, "the old track should reach staging");
     }
     assert!(
-        controller.staged.is_some(),
+        controller.audio.has_staged(),
         "the next track should be staged behind the old tail"
     );
     let old_tail = total_old_frames - old_frames_consumed;
-    assert!(old_tail > 2, "the fixture should leave an old tail in the ring");
+    assert!(
+        old_tail > 2,
+        "the fixture should leave an old tail in the ring"
+    );
     let take = old_tail / 2;
     let taken = consume(&mut consumer, take);
     assert_eq!(taken.len(), take, "the ring should hold the old tail");
@@ -807,8 +825,11 @@ fn a_seek_during_a_staged_late_level_change_rewinds_only_the_old_tracks_unheard_
     // ```
     controller.peaks.seed_gain_for_test(&first, 0.5);
     controller.seek(1.0);
-    assert!(controller.staged.is_none(), "the seek cancels the staged track");
-    assert!(approx_eq(controller.gain_change.target_gain(), 0.5));
+    assert!(
+        !controller.audio.has_staged(),
+        "the seek cancels the staged track"
+    );
+    assert!(approx_eq(controller.audio.target_gain(), 0.5));
     // What:     Go back past the whole change on a copy of the level's state.
     // Why:      The lookup found the gain the level was already moving to; giving it again would have made the
     //           change begin at the seek, and the next seek could not go back along it.
@@ -818,10 +839,10 @@ fn a_seek_during_a_staged_late_level_change_rewinds_only_the_old_tracks_unheard_
     // const start = controller.gainChange.clone(); start.rewindFrames(Number.MAX_SAFE_INTEGER);
     // expect(start.currentGain()).toBeCloseTo(0.85);
     // ```
-    let mut start_of_the_change = controller.gain_change.clone();
+    let mut start_of_the_change = controller.audio.clone_gain_change();
     start_of_the_change.rewind_frames(u64::MAX);
     assert!(approx_eq(start_of_the_change.current_gain(), 0.85));
-    let after_seek = f64::from(controller.gain_change.current_gain());
+    let after_seek = f64::from(controller.audio.current_gain());
     assert!(
         (after_seek / last_old_heard_gain - 1.0).abs() < 1e-4,
         "seek left the old track's level at {after_seek} instead of {last_old_heard_gain}"
@@ -855,8 +876,8 @@ fn a_seek_with_a_settled_level_and_no_change_in_reach_keeps_that_level() {
     assert!(controller.load_current());
     controller.set_playing(true);
     let (producer, mut consumer) = ringbuf::HeapRb::<f32>::new(RATE as usize).split();
-    controller.producer = Some(producer);
-    controller.gain_change.set_target(0.8);
+    controller.audio.set_producer(Some(producer));
+    controller.audio.set_target(0.8);
     let mut consumed = 0usize;
     while consumed < RATE as usize * 2 {
         pump_all(&mut controller);
@@ -866,17 +887,17 @@ fn a_seek_with_a_settled_level_and_no_change_in_reach_keeps_that_level() {
     }
     pump_all(&mut controller);
     assert_eq!(
-        controller.gain_change.current_gain().to_bits(),
+        controller.audio.current_gain().to_bits(),
         0.8_f32.to_bits(),
         "the fixture change should have settled before the seek"
     );
     controller.seek(1.0);
     assert_eq!(
-        controller.gain_change.current_gain().to_bits(),
+        controller.audio.current_gain().to_bits(),
         0.8_f32.to_bits(),
         "a seek whose unheard frames are all settled must stay at the target"
     );
-    assert!(approx_eq(controller.gain_change.target_gain(), 0.8));
+    assert!(approx_eq(controller.audio.target_gain(), 0.8));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -909,32 +930,35 @@ fn a_failed_seek_leaves_the_playing_level_ring_and_pending_unchanged() {
     assert!(controller.load_current());
     controller.set_playing(true);
     let (producer, mut consumer) = ringbuf::HeapRb::<f32>::new(RATE as usize).split();
-    controller.producer = Some(producer);
-    controller.gain_change.set_target(0.5);
+    controller.audio.set_producer(Some(producer));
+    controller.audio.set_target(0.5);
     pump_all(&mut controller);
     let _ = consume(&mut consumer, 1_000);
-    let real_source = controller.source.take().expect("the track should be loaded");
+    let real_source = controller
+        .source
+        .take()
+        .expect("the track should be loaded");
     controller.source = Some(Box::new(FailingSeekSource {
         inner: real_source,
     }));
-    let before_current = controller.gain_change.current_gain();
-    let before_target = controller.gain_change.target_gain();
+    let before_current = controller.audio.current_gain();
+    let before_target = controller.audio.target_gain();
     let before_ring = controller.ring_queued_frames();
-    let before_pending_len = controller.pending.len();
-    let before_pending_pos = controller.pending_pos;
+    let before_pending_len = controller.audio.pending_len();
+    let before_pending_pos = controller.audio.pending_pos();
     let before_clock = controller.clock;
     controller.seek(1.0);
     assert_eq!(
-        controller.gain_change.current_gain().to_bits(),
+        controller.audio.current_gain().to_bits(),
         before_current.to_bits()
     );
     assert_eq!(
-        controller.gain_change.target_gain().to_bits(),
+        controller.audio.target_gain().to_bits(),
         before_target.to_bits()
     );
     assert_eq!(controller.ring_queued_frames(), before_ring);
-    assert_eq!(controller.pending.len(), before_pending_len);
-    assert_eq!(controller.pending_pos, before_pending_pos);
+    assert_eq!(controller.audio.pending_len(), before_pending_len);
+    assert_eq!(controller.audio.pending_pos(), before_pending_pos);
     assert_eq!(controller.clock, before_clock);
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -965,8 +989,9 @@ fn a_table_hit_publishes_the_cached_peak_by_message_without_waiting() {
     cache.upsert_path(&path, decision);
     cache.flush();
     cache.seed_gain_for_test(&path, decision.gain);
-    let recorded: std::sync::Arc<std::sync::Mutex<Vec<(PathBuf, crate::track_measure::TrackMeasure)>>> =
-        std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let recorded: std::sync::Arc<
+        std::sync::Mutex<Vec<(PathBuf, crate::track_measure::TrackMeasure)>>,
+    > = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let sink = std::sync::Arc::clone(&recorded);
     let mut controller = Controller::new(
         Box::new(move |update| {
@@ -983,7 +1008,7 @@ fn a_table_hit_publishes_the_cached_peak_by_message_without_waiting() {
     let started = Instant::now();
     controller.prepare_peak_for_path(&path, spec(RATE, 1));
     let elapsed = started.elapsed();
-    assert!(approx_eq(controller.gain_change.current_gain(), decision.gain));
+    assert!(approx_eq(controller.audio.current_gain(), decision.gain));
     assert!(controller.pending_peak.is_none());
     assert!(controller.pending_start_decision.is_some());
     assert!(
@@ -991,14 +1016,21 @@ fn a_table_hit_publishes_the_cached_peak_by_message_without_waiting() {
         "a table-hit start waited {elapsed:?} for the held cache actor"
     );
     assert!(
-        recorded.lock().expect("the recorded measures lock").is_empty(),
+        recorded
+            .lock()
+            .expect("the recorded measures lock")
+            .is_empty(),
         "no measure arrived before the held actor answered"
     );
     let _ = hold.send(());
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
         controller.poll_pending_peak();
-        if !recorded.lock().expect("the recorded measures lock").is_empty() {
+        if !recorded
+            .lock()
+            .expect("the recorded measures lock")
+            .is_empty()
+        {
             break;
         }
         assert!(
@@ -1041,7 +1073,7 @@ fn a_gain_that_arrives_before_any_sound_is_the_starting_level() {
         let (sender, receiver) = mpsc::channel();
         controller.pending_peak = Some(PendingPeakMeasurement::from_receiver(receiver));
         if heard {
-            controller.gain_change.process(&mut [1.0_f32], 1.0);
+            controller.audio.process(&mut [1.0_f32], 1.0);
         }
         sender
             .send(PeakGainResult {
@@ -1054,8 +1086,14 @@ fn a_gain_that_arrives_before_any_sound_is_the_starting_level() {
             .expect("the measurement channel should stay open");
         assert!(controller.poll_pending_peak());
         let expected = if heard { fallback_track_gain() } else { 0.35 };
-        assert!(approx_eq(controller.gain_change.current_gain(), expected), "heard: {heard}");
-        assert!(approx_eq(controller.gain_change.target_gain(), 0.35), "heard: {heard}");
+        assert!(
+            approx_eq(controller.audio.current_gain(), expected),
+            "heard: {heard}"
+        );
+        assert!(
+            approx_eq(controller.audio.target_gain(), 0.35),
+            "heard: {heard}"
+        );
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -1077,7 +1115,11 @@ fn a_gain_that_arrives_before_any_sound_is_the_starting_level() {
 #[test]
 fn a_seek_back_over_a_staged_track_finds_the_old_tracks_gain_again() {
     for arrived in [true, false] {
-        let dir = temp_cache(if arrived { "back-arrived" } else { "back-missing" });
+        let dir = temp_cache(if arrived {
+            "back-arrived"
+        } else {
+            "back-missing"
+        });
         let first = dir.join("t1.wav");
         let second = dir.join("t2.wav");
         write_level_wav(&first, 3);
@@ -1086,36 +1128,45 @@ fn a_seek_back_over_a_staged_track_finds_the_old_tracks_gain_again() {
         cache.seed_gain_for_test(&first, 0.85);
         cache.seed_gain_for_test(&second, 0.7);
         let mut controller = controller_with_cache(cache);
-        controller.queue.set_tracks(vec![first.clone(), second.clone()]);
+        controller
+            .queue
+            .set_tracks(vec![first.clone(), second.clone()]);
         controller.queue.play_index(0);
         assert!(controller.load_current());
-        controller.gain_change.start_track(RATE, 1, fallback_track_gain());
+        controller.audio.start_track(RATE, 1, fallback_track_gain());
         controller.set_playing(true);
         let (producer, mut consumer) = ringbuf::HeapRb::<f32>::new(RATE as usize).split();
-        controller.producer = Some(producer);
+        controller.audio.set_producer(Some(producer));
         let mut rounds = 0;
-        while controller.staged.is_none() {
+        while !controller.audio.has_staged() {
             pump_all(&mut controller);
             let _ = consume(&mut consumer, 1_000);
             rounds += 1;
             assert!(rounds < 200, "the next track should be staged");
         }
-        let later = CacheHandle::open_at(dir.join(if arrived { "with-gain" } else { "without-gain" }));
+        let later =
+            CacheHandle::open_at(dir.join(if arrived { "with-gain" } else { "without-gain" }));
         if arrived {
             later.seed_gain_for_test(&first, 0.5);
         }
         controller.peaks = later;
         controller.seek(1.0);
-        assert!(controller.staged.is_none(), "the seek cancels the staged track");
         assert!(
-            approx_eq(controller.gain_change.current_gain(), fallback_track_gain()),
+            !controller.audio.has_staged(),
+            "the seek cancels the staged track"
+        );
+        assert!(
+            approx_eq(controller.audio.current_gain(), fallback_track_gain()),
             "the level goes on from what was heard"
         );
         if arrived {
-            assert!(approx_eq(controller.gain_change.target_gain(), 0.5));
+            assert!(approx_eq(controller.audio.target_gain(), 0.5));
             assert!(controller.pending_peak.is_none());
         } else {
-            assert!(controller.pending_peak.is_some(), "a missing gain is asked for again");
+            assert!(
+                controller.pending_peak.is_some(),
+                "a missing gain is asked for again"
+            );
         }
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -76,9 +76,14 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     needs: [
       ...WINDOW_TEST_NEEDS,
       'apt:at-spi2-core',
+      'apt:fontconfig',
+      'apt:kwin-wayland',
+      'apt:libgbm1',
+      'apt:libinput10',
       'apt:strace',
+      'tool:slint-viewer',
     ],
-    reason: 'its window tests start the built program in the nested compositor and read the text of its window through the accessibility registry, and those about a slow file delay one system call of the server with strace',
+    reason: 'its window tests start the built program in the nested compositor and read the text of its window through the accessibility registry, those about a slow file delay one system call of the server with strace, and its link speed test runs the picker and the smallest Slint window (slint-viewer) in a hidden KWin',
   },
   {
     folder: 'package/desktop-notification/core-rust',
@@ -134,6 +139,18 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'apt:qt6-wayland',
     ],
     reason: 'its tests load its QML scenes with the Qt QML runtime, and its window test starts the built program on Qt\'s Wayland platform in the nested compositor',
+  },
+  {
+    folder: 'package/ide/app',
+    needs: [
+      ...WINDOW_TEST_NEEDS,
+      'apt:libgbm1',
+      'apt:libinput10',
+      'apt:libvulkan1',
+      'apt:mesa-vulkan-drivers',
+      'tool:slint-viewer',
+    ],
+    reason: 'its window test starts the built source navigator in the nested compositor and times its first picture against an empty Slint window run by slint-viewer, drawing through Mesa\'s llvmpipe CPU Vulkan adapter',
   },
   {
     folder: 'package/linter/monochromatic-lint-closure',

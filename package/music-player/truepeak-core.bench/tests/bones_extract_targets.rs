@@ -94,10 +94,14 @@ fn bones_extract_reads_its_targets_from_the_corpus() {
     let mp3_text = mp3_path.to_str().expect("mp3 path is UTF-8");
     let flac_text = flac_path.to_str().expect("flac path is UTF-8");
     let corpus = [
-        serde_json::to_string(&CorpusPath { path: mp3_text })
-            .expect("serialize the MP3 corpus row"),
-        serde_json::to_string(&CorpusPath { path: flac_text })
-            .expect("serialize the FLAC corpus row"),
+        serde_json::to_string(&CorpusPath {
+            path: mp3_text,
+        })
+        .expect("serialize the MP3 corpus row"),
+        serde_json::to_string(&CorpusPath {
+            path: flac_text,
+        })
+        .expect("serialize the FLAC corpus row"),
     ];
     fs::write(out.join("tracks-fine.jsonl"), corpus.join("\n") + "\n")
         .expect("write the corpus fixture");
@@ -121,7 +125,10 @@ fn bones_extract_reads_its_targets_from_the_corpus() {
 
     let profiles = fs::read_to_string(out.join("byte-profiles.jsonl"))
         .expect("the driver wrote the byte profiles");
-    let lines: Vec<&str> = profiles.lines().filter(|line| return !line.is_empty()).collect();
+    let lines: Vec<&str> = profiles
+        .lines()
+        .filter(|line| return !line.is_empty())
+        .collect();
     assert_eq!(lines.len(), 1, "one profile row: {profiles}");
     let row: serde_json::Value = serde_json::from_str(lines[0]).expect("a JSON profile row");
     assert_eq!(row["path"], mp3_text);

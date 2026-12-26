@@ -111,40 +111,11 @@ use crate::looking_for_the_saved_drive::Search;
 /// ```
 use std::path::PathBuf;
 
-/// What happens once the folder answers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type OnceThere = { restore: { position: number } } | { open: { play: boolean } };
-/// ```
-enum OnceThere {
-    /// Go back to the saved track and position,
-    /// paused.
-    Restore {
-        /// The saved folder,
-        /// when a player had one:
-        /// the drive may bring it back under another path.
-        saved_root: Option<PathBuf>,
-        /// Saved position in seconds.
-        position: f64,
-    },
-    /// Open a folder that was chosen and may not be read yet.
-    Open {
-        /// Whether to start playing.
-        play: bool,
-    },
-    /// Open what was named from outside,
-    /// which is a visit (D171).
-    Visit {
-        /// Whether `--start-playing` was given.
-        start_playing: bool,
-        /// The `Auto-play on select` setting.
-        auto_play: bool,
-    },
-    /// Take up the open folder again,
-    /// which went away while the player ran.
-    Rejoin,
-}
+/// What the controller does once the folder it waits for answers.
+#[path = "controller_waiting_for_the_folder_once_there.rs"]
+mod once_there;
+/// Import the answer action of a folder wait.
+use once_there::OnceThere;
 
 /// The one wait the controller can hold.
 ///
@@ -225,7 +196,9 @@ impl Controller {
                 self.wait_for_a_folder(name, then, move || return search.look());
             }
             // A session without a record opens by its path, and the open writes the record.
-            None => self.wait_for_a_folder(name, then, move || return look_at_saved_folder(&root, holds_a_place)),
+            None => self.wait_for_a_folder(name, then, move || {
+                return look_at_saved_folder(&root, holds_a_place);
+            }),
         }
     }
 
@@ -274,7 +247,10 @@ impl Controller {
             return;
         };
         let name: String = crate::controller_measures::display_name_of(first);
-        let then = OnceThere::Visit { start_playing, auto_play };
+        let then = OnceThere::Visit {
+            start_playing,
+            auto_play,
+        };
         // Tests may lend the mount points, asking and wait; otherwise this computer's are used.
         #[cfg(test)]
         let how: Option<crate::named_paths::HowToLook> = self.named_paths_how.clone();
@@ -282,7 +258,12 @@ impl Controller {
             #[cfg(test)]
             {
                 if let Some(lent) = how.as_ref() {
-                    return crate::named_paths::look_with(&paths, &lent.mount_points, &lent.ask, lent.wait);
+                    return crate::named_paths::look_with(
+                        &paths,
+                        &lent.mount_points,
+                        &lent.ask,
+                        lent.wait,
+                    );
                 }
             }
             return crate::named_paths::look_at_named_paths(&paths);
@@ -306,7 +287,13 @@ impl Controller {
             // `.clone()` copies the name, which the wait keeps too.
             name: name.clone(),
         });
-        self.wait_for_a_folder(name, OnceThere::Open { play }, move || return look_at_saved_folder(&root, false));
+        self.wait_for_a_folder(
+            name,
+            OnceThere::Open {
+                play,
+            },
+            move || return look_at_saved_folder(&root, false),
+        );
     }
 
     /// Wait for the folder that went away,
@@ -334,7 +321,7 @@ impl Controller {
                 self.wait_for_a_folder(name, OnceThere::Rejoin, move || return search.look());
             }
             None => self.wait_for_a_folder(name, OnceThere::Rejoin, move || {
-                return look_at_saved_folder(&root, holds_a_place)
+                return look_at_saved_folder(&root, holds_a_place);
             }),
         }
     }
@@ -388,7 +375,9 @@ impl Controller {
         let name: String = wait.name.clone();
         // `matches!` asks whether the value fits the pattern.
         // A folder that went away has been told already, and the list stays.
-        if matches!(wait.then, OnceThere::Rejoin) && !matches!(heard, Heard::Answered(Looked::Found { .. })) {
+        if matches!(wait.then, OnceThere::Rejoin)
+            && !matches!(heard, Heard::Answered(Looked::Found { .. }))
+        {
             return true;
         }
         match heard {
@@ -410,19 +399,30 @@ impl Controller {
                 self.folder_wait = None;
                 self.emit_source_root();
             }
-            Heard::Answered(Looked::OpenedSongs { songs, select }) => {
+            Heard::Answered(Looked::OpenedSongs {
+                songs,
+                select,
+            }) => {
                 // `take()` moves the wait out and leaves `None`.
                 let Some(finished) = self.folder_wait.take() else {
                     return false;
                 };
                 match finished.then {
-                    OnceThere::Visit { start_playing, auto_play } => {
+                    OnceThere::Visit {
+                        start_playing,
+                        auto_play,
+                    } => {
                         self.visit_the_opened_songs(songs, select, start_playing, auto_play);
                     }
-                    _ => tracing::warn!("songs named from outside came for an opening that was not a visit"),
+                    _ => tracing::warn!(
+                        "songs named from outside came for an opening that was not a visit"
+                    ),
                 }
             }
-            Heard::Answered(Looked::Found { root, select }) => {
+            Heard::Answered(Looked::Found {
+                root,
+                select,
+            }) => {
                 // `take()` moves the wait out and leaves `None`.
                 let Some(finished) = self.folder_wait.take() else {
                     return false;
@@ -441,10 +441,15 @@ impl Controller {
                         self.start_restore(root, None, position, mode);
                     }
                     OnceThere::Rejoin => self.rejoin_or_follow(root),
-                    OnceThere::Visit { start_playing, auto_play } => {
+                    OnceThere::Visit {
+                        start_playing,
+                        auto_play,
+                    } => {
                         self.visit_the_folder(root, select, start_playing, auto_play);
                     }
-                    OnceThere::Open { play } => {
+                    OnceThere::Open {
+                        play,
+                    } => {
                         if !self.start_open_root_with_cache(&root, select.clone(), play) {
                             self.open_root_plain(root, select, play);
                         }
@@ -452,7 +457,7 @@ impl Controller {
                 }
             }
         }
-        return true
+        return true;
     }
 
     /// Take the saved mode at once,
@@ -489,7 +494,8 @@ impl Controller {
         mut next: Session,
     ) -> Session {
         // During a visit the folder shown is not the chosen one, so for the session no folder is open.
-        let no_folder: bool = self.source_root.is_none() || self.music_folder_start.away_from_the_chosen_folder;
+        let no_folder: bool =
+            self.source_root.is_none() || self.music_folder_start.away_from_the_chosen_folder;
         if self.music_folder_start.away_from_the_chosen_folder {
             next.selected_sealed.clone_from(&stored.selected_sealed);
         }
@@ -510,7 +516,7 @@ impl Controller {
             next.position_secs = 0.0;
             next.position_written_at_nanos = None;
         }
-        return next
+        return next;
     }
 }
 

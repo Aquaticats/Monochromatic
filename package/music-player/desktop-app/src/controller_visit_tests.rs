@@ -176,7 +176,11 @@ impl Rig {
 
     /// Turn until `done` holds,
     /// the folder's presence among the answers polled.
-    fn turn_until_with_the_folder_here(&mut self, what: &str, done: impl Fn(&Rig) -> bool) {
+    fn turn_until_with_the_folder_here(
+        &mut self,
+        what: &str,
+        done: impl Fn(&Rig) -> bool,
+    ) {
         let deadline = Instant::now() + PROMPT;
         while !done(self) {
             assert!(Instant::now() < deadline, "{what}");
@@ -186,7 +190,10 @@ impl Rig {
     }
 
     /// Wait until the name answered and the song is current and loaded.
-    fn wait_for_the_named_song(&mut self, song: &str) {
+    fn wait_for_the_named_song(
+        &mut self,
+        song: &str,
+    ) {
         let wanted = self.tree.path(song);
         self.turn_until("the named song was not loaded", |controller| {
             return controller.folder_wait.is_none()
@@ -196,7 +203,11 @@ impl Rig {
     }
 
     /// Wait until the whole list of the folder has arrived with `song` current.
-    fn wait_for_the_list_with(&mut self, song: &str, tracks: usize) {
+    fn wait_for_the_list_with(
+        &mut self,
+        song: &str,
+        tracks: usize,
+    ) {
         let wanted = self.tree.path(song);
         let deadline = Instant::now() + PROMPT;
         while !(self.controller.folder_questions.is_idle()
@@ -210,7 +221,7 @@ impl Rig {
                 self.controller.queue.current_path(),
                 self.controller.folder_questions.is_idle(),
                 self.controller.shown_row(),
-                self.controller.playing,
+                self.controller.audio.is_playing(),
                 self.controller.source.is_some(),
             );
             self.turn();
@@ -219,7 +230,10 @@ impl Rig {
     }
 
     /// Whether `wanted` arrived as a chosen unplayable song.
-    fn told_tap_unplayable(&self, wanted: &Path) -> bool {
+    fn told_tap_unplayable(
+        &self,
+        wanted: &Path,
+    ) -> bool {
         let seen = self.updates.lock().expect("sink");
         return seen
             .iter()
@@ -265,7 +279,10 @@ fn a_visit_leaves_the_chosen_folder_and_its_place_and_saves_the_settings() {
     let mut rig = Rig::new("visit-keeps");
     let stored = chose(rig.tree.path("music"));
     rig.visit("other/p.flac", false, true);
-    assert!(rig.controller.playing, "Auto-play on select plays it");
+    assert!(
+        rig.controller.audio.is_playing(),
+        "Auto-play on select plays it"
+    );
     rig.controller
         .handle_command(Command::SetPlaybackMode(PlaybackMode::Repeat));
     // A place kept while playing, as at each change of track and each loss of the window's front.
@@ -291,11 +308,11 @@ fn auto_play_off_selects_the_song_and_start_playing_plays_it_anyway() {
     let mut rig = Rig::new("visit-select-only");
     chose(rig.tree.path("music"));
     rig.visit("other/p.flac", false, false);
-    assert!(!rig.controller.playing);
+    assert!(!rig.controller.audio.is_playing());
     let (controller, updates) = controller_of(&rig.tree);
     (rig.controller, rig.updates) = (controller, updates);
     rig.visit("other/o.flac", true, false);
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
 }
 
 #[test]
@@ -317,7 +334,7 @@ fn a_song_handed_over_by_a_later_start_takes_the_saved_settings_the_engine_reads
         return controller.folder_wait.is_none() && controller.queue.current_path() == Some(&first);
     });
     assert!(
-        !rig.controller.playing,
+        !rig.controller.audio.is_playing(),
         "Auto-play off is read from the session by the engine"
     );
     assert_eq!(rig.controller.queue.playback_mode(), PlaybackMode::Repeat);
@@ -333,10 +350,14 @@ fn a_song_handed_over_by_a_later_start_takes_the_saved_settings_the_engine_reads
             paths: vec![second.clone()],
             start_playing: false,
         });
-    rig.turn_until("the second handed-over song was not selected", |controller| {
-        return controller.folder_wait.is_none() && controller.queue.current_path() == Some(&second);
-    });
-    assert!(rig.controller.playing, "Auto-play on plays it");
+    rig.turn_until(
+        "the second handed-over song was not selected",
+        |controller| {
+            return controller.folder_wait.is_none()
+                && controller.queue.current_path() == Some(&second);
+        },
+    );
+    assert!(rig.controller.audio.is_playing(), "Auto-play on plays it");
     assert_eq!(
         rig.controller.queue.playback_mode(),
         PlaybackMode::ShuffleAll
@@ -361,7 +382,7 @@ fn a_later_start_with_start_playing_plays_even_when_auto_play_is_off() {
         return controller.folder_wait.is_none() && controller.queue.current_path() == Some(&song);
     });
     assert!(
-        rig.controller.playing,
+        rig.controller.audio.is_playing(),
         "--start-playing plays even with Auto-play off"
     );
 }
@@ -371,13 +392,20 @@ fn a_play_command_starts_a_paused_deck_and_leaves_a_playing_one_alone() {
     let mut rig = Rig::new("activation-play");
     rig.visit("other/p.flac", false, false);
     rig.wait_for_the_named_song("other/p.flac");
-    assert!(!rig.controller.playing, "the deck starts paused");
+    assert!(!rig.controller.audio.is_playing(), "the deck starts paused");
     rig.controller.handle_command(Command::Play);
-    assert!(rig.controller.playing, "Play starts the paused deck");
+    assert!(
+        rig.controller.audio.is_playing(),
+        "Play starts the paused deck"
+    );
     let before: usize = rig.updates.lock().expect("sink").len();
     rig.controller.handle_command(Command::Play);
-    assert!(rig.controller.playing, "the deck keeps playing");
-    assert_eq!(rig.updates.lock().expect("sink").len(), before, "Play while playing does nothing");
+    assert!(rig.controller.audio.is_playing(), "the deck keeps playing");
+    assert_eq!(
+        rig.updates.lock().expect("sink").len(),
+        before,
+        "Play while playing does nothing"
+    );
 }
 
 #[test]
@@ -389,7 +417,7 @@ fn a_folder_named_alone_selects_nothing_and_does_not_play_by_auto_play() {
         return !controller.queue.is_empty();
     });
     assert_eq!(rig.controller.queue.current_path(), None);
-    assert!(!rig.controller.playing);
+    assert!(!rig.controller.audio.is_playing());
 }
 
 #[test]
@@ -423,22 +451,22 @@ fn a_song_of_the_open_folder_is_selected_without_reading_it_again() {
     chose(rig.tree.path("music"));
     rig.choose("music");
     rig.visit("music/a.flac", false, true);
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
     let read = rig.lists_read();
     let generation = rig.controller.restore_generation;
     // Current already: it goes on, and Auto-play on select neither pauses nor restarts it.
     rig.visit("music/a.flac", false, false);
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
     // Another song: selected, and with Auto-play on select off not started.
     rig.visit("music/b.flac", false, false);
-    assert!(!rig.controller.playing);
+    assert!(!rig.controller.audio.is_playing());
     // Current and paused: only `--start-playing` starts it.
     rig.visit("music/b.flac", false, true);
-    assert!(!rig.controller.playing);
+    assert!(!rig.controller.audio.is_playing());
     rig.visit("music/b.flac", true, false);
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
     rig.visit("music/a.flac", false, true);
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
     assert_eq!(rig.lists_read(), read, "no list came again");
     assert_eq!(
         rig.controller.restore_generation, generation,
@@ -460,7 +488,7 @@ fn a_folder_alone_and_a_song_not_in_the_list_change_nothing_in_the_open_folder()
     rig.visit("music/a.flac", false, false);
     rig.controller
         .visit_the_folder(rig.tree.path("music"), None, false, true);
-    assert!(!rig.controller.playing);
+    assert!(!rig.controller.audio.is_playing());
     rig.controller.visit_the_folder(
         rig.tree.path("music"),
         Some(rig.tree.path("music/none.flac")),
@@ -474,7 +502,7 @@ fn a_folder_alone_and_a_song_not_in_the_list_change_nothing_in_the_open_folder()
     rig.controller
         .visit_the_folder(rig.tree.path("music"), None, true, false);
     assert!(
-        rig.controller.playing,
+        rig.controller.audio.is_playing(),
         "--start-playing starts what is selected"
     );
 }
@@ -492,7 +520,7 @@ fn a_song_named_while_the_list_is_on_its_way_is_selected_when_it_comes() {
     rig.turn_until("the later song was not selected", |controller| {
         return controller.queue.current_path() == Some(&wanted);
     });
-    assert!(rig.controller.playing);
+    assert!(rig.controller.audio.is_playing());
 }
 
 #[test]
@@ -525,16 +553,18 @@ fn a_saved_folder_and_a_song_from_finder_are_one_folder_without_a_visit() {
     }
     .save()
     .expect("the session is written");
-    rig.controller
-        .handle_command(Command::RestoreWhenThere {
-            root: asked_folder.clone(),
-            position: 0.0,
-            playback_mode: PlaybackMode::InOrder,
-        });
-    rig.turn_until("the saved folder did not open as the disk stores it", |controller| {
-        return controller.source_root.as_deref() == Some(stored_folder.as_path())
-            && controller.queue.len() == 1;
+    rig.controller.handle_command(Command::RestoreWhenThere {
+        root: asked_folder.clone(),
+        position: 0.0,
+        playback_mode: PlaybackMode::InOrder,
     });
+    rig.turn_until(
+        "the saved folder did not open as the disk stores it",
+        |controller| {
+            return controller.source_root.as_deref() == Some(stored_folder.as_path())
+                && controller.queue.len() == 1;
+        },
+    );
     let lists_before: usize = rig.lists_read();
     rig.controller.handle_command(Command::OpenNamed {
         paths: vec![asked_song],
@@ -543,15 +573,27 @@ fn a_saved_folder_and_a_song_from_finder_are_one_folder_without_a_visit() {
         playback_mode: PlaybackMode::InOrder,
     });
     let wanted: PathBuf = stored_song;
-    rig.turn_until("the song from Finder was not selected in the saved folder", |controller| {
-        return controller.folder_wait.is_none()
-            && controller.queue.current_path() == Some(&wanted)
-            && controller.playing;
-    });
-    assert_eq!(rig.lists_read(), lists_before, "the folder was not listed again");
-    assert_eq!(rig.controller.source_root.as_deref(), Some(stored_folder.as_path()));
+    rig.turn_until(
+        "the song from Finder was not selected in the saved folder",
+        |controller| {
+            return controller.folder_wait.is_none()
+                && controller.queue.current_path() == Some(&wanted)
+                && controller.audio.is_playing();
+        },
+    );
+    assert_eq!(
+        rig.lists_read(),
+        lists_before,
+        "the folder was not listed again"
+    );
+    assert_eq!(
+        rig.controller.source_root.as_deref(),
+        Some(stored_folder.as_path())
+    );
     assert!(
-        !rig.controller.music_folder_start.away_from_the_chosen_folder,
+        !rig.controller
+            .music_folder_start
+            .away_from_the_chosen_folder,
         "the song is not a visit to another folder"
     );
 }
@@ -623,9 +665,14 @@ fn the_next_start_shows_the_chosen_place_although_a_visit_wrote_the_shared_recor
         playback_mode: PlaybackMode::InOrder,
     });
     let first_of_list = rig.tree.path("other/p.flac");
-    turn_until(&mut songs, "the opened songs were not listed", |controller| {
-        return controller.queue.len() == 2 && controller.queue.current_path() == Some(&first_of_list);
-    });
+    turn_until(
+        &mut songs,
+        "the opened songs were not listed",
+        |controller| {
+            return controller.queue.len() == 2
+                && controller.queue.current_path() == Some(&first_of_list);
+        },
+    );
     quit(songs);
     assert_eq!(Session::load().source_root, Some(music.clone()));
     assert!(Session::load().visited_since_the_place);
@@ -655,9 +702,16 @@ fn a_named_song_plays_while_the_walk_is_held() {
     let gate = HungDrive::hang(&rig.tree.path("music"));
     rig.name(&["music/b.flac"], false, true);
     rig.wait_for_the_named_song("music/b.flac");
-    assert!(rig.controller.playing, "Auto-play on select plays it before the walk ends");
+    assert!(
+        rig.controller.audio.is_playing(),
+        "Auto-play on select plays it before the walk ends"
+    );
     assert_eq!(rig.controller.source_root, Some(rig.tree.path("music")));
-    assert_eq!(rig.controller.queue.len(), 1, "the walk has not listed the folder");
+    assert_eq!(
+        rig.controller.queue.len(),
+        1,
+        "the walk has not listed the folder"
+    );
     drop(gate);
     rig.wait_for_the_list_with("music/b.flac", 3);
     assert_eq!(rig.controller.shown_row(), Some(1), "the row is marked");
@@ -673,14 +727,27 @@ fn the_sound_and_the_position_go_on_when_the_list_arrives() {
     let loaded: u64 = rig.controller.peak_generation;
     rig.controller.seek(POSITION);
     let place: f64 = rig.controller.audible_secs();
-    assert!((place - POSITION).abs() < 1e-6, "the position was sought: {place}");
+    assert!(
+        (place - POSITION).abs() < 1e-6,
+        "the position was sought: {place}"
+    );
     drop(gate);
     rig.wait_for_the_list_with("music/b.flac", 3);
-    assert!(rig.controller.playing, "the sound did not stop");
+    assert!(rig.controller.audio.is_playing(), "the sound did not stop");
     assert!(rig.controller.source.is_some(), "the song is still loaded");
-    assert_eq!(rig.controller.peak_generation, loaded, "nothing was loaded a second time");
-    assert!((rig.controller.audible_secs() - place).abs() < 1e-6, "the position did not jump");
-    assert_eq!(rig.controller.shown_row(), Some(1), "the song is still the marked row");
+    assert_eq!(
+        rig.controller.peak_generation, loaded,
+        "nothing was loaded a second time"
+    );
+    assert!(
+        (rig.controller.audible_secs() - place).abs() < 1e-6,
+        "the position did not jump"
+    );
+    assert_eq!(
+        rig.controller.shown_row(),
+        Some(1),
+        "the song is still the marked row"
+    );
     quit(rig.controller);
 }
 
@@ -690,11 +757,20 @@ fn auto_play_off_selects_the_named_song_and_keeps_it_silent_while_the_walk_is_he
     let gate = HungDrive::hang(&rig.tree.path("music"));
     rig.name(&["music/b.flac"], false, false);
     rig.wait_for_the_named_song("music/b.flac");
-    assert!(!rig.controller.playing, "Auto-play on select is off");
+    assert!(
+        !rig.controller.audio.is_playing(),
+        "Auto-play on select is off"
+    );
     drop(gate);
     rig.wait_for_the_list_with("music/b.flac", 3);
-    assert!(!rig.controller.playing, "the list does not start it");
-    assert!(rig.controller.source.is_some(), "it stays selected and loaded");
+    assert!(
+        !rig.controller.audio.is_playing(),
+        "the list does not start it"
+    );
+    assert!(
+        rig.controller.source.is_some(),
+        "it stays selected and loaded"
+    );
     assert_eq!(rig.controller.shown_row(), Some(1));
     quit(rig.controller);
 }
@@ -708,15 +784,36 @@ fn next_waits_for_the_list_and_goes_to_the_next_song() {
     rig.name(&["music/album/a1.flac"], false, true);
     rig.wait_for_the_named_song("music/album/a1.flac");
     let wanted: PathBuf = rig.tree.path("music/album/a1.flac");
-    assert_eq!(rig.controller.held_moves_of_a_press(), 0, "nothing waits yet");
+    assert_eq!(
+        rig.controller.held_moves_of_a_press(),
+        0,
+        "nothing waits yet"
+    );
     rig.controller.handle_command(Command::Next);
-    assert!(rig.controller.a_press_waits_for_its_list(), "the song still waits for the list");
-    assert_eq!(rig.controller.held_moves_of_a_press(), 1, "Next waits for the list");
-    assert_eq!(rig.controller.queue.current_path(), Some(&wanted), "Next waits for the list");
-    assert!(rig.controller.playing, "the song goes on while it waits");
+    assert!(
+        rig.controller.a_press_waits_for_its_list(),
+        "the song still waits for the list"
+    );
+    assert_eq!(
+        rig.controller.held_moves_of_a_press(),
+        1,
+        "Next waits for the list"
+    );
+    assert_eq!(
+        rig.controller.queue.current_path(),
+        Some(&wanted),
+        "Next waits for the list"
+    );
+    assert!(
+        rig.controller.audio.is_playing(),
+        "the song goes on while it waits"
+    );
     drop(gate);
     rig.wait_for_the_list_with("music/album/a2.flac", 2);
-    assert!(rig.controller.playing, "Next answered once the list was there");
+    assert!(
+        rig.controller.audio.is_playing(),
+        "Next answered once the list was there"
+    );
     assert_eq!(rig.controller.shown_row(), Some(1));
     quit(rig.controller);
 }
@@ -729,17 +826,21 @@ fn a_named_song_that_cannot_be_decoded_is_answered_as_a_pressed_row_is() {
     let wanted: PathBuf = rig.tree.path("music/b.flac");
     rig.name(&["music/b.flac"], false, true);
     rig.turn_until("the broken song did not keep its row", |controller| {
-        return controller.folder_wait.is_none() && controller.queue.current_path() == Some(&wanted);
+        return controller.folder_wait.is_none()
+            && controller.queue.current_path() == Some(&wanted);
     });
     assert!(rig.controller.source.is_none());
-    assert!(!rig.controller.playing);
+    assert!(!rig.controller.audio.is_playing());
     rig.turn_until_with_the_folder_here("the broken song was not answered", |seen| {
         return seen.told_tap_unplayable(&wanted);
     });
     drop(gate);
     rig.wait_for_the_list_with("music/b.flac", 3);
-    assert!(rig.controller.source.is_none(), "nothing else is loaded in its place");
-    assert!(!rig.controller.playing);
+    assert!(
+        rig.controller.source.is_none(),
+        "nothing else is loaded in its place"
+    );
+    assert!(!rig.controller.audio.is_playing());
     quit(rig.controller);
 }
 

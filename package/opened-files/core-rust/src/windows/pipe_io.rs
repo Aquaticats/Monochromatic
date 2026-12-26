@@ -100,9 +100,35 @@ use windows::Win32::System::Threading::{
 /// ```
 pub(crate) const ERROR_IO_PENDING: u32 = 997;
 
+/// Two small conversions for the calls in this file:
+/// a Windows error to its plain number,
+/// and a deadline to the milliseconds left.
 #[path = "pipe_io_win32_code.rs"]
 mod win32_code_module;
+/// Passes the time left until a deadline on.
+/// What:
+///     `remaining_millis` answers whole milliseconds,
+///     or nothing once the deadline has passed.
+/// Why:
+///     Every pipe step waits at most until one shared deadline,
+///     and Windows takes a wait as a number of milliseconds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { remainingMillis } from './pipe_io_win32_code';
+/// ```
 pub(crate) use win32_code_module::remaining_millis;
+/// Passes the plain number of a Windows error on.
+/// What:
+///     `win32_code` takes the number out of the error value of the `windows` library.
+/// Why:
+///     "Still running" and "pipe closed" come as errors,
+///     and their numbers tell them from a real failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { win32Code } from './pipe_io_win32_code';
+/// ```
 pub(crate) use win32_code_module::win32_code;
 
 /// What:

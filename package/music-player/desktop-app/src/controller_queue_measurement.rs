@@ -34,7 +34,9 @@ impl Controller {
         }
         // A cache still being given its listing answers nothing yet, so a sweep now would measure
         // again what it holds. `poll_private_listing` starts it once the listing is in.
-        if self.music_folder_start.wake_feed.is_some() || self.music_folder_start.listing_settling.is_some() {
+        if self.music_folder_start.wake_feed.is_some()
+            || self.music_folder_start.listing_settling.is_some()
+        {
             self.music_folder_start.measurement_wanted = true;
             return;
         }
@@ -60,23 +62,27 @@ impl Controller {
         // const current = this.queue.currentPath();
         // ```
         let current = self.queue.current_path().cloned();
-        spawn_queue_measurement_of(SweepJob {
-            tracks: Vec::new(),
-            current,
-            cache: self.peaks.clone(),
-            sink: Arc::clone(&self.sweep_sink),
-            generation: self.analysis_generation,
-            gate: SweepGate::shared(),
-            sweeps: Arc::clone(&self.shared_by_sweeps),
-            quiet: false,
-            listed: false,
-            announce: Vec::new(),
-            pages: Vec::new(),
-            refresh_id: None,
-            on_measured: self.music_folder_start.measure_notify.clone(),
-            private_levels: Arc::clone(&self.music_folder_start.private_levels),
-            known_facts: Arc::clone(&self.music_folder_start.known_facts),
-        }, self.queue.shared_tracks(), self.queue.names());
+        spawn_queue_measurement_of(
+            SweepJob {
+                tracks: Vec::new(),
+                current,
+                cache: self.peaks.clone(),
+                sink: Arc::clone(&self.sweep_sink),
+                generation: self.analysis_generation,
+                gate: SweepGate::shared(),
+                sweeps: Arc::clone(&self.shared_by_sweeps),
+                quiet: false,
+                listed: false,
+                announce: Vec::new(),
+                pages: Vec::new(),
+                refresh_id: None,
+                on_measured: self.music_folder_start.measure_notify.clone(),
+                private_levels: Arc::clone(&self.music_folder_start.private_levels),
+                known_facts: Arc::clone(&self.music_folder_start.known_facts),
+            },
+            self.queue.shared_tracks(),
+            self.queue.names(),
+        );
         // What:     Tell the actor the startable tracks of the freshly loaded queue.
         // Why:      The saved track and its page then get their table entries before the library sweep runs.
         //
@@ -86,5 +92,4 @@ impl Controller {
         // ```
         self.tell_startable_tracks();
     }
-
 }

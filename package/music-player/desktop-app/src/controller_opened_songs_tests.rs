@@ -44,7 +44,11 @@ struct Rig {
 fn controller_with(
     tree: &TempTree,
     cache: CacheHandle,
-) -> (Controller, Arc<Mutex<Vec<Update>>>, Arc<Mutex<Vec<SweepReport>>>) {
+) -> (
+    Controller,
+    Arc<Mutex<Vec<Update>>>,
+    Arc<Mutex<Vec<SweepReport>>>,
+) {
     let updates: Arc<Mutex<Vec<Update>>> = Arc::default();
     let sink = Arc::clone(&updates);
     let mut controller = Controller::new(
@@ -54,7 +58,8 @@ fn controller_with(
     );
     let reports: Arc<Mutex<Vec<SweepReport>>> = Arc::default();
     let report_sink = Arc::clone(&reports);
-    controller.sweep_sink = Arc::new(move |report| return report_sink.lock().expect("reports").push(report));
+    controller.sweep_sink =
+        Arc::new(move |report| return report_sink.lock().expect("reports").push(report));
     controller.music_folder_test_paths = Some((tree.path("app"), tree.path("home")));
     controller.folder_questions.answers_are_polled_in_a_test = true;
     return (controller, updates, reports);
@@ -85,7 +90,9 @@ fn note_what_is_measured(controller: &mut Controller) -> Arc<Mutex<Vec<PathBuf>>
         )
     )]
     let notify: crate::sweep_report::MeasureNotify = Arc::new(
-        move |path: &Path, _stamp: crate::sweep_report::FileStamp, _decision: &truepeak_core::Decision| {
+        move |path: &Path,
+              _stamp: crate::sweep_report::FileStamp,
+              _decision: &truepeak_core::Decision| {
             sink.lock().expect("measured").push(path.to_path_buf());
         },
     );
@@ -223,13 +230,17 @@ fn songs_from_two_drives_make_one_page_named_by_file_name_and_next_walks_all() {
     );
     assert!(rig.controller.source_is_opened_songs);
     assert!(
-        rig.controller.playing,
+        rig.controller.audio.is_playing(),
         "the first named song sounds at once"
     );
     let names = rig.controller.queue.names();
     assert_eq!(
         names.to_vec(),
-        vec!["b.flac".to_string(), "a.flac".to_string(), "c.flac".to_string()],
+        vec![
+            "b.flac".to_string(),
+            "a.flac".to_string(),
+            "c.flac".to_string()
+        ],
         "each song is shown by its file name"
     );
     assert_eq!(names.pages().page_count(), 1, "all songs make one page");
@@ -341,7 +352,7 @@ fn the_first_song_sounds_while_a_later_drive_has_not_answered() {
     rig.turn_until("the answering song did not sound", |controller| {
         return controller.folder_wait.is_none()
             && controller.queue.current_path() == Some(&first)
-            && controller.playing;
+            && controller.audio.is_playing();
     });
     assert_eq!(
         rig.controller.queue.len(),
@@ -371,12 +382,20 @@ fn another_folder_opened_is_sent_from_a_folder_to_a_list_and_back() {
     rig.turn_until("the folder was not opened", |controller| {
         return controller.queue.len() == 1 && controller.source_root == Some(one.clone());
     });
-    assert_eq!(rig.another_folder_opened_count(), 0, "the launch's first source sends none");
+    assert_eq!(
+        rig.another_folder_opened_count(),
+        0,
+        "the launch's first source sends none"
+    );
     rig.name(&["two/b.flac", "one/a.flac"], false, true);
     rig.turn_until("the list did not arrive", |controller| {
         return controller.queue.len() == 2 && controller.queue.current_path().is_some();
     });
-    assert_eq!(rig.another_folder_opened_count(), 1, "a list is another source than the folder");
+    assert_eq!(
+        rig.another_folder_opened_count(),
+        1,
+        "a list is another source than the folder"
+    );
     let c: PathBuf = rig.tree.path("two/c.flac");
     rig.name(&["two/c.flac", "one/a.flac"], false, true);
     rig.turn_until("the second list did not arrive", |controller| {
@@ -395,7 +414,11 @@ fn another_folder_opened_is_sent_from_a_folder_to_a_list_and_back() {
     rig.turn_until("the folder was not opened again", |controller| {
         return controller.queue.len() == 1 && controller.source_root == Some(one.clone());
     });
-    assert_eq!(rig.another_folder_opened_count(), 3, "a folder is another source than the list");
+    assert_eq!(
+        rig.another_folder_opened_count(),
+        3,
+        "a folder is another source than the list"
+    );
 }
 
 #[test]
@@ -413,7 +436,10 @@ fn rescan_drops_a_gone_song_keeps_an_answering_one_and_the_playing_song_goes_on(
     rig.turn_until("the gone song did not leave the list", |controller| {
         return controller.queue.names().to_vec() == vec!["a.flac".to_string()];
     });
-    assert!(rig.controller.playing, "the playing song goes on");
+    assert!(
+        rig.controller.audio.is_playing(),
+        "the playing song goes on"
+    );
     assert_eq!(rig.controller.queue.current_path(), Some(&first));
     assert_eq!(
         rig.controller.peak_generation, loaded_generation,
@@ -424,10 +450,17 @@ fn rescan_drops_a_gone_song_keeps_an_answering_one_and_the_playing_song_goes_on(
     // Undo brings the song back at its remembered place in the list.
     std::fs::copy("fixture/tone.flac", &second).expect("the song is back");
     rig.controller.handle_command(Command::Rescan);
-    rig.turn_until("the restored song did not return at its place", |controller| {
-        return controller.queue.names().to_vec() == vec!["a.flac".to_string(), "b.flac".to_string()];
-    });
-    assert!(rig.controller.playing, "the playing song still goes on");
+    rig.turn_until(
+        "the restored song did not return at its place",
+        |controller| {
+            return controller.queue.names().to_vec()
+                == vec!["a.flac".to_string(), "b.flac".to_string()];
+        },
+    );
+    assert!(
+        rig.controller.audio.is_playing(),
+        "the playing song still goes on"
+    );
     assert_eq!(rig.controller.queue.current_path(), Some(&first));
 }
 
@@ -467,18 +500,26 @@ fn a_rescan_and_a_change_told_by_the_drive_ask_each_opened_song_once() {
     first_round.sort();
     assert_eq!(first_round, expected, "each song is asked once by a rescan");
     asked.lock().expect("asked log").clear();
-    let dirty = monochromatic_debounced_folder_watch::DirtyPaths::single(rig.tree.path("two/b.flac"), true);
-    rig.controller
-        .handle_command(Command::SourceChanged(monochromatic_debounced_folder_watch::Change::Paths(dirty)));
+    let dirty =
+        monochromatic_debounced_folder_watch::DirtyPaths::single(rig.tree.path("two/b.flac"), true);
+    rig.controller.handle_command(Command::SourceChanged(
+        monochromatic_debounced_folder_watch::Change::Paths(dirty),
+    ));
     let deadline_again = Instant::now() + PROMPT;
     while asked.lock().expect("asked log").len() < 3 {
-        assert!(Instant::now() < deadline_again, "a change told by the drive did not ask each song");
+        assert!(
+            Instant::now() < deadline_again,
+            "a change told by the drive did not ask each song"
+        );
         rig.turn();
         std::thread::sleep(Duration::from_millis(1));
     }
     let mut second_round = asked.lock().expect("asked log").clone();
     second_round.sort();
-    assert_eq!(second_round, expected, "each song is asked once by a change told by the drive");
+    assert_eq!(
+        second_round, expected,
+        "each song is asked once by a change told by the drive"
+    );
 }
 
 #[test]
@@ -509,19 +550,35 @@ fn a_silent_drive_is_not_asked_again_until_it_answers() {
         wait: Duration::from_secs(5),
     });
     rig.controller.handle_command(Command::Rescan);
-    rig.turn_until("the silent drive held up another drive's gone song", |controller| {
-        return controller.queue.names().to_vec() == vec!["c.flac".to_string(), "b.flac".to_string()];
-    });
+    rig.turn_until(
+        "the silent drive held up another drive's gone song",
+        |controller| {
+            return controller.queue.names().to_vec()
+                == vec!["c.flac".to_string(), "b.flac".to_string()];
+        },
+    );
     rig.controller.handle_command(Command::Rescan);
     for _turn in 0..20 {
         rig.turn();
         std::thread::sleep(Duration::from_millis(1));
     }
     let seen = asked.lock().expect("asked log").clone();
-    let silent_asks: usize = seen.iter().filter(|asked_path| return asked_path.ends_with("two/b.flac")).count();
-    let later_song_asks: usize = seen.iter().filter(|asked_path| return asked_path.ends_with("two/c.flac")).count();
-    assert_eq!(silent_asks, 1, "the silent drive was not asked again: {seen:?}");
-    assert_eq!(later_song_asks, 1, "no new thread piled into the silent drive: {seen:?}");
+    let silent_asks: usize = seen
+        .iter()
+        .filter(|asked_path| return asked_path.ends_with("two/b.flac"))
+        .count();
+    let later_song_asks: usize = seen
+        .iter()
+        .filter(|asked_path| return asked_path.ends_with("two/c.flac"))
+        .count();
+    assert_eq!(
+        silent_asks, 1,
+        "the silent drive was not asked again: {seen:?}"
+    );
+    assert_eq!(
+        later_song_asks, 1,
+        "no new thread piled into the silent drive: {seen:?}"
+    );
 }
 
 #[test]
@@ -549,10 +606,17 @@ fn a_silent_drive_holds_up_no_other_and_its_song_stays() {
         wait: Duration::from_secs(5),
     });
     rig.controller.handle_command(Command::Rescan);
-    rig.turn_until("the silent drive held up another drive's gone song", |controller| {
-        return controller.queue.names().to_vec() == vec!["c.flac".to_string(), "b.flac".to_string()];
-    });
-    assert!(rig.controller.playing, "the playing song goes on");
+    rig.turn_until(
+        "the silent drive held up another drive's gone song",
+        |controller| {
+            return controller.queue.names().to_vec()
+                == vec!["c.flac".to_string(), "b.flac".to_string()];
+        },
+    );
+    assert!(
+        rig.controller.audio.is_playing(),
+        "the playing song goes on"
+    );
     assert_eq!(rig.controller.queue.current_path(), Some(&playing));
 }
 
@@ -569,24 +633,43 @@ fn a_trash_move_leaves_the_list_and_undo_puts_the_song_back_at_its_place() {
     std::fs::create_dir_all(trash.parent().expect("a trash folder")).expect("trash folder");
     std::fs::rename(&moved, &trash).expect("moved aside as a trash move does");
     let dirty = monochromatic_debounced_folder_watch::DirtyPaths::single(moved.clone(), true);
-    rig.controller
-        .handle_command(Command::SourceChanged(monochromatic_debounced_folder_watch::Change::Paths(dirty)));
+    rig.controller.handle_command(Command::SourceChanged(
+        monochromatic_debounced_folder_watch::Change::Paths(dirty),
+    ));
     rig.turn_until("the moved song did not leave the list", |controller| {
-        return controller.queue.names().to_vec() == vec!["b.flac".to_string(), "c.flac".to_string()];
+        return controller.queue.names().to_vec()
+            == vec!["b.flac".to_string(), "c.flac".to_string()];
     });
-    assert!(trash.exists(), "the moved song still lies where Undo can put it back");
-    assert!(rig.controller.playing, "the playing song goes on");
+    assert!(
+        trash.exists(),
+        "the moved song still lies where Undo can put it back"
+    );
+    assert!(
+        rig.controller.audio.is_playing(),
+        "the playing song goes on"
+    );
     std::fs::rename(&trash, &moved).expect("Undo puts the song back");
     let dirty_back = monochromatic_debounced_folder_watch::DirtyPaths::single(moved.clone(), true);
-    rig.controller
-        .handle_command(Command::SourceChanged(monochromatic_debounced_folder_watch::Change::Paths(dirty_back)));
-    rig.turn_until("Undo did not put the song back at its place", |controller| {
-        return controller.queue.names().to_vec()
-            == vec!["b.flac".to_string(), "a.flac".to_string(), "c.flac".to_string()];
-    });
+    rig.controller.handle_command(Command::SourceChanged(
+        monochromatic_debounced_folder_watch::Change::Paths(dirty_back),
+    ));
+    rig.turn_until(
+        "Undo did not put the song back at its place",
+        |controller| {
+            return controller.queue.names().to_vec()
+                == vec![
+                    "b.flac".to_string(),
+                    "a.flac".to_string(),
+                    "c.flac".to_string(),
+                ];
+        },
+    );
     assert!(rig.controller.source_is_opened_songs);
     assert!(rig.controller.source_root.is_none());
-    assert!(rig.controller.playing, "the playing song still goes on");
+    assert!(
+        rig.controller.audio.is_playing(),
+        "the playing song still goes on"
+    );
     assert_eq!(rig.controller.queue.current_path(), Some(&playing));
 }
 
@@ -612,13 +695,19 @@ fn an_unplugged_drive_keeps_its_songs_and_a_folder_still_there_drops_them() {
         vec!["a.flac".to_string(), "b.flac".to_string()],
         "an unplugged drive's songs stay"
     );
-    assert!(rig.controller.playing, "the playing song goes on");
+    assert!(
+        rig.controller.audio.is_playing(),
+        "the playing song goes on"
+    );
     assert_eq!(rig.controller.queue.current_path(), Some(&first));
     std::fs::create_dir_all(&two).expect("the drive is back, empty");
     rig.controller.handle_command(Command::Rescan);
-    rig.turn_until("a song gone from a folder that is there did not leave", |controller| {
-        return controller.queue.names().to_vec() == vec!["a.flac".to_string()];
-    });
+    rig.turn_until(
+        "a song gone from a folder that is there did not leave",
+        |controller| {
+            return controller.queue.names().to_vec() == vec!["a.flac".to_string()];
+        },
+    );
 }
 
 #[test]
@@ -651,7 +740,10 @@ fn a_refresh_asked_while_a_drive_answers_runs_once_when_it_ends() {
     rig.controller.handle_command(Command::Rescan);
     let deadline = Instant::now() + PROMPT;
     while asked.lock().expect("asked log").len() < 2 {
-        assert!(Instant::now() < deadline, "the first rescan did not ask both songs");
+        assert!(
+            Instant::now() < deadline,
+            "the first rescan did not ask both songs"
+        );
         rig.turn();
         std::thread::sleep(Duration::from_millis(1));
     }
@@ -675,18 +767,33 @@ fn a_refresh_asked_while_a_drive_answers_runs_once_when_it_ends() {
     release_tx.send(()).expect("both answers open");
     release_tx.send(()).expect("both answers open");
     drop(release_tx);
-    rig.turn_until("the wanted refresh did not drop the gone song", |controller| {
-        return controller.queue.names().to_vec() == vec!["b.flac".to_string()];
-    });
+    rig.turn_until(
+        "the wanted refresh did not drop the gone song",
+        |controller| {
+            return controller.queue.names().to_vec() == vec!["b.flac".to_string()];
+        },
+    );
     // The song leaves with the answer of its own drive.
     // The other drive is asked on a thread of its own,
     // which may not have begun by then.
     rig.settle_opened_asks();
     let seen = asked.lock().expect("asked log").clone();
-    let a_asks: usize = seen.iter().filter(|asked_path| return asked_path.ends_with("one/a.flac")).count();
-    let b_asks: usize = seen.iter().filter(|asked_path| return asked_path.ends_with("two/b.flac")).count();
-    assert_eq!(a_asks, 2, "the drive was asked again once for the wanted refresh: {seen:?}");
-    assert_eq!(b_asks, 2, "the other drive was asked again once too: {seen:?}");
+    let a_asks: usize = seen
+        .iter()
+        .filter(|asked_path| return asked_path.ends_with("one/a.flac"))
+        .count();
+    let b_asks: usize = seen
+        .iter()
+        .filter(|asked_path| return asked_path.ends_with("two/b.flac"))
+        .count();
+    assert_eq!(
+        a_asks, 2,
+        "the drive was asked again once for the wanted refresh: {seen:?}"
+    );
+    assert_eq!(
+        b_asks, 2,
+        "the other drive was asked again once too: {seen:?}"
+    );
 }
 
 #[test]
@@ -725,7 +832,10 @@ fn no_answer_keeps_a_gone_song_out_and_there_brings_it_back() {
     rig.controller.handle_command(Command::Rescan);
     let deadline = Instant::now() + PROMPT;
     while *asked.lock().expect("asked") == before {
-        assert!(Instant::now() < deadline, "the no-answer ask did not arrive");
+        assert!(
+            Instant::now() < deadline,
+            "the no-answer ask did not arrive"
+        );
         rig.turn();
         std::thread::sleep(Duration::from_millis(1));
     }
@@ -742,7 +852,8 @@ fn no_answer_keeps_a_gone_song_out_and_there_brings_it_back() {
     rig.settle_opened_asks();
     rig.controller.handle_command(Command::Rescan);
     rig.turn_until("a song answering there did not return", |controller| {
-        return controller.queue.names().to_vec() == vec!["a.flac".to_string(), "b.flac".to_string()];
+        return controller.queue.names().to_vec()
+            == vec!["a.flac".to_string(), "b.flac".to_string()];
     });
 }
 
@@ -819,7 +930,10 @@ fn a_folder_sweep_after_the_private_cache_opens_promptly_does_not_measure_a_save
         && first.peaks.get_path(&song_a).is_some()
         && first.peaks.get_path(&song_b).is_some())
     {
-        assert!(Instant::now() < deadline, "the first list did not take the levels");
+        assert!(
+            Instant::now() < deadline,
+            "the first list did not take the levels"
+        );
         drain_reports(&mut first, &first_reports);
         first.poll_folder_wait();
         first.heard_until_sound = None;
@@ -975,7 +1089,9 @@ fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
         .modified()
         .expect("a modified time")
         + Duration::from_secs(1);
-    new_song.set_modified(later).expect("the new song's time is set");
+    new_song
+        .set_modified(later)
+        .expect("the new song's time is set");
     second.named_paths_how = Some(HowToLook {
         mount_points: vec![tree.path("one"), tree.path("two")],
         ask: Arc::new(crate::named_paths::kind_of) as Ask,
@@ -1005,7 +1121,12 @@ fn levels_go_to_the_private_cache_and_are_found_again_under_another_list() {
             second.peaks.get_path(&song_d).is_some(),
             second.music_folder_start.sweep_started,
             second.music_folder_start.measurement_wanted,
-            second.music_folder_start.known_facts.lock().expect("known facts").len()
+            second
+                .music_folder_start
+                .known_facts
+                .lock()
+                .expect("known facts")
+                .len()
         );
         drain_reports(&mut second, &second_reports);
         second.poll_folder_wait();
@@ -1076,7 +1197,9 @@ fn levels_measured_before_the_private_cache_opens_are_written_once_it_opens() {
         first.poll_restore_events();
         first.poll_pending_peak();
         let seen = measured.lock().expect("measured");
-        if seen.iter().any(|path| return path == &song_a) && seen.iter().any(|path| return path == &song_b) {
+        if seen.iter().any(|path| return path == &song_a)
+            && seen.iter().any(|path| return path == &song_b)
+        {
             break;
         }
         assert!(
@@ -1129,7 +1252,8 @@ fn the_next_ordinary_start_shows_the_chosen_folder_at_its_place_after_opened_son
         ..Session::default()
     };
     stored.save().expect("the session is written");
-    let (mut visitor, _visitor_updates, visitor_reports) = controller_with(&rig.tree, CacheHandle::open_degraded());
+    let (mut visitor, _visitor_updates, visitor_reports) =
+        controller_with(&rig.tree, CacheHandle::open_degraded());
     visitor.named_paths_how = Some(HowToLook {
         mount_points: vec![rig.tree.path("one"), rig.tree.path("two")],
         ask: Arc::new(crate::named_paths::kind_of) as Ask,

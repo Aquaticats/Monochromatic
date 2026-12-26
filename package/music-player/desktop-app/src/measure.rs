@@ -104,6 +104,10 @@ use crate::sweep_report::{
     SweepSink,
 };
 
+/// How many files are read at once (`src/measure/how_many_readers.rs`).
+pub(crate) mod how_many_readers;
+/// Whose turn it is to read (`src/measure/reading_turns.rs`).
+mod reading_turns;
 /// What:
 /// `mod thread_idle_priority;` the per-platform request that a sweep thread run at the
 /// machine's idle tier (`src/measure/thread_idle_priority.rs`).
@@ -114,19 +118,15 @@ use crate::sweep_report::{
 mod thread_idle_priority;
 /// Which files the sweeps have taken (`src/measure/tracks_taken_by_sweeps.rs`).
 pub(crate) mod tracks_taken_by_sweeps;
-/// How many files are read at once (`src/measure/how_many_readers.rs`).
-pub(crate) mod how_many_readers;
-/// Whose turn it is to read (`src/measure/reading_turns.rs`).
-mod reading_turns;
 /// How long a silent question still counts,
 /// shared with the walk's questions.
 pub(crate) use reading_turns::STALLED_AFTER;
 /// Reads that wait their turn (`src/measure/paced_reads.rs`).
 pub(crate) mod paced_reads;
-/// What the sweeps of one controller share (`src/measure/shared_by_sweeps.rs`).
-pub(crate) mod shared_by_sweeps;
 /// Page-first peek reporting helpers (`src/measure/page_peek.rs`).
 mod page_peek;
+/// What the sweeps of one controller share (`src/measure/shared_by_sweeps.rs`).
+pub(crate) mod shared_by_sweeps;
 
 /// Imports the idle-tier request that the coordinator and every worker make before decoding.
 use self::thread_idle_priority::lower_current_thread_to_idle;
@@ -161,13 +161,12 @@ use self::waiting_for_the_workers_to_end::{
 mod one_track;
 /// Import the step a worker does for one track.
 use self::one_track::measure_one;
+/// Import what the sweeps share.
+use self::shared_by_sweeps::SharedBySweeps;
 /// Import the answers of the table of taken files,
 /// which the tests use.
 #[cfg(test)]
 use self::tracks_taken_by_sweeps::Claim;
-/// Import what the sweeps share.
-use self::shared_by_sweeps::SharedBySweeps;
-
 
 /// What:
 ///      `const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);`.
@@ -181,6 +180,21 @@ use self::shared_by_sweeps::SharedBySweeps;
 /// ```
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
 
+/// Sending one progress report for a sweep.
+#[path = "measure/report_progress.rs"]
+mod progress_report;
+/// Import the progress report helper.
+use progress_report::report_progress;
+
+/// The number of decode workers a sweep spawns.
+#[path = "measure/worker_count.rs"]
+mod worker_count;
+/// Import the worker count and core count.
+use worker_count::{
+    cores,
+    worker_count,
+};
+
 /// Starting a sweep on its thread.
 mod spawn_sweep;
 /// Import the two ways a sweep is started.
@@ -189,7 +203,10 @@ mod spawn_sweep;
 /// ```ts
 /// import { spawnQueueMeasurement, spawnQueueMeasurementOf } from './measure/spawn_sweep';
 /// ```
-pub(crate) use spawn_sweep::{spawn_queue_measurement, spawn_queue_measurement_of};
+pub(crate) use spawn_sweep::{
+    spawn_queue_measurement,
+    spawn_queue_measurement_of,
+};
 
 /// What:
 ///      `struct SweepShared { tracks, cursor, visited, cache, known, sink, generation }`.
@@ -432,74 +449,6 @@ fn run_sweep(job: SweepJob) {
 }
 
 /// What:
-///      `fn report_progress(shared: &SweepShared, done: usize)`.
-///  Sends one progress report for the sweep's generation.
-/// Why:
-///       The window shows `done` of `total` while the sweep runs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const reportProgress = (shared: SweepShared, done: number) => shared.sink({ kind: "progress", done, total: shared.tracks.length });
-/// ```
-fn report_progress(
-    shared: &SweepShared,
-    done: usize,
-) {
-    (shared.sink)(SweepReport::Progress {
-        generation: shared.generation,
-        done,
-        total: shared.tracks.len(),
-    });
-}
-
-/// Cores the operating system reports,
-/// or one when it cannot say.
-fn cores() -> usize {
-    return match thread::available_parallelism() {
-        Ok(count) => count.get(),
-        Err(_error) => 1,
-    };
-}
-
-/// What:
-///      `fn worker_count(track_count: usize) -> usize`.
-///  The number of decode workers to spawn:
-///  one per logical core,
-///  clamped to the track count,
-///  `0` for none.
-/// Why:
-///       Saturate the CPU without spawning idle threads for a short queue.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function workerCount(trackCount: number): number {
-///   if (trackCount === 0) return 0;
-///   return Math.min(navigator.hardwareConcurrency ?? 1, trackCount);
-/// }
-/// ```
-fn worker_count(track_count: usize) -> usize {
-    // What:     `if track_count == 0 { return 0; }`. Nothing to sweep.
-    // Why:      Spawn no threads for an empty queue.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (trackCount === 0) return 0;
-    // ```
-    if track_count == 0 {
-        return 0;
-    }
-    let cores: usize = cores();
-    // What:     `cores.min(track_count)`. Never more workers than tracks. Tail -> return.
-    // Why:      Extra threads beyond the work would just exit immediately.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return Math.min(cores, trackCount);
-    // ```
-    return cores.min(track_count);
-}
-
-/// What:
 ///      `fn run_worker(shared: Arc<SweepShared>)`.
 ///  One worker:
 /// drop to idle priority,
@@ -547,7 +496,10 @@ fn run_worker(shared: Arc<SweepShared>) {
         // if (shared.gate.isQuitting()) break;
         // ```
         if shared.gate.is_quitting() {
-            tracing::info!(generation = shared.generation, "warming worker stops: the player is quitting");
+            tracing::info!(
+                generation = shared.generation,
+                "warming worker stops: the player is quitting"
+            );
             break;
         }
         if shared.gate.admit() == Admission::Stop {
@@ -615,7 +567,9 @@ fn run_worker(shared: Arc<SweepShared>) {
             while !measure_one(path, &shared, &turn) {
                 paced_reads::leave();
                 drop(turn);
-                if shared.gate.admit() == Admission::Stop || shared.sweeps.taken.taken_over(shared.generation) {
+                if shared.gate.admit() == Admission::Stop
+                    || shared.sweeps.taken.taken_over(shared.generation)
+                {
                     return;
                 }
                 turn = paced_reads::read_in_turn(shared.sweeps.turns.take(shared.number));
@@ -633,7 +587,10 @@ fn run_worker(shared: Arc<SweepShared>) {
         let done = shared.visited.fetch_add(1, Ordering::Relaxed) + 1;
         // A worker let go by a silent drive after the sweep ended goes on through the list without the bar:
         // the end was said, and a lower count would bring the bar back.
-        if !shared.quiet && !shared.ended.load(Ordering::Acquire) && last_report.elapsed() >= PROGRESS_INTERVAL {
+        if !shared.quiet
+            && !shared.ended.load(Ordering::Acquire)
+            && last_report.elapsed() >= PROGRESS_INTERVAL
+        {
             report_progress(&shared, done);
             last_report = Instant::now();
         }
@@ -704,8 +661,7 @@ fn cached_after_opening(
 /// function reportUnreadable(shared: SweepShared): void { if (shared.failed.length) shared.sink({ kind: "unreadable", files: shared.failed }); }
 /// ```
 fn report_unreadable(shared: &SweepShared) {
-    let mut failed =
-        crate::mutex_poison_recovery::lock_recovering_from_poison(&shared.failed);
+    let mut failed = crate::mutex_poison_recovery::lock_recovering_from_poison(&shared.failed);
     if failed.is_empty() {
         return;
     }

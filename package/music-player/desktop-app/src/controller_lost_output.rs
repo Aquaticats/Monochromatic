@@ -5,28 +5,10 @@
 //! The keeper itself is `OutputKeeper` in the sound engine crate
 //! (`package/sound-engine/core-rust/src/output_keeper.rs`).
 
-/// What:
-///     `Arc` and `Mutex` share the read end's home.
-/// Why:
-///     The output's stream takes the read end from that home and gives it back when it closes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // an object reference shared between the player and the output
-/// ```
-use std::sync::{
-    Arc,
-    Mutex,
-};
 /// The handle that wakes the controller's thread.
 use std::thread::Thread;
 /// Points in time.
 use std::time::Instant;
-
-/// The two ends of the sample ring are made by splitting it.
-use ringbuf::traits::Split;
-/// The sample ring kept on the heap.
-use ringbuf::HeapRb;
 
 /// What the window is told.
 use crate::command::Update;
@@ -56,12 +38,12 @@ impl Controller {
     ) {
         self.keeper.start_finding(open, worker, now);
         // A track loaded before this point has no ring yet.
-        if let Some(spec) = self.spec
+        if let Some(spec) = self.audio.spec()
             && !self.keeper.has_ring()
         {
             let unheard_frames = self.unheard_frames_for_current_track();
             self.new_ring(spec);
-            self.gain_change.rewind_frames(unheard_frames);
+            self.audio.rewind_frames(unheard_frames);
         }
         self.tend_sound_output(now);
     }
@@ -73,11 +55,19 @@ impl Controller {
         &mut self,
         spec: AudioSpec,
     ) {
-        let capacity_samples = spec.rate as usize * spec.channels as usize;
-        let (producer, consumer) = HeapRb::<f32>::new(capacity_samples).split();
-        self.producer = Some(producer);
-        self.keeper
-            .replace_ring(Arc::new(Mutex::new(Some(consumer))), spec.rate, spec.channels);
+        // What:     `spec.rate as usize * spec.channels as usize` is one second of interleaved samples.
+        //           `as usize` widens the counts for the ring's capacity.
+        // Why:      The desktop player sizes its ring to one second of the track's format.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const capacitySamples = spec.rate * spec.channels;
+        // ```
+        let capacity_samples: usize = spec.rate as usize * spec.channels as usize;
+        // What:     `self.audio.new_ring(capacity_samples)` builds the ring and returns its read end's home.
+        // Why:      One helper serves a normal load, a seek and an output attached after a load.
+        let home = self.audio.new_ring(capacity_samples);
+        self.keeper.replace_ring(home, spec.rate, spec.channels);
     }
 
     /// A new ring for a load or a seek,
@@ -90,7 +80,9 @@ impl Controller {
             return;
         }
         self.new_ring(spec);
-        let notices = self.keeper.open_on_current_ring(Instant::now(), self.playing);
+        let notices = self
+            .keeper
+            .open_on_current_ring(Instant::now(), self.audio.is_playing());
         self.apply_output_notices(notices);
     }
 
@@ -100,7 +92,9 @@ impl Controller {
         &mut self,
         now: Instant,
     ) {
-        let notices = self.keeper.ask_for_sound_output(now, self.playing);
+        let notices = self
+            .keeper
+            .ask_for_sound_output(now, self.audio.is_playing());
         self.apply_output_notices(notices);
     }
 
@@ -115,7 +109,7 @@ impl Controller {
     ) {
         let notices = self.keeper.tend_output(
             now,
-            self.playing,
+            self.audio.is_playing(),
             self.clock.is_draining(),
             PausedOutput::KeepTrying,
         );
@@ -136,7 +130,10 @@ impl Controller {
                     self.no_sound_output = false;
                     self.emit(Update::AudioOutputBack);
                 }
-                OutputNotice::Told { asked, reason } => {
+                OutputNotice::Told {
+                    asked,
+                    reason,
+                } => {
                     if asked {
                         self.no_sound_output = true;
                         self.emit(Update::PlayUnheard);
@@ -144,7 +141,7 @@ impl Controller {
                         self.report_no_sound_output(reason);
                     }
                 }
-                OutputNotice::RingProducerGone => self.producer = None,
+                OutputNotice::RingProducerGone => self.audio.drop_producer(),
             }
         }
     }

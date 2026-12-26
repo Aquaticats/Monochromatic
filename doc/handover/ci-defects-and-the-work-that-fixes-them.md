@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T21:59-05:00.
+as of 2026-12-25T23:27-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -65,29 +65,60 @@ Being worked on:
   only from runs a writer of this repository started.
   A writer lets the update call it.
 - `perf/push-checks-the-test-files-of-a-large-package-run-on-several-machines`:
-  the tests of `mvm/cli` take 15 to 20 minutes and went over their limit of 1,200 seconds.
-  A writer divides the files of such a package over machines by their measured times,
-  agreed with the session that owns the package.
+  the tests of `mvm/cli` take 15 to 20 minutes in one go.
+  Its files are divided over machines by their measured times,
+  every file in exactly one part,
+  and the package is red when one part is;
+  all parts were green in run 51891304928.
+  A writer clears 55 findings of style before it lands.
+  After that:
+  two units stand in the reckoning,
+  so the four parts took from under 2 to 9 minutes,
+  and the two longest came to one machine.
 - `perf/push-checks-the-typescript-tests-look-at-the-packages-that-import-a-changed-file`:
   the tests run for every user of a changed package,
   over any number of steps,
   so one new helper file in `test-harness/core` runs those of 248 of 265 packages.
-  By the files a package imports,
-  a rough count over nine ranges of `main` gives a median of 57 packages where it is 249 today
-  (highest 226,
-  lowest 9).
-  A writer builds it.
-- two follow-ups of the narrow lists,
-  a writer each:
-  a new version number in the `package.json` of a lint plugin no longer makes Oxlint check all 227 packages,
-  which it did in at least five of ten ranges,
-  and a change of `push-checks.yml` counts for a check only when it touches the check's own job.
-- speed tests,
-  one writer for each:
-  `file-manager/variant-electron`,
-  `ide/app`,
-  `windows-firewall/pop-up-app`,
-  and both packages of `browser-selector`.
+  A graph of the files a package imports is written and green,
+  but narrowed almost nothing:
+  a file that only holds folder names as texts counted as an import of everything in them,
+  and passed that on to all its users.
+  Without that,
+  and without packages that only got a new version number,
+  ten ranges of `main` choose 13,
+  18,
+  32,
+  45,
+  54,
+  80,
+  161 and 221 packages of about 230,
+  and all of them twice.
+  A writer mends it.
+  **Open for the owner once it is measured**:
+  in eight of the ten ranges a program that chooses or starts the tests changed too,
+  and that runs everything whatever the graph says.
+  The choice is between that and the package of these programs with a sample,
+  while the daily run at 04:17 UTC goes over everything as it does now.
+- `perf/push-checks-only-what-judges-a-package-chooses-every-package`:
+  run 51891607757 of `main` goes over every package in four checks
+  because one reason in `ci-push-checks-test-tasks-no-job-runs.data.ts` got other words.
+  The step that only reads out a job's results counts like the programs that judge a package,
+  and lists with one entry for each package count as a whole;
+  the check catalogue alone changed in 116 commits in seven days.
+  A writer mends both.
+- `perf/push-checks-a-change-to-another-jobs-lines-chooses-no-package`:
+  a change of `push-checks.yml` counts for a check only when it touches the check's own job
+  or a setting at the top that reaches every job.
+  At its last check on GitHub.
+- `fix/desktop-notification-core-the-bus-goes-only-after-the-last-post-was-answered`:
+  one test took the bus away when the service had recorded the last post,
+  which is before the program that posted has its answer;
+  it waits for the answer now.
+  At its last check on GitHub.
+
+Since 2026-12-25T23:12-05:00 a `package.json` that changed only its version chooses no package for Oxlint.
+Alone that narrows little:
+in nine of ten recorded ranges that chose more than a few packages something else chose them too.
 
 Since 2026-12-25T13:55-05:00 a unit test task builds what its tests read,
 in 125 packages,
@@ -175,17 +206,20 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
 - **What is red on `main`**,
-  by its run 51875693465 (commit of 2026-12-25T20:11-05:00),
-  three jobs of 27,
-  none for work of this register:
+  by its run 51891607757 (commit of 2026-12-25T22:39-05:00),
+  in which the quick checks passed for the first time since that afternoon:
+  - two lock files held `proc-macro2` 1.0.108,
+    which was some hours old where a day is asked for;
+    both hold 1.0.107 again since 22:46;
+  - `monorepo-task/core-exec`:
+    a test held a recorded range of commits to the crates that use the changed ones today,
+    and a new user of one turned it red;
+    mended at 23:19;
+  - `desktop-notification/core`:
+    the test named under "Where the work stands";
   - `mvm/cli`,
-    stopped at its limit;
-  - `opened-files/core-rust` and one place of `sound-engine/core-rust`,
-    not formatted,
-    and one file of `music-player/desktop-app` and two of `truepeak-core` for the repository lint:
-    all with the music player's session;
-  - two findings about the order of files in the Git wrapper,
-    which its session mends on `main`.
+    at its limit of time in some runs,
+    until its test files run on several machines.
 - **A whole push run of `main` takes 30 minutes** from its first job to its last (51872324308),
   where the one before it took 52 (51858781061),
   the others of that day 35 to 50,
@@ -324,10 +358,9 @@ so each gap is confirmed before a test is written.
 263 packages need tests;
 13 have every kind.
 
-- **9 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
-  counted at 2026-12-25T21:45-05:00.
-  Five have a writer,
-  and four belong to work of other sessions:
+- **Four packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+  counted at 2026-12-25T23:24-05:00,
+  all in the work of other sessions:
   `chromapm/cli`,
   `git-policy/cli`,
   and `music-player/design` and `music-player/search-core`.

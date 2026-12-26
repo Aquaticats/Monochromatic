@@ -272,7 +272,8 @@ pub(super) fn chosen_from(
             is_folder: false,
         });
     }
-    let shared_by_all: Option<PathBuf> = monochromatic_common_folder::common_folder(&counted, mount_points);
+    let shared_by_all: Option<PathBuf> =
+        monochromatic_common_folder::common_folder(&counted, mount_points);
     let mut named_a_folder: bool = false;
     for entry in &named {
         named_a_folder = named_a_folder || entry.is_folder;
@@ -286,7 +287,9 @@ pub(super) fn chosen_from(
         named_paths.push(path.clone());
     }
     let lent_song_named: bool = has_lent_song(&named_paths, runtime_dir);
-    if (lent_song_named || (shared_by_all.is_none() && !only_other_file && !named_a_folder)) && !songs.is_empty() {
+    if (lent_song_named || (shared_by_all.is_none() && !only_other_file && !named_a_folder))
+        && !songs.is_empty()
+    {
         // Songs on different drives or any lent song leave no folder that means them together,
         // so the list itself is the source.
         // The first song that answered is selected; a silent drive's song keeps its named place.

@@ -24,13 +24,6 @@ use sound_output_recovery::{
     TELL_AFTER,
 };
 
-use monochromatic_sound_engine::{
-    Flow,
-    MeterSnapshot,
-    OpenSoundOutput,
-    OutputError,
-    SoundOutput,
-};
 use crate::command::{
     Command,
     Update,
@@ -38,6 +31,13 @@ use crate::command::{
 use crate::controller::Controller;
 use crate::error::PlayerError;
 use crate::peakcache::CacheHandle;
+use monochromatic_sound_engine::{
+    Flow,
+    MeterSnapshot,
+    OpenSoundOutput,
+    OutputError,
+    SoundOutput,
+};
 
 /// What the system's sound does,
 /// as the test sets it,
@@ -84,7 +84,12 @@ struct Speaker {
 
 impl SoundOutput for Speaker {
     fn flow(&self) -> Flow {
-        return self.room.lock().expect("the room is not poisoned").stands.unwrap_or(Flow::Flowing);
+        return self
+            .room
+            .lock()
+            .expect("the room is not poisoned")
+            .stands
+            .unwrap_or(Flow::Flowing);
     }
 
     fn open(
@@ -96,11 +101,17 @@ impl SoundOutput for Speaker {
     ) -> Result<(), OutputError> {
         let mut room = self.room.lock().expect("the room is not poisoned");
         // Its own stream only: another output's stream is closed by that output.
-        if room.playing_on.as_ref().is_some_and(|(_, stream)| return *stream == self.stream) {
+        if room
+            .playing_on
+            .as_ref()
+            .is_some_and(|(_, stream)| return *stream == self.stream)
+        {
             room.playing_on = None;
         }
         let Some(lent) = LentRing::borrow(ring) else {
-            return Err(OutputError::from(PlayerError::Audio("the ring is away".to_string())));
+            return Err(OutputError::from(PlayerError::Audio(
+                "the ring is away".to_string(),
+            )));
         };
         room.streams += 1;
         self.stream = room.streams;
@@ -130,7 +141,13 @@ impl SoundOutput for Speaker {
 
     fn is_lost(&self) -> bool {
         // Before a stream is built there is nothing to lose.
-        return self.stream != 0 && self.stream <= self.room.lock().expect("the room is not poisoned").lost_up_to;
+        return self.stream != 0
+            && self.stream
+                <= self
+                    .room
+                    .lock()
+                    .expect("the room is not poisoned")
+                    .lost_up_to;
     }
 }
 
@@ -147,7 +164,11 @@ impl Drop for Speaker {
             gate.recv().ok();
         }
         let mut room = self.room.lock().expect("the room is not poisoned");
-        if room.playing_on.as_ref().is_some_and(|(_, stream)| return *stream == self.stream) {
+        if room
+            .playing_on
+            .as_ref()
+            .is_some_and(|(_, stream)| return *stream == self.stream)
+        {
             room.playing_on = None;
         }
     }
@@ -179,8 +200,10 @@ impl Rig {
         let nanos: u128 = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |elapsed| return elapsed.as_nanos());
-        let root = crate::test_scratch::scratch_root()
-            .join(format!("music-player-lost-{}-{nanos}-{tag}", std::process::id()));
+        let root = crate::test_scratch::scratch_root().join(format!(
+            "music-player-lost-{}-{nanos}-{tag}",
+            std::process::id()
+        ));
         std::fs::create_dir_all(&root).expect("the folder is created");
         std::fs::copy("fixture/tone.flac", root.join("1.flac")).expect("the fixture is copied");
         let told: Arc<Mutex<Vec<&'static str>>> = Arc::default();
@@ -190,7 +213,9 @@ impl Rig {
                 let text = match update {
                     Update::AudioOutputLost => "lost",
                     Update::AudioOutputBack => "back",
-                    Update::AudioUnavailable { .. } => "notification",
+                    Update::AudioUnavailable {
+                        ..
+                    } => "notification",
                     Update::PlayUnheard => "answer",
                     _ => return,
                 };
@@ -227,9 +252,14 @@ impl Rig {
                 gate.recv().ok();
             }
             if !room.lock().expect("the room is not poisoned").device {
-                return Err(OutputError::from(PlayerError::Audio("no device".to_string())));
+                return Err(OutputError::from(PlayerError::Audio(
+                    "no device".to_string(),
+                )));
             }
-            return Ok(Box::new(Speaker { room: Arc::clone(&room), stream: 0 }) as Box<dyn SoundOutput>);
+            return Ok(Box::new(Speaker {
+                room: Arc::clone(&room),
+                stream: 0,
+            }) as Box<dyn SoundOutput>);
         });
     }
 
@@ -239,7 +269,8 @@ impl Rig {
         now: Instant,
     ) {
         let open = self.opener();
-        self.controller.find_sound_output(open, std::thread::current(), now);
+        self.controller
+            .find_sound_output(open, std::thread::current(), now);
         self.answered(now);
     }
 
@@ -269,7 +300,10 @@ impl Rig {
         let deadline = Instant::now() + Duration::from_secs(10);
         loop {
             let room = self.room.lock().expect("the room is not poisoned");
-            let closing = room.playing_on.as_ref().is_some_and(|(_, stream)| return *stream <= room.lost_up_to);
+            let closing = room
+                .playing_on
+                .as_ref()
+                .is_some_and(|(_, stream)| return *stream <= room.lost_up_to);
             if !closing || room.close_is_held_back {
                 return;
             }
@@ -282,11 +316,13 @@ impl Rig {
     /// Play,
     /// and decode until the ring holds sound.
     fn play(&mut self) {
-        if !self.controller.playing {
+        if !self.controller.audio.is_playing() {
             self.controller.handle_command(Command::Play);
         }
         let deadline = Instant::now() + Duration::from_secs(10);
-        while self.controller.pump_audio() || self.controller.unheard_frames_for_current_track() == 0 {
+        while self.controller.pump_audio()
+            || self.controller.unheard_frames_for_current_track() == 0
+        {
             assert!(Instant::now() < deadline, "the track decodes");
         }
     }
@@ -298,7 +334,10 @@ impl Rig {
     ) -> Vec<f32> {
         let mut room = self.room.lock().expect("the room is not poisoned");
         let (lent, _) = room.playing_on.as_mut().expect("a stream plays");
-        let ring = lent.consumer.as_mut().expect("the stream holds the read end");
+        let ring = lent
+            .consumer
+            .as_mut()
+            .expect("the stream holds the read end");
         assert!(ring.occupied_len() >= samples, "the ring holds them");
         let mut heard = vec![0.0; samples];
         assert_eq!(ring.pop_slice(&mut heard), samples);
@@ -366,7 +405,11 @@ fn a_lost_output_goes_on_with_the_next_sample_and_the_position_stays() {
     rig.unplug(true);
     let lost_at = start + Duration::from_secs(60);
     rig.controller.tend_sound_output(lost_at);
-    assert_eq!(rig.told(), ["lost"], "the line says it; nothing is posted yet");
+    assert_eq!(
+        rig.told(),
+        ["lost"],
+        "the line says it; nothing is posted yet"
+    );
     rig.answered(lost_at + SETTLE_AFTER_LOSS - Duration::from_millis(1));
     assert_eq!(rig.asked(), 1, "the settle time is left to pass");
     assert_eq!(rig.controller.audible_secs(), position);
@@ -448,17 +491,25 @@ fn an_attempt_that_hangs_holds_nothing() {
     let lost_at = start + Duration::from_secs(60);
     rig.controller.tend_sound_output(lost_at);
     // These turns return although the attempt they started does not.
-    rig.controller.tend_sound_output(lost_at + SETTLE_AFTER_LOSS);
+    rig.controller
+        .tend_sound_output(lost_at + SETTLE_AFTER_LOSS);
     rig.controller.handle_command(Command::Seek(0.0));
     rig.controller.tend_sound_output(lost_at + TELL_AFTER);
-    assert_eq!(rig.told(), ["lost", "answer"], "the seek asked, so the window answers");
+    assert_eq!(
+        rig.told(),
+        ["lost", "answer"],
+        "the seek asked, so the window answers"
+    );
     release.send(()).expect("the attempt waits");
     rig.answered(lost_at + TELL_AFTER);
     assert_eq!(rig.told(), ["lost", "answer", "back"]);
     // The seek made a new ring while the output was opening: the output plays that one,
     // from the start of the track, not what was left in the ring before it.
     rig.play();
-    assert!(rig.hear(HEARD_FIRST) == first, "the output plays the ring of the seek");
+    assert!(
+        rig.hear(HEARD_FIRST) == first,
+        "the output plays the ring of the seek"
+    );
 }
 
 #[test]
@@ -495,7 +546,11 @@ fn a_stream_that_waits_is_told_as_no_output_and_nothing_is_opened_for_it() {
     rig.answered(waits_at + TELL_AFTER);
     rig.answered(waits_at + TELL_AFTER * 4);
     assert_eq!(rig.told(), ["lost", "notification"]);
-    assert_eq!((rig.asked(), rig.streams()), (asked, streams), "it goes on by itself");
+    assert_eq!(
+        (rig.asked(), rig.streams()),
+        (asked, streams),
+        "it goes on by itself"
+    );
     assert_eq!(rig.controller.audible_secs(), position);
     rig.stands(Flow::Flowing);
     rig.answered(waits_at + TELL_AFTER * 5);
@@ -513,7 +568,12 @@ fn a_stream_that_waits_while_paused_is_told_only_once_play_is_pressed() {
     rig.told.lock().expect("the sink is not poisoned").clear();
     rig.stands(Flow::Waiting);
     rig.answered(start + TELL_AFTER * 4);
-    assert_eq!(rig.told(), Vec::<&str>::new(), "nothing is to play, {}", rig.controller.playing);
+    assert_eq!(
+        rig.told(),
+        Vec::<&str>::new(),
+        "nothing is to play, {}",
+        rig.controller.audio.is_playing()
+    );
     rig.controller.handle_command(Command::Play);
     rig.answered(Instant::now() + TELL_AFTER * 2);
     assert_eq!(rig.told(), ["lost", "answer"]);
@@ -555,7 +615,10 @@ fn a_paused_player_asks_seldom_up_to_once_a_minute_and_a_press_asks_at_once() {
         }
     }
     let in_the_next_five = rig.asked() - after_five_minutes;
-    assert!((4..=5).contains(&in_the_next_five), "once a minute, not {in_the_next_five} times in five");
+    assert!(
+        (4..=5).contains(&in_the_next_five),
+        "once a minute, not {in_the_next_five} times in five"
+    );
     let asked = rig.asked();
     rig.controller.handle_command(Command::Play);
     // The press hands in the real time, which is when its attempt is due.
@@ -590,7 +653,13 @@ fn a_lost_output_that_is_slow_to_close_lengthens_no_wait() {
     assert_eq!(rig.told(), ["lost"]);
     release.send(()).expect("the output is closing");
     let deadline = Instant::now() + Duration::from_secs(10);
-    while rig.room.lock().expect("the room is not poisoned").playing_on.is_some() {
+    while rig
+        .room
+        .lock()
+        .expect("the room is not poisoned")
+        .playing_on
+        .is_some()
+    {
         assert!(Instant::now() < deadline, "the output closes");
         std::thread::sleep(Duration::from_millis(1));
     }
@@ -609,7 +678,14 @@ fn a_pulled_plug_pauses_and_play_goes_on_with_the_next_sample() {
 
     // The stream is moved by the system and lives on, or it ends with its device; both pause.
     for stream_ends in [false, true] {
-        let mut rig = Rig::new(if stream_ends { "pulled-ends" } else { "pulled-lives" }, true);
+        let mut rig = Rig::new(
+            if stream_ends {
+                "pulled-ends"
+            } else {
+                "pulled-lives"
+            },
+            true,
+        );
         rig.start(start);
         rig.play();
         let mut heard = rig.hear(HEARD_FIRST);
@@ -621,11 +697,14 @@ fn a_pulled_plug_pauses_and_play_goes_on_with_the_next_sample() {
         }
         let pulled_at = start + Duration::from_secs(60);
         rig.controller.tend_sound_output(pulled_at);
-        assert!(!rig.controller.playing, "paused");
+        assert!(!rig.controller.audio.is_playing(), "paused");
         assert_eq!(rig.told(), Vec::<&str>::new(), "no line and no message");
         assert_eq!(rig.controller.audible_secs(), position, "the place stays");
         rig.answered(pulled_at + SETTLE_AFTER_LOSS);
-        assert!(!rig.controller.playing, "an output that is there again does not start the music");
+        assert!(
+            !rig.controller.audio.is_playing(),
+            "an output that is there again does not start the music"
+        );
         rig.play();
         heard.extend(rig.hear(HEARD_AFTER));
         assert!(heard == whole, "not a sample is skipped or heard twice");
@@ -640,7 +719,8 @@ fn a_paused_player_stays_paused_when_the_plug_is_pulled() {
     rig.told.lock().expect("the sink is not poisoned").clear();
     rig.room.lock().expect("the room is not poisoned").pulled = true;
     rig.unplug(true);
-    rig.controller.tend_sound_output(start + Duration::from_secs(60));
-    assert!(!rig.controller.playing);
+    rig.controller
+        .tend_sound_output(start + Duration::from_secs(60));
+    assert!(!rig.controller.audio.is_playing());
     assert_eq!(rig.told(), Vec::<&str>::new());
 }
