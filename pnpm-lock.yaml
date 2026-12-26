@@ -16,14 +16,14 @@ catalogs:
       specifier: '>=4.0.3'
       version: 4.0.3
     '@deck.gl/core':
-      specifier: 10.0.0-rc.3
-      version: 10.0.0-rc.3
+      specifier: '>=10.0.0'
+      version: 10.0.0
     '@deck.gl/layers':
-      specifier: 10.0.0-rc.3
-      version: 10.0.0-rc.3
+      specifier: '>=10.0.0'
+      version: 10.0.0
     '@deck.gl/mesh-layers':
-      specifier: 10.0.0-rc.3
-      version: 10.0.0-rc.3
+      specifier: '>=10.0.0'
+      version: 10.0.0
     '@deepseek-ai/cordis':
       specifier: 4.2.1
       version: 4.2.1
@@ -2265,13 +2265,13 @@ importers:
     dependencies:
       '@deck.gl/core':
         specifier: 'catalog:'
-        version: 10.0.0-rc.3(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12))
+        version: 10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12))
       '@deck.gl/layers':
         specifier: 'catalog:'
-        version: 10.0.0-rc.3(@deck.gl/core@10.0.0-rc.3(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12)))(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@26.6.12)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))
+        version: 10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12)))(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@26.6.12)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))
       '@deck.gl/mesh-layers':
         specifier: 'catalog:'
-        version: 10.0.0-rc.3(@deck.gl/core@10.0.0-rc.3(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12))
+        version: 10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12))
       '@loaders.gl/core':
         specifier: 'catalog:'
         version: 5.0.11(sharp@0.35.6(@types/node@26.6.12))
@@ -7921,26 +7921,26 @@ packages:
     resolution: {integrity: sha512-gdkFe/Z4KU1q8Y5S3GYScXGcOnO56dgWwIs5+97Ij1VIKISItOIUlCXUq4VLbdnRclF+SSQ49sLsn3KeV111AA==, tarball: https://registry.npmjs.org/@csstools/css-tokenizer/-/css-tokenizer-4.0.3.tgz}
     engines: {node: '>=20.19.0'}
 
-  '@deck.gl/core@10.0.0-rc.3':
-    resolution: {integrity: sha512-dWxeqR0I2Pg1uBwrhDvv+2Npz4/i2VuH8kMKHe2QdvWX1wqWZTgvYDBnEmo941mIMjzKo9vwfHNTUs6C5XAxwg==, tarball: https://registry.npmjs.org/@deck.gl/core/-/core-10.0.0-rc.3.tgz}
+  '@deck.gl/core@10.0.0':
+    resolution: {integrity: sha512-PubJmwDuOpO7rwye6Hf+tBccxRKc+MDfozIuebU6AoGKjVac5swfulISgpGMU0/5B68TRc0uDIlWYtix2i/JcQ==, tarball: https://registry.npmjs.org/@deck.gl/core/-/core-10.0.0.tgz}
     peerDependencies:
       apache-arrow: '>=17.0.0'
     peerDependenciesMeta:
       apache-arrow:
         optional: true
 
-  '@deck.gl/layers@10.0.0-rc.3':
-    resolution: {integrity: sha512-aY1Y2h3tU78AQ/8oauX3d/Vo670Bb2/SLa9HbGAl3xAbTFCRQ8kgpNhlM0olKLLfDQjKX3UCXYsDuC502Dw8zw==, tarball: https://registry.npmjs.org/@deck.gl/layers/-/layers-10.0.0-rc.3.tgz}
+  '@deck.gl/layers@10.0.0':
+    resolution: {integrity: sha512-ysOOqSXrX0UZ8ed87iRRBr7bsam2f8IKROGBomzh23+Kp6E9z8izXfbNW3pARf79T8T6mQ6MYkZQ5dzEYDJl/Q==, tarball: https://registry.npmjs.org/@deck.gl/layers/-/layers-10.0.0.tgz}
     peerDependencies:
-      '@deck.gl/core': ~10.0.0-alpha
+      '@deck.gl/core': ~10.0.0
       '@loaders.gl/core': ~5.0.10
       '@luma.gl/core': ~10.0.7
       '@luma.gl/engine': ~10.0.7
 
-  '@deck.gl/mesh-layers@10.0.0-rc.3':
-    resolution: {integrity: sha512-B8DA2MdNe+tGPLMhPIhhRaCtq8IfZdxxYaYheEutKpNmtOIjosAKlp8LRZRRa09/sN413trot920iH6KLoxJbQ==, tarball: https://registry.npmjs.org/@deck.gl/mesh-layers/-/mesh-layers-10.0.0-rc.3.tgz}
+  '@deck.gl/mesh-layers@10.0.0':
+    resolution: {integrity: sha512-KTIgbf7rCQ+kaoQmroJOtezrbITdYTgjyWT0a4ZHElCoBvjB4MkjaRpqIaQ2THnGuFOfwyfIGvLlbsJMIq0qmA==, tarball: https://registry.npmjs.org/@deck.gl/mesh-layers/-/mesh-layers-10.0.0.tgz}
     peerDependencies:
-      '@deck.gl/core': ~10.0.0-alpha
+      '@deck.gl/core': ~10.0.0
       '@luma.gl/core': ~10.0.7
       '@luma.gl/engine': ~10.0.7
       '@luma.gl/shaders': ~10.0.7
@@ -12419,7 +12419,7 @@ snapshots:
 
   '@csstools/css-tokenizer@4.0.3': {}
 
-  '@deck.gl/core@10.0.0-rc.3(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12))':
+  '@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12))':
     dependencies:
       '@loaders.gl/core': 5.0.11(sharp@0.35.6(@types/node@26.6.12))
       '@loaders.gl/images': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@26.6.12)))(apache-arrow@21.2.0)
@@ -12442,9 +12442,9 @@ snapshots:
       - sharp
       - texture-compressor
 
-  '@deck.gl/layers@10.0.0-rc.3(@deck.gl/core@10.0.0-rc.3(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12)))(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@26.6.12)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))':
+  '@deck.gl/layers@10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12)))(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@26.6.12)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))':
     dependencies:
-      '@deck.gl/core': 10.0.0-rc.3(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12))
+      '@deck.gl/core': 10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12))
       '@loaders.gl/core': 5.0.11(sharp@0.35.6(@types/node@26.6.12))
       '@loaders.gl/images': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@26.6.12)))(apache-arrow@21.2.0)
       '@luma.gl/core': 10.0.7(apache-arrow@21.2.0)
@@ -12461,9 +12461,9 @@ snapshots:
       - ml-matrix
       - texture-compressor
 
-  '@deck.gl/mesh-layers@10.0.0-rc.3(@deck.gl/core@10.0.0-rc.3(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12))':
+  '@deck.gl/mesh-layers@10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12))':
     dependencies:
-      '@deck.gl/core': 10.0.0-rc.3(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12))
+      '@deck.gl/core': 10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12))
       '@loaders.gl/core': 5.0.11(sharp@0.35.6(@types/node@26.6.12))
       '@loaders.gl/scene': 5.0.11(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@26.6.12)))(apache-arrow@21.2.0)
       '@luma.gl/core': 10.0.7(apache-arrow@21.2.0)

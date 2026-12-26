@@ -67,12 +67,11 @@ The strict folder of "Verification" disproved it:
 ## Verification
 
 Under test on 2026-12-26:
-`@deck.gl/layers` 10.0.0-rc.3 installed by pnpm 12.29.0 and run by Node 26.15.1.
-The manifest and the import of 10.0.0 were read in its published archive and at the tag `v10.0.0`,
-and are the same.
+`@deck.gl/layers` 10.0.0 installed by pnpm 12.29.0 and run by Node 26.15.1.
+The release candidate 10.0.0-rc.3 gave the same results.
 
 ```sh
-# in an empty folder whose package.json depends on @deck.gl/core and @deck.gl/layers 10.0.0-rc.3,
+# in an empty folder whose package.json depends on @deck.gl/core and @deck.gl/layers 10.0.0,
 # @luma.gl/core, @luma.gl/engine and @luma.gl/shaders 10.0.7, and @loaders.gl/core 5.0.11
 printf "packages: ['.']\nhoist: false\nautoInstallPeers: false\n" > pnpm-workspace.yaml
 pnpm install --ignore-scripts
@@ -162,9 +161,10 @@ A search of the repository for `VOUCHED` found no trust list on that day.
 Posting puts a person's account in front of strangers,
 a report judged low-effort can count against that person,
 and whether to post is theirs to decide.
-Not run,
+The reproduction of "Verification" was run on 10.0.0 on 2026-12-26.
+Not made,
 and owed before anyone posts:
-the reproduction on 10.0.0 itself and a public reproduction repository with a failing workflow.
+a public reproduction repository with a failing workflow.
 
 Do not file as-is:
 

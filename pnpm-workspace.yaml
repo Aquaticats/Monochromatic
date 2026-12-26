@@ -26,9 +26,9 @@ catalog:
   '@changesets/cli': '>=3.2.0'
   '@clack/prompts': '>=1.9.0'
   '@csstools/css-tokenizer': '>=4.0.3'
-  '@deck.gl/core': '10.0.0-rc.3'
-  '@deck.gl/layers': '10.0.0-rc.3'
-  '@deck.gl/mesh-layers': '10.0.0-rc.3'
+  '@deck.gl/core': '>=10.0.0'
+  '@deck.gl/layers': '>=10.0.0'
+  '@deck.gl/mesh-layers': '>=10.0.0'
   # DeepSeek Harness plugin APIs match the installed dsh 0.3.0-rc.4 runtime.
   # Exact prerelease pins keep workspace declarations and host contracts aligned.
   '@deepseek-ai/cordis': '4.2.1'
