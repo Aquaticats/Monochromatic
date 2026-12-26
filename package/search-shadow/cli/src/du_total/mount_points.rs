@@ -494,14 +494,14 @@ pub(crate) fn foreign_mount_points(
     let mut chosen: HashSet<PathBuf> = HashSet::new();
     let mut top_level: Vec<PathBuf> = Vec::new();
     for path in candidate {
-        let mut covered: bool = false;
+        let mut path_is_covered: bool = false;
         for ancestor in path.ancestors().skip(1) {
             if chosen.contains(ancestor) {
-                covered = true;
+                path_is_covered = true;
                 break;
             }
         }
-        if covered {
+        if path_is_covered {
             continue;
         }
         chosen.insert(path.clone());
@@ -514,8 +514,8 @@ pub(crate) fn foreign_mount_points(
 /// `pub(crate) fn has_uncounted_mount_below(place, mounts) -> io::Result<bool>` answers whether any mount below the
 /// place lies on a file system that is not already one of the countable whole file systems at or below the place.
 /// Why:
-/// The written-mount controls check the uncounted-mount rule without mounting anything;
-/// the root answer uses the same foreign list to decide which mounts to walk.
+/// This test-only wrapper lets the written-mount controls check the uncounted-mount rule without mounting anything;
+/// the production root answer uses `foreign_mount_points` directly to name the mounts it walks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -523,6 +523,7 @@ pub(crate) fn foreign_mount_points(
 ///   return foreignMountPoints(place, mounts, false).length > 0;
 /// }
 /// ```
+#[cfg(test)]
 pub(crate) fn has_uncounted_mount_below(
     place: &Place,
     mounts: &[MountEntry],
