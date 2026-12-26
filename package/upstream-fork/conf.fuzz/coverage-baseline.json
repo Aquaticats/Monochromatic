@@ -1,7 +1,7 @@
 {
   "bytes.ts": 5,
   "change-notifications.ts": 7,
-  "conf-crud.ts": 12,
+  "conf-crud.ts": 11,
   "conf-events.ts": 5,
   "conf.ts": 23,
   "config-dir.ts": 1,
