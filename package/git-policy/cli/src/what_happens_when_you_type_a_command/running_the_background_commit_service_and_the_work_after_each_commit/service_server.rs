@@ -238,7 +238,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
         listener,
         ConnectionShared {
             queue: acceptor_queue,
-            work: work_sender,
+            work: work_sender.clone(),
             drawn: Arc::clone(&drawn),
             board: Arc::clone(&board),
             release: settings.release.clone(),
