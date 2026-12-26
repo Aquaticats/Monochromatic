@@ -217,6 +217,10 @@ export async function createOverChain({
   /**
    Adds lines about host places passed over for a Windows screen job to what
    this workstation made.
+
+   @param made - machine this workstation made
+
+   @returns machine carrying the passed-over lines in its notes
    */
   function withHostFallbackNotes(made: CreatedMachine,): CreatedMachine {
     if (hostFallbackNotes.length === 0)

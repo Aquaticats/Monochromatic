@@ -219,7 +219,9 @@ export async function screenshotOverChain({
        Host alias the record names.
        */
       const { host, } = routed.record;
-      if (routed.provider.screenshot === undefined) {
+      if (routed.provider
+        .screenshot
+        === undefined) {
         throw new Error(`screenshots are taken only of guests on this machine (--backend libvirt) and machines under Hyper-V (--backend hyper-v): a rented machine's screen is not reachable from here, and ${args.name} was named on another backend`,);
       }
       return await routed.provider

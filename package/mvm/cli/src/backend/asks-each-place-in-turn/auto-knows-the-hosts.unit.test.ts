@@ -1441,7 +1441,7 @@ await describe({
             backend: 'hyper-v',
             computer: 'other-computer',
             createdAt: '2026-12-25T19:00:00.000Z',
-            folder: 'C:\\ProgramData\\mvm\\windows-fall-1-old',
+            folder: String.raw`C:\ProgramData\mvm\windows-fall-1-old`,
             machineId: 'old-machine',
             name: 'fall-1',
             pid: 4_242,
