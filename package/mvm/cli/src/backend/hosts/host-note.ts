@@ -160,7 +160,14 @@ export async function readHostNotes({
    Old single notes file's text, absent when it stands not there.
    */
   const legacyText = sources.legacy;
-  if (legacyText !== undefined) {
+  if ((legacyText !== undefined) && (legacyText.trim() === '')) {
+    warnDamagedNote({
+      alias,
+      file: legacyPath,
+      why: 'empty',
+    },);
+  }
+  if ((legacyText !== undefined) && (legacyText.trim() !== '')) {
     /**
      Notes the old file holds, or the sentinel after parseHostNotes threw.
      */
