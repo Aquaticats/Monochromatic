@@ -180,7 +180,7 @@ pub(crate) fn way_back_to_an_older_release() -> &'static str {
 pub(crate) fn add_way_back_to_release_age_findings(problems: &mut [String]) {
     for problem in problems {
         if problem.contains("passes minimumReleaseAge") {
-            problem.push(' ');
+            problem.push_str(". ");
             problem.push_str(way_back_to_an_older_release());
         }
     }
