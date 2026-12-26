@@ -260,11 +260,7 @@ impl Reconciling {
                     ),
                 }))));
             }
-            (Some(false), Some(false))
-                if local_merge_in_remote
-                    && std::env::var_os("MONOCHROMATIC_NEVER_SET_FOR_THE_RED_CONTROL")
-                        .is_some() =>
-            {
+            (Some(false), Some(false)) if local_merge_in_remote => {
                 return Ok(ReconcileStep::Done(Ok(Integrated::Finished(PushAttempt {
                     exit_code: 0,
                     signal: None,
