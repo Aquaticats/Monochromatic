@@ -122,13 +122,22 @@ use std::time::Duration;
 ///     `f64` is a 64-bit fraction,
 ///     as a TS `number` is.
 /// Why:
-///     Placeholder until the five measured ratios on a rented machine set the bound.
+///     One and a half times the highest of five measured ratios,
+///     5.428.
+///     Measured 2026-12-25 on a rented Google Cloud machine,
+///     c3-standard-4,
+///     4 vCPUs,
+///     16 GiB,
+///     Intel Xeon Platinum 8481C CPU @ 2.70GHz:
+///     ratios 5.333 to 5.428,
+///     control against itself 1.001 to 1.028,
+///     fastest subject turns 387.75 to 390.89 ms against 71.98 to 72.90 ms.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_TIMES = 1000.0;
+/// const MOST_TIMES = 8.142;
 /// ```
-const MOST_TIMES: f64 = 1000.0;
+const MOST_TIMES: f64 = 8.142;
 
 /// What:
 ///     One whole round of all arms thrown away first,

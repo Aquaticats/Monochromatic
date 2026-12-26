@@ -5383,6 +5383,30 @@ so each width asserts its share of the totals the single test asserted.
 from the package directory (the package is its own workspace root)
 and that the timeout terminates a test that sleeps for a minute.
 
+### First-picture speed test
+
+`pants --no-pantsd export-codegen //package/ide/app:test.wayland` runs the window test
+`tests/how_fast_the_first_picture_shows.rs` on the host.
+It starts the built `monochromatic-ide` in the repository's headless nested compositor over a one-line fixture file
+in a disposable project and throwaway `HOME`,
+with no language server and no request.
+Readiness is the line `the frame drew the source text` naming the fixture text in the program's log;
+the test prints that line with `FIRST PICTURE | the source navigator |`.
+The subject and an empty Slint window run by `slint-viewer` in the same compositor take turns,
+and each turn is the processor time of every thread of the program until readiness.
+The bound `MOST_TIMES` is `8.142`,
+one and a half times the highest of five ratios measured on 2026-12-25 on a rented Google Cloud machine,
+c3-standard-4 with 4 vCPUs and 16 GiB and an Intel Xeon Platinum 8481C CPU @ 2.70GHz:
+ratios 5.333 to 5.428,
+the control against itself 1.001 to 1.028,
+fastest subject turns 387.75 to 390.89 ms against 71.98 to 72.90 ms.
+The task builds the test binary with the `cpu-vulkan-for-tests` feature,
+which lets the IDE open Mesa's llvmpipe CPU Vulkan adapter on a runner with no graphics card;
+the shipped build leaves that feature off and still refuses CPU adapters.
+The language worker starts on the first tick after the first frame is drawn,
+and each reload worker builds its syntax engine at its first request,
+so neither registry nor highlighting startup work runs before the first picture.
+
 ### Dependencies optimized in the dev profile
 
 `Cargo.toml` sets `[profile.dev.package."*"] opt-level = 2`,
