@@ -158,31 +158,29 @@ the others that of 2026-12-25 13:20.
     so a new name beside it holds no landed worktree (task 264);
   - the removal of a plain worktree that was cut off is finished by the next one (task 262).
 
-  All parts are in,
-  with `main` of 2026-12-26 04:37.
-  Load runs and whole suites found five faults in the new landing of held commits,
-  each mended with a control that is red without it:
-  a commit whose lock's holder ended before the first look was never tried again;
-  every ordinary command spoke of a lock that never was;
-  two held commits could land in the wrong order;
-  the branch could move without its index;
-  a branch that moved during a try counted as tried.
-  The gate of 04:38 was red for one real fault:
-  in a process namespace of its own a merge removed a dead index lock without saying so.
-  Mended in `14169bef87a`,
-  on which the gate runs again.
-  The ZFS suite is green,
-  but four of its tests report that they did not run:
-  a reboot,
-  two power cuts and the delegated account.
-  They run apart on `test/git-policy-cli-alpha-147-outlives-a-power-cut`,
-  and the install waits for them.
-  One control is not explained:
+  It is on `main` since 2026-12-26 06:08 (merge `363dabe9e45`),
+  and GitHub builds the release since 06:09.
+  The gate on `9aa577682ba` had one red control among 15,678 tests.
+  That control took the add's moment from the exact clock,
+  while the kernel stamps files from a clock that runs behind it;
+  the program takes both from files.
+  Only that test file changed afterwards,
+  and it was run again alone.
+  The ZFS suite,
+  two power cuts,
+  a reboot and the delegated account are green on `e0c519954de`;
+  no line that names ZFS changed since.
+  **Left for the install**:
   `a_removal_the_service_was_killed_in_is_finished_later` was red once,
   in a whole run on 2026-12-26 03:25,
   and in none since.
-  An author looks for its cause;
-  the install waits for the answer.
+  An author looks for its cause on `fix/git-policy-cli-which-service-removes-in-the-killed-control`.
+  With the answer,
+  `keep/review-147/may-be-installed.txt` is written,
+  `install-147-b` installs the account's half,
+  and the root half needs one touch of the owner's key.
+  The same question to the owner carries the ZFS permission for the dataset of the main checkout
+  and the AppArmor rules for the Mac and the Windows computer.
   The checks of each part stand in `keep/alpha-147-checks.md` of the session's scratch folder.
 - **The release after that** holds the two faster adds:
   - `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills` (task 213):
@@ -195,7 +193,9 @@ the others that of 2026-12-25 13:20.
     The reports are `root.md` and `order.md` in `keep/review-147-new-add/`.
     Both are mended and read by the session;
     a silent root half gives the worktree through Git's own checkout after one wait of 30 s,
-    and the ZFS suite runs on that state.
+    and the ZFS suite on that state has 111 of 112 tests green:
+    the control of the silent root half looks for a snapshot that is not there,
+    and its author finds out who is right.
     The control that attacks the unmount had never run anywhere:
     it was skipped and counted as passed.
     The recipe now refuses every skipped test that no other step runs.
