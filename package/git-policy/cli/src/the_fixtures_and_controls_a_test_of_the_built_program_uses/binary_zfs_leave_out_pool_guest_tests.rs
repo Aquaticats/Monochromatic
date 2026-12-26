@@ -1014,7 +1014,7 @@ fn run_add_pair_case(
                 b"tracked\n",
             )
             .expect("the tracked file");
-            fixture.git(&["add", "--", "lo-case-tracked/.gradle/keep.txt"]);
+            fixture.git(&["add", "-f", "--", "lo-case-tracked/.gradle/keep.txt"]);
             fixture.git(&[
                 "-c",
                 "user.name=Fixture",
@@ -1033,7 +1033,7 @@ fn run_add_pair_case(
                 b"kept\n",
             )
             .expect("the tracked file");
-            fixture.git(&["add", "--", "lo-case-untracked/.cache/keep.txt"]);
+            fixture.git(&["add", "-f", "--", "lo-case-untracked/.cache/keep.txt"]);
             fixture.git(&[
                 "-c",
                 "user.name=Fixture",
