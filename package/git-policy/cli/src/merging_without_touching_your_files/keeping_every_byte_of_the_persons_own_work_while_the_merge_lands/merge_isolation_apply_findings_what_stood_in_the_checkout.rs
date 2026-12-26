@@ -75,7 +75,7 @@ fn what_stood_in_the_way(held: &WhatStoodInTheCheckout<'_>) -> String {
                 held_commit
                     .locks
                     .iter()
-                    .map(crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_apply_findings::a_lock_in_backticks)
+                    .map(|lock| crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_apply_findings::a_lock_in_backticks(lock.as_path()))
                     .collect::<Vec<String>>()
                     .join(", ")
             )
