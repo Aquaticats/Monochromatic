@@ -119,31 +119,6 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 pub(crate) const UNREADABLE_PROCESS_REASON: &str = "PID ";
 
 /// What:
-///  The removal on the evidence a PID file names a number this process table does not have,
-///  kept for controls of that proof.
-/// Why:
-///   The merge and the commit service both ask `remove_if_unowned` now,
-///  and this entry point shows the same body against the older evidence of disuse.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// removeIfTheOwnerIsGone(platform, index, scan) // 'removed' | 'changed' | 'kept'
-/// ```
-#[cfg(test)]
-pub(crate) fn remove_if_the_owner_is_gone(
-    platform: &Platform,
-    index: &Path,
-    scan: &dyn Fn(&Path, u64, u64) -> HolderEvidence,
-) -> Unheld {
-    return remove_when(
-        platform,
-        index,
-        Walk::Given(scan),
-        Disuse::PidFileOfAGoneProcess,
-    );
-}
-
-/// What:
 ///  Removes the empty `index.lock` of `index` when no living program can still need it:
 ///  no readable process holds it open in every namespace this account can see,
 ///  no record names a live maker,
@@ -260,12 +235,6 @@ fn remove_when(
     let mut stale_pid_file: bool = matches!(&pid_file, PidFile::Owner(_, owner) if owner.gone());
     let no_live_writer: bool = (platform.live_git_writer)(index, identity.ctime_ms);
     let disuse_proved: bool = match disuse {
-        // A number this table does not have may also be a live Git's of another PID namespace; the empty lock and the
-        //  complete scan that finds no holder are the rest of the proof, and only an empty lock is reached here
-        //  (cross-vendor review of 2026-11-09, findings 1 and 2).
-        Disuse::PidFileOfAGoneProcess => {
-            matches!(&pid_file, PidFile::Owner(_, owner) if owner.gone()) && no_live_writer
-        }
         Disuse::Unowned => match &pid_file {
             // A PID file that names nobody says nothing, so the other proofs decide and it goes with the lock.
             PidFile::Absent => no_live_writer,
@@ -356,13 +325,8 @@ fn remove_when(
             return Unheld::Kept;
         }
     }
-    let gone_pid: Option<i64> = match (&pid_file, disuse) {
-        (PidFile::Owner(pid, owner), Disuse::PidFileOfAGoneProcess) if owner.gone() => Some(*pid),
-        (PidFile::Owner(pid, owner), Disuse::Unowned)
-            if owner.gone() || owner.starts_after(&identity) =>
-        {
-            Some(*pid)
-        }
+    let gone_pid: Option<i64> = match &pid_file {
+        PidFile::Owner(pid, owner) if owner.gone() => Some(*pid),
         _ => None,
     };
     let mut proof: Proof = Proof {
@@ -385,7 +349,7 @@ fn remove_when(
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Unheld::Changed,
         Err(_) => return Unheld::Kept,
     };
-    if !still_the_judged_file_on(&on_path, &opened) {
+    if !still_the_judged_file_on(&on_path_now, &opened) {
         return Unheld::Kept;
     }
     // A control reaches a kill between the last look and the rename.
@@ -442,7 +406,7 @@ fn remove_when(
                             return Unheld::Kept;
                         }
                     };
-                    if !still_the_judged_file_on(&on_path, &opened) {
+                    if !still_the_judged_file_on(&on_path_now, &opened) {
                         let _removed = std::fs::remove_file(lock_aside.as_path());
                         remove_empty_set_aside_folder(folder.as_path());
                         return Unheld::Kept;

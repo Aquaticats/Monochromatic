@@ -210,24 +210,6 @@ fn git_dir_of_worktree_root(root: &Path) -> Option<PathBuf> {
 }
 
 /// What:
-///  The Git directory of the nearest worktree whose `.git` entry lies at or above `start`.
-/// Why:
-///  A Git process whose working directory or `-C` path lies inside a worktree uses that worktree's Git directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// nearestGitDir(start) // walk parent folders for a .git directory or gitdir pointer
-/// ```
-fn nearest_git_dir(start: &Path) -> Option<PathBuf> {
-    for ancestor in start.ancestors() {
-        if let Some(found) = git_dir_of_worktree_root(ancestor) {
-            return Some(found);
-        }
-    }
-    return None;
-}
-
-/// What:
 ///  The path a command option value names,
 ///  resolved against the process's working directory.
 /// Why:

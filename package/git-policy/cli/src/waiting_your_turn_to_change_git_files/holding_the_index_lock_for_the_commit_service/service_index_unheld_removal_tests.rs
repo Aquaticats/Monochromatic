@@ -980,7 +980,7 @@ fn a_lock_a_process_this_table_does_not_have_left_is_removed_and_one_a_live_proc
     std::fs::write(&lock, "").expect("the killed Git's lock");
     std::fs::write(pid_file.as_path(), format!("pid {}\n", dead_pid()))
         .expect("the PID file of a process that is gone");
-    let outcome: Unheld = remove_if_the_owner_is_gone(&SYSTEM, &index, &complete_and_empty);
+    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &complete_and_empty);
     assert!(
         matches!(outcome, Unheld::Removed(_)),
         "a lock a process this table does not have left is removed: {outcome:?}"
@@ -991,7 +991,7 @@ fn a_lock_a_process_this_table_does_not_have_left_is_removed_and_one_a_live_proc
     std::fs::write(pid_file.as_path(), format!("pid {}\n", std::process::id()))
         .expect("the PID file of this process, which runs");
     assert_eq!(
-        remove_if_the_owner_is_gone(&SYSTEM, &index, &complete_and_empty),
+        remove_if_unowned(&SYSTEM, &index, &complete_and_empty),
         Unheld::Kept
     );
     assert!(lock.exists(), "a live owner's lock is left where it is");
@@ -1013,7 +1013,7 @@ fn a_killed_processes_lock_is_kept_when_anything_may_still_use_it() {
     // A Git's editor-phase lock holds the whole index; removing it would make that commit fail when the editor closes.
     std::fs::write(&lock, "a written index").expect("a lock with content");
     assert_eq!(
-        remove_if_the_owner_is_gone(&SYSTEM, &index, &complete_and_empty),
+        remove_if_unowned(&SYSTEM, &index, &complete_and_empty),
         Unheld::Kept
     );
     assert!(lock.exists(), "a lock with content is never removed");
@@ -1024,7 +1024,7 @@ fn a_killed_processes_lock_is_kept_when_anything_may_still_use_it() {
     )
     .expect("the service's marker");
     assert_eq!(
-        remove_if_the_owner_is_gone(&SYSTEM, &index, &complete_and_empty),
+        remove_if_unowned(&SYSTEM, &index, &complete_and_empty),
         Unheld::Kept
     );
     assert!(
@@ -1045,10 +1045,7 @@ fn a_killed_processes_lock_is_kept_when_anything_may_still_use_it() {
             unresolvable: Vec::new(),
         };
     };
-    assert_eq!(
-        remove_if_the_owner_is_gone(&SYSTEM, &index, &scanned),
-        Unheld::Kept
-    );
+    assert_eq!(remove_if_unowned(&SYSTEM, &index, &scanned), Unheld::Kept);
     assert!(lock.exists(), "a held lock is never removed");
     release(child);
     remove(root.as_path());
@@ -1075,11 +1072,10 @@ fn the_words_of_a_removal_that_acted_on_a_pid_file_name_the_evidence_it_acted_on
     std::fs::write(&lock, "").expect("the killed Git's lock");
     std::fs::write(lock_pid_path(&index), format!("pid {pid}\n"))
         .expect("the PID file of a process that is gone");
-    let Unheld::Removed(proof) = remove_if_the_owner_is_gone(&SYSTEM, &index, &complete_and_empty)
-    else {
+    let Unheld::Removed(proof) = remove_if_unowned(&SYSTEM, &index, &complete_and_empty) else {
         panic!("a lock a process this table does not have left is removed");
     };
-    assert_eq!(proof.disuse, Disuse::PidFileOfAGoneProcess);
+    assert_eq!(proof.disuse, Disuse::Unowned);
     assert_eq!(proof.gone_pid, Some(pid));
     let journal: String = journal_words(&proof);
     let told: String = told_words(&proof);
