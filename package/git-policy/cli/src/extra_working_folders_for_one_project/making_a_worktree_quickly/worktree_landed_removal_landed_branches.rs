@@ -352,7 +352,10 @@ pub(crate) fn finished_branches(
 ///  got `tip` through that landing:
 ///  the work went on into it,
 ///  and nobody built on this branch there.
-///  That covers a main branch no checkout holds,
+///  So does a branch the receiving branch was itself made from:
+///  the work goes back there,
+///  also when the landing only moved the receiving branch forward and left no commit of its own.
+///  Both cover a main branch no checkout holds,
 ///  which `lineage` cannot name.
 ///
 /// In TS you'd write (pseudocode):
@@ -377,7 +380,7 @@ pub(crate) fn a_branch_builds_on_tip(
     }
     // Take the receiving branch's own tip when the landing left it past `tip`.
     // Why: a landing that only moved the receiving branch forward has no commit of its own that could tell a branch the
-    //      work went on into from one that was built on this branch, so there the question below is not asked.
+    //      work went on into from one that was built on this branch, so there only the branches' origins can tell.
     let landed_at: Option<String> = holders
         .iter()
         .find(|one| return one.reference == receiving && one.tip != tip)
@@ -393,6 +396,9 @@ pub(crate) fn a_branch_builds_on_tip(
         }
         if other.tip != tip {
             if lineage.made_at(other.reference.as_str()).as_deref() == Some(tip) {
+                continue;
+            }
+            if lineage.landed(receiving.as_str(), other.reference.as_str()) {
                 continue;
             }
             if let Some(landing) = landed_at.as_deref() {
