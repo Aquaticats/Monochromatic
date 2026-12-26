@@ -126,8 +126,12 @@ pub(crate) fn candidates_landed_by_merge(
         // A branch built on this tip and gone on from it is another branch's work, not a landing:
         // ask every branch that contains the tip, including one whose own tip has moved past it.
         let containing: Vec<Landing> = branches_that_contain(context, cwd, one.tip.as_str())?;
+        let other_branches: Vec<Landing> = containing
+            .into_iter()
+            .filter(|other| return other.reference != receiving)
+            .collect();
         if another_branch_took_the_tip(
-            containing.as_slice(),
+            other_branches.as_slice(),
             lineage,
             one.reference.as_str(),
             one.tip.as_str(),
@@ -308,6 +312,10 @@ pub(crate) fn another_branch_took_the_tip(
                 }),
                 false => None,
             };
+        // A branch whose tip went on past this tip contains only part of its history here: its work passed through.
+        if other.tip != tip {
+            return true;
+        }
         if lineage.moved_onto(other.reference.as_str(), tip, merge_move) {
             return true;
         }

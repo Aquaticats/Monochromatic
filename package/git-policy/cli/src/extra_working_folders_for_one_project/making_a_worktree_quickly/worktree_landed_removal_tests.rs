@@ -5702,6 +5702,19 @@ fn an_older_branch_fast_forwarding_onto_a_newer_one_keeps_the_newer_worktree() {
     // A branch that took the gate's tip and went on from it, as the four branches in the live case did.
     git(child.as_path(), &["merge", "--quiet", "gate"]);
     commit_file_in(child.as_path(), "child.txt", "work built on the gate\n");
+    let born: PathBuf = root.join("born");
+    git(
+        gate.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "born",
+            born.to_str().expect("a UTF-8 fixture path"),
+        ],
+    );
+    commit_file_in(born.as_path(), "born.txt", "work begun at the gate's tip\n");
     let before: String = head_of(older.as_path());
     let registered_before: RegisteredBefore = registrations_now(&Landed {
         root: root.clone(),
