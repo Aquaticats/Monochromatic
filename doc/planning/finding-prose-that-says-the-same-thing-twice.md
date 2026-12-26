@@ -180,6 +180,35 @@ decided while starting the build:
   Asking `file-enforcer explain` took about 0.2 seconds for each file with twelve calls at once,
   which is eight minutes for the live Markdown.
 
+### Memory of the neighbour search
+
+Measured on 2026-12-26 with 104969 vectors
+(the real ones of the test,
+repeated),
+twice for each way.
+The times are scaled up from a few passages for each thread.
+
+- Every vector whole in memory,
+  twelve threads:
+  803 MB at the peak,
+  about 3 minutes.
+- Whole vectors in a file,
+  their first 256 numbers in memory that all threads share,
+  twelve threads:
+  396 to 399 MB,
+  2.7 to 4.2 minutes.
+- The same with four threads:
+  247 MB,
+  7.4 to 11.7 minutes.
+
+**Written by Claude**:
+the tool keeps whole vectors in a binary file and uses four threads unless told otherwise,
+because a full comparison is rare and a check of a change compares only the changed passages.
+Vectors are never kept as JSON:
+all of them would be about 900 MB of text,
+which is more than one string can hold in Node.
+A test holds the peak memory at full size.
+
 ## Open
 
 - The cut-offs rest on 34 real and 74 false pairs that Claude judged alone.
