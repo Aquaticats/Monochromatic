@@ -393,10 +393,10 @@ jobs:
 
   build-android:
     # Its APKs are signed with the release key, and anybody can fetch a public repository's workflow artifacts, so it starts
-    # once the commit is proven. That keeps a release no later only while the proof and this job together stay under
-    # the Windows build: proof runs took 25 minutes and 52 to 66 minutes (51766965007, 51727000959 and 51718966390,
-    # 2026-12-24), this job 22 at most, beside a Windows build of 61 (51766965007). An alpha waits for no proof, so
-    # its skipped proof job does not stop this one.
+    # once the commit is proven. That keeps a release no later only while the proof and this job (22 minutes at most)
+    # together stay under the Windows build of 61 minutes (51766965007): 25 + 22 = 47 minutes keeps it no later, while
+    # 52 + 22 = 74 and 66 + 22 = 88 minutes do not (proof runs 51766965007, 51727000959 and 51718966390, 2026-12-24
+    # and 25). An alpha waits for no proof, so its skipped proof job does not stop this one.
     needs: [detect, proof]
     if: ${{ !cancelled() && !failure() && needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_android == 'true' && (needs.detect.outputs.alpha == 'true' || needs.proof.result == 'success') }}
     runs-on: ubuntu-24.04
