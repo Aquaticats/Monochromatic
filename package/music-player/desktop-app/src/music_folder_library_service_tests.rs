@@ -3,20 +3,6 @@
 use super::*;
 use crate::folder_write_failure::FolderWriteFailureSituation;
 use crate::refresh_test_support::TempTree;
-use truepeak_core::DecisionKind;
-use truepeak_core::appended_records::{
-    FileKind,
-    Record,
-    TrackFact,
-    parse_file_name,
-    read_records,
-};
-use truepeak_core::facts_of_a_library::{
-    Level,
-    LookReport,
-    ObservedFile,
-    TakeOverReport,
-};
 use std::fs;
 use std::path::{
     Path,
@@ -36,6 +22,20 @@ use std::time::{
     Duration,
     Instant,
 };
+use truepeak_core::DecisionKind;
+use truepeak_core::appended_records::{
+    FileKind,
+    Record,
+    TrackFact,
+    parse_file_name,
+    read_records,
+};
+use truepeak_core::facts_of_a_library::{
+    Level,
+    LookReport,
+    ObservedFile,
+    TakeOverReport,
+};
 
 #[path = "music_folder_library_writes_while_measuring_tests.rs"]
 mod writes_while_measuring;
@@ -47,7 +47,11 @@ fn identity() -> CacheIdentity {
     return crate::peakcache::cache_identity();
 }
 
-fn observed(path: &[u8], size: u64, time: i128) -> ObservedFile {
+fn observed(
+    path: &[u8],
+    size: u64,
+    time: i128,
+) -> ObservedFile {
     return ObservedFile {
         path: path.to_vec(),
         size,
@@ -55,7 +59,10 @@ fn observed(path: &[u8], size: u64, time: i128) -> ObservedFile {
     };
 }
 
-fn decision(gain: f32, kind: DecisionKind) -> Decision {
+fn decision(
+    gain: f32,
+    kind: DecisionKind,
+) -> Decision {
     return Decision {
         gain,
         kind,
@@ -72,7 +79,11 @@ fn look(files: Vec<ObservedFile>) -> FolderLook {
     };
 }
 
-fn base_request(tree: &TempTree, opened: &Path, app: &Path) -> OpenRequest {
+fn base_request(
+    tree: &TempTree,
+    opened: &Path,
+    app: &Path,
+) -> OpenRequest {
     let home = tree.path("home");
     fs::create_dir_all(&home).expect("home fixture");
     return OpenRequest {
@@ -84,16 +95,21 @@ fn base_request(tree: &TempTree, opened: &Path, app: &Path) -> OpenRequest {
     };
 }
 
-fn wait_event(
-    library: &MusicFolderLibrary,
-) -> MusicFolderEvent {
+fn wait_event(library: &MusicFolderLibrary) -> MusicFolderEvent {
     let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
     loop {
         // The answer a folder without a cache sends before it is ready is passed over.
-        if let Some(event) = library.take_events().into_iter().find(|sent| return !matches!(sent, MusicFolderEvent::NoCacheFolder(_))) {
+        if let Some(event) = library
+            .take_events()
+            .into_iter()
+            .find(|sent| return !matches!(sent, MusicFolderEvent::NoCacheFolder(_)))
+        {
             return event;
         }
-        assert!(Instant::now() < deadline, "the worker sent no event in time");
+        assert!(
+            Instant::now() < deadline,
+            "the worker sent no event in time"
+        );
         std::thread::sleep(Duration::from_millis(5));
     }
 }
@@ -116,7 +132,11 @@ fn open_library(
     return (library, answer);
 }
 
-fn apply_look(library: &MusicFolderLibrary, look: FolderLook, day: u32) -> LookReport {
+fn apply_look(
+    library: &MusicFolderLibrary,
+    look: FolderLook,
+    day: u32,
+) -> LookReport {
     library.apply_look(look, day).expect("look request");
     return match wait_event(library) {
         MusicFolderEvent::LookApplied(Ok(report), _) => report,
@@ -124,10 +144,17 @@ fn apply_look(library: &MusicFolderLibrary, look: FolderLook, day: u32) -> LookR
     };
 }
 
-fn take_over(library: &MusicFolderLibrary, present: Vec<ObservedFile>) -> TakeOverReport {
+fn take_over(
+    library: &MusicFolderLibrary,
+    present: Vec<ObservedFile>,
+) -> TakeOverReport {
     library.take_over(present).expect("takeover request");
     return match wait_event(library) {
-        MusicFolderEvent::TookOver { error: None, report: Some(report), .. } => report,
+        MusicFolderEvent::TookOver {
+            error: None,
+            report: Some(report),
+            ..
+        } => report,
         _ => panic!("expected a takeover answer"),
     };
 }
@@ -135,21 +162,36 @@ fn take_over(library: &MusicFolderLibrary, present: Vec<ObservedFile>) -> TakeOv
 fn flush_facts(library: &MusicFolderLibrary) -> FlushResult {
     library.flush_facts().expect("flush request");
     return match wait_event(library) {
-        MusicFolderEvent::Flushed { result, .. } => result,
+        MusicFolderEvent::Flushed {
+            result,
+            ..
+        } => result,
         _ => panic!("expected a flush answer"),
     };
 }
 
-fn write_listening(library: &MusicFolderLibrary, state: ListeningState) -> ListeningFlushResult {
-    library.write_listening_state(state).expect("listening request");
+fn write_listening(
+    library: &MusicFolderLibrary,
+    state: ListeningState,
+) -> ListeningFlushResult {
+    library
+        .write_listening_state(state)
+        .expect("listening request");
     return match wait_event(library) {
         MusicFolderEvent::ListeningWritten(result) => result,
         _ => panic!("expected a listening answer"),
     };
 }
 
-fn record_measurement_wait(library: &MusicFolderLibrary, file: ObservedFile, decision: Decision, content_id: Option<u128>) -> Option<TrackFact> {
-    library.record_measurement(file, decision, content_id).expect("measurement request");
+fn record_measurement_wait(
+    library: &MusicFolderLibrary,
+    file: ObservedFile,
+    decision: Decision,
+    content_id: Option<u128>,
+) -> Option<TrackFact> {
+    library
+        .record_measurement(file, decision, content_id)
+        .expect("measurement request");
     return match wait_event(library) {
         MusicFolderEvent::Measured(Ok(record)) => record,
         _ => panic!("expected a measurement answer"),
@@ -177,7 +219,10 @@ fn cache_names(cache_folder: &Path) -> Vec<String> {
     return names;
 }
 
-fn copy_cache_files(from: &Path, to: &Path) {
+fn copy_cache_files(
+    from: &Path,
+    to: &Path,
+) {
     fs::create_dir_all(to).expect("destination cache folder");
     for raw_cache_entry in fs::read_dir(from).expect("source cache folder") {
         let cache_entry = raw_cache_entry.expect("cache entry");
@@ -240,7 +285,10 @@ fn wait_for_marker(
         if let Ok(Some(status)) = child.try_wait() {
             panic!("child ended before reaching the note: {status}");
         }
-        assert!(Instant::now() < deadline, "child did not reach the note in time");
+        assert!(
+            Instant::now() < deadline,
+            "child did not reach the note in time"
+        );
         std::thread::sleep(Duration::from_millis(10));
     }
 }
@@ -301,7 +349,10 @@ fn open_without_cache_answers_empty_and_creates_nothing() {
     let (_library, answer) = open_library(&tree, &opened, &app);
     assert!(answer.library.list.tracks.is_empty());
     assert!(answer.last_listening_state.is_none());
-    assert!(!answer.cache_folder.exists(), "opening creates no cache folder");
+    assert!(
+        !answer.cache_folder.exists(),
+        "opening creates no cache folder"
+    );
 }
 
 #[test]
@@ -334,7 +385,10 @@ fn launch_opens_only_the_own_facts_and_listening_files() {
     let recorder = opened_paths.clone();
     let hooks = Arc::new(DesktopTestHooks {
         on_open_read: Some(Box::new(move |path| {
-            recorder.lock().expect("record list").push(path.to_path_buf());
+            recorder
+                .lock()
+                .expect("record list")
+                .push(path.to_path_buf());
         })),
         before_append: None,
         before_new_file: None,
@@ -346,7 +400,13 @@ fn launch_opens_only_the_own_facts_and_listening_files() {
     let recorded = opened_paths.lock().expect("record list").clone();
     let mut names: Vec<String> = recorded
         .iter()
-        .map(|path| return path.file_name().expect("name").to_string_lossy().into_owned())
+        .map(|path| {
+            return path
+                .file_name()
+                .expect("name")
+                .to_string_lossy()
+                .into_owned();
+        })
         .collect();
     names.sort();
     assert_eq!(names.len(), 2);
@@ -354,7 +414,11 @@ fn launch_opens_only_the_own_facts_and_listening_files() {
     assert!(names[0].starts_with("facts-") || names[1].starts_with("facts-"));
     assert!(names[0].starts_with("listening-") || names[1].starts_with("listening-"));
     assert_eq!(answer.library.list.tracks.len(), 1);
-    assert!(!recorded.iter().any(|path| return path.to_string_lossy().contains("another device")));
+    assert!(
+        !recorded
+            .iter()
+            .any(|path| return path.to_string_lossy().contains("another device"))
+    );
     let _ = cache_folder;
 }
 
@@ -395,7 +459,10 @@ fn an_unchanged_library_writes_nothing_over_two_launches() {
         let path = cache_folder.join(&name);
         assert_eq!(fs::read(&path).expect("cache bytes"), bytes);
         assert_eq!(
-            fs::metadata(&path).expect("cache metadata").modified().expect("modified time"),
+            fs::metadata(&path)
+                .expect("cache metadata")
+                .modified()
+                .expect("modified time"),
             modified,
             "unchanged file {name} was written"
         );
@@ -416,7 +483,11 @@ fn a_full_disk_from_the_injected_writer_keeps_records_and_retries() {
         before_new_file: Some(Box::new(move |_path| {
             if flag.swap(false, Ordering::SeqCst) {
                 // The system's own "no room left" number: `ENOSPC`, or `ERROR_DISK_FULL` on Windows.
-                return Err(io::Error::from_raw_os_error(if cfg!(windows) { 112 } else { 28 }));
+                return Err(io::Error::from_raw_os_error(if cfg!(windows) {
+                    112
+                } else {
+                    28
+                }));
             }
             return Ok(());
         })),
@@ -495,7 +566,12 @@ fn two_devices_copy_files_back_and_forth_and_take_over_each_others_levels() {
         let (library, answer) = open_library(&tree, &lib_a, &app_a);
         a_number = answer.writer_number;
         apply_look(&library, look(vec![one.clone()]), 10);
-        record_measurement_wait(&library, one.clone(), decision(0.4, DecisionKind::ProbeEstimate), Some(1));
+        record_measurement_wait(
+            &library,
+            one.clone(),
+            decision(0.4, DecisionKind::ProbeEstimate),
+            Some(1),
+        );
         assert!(flush_facts(&library).failure.is_none());
     }
     let a_old_name: String = cache_names(&cache_a)
@@ -508,7 +584,12 @@ fn two_devices_copy_files_back_and_forth_and_take_over_each_others_levels() {
         let (library, _) = open_library(&tree, &lib_b, &app_b);
         let report = take_over(&library, vec![one.clone()]);
         assert_eq!(report.records_to_add.len(), 1);
-        record_measurement_wait(&library, one.clone(), decision(0.7, DecisionKind::FullScanExact), Some(1));
+        record_measurement_wait(
+            &library,
+            one.clone(),
+            decision(0.7, DecisionKind::FullScanExact),
+            Some(1),
+        );
         let flush = flush_facts(&library);
         assert!(flush.failure.is_none());
     }
@@ -531,7 +612,12 @@ fn two_devices_copy_files_back_and_forth_and_take_over_each_others_levels() {
     {
         let (library, _) = open_library(&tree, &lib_a, &app_a);
         apply_look(&library, look(vec![one.clone(), two.clone()]), 10);
-        record_measurement_wait(&library, two.clone(), decision(0.3, DecisionKind::FullScanExact), Some(2));
+        record_measurement_wait(
+            &library,
+            two.clone(),
+            decision(0.3, DecisionKind::FullScanExact),
+            Some(2),
+        );
         let flush = flush_facts(&library);
         assert!(flush.failure.is_none());
     }
@@ -539,7 +625,10 @@ fn two_devices_copy_files_back_and_forth_and_take_over_each_others_levels() {
         .into_iter()
         .filter(|name| return facts_file_name(name))
         .collect();
-    assert!(facts_a.len() >= 2, "a new number was taken after the older copy");
+    assert!(
+        facts_a.len() >= 2,
+        "a new number was taken after the older copy"
+    );
     copy_cache_files(&cache_a, &cache_b);
     {
         let (library, _) = open_library(&tree, &lib_b, &app_b);
@@ -566,7 +655,12 @@ fn a_second_running_copy_holds_its_own_number() {
     assert_ne!(first.1.writer_number, second.1.writer_number);
     let present = vec![observed(b"A/1.flac", 10, TIME_A)];
     apply_look(&first.0, look(present.clone()), 10);
-    record_measurement_wait(&first.0, present[0].clone(), decision(0.6, DecisionKind::FullScanExact), Some(4));
+    record_measurement_wait(
+        &first.0,
+        present[0].clone(),
+        decision(0.6, DecisionKind::FullScanExact),
+        Some(4),
+    );
     assert!(flush_facts(&first.0).failure.is_none());
     let report = take_over(&second.0, present);
     assert_eq!(report.records_to_add.len(), 1);
@@ -594,7 +688,10 @@ fn a_cache_folder_that_is_a_file_keeps_records_and_reports_the_failure() {
     let failed = flush_facts(&library);
     assert!(failed.failure.is_some());
     assert_eq!(failed.kept.len(), 1);
-    assert_eq!(fs::read(&cache_path).expect("cache file bytes"), b"not a folder");
+    assert_eq!(
+        fs::read(&cache_path).expect("cache file bytes"),
+        b"not a folder"
+    );
 }
 
 #[test]
@@ -610,7 +707,10 @@ fn a_vanished_music_folder_fails_the_write_and_retries_when_it_returns() {
     let failed = flush_facts(&library);
     assert!(failed.failure.is_some());
     assert_eq!(failed.kept.len(), 1);
-    assert!(!opened.exists(), "a vanished folder is not silently recreated");
+    assert!(
+        !opened.exists(),
+        "a vanished folder is not silently recreated"
+    );
     fs::create_dir_all(&opened).expect("library returns");
     let done = flush_facts(&library);
     assert!(done.failure.is_none());
@@ -629,14 +729,22 @@ fn five_thousand_invented_tracks_go_to_the_facts_in_one_write_without_opening_a_
     let mut present: Vec<ObservedFile> = Vec::with_capacity(COUNT);
     for index in 0..COUNT {
         let name = format!("album-{}/track-{index}.flac", index % 50);
-        present.push(observed(name.as_bytes(), 1000 + index as u64, TIME_A + index as i128));
+        present.push(observed(
+            name.as_bytes(),
+            1000 + index as u64,
+            TIME_A + index as i128,
+        ));
     }
     let started = Instant::now();
     let report = apply_look(&library, look(present.clone()), 10);
     assert_eq!(report.new_files.len(), COUNT);
     let done = flush_facts(&library);
     let elapsed = started.elapsed();
-    eprintln!("5000-track batch: elapsed_ms={} written={}", elapsed.as_millis(), done.written.len());
+    eprintln!(
+        "5000-track batch: elapsed_ms={} written={}",
+        elapsed.as_millis(),
+        done.written.len()
+    );
     assert!(done.failure.is_none());
     assert_eq!(done.written.len(), COUNT);
     assert_eq!(crate::decode::audio_opens(), 0, "no music file was opened");
@@ -683,19 +791,41 @@ fn a_folder_beside_the_opened_one_with_a_longer_name_stays_outside_it() {
     {
         let (library, _) = open_library(&tree, &top, &app);
         apply_look(&library, look(present.clone()), 10);
-        record_measurement_wait(&library, present[0].clone(), decision(0.4, DecisionKind::FullScanExact), Some(1));
-        record_measurement_wait(&library, present[1].clone(), decision(0.7, DecisionKind::FullScanExact), Some(2));
+        record_measurement_wait(
+            &library,
+            present[0].clone(),
+            decision(0.4, DecisionKind::FullScanExact),
+            Some(1),
+        );
+        record_measurement_wait(
+            &library,
+            present[1].clone(),
+            decision(0.7, DecisionKind::FullScanExact),
+            Some(2),
+        );
         assert!(flush_facts(&library).failure.is_none());
-        write_listening(&library, ListeningState {
-            path: b"Musicbox/b.flac".to_vec(),
-            position_secs: 42.0,
-            written_at_nanos: TIME_B,
-        });
+        write_listening(
+            &library,
+            ListeningState {
+                path: b"Musicbox/b.flac".to_vec(),
+                position_secs: 42.0,
+                written_at_nanos: TIME_B,
+            },
+        );
     }
     let (library, answer) = open_library(&tree, &top.join("Music"), &app);
-    assert_eq!(answer.library.list.tracks.to_vec(), vec![top.join("Music").join("a.flac")]);
-    assert!(answer.last_listening_state.is_none(), "the place of the folder beside was handed over");
-    let levels: Vec<Vec<u8>> = levels_wait(&library).into_iter().map(|(path, _)| return path).collect();
+    assert_eq!(
+        answer.library.list.tracks.to_vec(),
+        vec![top.join("Music").join("a.flac")]
+    );
+    assert!(
+        answer.last_listening_state.is_none(),
+        "the place of the folder beside was handed over"
+    );
+    let levels: Vec<Vec<u8>> = levels_wait(&library)
+        .into_iter()
+        .map(|(path, _)| return path)
+        .collect();
     assert_eq!(levels, vec![b"a.flac".to_vec()]);
 }
 
@@ -716,22 +846,38 @@ fn two_running_copies_that_write_in_turn_keep_their_own_files() {
     apply_look(&first.0, look(present.clone()), 10);
     apply_look(&second.0, look(present.clone()), 10);
     let write = |library: &MusicFolderLibrary, track: usize| {
-        record_measurement_wait(library, present[track].clone(), decision(0.6, DecisionKind::FullScanExact), Some(track as u128 + 1));
+        record_measurement_wait(
+            library,
+            present[track].clone(),
+            decision(0.6, DecisionKind::FullScanExact),
+            Some(track as u128 + 1),
+        );
         assert!(flush_facts(library).failure.is_none());
     };
     let cache_folder = tree.path("library/.monochromatic-music-player");
     let facts_files = || -> Vec<String> {
-        return cache_names(&cache_folder).into_iter().filter(|name| return facts_file_name(name)).collect();
+        return cache_names(&cache_folder)
+            .into_iter()
+            .filter(|name| return facts_file_name(name))
+            .collect();
     };
     write(&first.0, 0);
     write(&second.0, 1);
     let each_its_own: Vec<String> = facts_files();
-    assert_eq!(each_its_own.len(), 2, "one file for each copy: {each_its_own:?}");
+    assert_eq!(
+        each_its_own.len(),
+        2,
+        "one file for each copy: {each_its_own:?}"
+    );
     write(&first.0, 2);
     write(&second.0, 3);
     write(&first.0, 4);
     write(&second.0, 5);
-    assert_eq!(facts_files(), each_its_own, "each copy appended to the file it already had");
+    assert_eq!(
+        facts_files(),
+        each_its_own,
+        "each copy appended to the file it already had"
+    );
 }
 
 /// The mark is read from the drive before the drive is remembered,
@@ -750,7 +896,13 @@ fn an_opening_that_answers_late_does_not_take_over_the_record_of_the_folder_open
     fs::create_dir_all(&next).expect("the next folder");
     fs::write(next.join("a-file"), "not read").expect("library file");
     let pipe = hidden.join(crate::drive_of_the_folder::MARK_FILE_NAME);
-    assert!(Command::new("mkfifo").arg(&pipe).status().expect("mkfifo runs").success());
+    assert!(
+        Command::new("mkfifo")
+            .arg(&pipe)
+            .status()
+            .expect("mkfifo runs")
+            .success()
+    );
     let listed = Arc::new(AtomicBool::new(false));
     let told = Arc::clone(&listed);
     let hooks = Arc::new(DesktopTestHooks {
@@ -776,7 +928,10 @@ fn an_opening_that_answers_late_does_not_take_over_the_record_of_the_folder_open
         Some(first),
     );
     let _answer = wait_open(&second);
-    assert!(crate::drive_of_the_folder::remembered_for(&app, &next).is_some(), "the newer folder is remembered");
+    assert!(
+        crate::drive_of_the_folder::remembered_for(&app, &next).is_some(),
+        "the newer folder is remembered"
+    );
     fs::write(&pipe, format!("{}\n", "a".repeat(32))).expect("the drive answers");
     // The first worker asks its cache folder for something only after it has passed the record.
     let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
@@ -784,6 +939,10 @@ fn an_opening_that_answers_late_does_not_take_over_the_record_of_the_folder_open
         assert!(Instant::now() < deadline, "the first opening did not go on");
         std::thread::sleep(Duration::from_millis(5));
     }
-    assert_eq!(crate::drive_of_the_folder::remembered_for(&app, &slow), None, "the late opening wrote nothing");
+    assert_eq!(
+        crate::drive_of_the_folder::remembered_for(&app, &slow),
+        None,
+        "the late opening wrote nothing"
+    );
     assert!(crate::drive_of_the_folder::remembered_for(&app, &next).is_some());
 }

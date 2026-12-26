@@ -23,8 +23,14 @@ fn folder(name: &str) -> PathBuf {
 fn one_notification_splits_the_design_text_and_uses_the_low_urgency_for_an_ordinary_situation() {
     let made = notification_content(&notice(FolderWriteFailureSituation::SharedFolder));
     assert_eq!(made.title, "This shared folder is read-only for you.");
-    assert!(made.body.starts_with("Track levels and your place stay in this app"));
-    assert_eq!(made.help_url, crate::folder_write_notice::help_page_url(env!("CARGO_PKG_VERSION")));
+    assert!(
+        made.body
+            .starts_with("Track levels and your place stay in this app")
+    );
+    assert_eq!(
+        made.help_url,
+        crate::folder_write_notice::help_page_url(env!("CARGO_PKG_VERSION"))
+    );
     assert_eq!(made.urgency, URGENCY_LOW);
 }
 

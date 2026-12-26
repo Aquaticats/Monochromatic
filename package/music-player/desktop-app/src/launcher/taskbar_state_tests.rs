@@ -360,7 +360,9 @@ fn a_short_restored_position_while_paused_is_an_immediate_seek() {
     }
     assert_eq!(
         machine.input_for(&Update::Position(restored)),
-        Some(TaskbarInput::Seek { secs: restored }),
+        Some(TaskbarInput::Seek {
+            secs: restored
+        }),
     );
     machine.apply_update(&Update::Position(restored), at(0));
     assert!(matches!(
@@ -840,7 +842,13 @@ fn a_rescan_that_keeps_the_track_changes_nothing_and_one_that_loses_it_hides_the
 #[test]
 fn messages_that_do_not_concern_the_bar_are_ignored() {
     let mut machine = playing_track(100.0);
-    assert_eq!(machine.apply_update(&Update::PlaybackMode(crate::command::PlaybackMode::Repeat), at(10)), None);
+    assert_eq!(
+        machine.apply_update(
+            &Update::PlaybackMode(crate::command::PlaybackMode::Repeat),
+            at(10)
+        ),
+        None
+    );
     assert_eq!(
         machine.apply_update(
             &Update::Analysis {

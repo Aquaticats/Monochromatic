@@ -196,9 +196,9 @@ fn install(ansi: Option<bool>) {
     // ```ts
     // const file = logFileFromEnvironment(process.env.MUSIC_PLAYER_LOG_FILE);
     // ```
-    if let Some(path) = log_file_from_environment(
-        std::env::var(LOG_FILE_ENVIRONMENT).ok().as_deref(),
-    ) {
+    if let Some(path) =
+        log_file_from_environment(std::env::var(LOG_FILE_ENVIRONMENT).ok().as_deref())
+    {
         // What:     Opens the named file for appending.
         // Why:      The trial and a bug report read the lines after the process ends.
         //
@@ -218,8 +218,7 @@ fn install(ansi: Option<bool>) {
             // ```ts
             // installWith(new Mutex(file), ansi); return;
             // ```
-            let _installed: bool =
-                install_with(std::sync::Mutex::new(file), ansi);
+            let _installed: bool = install_with(std::sync::Mutex::new(file), ansi);
             return;
         }
     }
@@ -252,9 +251,7 @@ const LOG_FILE_ENVIRONMENT: &str = "MUSIC_PLAYER_LOG_FILE";
 ///   const text = value?.trim(); return text ? text : undefined;
 /// }
 /// ```
-pub(crate) fn log_file_from_environment(
-    value: Option<&str>,
-) -> Option<std::path::PathBuf> {
+pub(crate) fn log_file_from_environment(value: Option<&str>) -> Option<std::path::PathBuf> {
     // What:     `text` is the trimmed environment text or none when absent.
     // Why:      Only a non-blank path selects a file.
     //

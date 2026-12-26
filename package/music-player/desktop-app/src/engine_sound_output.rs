@@ -103,7 +103,9 @@ where
                 Ok(output) => Ok(output),
                 Err(error) => Err(OutputError::from(error)),
             },
-            None => Err(OutputError::from(PlayerError::Audio("the test's output was already asked for".to_string()))),
+            None => Err(OutputError::from(PlayerError::Audio(
+                "the test's output was already asked for".to_string(),
+            ))),
         };
     });
     return (leave_the_thread_as_it_is, open);

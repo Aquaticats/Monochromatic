@@ -61,7 +61,10 @@ impl Controller {
     /// Why:
     ///     the last-track notice is timed against the first album listing of the launch's reopened folder.
     ///
-    pub(super) fn on_restore_first_album_listed(&mut self, id: u64) {
+    pub(super) fn on_restore_first_album_listed(
+        &mut self,
+        id: u64,
+    ) {
         if !self.restore_matches(id) {
             return;
         }
@@ -101,7 +104,9 @@ impl Controller {
             None => false,
         };
         if stayed_sealed && self.queue.current_path().is_none() {
-            self.emit(Update::KeystoreEvent(KeystoreNoticeEvent::LastTrackStayedSealed));
+            self.emit(Update::KeystoreEvent(
+                KeystoreNoticeEvent::LastTrackStayedSealed,
+            ));
         }
     }
 

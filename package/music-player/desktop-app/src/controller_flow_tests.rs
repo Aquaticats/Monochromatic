@@ -275,7 +275,10 @@ fn in_order_stops_at_the_end_of_the_folder_and_play_starts_the_folder_again() {
             .any(|update| return update == "playing false")
     );
     controller.handle_command(Command::Play);
-    assert!(controller.audio.is_playing(), "Play starts the folder again");
+    assert!(
+        controller.audio.is_playing(),
+        "Play starts the folder again"
+    );
     assert_eq!(controller.queue.current_index(), Some(0));
 }
 
@@ -392,7 +395,10 @@ fn the_natural_end_of_a_track_skips_a_file_that_cannot_be_opened() {
         Some(2),
         "the end of a track walks past the broken file"
     );
-    assert!(controller.audio.is_playing(), "and the next playable file plays");
+    assert!(
+        controller.audio.is_playing(),
+        "and the next playable file plays"
+    );
     assert!(controller.source.is_some(), "it is loaded");
     assert_eq!(
         unplayable_reports(&library),
@@ -407,7 +413,10 @@ fn a_library_where_nothing_can_be_opened_reports_every_file_and_stays_paused() {
     let mut controller = library.controller();
     open(&mut controller, &library);
     controller.handle_command(Command::Play);
-    assert!(!controller.audio.is_playing(), "nothing loaded, so nothing plays");
+    assert!(
+        !controller.audio.is_playing(),
+        "nothing loaded, so nothing plays"
+    );
     assert!(
         library
             .updates()
@@ -435,7 +444,9 @@ fn removing_the_selected_file_reports_it_and_stops_playback() {
     // Wine keeps a deleted file's name in the folder while the decoder holds it open,
     // so the rescan still finds the song.
     if crate::wine_for_tests::runs_under_wine() {
-        eprintln!("skipped: under Wine a deleted file the decoder still holds open keeps its name until the handle closes");
+        eprintln!(
+            "skipped: under Wine a deleted file the decoder still holds open keeps its name until the handle closes"
+        );
         return;
     }
     let library = Library::new("file-gone", &["A/1.flac", "A/2.flac"]);
@@ -520,7 +531,10 @@ fn a_restored_selected_track_starts_on_the_toggle_the_row_click_sends() {
         Some(1),
         "the saved track is the current one"
     );
-    assert!(!controller.audio.is_playing(), "a restored track waits paused");
+    assert!(
+        !controller.audio.is_playing(),
+        "a restored track waits paused"
+    );
     controller.handle_command(Command::TogglePlay);
     assert!(
         controller.audio.is_playing(),
@@ -592,7 +606,10 @@ fn selecting_a_row_that_cannot_be_opened_keeps_that_row_selected_and_paused() {
         Some(1),
         "the clicked row stays the current row (D128)"
     );
-    assert!(!controller.audio.is_playing(), "nothing plays after the select");
+    assert!(
+        !controller.audio.is_playing(),
+        "nothing plays after the select"
+    );
     assert!(
         controller.source.is_none(),
         "nothing is loaded for a file that cannot be opened"
@@ -603,7 +620,11 @@ fn selecting_a_row_that_cannot_be_opened_keeps_that_row_selected_and_paused() {
         "the chosen file is answered in the window: {:?}",
         library.updates()
     );
-    assert_eq!(unplayable_reports(&library), 0, "and not told by a notification (D148)");
+    assert_eq!(
+        unplayable_reports(&library),
+        0,
+        "and not told by a notification (D148)"
+    );
     assert!(
         library
             .updates()
@@ -709,7 +730,11 @@ fn the_play_button_on_an_unreadable_selected_row_tries_that_row_and_not_the_next
         "Play does not move the selection to a playable file"
     );
     assert!(!controller.audio.is_playing());
-    assert_eq!(tapped_unplayable(&library), 2, "the choice and the Play are each answered");
+    assert_eq!(
+        tapped_unplayable(&library),
+        2,
+        "the choice and the Play are each answered"
+    );
     assert_eq!(unplayable_reports(&library), 0);
 }
 
@@ -730,7 +755,10 @@ fn a_restore_that_skips_an_unreadable_file_leaves_the_next_song_at_the_start() {
         controller.poll_restore_events();
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
-    assert!(controller.restore_run.is_none(), "the background restore finished");
+    assert!(
+        controller.restore_run.is_none(),
+        "the background restore finished"
+    );
     assert_eq!(controller.queue.current_index(), Some(1));
     assert!(controller.source.is_some());
     assert!(!controller.audio.is_playing());
