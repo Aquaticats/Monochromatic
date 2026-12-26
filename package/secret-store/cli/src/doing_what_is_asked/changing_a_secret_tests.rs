@@ -19,9 +19,11 @@
 /// ```
 use super::{
     OsString,
+    TheKey,
     everything_from,
     refuse_a_value_on_the_line,
     remove_the_added_line_break,
+    without_the_public_half,
 };
 
 /// Only the line break that was added to a single line goes.
@@ -74,4 +76,17 @@ fn a_value_on_the_line_is_refused() {
         assert!(!words.contains("hunter2"), "{words}");
         assert!(words.ends_with("secret set GH_TOKEN"), "{words}");
     }
+}
+
+/// One line is enough to have the same key again.
+/// It opens what was locked before,
+/// so its two halves are the same as well.
+#[test]
+fn one_line_is_the_whole_key() {
+    let key = TheKey::new_random();
+    let whole = key.to_text();
+    let line = without_the_public_half(&whole);
+    assert!(!line.contains('#') && !line.contains('\n') && !line.is_empty());
+    let again = TheKey::from_text(line).expect("is a key");
+    assert_eq!(*again.to_text(), *whole);
 }
