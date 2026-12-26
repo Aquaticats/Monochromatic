@@ -348,9 +348,10 @@ impl Controller {
                 return;
             }
             let path = self.queue.current_path().cloned();
-            let ticket = path
-                .as_ref()
-                .map(|at| return self.drive_wait.begin_seeking(at));
+            let ticket = match path.as_ref() {
+                Some(at) => Some(self.drive_wait.begin_seeking(at)),
+                None => None,
+            };
             if let (Some(at), Some(ticket)) = (path.as_ref(), ticket)
                 && let Some(held) = self.read_ahead.held_file_of(at)
                 && !self.drive_wait.attach_seeking(ticket, &held)
@@ -362,8 +363,10 @@ impl Controller {
                 Some(source) => source.seek(secs),
                 None => return,
             };
-            let cancelled: bool =
-                ticket.is_some_and(|ticket| return self.drive_wait.finish(ticket));
+            let cancelled: bool = match ticket {
+                Some(ticket) => self.drive_wait.finish(ticket),
+                None => false,
+            };
             if cancelled {
                 return;
             }

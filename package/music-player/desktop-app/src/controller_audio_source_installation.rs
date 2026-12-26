@@ -497,11 +497,7 @@ impl Controller {
 
         // What:     `self.loaded_file = Some((path, fingerprint))`. Remember which file the decoder was opened on.
         // Why:      A rescan compares it with the file on disk, so a paused track whose file was replaced is loaded again (D113).
-        let version: Option<u64> = self
-            .read_ahead
-            .stamp_of(path)
-            .map(|stamp| crate::peakcache::fingerprint_from_stamp(path, stamp))
-            .or_else(|| crate::peakcache::fingerprint(path));
+        let version: Option<u64> = self.fingerprint_of_held_or_file(path);
         match version {
             Some(key) => self.loaded_file = Some((path.to_path_buf(), key)),
             None => self.loaded_file = None,

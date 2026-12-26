@@ -334,11 +334,7 @@ impl Controller {
         // `&std::path::Path` borrows the path.
         path: &std::path::Path,
     ) {
-        let version = self
-            .read_ahead
-            .stamp_of(path)
-            .map(|stamp| crate::peakcache::fingerprint_from_stamp(path, stamp))
-            .or_else(|| crate::peakcache::fingerprint(path));
+        let version = self.fingerprint_of_held_or_file(path);
         // The lock guard is dropped at the end of this statement, before the update is sent.
         crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable)
             // `.to_path_buf()` copies the borrowed path into an owned one.

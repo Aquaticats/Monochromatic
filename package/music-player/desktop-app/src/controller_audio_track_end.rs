@@ -521,11 +521,7 @@ impl Controller {
                 }
             }
             None => {
-                let fingerprint = self
-                    .read_ahead
-                    .stamp_of(&path)
-                    .map(|stamp| crate::peakcache::fingerprint_from_stamp(&path, stamp))
-                    .or_else(|| crate::peakcache::fingerprint(&path));
+                let fingerprint = self.fingerprint_of_held_or_file(&path);
                 self.pending_peak = Some(crate::peak_swap::prepare_track_gain_from(
                     &path,
                     &self.peaks,

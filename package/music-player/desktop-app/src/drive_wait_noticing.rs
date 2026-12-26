@@ -47,6 +47,13 @@ pub(crate) fn callback_and_delivery(
         callback: Mutex::new(on_update),
     });
     let for_callback = Arc::clone(&delivery);
+    #[cfg_attr(
+        dylint_lib = "monochromatic_lint_closure",
+        expect(
+            avoidable_closure,
+            reason = "the controller stores a boxed dyn Fn callback and no named function can implement Fn without a closure"
+        )
+    )]
     let callback: Box<dyn Fn(Update) + Send> =
         Box::new(move |update| for_callback.send_update(update));
     return (delivery, callback);

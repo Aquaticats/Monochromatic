@@ -314,16 +314,16 @@ impl State {
     ) -> u32 {
         // `map_or` reads the earlier count, or takes 0 when this is the first failure.
         // `|failed| ...` is a short function: the arrow function of TS.
-        let earlier = self
-            .failing
-            .get(&index)
-            .map_or(0, |failed| return failed.tries);
+        let earlier: u32 = match self.failing.get(&index) {
+            Some(failed) => failed.tries,
+            None => 0,
+        };
         // `saturating_add` stays at the largest number instead of wrapping to 0.
         let tries = earlier.saturating_add(1);
-        let before = self
-            .failing
-            .get(&index)
-            .map_or(Duration::ZERO, |failed| return failed.took);
+        let before: Duration = match self.failing.get(&index) {
+            Some(failed) => failed.took,
+            None => Duration::ZERO,
+        };
         let together = before.saturating_add(took);
         self.failing.insert(
             index,
@@ -486,14 +486,18 @@ impl State {
         let mut chosen: Option<(u64, u32)> = None;
         // `&self.failing` lends the map to walk it; `(&index, failed)` takes each entry apart.
         for (&index, failed) in &self.failing {
-            // `is_none_or` is "there is no value yet, or it passes this test".
-            if self.missing(index) && chosen.is_none_or(|(_, fewest)| return failed.tries < fewest)
-            {
+            let fewer: bool = match chosen {
+                Some((_, fewest)) => failed.tries < fewest,
+                None => true,
+            };
+            if self.missing(index) && fewer {
                 chosen = Some((index, failed.tries));
             }
         }
-        // `map` turns `Some((index, tries))` into `Some(index)` and leaves "nothing".
-        return chosen.map(|(index, _)| return index);
+        return match chosen {
+            Some((index, _)) => Some(index),
+            None => None,
+        };
     }
 
     /// The piece that readers wait for or that is read ahead,
@@ -541,9 +545,10 @@ impl State {
             // ```ts
             // return this.firstMissing(leading, count) ?? this.firstMissing(0, leading);
             // ```
-            return self
-                .first_missing(leading, count)
-                .or_else(|| return self.first_missing(0, leading));
+            return match self.first_missing(leading, count) {
+                Some(index) => Some(index),
+                None => self.first_missing(0, leading),
+            };
         }
         // It does not fit: keep what lies ahead, and the one piece behind.
         return self.first_missing(leading, leading + room - 1);

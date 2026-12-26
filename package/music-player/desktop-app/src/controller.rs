@@ -739,6 +739,18 @@ impl Controller {
         (self.on_update)(update);
     }
 
+    /// The version token of a held file from its stamp,
+    /// or of the file on disk otherwise.
+    pub(crate) fn fingerprint_of_held_or_file(
+        &self,
+        path: &Path,
+    ) -> Option<u64> {
+        let Some(stamp) = self.read_ahead.stamp_of(path) else {
+            return crate::peakcache::fingerprint(path);
+        };
+        return Some(crate::peakcache::fingerprint_from_stamp(path, stamp));
+    }
+
     /// What:
     ///      `pub(crate) fn prepare_peak_for_path(&mut self, path: &Path, spec: AudioSpec)`.
     ///  Start the loaded track's gain from the cache's in-memory table on this thread.
@@ -806,11 +818,7 @@ impl Controller {
                     self.tell_startable_tracks();
                     return;
                 }
-                let fingerprint = self
-                    .read_ahead
-                    .stamp_of(path)
-                    .map(|stamp| crate::peakcache::fingerprint_from_stamp(path, stamp))
-                    .or_else(|| crate::peakcache::fingerprint(path));
+                let fingerprint = self.fingerprint_of_held_or_file(path);
                 let pending = prepare_track_gain_from(
                     path,
                     &self.peaks,

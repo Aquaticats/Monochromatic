@@ -283,10 +283,10 @@ impl DriveWait {
             .state
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        return state
-            .active
-            .as_ref()
-            .is_some_and(|active| return active.ticket == ticket && !active.cancelled);
+        let Some(active) = state.active.as_ref() else {
+            return false;
+        };
+        return active.ticket == ticket && !active.cancelled;
     }
 
     /// Run `work` on a background thread and wait for its answer unless `ticket` is cancelled.
@@ -327,10 +327,10 @@ impl DriveWait {
                 Err(TryRecvError::Empty) => {}
                 Err(TryRecvError::Disconnected) => return None,
             }
-            let wanted: bool = state
-                .active
-                .as_ref()
-                .is_some_and(|active| return active.ticket == ticket && !active.cancelled);
+            let wanted: bool = match state.active.as_ref() {
+                Some(active) => active.ticket == ticket && !active.cancelled,
+                None => false,
+            };
             if !wanted {
                 return None;
             }
