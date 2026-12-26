@@ -40,10 +40,11 @@ fn a_waiting_record_counts_busy_and_the_pause_tries_it_again_unchanged() {
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     let _held: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
     std::fs::write(lock.as_path(), "").expect("the lock");
-    let (sender, mut receiver): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
+    let (sender, _work_receiver): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
+        tokio::sync::mpsc::unbounded_channel();
+    let (_queue_sender, mut receiver): (UnboundedSender<Job>, UnboundedReceiver<Job>) =
         tokio::sync::mpsc::unbounded_channel();
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
-    let mut counted: bool = false;
     let count: Rc<Cell<usize>> = count_settlements();
     let mut tasks: HeldTasks<'_> = HeldTasks::start(
         &context,
@@ -75,7 +76,9 @@ fn other_lock_files_in_the_common_directory_start_no_settlement() {
     let _held: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
     let git_dir: PathBuf = repo.join(".git");
     let count: Rc<Cell<usize>> = count_settlements();
-    let (sender, mut receiver): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
+    let (sender, _work_receiver): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
+        tokio::sync::mpsc::unbounded_channel();
+    let (_queue_sender, mut receiver): (UnboundedSender<Job>, UnboundedReceiver<Job>) =
         tokio::sync::mpsc::unbounded_channel();
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     let mut tasks: HeldTasks<'_> = HeldTasks::start(

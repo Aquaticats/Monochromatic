@@ -145,7 +145,7 @@ impl<'a> HeldTasks<'a> {
         return match wait_next(receiver, Some(bound), self.wait.watch.as_ref()) {
             Arrival::Job(job) => Received::Item(job),
             Arrival::Changed => Received::Item(Job::Activity),
-            Arrival::TimedOut if self.wait.has_waiting => {
+            Arrival::TimedOut if self.wait.has_held && self.wait.has_waiting => {
                 // The lock file may stand while the Git that holds it ends, and that changes no file to watch:
                 //  the growing pause bounds how long a held commit waits for a look at its state again,
                 //  watch or no watch.
@@ -174,7 +174,7 @@ fn effective_wait(
     wait: Duration,
     held: &HeldWait,
 ) -> Duration {
-    if held.has_waiting {
+    if held.has_held && held.has_waiting {
         return wait.min(held.fallback_pause);
     }
     return wait;
