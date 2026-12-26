@@ -282,11 +282,19 @@ impl Reconciler<'_> {
         return Ok(());
     }
 
-    /// List one changed kept folder and check only whether it became another checkout.
+    /// List one changed kept folder and check only whether it became another checkout,
+    /// or a folder its name rule leaves out.
     pub(crate) fn scan_changed_folder(
         &mut self,
         relative: &[u8],
     ) -> Result<(), String> {
+        if !relative.is_empty()
+            && !self.tracked.contains(relative)
+            && self.prune.skips_path(relative)
+        {
+            self.drop_at_or_below(relative);
+            return self.add_left_out(relative, false);
+        }
         let children: Vec<ListedChild> = self.tree.children_of(relative)?;
         self.work.folders_listed += 1;
         self.work.entries_listed += children.len();

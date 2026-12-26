@@ -61,7 +61,7 @@ pub const COPY_RUN_RECORDS: bool = false;
 /// ```ts
 /// const CACHE_NAMES = ['.pnpm-store', '.gradle', '.kotlin', '.zig-cache'] as const;
 /// ```
-const CACHE_NAMES: &[&str] = &[".pnpm-store", ".gradle", ".kotlin", ".zig-cache", ".red-only"];
+const CACHE_NAMES: &[&str] = &[".pnpm-store", ".gradle", ".kotlin", ".zig-cache"];
 
 /// What:
 ///  Directory names that are caches only inside a Cargo `target` directory.

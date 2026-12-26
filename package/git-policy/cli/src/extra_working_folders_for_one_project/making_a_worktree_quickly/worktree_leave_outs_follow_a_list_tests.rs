@@ -826,7 +826,8 @@ fn a_snapshot_destroyed_while_the_pool_is_asked_ends_in_the_walk() {
     let tracked: std::collections::HashSet<Vec<u8>> = std::collections::HashSet::new();
     let earlier: SnapshotIdentity = snapshot(1, 10);
     write_kept_list_atomically(
-        home.join(leave_out_list_file_name("topic", earlier)).as_path(),
+        home.join(leave_out_list_file_name("topic", earlier))
+            .as_path(),
         &list_of(earlier, 500, 100, &tracked),
     )
     .expect("list");
