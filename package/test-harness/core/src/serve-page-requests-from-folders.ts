@@ -123,9 +123,6 @@ function servedFilePathOf({
   readonly servedFolder: RequestPrefixServedFromFolder;
 },): string | typeof REQUEST_LEAVES_FOLDER {
   /**
-   URL path after the matched prefix, before any query or fragment.
-   */
-  /**
    Length of the matched prefix removed from the requested URL.
    */
   const prefixLength = servedFolder
