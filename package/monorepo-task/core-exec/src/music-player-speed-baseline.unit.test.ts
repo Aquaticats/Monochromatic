@@ -186,81 +186,28 @@ async function runBaseline(fixture: StepFixture,): Promise<StepRun> {
 
 //endregion The program and its fixture
 
-describe('music-player-speed-baseline', () => {
-  it({
-    name: 'picks the newest published plain-version music player release other than this version',
-    fn: async () => {
-      await using fixture = await createStepFixture();
-      /**
-       The packed archive that the stand-in release serves.
-       */
-      const packed = await fixture.makeArchive({
-        name: CHOSEN_ARCHIVE,
-        top: `music-player-${CHOSEN_VERSION}-linux-x64`,
-        members: {
-          'bin/music-player': `process.stdout.write("music-player ${CHOSEN_VERSION}\\n");`,
-        },
-      },);
-      /**
-       Releases the stand-in `gh` prints, in a shuffled order: an alpha, a draft, another product's release, this
-       commit's version, and two plain music player releases.
-       */
-      const releases = [
-        release(
-          `music-player-v${CURRENT_VERSION}-alpha.1`,
-          { publishedAt: '2026-12-26T05:00:00Z', },
-        ),
-        release(
-          'system-monitor-v9.9.9',
-          { publishedAt: '2026-12-26T04:00:00Z', },
-        ),
-        release(
-          'music-player-v0.1.22',
-          { isDraft: true, publishedAt: null, },
-        ),
-        release(
-          'music-player-v0.1.23',
-          { isPrerelease: true, publishedAt: '2026-12-26T03:00:00Z', },
-        ),
-        release(
-          `music-player-v${CURRENT_VERSION}`,
-          { publishedAt: '2026-12-26T02:00:00Z', },
-        ),
-        release(
-          `music-player-v${CHOSEN_VERSION}`,
-          { publishedAt: '2026-12-20T00:00:00Z', },
-        ),
-        release(
-          'music-player-v0.1.20',
-          { publishedAt: '2026-12-10T00:00:00Z', },
-        ),
-      ];
-      const rules = await prepare({
-        fixture,
-        releases,
-        archive: packed.path,
-        sumsText: `${packed.sha256}  ${CHOSEN_ARCHIVE}\n`,
-      },);
-      expect(rules.length,).toBe(2,);
-      const run = await runBaseline(fixture,);
-      expect(run.status,).toBe(0,);
-      expect(run.githubOutput,).toContain(`version=${CHOSEN_VERSION}\n`,);
-      expect(run.githubOutput,).toContain(`tag=${CHOSEN_TAG}\n`,);
-      expect(run.githubOutput,).toContain(
-        `music-player-${CHOSEN_VERSION}-linux-x64/bin/music-player\n`,
-      );
-      expect(run.stdout,).toContain(`matches SHA256SUMS`,);
-      expect(run.stdout,).toContain(`music-player ${CHOSEN_VERSION}`,);
-    },
-  },);
-
-  it({
-    name: 'names the missing release when only alphas, drafts, other products and this version exist',
-    fn: async () => {
-      await using fixture = await createStepFixture();
-      await prepare({
-        fixture,
-        releases: [
+await describe({
+  name: 'music-player-speed-baseline',
+  children: [
+    it({
+      name: 'picks the newest published plain-version music player release other than this version',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        /**
+         The packed archive that the stand-in release serves.
+         */
+        const packed = await fixture.makeArchive({
+          name: CHOSEN_ARCHIVE,
+          top: `music-player-${CHOSEN_VERSION}-linux-x64`,
+          members: {
+            'bin/music-player': `process.stdout.write("music-player ${CHOSEN_VERSION}\\n");`,
+          },
+        },);
+        /**
+         Releases the stand-in `gh` prints, in a shuffled order: an alpha, a draft, another product's release, this
+         commit's version, and two plain music player releases.
+         */
+        const releases = [
           release(
             `music-player-v${CURRENT_VERSION}-alpha.1`,
             { publishedAt: '2026-12-26T05:00:00Z', },
@@ -274,43 +221,97 @@ describe('music-player-speed-baseline', () => {
             { isDraft: true, publishedAt: null, },
           ),
           release(
+            'music-player-v0.1.23',
+            { isPrerelease: true, publishedAt: '2026-12-26T03:00:00Z', },
+          ),
+          release(
             `music-player-v${CURRENT_VERSION}`,
             { publishedAt: '2026-12-26T02:00:00Z', },
           ),
-        ],
-      },);
-      const run = await runBaseline(fixture,);
-      expect(run.status,).toBe(1,);
-      expect(run.stderr,).toContain('No published music-player release with a plain MAJOR.MINOR.PATCH',);
-      expect(run.stderr,).toContain(`other than this commit's ${CURRENT_VERSION}`,);
-    },
-  },);
-
-  it({
-    name: 'refuses the archive when its SHA-256 differs from the release SHA256SUMS',
-    fn: async () => {
-      await using fixture = await createStepFixture();
-      /**
-       The packed archive the stand-in release serves.
-       */
-      const packed = await fixture.makeArchive({
-        name: CHOSEN_ARCHIVE,
-        top: `music-player-${CHOSEN_VERSION}-linux-x64`,
-        members: {
-          'bin/music-player': `process.stdout.write("music-player ${CHOSEN_VERSION}\\n");`,
-        },
-      },);
-      await prepare({
-        fixture,
-        releases: [
-          release(`music-player-v${CHOSEN_VERSION}`,),
-        ],
-        archive: packed.path,
-        sumsText: `${'0'.repeat(64)}  ${CHOSEN_ARCHIVE}\n`,
-      },);
-      const run = await runBaseline(fixture,);
-      expect(run.status,).toBe(1,);
-      expect(run.stderr,).toContain(`does not match SHA256SUMS`,);
-    },
-  },);
-});
+          release(
+            `music-player-v${CHOSEN_VERSION}`,
+            { publishedAt: '2026-12-20T00:00:00Z', },
+          ),
+          release(
+            'music-player-v0.1.20',
+            { publishedAt: '2026-12-10T00:00:00Z', },
+          ),
+        ];
+        const rules = await prepare({
+          fixture,
+          releases,
+          archive: packed.path,
+          sumsText: `${packed.sha256}  ${CHOSEN_ARCHIVE}\n`,
+        },);
+        expect(rules.length,).toBe(2,);
+        const run = await runBaseline(fixture,);
+        expect(run.status,).toBe(0,);
+        expect(run.githubOutput,).toContain(`version=${CHOSEN_VERSION}\n`,);
+        expect(run.githubOutput,).toContain(`tag=${CHOSEN_TAG}\n`,);
+        expect(run.githubOutput,).toContain(
+          `music-player-${CHOSEN_VERSION}-linux-x64/bin/music-player\n`,
+        );
+        expect(run.stdout,).toContain(`matches SHA256SUMS`,);
+        expect(run.stdout,).toContain(`music-player ${CHOSEN_VERSION}`,);
+      },
+    },),
+    it({
+      name: 'names the missing release when only alphas, drafts, other products and this version exist',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await prepare({
+          fixture,
+          releases: [
+            release(
+              `music-player-v${CURRENT_VERSION}-alpha.1`,
+              { publishedAt: '2026-12-26T05:00:00Z', },
+            ),
+            release(
+              'system-monitor-v9.9.9',
+              { publishedAt: '2026-12-26T04:00:00Z', },
+            ),
+            release(
+              'music-player-v0.1.22',
+              { isDraft: true, publishedAt: null, },
+            ),
+            release(
+              `music-player-v${CURRENT_VERSION}`,
+              { publishedAt: '2026-12-26T02:00:00Z', },
+            ),
+          ],
+        },);
+        const run = await runBaseline(fixture,);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toContain('No published music-player release with a plain MAJOR.MINOR.PATCH',);
+        expect(run.stderr,).toContain(`other than this commit's ${CURRENT_VERSION}`,);
+      },
+    },),
+    it({
+      name: 'refuses the archive when its SHA-256 differs from the release SHA256SUMS',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        /**
+         The packed archive the stand-in release serves.
+         */
+        const packed = await fixture.makeArchive({
+          name: CHOSEN_ARCHIVE,
+          top: `music-player-${CHOSEN_VERSION}-linux-x64`,
+          members: {
+            'bin/music-player': `process.stdout.write("music-player ${CHOSEN_VERSION}\\n");`,
+          },
+        },);
+        await prepare({
+          fixture,
+          releases: [
+            release(`music-player-v${CHOSEN_VERSION}`,),
+          ],
+          archive: packed.path,
+          sumsText: `${'0'.repeat(64)}  ${CHOSEN_ARCHIVE}\n`,
+        },);
+        const run = await runBaseline(fixture,);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toContain(`does not match SHA256SUMS`,);
+      },
+    },),
+  ],
+},);
