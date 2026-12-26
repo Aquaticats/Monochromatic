@@ -37,6 +37,7 @@ import {
 import {
   createHyperVRunCommitPort,
   HOST_ROOT_FOLDER_ENV,
+  HOST_SCP_COMMAND_ENV,
   HOSTS_FILE_ENV,
   HYPER_V_BASE_DISK_ENV,
   HYPER_V_DATA_DIR_ENV,
@@ -97,6 +98,11 @@ function envOf(extra: Readonly<Record<string, string>> = {},): Readonly<Record<s
     GIT_CONFIG_GLOBAL: '/dev/null',
     GIT_CONFIG_NOSYSTEM: '1',
     [HOST_ROOT_FOLDER_ENV]: HOST_ROOT,
+    [HOST_SCP_COMMAND_ENV]: JSON.stringify([
+      process.execPath,
+      SSH_STAND_IN,
+      '--scp',
+    ],),
     [HOSTS_FILE_ENV]: join(STATE, 'hosts.jsonc',),
     [HYPER_V_BASE_DISK_ENV]: BASE_DISK,
     [HYPER_V_DATA_DIR_ENV]: DATA_DIR,
