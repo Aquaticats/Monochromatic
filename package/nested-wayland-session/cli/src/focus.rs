@@ -379,8 +379,6 @@ pub fn schedule_mapped_focus(
     state: &mut Compositor,
     surface: WlSurface,
 ) {
-    focus_surface(state, surface);
-    return;
     let expected_title = read_surface_title(&surface);
     let excluded_bus_name = state
         .screen_reader
