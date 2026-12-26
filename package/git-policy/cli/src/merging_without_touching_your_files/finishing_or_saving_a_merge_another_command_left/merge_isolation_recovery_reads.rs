@@ -380,7 +380,12 @@ pub(crate) async fn the_merge_commit_or_its_second_parent_is_in_the_branch_await
     let second: String = format!("{}^2", intent.new_oid);
     let Some(second_parent) = resolve_commit_awaiting(place, root, second.as_str())
         .await
-        .map_err(question_refused)?
+        .map_err(|error| {
+            return MergeRefusal {
+                error,
+                began: false,
+            };
+        })?
     else {
         return Ok(false);
     };
@@ -415,14 +420,6 @@ pub(crate) async fn the_merge_is_in_the_branch_awaiting(
         return Ok(true);
     };
     return capture_is_in_commit_awaiting(place, root, capture, head).await;
-}
-
-/// A Git read refusal is a refusal of a merge that wrote nothing.
-fn question_refused(error: RecoveryError) -> MergeRefusal {
-    return MergeRefusal {
-        error,
-        began: false,
-    };
 }
 
 /// What:
