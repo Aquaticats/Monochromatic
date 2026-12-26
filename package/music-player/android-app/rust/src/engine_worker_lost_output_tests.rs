@@ -51,6 +51,20 @@ fn loaded(play: bool) -> (WorkerState<FakeSpeaker>, FakeSpeaker, Arc<Control>) {
     return (state, speaker, control);
 }
 
+/// What:
+///     A worker still decoding a long track,
+///     so its output is neither draining nor done.
+fn loaded_still_decoding(play: bool) -> (WorkerState<FakeSpeaker>, FakeSpeaker, Arc<Control>) {
+    let speaker = FakeSpeaker::default();
+    let mut state = WorkerState::new(speaker.clone());
+    let control = Arc::new(Control::new());
+    control.playing.store(play, Ordering::Release);
+    let samples: Vec<i16> = (1..=64).cycle().take(TRACK_RATE as usize * 10).collect();
+    handle_load(&mut state, &control, wav_track(&samples), GAIN);
+    while pump(&mut state, &control) {}
+    return (state, speaker, control);
+}
+
 /// How long one millisecond before the given wait is over.
 fn just_before(wait: Duration) -> Duration {
     return wait - Duration::from_millis(1);
@@ -238,7 +252,7 @@ fn a_load_that_fails_while_the_output_is_away_opens_nothing() {
 
 #[test]
 fn an_output_that_stops_asking_is_lost_after_one_second_and_opens_again() {
-    let (mut state, speaker, control) = loaded(true);
+    let (mut state, speaker, control) = loaded_still_decoding(true);
     assert_eq!(speaker.pull(4), Some(block_from(1)));
     let last_ask = Instant::now();
     tend_output(&mut state, &control, last_ask);
@@ -256,7 +270,7 @@ fn an_output_that_stops_asking_is_lost_after_one_second_and_opens_again() {
 
 #[test]
 fn an_output_that_asks_slowly_but_regularly_is_not_lost() {
-    let (mut state, speaker, control) = loaded(true);
+    let (mut state, speaker, control) = loaded_still_decoding(true);
     let start = Instant::now();
     let mut now = start;
     for _ in 0..5 {
@@ -277,7 +291,7 @@ fn an_output_that_asks_slowly_but_regularly_is_not_lost() {
 
 #[test]
 fn a_paused_stream_is_not_lost_for_minutes_without_asking() {
-    let (mut state, speaker, control) = loaded(false);
+    let (mut state, speaker, control) = loaded_still_decoding(false);
     let start = Instant::now();
     tend_output(&mut state, &control, start);
     let mut now = start;
@@ -296,7 +310,7 @@ fn a_paused_stream_is_not_lost_for_minutes_without_asking() {
 
 #[test]
 fn a_new_output_gets_a_full_second_before_it_is_lost() {
-    let (mut state, speaker, control) = loaded(true);
+    let (mut state, speaker, control) = loaded_still_decoding(true);
     let start = Instant::now();
     tend_output(&mut state, &control, start);
     tend_output(&mut state, &control, start + just_before(NOT_ASKED_FOR_SAMPLES_FOR_LOSS));
@@ -310,7 +324,7 @@ fn a_new_output_gets_a_full_second_before_it_is_lost() {
 
 #[test]
 fn a_track_change_that_waits_long_starts_a_fresh_second() {
-    let (mut state, speaker, control) = loaded(true);
+    let (mut state, speaker, control) = loaded_still_decoding(true);
     let last_ask = Instant::now();
     assert_eq!(speaker.pull(4), Some(block_from(1)));
     tend_output(&mut state, &control, last_ask);
