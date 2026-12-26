@@ -1032,8 +1032,11 @@ async function machineAnswer({
     stateDirectory: state,
     world: machines,
   },);
-  if ((request.action === 'TerminateInstances') && (answered.failure === undefined)
-    && (world.machines?.neverTerminates !== true)) {
+  if (
+    (request.action === 'TerminateInstances')
+    && (answered.failure === undefined)
+    && (world.machines?.neverTerminates !== true)
+  ) {
     /**
      Ids the request terminated.
      */
