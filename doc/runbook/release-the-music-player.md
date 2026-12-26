@@ -53,7 +53,24 @@ The workflow supplies the signing material.
 
 Confirm the intended commit,
 version and full platform set.
-Verify the public downloads and their [attestations](#verifying-attestations).
+The workflow's last job,
+`verify-published`,
+runs by itself after the release is public and its Flatpak repository is published.
+It downloads every public release file from its anonymous address,
+compares `SHA256SUMS`,
+checks each file's [attestation](#verifying-attestations),
+starts the Linux x64 program with `--version`,
+installs the Flatpak from the player's own repository into a throwaway installation,
+compares its version and signing key and starts it with `--version` and once on a headless compositor,
+and asks that the help page the app opens and the package's READMEs and changelog at that tag answer.
+A dry run skips this job because nothing is public.
+Its last lines say in plain words what is wrong and what to do;
+the release cannot be taken back,
+so a bad release entry is corrected by releasing the next patch version,
+as the section "A published entry with missing or wrong files" says.
+What is still done by hand after that job is the phone:
+install the Android APK on a physical phone and use it,
+and use the desktop build on a real desktop when a change needs that check.
 Confirm that the [Music Player README](../../package/music-player/README.md) points to the verified tag
 and shows the shipped interface.
 A successful workflow can also mean an existing tag caused publication to be skipped.
@@ -113,6 +130,24 @@ The GitHub environment `music-player-flatpak` holds the secrets
 [The Flatpak repository runbook](music-player-flatpak-repository.md) makes,
 restores or rotates them.
 A failure in that job never fails the run or touches the GitHub release.
+
+After a real release is public and `publish-flatpak` succeeded,
+the workflow's last job `verify-published` tries those public files as a stranger would:
+every release file downloaded from its public address,
+`SHA256SUMS` compared,
+every attestation verified,
+the Linux x64 program started with `--version`,
+the Flatpak installed with the documented command from the player's own repository,
+its version and signing key compared and its program started with `--version` and on a headless compositor,
+and the help page the app opens and the READMEs and changelog at the tag asked for.
+Nothing else in the workflow does these checks on the published files;
+a dry run skips this job.
+The job runs on `ubuntu-24.04` with read-only rights to contents and attestations,
+and its last lines name what is wrong and what to do.
+
+What is still done by hand is the phone:
+installing and using the Android app on a physical phone,
+as the platform tests do not replace that.
 
 The workflow takes this list from `releaseFiles` in
 `package/monorepo-task/core-exec/src/music-player-release-platforms.ts`.

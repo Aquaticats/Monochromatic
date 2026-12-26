@@ -776,3 +776,40 @@ jobs:
         FLATPAK_WRITE_TOKEN: ${{ secrets.MUSIC_PLAYER_FLATPAK_WRITE_TOKEN }}
         FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY }}
       run: node package/monorepo-task/core-exec/src/music-player-flatpak-repository.ts
+
+  # The last job of a real release: after the release is public and its Flatpak repository is published, tries the
+  # public files as a stranger would (download, SHA256SUMS, attestations, Linux --version, Flatpak from our own
+  # repository, the help page and READMEs at the tag). A dry run publishes nothing, so this job is skipped. Its last lines
+  # say in plain words what is wrong and what to do; it cannot take the release back. The checks live in one tested
+  # program, package/monorepo-task/core-exec/src/music-player-release-public-check.ts.
+  verify-published:
+    needs: [detect, release, publish-flatpak]
+    if: ${{ !cancelled() && needs.detect.outputs.dry_run == 'false' && needs.release.result == 'success' && needs.publish-flatpak.result == 'success' }}
+    runs-on: ubuntu-24.04
+    # No run has measured this job yet; build-flatpak's longest of 4 probe runs was 23 minutes (2026-12-24), and this
+    # job downloads the release files and Flatpak runtime, so 60 minutes is a first bound under GitHub's 6-hour cap.
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      attestations: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.detect.outputs.version }}
+      TAG: ${{ needs.detect.outputs.tag }}
+      REPO: ${{ github.repository }}
+    steps:
+    - name: Check out the step programs and the desktop fixtures
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        persist-credentials: false
+        sparse-checkout: |
+          package/monorepo-task/core-exec/src
+          package/music-player/desktop-app/fixture
+
+    - name: Install Flatpak, a headless compositor and GnuPG
+      env:
+        LIBRARIES: flatpak weston dbus dbus-user-session gnupg ca-certificates curl
+      run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
+
+    - name: Check the published release
+      run: node package/monorepo-task/core-exec/src/music-player-release-public-check.ts
