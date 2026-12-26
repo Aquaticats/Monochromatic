@@ -59,19 +59,23 @@ fi
 WRANGLER_PID=$!
 PROXY_PID=
 cleanup() {
+  status=$?
+  if [ "$status" -ne 0 ]; then
+    echo "TRIAL-ERROR status=$status"
+    for out in "$ROOT"/*.out; do
+      echo "===== $out"
+      tail -80 "$out" 2>/dev/null || true
+    done
+    tail -80 "$ROOT/wrangler.log" 2>/dev/null || true
+    tail -80 "$ROOT/proxy.log" 2>/dev/null || true
+    tail -120 "$ROOT/http.log" 2>/dev/null || true
+  fi
   if [ -n "$PROXY_PID" ]; then kill "$PROXY_PID" 2>/dev/null || true; fi
   kill "$WRANGLER_PID" 2>/dev/null || true
   rm --force -- package/config/flatpak-r2-worker/.dev.vars
-}
-on_error() {
-  echo "TRIAL-ERROR status=$?"
-  for out in "$ROOT"/*.out; do echo "===== $out"; tail -80 "$out" 2>/dev/null || true; done
-  tail -80 "$ROOT/wrangler.log" 2>/dev/null || true
-  tail -80 "$ROOT/proxy.log" 2>/dev/null || true
-  tail -120 "$ROOT/http.log" 2>/dev/null || true
+  exit "$status"
 }
 trap cleanup EXIT
-trap on_error ERR
 WORKER_READY=0
 for _ in $(seq 1 90); do
   if curl --silent --output /dev/null http://127.0.0.1:8787/music-player.flatpakrepo; then WORKER_READY=1; break; fi
