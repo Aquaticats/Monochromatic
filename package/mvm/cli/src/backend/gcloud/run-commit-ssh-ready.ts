@@ -168,6 +168,10 @@ async function readinessProbeAnswer({
   readonly signal?: AbortSignal;
   readonly target: GcloudTarget;
 },): Promise<GcloudAnswer> {
+  /**
+   Direct kept-connection SSH call, loaded here so this module stays a leaf of the kept-connection imports.
+   */
+  const { runOnGcloudMachine, } = await import('./kept-ssh-connection.ts',);
   const direct = await runOnGcloudMachine({
     deadlineMs,
     forwardStdin: false,
