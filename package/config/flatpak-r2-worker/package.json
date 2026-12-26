@@ -4,7 +4,7 @@
   "description": "Cloudflare Worker serving the desktop music player's Flatpak repository from R2: anonymous GET and HEAD with immutable caching for content-addressed files and no caching for the summary, and a write-secret-gated PUT.",
   "type": "module",
   "private": true,
-  "version": "0.0.100",
+  "version": "0.0.101",
   "module": "dist/final/neutral/index.mjs",
   "exports": {
     ".": {
