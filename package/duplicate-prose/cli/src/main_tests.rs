@@ -104,6 +104,41 @@ fn the_command_parses_its_score_subcommand_and_options() {
 }
 
 /// What:
+///     Checks that `report` parses its defaults and its options.
+/// Why:
+///     The report subcommand takes `--from` with the plan's threshold and `--json`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the command parses its report subcommand and options', () => { ... });
+/// ```
+#[test]
+fn the_command_parses_its_report_subcommand_and_options() {
+    let plain: command_line::Cli = command_line::Cli::parse_from(["duplicate-prose", "report"]);
+    assert!(matches!(
+        plain.command,
+        command_line::Command::Report {
+            json: false,
+            from: monochromatic_duplicate_prose::REPORT_THRESHOLD,
+        }
+    ));
+    let chosen: command_line::Cli = command_line::Cli::parse_from([
+        "duplicate-prose",
+        "report",
+        "--json",
+        "--from",
+        "0.6",
+    ]);
+    assert!(matches!(
+        chosen.command,
+        command_line::Command::Report {
+            json: true,
+            from,
+        } if from == 0.6
+    ));
+}
+
+/// What:
 ///     Checks that an unknown subcommand or a missing subcommand is refused.
 /// Why:
 ///     A wrong command must exit with clap's usage error instead of running the scan by accident.

@@ -54,6 +54,54 @@ mod listing;
 /// Why:
 ///     Both the listing and the speed tests extract passages from source text.
 mod passages;
+/// Declare the module that runs the report command.
+/// What:
+///     `mod report;` links `src/report.rs` as a private module.
+/// Why:
+///     The binary calls its entry point for the `report` subcommand.
+mod report;
+/// Declare the module that formats report lines.
+/// What:
+///     `mod report_format;` links `src/report_format.rs` as a private module.
+/// Why:
+///     Plain text and JSON lines share one formatting step.
+mod report_format;
+/// Declare the module that groups scored pairs.
+/// What:
+///     `mod report_grouping;` links `src/report_grouping.rs` as a private module.
+/// Why:
+///     Pairs sharing a passage become one ordered group there.
+mod report_grouping;
+/// Declare the module that reads dismissed group identifiers.
+/// What:
+///     `mod report_ignore;` links `src/report_ignore.rs` as a private module.
+/// Why:
+///     A bare dismissal or unreadable file must stop the report.
+mod report_ignore;
+/// Declare the module that holds report records.
+/// What:
+///     `mod report_model;` links `src/report_model.rs` as a private module.
+/// Why:
+///     The report steps share these records without importing one another's work.
+mod report_model;
+/// Declare the module that scans current passages and checks vectors.
+/// What:
+///     `mod report_passages;` links `src/report_passages.rs` as a private module.
+/// Why:
+///     The report covers the passages as they are now.
+mod report_passages;
+/// Declare the module that finds scored report pairs.
+/// What:
+///     `mod report_scores;` links `src/report_scores.rs` as a private module.
+/// Why:
+///     The report reads stored rerank scores and refuses incomplete scores.
+mod report_scores;
+/// Declare the module that holds report settings.
+/// What:
+///     `mod report_settings;` links `src/report_settings.rs` as a private module.
+/// Why:
+///     Every report number lives in one named constant.
+mod report_settings;
 /// Declare the module that owns the rerank endpoint contract.
 /// What:
 ///     `mod rerank_api;` links `src/rerank_api.rs` into this crate as a private module.
@@ -198,6 +246,30 @@ pub use rerank_api::{
     RERANK_LITE_MODEL,
     VOYAGE_RERANK_ENDPOINT_ENV,
     VOYAGE_RERANK_URL,
+};
+/// Re-export the report command entry point.
+/// What:
+///     `pub use` exposes `report_passages` from the private report module at the crate root.
+/// Why:
+///     The binary and integration tests can run the report without process startup.
+pub use report::{
+    DEFAULT_REPORT_FROM,
+    report_passages,
+};
+/// Re-export the named report settings.
+/// What:
+///     The threshold,
+///     folder bonus,
+///     readable text length,
+///     identifier width and ignore file name are public constants.
+/// Why:
+///     Tests and callers use the named settings instead of repeating the plan's numbers.
+pub use report_settings::{
+    FOLDER_DISTANCE_BONUS,
+    GROUP_ID_HEX_DIGITS,
+    IGNORE_FILE_NAME,
+    REPORT_PASSAGE_TEXT_CHARS,
+    REPORT_THRESHOLD,
 };
 /// Re-export the scoring command entry point.
 /// What:
