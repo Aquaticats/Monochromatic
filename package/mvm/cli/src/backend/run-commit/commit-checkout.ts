@@ -20,7 +20,6 @@ import {
 } from '../run-report/guest-metrics.ts';
 import type { CommitSource, } from './commit-source.ts';
 import { removeIgnoredFilesNoToolChecksLineOf, } from './remove-ignored-files-no-tool-checks.ts';
-import { commandStatusPathIn, } from './run-commit-command-status.ts';
 
 //region Constants
 
@@ -67,8 +66,6 @@ function posixQuotedWord(word: string,): string {
 
  @param home - home folder the script gives Git, `/root` when omitted
 
- @param commandStatusPath - path the command exit status is written to, under the home folder when omitted
-
  @returns the script, one line per step
 
  @example
@@ -77,14 +74,12 @@ function posixQuotedWord(word: string,): string {
  ```
  */
 export function runCommitScriptOf({
-  commandStatusPath,
   preparation = [],
   source,
   words,
   repositoryDir = RUN_COMMIT_REPOSITORY_DIR,
   home = '/root',
 }: {
-  readonly commandStatusPath?: string;
   readonly preparation?: readonly string[];
   readonly source: CommitSource;
   readonly words: readonly string[];
@@ -97,18 +92,6 @@ export function runCommitScriptOf({
    Quoted repository folder.
    */
   const dir = posixQuotedWord(repositoryDir,);
-  /**
-   Path the script leaves the caller's command exit status in.
-   */
-  const statusPath = commandStatusPath ?? commandStatusPathIn(`${home}/.mvm`,);
-  /**
-   Quoted command status file path.
-   */
-  const quotedStatusPath = posixQuotedWord(statusPath,);
-  /**
-   Quoted folder holding the command status file.
-   */
-  const statusDirectory = posixQuotedWord(dirname(statusPath,),);
   /**
    Quoted lock file path beside the repository, held with flock while the checkout and command run.
    */
@@ -135,10 +118,7 @@ export function runCommitScriptOf({
   return [
     'set -eu',
     'command_started=0',
-    `trap 'status=$?; if [ "$status" -eq 75 ]; then exit 75; fi; if [ "$command_started" -eq 0 ]; then exit ${String(RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS,)}; fi; printf "%s\\n" "$status" > "$mvm_command_status_path"; exit "$status"' EXIT`,
-    `mvm_command_status_path=${quotedStatusPath}`,
-    `mkdir --parents ${statusDirectory}`,
-    'rm --force "$mvm_command_status_path"',
+    `trap 'status=$?; if [ "$status" -eq 75 ]; then exit 75; fi; if [ "$command_started" -eq 0 ]; then exit ${String(RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS,)}; fi; exit "$status"' EXIT`,
     `mkdir --parents ${lockDirectory}`,
     `exec 9>${lockPath}`,
     'if ! flock --nonblock 9; then',

@@ -37,9 +37,6 @@ export const EXEC_TIMEOUT_MS = 3_600_000;
  Copied from the real answer of `mvm --backend beam exec` running a command that
  printed 100,000,000 bytes on 2026-12-25:
  `Error: rpc error: code = ResourceExhausted desc = grpc: received message larger than max (100000007 vs. 16777216)`.
- The client may wrap the line at any space, as the 2026-12-26 streaming probe
- showed between `than` and `max`, so matching collapses every run of white
- space to one space.
  */
 const OUTPUT_TOO_LARGE_WORDS: readonly string[] = [
   'resourceexhausted',
@@ -48,25 +45,24 @@ const OUTPUT_TOO_LARGE_WORDS: readonly string[] = [
 
 /**
  Whether Beam's client refused a command answer because it was larger than the
- message it accepts, with any whitespace between the words of either phrase.
+ message it accepts.
 
- @param text - both streams of the answer, or the tail of a streamed one
+ @param text - both streams of the answer
 
  @returns whether the answer carries that refusal
 
  @example
  ```ts
  isBeamOutputTooLarge('Error: rpc error: code = ResourceExhausted desc = grpc: received message larger than max (100000007 vs. 16777216)'); // true
- isBeamOutputTooLarge('rpc error: code = ResourceExhausted desc = grpc: received message larger than \nmax (20971527 vs. 16777216)'); // true
  ```
  */
-export function isBeamOutputTooLarge(text: string,): boolean {
+function isBeamOutputTooLarge(text: string,): boolean {
   /**
-   Lower-cased answer text with every run of white space collapsed to one space.
+   Lower-cased answer text, read only here and never quoted.
    */
-  const normalized = text.toLowerCase().replace(/\s+/gu, ' ',);
+  const lower = text.toLowerCase();
   return OUTPUT_TOO_LARGE_WORDS.every(function hasWord(word,) {
-    return normalized.includes(word,);
+    return lower.includes(word,);
   },);
 }
 
