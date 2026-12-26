@@ -13,6 +13,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /** Invented chosen folder. */
 private const val FOLDER: String = "content://invented/tree/music"
@@ -32,7 +34,8 @@ private const val SAVED_GAIN: Float = 0.625f
 /** Another song of the folder. */
 private const val OTHER_URI: String = "$FOLDER/document/other"
 
-/** Cases of the place arriving before the kept list stands. */
+/** Cases of the place arriving before the list stands, under Robolectric because a failed load logs through Log. */
+@RunWith(RobolectricTestRunner::class)
 class FolderPlaceRestoreBeforeListTest {
     /** Applies a folder place to [controller] while no list stands yet. */
     private suspend fun restoreBeforeList(controller: PlayerController): RestoreOutcome =
