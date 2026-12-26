@@ -55,7 +55,6 @@ jobs:
         with:
           tools: ${{ steps.needs.outputs.tools }}
       - name: Run the trial crates with Cargo fingerprint logging
-        continue-on-error: true
         env:
           PACKAGES: ${{ inputs.packages || 'package/music-player/desktop-app package/ide/app package/fy/cli-rust package/forbidden-strings/core' }}
         run: node package/monorepo-task/core-exec/src/ci-trial-unchanged-crates.ts

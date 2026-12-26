@@ -43,7 +43,7 @@ async function main(): Promise<void> {
   const invocationsPath = join(wrapperDir, 'invocations',);
   await writeFile(
     wrapperPath,
-    `#!/bin/sh\nprintf '%s\\n' "$*" >> ${JSON.stringify(invocationsPath,)}\nexport CARGO_LOG="cargo::core::compiler::fingerprint=info"\nexec ${realCargo} "$@"\n`,
+    `#!/bin/sh\nprintf '%s\\n' "$*" >> ${JSON.stringify(invocationsPath,)}\nexport CARGO_LOG="cargo::compiler::fingerprint=info"\nexec ${realCargo} "$@"\n`,
     'utf8',
   );
   chmodSync(wrapperPath, 0o755,);
