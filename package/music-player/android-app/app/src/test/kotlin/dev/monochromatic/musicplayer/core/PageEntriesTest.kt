@@ -79,7 +79,7 @@ class PageEntriesTest {
             assertEquals(expected, pages)
             assertEquals(pages, expected)
             assertEquals(expected.hashCode(), pages.hashCode())
-            assertEquals(pages, paginate(names.toList()))
+            assertEquals(expected, paginate(names.toList()))
             assertNotEquals(pages, paginate(names.dropLast(1)))
             val lookup: IntArray = pageLookupOf(pages, names.size)
             for (index in listOf(0, 1, NAMES / 2, NAMES - 1)) {
@@ -97,6 +97,23 @@ class PageEntriesTest {
         val pages: List<Page> = paginate(names)
         assertEquals(listOf("Music"), pages.map { it.label })
         assertEquals(List(NAMES) { index -> PageEntry(index = index, name = names[index]) }, pages.single().entries)
+    }
+
+    /** Two pages of separate libraries compare by their own rows and read no name. */
+    @Test
+    fun twoPagesOfDifferentLibrariesCompareWithoutReadingNames() {
+        /** Names of the first library. */
+        val firstNames = CountedNames(List(NAMES) { index -> "Music/$index.flac" })
+        /** Names of the second library. */
+        val secondNames = CountedNames(List(NAMES) { index -> "Music/$index.flac" })
+        /** Page of the first library. */
+        val first: PageEntries = paginate(firstNames).single().entries as PageEntries
+        /** Page of the second library. */
+        val second: PageEntries = paginate(secondNames).single().entries as PageEntries
+        firstNames.reads = 0
+        secondNames.reads = 0
+        assertNotEquals(first, second)
+        assertEquals("names read by comparing the pages", 0, firstNames.reads + secondNames.reads)
     }
 
     @Test

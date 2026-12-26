@@ -63,17 +63,9 @@ internal class PageEntries(private val indices: IntArray, private val names: Lis
     // if (other instanceof PageEntries) return sameNumbers && sameNames;
     // return super.equals(other);
     // ```
-    /** Whether [other] is a list of the same entries. */
-    override fun equals(other: Any?): Boolean {
-        if (other === this) {
-            return true
-        }
-        if (other !is PageEntries) {
-            return super.equals(other)
-        }
-        return indices.contentEquals(other.indices) &&
-            (names === other.names || indices.all { index -> names[index] == other.names[index] })
-    }
+    /** Whether [other] reads the same rows of the same library, told without looking at an entry. */
+    override fun equals(other: Any?): Boolean =
+        if (other is PageEntries) sharesDataWith(other) else super.equals(other)
 
     /** The hash of any list of the same entries, as a list equal to this one must give. */
     override fun hashCode(): Int = super.hashCode()
