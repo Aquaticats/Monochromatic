@@ -7108,16 +7108,20 @@ impl Fixture {
             "plain\n",
             "the worktree holds the commit the add asked for, not what the live checkout holds now"
         );
-        let left: Option<String> = std::fs::read_dir(ORIGIN_SNAPSHOT_MOUNTS_FOLDER)
-            .ok()
-            .and_then(|entries| {
-                return entries
-                    .filter_map(|entry| return entry.ok())
-                    .map(|entry| return entry.file_name().to_string_lossy().into_owned())
-                    .find(|folder_name| return folder_name == record.nonce.as_str());
-            });
+        let table: String =
+            std::fs::read_to_string("/proc/self/mountinfo").expect("the mount table");
+        let prefix: String = format!("{ORIGIN_SNAPSHOT_MOUNTS_FOLDER}/{}/", record.nonce.as_str());
+        let left: Vec<&str> = table
+            .lines()
+            .filter(|line| {
+                return line
+                    .split(' ')
+                    .nth(4)
+                    .is_some_and(|point| return point.starts_with(prefix.as_str()));
+            })
+            .collect();
         assert!(
-            left.is_none(),
+            left.is_empty(),
             "the origin snapshot mount is gone after the add proved its clone: {left:?}"
         );
         let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
