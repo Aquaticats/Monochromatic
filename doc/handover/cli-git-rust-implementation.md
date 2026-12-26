@@ -223,75 +223,55 @@ the others that of 2026-12-25 13:20.
   A constant moved on 2026-12-25 had broken `cli.fuzz`,
   and alpha.147 passed the gate all the same.
 - **State of the parts of the next release,
-  2026-12-26 at 13:27.**
+  2026-12-26 at 13:52.**
   Each is joined into `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills`
   only after its own whole suite.
   Joined:
   the linter's findings in files nobody else changes (task 285),
-  root claims a clone by one name (task 288;
-  115 of 115 on a real pool,
-  its root lines read by hand).
-  Last proof running:
-  a repeated add takes its claim from the service (task 282).
-  As it was,
-  it could overwrite what a person changed in a half-made worktree:
-  the add killed in its fill,
-  the clone unmounted by a restart,
-  a try of the service that lets go,
-  the same add typed again.
-  Now the add proves the tree first,
-  shown on a real pool (117 of 117);
-  the control still has to be shown red without the change.
-  The installed release refuses that add.
-  The service of a deleted repository ends within a minute (task 286):
-  its whole suite is clean,
-  its control ran the wrong case and is mended,
-  and runs with and without the change.
-  A filling waits for the relink (task 288):
-  its last whole suite runs.
-  The quick way to an add typed in a worktree (task 265):
-  its author mends four source rules.
-  A killed add that went back runs again (task 287):
-  its suites on a real pool run.
-  Still being mended:
-  the leave-out list (task 254).
-  A Claude Sonnet reader found on 2026-12-26 at 12:41 that the short way can differ from the walk in three rare cases:
-  an add run again after it moved folders,
-  a nested worktree that loses its registration while its folder stays,
-  and a folder moved out of `.git` or out of the trash.
-  `fix/git-policy-cli-the-kept-list-equals-the-walk` mends them.
-  `doctor` names every kept list as unknown,
-  and the permission it asks for (`zfs allow -l`) grants nothing,
-  because ZFS checks a snapshot against descendent grants only:
-  `fix/git-policy-cli-doctor-knows-the-kept-lists`.
+  root claims a clone by one name (task 288),
+  the service of a deleted repository ends within a minute (task 286),
+  and a killed add that went back runs again (task 287),
+  with the first state of the leave-out list it builds on.
+  Last checks running:
+  a filling waits for the relink (task 288,
+  `fix/git-policy-cli-the-filling-waits-for-the-relink` at `206b0059c2a`),
+  the quick way to an add typed in a worktree (task 265,
+  `perf/git-policy-cli-an-add-typed-in-a-worktree-clones-the-main-checkout` at `014e5a36099`),
+  and the leave-out list (task 254,
+  `fix/git-policy-cli-doctor-knows-the-kept-lists` at `686ecf36ae0`,
+  which holds `fix/git-policy-cli-the-kept-list-equals-the-walk`).
+  Its permission is `zfs allow -d`,
+  shown on a real pool;
+  `-l` grants nothing,
+  because ZFS checks a snapshot against descendent grants only.
   Without the permission every add walks,
-  so none of this can happen on this computer yet.
-  Its red control on a real pool held the service in only one of its two ways to prove a copy;
-  mended on the branch at `5866c21203c`.
+  so the list is not used on this computer yet.
+  Still being mended:
+  a repeated add takes its claim from the service (task 282).
+  A Claude Sonnet reader found on 2026-12-26 at 13:42 four rare interruptions
+  in which it writes over a person's work or never records a finished worktree
+  (findings 1 to 3b);
+  its author has them.
   Held commits (task 268) go into the release after this one.
   The second merge of one pull is made by the reconcile of the automatic push,
   which did not know a merge the remote holds under another id
   (`auto_push_reconcile_run.rs`);
   mended at `47b1be41529`,
   not yet shown red without the change.
-- **A landing answered with "unavailable"** once in the whole suites of 2026-12-26 (task 291),
-  never in real use since 06:55 of that day:
+  Left to read by a second person before the release:
+  tasks 254 and 287,
+  and what task 282 changes now.
+- **A landing answered with "unavailable"** in three whole suites of 2026-12-26 (12:56,
+  13:11 and 13:16;
+  task 291),
+  never in real use between 06:55 and 13:21 of that day:
   `fix/git-policy-cli-a-landing-is-answered-unavailable` looks for the cause.
-- **What the first reads of the next release found** (tasks 287 and 288).
-  Its finished parts are read while the others are still made
-  (two Claude Sonnet readers,
-  2026-12-26 11:16 and 11:18,
-  at `2bae1296b52`).
-  An add on ZFS that goes back to the older order and is stopped there leaves a record no later command can read:
-  `fix/git-policy-cli-a-killed-add-that-went-back-runs-again`.
-  A filling of build folders can run before or beside the relink:
-  `fix/git-policy-cli-the-filling-waits-for-the-relink`.
-  The two passes of the root half can meet on one clone:
-  `fix/git-policy-cli-root-claims-a-clone-by-one-name`,
-  whose root lines are read by hand before it is joined.
-  Left to read at the end:
-  held commits,
-  the first and the second of these.
+- **Ctrl-C while a guest step starts** (task 292,
+  found by the CI session on GitHub run 51989568214)
+  left the step running:
+  the thread that handles the signal found no record of it.
+  Mended on `fix/git-policy-cli-container-tests-ctrl-c-stops-a-starting-step`,
+  which lands on `main` when both directions are shown.
 - **The linter's findings of the next release** (task 285):
   those in files nobody changes are cleared on `style/git-policy-cli-the-next-release-has-no-linter-finding`,
   the others by the author of each file.
@@ -536,13 +516,12 @@ the others that of 2026-12-25 13:20.
   its base without a click,
   the dev tools in the bases,
   and `auto`.
-  On 2026-12-26 the Windows for Arm screenshot works on the real Mac
-  (QEMU monitor screendump PPM,
-  the Mac's `sips` makes the PNG,
-  missing-socket,
-  no-display and sips-failure refusals,
-  all-black saved like any other) and `--network none`
-  stays refused for all three kinds with the reasons recorded in
+  Pictures of a Windows for Arm machine are on `main` since 2026-12-26 13:39 (`c453b37ff54`):
+  QEMU writes them,
+  the Mac's own `sips` turns them into PNG.
+  A picture of a macOS or a Linux machine,
+  and a machine without a network,
+  are refused with the reasons recorded in
   [`mvm-on-the-windows-computer-and-the-mac-evidence.md`];
   UTM may be closed and opened again when it hangs and no machine runs.
 - **Before `mvm` reaches either computer from a normal shell**,
