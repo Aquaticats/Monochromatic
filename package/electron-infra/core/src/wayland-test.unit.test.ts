@@ -42,6 +42,7 @@ import {
   runWaylandElectronBoundaryTest,
   waitForListedWindow,
   waitForSuccessfulExit,
+  type WaylandFixturePlace,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -1132,6 +1133,49 @@ await describe({
           .some(function saysItPassed(call,): boolean {
             return String(call.args[0],).startsWith('Window boundary test passed: 0 observed state(s)',);
           },),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'gives the app variables and steps the throwaway fixture place it made',
+      timeout: boundaryTestTimeoutMs,
+      fn: async () => {
+        await using fixture = await makeTestDirectory({ prefix: 'electron-infra-wayland-place-', },);
+        /**
+         Staged app, compositor stand-in and what the stand-in records.
+         */
+        const {
+          appDir,
+          binaryPath,
+          recordPath,
+        } = await boundaryStandIn({ root: fixture.root, },);
+        /**
+         The fixture place the steps received.
+         */
+        let seenPlace: WaylandFixturePlace | undefined;
+        await runWaylandElectronBoundaryTest({
+          appDir,
+          appEnvironment: async function appEnvironmentOfPlace(place,) {
+            await writeFile(join(place.homePath, 'marker.txt',), 'made in the throwaway home\n', 'utf8',);
+            return { ELECTRON_INFRA_TEST_APP_SETTING: place.homePath, };
+          },
+          nestedWaylandBinary: binaryPath,
+          packageRoot: fixture.root,
+          statePathEnvironmentVariable: 'ELECTRON_INFRA_TEST_STATE',
+          steps: async function stepsOfPlace(place,) {
+            seenPlace = place;
+            return [];
+          },
+        },);
+        /**
+         What the stand-in was started with.
+         */
+        const started = JSON.parse(await readFile(recordPath, 'utf8',),) as StartedWith;
+        expect(seenPlace,).toBeDefined();
+        expect(started.env
+          .HOME,).toBe(seenPlace?.homePath,);
+        expect(started.env
+          .ELECTRON_INFRA_TEST_APP_SETTING,).toBe(seenPlace?.homePath,);
+        expect(existsSync(seenPlace?.homePath ?? '',),).toBe(false,);
       },
     },),
     it({

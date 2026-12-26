@@ -268,4 +268,65 @@ export type WaylandBoundaryFixture = {
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
 
+//region The fixture place a caller fills
+
+/**
+ A folder inside one test run's throwaway fixture, handed to a caller that fills the app's folder there before the app
+ starts.
+
+ @example
+ ```ts
+ const place: WaylandFixturePlace = { homePath: '/run/x/home', root: '/run/x' };
+ ```
+ */
+export type WaylandFixturePlace = {
+  /**
+   The fixture's root folder, removed when the test run ends.
+   */
+  readonly root: string;
+  /**
+   The app's own home folder, set as HOME, empty when the run starts and removed when the run ends.
+   */
+  readonly homePath: string;
+};
+
+/**
+ A value a caller gives either as it stands or as a function of the run's throwaway fixture place, so a test can create
+ the folder its app browses inside that place with the app's own throwaway HOME.
+
+ @example
+ ```ts
+ const appEnvironment: WaylandPlaced<Readonly<Record<string, string>>> = ({ homePath, }) => ({ APP_ROOT: homePath });
+ ```
+ */
+export type WaylandPlaced<T,> = T | ((place: WaylandFixturePlace,) => Promise<T> | T);
+
+/**
+ Answers a placed value as it stands, or calls the function with the run's fixture place.
+
+ @param value - the value, or a function that makes it from the fixture place
+
+ @param place - the throwaway folder pair of this run
+
+ @returns the value
+
+ @example
+ ```ts
+ const env = await placedForFixture({ value: ({ homePath, }) => ({ APP_ROOT: homePath }), place });
+ ```
+ */
+export async function placedForFixture<T,>({
+  value,
+  place,
+}: {
+  readonly value: WaylandPlaced<T,>;
+  readonly place: WaylandFixturePlace;
+},): Promise<T> {
+  if ((typeof value) === 'function')
+    return await (value as (place: WaylandFixturePlace,) => Promise<T> | T)(place,);
+  return value;
+}
+
+//endregion The fixture place a caller fills
+
 //endregion Fixture

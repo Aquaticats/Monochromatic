@@ -43,6 +43,10 @@ export {
   type StaticAssetMapping,
 } from './stage.js';
 export {
+  type WaylandFixturePlace,
+  type WaylandPlaced,
+} from './wayland-constants.js';
+export {
   expectOkControlCommand,
   sendControlCommand,
   waitForListedWindow,

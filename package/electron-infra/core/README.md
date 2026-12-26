@@ -55,3 +55,9 @@ offline session as a boundary test,
 and each subject turn uses a fresh state file for the expected first-use state.
 A caller names the compositor commands of the first use and the state entries proving it was answered;
 the first subject turn prints the state it saw.
+A caller may give `appEnvironment` and `firstUse` as functions of the run's throwaway fixture place,
+`{ homePath, root }`,
+to create the folder its app browses under that fixture before the app starts;
+its home folder is the throwaway HOME the app gets and is removed with the fixture.
+`runWaylandElectronBoundaryTest` takes `appEnvironment` and `steps` the same way,
+so a boundary test also makes its folder in the run's throwaway place.
