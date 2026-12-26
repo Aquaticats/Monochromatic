@@ -1561,7 +1561,7 @@ fn the_machine_is_read_where_each_batch_is_sized() {
 /// ```
 #[test]
 fn a_worktrees_turn_leaves_the_map_when_nobody_holds_or_waits() {
-    use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_items_side_by_side::{
+    use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::worktree_turn::{
         hold_the_worktrees_turn,
         hold_the_worktrees_turn_blocking,
         worktree_turn_is_tracked,

@@ -24493,7 +24493,7 @@ Together the two lists are exactly `SLOW_KINDS`,
 which a control checks
 (`the_two_slow_lanes_partition_the_slow_kinds` in `service_work_slow_lane_tests.rs`).
 The two tasks share one turn per worktree
-(`hold_the_worktrees_turn` and `hold_the_worktrees_turn_blocking` in `service_work_items_side_by_side.rs`):
+(`hold_the_worktrees_turn` and `hold_the_worktrees_turn_blocking` in `a_hidden_copy_of_git_data_for_preparing_commits/keeping_the_queue_of_work_a_landed_commit_leaves/worktree_turn.rs`):
 a prewarm,
 relink,
 trash,
