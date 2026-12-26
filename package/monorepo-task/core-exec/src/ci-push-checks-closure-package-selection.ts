@@ -13,8 +13,17 @@ import {
   isClosurePackageFolder,
 } from './ci-push-checks-closure-record-state.ts';
 import { sharedPatternsWithJobFiles, } from './ci-push-checks-job-files-as-shared-inputs.ts';
+import type { PackageListChanges, } from './ci-push-checks-package-list-changes.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import { isAmongSharedPaths, } from './ci-push-checks-per-package-selection.ts';
+import {
+  isAmongSharedPaths,
+  sharedPathsAmong,
+} from './ci-push-checks-per-package-selection.ts';
+import {
+  namedListOf,
+  sharedInputsChangedOf,
+} from './ci-push-checks-reason-lists.ts';
+import { toolLockChangeMovesRows, } from './ci-push-checks-tool-lock-rows.ts';
 import {
   orderedCrateFoldersOf,
   reachedCratesOf,
@@ -174,8 +183,16 @@ export function allClosurePackages({ cargoFolders, }: {
  @param jobFiles - the files the check's job runs, or nothing when they were not read, which leaves all of the task folder
    a shared input
 
+ @param listChanges - the changed list modules read by their entries, when they were read
+
  @param workflowJobChanged - whether the workflow's part for this check's job changed, left out when it was not read,
    which leaves that file a shared input
+
+ @param toolLockChange - what the tool lock change did to the rows the closure rule reads, or nothing when it was not
+   read, which selects every package
+
+ @param toolLockChanged - whether the tool lock changed a tool or the Rust toolchain the closure rule reads, for a
+   caller that gives no row detail
 
  @returns every Rust package, or the selected package folders ordered
 
@@ -192,7 +209,9 @@ export function selectClosurePackages({
   rootBuild,
   jobFiles,
   workflowJobChanged,
+  toolLockChange,
   toolLockChanged,
+  listChanges,
 }: {
   readonly changed: ChangedPaths;
   readonly graph: DependencyGraph;
@@ -201,7 +220,12 @@ export function selectClosurePackages({
   readonly rootBuild?: RootBuildImpact;
   readonly jobFiles?: readonly string[];
   readonly workflowJobChanged?: boolean;
+  readonly toolLockChange?: {
+    readonly readable: boolean;
+    readonly rows: readonly string[];
+  };
   readonly toolLockChanged?: boolean;
+  readonly listChanges?: PackageListChanges;
 },): ClosureSelection {
   if (changed.start === 'whole-tree') {
     return {
@@ -220,30 +244,49 @@ export function selectClosurePackages({
     patterns: CLOSURE_SHARED_READ_PATTERNS,
     ...(jobFiles === undefined ? {} : { jobFiles, }),
   },);
-  if (pathsForWorkflowJobOf({
-    paths: pathsForSharedInputsOf({
-      paths,
-      rootBuildWasRead: rootBuild !== undefined,
+  /**
+   The changed paths that matched the shared inputs of every Rust package's closure check.
+   */
+  const sharedChanged = sharedPathsAmong({
+    paths: pathsForWorkflowJobOf({
+      paths: pathsForSharedInputsOf({
+        paths,
+        rootBuildWasRead: rootBuild !== undefined,
+      },),
+      ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
     },),
-    ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
+    patterns: shared,
   },)
-    .some(function isShared(path: string,): boolean {
-      return isAmongSharedPaths({
-        path,
-        patterns: shared,
-      },);
-    },)) {
+    .filter(function isStillShared(path: string,): boolean {
+      // A list that was read by its entries no longer selects every package.
+      return !(listChanges?.readPaths
+        .has(path,)
+        ?? false);
+    },);
+  if (sharedChanged.length > 0) {
     return {
       all: true,
       packages: allClosurePackages({ cargoFolders, },),
+      reason: `${sharedInputsChangedOf(sharedChanged)}, so it checks every Rust package`,
     };
   }
-  if ((toolLockChanged === true)
-    || ((toolLockChanged === undefined) && paths.includes('chromapm.lock.json',))) {
+  if ((toolLockChange !== undefined) && toolLockChangeMovesRows(toolLockChange,)) {
     return {
       all: true,
       packages: allClosurePackages({ cargoFolders, },),
-      reason: 'the tool lock changed a tool or the Rust toolchain the closure rule reads, so it checks every Rust package',
+      reason: toolLockChange.readable
+        ? `chromapm.lock.json changed the row(s) ${namedListOf(toolLockChange.rows)} the closure rule reads, so it checks every Rust package`
+        : 'chromapm.lock.json could not be read as a tool lock by the closure rule, so it checks every Rust package',
+    };
+  }
+  if ((toolLockChange === undefined)
+    && (paths.includes('chromapm.lock.json',)
+      ? (toolLockChanged ?? true)
+      : false)) {
+    return {
+      all: true,
+      packages: allClosurePackages({ cargoFolders, },),
+      reason: 'chromapm.lock.json changed the row(s) the closure rule reads, so it checks every Rust package',
     };
   }
   if (rootBuild?.all === true) return {
@@ -278,7 +321,10 @@ export function selectClosurePackages({
   /**
    The packages a changed list of the root is for.
    */
-  const listed = (rootBuild?.listed ?? []).filter(function isOwn(folder: string,): boolean {
+  const listed = [
+    ...(rootBuild?.listed ?? []),
+    ...(listChanges?.listed ?? []),
+  ].filter(function isOwn(folder: string,): boolean {
     return cargoFolders.has(folder,) && isClosurePackageFolder(folder,);
   },);
   return {

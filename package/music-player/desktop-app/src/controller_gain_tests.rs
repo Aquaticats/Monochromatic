@@ -631,6 +631,22 @@ fn a_seek_during_hand_over_keeps_the_audible_tracks_level_moving() {
         moving < 0.4 && moving > 0.2,
         "the fixture must place the audible track mid-movement, got {moving}"
     );
+    let end = Instant::now() + Duration::from_secs(5);
+    while !controller.read_ahead.held()[0]
+        .as_ref()
+        .is_some_and(|(_, file)| return file.is_whole())
+    {
+        assert!(Instant::now() < end, "the playing track is read ahead");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    controller.fetch_next_ahead();
+    while !controller.read_ahead.held()[1]
+        .as_ref()
+        .is_some_and(|(_, file)| return file.is_whole())
+    {
+        assert!(Instant::now() < end, "the next track is read ahead");
+        std::thread::sleep(Duration::from_millis(2));
+    }
     assert!(
         controller.stage_next_track(),
         "the next track should stage behind the audible one"

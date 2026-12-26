@@ -19,6 +19,7 @@ import {
   folderOfPattern,
   PATH_SEPARATOR,
 } from './ci-push-checks-paths.ts';
+import { REASON_ITEM_LIMIT, } from './ci-push-checks-reason-lists.ts';
 import { pathsForWorkflowJobOf, } from './ci-push-checks-what-a-workflow-change-reaches.ts';
 import type {
   ChangedPaths,
@@ -32,7 +33,7 @@ import type {
 
  A reason line is one line in a run's log, so it names the paths that decided it and counts the rest.
  */
-export const REASON_PATH_LIMIT = 3;
+export const REASON_PATH_LIMIT: number = REASON_ITEM_LIMIT;
 
 /**
  The package and crate folders one pattern names, whose dependencies the graph can follow.

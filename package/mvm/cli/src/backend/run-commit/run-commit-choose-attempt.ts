@@ -248,7 +248,7 @@ export async function chooseAttempt({
           created,
           machineName: chosenMachineName,
           templateName: nameState.templateName,
-          templatePresent,
+          templatePresent: created.templatePresent ?? templatePresent,
         };
       }
       catch (error: unknown) {

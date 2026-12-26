@@ -1,16 +1,19 @@
 /**
  Which changed `package.json` files differ only in the value of their top-level `version`, read at both ends of a range.
 
- A published package gets a new version line on almost every push here. Oxlint reads no package version for its rules,
- so a manifest whose only change is that line is no change for the Oxlint check. A new or removed file, a text that is not
- JSON, and any other differing field stay changes, exactly as before.
+ A published package gets a new version line on almost every push here. Neither the package tests check nor the Oxlint
+ check reads a package version for its decision, so a manifest whose only change is that line is no change for them. A
+ new or removed file, a text that is not JSON, and any other differing field stay changes, exactly as before.
 
  Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
 
  @module
  */
 
-import type { CommitTextReader, } from './ci-push-checks-package-tests-check.ts';
+import type {
+  CommitTextReader,
+  CommitTextsReader,
+} from './ci-push-checks-package-tests-check.ts';
 import {
   NOTHING_FOUND,
   present,
@@ -134,6 +137,8 @@ export function manifestsDifferOnlyInVersion({
 
  @param textAt - reads one file's text at one commit, empty when that commit holds none
 
+ @param textsAt - reads many files of one commit at once, when the plan supplies one
+
  @returns the paths whose change is only the version line
 
  @example
@@ -145,10 +150,12 @@ export async function versionOnlyPackageManifestPathsOfRange({
   changed,
   headCommit,
   textAt,
+  textsAt,
 }: {
   readonly changed: ChangedPaths;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
+  readonly textsAt?: CommitTextsReader;
 },): Promise<ReadonlySet<string>> {
   /**
    The changed paths that are package manifests.
@@ -159,6 +166,28 @@ export async function versionOnlyPackageManifestPathsOfRange({
    */
   const versionOnly = new Set<string>();
   if (manifestPaths.length === 0) return versionOnly;
+  if (textsAt !== undefined) {
+    /**
+     Both ends of every changed manifest, one batch read each.
+     */
+    const [before, after,] = await Promise.all([
+      textsAt({
+        commit: changed.start,
+        paths: manifestPaths,
+      },),
+      textsAt({
+        commit: headCommit,
+        paths: manifestPaths,
+      },),
+    ],);
+    for (const path of manifestPaths) {
+      if (manifestsDifferOnlyInVersion({
+        before: before.get(path,) ?? '',
+        after: after.get(path,) ?? '',
+      },)) versionOnly.add(path,);
+    }
+    return versionOnly;
+  }
   /**
    The two ends of each manifest, read together.
    */

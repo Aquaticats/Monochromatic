@@ -37,6 +37,7 @@ import {
   runOneShotGuestScript,
   runUsageFromGuestMetrics,
 } from '../../dist/final/node/index.mjs';
+import { installGuestSyncStandIn, } from '../fixture.guest-sync-stand-in.ts';
 import {
   it,
 } from '../fixture.test-limits.ts';
@@ -149,6 +150,10 @@ async function runMeasured({
   readonly proc: string;
 },) {
   /**
+   Stand-in `sync` under the disposable home.
+   */
+  const standIn = await installGuestSyncStandIn({ home, });
+  /**
    Completed process of the wrapper.
    */
   const result = spawnSync(
@@ -160,7 +165,7 @@ async function runMeasured({
         HOME: home,
         MVM_RUN_METRICS_CGROUP: cgroup,
         MVM_RUN_METRICS_PROC: proc,
-        PATH: process.env.PATH ?? '',
+        PATH: `${standIn.directory}:${process.env.PATH ?? ''}`,
       },
       timeout: 30_000,
     },

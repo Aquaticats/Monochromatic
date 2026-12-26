@@ -183,7 +183,9 @@ impl Controller {
                 // Selecting it as a row press does, then loading it at once.
                 self.queue.play_index(index);
                 let ok: bool = self.load_current();
-                self.set_playing(play && ok);
+                if !self.open_given_up {
+                    self.set_playing(play && ok);
+                }
             }
             None => {
                 // The first song is in the list just installed; this arm keeps the state consistent otherwise.

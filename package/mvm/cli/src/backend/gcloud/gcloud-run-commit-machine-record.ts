@@ -16,6 +16,19 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 //region Record
 
 /**
+ What the record takes from the setup. The setup itself changes while a machine
+ is tried for (its kept disk can turn out to be gone); these fields do not.
+ */
+type FixedPartOfTheSetup = Pick<
+  GcloudRunCommitSetup,
+  | 'fullName'
+    | 'hostMark'
+    | 'project'
+    | 'templateDiskName'
+    | 'zones'
+  >;
+
+/**
  The state recorded for one successful run-commit create: the machine, its
  disk, the kept template disk it booted when it did, and the run's names.
 
@@ -25,7 +38,7 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
 
  @param request - machine name, template state and offer arguments
 
- @param setup - resolved project, plan, kept disk and ordered options
+ @param setup - resolved project, zones and names
 
  @returns the recorded state
 
@@ -43,7 +56,7 @@ export function runCommitMachineStateOf({
   readonly bootDisk: GcloudRunCommitSetup['keptDisk'];
   readonly madeOption: GcloudCreateOption;
   readonly request: RunCommitCreateRequest;
-  readonly setup: GcloudRunCommitSetup;
+  readonly setup: FixedPartOfTheSetup;
 },): GcloudRunCommitMachineState {
   return {
     bootDiskType: madeOption.attempt

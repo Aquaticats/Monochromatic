@@ -435,6 +435,11 @@ impl Rule for SplitLinesRule {
         return "split-lines";
     }
 
+    /// Writes each chunk file whole.
+    fn whole_file(&self) -> bool {
+        return true;
+    }
+
     /// What:
     ///  Read `source`,
     /// emit the byte-bounded chunk files under `directory`,
@@ -481,6 +486,18 @@ impl Rule for SplitLinesRule {
             let file_name = format!("{}{number:0width$}{}", self.prefix, self.suffix);
             let path = format!("{}/{file_name}", self.directory);
             planned_names.insert(file_name);
+            // What:
+            //  `plan.outputs.push(path.clone())` appends a copy of this chunk's repo-relative path to the
+            //  plan's output list. `.clone()` on a `String` allocates a fresh OWNED buffer copied from
+            //  `path` (its borrowed sibling is `&str`), because `path` itself is moved into the change below.
+            // Why:
+            //  `outputs` must list the chunk even when the bytes on disk already match what the rule renders.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // plan.outputs.push(path);
+            // ```
+            plan.outputs.push(path.clone());
             plan.changes.push(Change::Write {
                 path,
                 content: content.into_bytes(),

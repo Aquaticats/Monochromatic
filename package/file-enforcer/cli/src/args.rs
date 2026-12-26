@@ -131,7 +131,7 @@ impl OutputsArg {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Command = { kind: 'write'; outputs: OutputsArg } | { kind: 'check'; outputs: OutputsArg; expectedDir?: string } | { kind: 'watch' } | { kind: 'explain'; path: string } | { kind: 'user'; command: UserCommand } | { kind: 'serve'; ... };
+/// type Command = { kind: 'write'; outputs: OutputsArg } | { kind: 'check'; outputs: OutputsArg; expectedDir?: string } | { kind: 'watch' } | { kind: 'explain'; path: string } | { kind: 'outputs' } | { kind: 'user'; command: UserCommand } | { kind: 'serve'; ... };
 /// ```
 #[derive(Debug, Subcommand)]
 pub enum Command {
@@ -174,6 +174,9 @@ pub enum Command {
         /// relative to the worktree root or absolute.
         path: String,
     },
+    /// List every path the configured rules generate,
+    /// without writing.
+    Outputs,
     /// Rules that write outside the repository,
     /// from the per-user config.
     #[command(subcommand)]

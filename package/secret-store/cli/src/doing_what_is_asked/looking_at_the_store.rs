@@ -372,6 +372,9 @@ fn in_words(rule: &SecretRule) -> Vec<String> {
     for other_name in &rule.also_called {
         parts.push(format!("also called {other_name}"));
     }
+    if !rule.in_folders.is_empty() {
+        parts.push(format!("only in {}", as_written(&rule.in_folders)));
+    }
     return parts;
 }
 

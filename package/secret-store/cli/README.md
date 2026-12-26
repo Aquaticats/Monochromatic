@@ -26,15 +26,50 @@ exit
 - `secret status` says how the service is doing.
 - `secret show NAME`,
   `secret set NAME`,
-  `secret remove NAME` and saving the rules ask for your password every time.
+  `secret remove NAME` and saving the rules make `sudo` ask you every time.
   Each touches only one secret,
   and setting one never opens the old value.
+- `secret set NAME` asks for the value first.
+  `sudo` comes after it,
+  and with that you confirm the change.
 - For a value with several lines,
   type `secret set NAME < file`.
 
+## In every terminal
+
+With one line in the settings of fish,
+every new terminal has stand-ins and you type programs as usual.
+
+```fish
+# ~/.config/fish/config.fish, below everything that changes PATH
+test -x /usr/local/bin/secret; and status is-interactive; and /usr/local/bin/secret init fish | source
+```
+
+- Changed rules count from the next command on,
+  also in terminals that are already open.
+- A rule with `inFolders` counts in these folders and in everything inside them.
+  Its variables are there after `cd` into one,
+  and gone after `cd` out of it.
+- A program that needs `secret run` is typed as usual too,
+  if its rule names one path.
+  fish cannot send such a program into the background with `&`.
+- `secret` is always the installed one,
+  whatever `PATH` says.
+- The Tab key completes the commands and the names of your secrets.
+- When something is wrong,
+  a message says so once and the terminal is an ordinary one.
+- A terminal without any stand-in is left as it is.
+- In a terminal with one,
+  every program sends its connections to websites through the service.
+  Those to sites without a rule are passed on unopened.
+  A firewall that asks about each program sees `/usr/local/bin/secret` for all of them.
+- The service stays for as long as such a terminal is open.
+
+bash and other shells have no such line yet and use `secret shell`.
+
 ## Seeing it in the prompt
 
-`secret shell` starts your own shell and sets `SECRET_SHELL` in it.
+A shell with stand-ins has `SECRET_SHELL` in it.
 Your prompt can show that.
 
 ```fish
@@ -75,17 +110,33 @@ Write `[.]` for a dot.
 
 - `goesTo`:
   the sites that get the real value.
-- `sentIn`,
-  `sentInAddress`,
+- `sentIn`:
+  a request has labelled lines on top,
+  which are called headers.
+  This is the label of the line in which the site expects the secret.
+  Most sites use `authorization`,
+  and some use another one,
+  such as `x-api-key`.
+  The manual of the site says which.
+- `sentInAddress`,
   `sentInPath`,
   `sentInText`:
-  where in a request a site expects it.
-  They name headers,
-  fields of the address,
+  the same for sites that expect it elsewhere.
+  They name fields of the address,
   the text in front of it in the path,
   and fields of a JSON text or a form.
+- Anywhere else in a request the stand-in stays as it is.
+  So a secret does not end up in a text that the site keeps.
 - `alsoCalled`:
   more variables with the same stand-in.
+- `inFolders`:
+  the folders in which the secret counts,
+  such as `~/work/customer-a`.
+  Without it the secret counts everywhere.
+  Two secrets may share a name in `alsoCalled` if both have `inFolders`,
+  and the folder further in decides.
+  This is for order and not for protection:
+  any of your programs can go to that folder and ask.
 - `realValueFor`:
   programs that get the real value and can only reach the sites in `goesTo`.
   Start them with `secret run`.
@@ -161,6 +212,15 @@ secret get BACKUP_KEY --with nightly < ~/.config/nightly-backup/app-password
 - With SELinux the whole label is compared,
   such as `unconfined_u:unconfined_r:nightly_backup_t:s0(-s0:c0[.]c1023)?`.
 
+## When `secret check` says something about PATH
+
+A shell starts the first `secret` that it finds along the folders in `PATH`.
+If a folder comes first in which your programs can write,
+one of them could put a false `secret` there and get what you type.
+`secret check` names the folder,
+and the line that puts `/usr/local/bin` in front.
+That line has to stay below every other line that changes `PATH`.
+
 ## When a program does not work
 
 - It does not accept the certificate:
@@ -174,6 +234,9 @@ secret get BACKUP_KEY --with nightly < ~/.config/nightly-backup/app-password
   start it with `secret run`.
   All of its connections then lead to the service,
   so it can only reach websites.
+- A firewall that asks about each program asks about `/usr/local/bin/secret`:
+  the service makes the connections to websites for every shell with stand-ins.
+  What you allow there counts for every program in it.
 
 ## What it does not protect against
 
@@ -186,6 +249,14 @@ secret get BACKUP_KEY --with nightly < ~/.config/nightly-backup/app-password
   if `sudo` never asks for your password.
   Any of them can then become the administrator and read the key.
   `secret check` tells you when that is so.
+- The minutes after you confirmed something else with `sudo`.
+  In most setups it does not ask again in that terminal for a while,
+  and any program running there can then read the key.
+  Only `secret` itself asks every time.
+  `sudo --reset-timestamp` ends that time at once.
+- A program that changes the settings of your shell.
+  It can put a false `secret` or `sudo` in front of the real one,
+  whatever the order in `PATH` is.
 - Programs that can read each other's memory,
   and the administrator of the computer.
 - An overwritten value can stay on the disk for a while,
@@ -213,6 +284,7 @@ secret uninstall         # takes everything away but your secrets
   The service gives real values only to a program with that group.
 - `secret-store-<number>.socket` starts `secret-store-<number>.service` when something needs it.
   The service ends after three hours without work.
+  An open connection and an open terminal with stand-ins count as work.
 
 Every choice behind this is in
 [the decision about the first version](../../../doc/decision/secret-store-first-version.md).

@@ -28,6 +28,10 @@ SupplementaryGroups={GROUP}
 ProtectHome=tmpfs
 BindReadOnlyPaths=-{FOLDER}:{FILES}
 
+# Every connection of every terminal with stand-ins takes two of these.
+# The usual 1024 or so would be used up by a few programs that load many things at once.
+LimitNOFILE=infinity
+
 # Everything it does not need is taken away.
 AmbientCapabilities=
 CapabilityBoundingSet=

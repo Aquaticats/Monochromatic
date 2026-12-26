@@ -2070,3 +2070,22 @@ that breaks a check whenever it starts to read a file the pattern leaves out.
 the session dropped it at the limit it had set before measuring,
 a third of the step.
 The owner has not judged it.
+
+## Measured on 2026-12-26: the browser picker's window test without optimization is not worth it
+
+`package/browser-selector/desktop-app` builds its tests in debug and its window test in release.
+Letting both use a `test` profile that inherits `release` with `opt-level = 0` made one build of the two:
+the job's part of this package took 320 and 421 seconds (runs 51909137867 and 51913045474)
+where it took 468 (run 51904811099),
+and a cold build on a rented machine with four processors 130 seconds instead of 295.
+
+It was not taken,
+because the same target holds the speed test of a link,
+which would then time a program nobody uses:
+the first link takes 0.94 times the control instead of 0.34,
+so the bounds had to grow from 0.51 to 1.41 and from 0.11 to 0.56,
+and a delay has to be about three to five times as long before the test sees it.
+The package's window test runs a few times a day.
+**Written by Claude**:
+the session weighed one to two and a half minutes for each such run against that.
+The owner has not judged it.
