@@ -253,12 +253,4 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     ],
     reason: 'its tests start the built program under bubblewrap',
   },
-  {
-    folder: 'package/zfs/request-to-openzfs-kernel-device',
-    needs: [
-      'crates:package/git-policy/cli.container-tests',
-      'tool:cargo-shadow',
-    ],
-    reason: 'its test task builds the gate image through a task of package/git-policy/cli that runs cargo-shadow and builds package/git-policy/cli.container-tests offline',
-  },
 ];

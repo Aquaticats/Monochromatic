@@ -236,6 +236,11 @@ const KEPT_CLASSES: &[(&str, &str)] = &[
 /// ```
 const KEPT_PLACES: &[(&str, usize, &str)] = &[
     (
+        "the_background_commit_helper/the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives/held_commit_settle.rs",
+        1,
+        "reference-or-commit-id",
+    ),
+    (
         "the_programs_a_machine_start_runs_and_the_dataset_it_reads/the_dataset_the_checkout_sits_on/underlay_entry_verdict.rs",
         1,
         "a-name-in-another-grammar",

@@ -8,38 +8,32 @@ The decisions are in [`decisions.md`](../../package/music-player/design/decision
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
-## Release 0.2.0 is on its third run
+## Release 0.2.0 needs a new run
 
-The owner was told and the release branch merged on 2026-12-26 at 02:53.
-Two runs published nothing,
+Three runs published nothing:
 [51918166737](https://github.com/Aquaticats/Monochromatic/actions/runs/51918166737)
-and [51922051945](https://github.com/Aquaticats/Monochromatic/actions/runs/51922051945).
-What they met is in [the release runbook](../runbook/release-the-music-player.md),
-"Failure modes a previous run met".
-The mends are on main,
-the last of them since 04:57.
-The third run was started from main at 04:58:
-[51931393706](https://github.com/Aquaticats/Monochromatic/actions/runs/51931393706).
-State at 05:25:
-its push checks passed,
-the Android build starts,
-Windows x64 is due shortly after 06:00.
-The Mac job never started:
-GitHub had no free Mac and dropped it after 15 minutes.
-The unit `mp-release-mac-again` waits for the end of the run,
-then runs only the failed jobs again (`gh run rerun 51931393706 --failed`),
-up to eight times while no Mac is free,
-and stops when any other job is red.
-Its output is `mac-again.out` in the session's scratch folder `keep/release-0-2-0`.
-Without that unit,
-run that one command by hand once the run has ended.
-Do not start another run while this one is open,
-a dry run of the same workflow included:
-all of them share one queue.
-If another job is red,
-read every red job of the run and of its push checks,
-the Android ones too,
-before another run.
+and [51922051945](https://github.com/Aquaticats/Monochromatic/actions/runs/51922051945)
+met the faults in [the release runbook](../runbook/release-the-music-player.md),
+"Failure modes a previous run met",
+which are mended.
+In [51931393706](https://github.com/Aquaticats/Monochromatic/actions/runs/51931393706)
+everything was green but the Mac file,
+for which GitHub had no machine in three tries;
+it was stopped at 06:25.
+The owner wants no Mac of GitHub's for the player's releases any more
+([D186](../../package/music-player/design/decisions.md)).
+
+The next run is started from main,
+by one dispatch,
+as soon as:
+
+- the trial on `ci/music-player-the-mac-file-of-a-release-comes-from-a-namespace-machine`
+  has built the Mac file on a Namespace machine with a green test suite,
+  and its change of the runner is on main;
+- `package/music-player/changelog/0.2.0.md` names what came to main since 05:30.
+
+A change that is ready by then comes along;
+none is waited for.
 
 When the run has ended:
 
@@ -69,6 +63,9 @@ for the release after 0.2.0
   ([D184](../../package/music-player/design/decisions.md)).
 - The place in the song when a stick comes back under another letter,
   and the USB stick cases that nobody had tried.
+- The two Windows builds of a release take less time
+  ([measured](../planning/music-player-windows-second-build-measured-2026-12-26.md));
+  the next release that is not an alpha shows how much.
 
 Still being worked on,
 each on its own branch:
@@ -84,10 +81,6 @@ each on its own branch:
   `test/music-player-desktop-app-a-test-that-times-two-players-in-turns`.
 - Why Windows refuses to eject a stick while its songs are measured,
   `test/music-player-desktop-app-why-windows-refuses-to-eject-a-stick-being-measured`.
-- Why the second Windows build of a release takes 34 minutes,
-  `perf/music-player-release-the-second-build-on-the-windows-machine-takes-less`;
-  the two builds stay in one job
-  ([the grouping stays](../decision/music-player-releases.md)).
 
 ## On the owner's phone
 

@@ -78,6 +78,8 @@
 //!   the option table of `git worktree add` and the rules that read it.
 //! - `worktree_add_arguments.rs`:
 //!   the global prefix and the `git worktree add` region read into a start directory and operands.
+//! - `asks_for_help.rs`:
+//!   whether a typed command asks Git for a help page instead of doing its work.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -200,3 +202,6 @@ pub(crate) mod worktree_add_option_table;
 
 /// The global prefix and the `git worktree add` region read into a start directory and operands.
 pub(crate) mod worktree_add_arguments;
+
+/// Whether a typed command asks Git for a help page instead of doing its work.
+pub(crate) mod asks_for_help;

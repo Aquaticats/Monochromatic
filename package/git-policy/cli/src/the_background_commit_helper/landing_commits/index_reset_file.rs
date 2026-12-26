@@ -38,7 +38,7 @@ use crate::the_background_commit_helper::landing_commits::index_stat_refreshed_b
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::holding_the_lock_after_it_is_placed::IndexLock;
 use crate::the_background_commit_helper::landing_commits::service_land_copy::PrivateCopy;
-use crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths;
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset::IndexPaths;
 /// The hook the update is guarded by,
 /// and the copy and lock it works on.
 use crate::running_the_real_git_program::answering_questions_without_starting_git::trying_in_process_answers_first::guarded;

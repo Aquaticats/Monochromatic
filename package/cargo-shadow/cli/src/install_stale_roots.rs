@@ -586,7 +586,7 @@ pub(crate) fn update_stale_roots(
         check_policy(&versions, request.settings, request.registry, request.now)?
     };
     // Typed binding: `problems: Vec<String>`.
-    let problems: Vec<String> = outcome.problems;
+    let mut problems: Vec<String> = outcome.problems;
     // Only a pass is remembered, and only for the text that is live now.
     // Review finding (3c P2-4): a pass that carried a warning is not remembered, so the next call reports it again.
     if problems.is_empty() && outcome.warnings.is_empty() && !covered {
@@ -600,6 +600,7 @@ pub(crate) fn update_stale_roots(
     // Typed binding: `warnings: Vec<String>`.
     let mut warnings: Vec<String> = outcome.warnings;
     warnings.extend(notes);
+    crate::policy::add_local_set_aside_failure_note(&mut problems);
     let keep: bool = problems.is_empty() && !request.dry_run;
     return Ok(InstallReport {
         crate_dirs: request.crate_dirs.to_vec(),

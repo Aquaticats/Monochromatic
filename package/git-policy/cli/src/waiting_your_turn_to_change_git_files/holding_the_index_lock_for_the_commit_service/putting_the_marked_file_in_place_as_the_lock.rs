@@ -23,6 +23,8 @@
 //! await placeLock(platform, staged, marker, lock) // renameNoReplace ?? link ?? createExclusive then write
 //! ```
 
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_only_a_writer_counts;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_git_writer_look::no_live_git_writer_in_repository;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::is_the_lock_still_ours::{
     Ownership,
@@ -78,6 +80,9 @@ pub struct Platform<'a> {
     /// The scan for the processes that have the lock open,
     /// which decides whether a lock nothing is known to hold is removed.
     pub scan: fn(&Path, u64, u64) -> monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_scan_evidence::HolderEvidence,
+    /// Whether no live Git process is working in this repository and started at or before the lock,
+    /// which decides whether a lock nothing else explains is removed.
+    pub(crate) live_git_writer: fn(&Path, i64) -> bool,
     /// The flush of the staged marker to storage,
     /// before it becomes the lock.
     pub sync: &'a dyn Fn(&std::fs::File) -> std::io::Result<()>,
@@ -96,7 +101,8 @@ pub const SYSTEM: Platform<'static> = Platform {
     unlink: &unlink_file,
     identity: &own_identity,
     watch: &Watch::on,
-    scan: crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan,
+    scan: the_bounded_holder_scan_where_only_a_writer_counts,
+    live_git_writer: no_live_git_writer_in_repository,
     sync: &sync_file,
     inspect: inspect_ownership,
     release: unlink_file,

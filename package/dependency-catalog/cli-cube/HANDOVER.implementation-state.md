@@ -862,18 +862,6 @@ Done (continued):
      midpoint amber colour,
      and out-of-gamut clamping.
 
-  **Layer-count snapshot from the plan is blocked upstream**:
-   importing `src/deck-config.ts` at test runtime fails because `@loaders.gl/schema-utils@4.4.1` statically imports
-   `@math.gl/types` without declaring it as a dependency,
-   so Node's module-load resolver can't find the latter.
-   The rolldown bundle path tree-shakes the unreachable path,
-   so the produced HTML still works.
-   The `deck-config.unit.test.ts` file has a single `it({ skip: '<reason>' })` placeholder so the limitation surfaces
-   in test output.
-   Upstream fix path:
-   add `@math.gl/types` to `@loaders.gl/schema-utils`'s `package.json` dependencies (track via `visgl/loaders.gl` repo
-   when revisiting).
-
   Sinon stubbing of global namespace methods (`globalThis.fetch` and bundler seams) requires
   `oxlint-disable typescript-eslint/no-unsafe-call` and `no-unsafe-member-access` because sinon's overload set doesn't
   unify with the fetch global and bundler seam types.

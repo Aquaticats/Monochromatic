@@ -230,7 +230,7 @@ pub fn run_wrapped_command<F: RepositoryFacts>(
     let mut events: Vec<PolicyEvent> = pass.events;
     if command_word(stripped) == b"push"
         && !push_is_dry_run(command_region(stripped))
-        && !crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::first_step_of_a_command::asks_for_help(b"push", command_region(stripped))
+        && !crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::asks_for_help::asks_for_help(b"push", command_region(stripped))
     {
         let gate_request: StageRequest = StageRequest {
             trigger: Trigger::ManualPush,

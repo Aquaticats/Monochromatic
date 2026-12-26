@@ -6492,3 +6492,38 @@ none of it said by the owner:
   It stands on GitHub beside its other files.
 - Android updates an app only to a higher number,
   so the number that is made from the version gets room for the alphas.
+
+### D186. The Mac file of a release is built on a Namespace machine (2026-12-26T06:20:00-05:00)
+
+GitHub had no free Mac twice while 0.2.0 was built,
+and dropped the job after 15 minutes each time.
+The owner has a plan at Namespace,
+a company that rents machines for GitHub jobs.
+Asked where the Mac file of a release should be built from now on,
+the owner chose "Namespace for every release"
+over "Only alphas and test runs there" and "Stay on GitHub".
+
+What the question said beside it:
+the job holds no key and only reads our public code,
+the file people download is then built on the machine of a second company,
+one job of 13 minutes takes about 780 of the plan's 250,000 units a month,
+and 0.2.0 stays as it is.
+
+At 06:24,
+while the third try of 0.2.0 waited for a Mac of GitHub's,
+the owner went further:
+"Don't bother with getting a mac on gh for music player releases ever,
+and not even now."
+So 0.2.0 is built on a Namespace Mac too,
+and no release waits for one of GitHub's again.
+
+**Written by Claude:**
+the run of 0.2.0 that waited was stopped;
+it had published nothing.
+A run keeps the workflow it was started with,
+so 0.2.0 comes from a new run,
+and with everything that is on main by then.
+The machine has the same macOS as before (15),
+so the file stays what it was;
+everything else of a release stays on GitHub.
+The new run starts once a trial has built the file there and its tests are green.
