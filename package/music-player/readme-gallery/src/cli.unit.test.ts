@@ -16,7 +16,6 @@ import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scr
 import { commandStartEnvironment, } from '@monochromatic-dev/test-harness-core/ts/time-a-program-run-of-a-command.ts';
 import {
   describe,
-  expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
@@ -141,7 +140,7 @@ await describe({
     },),
     it({
       name: 'the words it takes, an unknown first word, --help and a wrong option load no command module',
-      fn: async () => {
+      fn: async ({ expect, }) => {
         await using folder = await usingTempDirectory({ prefix: 'gallery-refusals-loaded-modules-', },);
         /**
          Preload file that records which modules the child loads.

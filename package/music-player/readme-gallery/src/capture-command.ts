@@ -15,10 +15,7 @@ import {
   mkdir,
   writeFile,
 } from 'node:fs/promises';
-import {
-  dirname,
-  join,
-} from 'node:path';
+import { dirname, } from 'node:path';
 
 import {
   logger,
@@ -35,52 +32,8 @@ import { captureDesktopGallery, } from './capture.ts';
 import { expectedImages, } from './capture-sessions.ts';
 import { writeCaptureList, } from './captures-document.ts';
 import { galleryPaths, } from './gallery-paths.ts';
-import {
-  type CapturesRecord,
-  SHORT_COMMIT_LENGTH,
-} from './records.ts';
-
-/**
- The short commit the app was built from.
-
- The repository's own Git wrapper refuses a call from anywhere but the root of the tree ("not at the root of the git
- repository", `require-root`), so the call is made from the root and the folder argument is only what the root is
- looked up from.
-
- @param directory - a folder inside the repository
-
- @returns the abbreviated commit
-
- @example
- ```ts
- await shortCommit(packageRoot,); // '1d83d06e33'
- ```
- */
-async function shortCommit(directory: string,): Promise<string> {
-  /**
-   What git answered.
-   */
-  const answer = await runCommand({
-    command: 'git',
-    args: [
-      '-C',
-      join(
-        directory,
-        '..',
-        '..',
-        '..',
-      ),
-      'rev-parse',
-      `--short=${String(SHORT_COMMIT_LENGTH,)}`,
-      'HEAD',
-    ],
-    cwd: directory,
-  },);
-  if (answer.status !== 0)
-    throw new CheckFailureError(`git rev-parse failed: ${answer.stderr}`);
-  return answer.stdout
-    .trim();
-}
+import type { CapturesRecord, } from './records.ts';
+import { shortCommit, } from './short-commit.ts';
 
 /**
  The version line of the compositor the sessions are hosted by.
