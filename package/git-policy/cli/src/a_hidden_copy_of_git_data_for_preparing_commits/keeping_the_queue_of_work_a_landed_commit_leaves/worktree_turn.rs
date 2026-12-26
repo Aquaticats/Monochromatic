@@ -35,6 +35,35 @@ static WORKTREE_TURNS: std::sync::OnceLock<
     std::sync::Mutex<HashMap<PathBuf, Weak<tokio::sync::Mutex<()>>>>,
 > = std::sync::OnceLock::new();
 
+/// What:
+///  An empty map for the worktree turns.
+/// Why:
+///  `OnceLock::get_or_init` takes a named function to build the empty map once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theTurnsMap() { return new Mutex(new Map()); }
+/// ```
+fn the_turns_map() -> std::sync::Mutex<HashMap<PathBuf, Weak<tokio::sync::Mutex<()>>>> {
+    return std::sync::Mutex::new(HashMap::new());
+}
+
+/// What:
+///  Whether an entry of the turns map still has a live holder or waiter.
+/// Why:
+///  `HashMap::retain` takes a named test for a live weak reference.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function turnIsLive(_repository, weak) { return weak.strong_count() > 0; }
+/// ```
+fn turn_is_live(
+    _repository: &PathBuf,
+    weak: &mut Weak<tokio::sync::Mutex<()>>,
+) -> bool {
+    return weak.strong_count() > 0;
+}
+
 /// The worktree's turn while it is held:
 /// the guard of its mutex and the weak map entry it removes when the last holder lets go.
 pub(crate) struct WorktreeTurn {
@@ -49,7 +78,7 @@ pub(crate) struct WorktreeTurn {
 
 impl Drop for WorktreeTurn {
     fn drop(&mut self) {
-        let turns = WORKTREE_TURNS.get_or_init(|| return std::sync::Mutex::new(HashMap::new()));
+        let turns = WORKTREE_TURNS.get_or_init(the_turns_map);
         let Ok(mut map) = turns.lock() else {
             return;
         };
@@ -57,9 +86,10 @@ impl Drop for WorktreeTurn {
         if !only_this_holder {
             return;
         }
-        let same: bool = map.get(&self.repository).is_some_and(|weak| {
-            return weak.ptr_eq(&self.turn);
-        });
+        let same: bool = match map.get(&self.repository) {
+            Some(weak) => weak.ptr_eq(&self.turn),
+            None => false,
+        };
         if same {
             let _removed = map.remove(&self.repository);
         }
@@ -73,13 +103,12 @@ impl Drop for WorktreeTurn {
 ///   A weak entry lets a finished worktree's turn go when its holder drops;
 ///   dead entries are dropped on the next look as well.
 fn worktree_turn_of(repository: &Path) -> Arc<tokio::sync::Mutex<()>> {
-    let turns = WORKTREE_TURNS.get_or_init(|| return std::sync::Mutex::new(HashMap::new()));
-    let mut map = turns.lock().unwrap_or_else(|poison| {
-        return poison.into_inner();
-    });
-    map.retain(|_, weak| {
-        return weak.strong_count() > 0;
-    });
+    let turns = WORKTREE_TURNS.get_or_init(the_turns_map);
+    let mut map = match turns.lock() {
+        Ok(guard) => guard,
+        Err(poison) => poison.into_inner(),
+    };
+    map.retain(turn_is_live);
     if let Some(turn) = map.get(repository).and_then(Weak::upgrade) {
         return turn;
     }
@@ -128,11 +157,13 @@ pub(crate) fn hold_the_worktrees_turn_blocking(repository: &Path) -> WorktreeTur
 ///   A control checks that the last holder's drop lets the entry go.
 #[cfg(test)]
 pub(crate) fn worktree_turn_is_tracked(repository: &Path) -> bool {
-    let turns = WORKTREE_TURNS.get_or_init(|| return std::sync::Mutex::new(HashMap::new()));
-    let map = turns.lock().unwrap_or_else(|poison| {
-        return poison.into_inner();
-    });
-    return map.get(repository).is_some_and(|weak| {
-        return weak.strong_count() > 0;
-    });
+    let turns = WORKTREE_TURNS.get_or_init(the_turns_map);
+    let map = match turns.lock() {
+        Ok(guard) => guard,
+        Err(poison) => poison.into_inner(),
+    };
+    return match map.get(repository) {
+        Some(weak) => weak.strong_count() > 0,
+        None => false,
+    };
 }

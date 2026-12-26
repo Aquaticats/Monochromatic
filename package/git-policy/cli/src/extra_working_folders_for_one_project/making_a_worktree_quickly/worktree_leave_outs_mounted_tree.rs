@@ -74,33 +74,45 @@ impl TreeOfTheSnapshot for MountedSnapshotTree<'_> {
         relative: &[u8],
     ) -> Result<Vec<ListedChild>, String> {
         let directory: PathBuf = self.path_of(relative);
-        let listing = std::fs::read_dir(directory.as_path()).map_err(|error| {
-            return format!(
-                "the folder {} cannot be listed ({error})",
-                directory.display()
-            );
-        })?;
-        let mut children: Vec<ListedChild> = Vec::new();
-        for item in listing {
-            let entry = item.map_err(|error| {
-                return format!(
+        let listing = match std::fs::read_dir(directory.as_path()) {
+            Ok(listing) => listing,
+            Err(error) => {
+                return Err(format!(
                     "the folder {} cannot be listed ({error})",
                     directory.display()
-                );
-            })?;
+                ));
+            }
+        };
+        let mut children: Vec<ListedChild> = Vec::new();
+        for item in listing {
+            let entry = match item {
+                Ok(entry) => entry,
+                Err(error) => {
+                    return Err(format!(
+                        "the folder {} cannot be listed ({error})",
+                        directory.display()
+                    ));
+                }
+            };
             let name: Vec<u8> = entry.file_name().as_bytes().to_vec();
-            let kind = entry.file_type().map_err(|error| {
-                return format!(
-                    "the type of {} cannot be read ({error})",
-                    entry.path().display()
-                );
-            })?;
-            let metadata = entry.metadata().map_err(|error| {
-                return format!(
-                    "the facts of {} cannot be read ({error})",
-                    entry.path().display()
-                );
-            })?;
+            let kind = match entry.file_type() {
+                Ok(kind) => kind,
+                Err(error) => {
+                    return Err(format!(
+                        "the type of {} cannot be read ({error})",
+                        entry.path().display()
+                    ));
+                }
+            };
+            let metadata = match entry.metadata() {
+                Ok(metadata) => metadata,
+                Err(error) => {
+                    return Err(format!(
+                        "the facts of {} cannot be read ({error})",
+                        entry.path().display()
+                    ));
+                }
+            };
             children.push(ListedChild {
                 name,
                 folder: kind.is_dir(),
@@ -130,9 +142,15 @@ impl TreeOfTheSnapshot for MountedSnapshotTree<'_> {
         relative: &[u8],
     ) -> Result<ObjectIdentity, String> {
         let path: PathBuf = self.path_of(relative);
-        let metadata = std::fs::symlink_metadata(path.as_path()).map_err(|error| {
-            return format!("the folder {} cannot be examined ({error})", path.display());
-        })?;
+        let metadata = match std::fs::symlink_metadata(path.as_path()) {
+            Ok(metadata) => metadata,
+            Err(error) => {
+                return Err(format!(
+                    "the folder {} cannot be examined ({error})",
+                    path.display()
+                ));
+            }
+        };
         let object: u64 = metadata.ino();
         let mode: u32 = metadata.mode();
         if self.live.is_none() {

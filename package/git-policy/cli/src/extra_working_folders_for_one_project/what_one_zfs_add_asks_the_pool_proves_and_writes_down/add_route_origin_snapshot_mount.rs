@@ -232,12 +232,10 @@ fn ask_for_the_mount(
             });
         }
     }
-    let root: PathBuf = match receipt
-        .mount
-        .as_ref()
-        .map(|mount| return mount.canonical_path.as_str())
-    {
-        Some(path) if !path.is_empty() => PathBuf::from(path),
+    let root: PathBuf = match receipt.mount.as_ref() {
+        Some(mount) if !mount.canonical_path.is_empty() => {
+            PathBuf::from(mount.canonical_path.as_str())
+        }
         _ => origin_snapshot_mount_path(record.nonce.as_str()),
     };
     if !root.is_dir() {

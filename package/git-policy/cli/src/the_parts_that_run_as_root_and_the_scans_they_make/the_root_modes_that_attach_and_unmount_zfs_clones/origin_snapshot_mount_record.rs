@@ -135,13 +135,16 @@ pub(super) fn read_record(
                 ));
             }
         };
-    let text: String = String::from_utf8(bytes)
-        .map_err(|_error| return format!("the record {} is not UTF-8 text", path.display()))?;
-    return OriginSnapshotMountRecord::parse(text.as_str())
-        .map(Some)
-        .ok_or_else(|| {
-            return format!("the record {} is not one this route wrote", path.display());
-        });
+    let text: String = match String::from_utf8(bytes) {
+        Ok(text) => text,
+        Err(_not_text) => {
+            return Err(format!("the record {} is not UTF-8 text", path.display()));
+        }
+    };
+    return match OriginSnapshotMountRecord::parse(text.as_str()) {
+        Some(record) => Ok(Some(record)),
+        None => Err(format!("the record {} is not one this route wrote", path.display())),
+    };
 }
 
 /// Distinguishes the staging siblings of two writes one process makes.
@@ -157,7 +160,6 @@ pub(super) fn write_record(
     places: &OriginSnapshotMountPlaces,
     record: &OriginSnapshotMountRecord,
 ) -> Result<(), String> {
-    use std::io::Write as _;
     let path: PathBuf = record_path(places, record.dataset_guid);
     let attempt: u64 = WRITE_COUNTER.fetch_add(1, Ordering::Relaxed);
     let staging: PathBuf = places.records().join(format!(
@@ -165,19 +167,7 @@ pub(super) fn write_record(
         record.dataset_guid.file_name(),
         std::process::id()
     ));
-    let write = || -> std::io::Result<()> {
-        let mut file = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(RECORD_FILE_MODE)
-            .open(staging.as_path())?;
-        file.set_permissions(std::fs::Permissions::from_mode(RECORD_FILE_MODE))?;
-        super::origin_snapshot_mount_folders::grant_account_access(&file, 0o6, record.account, 0o4)
-            .map_err(std::io::Error::other)?;
-        file.write_all(record.text().as_bytes())?;
-        return std::fs::rename(staging.as_path(), path.as_path());
-    };
-    if let Err(error) = write() {
+    if let Err(error) = write_record_staging(places, record, staging.as_path(), path.as_path()) {
         let _stale: std::io::Result<()> = std::fs::remove_file(staging.as_path());
         return Err(format!(
             "the origin snapshot mount record {} could not be written ({error})",
@@ -185,6 +175,40 @@ pub(super) fn write_record(
         ));
     }
     return Ok(());
+}
+
+/// What:
+///  Write the record into its staging sibling and rename it over `path`.
+/// Why:
+///  `write_record` hands the body to a named function instead of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeRecordStaging(places, record, staging, path): void {
+///   const file = openExclusive(staging, 0o600);
+///   file.setPermissions(0o600);
+///   grantAccountAccess(file, 0o6, record.account, 0o4);
+///   file.writeAll(record.text());
+///   renameSync(staging, path);
+/// }
+/// ```
+fn write_record_staging(
+    places: &OriginSnapshotMountPlaces,
+    record: &OriginSnapshotMountRecord,
+    staging: &Path,
+    path: &Path,
+) -> std::io::Result<()> {
+    use std::io::Write as _;
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(RECORD_FILE_MODE)
+        .open(staging)?;
+    file.set_permissions(std::fs::Permissions::from_mode(RECORD_FILE_MODE))?;
+    super::origin_snapshot_mount_folders::grant_account_access(&file, 0o6, record.account, 0o4)
+        .map_err(std::io::Error::other)?;
+    file.write_all(record.text().as_bytes())?;
+    return std::fs::rename(staging, path);
 }
 
 /// Remove one clone's record when it is there.

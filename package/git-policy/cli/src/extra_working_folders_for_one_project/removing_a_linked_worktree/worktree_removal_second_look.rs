@@ -404,7 +404,10 @@ struct SnapshotOfTheAdd<'a> {
 
 impl TheAddsSnapshot for SnapshotOfTheAdd<'_> {
     fn second(&self) -> Option<i64> {
-        return self.moment().map(|moment| return moment.second);
+        return match self.moment() {
+            Some(moment) => Some(moment.second),
+            None => None,
+        };
     }
 
     fn moment(&self) -> Option<AddMoment> {
