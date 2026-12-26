@@ -218,10 +218,15 @@ fn form_invocation(
 }
 
 fn head_state(repository: &Path) -> (String, String) {
-    let commit: String =
-        String::from_utf8_lossy(git(repository, &["rev-parse", "HEAD"]).stdout.as_slice())
-            .trim()
-            .to_string();
+    // An orphan branch has no commit,
+    // so Git may refuse this question.
+    let commit: String = String::from_utf8_lossy(
+        git_status(repository, &["rev-parse", "HEAD"])
+            .stdout
+            .as_slice(),
+    )
+    .trim()
+    .to_string();
     let symbolic = git_status(repository, &["symbolic-ref", "--short", "--quiet", "HEAD"]);
     let named: String = if symbolic.status.success() {
         String::from_utf8_lossy(symbolic.stdout.as_slice())
@@ -244,11 +249,20 @@ fn the_suggested_command_makes_the_same_worktree_for_each_form() {
         ("at", vec!["DEST", "@"], false),
         ("branch", vec!["DEST", "side-two"], true),
         ("detach", vec!["--detach", "DEST"], false),
+        ("options-after", vec!["DEST", "-b", "topic"], false),
+        ("end-of-options", vec!["-b", "topic", "--", "DEST"], false),
+        ("branch-of-that-name", vec!["DEST"], true),
+        ("orphan", vec!["--orphan", "DEST"], true),
     ] {
         let (root, main, linked, destination) = repository(label);
         let mut invocation: Invocation = form_invocation(&main, &linked, &destination);
         let destination_text: String = destination.to_str().expect("path text").to_string();
-        let second: PathBuf = main.join(".claude/worktrees/next-two");
+        // Git names a branch after the folder,
+        // so the second folder has the same last name.
+        let second: PathBuf = main.join(".claude/worktrees/again/next");
+        if label == "branch-of-that-name" {
+            git(main.as_path(), &["branch", "next", "side-two"]);
+        }
         let second_text: String = second.to_str().expect("path text").to_string();
         let mut typed_tail: Vec<OsString> = Vec::new();
         for word in &words {
@@ -284,6 +298,14 @@ fn the_suggested_command_makes_the_same_worktree_for_each_form() {
                 typed_args.push(*word);
             }
         }
+        // The note is written before Git runs,
+        // so a branch the typed add makes does not exist yet.
+        let note: String = linked_worktree_note_when_main_served(&invocation, &arguments, true)
+            .expect("the note is written");
+        let command: Vec<Vec<u8>> =
+            linked_worktree_command_when_main_served(&invocation, &arguments, true)
+                .expect("the note is not silent")
+                .expect("the note can write a command");
         let typed = git_status(linked.as_path(), typed_args.as_slice());
         if !typed.status.success() {
             failures.push(format!(
@@ -295,12 +317,6 @@ fn the_suggested_command_makes_the_same_worktree_for_each_form() {
         }
         let typed_state = head_state(destination.as_path());
         let typed_branch: String = typed_state.1.clone();
-        let note: String = linked_worktree_note_when_main_served(&invocation, &arguments, true)
-            .expect("the note is written");
-        let command: Vec<Vec<u8>> =
-            linked_worktree_command_when_main_served(&invocation, &arguments, true)
-                .expect("the note is not silent")
-                .expect("the note can write a command");
         let mut command_words: Vec<OsString> =
             command.into_iter().map(OsString::from_vec).collect();
         let command_destination: usize = match read_add_request(command_words.as_slice()) {
