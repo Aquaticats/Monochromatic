@@ -199,7 +199,8 @@ sudo apparmor_parser --replace --skip-read-cache --write-cache /etc/apparmor.d/g
 
 ### Homebrew's folders at the end of `PATH`
 
-`~/.config/fish/conf.d/the-homebrew-tools-after-the-systems-own.fish` appends them,
+`~/.config/fish/conf.d/the-homebrew-tools-after-the-systems-own.fish` appends them for fish,
+and a block in `~/.bashrc` for interactive bash,
 the order the owner chose for the machine-wide toolchain ("Behind the system's copies").
 `brew shellenv`,
 which the installer suggests,
@@ -210,7 +211,6 @@ Tradeoff:
 where both have a tool,
 the system's runs,
 and Homebrew's needs its full path.
-Bash was not set up.
 
 ## What does not work
 
