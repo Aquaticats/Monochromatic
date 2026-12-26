@@ -950,7 +950,9 @@ and the app reads ahead in the scroll direction and behind as you scroll.
 If the keystore cannot open the cache,
 browsing,
 Search and playback keep working.
-Desktop shows a notice with an Unlock button while true peaks wait for the keyring.
+On Linux and macOS desktop shows a notice with an Unlock button while true peaks wait for the keyring;
+on Windows the DPAPI keystore never waits for an unlock,
+so that notice does not appear.
 Both apps show a notice when an older cache could not be opened and rows measure again.
 Android's keystore needs no user unlock,
 so it shows no waiting notice;
@@ -990,6 +992,11 @@ plus **Allow access** on Android before the first ask.
 A folder that cannot be written posts a system notification.
 It has a **Learn more** action where the notification system supports actions,
 and Settings shows the same line for as long as the folder cannot be written.
+
+The trial of these notifications in a Windows Server 2025 guest,
+with its cases,
+times and pictures,
+is in [notifications in a Windows guest](../../doc/audit/music-player-desktop-notifications-clicked-in-a-windows-guest-2026-12-25.md).
 
 ### Platform integration
 
