@@ -9,7 +9,6 @@
 import { readCreateAnswer, } from './create-answer.ts';
 import { handleGcloudUnknownRefusal, } from './create-attempt-unknown.ts';
 import { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
-import { gcloudOneCommandDeleteAfter, } from './one-command-end.ts';
 import type { GcloudCreateOption, } from './create-size.ts';
 import { describeGcloudCreate, } from './create-size-line.ts';
 import {
@@ -40,21 +39,20 @@ import {
 } from './run-commit-machine-quota.ts';
 import {
   isBusyTemplateRefusal,
-  runCommitInstanceArgs,
+  isMissingTemplateDiskRefusal,
+  runCommitOptionInstanceCreateArgs,
 } from './run-commit-machine-args.ts';
 import {
-  runCommitMachineLabels,
-} from './run-commit-disk-owner.ts';
+  switchGcloudOptionToFreshDisk,
+} from './run-commit-machine-option-kept-disk-gone.ts';
 import { requireTheMachineOfAnUnansweredCreate, } from './run-commit-machine-create-without-an-answer.ts';
 import { prepareGcloudRunCommitDisk, } from './run-commit-machine-option-disk.ts';
 import type { GcloudDisk, } from './types.ts';
 import {
   classifyCreateFailure,
+  recordGcloudZoneCapacityRefusal,
   removeFailedAttempt,
 } from './run-commit-machine-failure.ts';
-import {
-  removeRunCommitInstance,
-} from './run-commit-machine-state.ts';
 import type { GcloudRunCommitSetup, } from './run-commit-machine-setup.ts';
 import {
   GcloudRunCommitFailureError,
@@ -134,7 +132,7 @@ export async function tryGcloudRunCommitOption({
   /**
    Whether this option attaches the kept template disk.
    */
-  const usesKept = (setup.keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK)
+  let usesKept = (setup.keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK)
     && (option.attempt
       .zone
       === setup.keptDisk
@@ -142,7 +140,7 @@ export async function tryGcloudRunCommitOption({
   /**
    Disk name this option boots from.
    */
-  const diskName = usesKept ? setup.keptDisk
+  let diskName = usesKept ? setup.keptDisk
     .name : setup.templateDiskName;
   if (!usesKept) {
     /**
@@ -173,33 +171,18 @@ export async function tryGcloudRunCommitOption({
   },);
   rl.info(line,);
   /**
-   Words of this option's create command, the same for each time it is asked.
+   Words of this option's create command, the same for each retry of one disk.
    */
-  const createArgs = [
-    'compute',
-    'instances',
-    'create',
-    setup.fullName,
-    ...runCommitInstanceArgs({
-      attempt: option.attempt,
-      deleteAfter: gcloudOneCommandDeleteAfter(),
-      diskName,
-      labels: runCommitMachineLabels({
-        hostMark: setup.hostMark,
-        name: request.name,
-        runName: request.templateName,
-      },),
-      model: option.model,
-      projectArgs: setup.project
-        .projectArgs,
-      publicKey: setup.publicKey,
-      route: setup.route,
-    },),
-  ];
+  let createArgs = runCommitOptionInstanceCreateArgs({
+    diskName,
+    option,
+    request,
+    setup,
+  },);
   /**
    Request id of this create wish, kept for every retry of it.
    */
-  const requestId = newWriteRequestId();
+  let requestId = newWriteRequestId();
   for (;;) {
     if (state.interrupted !== undefined)
       return { kind: 'interrupted', };
@@ -264,6 +247,29 @@ export async function tryGcloudRunCommitOption({
         kind: 'made',
         line,
       };
+    }
+    if ((!answer.timedOut) && usesKept && isMissingTemplateDiskRefusal({
+      answer,
+      diskName,
+    },)) {
+      // oxlint-disable-next-line no-await-in-loop -- one candidate disk prepared after the kept disk was refused
+      const switched = await switchGcloudOptionToFreshDisk({
+        candidate,
+        dropCandidate,
+        listedDisks,
+        option,
+        request,
+        rl,
+        setup,
+        state,
+      },);
+      if (switched.kind !== 'ready')
+        return switched;
+      usesKept = false;
+      diskName = switched.diskName;
+      requestId = switched.requestId;
+      createArgs = switched.createArgs;
+      continue;
     }
     if ((!answer.timedOut) && isQuotaExceededRefusal(answer,)) {
       /**
@@ -344,24 +350,17 @@ export async function tryGcloudRunCommitOption({
       return { kind: 'next-option', };
     }
     if ((!answer.timedOut) && isZoneCapacityRefusal(answer,)) {
-      state.refusals
-        .push(`${option.model} in ${option.attempt
-          .zone}: zone capacity refused`,);
-      rl.info(`${option.model} in ${option.attempt
-        .zone} has no capacity; trying the next priced option`,);
-      try {
-        // oxlint-disable-next-line no-await-in-loop -- bounded cleanup before the next priced option
-        await removeRunCommitInstance({
-          fullName: setup.fullName,
-          name: request.name,
-          project: setup.project,
-          rl,
-          zones: setup.zones,
-        },);
-      }
-      catch (error: unknown) {
-        rl.info(`cleanup of a capacity-refused create did not finish: ${String(error)}`,);
-      }
+      // oxlint-disable-next-line no-await-in-loop -- bounded cleanup before the next priced option
+      await recordGcloudZoneCapacityRefusal({
+        attempt: option.attempt,
+        fullName: setup.fullName,
+        model: option.model,
+        name: request.name,
+        project: setup.project,
+        refusals: state.refusals,
+        rl,
+        zones: setup.zones,
+      },);
       return { kind: 'next-option', };
     }
     /**

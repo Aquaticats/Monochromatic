@@ -187,7 +187,7 @@ async function askOffers({
         made: {
           attempt,
           created,
-          templatePresent,
+          templatePresent: created.templatePresent ?? templatePresent,
         },
         kinds,
         quotaRefused,

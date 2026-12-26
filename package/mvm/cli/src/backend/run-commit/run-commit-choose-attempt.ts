@@ -90,7 +90,7 @@ export async function chooseAttempt({
       return {
         attempt,
         created,
-        templatePresent,
+        templatePresent: created.templatePresent ?? templatePresent,
       };
     }
     catch (error: unknown) {

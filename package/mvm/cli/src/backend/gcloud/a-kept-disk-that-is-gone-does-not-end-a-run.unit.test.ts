@@ -230,7 +230,7 @@ await describe({
           prepared,
           sandbox,
         },).ended;
-        expect((result.code === 0) ? '' : result.stderr,).toBe('');
+        expect(result.code,).toBe(0,);
         expect(result.stderr,).toContain('was listed but its disk is gone; making a new template disk');
         /**
          Every recorded call as one line.
@@ -321,7 +321,7 @@ await describe({
          What the run did.
          */
         const result = await run.ended;
-        expect((result.code === 0) ? '' : result.stderr,).toBe('');
+        expect(result.code,).toBe(0,);
         expect(result.stderr,).toContain(`the kept template disk ${DISK_NAME} in ${ZONE} is gone`);
         expect(result.stderr,).toContain(STORED_IMAGE);
         /**
@@ -414,7 +414,8 @@ await describe({
           sandbox,
         },).ended;
         expect(result.code,).not.toBe(0,);
-        expect(result.stderr,).toContain(`creating mvm-${TEMPLATE_NAME} failed in ${ZONE}`);
+        expect(result.stderr,).toContain('creating mvm-wt-',);
+        expect(result.stderr,).toContain(`failed in ${ZONE}`,);
         expect(result.stderr,).toContain('resource.disks[0].source',);
         expect((await callLines(prepared.state,)).filter(function createsDisk(line,) {
           return line.startsWith('compute disks create',);
