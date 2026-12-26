@@ -36,7 +36,10 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 /// ```ts
 /// import { remove } from './disposableTestFolders';
 /// ```
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
+    an_empty_process_table,
+    remove,
+};
 /// The writer of a record.
 ///
 /// In TS you'd write (pseudocode):

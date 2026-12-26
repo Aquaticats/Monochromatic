@@ -209,7 +209,10 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 // ```ts
 // import type { PathBuf } from '../paths';
 // ```
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  The facts of one worktree that a service removal goes on with to its second look.

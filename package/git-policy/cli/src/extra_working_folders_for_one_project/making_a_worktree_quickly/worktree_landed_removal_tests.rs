@@ -512,7 +512,7 @@ fn land_feature_with_table_and_hearing(
         cwd: landed.main.as_path(),
         common_dir: landed.common.as_path(),
         current_root: Some(landed.main.as_path()),
-        proc_root: table.as_path(),
+        proc_root: table,
         registered_before: &registered_before,
         git_dir: landed.common.as_path(),
         told,

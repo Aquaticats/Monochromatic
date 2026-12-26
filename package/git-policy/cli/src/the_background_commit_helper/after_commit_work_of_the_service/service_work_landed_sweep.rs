@@ -281,13 +281,6 @@ pub(crate) fn handle_landed_sweep(
 }
 
 /// What:
-///  The same sweep with the stop request and stand-in its caller gives.
-/// Why:
-///  The service sets the stop when it stops waiting,
-///  and a control's stand-in makes one look slow.
-///
-
-/// What:
 ///  The sweep of a service,
 ///  paced by `control`.
 /// Why:
