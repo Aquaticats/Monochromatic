@@ -15,6 +15,7 @@
 
 use super::{
     Fixture,
+    ORIGIN_SNAPSHOT_MOUNTS_FOLDER,
     guest,
     output_of_the_started_child,
     spawn_owned,
@@ -863,8 +864,6 @@ enum AddCase {
     ListCutInHalf,
     /// The earlier list names other leave-out rules.
     ListNamesOtherRules,
-    /// The account may not ask the pool for the difference.
-    NoDiffPermission,
     /// The second add is killed after its search and before its list is written.
     KillBeforeListWrite,
     /// The second add is killed after writing its temporary list and before the rename.
@@ -887,7 +886,6 @@ impl AddCase {
             AddCase::EarlierGone => "earlier-gone",
             AddCase::ListCutInHalf => "list-cut-in-half",
             AddCase::ListNamesOtherRules => "list-names-other-rules",
-            AddCase::NoDiffPermission => "no-diff-permission",
             AddCase::KillBeforeListWrite => "kill-before-list-write",
             AddCase::KillDuringListWrite => "kill-during-list-write",
         };
@@ -911,8 +909,7 @@ impl AddCase {
             | AddCase::FolderNoLongerTracked
             | AddCase::EarlierGone
             | AddCase::ListCutInHalf
-            | AddCase::ListNamesOtherRules
-            | AddCase::NoDiffPermission => Some("walk"),
+            | AddCase::ListNamesOtherRules => Some("walk"),
         };
     }
 }
@@ -1019,15 +1016,47 @@ fn forget_the_earlier_add(
     slot: &str,
 ) {
     let path: PathBuf = fixture.slot(slot);
-    if fixture.mounted_at(path.as_path()) {
+    let table: String = std::fs::read_to_string("/proc/self/mountinfo").unwrap_or_default();
+    for line in table.lines() {
+        let Some(point) = line.split(' ').nth(4) else {
+            continue;
+        };
+        if point != path.to_str().unwrap_or("") && !point.starts_with(ORIGIN_SNAPSHOT_MOUNTS_FOLDER)
+        {
+            continue;
+        }
         let mut unmount: Command = Command::new("/usr/bin/umount");
-        unmount.arg(path.as_path());
-        let _unmounted: Output = unmount.output().expect("umount runs");
+        unmount.arg(point);
+        let unmounted: Output = unmount.output().expect("umount runs");
+        assert!(
+            unmounted.status.success(),
+            "the earlier add's mount at {point} cannot be unmounted: {}",
+            String::from_utf8_lossy(unmounted.stderr.as_slice())
+        );
     }
     let clone: String = fixture.clone(slot);
-    let _destroyed: Output = fixture.zfs(&["destroy", "-r", "-f", clone.as_str()]);
+    let destroyed: Output = fixture.zfs(&["destroy", "-r", "-f", clone.as_str()]);
+    assert!(
+        destroyed.status.success() || !fixture.dataset_stands(clone.as_str()),
+        "the earlier clone {clone} cannot be destroyed: {}",
+        String::from_utf8_lossy(destroyed.stderr.as_slice())
+    );
+    assert!(
+        !fixture.dataset_stands(clone.as_str()),
+        "the earlier clone {clone} is gone"
+    );
     let binding = fixture.binding(slot).expect("the earlier binding");
-    let _snapshot_gone: Output = fixture.zfs(&["destroy", binding.origin_snapshot.as_str()]);
+    let snapshot: &str = binding.origin_snapshot.as_str();
+    let snapshot_gone: Output = fixture.zfs(&["destroy", snapshot]);
+    assert!(
+        snapshot_gone.status.success() || !fixture.snapshot_stands(snapshot),
+        "the earlier snapshot {snapshot} cannot be destroyed: {}",
+        String::from_utf8_lossy(snapshot_gone.stderr.as_slice())
+    );
+    assert!(
+        !fixture.snapshot_stands(snapshot),
+        "the earlier snapshot {snapshot} is gone"
+    );
     let mut remove: Command = Command::new("/usr/bin/git");
     remove
         .current_dir(fixture.root.as_path())
@@ -1042,7 +1071,12 @@ fn forget_the_earlier_add(
             "--force",
             path.to_str().expect("a text path"),
         ]);
-    let _removed: Output = remove.output().expect("git worktree remove runs");
+    let removed: Output = remove.output().expect("git worktree remove runs");
+    assert!(
+        removed.status.success(),
+        "the earlier worktree {slot} cannot be removed: {}",
+        String::from_utf8_lossy(removed.stderr.as_slice())
+    );
 }
 
 /// Reset the source to the commit the fixture started from and drop our folders.
@@ -1080,16 +1114,6 @@ fn run_add_pair_case(
     fixture.clear_the_slot(FIRST_SLOT);
     fixture.clear_the_slot(SECOND_SLOT);
     reset_source(fixture, base);
-    if matches!(case, AddCase::NoDiffPermission) {
-        let _restored: Output = fixture.zfs(&[
-            "allow",
-            "-l",
-            "-u",
-            "0",
-            "diff",
-            fixture.checkout().as_str(),
-        ]);
-    }
     return match outcome {
         Ok(()) => Ok(()),
         Err(payload) => {
@@ -1158,7 +1182,6 @@ fn run_add_pair_case_inner(
         AddCase::EarlierGone
         | AddCase::ListCutInHalf
         | AddCase::ListNamesOtherRules
-        | AddCase::NoDiffPermission
         | AddCase::KillBeforeListWrite
         | AddCase::KillDuringListWrite => {
             make_in_source(fixture, "lo-case-base/.gradle");
@@ -1279,21 +1302,6 @@ fn run_add_pair_case_inner(
             list.rules_version = LEAVE_OUT_RULES_VERSION + 1;
             write_kept_list_atomically(files[0].as_path(), &list).expect("the other-rules list");
         }
-        AddCase::NoDiffPermission => {
-            let taken: Output = fixture.zfs(&[
-                "unallow",
-                "-l",
-                "-u",
-                "0",
-                "diff",
-                fixture.checkout().as_str(),
-            ]);
-            assert!(
-                taken.status.success(),
-                "case {label}: the diff permission cannot be withheld: {}",
-                String::from_utf8_lossy(taken.stderr.as_slice())
-            );
-        }
         AddCase::KillBeforeListWrite | AddCase::KillDuringListWrite => {
             forget_the_earlier_add(fixture, FIRST_SLOT);
         }
@@ -1310,7 +1318,7 @@ fn run_add_pair_case_inner(
         };
         let mut command: Command = fixture.add_command(SECOND_SLOT, Some(step));
         let child: Child = spawn_owned(&mut command).expect("the second add starts");
-        fixture.mount_when_the_clone_appears(SECOND_SLOT, &child);
+        fixture.serve_the_real_handler_until_end(&child);
         let killed: Output = output_of_the_started_child(child);
         assert_eq!(
             killed.status.signal(),
@@ -1339,7 +1347,14 @@ fn run_add_pair_case_inner(
         }
     }
     let nested_before: Vec<Vec<u8>> = registered_inside_source(fixture);
-    let second: Output = fixture.run_add(SECOND_SLOT);
+    let second: Output = if matches!(
+        case,
+        AddCase::KillBeforeListWrite | AddCase::KillDuringListWrite
+    ) {
+        fixture.run_add_with_the_real_handler(SECOND_SLOT)
+    } else {
+        fixture.run_add(SECOND_SLOT)
+    };
     assert!(
         second.status.success(),
         "case {label}: the second add failed: {}",
@@ -1350,26 +1365,6 @@ fn run_add_pair_case_inner(
         second_stderr.contains("made the worktree as a ZFS clone"),
         "case {label}: the second add made the worktree as a clone"
     );
-    if matches!(case, AddCase::NoDiffPermission) {
-        assert_eq!(
-            second_stderr.matches("zfs allow -l -u").count(),
-            1,
-            "case {label}: the add says once how to grant diff: {second_stderr}"
-        );
-        let restored: Output = fixture.zfs(&[
-            "allow",
-            "-l",
-            "-u",
-            "0",
-            "diff",
-            fixture.checkout().as_str(),
-        ]);
-        assert!(
-            restored.status.success(),
-            "case {label}: the diff permission is granted again: {}",
-            String::from_utf8_lossy(restored.stderr.as_slice())
-        );
-    }
     let second_record = fixture
         .binding(SECOND_SLOT)
         .expect("the second add's binding");
@@ -1530,6 +1525,7 @@ fn a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change() {
     std::fs::write(exclude.as_path(), excluded.as_bytes()).expect("the exclude grows");
     remove_big_tree(&fixture);
     make_big_tree(&fixture);
+    fixture.prepare_the_real_handler();
     let mut failures: Vec<String> = Vec::new();
     for case in [
         AddCase::NothingChanged,
@@ -1545,7 +1541,6 @@ fn a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change() {
         AddCase::EarlierGone,
         AddCase::ListCutInHalf,
         AddCase::ListNamesOtherRules,
-        AddCase::NoDiffPermission,
         AddCase::KillBeforeListWrite,
         AddCase::KillDuringListWrite,
     ] {

@@ -1027,7 +1027,13 @@ fn run_add_as_the_account(
 ///  and Git's own ownership rule then refuses a cleanup run as root,
 ///  so the arm clears its slots with the account's own `git`.
 fn start_the_arm_from_nothing(fixture: &Fixture) {
-    for name in ["account-companion", "account-legacy", "account-refused"] {
+    for name in [
+        "account-companion",
+        "account-legacy",
+        "account-refused",
+        "account-list-a",
+        "account-list-b",
+    ] {
         let path: PathBuf = fixture.slot(name);
         if !path.exists() {
             continue;
@@ -1418,6 +1424,59 @@ fn the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy() {
         snapshots_before,
         "the refused add took no origin snapshot: {answer}"
     );
+    // Arm four: without the `diff` grant the account cannot ask for the pool's
+    // difference, so the second add walks and says once how to grant it.
+    let first_listed: Output =
+        run_add_as_the_account_without_the_companion(&fixture, "account-list-a");
+    let first_said: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(first_listed.stdout.as_slice()),
+        String::from_utf8_lossy(first_listed.stderr.as_slice())
+    );
+    assert!(
+        first_listed.status.success(),
+        "the first add as {ACCOUNT_NAME} for the diff-less arm failed: {first_said}"
+    );
+    let second_listed: Output =
+        run_add_as_the_account_without_the_companion(&fixture, "account-list-b");
+    let second_said: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(second_listed.stdout.as_slice()),
+        String::from_utf8_lossy(second_listed.stderr.as_slice())
+    );
+    assert!(
+        second_listed.status.success(),
+        "the second add as {ACCOUNT_NAME} without diff failed: {second_said}"
+    );
+    assert!(
+        second_said.contains("made the worktree as a ZFS clone"),
+        "the diff-less second add still made its clone: {second_said}"
+    );
+    assert_eq!(
+        second_said.matches("zfs allow -l -u").count(),
+        1,
+        "the diff-less add says once how to grant diff: {second_said}"
+    );
+    let first_record = fixture
+        .binding("account-list-a")
+        .expect("the first account list add's binding");
+    let second_record = fixture
+        .binding("account-list-b")
+        .expect("the second account list add's binding");
+    let diff_probe: Output = zfs_as_the_account(
+        &fixture,
+        &[
+            "diff",
+            first_record.origin_snapshot.as_str(),
+            second_record.origin_snapshot.as_str(),
+        ],
+    );
+    assert!(
+        !diff_probe.status.success(),
+        "the account truly lacks diff: {}{}",
+        String::from_utf8_lossy(diff_probe.stdout.as_slice()),
+        String::from_utf8_lossy(diff_probe.stderr.as_slice())
+    );
     // The fixture goes back to the root arms' shape, and the delegation to the
     // nine uid 0 holds, so a run of this arm changes nothing the next one reads.
     // The filled slot is cleared last, because Git's own ownership rule refuses a
@@ -1426,6 +1485,8 @@ fn the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy() {
     // Restore the parent identity as well as the directory's ownership.
     fixture.adopt_the_changed_worktrees_parent();
     fixture.clear_the_slot("account-legacy");
+    fixture.clear_the_slot("account-list-a");
+    fixture.clear_the_slot("account-list-b");
     for grant in DECIDED {
         withhold_from_the_account(&fixture, grant);
     }
