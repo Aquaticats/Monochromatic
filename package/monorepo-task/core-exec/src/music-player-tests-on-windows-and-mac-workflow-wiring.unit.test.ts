@@ -1,0 +1,415 @@
+/**
+ Checks that `.github/workflows/music-player-tests-on-windows-and-mac.yml` runs the desktop player's Windows and macOS
+ tests through the shared composite actions, with no copy of their steps, and that the caches name the kind of machine.
+
+ The workflow, action and cache YAML are read as text, because a workflow is checked as the runner reads it. The test
+ holds the two jobs, the triggers, the permissions, the concurrency and the shared action calls, and it fails when a
+ test command or a test step from either action is copied into the workflow file.
+
+ @module
+ */
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import { readFile, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import { createReleaseStepFixture, } from './music-player-release-step-fixture.ts';
+
+/**
+ The workflow under test.
+ */
+const WORKFLOW_PATH = '.github/workflows/music-player-tests-on-windows-and-mac.yml';
+
+/**
+ The composite action the release and this workflow both call.
+ */
+const DESKTOP_ACTION_PATH = '.github/actions/music-player-desktop/action.yml';
+
+/**
+ The Windows test action the desktop action calls.
+ */
+const WINDOWS_ACTION_PATH = '.github/actions/music-player-windows-tests/action.yml';
+
+/**
+ Reads a repository file relative to the package folder.
+
+ @param path - Repository-relative path
+
+ @returns The file text
+ */
+async function repositoryText(path: string,): Promise<string> {
+  return await readFile(
+    new URL(`../../../../${path}`, import.meta.url,),
+    'utf8',
+  );
+}
+
+/**
+ How many spaces start a line.
+
+ @param line - One line
+
+ @returns The count of leading spaces
+ */
+function indentOf(line: string,): number {
+  return line.length - line.trimStart()
+    .length;
+}
+
+/**
+ One job's identifier and lines.
+
+ @param lines - Workflow lines
+
+ @returns Each job under `jobs:`
+ */
+function jobsOf(lines: readonly string[],): readonly {
+  readonly id: string;
+  readonly lines: readonly string[];
+}[] {
+  const start = lines.indexOf('jobs:',);
+  if (start === (-1))
+    return [];
+  const jobs: {
+    readonly id: string;
+    readonly lines: string[];
+  }[] = [];
+  for (const line of lines.slice(start + 1,)) {
+    if ((line.trim() !== '') && (indentOf(line,) === 0))
+      break;
+    const trimmed = line.trim();
+    if ((indentOf(line,) === 2) && trimmed.endsWith(':',) && (!trimmed.startsWith('#',))) {
+      jobs.push({ id: trimmed.slice(0, -1,), lines: [], },);
+      continue;
+    }
+    jobs.at(-1,)
+      ?.lines.push(line,);
+  }
+  return jobs;
+}
+
+/**
+ The text of one step, from its `- name:` line to the next step.
+
+ @param source - Workflow or action text
+
+ @param name - Step name
+
+ @returns The step's lines joined into one line, or the empty string when absent
+ */
+function stepTextOf(source: string, name: string,): string {
+  const lines = source.split('\n',);
+  const start = lines.findIndex(function isStep(line: string,): boolean {
+    return line.trim() === `- name: ${name}`;
+  },);
+  if (start === (-1))
+    return '';
+  const end = lines.findIndex(function nextStep(line: string, index: number,): boolean {
+    return (index > start) && line.trim()
+      .startsWith('- name:',);
+  },);
+  return lines.slice(
+    start,
+    end === (-1) ? lines.length : end,
+  )
+    .join(' ',);
+}
+
+/**
+ The workflow text.
+ */
+const WORKFLOW = await repositoryText(WORKFLOW_PATH,);
+
+/**
+ The desktop action's text.
+ */
+const DESKTOP_ACTION = await repositoryText(DESKTOP_ACTION_PATH,);
+
+/**
+ The Windows test action's text.
+ */
+const WINDOWS_ACTION = await repositoryText(WINDOWS_ACTION_PATH,);
+
+/**
+ The workflow's lines.
+ */
+const LINES = WORKFLOW.split('\n',);
+
+/**
+ The jobs of the workflow, in file order.
+ */
+const JOBS = jobsOf(LINES,);
+
+/**
+ The job identifiers the workflow must hold, in file order.
+ */
+const JOB_IDS = [
+  'windows-x64',
+  'macos-arm64',
+] as const;
+
+/**
+ Whether a job holds a command that runs the desktop tests itself rather than through a shared action.
+
+ @param job - One job
+
+ @returns The copied test steps found in the job
+ */
+function copiedTestStepsOf(job: {
+  readonly id: string;
+  readonly lines: readonly string[];
+},): readonly string[] {
+  const text = job.lines.join('\n',);
+  const forbidden = [
+    'cargo nextest',
+    'install-nextest',
+    'music-player-desktop-action.ts',
+    'music-player-windows-tests-action.ts',
+    'actions/cache/restore',
+    'actions/cache/save',
+  ];
+  return forbidden.filter(function isPresent(token: string,): boolean {
+    return text.includes(token,);
+  },)
+    .map(function named(token: string,): string {
+      return `${job.id}: ${token}`;
+    },);
+}
+
+/**
+ A platform's facts without the machine, which differs between a release and this workflow on Windows.
+
+ @param platform - What an action is told of a platform
+
+ @returns The same facts, the runner left out
+
+ @example
+ ```ts
+ withoutRunner({ os: 'macos', runner: 'a-machine', }); // { os: 'macos' }
+ ```
+ */
+function withoutRunner(platform: Readonly<Record<string, string>>,): Readonly<Record<string, string>> {
+  return Object.fromEntries(Object.entries(platform,)
+    .filter(function isNoRunner([key,],): boolean {
+      return key !== 'runner';
+    },),);
+}
+
+/**
+ What the release's plan hands to the desktop action, one entry for each target built outside a container.
+
+ @returns The platforms, as the plan program writes them
+
+ @example
+ ```ts
+ const released = await releasePlatforms();
+ ```
+ */
+async function releasePlatforms(): Promise<readonly Readonly<Record<string, string>>[]> {
+  await using fixture = await createReleaseStepFixture();
+  await fixture.answerGit({ changed: [], },);
+  const run = await fixture.run({
+    program: join(import.meta.dirname, 'music-player-release-plan.ts',),
+    env: {
+      PLATFORMS: 'all',
+      DRY_RUN: 'true',
+      SHOULD_BUILD: 'true',
+      REF: 'refs/heads/ci/proof-run',
+      BASE_SHA: '',
+      REPO_URL: 'https://example.invalid/owner/repository',
+      VERSION: '0.1.15',
+    },
+  },);
+  if (run.status !== 0)
+    throw new Error(`The plan program failed: ${run.stderr}`,);
+  /**
+   The jobs of the matrix, each with the platforms it builds as JSON text.
+   */
+  const legs = JSON.parse(run.outputs.desktop_matrix ?? '[]',) as readonly Readonly<Record<string, string>>[];
+  return legs.flatMap(function platformsOf(leg,): readonly Readonly<Record<string, string>>[] {
+    return [leg.primary, leg.gnu,].filter(function isThere(text,): text is string {
+      return text !== undefined;
+    },)
+      .map(function parsed(text,): Readonly<Record<string, string>> {
+        return JSON.parse(text,) as Readonly<Record<string, string>>;
+      },);
+  },);
+}
+
+await describe({
+  name: 'music-player tests on Windows and Mac workflow wiring',
+  children: [
+    describe({
+      name: 'the workflow triggers and rights',
+      children: [
+        it({
+          name: 'is started by hand for any branch and callable by another workflow, with no push trigger left',
+          fn: async function triggers() {
+            expect(WORKFLOW,).toContain('  workflow_dispatch:',);
+            expect(WORKFLOW,).toContain('  workflow_call:',);
+            expect(WORKFLOW,).not.toContain('  push:',);
+          },
+        },),
+        it({
+          name: 'reads contents only and names no secret',
+          fn: async function permissionsAndSecrets() {
+            const permissionsAt = LINES.indexOf('permissions:',);
+            expect(permissionsAt,).toBeGreaterThan(-1,);
+            expect(LINES[permissionsAt + 1]?.trim(),).toBe('contents: read',);
+            expect(WORKFLOW,).not.toContain('secrets.',);
+          },
+        },),
+        it({
+          name: 'ends an older run of the same branch when a new one starts',
+          fn: async function concurrency() {
+            expect(WORKFLOW,).toContain('  group: music-player-tests-on-windows-and-mac-${{ github.ref }}',);
+            expect(WORKFLOW,).toContain('  cancel-in-progress: true',);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: 'the two jobs',
+      children: [
+        it({
+          name: 'are the Windows x64 and macOS jobs side by side',
+          fn: async function jobIds() {
+            expect(JOBS.map(function idOf(job,) {
+              return job.id;
+            },),).toStrictEqual([...JOB_IDS,],);
+          },
+        },),
+        it({
+          name: 'run on the Namespace Windows 2022 and macOS Sequoia machines, each with a time limit',
+          fn: async function runners() {
+            const windows = JOBS.find(function isWindows(job,) {
+              return job.id === 'windows-x64';
+            },);
+            const macos = JOBS.find(function isMacOs(job,) {
+              return job.id === 'macos-arm64';
+            },);
+            expect(windows?.lines.join('\n',),).toContain('runs-on: nscloud-windows-2022-amd64-8x16',);
+            expect(macos?.lines.join('\n',),).toContain('runs-on: nscloud-macos-sequoia-arm64-6x14',);
+            for (const job of JOBS) expect(job.lines.join('\n',),).toContain('timeout-minutes: 45',);
+          },
+        },),
+        it({
+          name: 'call the shared desktop action with tests_only, and copy none of its test steps',
+          fn: async function sharedActions() {
+            for (const job of JOBS) {
+              const text = job.lines.join('\n',);
+              expect(text,).toContain('uses: ./.github/actions/music-player-desktop',);
+              expect(text,).toContain("tests_only: 'true'",);
+              expect(copiedTestStepsOf(job,),).toStrictEqual([],);
+            }
+            expect(DESKTOP_ACTION,).toContain('uses: ./.github/actions/music-player-windows-tests',);
+            expect(DESKTOP_ACTION,).toContain('  tests_only:',);
+          },
+        },),
+        it({
+          name: 'hand on what the release hands on for each platform, and only the machine differs',
+          fn: async function platformsAreTheReleases() {
+            const released = await releasePlatforms();
+            for (const job of JOBS) {
+              const line = job.lines.find(function isPlatform(text: string,): boolean {
+                return text.trim()
+                  .startsWith("platform: '",);
+              },) ?? '';
+              const handed = JSON.parse(line.slice(line.indexOf('{',), line.lastIndexOf('}',) + 1,),) as Readonly<Record<string, string>>;
+              expect(job.lines.join('\n',),).toContain(`runs-on: ${handed.runner ?? 'no runner'}`,);
+              expect(released.map(withoutRunner,),).toContainEqual(withoutRunner(handed,),);
+            }
+          },
+        },),
+        it({
+          name: 'teach Windows to write long paths before its checkout',
+          fn: async function windowsLongPaths() {
+            const windows = JOBS.find(function isWindows(job,) {
+              return job.id === 'windows-x64';
+            },);
+            const lines = windows?.lines ?? [];
+            const longPaths = lines.findIndex(function isLongPaths(line: string,): boolean {
+              return line.includes('git config --global core.longpaths true',);
+            },);
+            const checkout = lines.findIndex(function isCheckout(line: string,): boolean {
+              return line.includes('uses: actions/checkout@',);
+            },);
+            expect(longPaths,).toBeGreaterThan(-1,);
+            expect(checkout,).toBeGreaterThan(longPaths,);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: 'the action input for tests alone',
+      children: [
+        it({
+          name: 'runs the release build and package steps only when tests_only is not true',
+          fn: async function releaseStepsGated() {
+            for (const name of [
+              'Build the desktop binary',
+              'Smoke test the binary (--version)',
+              'Package (Linux tarball)',
+              'Package (Windows executable and setup)',
+              'Package (macOS disk image)',
+              'Upload asset as workflow artifact',
+              'Clear the Windows test target directory',
+              'Clear the macOS test target directory',
+            ]) expect(stepTextOf(DESKTOP_ACTION, name,),).toContain("inputs.tests_only != 'true'",);
+          },
+        },),
+        it({
+          name: 'keeps the Windows tests through the shared Windows tests action',
+          fn: async function windowsTestsShared() {
+            expect(stepTextOf(DESKTOP_ACTION, 'Run Windows tests before release compilation',),)
+              .toContain('uses: ./.github/actions/music-player-windows-tests',);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: 'the caches',
+      children: [
+        it({
+          name: 'name the machine kind in the Windows test cache key and restore prefix',
+          fn: async function windowsCacheMachine() {
+            const lines = WINDOWS_ACTION.split('\n',);
+            const key = lines.find(function isKey(line: string,): boolean {
+              return line.trim()
+                .startsWith('key: mp-win-v1-',);
+            },) ?? '';
+            expect(key,).toContain('${{ fromJSON(inputs.platform).runner }}',);
+            const restore = lines.find(function isRestore(line: string,): boolean {
+              return line.trim()
+                .startsWith('mp-win-v1-',);
+            },) ?? '';
+            expect(restore,).toContain('${{ fromJSON(inputs.platform).runner }}',);
+          },
+        },),
+        it({
+          name: 'name the machine kind in the macOS test cache key and restore prefix',
+          fn: async function macTestsCacheMachine() {
+            const lines = DESKTOP_ACTION.split('\n',);
+            const key = lines.find(function isKey(line: string,): boolean {
+              return line.trim()
+                .startsWith('key: mp-mac-v1-',);
+            },) ?? '';
+            expect(key,).toContain('${{ fromJSON(inputs.platform).runner }}',);
+            const restore = lines.find(function isRestore(line: string,): boolean {
+              return line.trim()
+                .startsWith('mp-mac-v1-',);
+            },) ?? '';
+            expect(restore,).toContain('${{ fromJSON(inputs.platform).runner }}',);
+          },
+        },),
+      ],
+    },),
+  ],
+},);
