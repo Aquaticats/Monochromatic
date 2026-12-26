@@ -845,11 +845,11 @@ fn a_try_holding(
             std::thread::sleep(linger);
         }
         watch_for_the_word(None);
-        // The test process has one process number for every thread, so this fake try removes its record
-        // before giving the claim back; a real service has its own number and the same refusal follows.
+        // The claim goes back before the record is removed, as a real service does: a command that looks
+        // between the two must still see the running try it met, not a busy owner with no record.
+        drop(claim);
         let _removed: std::io::Result<()> =
             std::fs::remove_file(home_path.join(format!("{slot_name}.attempt")));
-        drop(claim);
     });
     return (holder, ready_rx);
 }
