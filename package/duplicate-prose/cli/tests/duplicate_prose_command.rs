@@ -42,14 +42,26 @@ use std::fs;
 ///     `set_mode(0o755)` sets the read,
 /// execute and write permission bits a shell script needs.
 /// Why:
-///     The operating system starts the stand-in script only when its executable bit is set.
+///     The operating system starts the stand-in script only when its executable bit is set,
+///     and an unreadable-file test removes its read bits.
 use std::os::unix::fs::PermissionsExt as _;
+/// Import the Unix call that creates a symbolic link in a fixture repository.
+/// What:
+///     `symlink(target, link)` creates a new path that points at another file;
+///     its siblings on other systems are `symlink_file` and `symlink_dir`.
+/// Why:
+///     The scan must leave a tracked symbolic link out instead of reading its target twice.
+use std::os::unix::fs::symlink;
 /// Import owned and borrowed path types.
 /// What:
 ///     `Path` borrows a file system path and `PathBuf` owns one.
 /// Why:
-///     Fixture folders own their repo and bin paths.
-use std::path::PathBuf;
+///     Fixture folders own their repo and bin paths,
+///     and the nested-folder test passes a borrowed working folder to the command.
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Import the child process types.
 /// What:
 ///     `Command` starts git,
@@ -251,9 +263,27 @@ impl Fixture {
         &self,
         path: &OsStr,
     ) -> Output {
+        return self.run_in(path, self.repo.as_path());
+    }
+
+    /// What:
+    ///     Runs the built `duplicate-prose passages` command from a chosen folder inside the fixture repository.
+    /// Why:
+    ///     The nested-folder test starts the command below the repository root
+    ///     and still expects root-relative output and root settings.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// runIn(path: string, cwd: string): Output { return spawnSync(BIN, ['passages'], { cwd, env: { PATH: path, HOME: repo } }); }
+    /// ```
+    fn run_in(
+        &self,
+        path: &OsStr,
+        cwd: &Path,
+    ) -> Output {
         return Command::new(env!("CARGO_BIN_EXE_duplicate-prose"))
             .arg("passages")
-            .current_dir(&self.repo)
+            .current_dir(cwd)
             .env_clear()
             .env("PATH", path)
             .env("HOME", &self.repo)
@@ -340,6 +370,19 @@ fn write_empty_settings(fixture: &Fixture) {
 /// const EMPTY_OUTPUTS = ':';
 /// ```
 const EMPTY_OUTPUTS: &str = ":";
+
+/// What:
+///     The repository's own settings file,
+///     embedded so a fixture scans the same patterns the real checkout uses.
+/// Why:
+///     The skills test must fail when the settings file excludes the originals
+///     and pass when only the generated list decides which copies to leave out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REPOSITORY_SETTINGS = readFileSync('../../../../duplicate-prose.config.jsonc', 'utf8');
+/// ```
+const REPOSITORY_SETTINGS: &str = include_str!("../../../../duplicate-prose.config.jsonc");
 
 /// What:
 ///     A fixture config with one pattern and one pair,
@@ -540,6 +583,8 @@ fn a_broken_settings_file_is_reported_with_the_file_and_what_to_do() {
         "{ \"excludedPatterns\": [\n",
     );
     fixture.stand_in(EMPTY_OUTPUTS);
+    // The checkout root comes from Git before the settings file is read.
+    fixture.git(&["init", "--quiet"]);
     let path: OsString = fixture.path_with_stand_in();
     let output: Output = fixture.run(path.as_os_str());
     assert!(!output.status.success());
@@ -698,6 +743,235 @@ fn whole_file_generated_paths_are_left_out_and_other_output_lines_are_not() {
     assert_eq!(records.len(), 1);
     assert_eq!(records[0]["path"], "partial.md");
     assert_eq!(records[0]["text"], partial_text);
+}
+
+/// What:
+///     Checks that agent skills are scanned while generated skill copies follow the generated-path list.
+/// Why:
+///     `.agents/skills` holds the originals,
+///     and `.claude` and `.factory` hold copies that `file-enforcer outputs` already marks as whole files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('agent skills are scanned and generated copies come from the generated list', () => { ... });
+/// ```
+#[test]
+fn agent_skills_are_scanned_and_generated_copies_are_left_to_the_generated_list() {
+    let fixture: Fixture = Fixture::new("agent-skills");
+    fixture.write("duplicate-prose.config.jsonc", REPOSITORY_SETTINGS);
+    let original_text: String = enough_words("original");
+    fixture.write(
+        ".agents/skills/css/SKILL.md",
+        format!("{original_text}\n").as_str(),
+    );
+    fixture.write(
+        ".claude/skills/css/SKILL.md",
+        format!("{}\n", enough_words("claude")).as_str(),
+    );
+    fixture.write(
+        ".factory/skills/css/SKILL.md",
+        format!("{}\n", enough_words("factory")).as_str(),
+    );
+    // The repository settings pair these two files, so the fixture tracks them as empty Markdown.
+    fixture.write("AGENTS.md", "");
+    fixture.write("doc/philosophy/agents.md", "");
+    fixture.stand_in(
+        "printf '%s\\n' '{\"type\":\"outputs\",\"code\":\"generated-path\",\"path\":\".claude/skills/css/SKILL.md\",\"wholeFile\":true}' '{\"type\":\"outputs\",\"code\":\"generated-path\",\"path\":\".factory/skills/css/SKILL.md\",\"wholeFile\":true}'",
+    );
+    fixture.git(&["init", "--quiet"]);
+    fixture.git(&[
+        "add",
+        "--",
+        ".agents/skills/css/SKILL.md",
+        ".claude/skills/css/SKILL.md",
+        ".factory/skills/css/SKILL.md",
+        "AGENTS.md",
+        "doc/philosophy/agents.md",
+    ]);
+    let path: OsString = fixture.path_with_stand_in();
+    let output: Output = fixture.run(path.as_os_str());
+    assert!(output.status.success(), "stderr: {}", stderr_text(&output));
+    assert!(output.stderr.is_empty(), "stderr: {}", stderr_text(&output));
+    let records: Vec<Value> = json_lines(&output);
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0]["path"], ".agents/skills/css/SKILL.md");
+    assert_eq!(records[0]["text"], original_text);
+}
+
+/// What:
+///     Checks that the command works from a nested folder and still prints root-relative paths.
+/// Why:
+///     The settings file,
+///     `git ls-files` and `file-enforcer outputs` must all use the checkout root whatever the starting folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the command works from a nested folder and prints root-relative paths', () => { ... });
+/// ```
+#[test]
+fn the_command_works_from_a_nested_folder_and_prints_root_relative_paths() {
+    let fixture: Fixture = Fixture::new("nested-folder");
+    write_empty_settings(&fixture);
+    let root_text: String = enough_words("rootfile");
+    let deep_text: String = enough_words("deepfile");
+    fixture.write("root.md", format!("{root_text}\n").as_str());
+    fixture.write("docs/deep.md", format!("{deep_text}\n").as_str());
+    fixture.write(
+        "docs/generated.md",
+        format!("{}\n", enough_words("generated")).as_str(),
+    );
+    // The stand-in refuses to answer unless it runs at a folder holding the settings file and Git metadata.
+    fixture.stand_in(
+        "if [ -f duplicate-prose.config.jsonc ] && [ -d .git ]; then printf '%s\\n' '{\"type\":\"outputs\",\"code\":\"generated-path\",\"path\":\"docs/generated.md\",\"wholeFile\":true}'; else echo 'stand-in ran outside the repository root' >&2; exit 9; fi",
+    );
+    fixture.git(&["init", "--quiet"]);
+    fixture.git(&["add", "--", "root.md", "docs/deep.md", "docs/generated.md"]);
+    let path: OsString = fixture.path_with_stand_in();
+    let nested: PathBuf = fixture.repo.join("docs");
+    let output: Output = fixture.run_in(path.as_os_str(), nested.as_path());
+    assert!(output.status.success(), "stderr: {}", stderr_text(&output));
+    assert!(output.stderr.is_empty(), "stderr: {}", stderr_text(&output));
+    let records: Vec<Value> = json_lines(&output);
+    assert_eq!(records.len(), 2);
+    assert_eq!(records[0]["path"], "docs/deep.md");
+    assert_eq!(records[0]["text"], deep_text);
+    assert_eq!(records[1]["path"], "root.md");
+    assert_eq!(records[1]["text"], root_text);
+}
+
+/// What:
+///     Checks that a tracked file deleted from the working tree is skipped with one stderr line.
+/// Why:
+///     Other sessions may delete a tracked file before committing,
+///     and that must not stop the scan of the remaining tracked files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a deleted tracked file is skipped with one stderr line', () => { ... });
+/// ```
+#[test]
+fn a_deleted_tracked_file_is_skipped_with_one_stderr_line() {
+    let fixture: Fixture = Fixture::new("deleted-tracked");
+    write_empty_settings(&fixture);
+    let kept_text: String = enough_words("kept");
+    fixture.write("kept.md", format!("{kept_text}\n").as_str());
+    fixture.write(
+        "deleted.md",
+        format!("{}\n", enough_words("deleted")).as_str(),
+    );
+    fixture.stand_in(EMPTY_OUTPUTS);
+    fixture.git(&["init", "--quiet"]);
+    fixture.git(&["add", "--", "kept.md", "deleted.md"]);
+    // Deleting without staging leaves the path tracked while absent from the working tree.
+    fs::remove_file(fixture.repo.join("deleted.md")).expect("delete the tracked fixture file");
+    let path: OsString = fixture.path_with_stand_in();
+    let output: Output = fixture.run(path.as_os_str());
+    assert!(output.status.success(), "stderr: {}", stderr_text(&output));
+    let records: Vec<Value> = json_lines(&output);
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0]["path"], "kept.md");
+    assert_eq!(records[0]["text"], kept_text);
+    let errors: String = stderr_text(&output);
+    let lines: Vec<&str> = errors.lines().collect::<Vec<&str>>();
+    assert_eq!(lines.len(), 1, "stderr: {errors}");
+    assert!(lines[0].contains("deleted.md"));
+    assert!(lines[0].contains("skipping"));
+}
+
+/// What:
+///     Checks that a tracked Markdown file that is not UTF-8 still stops the run.
+/// Why:
+///     A file that exists but cannot be decoded as text is a defect,
+///     unlike a tracked file another session deleted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a non-UTF-8 tracked Markdown file stops the run', () => { ... });
+/// ```
+#[test]
+fn a_non_utf8_tracked_markdown_file_stops_the_run() {
+    let fixture: Fixture = Fixture::new("non-utf8");
+    write_empty_settings(&fixture);
+    // The bytes cannot be decoded as UTF-8 text.
+    fs::write(fixture.repo.join("bad.md"), [0xff_u8, 0xfe, 0x00])
+        .expect("write the non-UTF-8 fixture file");
+    fixture.stand_in(EMPTY_OUTPUTS);
+    fixture.git(&["init", "--quiet"]);
+    fixture.git(&["add", "--", "bad.md"]);
+    let path: OsString = fixture.path_with_stand_in();
+    let output: Output = fixture.run(path.as_os_str());
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
+    let errors: String = stderr_text(&output);
+    assert!(errors.contains("bad.md"));
+    assert!(errors.contains("cannot read tracked Markdown file"));
+}
+
+/// What:
+///     Checks that a tracked Markdown file that exists but cannot be read stops the run.
+/// Why:
+///     Only a missing file is skipped;
+///     a permission failure is a real error the caller must see.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('an unreadable tracked Markdown file stops the run', () => { ... });
+/// ```
+#[test]
+fn an_unreadable_tracked_markdown_file_stops_the_run() {
+    let fixture: Fixture = Fixture::new("unreadable");
+    write_empty_settings(&fixture);
+    fixture.write(
+        "unreadable.md",
+        format!("{}\n", enough_words("hidden")).as_str(),
+    );
+    fixture.stand_in(EMPTY_OUTPUTS);
+    fixture.git(&["init", "--quiet"]);
+    fixture.git(&["add", "--", "unreadable.md"]);
+    let target: PathBuf = fixture.repo.join("unreadable.md");
+    // Removing every permission bit makes the existing file unreadable for its owner.
+    let mut permissions = fs::metadata(&target)
+        .expect("read the fixture file metadata")
+        .permissions();
+    permissions.set_mode(0o000);
+    fs::set_permissions(&target, permissions).expect("remove the fixture file permissions");
+    let path: OsString = fixture.path_with_stand_in();
+    let output: Output = fixture.run(path.as_os_str());
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
+    let errors: String = stderr_text(&output);
+    assert!(errors.contains("unreadable.md"));
+    assert!(errors.contains("cannot read tracked Markdown file"));
+}
+
+/// What:
+///     Checks that a tracked symbolic link is left out instead of read as a second copy.
+/// Why:
+///     A link to a tracked Markdown file would otherwise repeat every passage of its target.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a tracked symbolic link is left out', () => { ... });
+/// ```
+#[test]
+fn a_tracked_symbolic_link_is_left_out() {
+    let fixture: Fixture = Fixture::new("tracked-symlink");
+    write_empty_settings(&fixture);
+    let target_text: String = enough_words("target");
+    fixture.write("target.md", format!("{target_text}\n").as_str());
+    fixture.stand_in(EMPTY_OUTPUTS);
+    // The link points at a tracked file and would repeat its prose if the scan opened it.
+    symlink("target.md", fixture.repo.join("link.md")).expect("make the tracked symbolic link");
+    fixture.git(&["init", "--quiet"]);
+    fixture.git(&["add", "--", "target.md", "link.md"]);
+    let path: OsString = fixture.path_with_stand_in();
+    let output: Output = fixture.run(path.as_os_str());
+    assert!(output.status.success(), "stderr: {}", stderr_text(&output));
+    assert!(output.stderr.is_empty(), "stderr: {}", stderr_text(&output));
+    let records: Vec<Value> = json_lines(&output);
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0]["path"], "target.md");
+    assert_eq!(records[0]["text"], target_text);
 }
 
 /// What:

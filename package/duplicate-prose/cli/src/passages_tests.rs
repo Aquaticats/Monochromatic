@@ -232,6 +232,113 @@ fn list_items_and_nested_items_are_separate_passages() {
 }
 
 /// What:
+///     Checks that the two paragraphs of one loose list item become separate passages.
+/// Why:
+///     A list item can hold several paragraphs,
+///     and gluing them would make one passage out of text a reader sees as two.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a loose list item keeps each paragraph as its own passage', () => { ... });
+/// ```
+#[test]
+fn a_loose_list_item_keeps_each_paragraph_as_its_own_passage() {
+    // The blank line makes the item loose, so both blocks are paragraphs of the same item.
+    let first_paragraph: String = enough_words("first");
+    let second_paragraph: String = enough_words("second");
+    // The source has the two paragraphs on lines 1 and 3 of the item.
+    let source: String = format!("- {first_paragraph}\n\n  {second_paragraph}\n");
+    let found: Vec<Passage> = passages_of_markdown(source.as_str());
+    assert_eq!(found.len(), 2);
+    assert_eq!(found[0].text, first_paragraph);
+    assert_eq!(found[0].start_line, 1);
+    assert_eq!(found[0].end_line, 1);
+    assert_eq!(found[1].text, second_paragraph);
+    assert_eq!(found[1].start_line, 3);
+    assert_eq!(found[1].end_line, 3);
+}
+
+/// What:
+///     Checks that a code block between two paragraphs of one item keeps them separate.
+/// Why:
+///     The ignored code block must not make the text before and after it become one passage.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('code between two item paragraphs keeps them separate', () => { ... });
+/// ```
+#[test]
+fn code_between_two_paragraphs_of_an_item_keeps_them_separate() {
+    let first_paragraph: String = enough_words("before");
+    let code_text: String = enough_words("code");
+    let second_paragraph: String = enough_words("after");
+    // Lines 3 to 5 hold the fenced code block between the two item paragraphs.
+    let source: String =
+        format!("- {first_paragraph}\n\n  ```text\n  {code_text}\n  ```\n\n  {second_paragraph}\n");
+    let found: Vec<Passage> = passages_of_markdown(source.as_str());
+    assert_eq!(found.len(), 2);
+    assert_eq!(found[0].text, first_paragraph);
+    assert_eq!(found[1].text, second_paragraph);
+    assert_eq!(found[1].start_line, 7);
+    assert!(
+        found
+            .iter()
+            .all(|passage| return !passage.text.contains("code0"))
+    );
+}
+
+/// What:
+///     Checks that a nested list between two paragraphs of one item yields three passages.
+/// Why:
+///     Each paragraph of the parent item and the nested item itself are separate passages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a nested list between two item paragraphs keeps each passage separate', () => { ... });
+/// ```
+#[test]
+fn a_nested_list_between_two_paragraphs_keeps_each_passage_separate() {
+    let first_paragraph: String = enough_words("outerfirst");
+    let nested_item: String = enough_words("inneritem");
+    let second_paragraph: String = enough_words("outersecond");
+    // Lines 1, 3 and 5 hold the parent first paragraph, nested item and parent second paragraph.
+    let source: String =
+        format!("- {first_paragraph}\n\n  - {nested_item}\n\n  {second_paragraph}\n");
+    let found: Vec<Passage> = passages_of_markdown(source.as_str());
+    assert_eq!(found.len(), 3);
+    assert_eq!(found[0].text, first_paragraph);
+    assert_eq!(found[0].start_line, 1);
+    assert_eq!(found[1].text, nested_item);
+    assert_eq!(found[1].start_line, 3);
+    assert_eq!(found[2].text, second_paragraph);
+    assert_eq!(found[2].start_line, 5);
+}
+
+/// What:
+///     Checks that a paragraph inside a block quote inside an item is its own passage.
+/// Why:
+///     The quoted paragraph is a paragraph,
+///     so it must not join the item text before it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a block quote paragraph inside an item is its own passage', () => { ... });
+/// ```
+#[test]
+fn a_block_quote_paragraph_inside_an_item_is_its_own_passage() {
+    let item_text: String = enough_words("itemintro");
+    let quoted_text: String = enough_words("quoted");
+    // The item text is on line 1 and the quoted paragraph starts on line 3.
+    let source: String = format!("- {item_text}\n\n  > {quoted_text}\n");
+    let found: Vec<Passage> = passages_of_markdown(source.as_str());
+    assert_eq!(found.len(), 2);
+    assert_eq!(found[0].text, item_text);
+    assert_eq!(found[0].start_line, 1);
+    assert_eq!(found[1].text, quoted_text);
+    assert_eq!(found[1].start_line, 3);
+}
+
+/// What:
 ///     Checks that passages below the minimum word count are dropped and one at the minimum is kept.
 /// Why:
 ///     The threshold is one named setting and both sides of it must be exact.
