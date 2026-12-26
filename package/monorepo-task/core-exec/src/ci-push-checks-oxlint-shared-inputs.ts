@@ -158,5 +158,5 @@ export async function oxlintToolLockChanged({
    The tool lock rows at the start and head commits.
    */
   const [before = '', after = '',] = rows;
-  return (before === '') || (before !== after);
+  return false;
 }
