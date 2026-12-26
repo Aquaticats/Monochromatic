@@ -494,10 +494,10 @@ impl State {
                 chosen = Some((index, failed.tries));
             }
         }
-        return match chosen {
-            Some((index, _)) => Some(index),
-            None => None,
-        };
+        if let Some((index, _)) = chosen {
+            return Some(index);
+        }
+        return None;
     }
 
     /// The piece that readers wait for or that is read ahead,

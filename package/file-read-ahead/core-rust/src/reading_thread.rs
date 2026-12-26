@@ -281,9 +281,9 @@ fn fill(
             // await Promise.race([sleep(wait), until(() => !goesOnWaiting())]);
             // ```
             let deadline: Instant = Instant::now() + wait;
-            let mut held = held;
+            let mut guard = held;
             loop {
-                if !pause_goes_on(&held, failed) {
+                if !pause_goes_on(&guard, failed) {
                     break;
                 }
                 let left: Duration = deadline.saturating_duration_since(Instant::now());
@@ -292,9 +292,9 @@ fn fill(
                 }
                 let (next, _) = shared
                     .moved
-                    .wait_timeout(held, left)
+                    .wait_timeout(guard, left)
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
-                held = next;
+                guard = next;
             }
         }
     }
@@ -318,8 +318,8 @@ fn pause_goes_on(
     if state.stop {
         return false;
     }
-    return match state.next_to_read() {
-        Some(next) => next == failed || state.known_to_fail(next).is_some(),
-        None => true,
-    };
+    if let Some(next) = state.next_to_read() {
+        return next == failed || state.known_to_fail(next).is_some();
+    }
+    return true;
 }
