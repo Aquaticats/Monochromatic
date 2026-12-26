@@ -128,7 +128,8 @@ export function runsAloneOf({
   readonly needs: readonly PackageRunnerNeed[];
 },): boolean {
   return needs.some(function isOfCrate(need: PackageRunnerNeed,): boolean {
-    return (need.folder === folder) && need.needs.includes(RUNS_ALONE_NEED,);
+    return (need.folder === folder)
+      && need.needs.includes(RUNS_ALONE_NEED,);
   },);
 }
 
@@ -165,7 +166,7 @@ export function crateLegNeedsOf({
         ...need,
         needs: need.needs
           .filter(function isForTheJob(word: string,): boolean {
-            return !namesCrate(word,) && (word !== RUNS_ALONE_NEED);
+            return (!namesCrate(word,)) && (word !== RUNS_ALONE_NEED);
           },),
       };
     },),

@@ -797,8 +797,8 @@ await describe({
                 active += 1;
                 mostActive = Math.max(mostActive, active,);
                 events.push(`start ${folder}`,);
-                if (folder === aloneFolder) {
-                  if (active !== 1) throw new Error(`${folder} ran beside ${String(active - 1,)} crate(s)`,);
+                if ((folder === aloneFolder) && (active !== 1)) {
+                  throw new Error(`${folder} ran beside ${String(active - 1,)} crate(s)`,);
                 }
                 await new Promise<void>(function wait(resolve) {
                   setTimeout(resolve, folder === folders[0] ? 30 : 10,);
