@@ -174,6 +174,24 @@ fn context_of(
 }
 
 /// What:
+///  The branch value a held record's branch names now.
+/// Why:
+///   The service asks it before and after an attempt,
+///  so a conflict or a state it cannot settle is tried again only when the branch moved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// branchValueNow(git, held) // 'a1b2…' | undefined
+/// ```
+pub(crate) fn branch_value_now(
+    git: &GitContext,
+    held: &Held,
+) -> Option<String> {
+    let acting: GitContext = context_of(git, held);
+    return value_now(&acting, held);
+}
+
+/// What:
 ///  `one` over a context that already names the record's repository.
 ///
 /// In TS you'd write (pseudocode):

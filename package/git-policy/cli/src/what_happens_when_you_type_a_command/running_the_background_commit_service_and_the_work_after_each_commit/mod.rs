@@ -53,6 +53,15 @@
 //! - `service_server_own_worktree_question.rs`:
 //!   the question the serving loop asks about the worktree whose units are its own,
 //!   asked before the loop takes the next batch.
+//! - `held_commit_lock_watch.rs`:
+//!   the inotify watch on the locks and branch of the held commits,
+//!   and the wait that ends on a request,
+//!   a change,
+//!   or a bound.
+//! - `held_commit_service_settling.rs`:
+//!   when the service settles its held commits,
+//!   which records it tries again,
+//!   and the push each landed commit owes.
 //! - `service_server.rs`:
 //!   the commit service's loop,
 //!   and the parts it is made of re-exported so every caller keeps naming them through it.
@@ -64,8 +73,20 @@
 //! ```ts
 //! // running_the_background_commit_service_and_the_work_after_each_commit/index.ts: one `export * from './file'` per module below.
 //! ```
+/// The service's settling of the held commits of its worktree.
+pub mod held_commit_service_settling;
+
+/// The watch on the locks and branch of the held commits of a worktree.
+pub mod held_commit_lock_watch;
+
 /// What one service run is configured with.
 pub mod service_server_serve_settings;
+
+/// The watch on the locks and branch of the held commits of a worktree.
+pub mod held_commit_lock_watch;
+
+/// The service's settling of the held commits of its worktree.
+pub mod held_commit_service_settling;
 
 /// One arrived batch of requests read:
 /// its withdrawals answered,

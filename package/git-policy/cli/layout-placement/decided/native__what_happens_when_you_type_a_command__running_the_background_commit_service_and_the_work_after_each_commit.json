@@ -1,0 +1,14 @@
+{
+  "native/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/held_commit_lock_watch.rs": {
+    "crate": "cli",
+    "folder": "running_the_background_commit_service_and_the_work_after_each_commit",
+    "file": "held_commit_lock_watch",
+    "why": "It watches the locks and branch of a held commit and waits on that watch beside the service's queue, which the serving loop does."
+  },
+  "native/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/held_commit_service_settling.rs": {
+    "crate": "cli",
+    "folder": "running_the_background_commit_service_and_the_work_after_each_commit",
+    "file": "held_commit_service_settling",
+    "why": "It lets the serving loop settle its worktree's held commits by itself, with the clearing a service may do and the push each landed commit owes."
+  }
+}

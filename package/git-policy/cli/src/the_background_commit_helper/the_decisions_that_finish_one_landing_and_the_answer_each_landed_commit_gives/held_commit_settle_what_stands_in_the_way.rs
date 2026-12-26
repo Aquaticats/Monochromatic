@@ -75,6 +75,34 @@ fn standing_locks(candidates: &[Candidate]) -> Vec<PathBuf> {
 }
 
 /// What:
+///  The locks that stand now and can refuse a held commit's own branch write,
+///  the index lock the settlement installs its entries under included.
+/// Why:
+///   The service watches these files while the commit waits and tries the settlement again when one changes;
+///  a lock of another reference is not in its way and is not one of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// locksNow(held) // [indexLock, mainLock, ...]
+/// ```
+pub(crate) fn locks_now(held: &Held) -> Vec<PathBuf> {
+    let mut locks: Vec<PathBuf> = Vec::new();
+    let index_lock: PathBuf = lock_path_of(held.index.as_path());
+    if index_lock.symlink_metadata().is_ok() {
+        locks.push(index_lock);
+    }
+    let candidates: Vec<Candidate> = locks_that_can_refuse_a_write(
+        lock_roots(held).as_slice(),
+        held.reference.bytes(),
+        kept_reference(held.seq).as_bytes(),
+    );
+    locks.extend(standing_locks(candidates.as_slice()));
+    locks.sort();
+    locks.dedup();
+    return locks;
+}
+
+/// What:
 ///  Whether the branch write may be tried now,
 ///  and the locks in its way when it may not.
 /// Why:
