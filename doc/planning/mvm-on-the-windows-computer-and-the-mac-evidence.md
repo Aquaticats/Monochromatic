@@ -2659,3 +2659,47 @@ the AppArmor rule on this computer still refuses `ssh -E` a log in
   new scripts name;
   the test requires `Copy-Item -ToSession` and `-FromSession`
   and the absence of the chunk round-trip loop.
+
+### Final base and machine run 2026-12-26T16:07Z
+
+- The three old base files were removed (disk,
+  `.json`,
+  `windows-credentials.json`);
+  the ISO and the Linux base stayed.
+- One `create win-base-final --image windows --vcpus 2 --memory 4` took 257.6 s:
+  the base part (download,
+  first start,
+  rename) 221.8 s,
+  the machine part 33.8 s (Direct as `MVM-WIN-BASE` at 16.0 s,
+  renamed at 33.8 s).
+- `exec` `Write-Output 'final-out'` exited 0 in 9.3 s with `final-out` on stdout and empty stderr.
+- `destroy` took 3.9 s;
+  `list` printed `no VMs found`.
+- The new base is `windows-server-2025-eval-20261226T160738Z.vhdx`,
+  7,218,397,184 bytes,
+  SHA-256 `e35a58aef86dffcbf51797d4da838261fa7af359b0aa47aa039d57581d140fc3`,
+  ReadOnly,
+  with its `.json` record and `windows-credentials.json`.
+- The host then held only the owner's own machine,
+  the base folder (`ubuntu-*` base,
+  ISO,
+  new Windows base),
+  `notes` and `winapp`;
+  no `mvm-*` task,
+  no `mvm-win-*` note,
+  no PowerShell process of mvm.
+- Why the first `destroy win-real-1` took 56.6 s while the second and later ones took about 4 s:
+  `destroy.ts` runs `Stop-VM -Force` without `-TurnOff`,
+  so Hyper-V asks Windows to shut down cleanly.
+  The first machine was destroyed while still in its first-start setup phase
+  (it had only just started),
+  which took about 53 s to shut down;
+  every later machine had finished starting and shut down in about 4 s.
+  This is read from the logs and the script,
+  not measured with a separate shutdown probe.
+- Cut-off cleanup process answer:
+  host scripts now start with `makerIdentityFirstActScript` writing `maker.json`
+  (pid and start time) into the attempt folder,
+  and `endMakerProcessScript` stops only the process with that pid and start time.
+  In the cut-off run the next `create win-cut` finished that cleanup in 5.6 s;
+  the stopped process itself was not listed before and after.
