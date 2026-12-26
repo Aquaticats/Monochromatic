@@ -267,3 +267,13 @@ Windows checks:
 run 51910163810 on commit `11143e865d1` was green (notification and desktop Clippy,
 build,
 both suites).
+
+Final checks:
+Windows run 51915599481 on commit `1005454fc76` passed notification and desktop Clippy,
+build and notification tests;
+its desktop suite had one failure,
+`controller_opened_songs::tests::opening_ten_thousand_songs_is_within_the_stated_bar` (722 ms against 500 ms),
+in a file this branch does not touch.
+Run 51910163810 was fully green earlier.
+Temporary workflow removed in the last commit.
+Guest `mp-notif-win-r6` destroyed.
