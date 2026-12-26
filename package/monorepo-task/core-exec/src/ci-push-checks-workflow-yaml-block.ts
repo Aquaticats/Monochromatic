@@ -7,7 +7,10 @@
  @module
  */
 
-import { WorkflowYamlReadError, indentDigitOf, } from './ci-push-checks-workflow-yaml-text.ts';
+import {
+  WorkflowYamlReadError,
+  indentDigitOf,
+} from './ci-push-checks-workflow-yaml-text.ts';
 import {
   indentOf,
   type Reader,
@@ -50,7 +53,9 @@ function blockTextOf({
        The line before it.
        */
       const previous = block[at - 1] ?? '';
-      state.text += folded && (previous !== '') && (line !== '') && (!previous.startsWith(' ',))
+      state.text += folded && (previous !== '')
+        && (line !== '')
+        && (!previous.startsWith(' ',))
         && (!line.startsWith(' ',)) ? ' ' : '\n';
     }
     state.text += line;
@@ -108,7 +113,9 @@ export function blockScalarOf({
    The lines of the block.
    */
   const block: string[] = [];
-  while (reader.at < reader.lines.length) {
+  while (reader.at
+    < reader.lines
+      .length) {
     /**
      The raw line read now.
      */

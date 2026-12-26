@@ -30,6 +30,7 @@ import {
 import { blockScalarOf, } from './ci-push-checks-workflow-yaml-block.ts';
 import {
   flowValueOf,
+  isMappingEntry,
   isSequenceStart,
   peekLine,
   splitEntry,
@@ -86,20 +87,25 @@ function entryValueOf({
     /**
      The anchored value.
      */
-    const value = anchor.value.rest === ''
+    const value = anchor.value
+      .rest
+      === ''
       ? emptyOrNestedValueOf({
         reader,
         indent,
       },)
       : entryValueOf({
         reader,
-        rest: anchor.value.rest,
+        rest: anchor.value
+          .rest,
         indent,
       },);
-    reader.anchors.set(
-      anchor.value.name,
+    reader.anchors
+      .set(
+      anchor.value
+        .name,
       value,
-    );
+      );
     return value;
   }
   if (text.startsWith('*',)) {
@@ -110,7 +116,8 @@ function entryValueOf({
     /**
      The anchored value.
      */
-    const value = reader.anchors.get(name,);
+    const value = reader.anchors
+      .get(name,);
     if (value === undefined) throw new WorkflowYamlReadError(`the alias *${name} names no anchor`,);
     return value;
   }
@@ -146,7 +153,8 @@ function entryValueOf({
       walk,
     },);
     if (text.slice(walk.at,)
-      .trim() !== '') throw new WorkflowYamlReadError('text follows a quoted scalar',);
+      .trim()
+      !== '') throw new WorkflowYamlReadError('text follows a quoted scalar',);
     return value;
   }
   return plainScalarOf(text,);
@@ -224,28 +232,6 @@ function blockOf({
   },);
 }
 
-/**
- Whether a sequence item's text opens a mapping entry.
-
- @param content - the item's text after the dash
-
- @returns whether it holds a mapping key
-
- @example
- ```ts
- isMappingEntry('name: a'); // true
- ```
- */
-function isMappingEntry(content: string,): boolean {
-  try {
-    splitEntry({ text: content, },);
-    return true;
-  }
-  catch (error) {
-    if (error instanceof WorkflowYamlReadError) return false;
-    throw error;
-  }
-}
 
 /**
  One block sequence at an indentation.
@@ -293,12 +279,14 @@ function sequenceOf({
     /**
      The text after the dash.
      */
-    const afterDash = line.body.slice(1,);
+    const afterDash = line.body
+      .slice(1,);
     /**
      How many spaces follow the dash.
      */
-    const spaces = afterDash.length - afterDash.trimStart()
-      .length;
+    const spaces = afterDash.length
+      - afterDash.trimStart()
+        .length;
     /**
      The item's text.
      */
@@ -306,7 +294,8 @@ function sequenceOf({
     /**
      The column its own keys start at.
      */
-    const contentIndent = indent + 1 + spaces;
+    const contentIndent = indent + 1
+      + spaces;
     if ((content === '') || content.startsWith('#',)) {
       items.push(emptyOrNestedValueOf({
         reader,
@@ -463,8 +452,15 @@ function firstLineOf(reader: Reader,): Absence<ReadLine> {
    */
   const first = peekLine(reader,);
   if (!first.present) return NOTHING_FOUND;
-  if ((first.value.body === '---') || first.value.body.startsWith('--- ',)) {
-    reader.at = first.value.index + 1;
+  if ((first.value
+    .body
+    === '---')
+    || first.value
+      .body
+      .startsWith('--- ',)) {
+    reader.at = first.value
+      .index
+      + 1;
     return peekLine(reader,);
   }
   return first;
@@ -507,7 +503,9 @@ export function workflowDocumentOf({ text, }: { readonly text: string; },): Abse
      */
     const first = firstLineOf(reader,);
     if (!first.present) return present(YAML_NULL,);
-    if (first.value.indent !== 0) throw new WorkflowYamlReadError('a top-level key is indented',);
+    if (first.value
+      .indent
+      !== 0) throw new WorkflowYamlReadError('a top-level key is indented',);
     /**
      The document's value.
      */
@@ -519,7 +517,9 @@ export function workflowDocumentOf({ text, }: { readonly text: string; },): Abse
      What stands after it.
      */
     const tail = peekLine(reader,);
-    if (tail.present && (tail.value.body !== '...')) {
+    if (tail.present && (tail.value
+      .body
+      !== '...')) {
       throw new WorkflowYamlReadError('text follows the document',);
     }
     return present(value,);

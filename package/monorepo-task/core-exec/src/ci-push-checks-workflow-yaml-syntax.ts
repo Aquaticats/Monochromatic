@@ -24,6 +24,29 @@ import {
 
 export type { YamlValue, } from './ci-push-checks-workflow-yaml-text.ts';
 
+/**
+ Whether a mapping entry text can be split at its colon.
+
+ @param content - one entry's text without its indentation
+
+ @returns whether it holds a mapping key
+
+ @example
+ ```ts
+ isMappingEntry('name: a'); // true
+ ```
+ */
+export function isMappingEntry(content: string,): boolean {
+  try {
+    splitEntry({ text: content, },);
+    return true;
+  }
+  catch (error) {
+    if (error instanceof WorkflowYamlReadError) return false;
+    throw error;
+  }
+}
+
 //region Lines and comments
 
 /**
@@ -102,10 +125,14 @@ function isIgnorable(raw: string,): boolean {
  ```
  */
 export function peekLine(reader: Reader,): Absence<ReadLine> {
-  while ((reader.at < reader.lines.length) && isIgnorable(reader.lines[reader.at] ?? '',)) {
+  while ((reader.at
+    < reader.lines
+      .length) && isIgnorable(reader.lines[reader.at] ?? '',)) {
     reader.at += 1;
   }
-  if (reader.at >= reader.lines.length) return NOTHING_FOUND;
+  if (reader.at
+    >= reader.lines
+      .length) return NOTHING_FOUND;
   /**
    The line at the reader's place.
    */
@@ -171,7 +198,8 @@ function keyOf(keyText: string,): string {
     walk,
   },);
   if (keyText.slice(walk.at,)
-    .trim() !== '') throw new WorkflowYamlReadError('text follows a quoted key',);
+    .trim()
+    !== '') throw new WorkflowYamlReadError('text follows a quoted key',);
   return read;
 }
 
@@ -207,7 +235,8 @@ export function splitEntry({ text, }: { readonly text: string; },): {
         state.quote = character;
         continue;
       }
-      if ((character === ':') && ((at === text.length - 1) || isYamlSpace(text.charAt(at + 1,),))) {
+      if ((character === ':') && ((at === (text.length
+        - 1)) || isYamlSpace(text.charAt(at + 1,),))) {
         /**
          The key text, unquoted.
          */
@@ -401,7 +430,7 @@ export function flowNodeOf({
      Where the alias name starts.
      */
     const start = walk.at;
-    while ((walk.at < text.length) && !isFlowNameStop(text.charAt(walk.at,),)) walk.at += 1;
+    while ((walk.at < text.length) && (!isFlowNameStop(text.charAt(walk.at,),))) walk.at += 1;
     /**
      The name it holds.
      */
@@ -420,7 +449,7 @@ export function flowNodeOf({
    Where a plain node starts.
    */
   const start = walk.at;
-  while ((walk.at < text.length) && !isFlowScalarStop(text.charAt(walk.at,),)) walk.at += 1;
+  while ((walk.at < text.length) && (!isFlowScalarStop(text.charAt(walk.at,),))) walk.at += 1;
   return plainScalarOf(text.slice(
     start,
     walk.at,
@@ -463,7 +492,8 @@ export function flowValueOf({
     anchors,
   },);
   if (text.slice(walk.at,)
-    .trim() !== '') throw new WorkflowYamlReadError('text follows a flow collection',);
+    .trim()
+    !== '') throw new WorkflowYamlReadError('text follows a flow collection',);
   return value;
 }
 

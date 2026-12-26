@@ -114,11 +114,11 @@ function catalogueCheck(id: string,): PushCheck {
 
 function plainYaml(value: unknown,): YamlValue {
   if (value === null) return YAML_NULL;
-  if ((typeof value === 'string') || (typeof value === 'number') || (typeof value === 'boolean')) {
+  if (((typeof value) === 'string') || ((typeof value) === 'number') || ((typeof value) === 'boolean')) {
     return value;
   }
   if (Array.isArray(value,)) return value.map((item,) => plainYaml(item,),);
-  if (typeof value === 'object') {
+  if ((typeof value) === 'object') {
     const map = new Map<string, YamlValue>();
     for (const [key, item,] of Object.entries(value,)) map.set(key, plainYaml(item,),);
     return map;
@@ -471,7 +471,7 @@ await describe({
       fn: async () => {
         const oxlintJob = jobOfCheck({ checkId: OXLINT_PACKAGES_CHECK_ID, },);
         const closureJob = jobOfCheck({ checkId: 'closure-rust', },);
-        if (!oxlintJob.present || !closureJob.present) throw new Error('the checks are not in the catalogue');
+        if ((!oxlintJob.present) || (!closureJob.present)) throw new Error('the checks are not in the catalogue');
         let workflowRanges = 0;
         for (const range of measured.ranges) {
           const paths = range.paths.split('\n',).filter((path,) => path !== '',);
@@ -530,7 +530,7 @@ await describe({
         const choosing = paths.filter(function isChoosing(path: string,): boolean {
           return path.startsWith('package/monorepo-task/core-exec/src/ci-push-checks-',)
             && path.endsWith('.ts',)
-            && !path.endsWith('.unit.test.ts',);
+            && (!path.endsWith('.unit.test.ts',));
         },);
         expect(choosing.length > 0,).toBe(true,);
         expect(selectOxlintPackages({ changed: rangeOf(paths,), graph: NO_DECLARATIONS, redPackages: [], workflowJobChanged: false, },).all,).toBe(true,);

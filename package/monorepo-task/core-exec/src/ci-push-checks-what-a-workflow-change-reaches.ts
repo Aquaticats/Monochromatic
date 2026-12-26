@@ -122,7 +122,8 @@ export function workflowRelevantPartOf({
       relevant.set(
         key,
         document.value
-          .get(key,) ?? YAML_NULL,
+          .get(key,)
+          ?? YAML_NULL,
       );
     }
   }

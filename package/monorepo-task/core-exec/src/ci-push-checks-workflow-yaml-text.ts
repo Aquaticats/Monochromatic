@@ -24,11 +24,11 @@ export const YAML_NULL: unique symbol = Symbol('YAML document null scalar value'
  */
 export type YamlValue =
   | string
-  | number
-  | boolean
-  | typeof YAML_NULL
-  | YamlValue[]
-  | Map<string, YamlValue>;
+    | number
+    | boolean
+    | typeof YAML_NULL
+    | YamlValue[]
+    | Map<string, YamlValue>;
 
 /**
  A document the reader could not follow.
@@ -108,7 +108,8 @@ export function isFlowNameStop(character: string,): boolean {
  ```
  */
 export function isFlowScalarStop(character: string,): boolean {
-  return (character === ',') || (character === ']') || (character === '}');
+  return (character === ',') || (character === ']')
+    || (character === '}');
 }
 
 /**
@@ -245,7 +246,8 @@ function isIntegerScalar(text: string,): boolean {
    The first digit.
    */
   const first = text.charAt(start,);
-  if (first === '0') return start === text.length - 1;
+  if (first === '0') return start === (text.length
+    - 1);
   if (!isNonZeroDigit(first,)) return false;
   for (let at = start + 1; at < text.length; at += 1) {
     if (!isDecimalDigit(text.charAt(at,),)) return false;
@@ -321,10 +323,14 @@ export function plainScalarOf(text: string,): YamlValue {
    The trimmed scalar text.
    */
   const trimmed = text.trim();
-  if ((trimmed === '') || (trimmed === '~') || (trimmed === 'null') || (trimmed === 'Null')
+  if ((trimmed === '') || (trimmed === '~')
+    || (trimmed === 'null')
+    || (trimmed === 'Null')
     || (trimmed === 'NULL')) return YAML_NULL;
-  if ((trimmed === 'true') || (trimmed === 'True') || (trimmed === 'TRUE')) return true;
-  if ((trimmed === 'false') || (trimmed === 'False') || (trimmed === 'FALSE')) return false;
+  if ((trimmed === 'true') || (trimmed === 'True')
+    || (trimmed === 'TRUE')) return true;
+  if ((trimmed === 'false') || (trimmed === 'False')
+    || (trimmed === 'FALSE')) return false;
   if (isIntegerScalar(trimmed,)) return Number(trimmed,);
   if (isFloatScalar(trimmed,)) return Number(trimmed,);
   return trimmed;
@@ -391,8 +397,11 @@ export function quotedAt({
        The escaped character.
        */
       const escaped = text.charAt(walk.at + 1,);
-      if ((escaped === 'n') || (escaped === 'r') || (escaped === 't') || (escaped === '"')
-        || (escaped === '\\') || (escaped === '/')) {
+      if ((escaped === 'n') || (escaped === 'r')
+        || (escaped === 't')
+        || (escaped === '"')
+        || (escaped === '\\')
+        || (escaped === '/')) {
         state.value += escaped === 'n'
           ? '\n'
           : escaped === 'r'
@@ -405,7 +414,11 @@ export function quotedAt({
         /**
          The digits of the code point.
          */
-        const digits = text.slice(walk.at + 2, walk.at + 2 + UNICODE_ESCAPE_DIGITS,);
+        const digits = text.slice(
+          walk.at + 2,
+          walk.at + 2
+            + UNICODE_ESCAPE_DIGITS,
+        );
         if (digits.length !== UNICODE_ESCAPE_DIGITS) {
           throw new WorkflowYamlReadError('a unicode escape holds no four hex digits',);
         }
@@ -414,7 +427,10 @@ export function quotedAt({
             throw new WorkflowYamlReadError('a unicode escape holds no four hex digits',);
           }
         }
-        state.value += String.fromCodePoint(Number.parseInt(digits, HEX_RADIX,),);
+        state.value += String.fromCodePoint(Number.parseInt(
+          digits,
+          HEX_RADIX,
+        ),);
         walk.at += UNICODE_ESCAPE_DIGITS;
       }
       else throw new WorkflowYamlReadError(`the escape \\${escaped} is not read`,);
@@ -549,10 +565,13 @@ export function anchorHeadOf(text: string,): Absence<{
    Where the anchor name ends.
    */
   const state = { end: 1, };
-  while ((state.end < text.length) && !isYamlSpace(text.charAt(state.end,),)) state.end += 1;
+  while ((state.end < text.length) && (!isYamlSpace(text.charAt(state.end,),))) state.end += 1;
   if (state.end === 1) return NOTHING_FOUND;
   return present({
-    name: text.slice(1, state.end,),
+    name: text.slice(
+      1,
+      state.end,
+    ),
     rest: text.slice(state.end,)
       .trim(),
   },);
@@ -585,12 +604,22 @@ export function canonicalYamlOf(value: YamlValue,): string {
   if (value instanceof Map) {
     return `{${[...value.entries(),]
       .toSorted(function byKey(
-        left: readonly [string, YamlValue],
-        right: readonly [string, YamlValue],
+        left: readonly [
+          string,
+          YamlValue
+        ],
+        right: readonly [
+          string,
+          YamlValue
+        ],
       ): number {
-        return left[0].localeCompare(right[0],);
+        return left[0]
+          .localeCompare(right[0],);
       },)
-      .map(function entryOf([key, item,]: readonly [string, YamlValue],): string {
+      .map(function entryOf([key, item,]: readonly [
+        string,
+        YamlValue
+      ],): string {
         return `${JSON.stringify(key,)}:${canonicalYamlOf(item,)}`;
       },)
       .join(',',)}}`;
