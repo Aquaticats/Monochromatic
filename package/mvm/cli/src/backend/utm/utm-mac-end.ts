@@ -338,7 +338,7 @@ export async function endMacMachine({
    Guest kind the note's folder names.
    */
   const kind = macGuestKindOfNote(note,);
-  if (kind === undefined) {
+  if (kind === 'none') {
     throw new Error(`the note of ${note.name} carries folder ${note.folder}, which names neither a macOS nor a Windows for Arm machine`,);
   }
   /**

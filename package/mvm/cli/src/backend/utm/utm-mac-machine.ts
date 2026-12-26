@@ -390,7 +390,7 @@ export async function createMacMachine({
       const script = `set -e
 folder=${posixQuote(folder,)}
 mkdir -p "$folder"
-cp /Applications/UTM.app/Contents/Resources/qemu/edk2-aarch64-code.fd "$folder/edk2-aarch64-code.fd"
+if [ -f /Applications/UTM.app/Contents/Resources/qemu/edk2-aarch64-code.fd ]; then cp /Applications/UTM.app/Contents/Resources/qemu/edk2-aarch64-code.fd "$folder/edk2-aarch64-code.fd"; fi
 started="$(ps -p $$ -o lstart= | sed 's/^ *//;s/ *$//')"
 if [ -z "$started" ]; then started=UNKNOWN; fi
 printf '%s\\t%s\\n' "$$" "$started" > "$folder/maker-process"
