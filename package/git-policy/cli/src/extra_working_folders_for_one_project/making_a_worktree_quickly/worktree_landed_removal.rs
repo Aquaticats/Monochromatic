@@ -276,11 +276,18 @@ pub(crate) fn sweep_landed_worktrees_for_record(
     // ```
     let lineage: Lineage<'_> = Lineage::read(place.context, place.common_dir);
     let receiving: String = format!("refs/heads/{}", record.landed_branch);
+    let receiving_is_main: bool = lineage.is_main_branch(receiving.as_str());
     let mut candidates: Vec<LandedCandidate> = Vec::new();
     for one in &record.candidates {
-        if lineage.landed(one.reference.as_str(), receiving.as_str()) {
-            candidates.push(one.clone());
+        if !lineage.landed(one.reference.as_str(), receiving.as_str()) {
+            continue;
         }
+        // A fast-forward onto a branch other than main left the merged branch as the front of the work,
+        // so a record an earlier sweep wrote for that state removes nothing.
+        if !receiving_is_main && record.after == one.tip {
+            continue;
+        }
+        candidates.push(one.clone());
     }
     return sweep_selected(place, &candidates, sweep, &lineage, control, sweep_id);
 }

@@ -268,10 +268,17 @@ pub(super) fn retry_remembered(
         }
         // A record an earlier release wrote can name a base that was only brought into a branch made from it
         // (issue 7271), so the direction is asked again, and such a record is dropped.
-        if !lineage.landed(
-            remembered.branch.as_str(),
-            format!("refs/heads/{}", remembered.destination).as_str(),
-        ) {
+        let destination: String = format!("refs/heads/{}", remembered.destination);
+        if !lineage.landed(remembered.branch.as_str(), destination.as_str()) {
+            forget_kept(place.common_dir, remembered.worktree.as_path());
+            continue;
+        }
+        // A fast-forward onto a branch other than main left the merged branch as the front of the work,
+        // so a record an earlier release wrote there is dropped.
+        if !lineage.is_main_branch(destination.as_str())
+            && tip_of_branch(place.context, place.common_dir, destination.as_str()).as_deref()
+                == Some(remembered.tip.as_str())
+        {
             forget_kept(place.common_dir, remembered.worktree.as_path());
             continue;
         }

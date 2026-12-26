@@ -54,6 +54,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::{
     Landing,
     branches_merged_into,
+    branches_that_contain,
 };
 
 /// The reference a landing names,
@@ -99,6 +100,7 @@ pub(crate) fn candidates_landed_by_merge(
     // What: `format!` builds the full reference name from the short one.
     // Why:  the listing names branches in full.
     let receiving: String = format!("refs/heads/{landed_branch}");
+    let receiving_is_main: bool = lineage.is_main_branch(receiving.as_str());
     let mut candidates: Vec<Landing> = Vec::new();
     for one in &landed {
         if earlier.contains(one.reference.as_str()) {
@@ -113,11 +115,19 @@ pub(crate) fn candidates_landed_by_merge(
         if !lineage.landed(one.reference.as_str(), receiving.as_str()) {
             continue;
         }
+        // A fast-forward that moves a branch other than main onto this one's tip is that branch catching up:
+        // the landed branch is still the front of the work and keeps its worktree.
+        if !receiving_is_main && now == one.tip.as_str() {
+            continue;
+        }
         if !holds_its_own_commits(lineage, one.reference.as_str(), one.tip.as_str()) {
             continue;
         }
+        // A branch built on this tip and gone on from it is another branch's work, not a landing:
+        // ask every branch that contains the tip, including one whose own tip has moved past it.
+        let containing: Vec<Landing> = branches_that_contain(context, cwd, one.tip.as_str())?;
         if another_branch_took_the_tip(
-            landed.as_slice(),
+            containing.as_slice(),
             lineage,
             one.reference.as_str(),
             one.tip.as_str(),

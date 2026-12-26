@@ -5584,3 +5584,322 @@ fn one_sweep_reads_each_landed_branchs_reflog_without_repeating_it() {
     }
     remove(root.as_path());
 }
+
+/// What:
+///  Sweep one merge that ran in `receiving`,
+///  keeping that worktree out of the candidates.
+/// Why:
+///  A merge on a branch other than main runs in its own worktree,
+///  and the sweep must treat that worktree as the command's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sweep = sweepMergeRunIn(root, main, common, receiving, branch, before, registeredBefore);
+/// ```
+fn sweep_merge_run_in(
+    root: &Path,
+    main: &Path,
+    common: &Path,
+    receiving: &Path,
+    branch: &str,
+    before: &str,
+    registered_before: &RegisteredBefore,
+) -> LandedSweep {
+    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+        git_context();
+    let table: PathBuf = an_empty_process_table(root);
+    let sight = sight_of_a_fixture_table(table.as_path());
+    let place: LandedPlace<'_> = LandedPlace {
+        context: &context,
+        cwd: receiving,
+        common_dir: common,
+        current_root: Some(receiving),
+        sight: &sight,
+        registered_before,
+        git_dir: common,
+        told: &no_service_answers,
+    };
+    let after: String = head_of(receiving);
+    let _main: &Path = main;
+    return sweep_landed_worktrees(&place, before, after.as_str(), branch);
+}
+
+/// A file committed in `directory`,
+/// aged so the cleanliness proof can vouch for it.
+fn commit_file_in(
+    directory: &Path,
+    name: &str,
+    bytes: &str,
+) {
+    let path: PathBuf = directory.join(name);
+    std::fs::write(path.as_path(), bytes.as_bytes()).expect("a file the fixture commits");
+    age(path.as_path());
+    git(directory, &["add", "--", name]);
+    git(
+        directory,
+        &["commit", "--quiet", "--message=fixture commit"],
+    );
+}
+
+/// What:
+///  An older branch that fast-forwards onto a newer branch made from it is catching up,
+///  and the newer branch keeps its worktree.
+/// Why:
+///  The live case of 2026-12-25:
+///  `perf/git-policy-cli-the-gate-reaches-its-first-stage-sooner` was made from
+///  `perf/git-policy-cli-test-helpers-carry-no-debug-information-of-what-they-use`,
+///  the older branch fast-forwarded onto the gate's tip,
+///  and the sweep treated the gate as landed and would have removed its worktree once the processes left.
+///  Another branch that took the gate's tip and went on from it is still building on that work.
+#[test]
+fn an_older_branch_fast_forwarding_onto_a_newer_one_keeps_the_newer_worktree() {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    let root: PathBuf = fixture("landed-older-branch-caught-up");
+    let main: PathBuf = repository(root.as_path(), "main");
+    commit_file_in(main.as_path(), "README.md", "# fixture\n");
+    let common: PathBuf = main.join(".git");
+    let older: PathBuf = root.join("older");
+    let gate: PathBuf = root.join("gate");
+    let child: PathBuf = root.join("child");
+    git(main.as_path(), &["branch", "older", "main"]);
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            older.to_str().expect("a UTF-8 fixture path"),
+            "older",
+        ],
+    );
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "gate",
+            gate.to_str().expect("a UTF-8 fixture path"),
+            "older",
+        ],
+    );
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "child",
+            child.to_str().expect("a UTF-8 fixture path"),
+            "main",
+        ],
+    );
+    record(common.as_path(), older.as_path()).expect("the older worktree's record");
+    record(common.as_path(), gate.as_path()).expect("the gate worktree's record");
+    commit_file_in(gate.as_path(), "gate.txt", "the gate's work\n");
+    // A branch that took the gate's tip and went on from it, as the four branches in the live case did.
+    git(child.as_path(), &["merge", "--quiet", "gate"]);
+    commit_file_in(child.as_path(), "child.txt", "work built on the gate\n");
+    let before: String = head_of(older.as_path());
+    let registered_before: RegisteredBefore = registrations_now(&Landed {
+        root: root.clone(),
+        main: main.clone(),
+        common: common.clone(),
+        worktree: gate.clone(),
+    });
+    git(older.as_path(), &["merge", "--quiet", "gate"]);
+    assert_eq!(
+        head_of(older.as_path()).trim(),
+        head_of(gate.as_path()).trim(),
+        "the older branch fast-forwarded onto the gate's tip"
+    );
+    let sweep: LandedSweep = sweep_merge_run_in(
+        root.as_path(),
+        main.as_path(),
+        common.as_path(),
+        older.as_path(),
+        "older",
+        before.as_str(),
+        &registered_before,
+    );
+    assert!(
+        sweep.handed_over.is_empty() && sweep.removed.is_empty(),
+        "the newer branch is not landed on the older one: {sweep:?}"
+    );
+    assert!(
+        gate.exists() && older.exists() && child.exists(),
+        "every worktree stays, and the branch built on the gate keeps its work"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A piece that lands on an integration branch by a merge commit is still seen and its worktree removed,
+///  and one an integration branch takes by a fast-forward keeps its worktree.
+/// Why:
+///  An integration branch collecting finished pieces has a merge commit of its own,
+///  and that landing must go on being seen.
+///  A fast-forward onto a branch other than main leaves the piece as the front of the work,
+///  and where the evidence does not decide the worktree stays.
+#[test]
+fn a_piece_landing_on_an_integration_branch_is_seen_by_a_merge_commit_and_kept_by_a_fast_forward() {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    for (by_merge_commit, name) in [(true, "landed-integration-merge-commit"), (false, "landed-integration-fast-forward")] {
+        let root: PathBuf = fixture(name);
+        let main: PathBuf = repository(root.as_path(), "main");
+        commit_file_in(main.as_path(), "README.md", "# fixture\n");
+        let common: PathBuf = main.join(".git");
+        let integration: PathBuf = root.join("integration");
+        let feature: PathBuf = root.join("feature");
+        git(main.as_path(), &["branch", "integration", "main"]);
+        git(
+            main.as_path(),
+            &[
+                "worktree",
+                "add",
+                "--quiet",
+                integration.to_str().expect("a UTF-8 fixture path"),
+                "integration",
+            ],
+        );
+        git(
+            main.as_path(),
+            &[
+                "worktree",
+                "add",
+                "--quiet",
+                "-b",
+                "feature",
+                feature.to_str().expect("a UTF-8 fixture path"),
+                "integration",
+            ],
+        );
+        record(common.as_path(), feature.as_path()).expect("the feature worktree's record");
+        commit_file_in(feature.as_path(), "feature.txt", "the finished piece\n");
+        let before: String = head_of(integration.as_path());
+        let registered_before: RegisteredBefore = registrations_now(&Landed {
+            root: root.clone(),
+            main: main.clone(),
+            common: common.clone(),
+            worktree: feature.clone(),
+        });
+        if by_merge_commit {
+            git(
+                integration.as_path(),
+                &["merge", "--quiet", "--no-ff", "--message=collect the piece", "feature"],
+            );
+        } else {
+            git(integration.as_path(), &["merge", "--quiet", "feature"]);
+        }
+        let sweep: LandedSweep = sweep_merge_run_in(
+            root.as_path(),
+            main.as_path(),
+            common.as_path(),
+            integration.as_path(),
+            "integration",
+            before.as_str(),
+            &registered_before,
+        );
+        if by_merge_commit {
+            assert_eq!(
+                sweep.handed_over.len(),
+                1,
+                "the piece the integration branch collected with a merge commit landed: {sweep:?}"
+            );
+            assert_eq!(sweep.handed_over[0].worktree, feature);
+        } else {
+            assert!(
+                sweep.handed_over.is_empty() && sweep.removed.is_empty(),
+                "a fast-forward leaves the piece as the front of the work: {sweep:?}"
+            );
+            assert!(feature.exists(), "the piece's worktree stays");
+        }
+        remove(root.as_path());
+    }
+}
+
+/// A branch that lands on main by a fast-forward is still seen and its worktree goes.
+#[test]
+fn a_branch_that_lands_on_main_by_a_fast_forward_is_seen() {
+    let landed: Landed = a_repository_with_a_worktree("landed-main-fast-forward");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let before: String = head_of(landed.main.as_path());
+    let registered_before: RegisteredBefore = registrations_now(&landed);
+    git(landed.main.as_path(), &["merge", "--quiet", "feature"]);
+    let sweep: LandedSweep = sweep_merge_run_in(
+        landed.root.as_path(),
+        landed.main.as_path(),
+        landed.common.as_path(),
+        landed.main.as_path(),
+        "main",
+        before.as_str(),
+        &registered_before,
+    );
+    assert_eq!(
+        sweep.handed_over.len(),
+        1,
+        "the branch that landed on main is seen: {sweep:?}"
+    );
+    assert_eq!(sweep.handed_over[0].worktree, landed.worktree);
+    remove(landed.root.as_path());
+}
+
+/// What:
+///  A chain of three branches keeps the worktree of a branch the middle one fast-forwards onto.
+/// Why:
+///  The direction is read from the branch each was made from,
+///  and a fast-forward onto a branch other than main
+///  leaves the newer branch as the front of the work even when a chain of branches leads to it.
+#[test]
+fn a_chain_of_three_branches_keeps_the_newest_worktree_when_the_middle_one_fast_forwards() {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    let root: PathBuf = fixture("landed-chain-of-three");
+    let main: PathBuf = repository(root.as_path(), "main");
+    commit_file_in(main.as_path(), "README.md", "# fixture\n");
+    let common: PathBuf = main.join(".git");
+    let a_path: PathBuf = root.join("a");
+    let b_path: PathBuf = root.join("b");
+    let c_path: PathBuf = root.join("c");
+    git(
+        main.as_path(),
+        &["worktree", "add", "--quiet", "-b", "a", a_path.to_str().expect("a UTF-8 fixture path"), "main"],
+    );
+    commit_file_in(a_path.as_path(), "a.txt", "a's work\n");
+    git(
+        main.as_path(),
+        &["worktree", "add", "--quiet", "-b", "b", b_path.to_str().expect("a UTF-8 fixture path"), "a"],
+    );
+    commit_file_in(b_path.as_path(), "b.txt", "b's work\n");
+    git(
+        main.as_path(),
+        &["worktree", "add", "--quiet", "-b", "c", c_path.to_str().expect("a UTF-8 fixture path"), "b"],
+    );
+    record(common.as_path(), c_path.as_path()).expect("the c worktree's record");
+    commit_file_in(c_path.as_path(), "c.txt", "c's work\n");
+    let before: String = head_of(b_path.as_path());
+    let registered_before: RegisteredBefore = registrations_now(&Landed {
+        root: root.clone(),
+        main: main.clone(),
+        common: common.clone(),
+        worktree: c_path.clone(),
+    });
+    git(b_path.as_path(), &["merge", "--quiet", "c"]);
+    let sweep: LandedSweep = sweep_merge_run_in(
+        root.as_path(),
+        main.as_path(),
+        common.as_path(),
+        b_path.as_path(),
+        "b",
+        before.as_str(),
+        &registered_before,
+    );
+    assert!(
+        sweep.handed_over.is_empty() && sweep.removed.is_empty(),
+        "the newest branch is no landing on the middle one: {sweep:?}"
+    );
+    assert!(c_path.exists(), "the newest branch's worktree stays");
+    remove(root.as_path());
+}
