@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T10:32-05:00.
+as of 2026-12-26T12:12-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -89,20 +89,27 @@ Being worked on:
     On GitHub's machines of four processors two crates at once save nothing
     (115 machine-minutes against 117,
     run 51952473669).
-  - The branch `ci/the-rust-checks-run-on-namespace-machines-that-keep-what-they-built`
-    sends each of the three Rust checks to one machine of 16 processors
+  - Clippy and the closure rule take one machine of 16 processors
     when that saves twelve minutes of GitHub's machines,
-    and leaves a short selection on GitHub.
-    Its first run over every crate is 51965926356.
-    It lands when the two tests are mended that are red only there:
-    a writer gives the page test of `nested-wayland-session/cli` a Firefox
-    (`ci/the-orca-test-of-a-firefox-page-finds-firefox-on-a-namespace-machine`),
-    and the session of the shadows gives `du_total` of `search-shadow/cli` a file system root of its own.
-  - The scanner's,
-    the linter's and the Git wrapper's tests run in two jobs of 12 to 19 minutes that build everything anew,
-    and the fuzz package's type check runs a second time there.
-    A writer moves them into the Rust checks and removes the two jobs
-    (`refactor/the-scanners-linters-and-git-wrappers-tests-run-in-the-rust-tests-check`).
+    since 2026-12-26T11:24-05:00.
+    All 91 crates took 12 and 17 minutes there on the first runs
+    (runs 51965926356 and 51970761269),
+    where GitHub took six and three machines and up to 25 and 30 minutes.
+    Half of Clippy's time was the IDE,
+    which compiles inside a container of its own;
+    `perf/ide-app-clippy-runs-without-its-container-on-a-ci-machine` changes that.
+    The closure rule looks at one package after another;
+    `perf/monorepo-task-core-exec-the-closure-rule-checks-several-families-at-once` changes that.
+  - The Rust tests stay on GitHub until a machine tests several crates at once
+    (`perf/monorepo-task-core-exec-the-rust-tests-test-several-crates-at-once`):
+    one after another they took 39 minutes on one machine
+    (run 51965926356),
+    and the longest of GitHub's ten legs took 31.
+    The two tests that were red only on Namespace are mended.
+  - The jobs for the scanner and linter and for the Git wrapper are gone since 2026-12-26T12:10-05:00:
+    the Rust checks run what they ran.
+    The job "heavy Linux checks" is being divided
+    (`ci/push-checks-the-heavy-linux-job-ends-in-ten-minutes`).
   - The Android checks stay on GitHub.
     Each of their two legs took 8 minutes on a Namespace machine of 16 processors with an empty cache
     and 8 on one of 8 processors with a full one
@@ -165,11 +172,26 @@ Being worked on:
 - **Changes of the CI programs land together**,
   because each landing of one sends the next run of `main` over every package,
   235 to 350 machine-minutes.
-- **The desktop player's Windows and Mac tests ran only in a release**,
-  and three of them stopped release 0.2.0.
-  Its session starts `music-player-tests-on-windows-and-mac.yml` by hand before a change to the player lands.
-  A writer adds a run each night on GitHub's machines when what they read has changed
-  (`ci/the-players-windows-and-mac-tests-run-each-night-when-what-they-read-changed`).
+- **The night's container and fuzz tasks were red and no push showed it**
+  (run 51937708363,
+  the first whole night with fuzz runs):
+  - Nine container tasks of `forbidden-strings/cli`,
+    `nested-wayland-session/cli`,
+    `terminal/app` and `music-player/desktop-app` mount crates folder by folder
+    and lack the helper crates the speed tests brought.
+    A writer mends the mounts and adds a check every push runs
+    (`fix/container-tasks-mount-every-crate-their-crate-depends-on-by-path`).
+  - The coverage checks of `deepmerge-ts.fuzz` and `conf.fuzz` and the container task of `forbidden-strings/cli.fuzz`
+    are mended on `main`;
+    the next night shows it.
+  - Two tests of `git-policy/cli:native.test.container` failed by themselves;
+    the wrapper's session mended one and is checking the other.
+
+- **A CachyOS mirror handed out a package list its signature did not fit**
+  at 2026-12-26T11:41-05:00,
+  and two jobs of push run 51976546105 that build images were red.
+  `fix/container-images-build-although-a-cachyos-mirror-has-a-list-its-signature-does-not-fit`
+  makes a build go to another mirror.
 
 Since 2026-12-26T10:04-05:00 every crate has a format check,
 and `package-test-kinds` is red for one without.

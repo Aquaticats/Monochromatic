@@ -109,6 +109,7 @@ const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'rust-tests',
   'container-tests',
   'fuzz',
+  'music-player-desktop-tests',
   'windows-firewall-tests',
 ]);
 /**
@@ -123,6 +124,16 @@ const RUNNER_OF_PLATFORM = new Map<string, string>([
   ['macos', 'macos-15',],
   ['windows', 'windows-latest',],
 ]);
+
+/**
+ The jobs whose machine the plan chooses, with the name of the cache volume each keeps on a Namespace machine. The last
+ step of such a job ends green there, because Namespace keeps the volume only of a green job.
+ */
+const NAMESPACE_CACHE_TAG_OF_JOB = new Map<string, string>([
+  ['closure-rust', 'nscloud-cache-tag-push-checks-closure-rust',],
+  ['rust-lint', 'nscloud-cache-tag-push-checks-rust-lint',],
+  ['rust-tests', 'nscloud-cache-tag-push-checks-rust-tests',],
+],);
 
 /**
  The checks that run on a runner their platform's label does not name, with the label each one declares.
@@ -1151,7 +1162,7 @@ await describe({
             expect(valueOfKey({
               lines: jobHeaderOf({ job, },),
               key: 'runs-on',
-            },),).toBe('ubuntu-latest',);
+            },).startsWith(`\${{ (matrix.namespace != true) && 'ubuntu-latest' || `,),).toBe(true,);
             expect(valueOfKey({
               lines: jobHeaderOf({ job, },),
               key: 'if',
@@ -1543,10 +1554,14 @@ await describe({
                */
               const expected = RUNNER_OF_CHECK.get(check.id,)
                 ?? RUNNER_OF_PLATFORM.get(check.platform,);
-              expect(valueOfKey({
+              /**
+               What the job's `runs-on` says, a label or a choice of two machines whose first is the platform's own.
+               */
+              const runsOn = valueOfKey({
                 lines: jobHeaderOf({ job: jobOf({ id: check.job, },), },),
                 key: 'runs-on',
-              },),).toBe(expected,);
+              },);
+              expect(machinesChosenBy(runsOn,)[0] ?? runsOn,).toBe(expected,);
             }
           },
         },),
@@ -1795,7 +1810,7 @@ await describe({
       name: 'the setup that only the heavy jobs need',
       children: [
         it({
-          name: 'runs in the heavy Linux jobs alone, and asks the toolchain action for the components their checks read: the linter\'s rust-src, the wrapper fuzz type check\'s clippy and the wrapper tests\' rustfmt',
+          name: 'runs in the heavy Linux job alone, and asks the toolchain action for the components its checks read: rust-src, clippy and rustfmt',
           fn: async () => {
             for (const id of HEAVY_LINUX_JOBS) {
               /**
@@ -1803,10 +1818,6 @@ await describe({
                */
               const heavy = jobOf({ id, },).lines.join('\n',);
               expect(heavy,).toContain('uses: ./.github/actions/rust-toolchain-setup',);
-              // The linter's semantic rule reads the standard library source, and
-              // `//package/git-policy/cli.fuzz:lint:types` is a Clippy run: the minimal profile carries neither, and run
-              // 47671949236 ended that check with "'cargo-clippy' is not installed for the toolchain". The tests of the
-              // wrapper's tools run `rustfmt` and start `monochromatic-lint` on fixture trees.
               expect(heavy,).toContain('components: rust-src clippy rustfmt',);
               expect(heavy,).toContain('tools: cargo-shadow nextest monochromatic-lint',);
               expect(heavy,).toContain('pkg-config',);
@@ -1827,107 +1838,6 @@ await describe({
               },);
             expect(save,).toBeDefined();
             expect(save?.fields.get('if',) ?? '',).toContain('github.ref == \'refs/heads/main\'',);
-          },
-        },),
-        it({
-          name: 'restores the wrapper fuzz sidecar\'s target folder before the step that compiles it, under a key the prune keeps',
-          fn: async () => {
-            /**
-             The job's steps, in the order it declares them.
-             */
-            const steps = stepsOf({ job: jobOf({ id: 'heavy-linux-git-wrapper', },), },);
-            /**
-             Where the step that compiles the sidecar stands.
-             */
-            const compileAt = steps.findIndex(function isCompile(step: WorkflowStep,): boolean {
-              return step.fields.get('name',) === 'Type-check the wrapper fuzz sidecar against the wrapper';
-            },);
-            expect(compileAt,).toBeGreaterThanOrEqual(0,);
-            /**
-             Where the step that restores the sidecar's build folder stands.
-             */
-            const restoreAt = steps.findIndex(function isRestore(step: WorkflowStep,): boolean {
-              return step.fields.get('name',) === 'Restore the wrapper fuzz sidecar\'s build folder';
-            },);
-            expect(restoreAt,).toBeGreaterThanOrEqual(0,);
-            expect(restoreAt,).toBeLessThan(compileAt,);
-            /**
-             The restore step itself.
-             */
-            const restore = steps[restoreAt];
-            /**
-             The step's lines without their indentation: its `with:` block's keys stand one depth below the ones
-             `fields` holds.
-             */
-            const restoreLines = (restore?.lines ?? []).map(function trimmed(line: string,): string {
-              return line.trim();
-            },);
-            // The cache that pays for itself is the sidecar's own build folder, measured at 253 MiB compressed
-            // (doc/decision/ci-caching.md, the amendment of 2026-12-06). The key holds the toolchain the compile ran
-            // with as the hash of the lock that pins it, because Cargo never prunes an older compiler's artifacts and
-            // the workflow shell rules allow no step that reads the compiler's own version.
-            expect(restoreLines,).toContain('uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
-            expect(restoreLines,).toContain('path: package/git-policy/cli.fuzz/target',);
-            expect(restoreLines,)
-              .toContain(
-              `key: cargo-v2-cli-git-fuzz-\${{ runner.os }}-\${{ hashFiles('chromapm.lock.json') }}-\${{ hashFiles('package/git-policy/cli/Cargo.lock', 'package/git-policy/cli.fuzz/Cargo.lock') }}`,
-              );
-            // A restore prefix ends before the lock hashes, so a push that moved a lock restores the newest entry of
-            // the same toolchain and recompiles only what changed. The prefix stands on a line of its own, as every
-            // `restore-keys:` block of this repository writes it.
-            expect(restoreLines,)
-              .toContain(`cargo-v2-cli-git-fuzz-\${{ runner.os }}-\${{ hashFiles('chromapm.lock.json') }}-`,);
-            expect(restore?.fields.get('if',) ?? '',)
-              .toContain('needs.plan.outputs.check-git-policy-cli-fuzz-runs == \'true\'',);
-            // The save step reads the hit from this id, so the restore step's own entry must carry it.
-            expect(restore?.fields.get('id',),).toBe('fuzz-cache',);
-          },
-        },),
-        it({
-          name: 'saves the wrapper fuzz sidecar\'s target folder only from main, after the compile passed and only when the entry was no exact hit',
-          fn: async () => {
-            /**
-             The job's steps, in the order it declares them.
-             */
-            const steps = stepsOf({ job: jobOf({ id: 'heavy-linux-git-wrapper', },), },);
-            /**
-             Where the step that compiles the sidecar stands.
-             */
-            const compileAt = steps.findIndex(function isCompile(step: WorkflowStep,): boolean {
-              return step.fields.get('name',) === 'Type-check the wrapper fuzz sidecar against the wrapper';
-            },);
-            expect(compileAt,).toBeGreaterThanOrEqual(0,);
-            /**
-             Where the save step stands.
-             */
-            const saveAt = steps.findIndex(function isSave(step: WorkflowStep,): boolean {
-              return step.fields.get('name',) === 'Save the wrapper fuzz sidecar\'s build folder';
-            },);
-            expect(saveAt,).toBeGreaterThan(compileAt,);
-            /**
-             The save step itself.
-             */
-            const save = steps[saveAt];
-            /**
-             The condition it runs under.
-             */
-            const condition = save?.fields.get('if',) ?? '';
-            expect(condition,).toContain('github.ref == \'refs/heads/main\'',);
-            expect(condition,).toContain('steps.git-policy-cli-fuzz.outcome == \'success\'',);
-            // An exact hit has nothing to add, and a prefix hit's folder the run changed is what the next run wants.
-            expect(condition,).toContain('steps.fuzz-cache.outputs.cache-hit != \'true\'',);
-            /**
-             The save step's lines without their indentation, which hold the path and the key under `with:`.
-             */
-            const saveLines = (save?.lines ?? []).map(function trimmed(line: string,): string {
-              return line.trim();
-            },);
-            expect(saveLines,).toContain('uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
-            expect(saveLines,).toContain('path: package/git-policy/cli.fuzz/target',);
-            expect(saveLines,)
-              .toContain(
-              `key: cargo-v2-cli-git-fuzz-\${{ runner.os }}-\${{ hashFiles('chromapm.lock.json') }}-\${{ hashFiles('package/git-policy/cli/Cargo.lock', 'package/git-policy/cli.fuzz/Cargo.lock') }}`,
-              );
           },
         },),
       ],
@@ -2007,6 +1917,48 @@ await describe({
       ],
     },),
     //endregion The nested compositor's build cache
+    //region The jobs whose machine the plan chooses
+    describe({
+      name: 'the jobs whose machine the plan chooses',
+      children: [
+        it({
+          name: 'take a Namespace machine only when the matrix leg says so, prepare it before any other program, and keep a cache of their own',
+          fn: async () => {
+            for (const [id, tag,] of NAMESPACE_CACHE_TAG_OF_JOB) {
+              /**
+               The job.
+               */
+              const job = jobOf({ id, },);
+              /**
+               Its choice of machines.
+               */
+              const runsOn = valueOfKey({
+                lines: jobHeaderOf({ job, },),
+                key: 'runs-on',
+              },);
+              expect(runsOn,).toContain('(matrix.namespace != true)',);
+              expect(machinesChosenBy(runsOn,)[1]?.startsWith('nscloud-',),).toBe(true,);
+              expect(runsOn,).toContain(`"${tag}"`,);
+              expect(stepsOf({ job, },)[1]?.fields.get('uses',),).toBe('./.github/actions/namespace-machine-setup',);
+            }
+          },
+        },),
+        it({
+          name: 'run every other job on a machine the matrix does not name',
+          fn: async () => {
+            for (const id of [QUICK_JOB, ...HEAVY_JOB_IDS,]) {
+              if (NAMESPACE_CACHE_TAG_OF_JOB.has(id,)) continue;
+              expect(valueOfKey({
+                lines: jobHeaderOf({ job: jobOf({ id, },), },),
+                key: 'runs-on',
+              },),).not
+                .toContain('matrix.namespace',);
+            }
+          },
+        },),
+      ],
+    },),
+    //endregion The jobs whose machine the plan chooses
     //region The step that turns a job red
     describe({
       name: 'the last step of each job with a check',
@@ -2021,7 +1973,7 @@ await describe({
               const last = stepsOf({ job: jobOf({ id, },), },).at(-1,);
               expect(last?.fields.get('run',),).toBe(GATE_RUN,);
               expect(last?.fields.get('if',),).toBe(`\${{ !cancelled() }}`,);
-              expect(last?.fields.get('continue-on-error',),).toBeUndefined();
+              expect(last?.fields.get('continue-on-error',),).toBe(NAMESPACE_CACHE_TAG_OF_JOB.has(id,) ? `\${{ matrix.namespace == true }}` : undefined,);
               /**
                The step's whole text, which holds its environment block.
                */
@@ -2131,8 +2083,14 @@ await describe({
               [PLAN_JOB, [],],
               [QUICK_JOB, ['plan',],],
               ...HEAVY_JOB_IDS.map(function planOnly(id: string,): readonly [string, readonly string[]] {
-                return [id, ['plan',],];
+                return [
+                  id,
+                  id === 'music-player-desktop-tests'
+                    ? ['plan', 'music-player-desktop-tests-run',]
+                    : ['plan',],
+                ];
               },),
+              ['music-player-desktop-tests-run', ['plan',],],
               ['start-publish-after-package-tests', ['plan', 'quick', 'package-tests', 'browser-tests',],],
               ['start-publish-after-the-other-package-checks', [
                 'plan', 'quick', 'package-tests', 'browser-tests', 'heavy-linux', 'host-evidence-linux',

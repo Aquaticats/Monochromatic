@@ -40,6 +40,8 @@ import {
 
  @param script - PowerShell script text
 
+ @param deadlineMs - how long the call may take, the configured bound when absent
+
  @returns status and standard output of the script
 
  @example
@@ -52,16 +54,19 @@ import {
  */
 export async function runPowerShell({
   alias,
+  deadlineMs,
   script,
 }: {
   readonly alias: string;
   readonly script: string;
+  readonly deadlineMs?: number;
 },): Promise<{
   readonly status: number;
   readonly stdout: string;
 }> {
   return await runOnHost({
     alias,
+    ...(deadlineMs === undefined ? {} : { deadlineMs, }),
     words: [
       'powershell',
       '-NoProfile',
@@ -239,6 +244,8 @@ export function isStaleBase({
 
  @param folder - base folder path on the host
 
+ @param filePrefix - disk file name prefix to keep, every `.vhdx` when absent
+
  @returns candidates in the order the host listed them
 
  @example
@@ -251,10 +258,12 @@ export function isStaleBase({
  */
 export async function listBaseCandidates({
   alias,
+  filePrefix,
   folder,
 }: {
   readonly alias: string;
   readonly folder: string;
+  readonly filePrefix?: string;
 },): Promise<readonly FoundBase[]> {
   /**
    Entry names of the base folder.
@@ -268,7 +277,9 @@ export async function listBaseCandidates({
    Base disk file names in the folder.
    */
   const files = entries.filter(function isDisk(entry,) {
-    return entry.endsWith(HYPERV_BASE_FILE_SUFFIX,);
+    if (!entry.endsWith(HYPERV_BASE_FILE_SUFFIX,))
+      return false;
+    return (filePrefix === undefined) || entry.startsWith(filePrefix,);
   },);
   /**
    Candidates inspected on the host.
@@ -385,6 +396,8 @@ export async function childParentPaths({
 
  @param file - base disk path
 
+ @param deadlineMs - how long hashing may take, the configured bound when absent
+
  @returns lower-case SHA-256 text the host printed
 
  @throws Error when the host could not hash the file
@@ -399,16 +412,19 @@ export async function childParentPaths({
  */
 export async function hashBaseOnHost({
   alias,
+  deadlineMs,
   file,
 }: {
   readonly alias: string;
   readonly file: string;
+  readonly deadlineMs?: number;
 },): Promise<string> {
   /**
    What the hash script answered.
    */
   const hashed = await runPowerShell({
     alias,
+    ...(deadlineMs === undefined ? {} : { deadlineMs, }),
     script: hashBaseScript({ file, },),
   },);
   if (hashed.status !== 0) {
@@ -426,6 +442,8 @@ export async function hashBaseOnHost({
 
  @param file - base disk path
 
+ @param deadlineMs - how long the host may take, the configured bound when absent
+
  @example
  ```ts
  await markReadOnlyOnHost({
@@ -436,13 +454,16 @@ export async function hashBaseOnHost({
  */
 export async function markReadOnlyOnHost({
   alias,
+  deadlineMs,
   file,
 }: {
   readonly alias: string;
   readonly file: string;
+  readonly deadlineMs?: number;
 },): Promise<void> {
   await runPowerShell({
     alias,
+    ...(deadlineMs === undefined ? {} : { deadlineMs, }),
     script: markBaseReadOnlyScript({ file, },),
   },);
 }

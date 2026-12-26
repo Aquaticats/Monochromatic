@@ -98,6 +98,7 @@ export async function createHyperVMachine({
   memoryGiB = DEFAULT_FLOOR_MEMORY_GIB,
   name,
   network,
+  screen,
   vcpus = DEFAULT_FLOOR_VCPUS,
 }: {
   readonly deleteAfter?: string;
@@ -114,6 +115,21 @@ export async function createHyperVMachine({
     backend: 'hyper-v',
     ...(network === undefined ? {} : { network, }),
   },);
+  if (image === 'windows') {
+    /**
+     Module making a Windows machine, loaded only when one is asked for.
+     */
+    const { createWindowsHyperVMachine, } = await import('./windows-machine.ts');
+    return await createWindowsHyperVMachine({
+      ...(deleteAfter === undefined ? {} : { deleteAfter, }),
+      ...(host === undefined ? {} : { host, }),
+      memoryGiB,
+      name,
+      ...(network === undefined ? {} : { network, }),
+      ...(screen === undefined ? {} : { screen, }),
+      vcpus,
+    },);
+  }
   if ((image !== undefined) && (image !== '')
     && (image !== 'ubuntu')
     && (image !== 'default')) {

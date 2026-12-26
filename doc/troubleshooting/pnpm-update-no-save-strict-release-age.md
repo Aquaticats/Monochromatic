@@ -1,5 +1,10 @@
 # pnpm 12.4.2 `update -r --no-save` fails with `ERR_PNPM_STRICT_MIN_RELEASE_AGE_REQUIRES_SAVE` without naming the immature pick
 
+Fixed in pnpm's `main` by [our pull request](https://github.com/pnpm/pnpm/pull/19362),
+merged at 2026-12-26T15:41:13Z:
+the error then names each package that is too young.
+12.31.0 and older releases still leave the names out.
+
 ## Symptom
 
 From the repository root,
@@ -488,6 +493,11 @@ whether to post is the owner's decision.
 **Posted on 2026-12-26** as [pnpm/pnpm#19361](https://github.com/pnpm/pnpm/issues/19361),
 word for word,
 with the fix as [pnpm/pnpm#19362](https://github.com/pnpm/pnpm/pull/19362).
+The maintainer rebased the fix,
+added a test that runs the command,
+and merged it at 2026-12-26T15:41:13Z,
+which closed the report.
+They said that `release/11` keeps the old message.
 
 ~~~md
 Title: `pnpm update --no-save` does not say which package is too young when the update is refused

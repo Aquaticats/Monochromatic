@@ -42,6 +42,7 @@ import {
 } from '../dist/final/node/ci-push-checks-rust-lint-testing.mjs';
 import {
   decideRustTestsCheck,
+  FIREFOX_NEED,
   rustTestsSampleOf,
   type TestableCrates,
 } from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
@@ -68,6 +69,7 @@ const NO_GRAPH: DependencyGraph = {
 const CRATES = [
   'package/async-prompt/cli',
   'package/catalog-specifier/core-rust',
+  'package/common-folder/core-rust',
   'package/ide/app',
   'package/logger/core',
   'package/system-monitor/app',
@@ -280,7 +282,7 @@ await describe({
               needs: [
                 {
                   folder: 'package/async-prompt/cli',
-                  needs: ['apt:fish', 'tool:zig', 'crates:package/logger/core',],
+                  needs: ['apt:fish', 'tool:zig', FIREFOX_NEED, 'crates:package/logger/core',],
                 },
               ],
             },);
@@ -292,6 +294,7 @@ await describe({
             expect(sample.ways.get('build-prerequisite',),).toBe('package/ide/app',);
             expect(sample.ways.get('apt:',),).toBe('package/async-prompt/cli',);
             expect(sample.ways.get('tool:',),).toBe('package/async-prompt/cli',);
+            expect(sample.ways.get(FIREFOX_NEED,),).toBe('package/async-prompt/cli',);
             expect(sample.ways.get('crates:',),).toBe('package/async-prompt/cli',);
           },
         },),
