@@ -14,11 +14,13 @@
 //! ```
 
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_changed_since_the_kept_list::DifferenceWork;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::SnapshotIdentity;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::SnapshotIdentity;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_changes::{
+    LiveTwoSnapshots,
+};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_types::{
     DifferenceRefusal,
     DiffRecord,
-    LiveTwoSnapshots,
     ObjectsOfTwoSnapshots,
     PoolObjectFacts,
 };

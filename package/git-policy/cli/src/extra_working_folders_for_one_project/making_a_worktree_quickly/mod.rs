@@ -277,12 +277,52 @@
 //! - `worktree_snapshot_placeholders.rs`:
 //!   the empty folders a snapshot holds where its source holds a nested subvolume it did not carry,
 //!   found below the folders that hold worktrees and removed as empty directories.
-//! - `worktree_trash_copied_worktrees.rs`:
-//!   bounded read-only checks before moving the copies in order.
+//! - `worktree_leave_out_list_format.rs`:
+//!   the bytes of a kept leave-out list:
+//!   its header,
+//!   entries and checksum.
+//! - `worktree_leave_out_kept_list.rs`:
+//!   the list of folders a full walk found to leave out,
+//!   written beside its slot's record.
+//! - `worktree_changed_since_the_kept_list.rs`:
+//!   what changed between two snapshots,
+//!   as paths,
+//!   kinds and folder modes.
+//! - `worktree_leave_out_changes_reconciler.rs`:
+//!   the reconciliation state and the folder operations that turn a kept list into left-outs.
+//! - `worktree_leave_out_changes_validation.rs`:
+//!   the checks on a kept list and the changes since its snapshot before anything is reconciled.
+//! - `worktree_leave_outs_from_kept_list_and_changes.rs`:
+//!   the folders a new worktree leaves out from a kept list and what changed since.
+//! - `worktree_leave_out_pool_types.rs`:
+//!   the pool difference's range records,
+//!   object facts and answers.
+//! - `worktree_leave_out_pool_change_records.rs`:
+//!   turning the pool's difference records into changed paths and the point where the walk is cheaper.
+//! - `worktree_leave_out_pool_changes.rs`:
+//!   the pool's difference requests through the device and the share of a walk's time an add may spend asking.
+//! - `worktree_leave_out_list_candidates.rs`:
+//!   the kept-list files standing in the record folder,
+//!   newest snapshot first.
+//! - `worktree_leave_outs_follow_a_list.rs`:
+//!   following the newest usable kept list to this add's snapshot or answering the walk.
 //! - `worktree_trash_leave_out_counts.rs`:
 //!   what one walk for the leave-out counted.
 //! - `worktree_trash_leave_out_walk.rs`:
 //!   the walk that lists a snapshot's folders several at once and says what to set aside.
+//! - `worktree_leave_out_list_notes.rs`:
+//!   writing one add's kept list and noting the list route in the timing record.
+//! - `worktree_leave_outs_live_pool.rs`:
+//!   the live ZFS pool behind the kept-list route.
+//! - `worktree_leave_outs_mounted_tree.rs`:
+//!   the mounted clone as the reconciliation's tree.
+//! - `worktree_trash_shared.rs`:
+//!   the leave-out's counts,
+//!   its snapshot note and the path checks its walk and leave-out share.
+//! - `worktree_trash_copied_worktrees.rs`:
+//!   bounded read-only checks before moving the copies in order.
+//! - `worktree_trash_protected_paths.rs`:
+//!   the paths of a snapshot the leave-out never moves and the nested worktrees it refuses over.
 //! - `worktree_trash.rs`:
 //!   setting aside what a snapshot of the main checkout leaves out,
 //!   and having the commit service empty it.
@@ -315,6 +355,12 @@ pub mod worktree_kept_folders;
 #[cfg(target_os = "linux")]
 pub mod worktree_trash_leave_out_counts;
 
+/// The bytes of a kept leave-out list:
+/// its header,
+/// entries and checksum.
+#[cfg(target_os = "linux")]
+pub mod worktree_leave_out_list_format;
+
 /// The folders a full walk leaves out,
 /// kept for one snapshot with each folder's proof.
 #[cfg(target_os = "linux")]
@@ -326,20 +372,45 @@ pub mod worktree_leave_out_kept_list;
 #[cfg(target_os = "linux")]
 pub mod worktree_changed_since_the_kept_list;
 
+/// The reconciliation state and the folder operations that turn a kept list into left-outs.
+#[cfg(target_os = "linux")]
+pub mod worktree_leave_out_changes_reconciler;
+
+/// The checks on a kept list and the changes since its snapshot.
+#[cfg(target_os = "linux")]
+pub mod worktree_leave_out_changes_validation;
+
 /// The leave-outs a new add reads from a kept list and the changes since its snapshot,
 /// or walk.
 #[cfg(target_os = "linux")]
 pub mod worktree_leave_outs_from_kept_list_and_changes;
+
+/// The pool difference's range records,
+/// object facts and answers.
+#[cfg(target_os = "linux")]
+pub mod worktree_leave_out_pool_types;
+
+/// Turning the pool's difference records into changed paths.
+#[cfg(target_os = "linux")]
+pub mod worktree_leave_out_pool_change_records;
 
 /// The pool's snapshot difference turned into changed paths,
 /// and the point where the walk is cheaper.
 #[cfg(target_os = "linux")]
 pub mod worktree_leave_out_pool_changes;
 
+/// The kept-list files standing in the record folder.
+#[cfg(target_os = "linux")]
+pub(crate) mod worktree_leave_out_list_candidates;
+
 /// Following the kept list an earlier add wrote beside its slot's record,
 /// or answering the walk.
 #[cfg(target_os = "linux")]
 pub(crate) mod worktree_leave_outs_follow_a_list;
+
+/// Writing one add's kept list and noting the list route in the timing record.
+#[cfg(target_os = "linux")]
+pub(crate) mod worktree_leave_out_list_notes;
 
 /// The live pool behind the kept-list route.
 #[cfg(target_os = "linux")]
@@ -657,6 +728,15 @@ pub mod worktree_dirty_restore;
 /// what runs before real Git and after it.
 #[cfg(unix)]
 pub mod worktree_ladder;
+
+/// The walk that lists a snapshot's folders several at once and says what to set aside.
+#[cfg(target_os = "linux")]
+pub(crate) mod worktree_trash_leave_out_walk;
+
+/// The leave-out's counts,
+/// its snapshot note and the path checks its walk and leave-out share.
+#[cfg(target_os = "linux")]
+pub mod worktree_trash_shared;
 
 /// Setting aside what a snapshot of the main checkout leaves out,
 /// and having the commit service empty it.

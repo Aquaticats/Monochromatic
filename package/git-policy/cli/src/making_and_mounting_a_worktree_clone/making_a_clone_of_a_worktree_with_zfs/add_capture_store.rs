@@ -32,7 +32,6 @@ use super::add_capture_record::{
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_record_bound::capture_bound;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::SWEPT_CUT_OFF_ADD_SUFFIX;
 use std::ffi::OsStr;
 use std::io::Read as _;
 use std::os::unix::fs::OpenOptionsExt;
@@ -339,7 +338,7 @@ pub fn clear_other_adds_records(
     slot: &str,
     nonce: &RequestNonce,
 ) -> Result<(), String> {
-    let names: [String; 13] = [
+    let names: [String; 12] = [
         capture_name(slot),
         marker_name(slot),
         settle_name(slot),
@@ -352,7 +351,6 @@ pub fn clear_other_adds_records(
         clone_written_name(slot),
         super::unfinished_add_record_names::clean_removes_name(slot),
         super::unfinished_add_record_names::attempt_name(slot),
-        format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"),
     ];
     for name in names {
         let path: PathBuf = home.join(name.as_str());

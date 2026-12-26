@@ -28,5 +28,29 @@
     "folder": "keeping_the_queue_of_work_a_landed_commit_leaves",
     "file": "worktree_turn",
     "why": "It holds the one turn of each worktree that the filling lane and the other slow kinds share, including a landed sweep, and drops the map entry when nobody holds or waits for it."
+  },
+  "native/a_hidden_copy_of_git_data_for_preparing_commits/keeping_the_queue_of_work_a_landed_commit_leaves/a_filling_waits_for_a_relink_of_its_worktree.rs": {
+    "crate": "cli",
+    "folder": "keeping_the_queue_of_work_a_landed_commit_leaves",
+    "file": "a_filling_waits_for_a_relink_of_its_worktree",
+    "why": "It decides whether a filling stays pending while a relink of its worktree can still run."
+  },
+  "native/a_hidden_copy_of_git_data_for_preparing_commits/keeping_the_queue_of_work_a_landed_commit_leaves/claim_every_pending_record_for_controls.rs": {
+    "crate": "cli",
+    "folder": "keeping_the_queue_of_work_a_landed_commit_leaves",
+    "file": "claim_every_pending_record_for_controls",
+    "why": "It claims every pending record of given kinds so controls can look at a whole queue in one call."
+  },
+  "native/a_hidden_copy_of_git_data_for_preparing_commits/keeping_the_queue_of_work_a_landed_commit_leaves/claim_expiry_and_temporary_names.rs": {
+    "crate": "cli",
+    "folder": "keeping_the_queue_of_work_a_landed_commit_leaves",
+    "file": "claim_expiry_and_temporary_names",
+    "why": "It holds the wait until a held claim may be looked at again and the names and age of a recovery temporary file."
+  },
+  "native/a_hidden_copy_of_git_data_for_preparing_commits/keeping_the_queue_of_work_a_landed_commit_leaves/claiming_a_batch_of_pending_records.rs": {
+    "crate": "cli",
+    "folder": "keeping_the_queue_of_work_a_landed_commit_leaves",
+    "file": "claiming_a_batch_of_pending_records",
+    "why": "It claims a bounded batch of pending records for one look of the drain."
   }
 }

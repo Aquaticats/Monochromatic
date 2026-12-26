@@ -14,12 +14,14 @@
 //! tree.identityOf('node_modules'); // { object, generation, mode }
 //! ```
 
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::ObjectIdentity;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::ObjectIdentity;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_changes::{
     LiveTwoSnapshots,
+};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_types::{
     ObjectsOfTwoSnapshots,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_from_kept_list_and_changes::{
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_changes_reconciler::{
     ListedChild,
     TreeOfTheSnapshot,
 };

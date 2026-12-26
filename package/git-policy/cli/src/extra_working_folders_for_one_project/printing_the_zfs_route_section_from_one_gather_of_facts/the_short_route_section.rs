@@ -201,9 +201,11 @@ pub(crate) fn the_short_route_section(
                 }
             }
             CheckOutcome::Hint {
-                detail,
+                ..
             } => {
-                needs.push(format!("zfs: {}: hint: {detail}", report.check.name()));
+                // What:     a hint advises on an optional improvement and is not a finding
+                //           that needs a person; `--every-line` prints it.
+                // Why:      the short report lists only what needs a person and counts the rest.
                 continue;
             }
             CheckOutcome::Unknown {

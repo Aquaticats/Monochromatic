@@ -62,12 +62,16 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
     fresh_the_record,
     resume_the_record,
     the_claims_generation,
-    verify_the_slot_identity,
 };
 use super::add_proof_attempts::{
     AttemptEnd,
     run_proof_attempts,
 };
+use super::add_proof_fallback::{
+    FallbackEnd,
+    finish_with_gits_own_checkout,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::is_a_given_up_clone;
 use super::add_proof_settle::{
     ResumedSettle,
     resume_a_proof_settle,
@@ -85,7 +89,6 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
     StepRefusal,
     Steps,
 };
-use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_slot_and_registration::step_git;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::{
@@ -102,7 +105,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     the_line_of_a_handed_on_removal,
 };
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
-use super::add_route_report::{end_step_with, the_refusal_of_a_slot_left_settling, report_zfs_attempt, served_lines_after_the_claim};
+use super::add_route_report::{continue_the_phase, end_step_with, report_zfs_attempt, served_lines_after_the_claim};
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave;
@@ -276,6 +279,9 @@ fn run_the_route(
         Some(found) => resume_the_record(route, plan, arguments, found, generation)?,
         None => fresh_the_record(route, plan, arguments, &preflight, &home, generation)?,
     };
+    // The slot has a record of its own again, so the mark of an earlier cut-off add no longer speaks for it. Here every
+    // way the add can end is still ahead: finished, resumed, or handed to Git's own checkout.
+    crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::clear_the_slots_swept_mark(route.common_dir.as_path(), route.destination.as_path());
     let names: AddNames = AddNames {
         nonce: record.nonce.clone(),
         origin_snapshot: record.origin_snapshot.clone(),
@@ -318,60 +324,31 @@ fn run_the_route(
             return served_lines_after_the_claim(&mut claim, &steps, lines, route.slot.as_str());
         }
     }
+    if resumed_trash.is_none()
+        && record.phase != Phase::Settling
+        && record.phase.order() >= Phase::Snapshotted.order()
+        && is_a_given_up_clone(route.common_dir.as_path(), record.clone_dataset.as_str())
+    {
+        // The clone was given up to the commit service before this command began: never use it again, finish with Git's own checkout.
+        match finish_with_gits_own_checkout(
+            &steps,
+            &mut record,
+            "the clone was set aside for the commit service",
+        )? {
+            FallbackEnd::FellBack(lines) => {
+                ask_for_the_set_aside_clones(&steps, &record);
+                return served_lines_after_the_claim(
+                    &mut claim,
+                    &steps,
+                    lines,
+                    route.slot.as_str(),
+                );
+            }
+            FallbackEnd::Filled(trash) => resumed_trash = Some(trash),
+        }
+    }
     if resumed_trash.is_none() {
-        if record.phase == Phase::Filled {
-            // The slot is a whole worktree, and a person reads its state, its dataset and the one next safe action rather
-            // than a guess between a deleted worktree and a pending add
-            // (`doc/planning/cli-git-zfs-worktree-design-proposal.md`, "Unmounted, pruned or moved worktrees"; step 12).
-            let slot = crate::extra_working_folders_for_one_project::reading_the_state_and_link_of_a_worktree_clone::the_slot_at(
-                route.common_dir.as_path(),
-                route.slot.as_str(),
-                route.destination.as_path(),
-            );
-            let mut message: String = format!(
-                "the worktree {} is already a whole ZFS clone, and Git refuses a second worktree at a slot that holds one. Nothing was added; the slot's state follows.",
-                route.destination.display()
-            );
-            for line in slot.lines() {
-                message.push('\n');
-                message.push_str(line.as_str());
-            }
-            return Err(StepRefusal::refused(message));
-        }
-        if record.phase == Phase::Settling {
-            return Err(StepRefusal::refused(the_refusal_of_a_slot_left_settling(
-                route.destination.as_path(),
-                route.slot.as_str(),
-                &record,
-            )));
-        }
-        let phase_before: Phase = record.phase;
-        match phase_before {
-            // The scan decides first: at phase `claimed` or `slot` Git's own add may
-            // already have run and left a registration, and only a scan that finds
-            // nothing lets the slot be verified and Git run again.
-            Phase::Claimed | Phase::Slot => {}
-            // Before the intent is written the slot must be the underlay the
-            // registration names; from the intent on, a handler may have mounted the
-            // clone there, and the design compares the mount's source instead.
-            Phase::Cloned => {
-                let mounted: Option<
-                    crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::attached_mount_identity::MountIdentity,
-                > = crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at(
-                    route.destination.as_path(),
-                    record.clone_dataset.as_str(),
-                )
-                .map_err(StepRefusal::refused)?;
-                if mounted.is_none() {
-                    verify_the_slot_identity(&steps, &record)?;
-                }
-            }
-            Phase::Registered | Phase::Snapshotted => verify_the_slot_identity(&steps, &record)?,
-            _mounted => {}
-        }
-        if phase_before == Phase::Claimed || phase_before == Phase::Slot {
-            end_step_with(begin_step("zfsRegistration"), step_git(&steps, &mut record))?;
-        }
+        continue_the_phase(&steps, &mut record)?;
     }
     let trash: Option<PendingTrash> = match resumed_trash {
         Some(trash) => trash,

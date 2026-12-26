@@ -196,6 +196,10 @@ const INVENTORY: &[&str] = &[
     //  one service process can serve more than one work directory and tests run several rounds at once, so the map is read
     //  and written under one short lock that covers only the lookup and insert, while the line is logged outside it.
     "service_work_drain_housekeeping_and_upkeep",
+    // The last failure each place wrote, in memory only:
+    //  a cleaning pass runs on a blocking thread of the service and under the lock one text is looked up and replaced while
+    //  nothing of it touches a disk.
+    "service_state_cleaning_place",
     // The looks that run for each repository now, in memory only:
     //  a service thread starts a look and the look's thread removes it when it ends, so two threads reach the list,
     //  and under the lock one pair of look kind and repository is looked up, added or removed while nothing of it touches

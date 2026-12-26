@@ -168,15 +168,17 @@ fn the_walk_lists_every_kept_folder_once_and_nothing_it_leaves_out() {
         .expect("the leave-out");
     // The root, `wide`, each of its folders and their `deep`, `node_modules`, and `other`.
     let kept: usize = 1 + 1 + WIDTH * 2 + 1 + 1;
-    // The root holds `.git`, `.claude` (the trash), `wide`, `node_modules`, `other` and `kept.txt`;
-    // `.claude` holds the trash parent; `node_modules` holds `.cache`; `other` holds `.git` and `src`.
-    let entries: usize = 6 + WIDTH + WIDTH + 1 + 1 + 2;
+    // The root holds `.git`, `wide`, `node_modules`, `other` and `kept.txt`;
+    // `node_modules` holds `.cache`; `other` holds `.git` and `src`.
+    // The trash folder is made after this walk, so `.claude` does not stand yet and nothing is missed:
+    // the trash is not a kept folder and its path is skipped wherever it stands.
+    let entries: usize = 5 + WIDTH + WIDTH + 1 + 2;
     // Each folder name in a kept folder is asked for its number once, the Git data and the trash never.
-    let lookups: usize = 4 + WIDTH + WIDTH + 1;
+    let lookups: usize = 3 + WIDTH + WIDTH + 1;
     assert_eq!(
         pruned.walked,
         WalkWork {
-            folders_listed: kept + 1,
+            folders_listed: kept,
             entries_listed: entries,
             entry_lookups: lookups,
         }

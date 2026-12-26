@@ -3474,7 +3474,9 @@ and a commit never waits for it.
 Each worktree has a commit service,
 at an address named by a hash of the worktree's own Git directory (`<hash>.sock`).
 The service exits only three hours after its last client,
-so the service of a worktree that was removed would run on.
+so the service of a worktree that was removed would run on;
+while it serves it asks once a minute whether its worktree is gone and ends when the filesystem proves it,
+even when the folder that held the repository was left empty.
 When the wrapper serves `git worktree remove <path>` (the subvolume destroy,
 Git's own removal run as a child,
 or the removal of a slot a whole managed clone is bound to),
@@ -3503,6 +3505,12 @@ not at one repository.
 Each service writes the Git directory of its worktree into a note beside its address
 (`$XDG_RUNTIME_DIR/monochromatic-git-policy-cli/<hash>.git-dir`),
 which lives as long as the instance's own files do;
+the note also records the device and unique mount number of the filesystem the Git directory stood on,
+so the service,
+the survey,
+the sweep and `doctor` prove a deleted repository gone from an empty folder alike;
+the retry plans and the state-folder cleaning keep the old proof,
+so a repository its owner moved away from a folder left empty keeps its waiting pushes;
 for a unit set up before that,
 the `gitdirHex=` line of a record in the service's journal names the worktree,
 and a journal that outlived both is mapped by a note of its claim watch,
@@ -3511,8 +3519,16 @@ Every one of those texts counts only when it hashes to the instance.
 The command stops only an instance whose Git directory is missing and whose repository is proven gone:
 the nearest directory above the Git directory that exists proves it deleted when it is the root of a mounted filesystem or holds other entries
 and is not a folder that drives are mounted in (such as `/mnt` or `/run/media/<account>`),
-while an empty one may be a drive that is not mounted yet and proves nothing
-(the proof is the one the pushes waiting for a new try are read by,
+and an empty one proves nothing unless the instance's note records the mounted filesystem the Git directory stood on
+and the empty directory is on the same local disk filesystem instance (its device number and unique mount number agree,
+and the mount table's type is in the one list of local file systems);
+a drive that is not mounted,
+a remounted filesystem with another number,
+a bind mount and a remote or user-space mount whose storage is gone (mergerfs,
+sshfs,
+virtiofs) all keep waiting
+(the service and stop of units use this proof,
+while the pushes waiting for a new try keep the old one without the remembered filesystem,
 `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps/unreachable_git_dir_proven_gone.rs`),
 says which worktree each stopped instance was,
 and names an instance that maps to nothing without touching it:
@@ -3752,6 +3768,8 @@ registration,
 mount and folder are all gone is removed by itself with one line in the service journal,
 leaving its `<slot>.swept` mark in place of the records it took;
 `doctor` then passes that slot with what the sweep proved instead of reporting a missing folder;
+the next add that registers the slot name removes that mark,
+whichever way it copies the worktree;
 where that sweep cannot settle a record it writes its reason once,
 which `doctor` shows as a line beginning `zfs: cut-off add:`.
 It reads the add's records alone,
@@ -12759,7 +12777,8 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   a command line or a cap that is refused exits 1 and prints the reason.
 - A commit service with no client ends by itself after three hours with nothing to do
   (`IDLE_EXIT` in the Rust service),
-  and while it runs it asks once a minute whether its worktree is gone and ends when it is.
+  and while it runs it asks once a minute whether its worktree is gone and ends when the filesystem proves it,
+  including a repository deleted from a folder left empty while the drive is still mounted.
   On a session with a user manager the wrapper starts a service in a transient scope of its own,
   so that service is outside any check's scope;
   a fixture that starts a service directly without a manager places it in the cgroup of whatever started it,
@@ -14248,6 +14267,14 @@ its snapshot ahead,
 a landed sweep's look at or removal of it,
 and its subvolume delete,
 while different worktrees run beside each other.
+A filling whose worktree has a relink record pending,
+claimed or being recovered stays pending without spending a try;
+a relink claim whose holder process is gone is taken back at once,
+so the filling does not wait for a dead process's lease.
+A filling waits until its relink is done or given up;
+a failed relink is in `failed`,
+none of `pending`,
+`claimed` or `recovering`.
 A landed sweep's record names the main checkout,
 so the sweep takes the candidate worktree's turn before it reads that worktree's creation record or removes it.
 A review reads only the landed commit's objects and writes the repository's one log in the common Git directory,
