@@ -4369,6 +4369,21 @@ a shard shared one folder across all its packages,
 so each package compiled the library again,
 and every dependency another package already had.
 
+On 2026-12-26 run 51983480556 checked all 80 packages on one Namespace machine of 16 processors and 32 GiB,
+six families beside each other,
+in 598 seconds of check time,
+where run 51970761269 took 835 seconds with one package after another.
+Every package passed and the record state was `state=0` in both runs.
+The check time is 1.40 times faster,
+not the two times the task asked for:
+its packages use most of the 16 processors even one at a time,
+and every family target folder builds the rule's library again.
+Run 51981369264,
+with the same packages and a temporary sampler every 5 seconds,
+held at most 234,218,262 bytes in six family target folders under `closure-rule-target`,
+well below the 86 GB a GitHub runner had free (`doc/planning/github-hosted-runners-for-package-checks-and-a-guest.md`).
+That sampler ran only in that run and was removed in commit ff8e3ff9b1c.
+
 Measured on a rented 4-processor machine on 2026-12-25T04:50:00-05:00,
 each package into an empty folder of its own,
 as the job then did,

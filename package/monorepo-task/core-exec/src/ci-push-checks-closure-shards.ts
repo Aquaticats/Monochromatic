@@ -41,11 +41,12 @@ export const CLOSURE_MEASURED_SETUP_MILLISECONDS: number = 180_000;
 
 /**
  How many times faster one Namespace machine of 16 processors checks packages than the list of GitHub's measured times
- says. Every package took 783 seconds on one of 32 on 2026-12-26 with nothing built before, and 356 with what the last run
- built (run 51942160373), where the list sums to 2,659. One package is checked after another, so the further processors
- were idle.
+ says. Run 51983480556 checked all 80 packages in 598 seconds with six families beside each other on one machine of 16
+ processors and 32 GiB, where the list sums to 2,659 seconds and the sequential run 51970761269 took 835 seconds. It is
+ 4.45 times faster than the list, rounded down to four; it is 1.40 times faster than the sequential run and did not reach
+ the two times the task asked for.
  */
-export const CLOSURE_TIMES_FASTER_ON_NAMESPACE: number = 3;
+export const CLOSURE_TIMES_FASTER_ON_NAMESPACE: number = 4;
 
 //endregion The measured shard sizing
 
