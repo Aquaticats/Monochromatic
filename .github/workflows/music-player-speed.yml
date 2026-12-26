@@ -27,8 +27,9 @@ permissions:
 jobs:
   limits:
     runs-on: ubuntu-24.04
-    # To be updated from the dispatch that measured this job.
-    timeout-minutes: 45
+    # Measured by dispatching this workflow on 2026-12-26 (run 51926706346): 9m44s for the run, 9m41s for this job,
+    # of which the desktop player's release build took 6m53s and its 13 limits 59.7s, and search-core's build 25.7s.
+    timeout-minutes: 30
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -53,7 +54,8 @@ jobs:
       - name: Show the machine
         run: lscpu
 
-      # Fat LTO makes the release build of the tests slow. Optimized code without LTO still holds the limits.
+      # Fat LTO makes the release build of the tests slow. Optimized code without LTO still holds the limits,
+      # as the dispatch above showed with every TIME line under its bar.
       - name: Hold the desktop player's time limits
         working-directory: package/music-player/desktop-app
         env:
