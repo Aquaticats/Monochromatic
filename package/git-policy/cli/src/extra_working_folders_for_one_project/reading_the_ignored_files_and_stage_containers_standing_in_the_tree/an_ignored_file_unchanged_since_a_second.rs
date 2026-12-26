@@ -266,7 +266,7 @@ fn file_carries_the_add(
             // A copied file was born after the registration folder and keeps the source's older modification time.
             // A fresh note written elsewhere during a long add and moved in afterwards was also born after that
             // folder, but its modification time is not older than that folder.
-            !pair_before(file_born, made) && pair_before(file_modified, made)
+            pair_before(file_modified, made)
         }
         (AddSource::Clone, Some(file_born), _) => {
             pair_before(file_born, (moment.second, moment.nanosecond))
