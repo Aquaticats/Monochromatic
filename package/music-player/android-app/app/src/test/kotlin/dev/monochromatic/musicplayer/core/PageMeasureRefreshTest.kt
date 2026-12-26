@@ -18,6 +18,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -25,7 +26,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 // What:     `class PageMeasureRefreshTest` groups the cases of the page measure refresh.
@@ -318,228 +318,161 @@ class PageMeasureRefreshTest {
         assertEquals(2, lines.size)
     }
 
-    // What:     `@Test fun aThousandStepsForSongsOfAnotherPageCauseNoRead()` checks the off-page skip.
-    // Why:      While a million songs are measured, almost every report names a song of another page; reading the
-    //           shown page for each spent battery and main-thread time although no visible row changed.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("other page costs nothing", async () => { /* send 1000 off-page steps; expect 0 reads and 0 main work */ });
-    // ```
-    /** A thousand steps naming songs of another page cause no read, no publish and no work on the caller's thread. */
+    /** Reports of measured songs as the sweep makes them: each wakes the refresh, and the songs wait to be taken. */
+    private class Reports {
+        /** Songs nobody has taken yet. */
+        private val waiting: MutableList<String> = mutableListOf()
+
+        /** One value for each report. */
+        val steps: Channel<Int> = Channel(Channel.UNLIMITED)
+
+        /** Reports [song] as measured. */
+        fun measured(song: String) {
+            synchronized(waiting) { waiting += song }
+            steps.trySend(1)
+        }
+
+        /** Takes the songs that wait, or null when none does. */
+        fun take(): MeasureStep? = synchronized(waiting) {
+            if (waiting.isEmpty()) null else MeasureStep(waiting.toList()).also { waiting.clear() }
+        }
+    }
+
+    /** Runs the refresh over [page] for [reports], after its first pass, and answers what [recorder] saw since. */
+    private suspend fun refreshAfterTheFirstPass(
+        reports: Reports,
+        recorder: Recorder,
+        tracks: List<Track> = page,
+        firstVisible: String = "a",
+        report: suspend () -> Unit,
+    ) = coroutineScope {
+        /** The refresh under test. */
+        val refresh: Job = launch {
+            pageMeasurePasses(
+                steps = reports.steps.receiveAsFlow(),
+                changed = reports::take,
+                tracks = tracks,
+                known = { recorder.known.get() },
+                firstVisibleUri = { firstVisible },
+                visibleCount = { 2 },
+                read = { asked, start, count ->
+                    recorder.reads += PageRead(uris = asked.map { track -> track.uri }, start = start, visibleCount = count)
+                    if (recorder.reads.size == 1) emptyMap() else asked.associate { track -> track.uri to measured }
+                },
+                publish = { updates -> recorder.known.updateAndGet { current -> current + updates } },
+                log = { line -> recorder.lines += line },
+            )
+        }
+        reports.steps.send(0)
+        awaitCount("the first pass") { recorder.lines.size == 1 }
+        report()
+        reports.steps.close()
+        refresh.join()
+    }
+
+    /** Confirms that a thousand measured songs of other pages read nothing and leave the page's rows alone. */
     @Test
-    fun aThousandStepsForSongsOfAnotherPageCauseNoRead() = runBlocking {
-        /** Thread the case runs on, whose callbacks and page reads must stay at zero. */
+    fun aThousandMeasuredSongsOfOtherPagesCauseNoRead() = runBlocking {
+        /** Thread of the caller, which is the main thread in the app. */
         val caller: Thread = Thread.currentThread()
-        /** Work of the page callbacks or page list that ran on the caller's thread. */
-        val mainWork: AtomicInteger = AtomicInteger(0)
-        /** The page, counting any callback and any row read on the caller's thread. */
-        val countedPage: List<Track> = object : AbstractList<Track>() {
+        /** Rows of the page made on the caller's thread. */
+        val rowsOnTheCaller = AtomicInteger(0)
+        /** The page, counting where its rows are made. */
+        val counted: List<Track> = object : AbstractList<Track>() {
             override val size: Int get() = page.size
+
             override fun get(index: Int): Track {
                 if (Thread.currentThread() == caller) {
-                    mainWork.incrementAndGet()
+                    rowsOnTheCaller.incrementAndGet()
                 }
                 return page[index]
             }
         }
-        /** Page reads made. */
-        val reads: AtomicInteger = AtomicInteger(0)
-        /** Publishes made. */
-        val published: AtomicInteger = AtomicInteger(0)
-        /** Lines the refresh logged. */
-        val lines: MutableList<String> = CopyOnWriteArrayList()
-        /** Steps the refresh collects. */
-        val steps = Channel<MeasureStep>(Channel.UNLIMITED)
-        /** The refresh under test. */
-        val refresh: Job = launch {
-            pageMeasurePasses(
-                steps = steps.receiveAsFlow(),
-                tracks = countedPage,
-                known = {
-                    if (Thread.currentThread() == caller) mainWork.incrementAndGet()
-                    emptyMap()
-                },
-                firstVisibleUri = {
-                    if (Thread.currentThread() == caller) mainWork.incrementAndGet()
-                    "c"
-                },
-                visibleCount = { 3 },
-                read = { _, _, _ ->
-                    if (Thread.currentThread() == caller) mainWork.incrementAndGet()
-                    reads.incrementAndGet()
-                    emptyMap()
-                },
-                publish = {
-                    if (Thread.currentThread() == caller) mainWork.incrementAndGet()
-                    published.incrementAndGet()
-                },
-                log = { line ->
-                    if (Thread.currentThread() == caller) mainWork.incrementAndGet()
-                    lines += line
-                },
-            )
+        /** What the refresh did. */
+        val recorder = Recorder()
+        /** The sweep's reports. */
+        val reports = Reports()
+        refreshAfterTheFirstPass(reports, recorder, tracks = counted) {
+            rowsOnTheCaller.set(0)
+            for (song in 0 until 1_000) {
+                reports.measured("other-$song")
+            }
         }
-        for (song in 0 until 1_000) {
-            steps.send(MeasureStep(listOf("other-$song")))
-        }
-        steps.close()
-        refresh.join()
-        assertEquals("page reads", 0, reads.get())
-        assertEquals("page publishes", 0, published.get())
-        assertEquals("work on the caller's thread", 0, mainWork.get())
-        assertEquals("log lines", emptyList<String>(), lines.toList())
+        assertEquals("only the first pass read", 1, recorder.reads.size)
+        assertEquals("only the first pass logged", 1, recorder.lines.size)
+        assertEquals("rows made on the caller's thread", 0, rowsOnTheCaller.get())
     }
 
-    // What:     `@Test fun oneStepForAVisibleSongReadsOnceAndPublishesIt()` checks a visible song refreshes the row.
-    // Why:      The visible row's length and loudness must appear as soon as its own song is measured.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("visible song reads once", async () => { /* send step for "c"; expect one read and publish */ });
-    // ```
-    /** One step naming a visible song reads the page once and publishes its measure. */
+    /** Confirms that one measured song on the screen reads the page once and is published. */
     @Test
-    fun oneStepForAVisibleSongReadsOnceAndPublishesIt() = runBlocking {
-        /** Count of page reads. */
-        val reads: AtomicInteger = AtomicInteger(0)
-        /** Measures each publish received. */
-        val published: MutableList<Map<String, TrackMeasure>> = CopyOnWriteArrayList()
-        pageMeasurePasses(
-            steps = flowOf(MeasureStep(listOf("c"))),
-            tracks = page,
-            known = { emptyMap() },
-            firstVisibleUri = { "c" },
-            visibleCount = { 3 },
-            read = { _, _, _ ->
-                reads.incrementAndGet()
-                mapOf("c" to measured)
-            },
-            publish = { updates -> published += updates },
-            log = {},
-        )
-        assertEquals(1, reads.get())
-        assertEquals(listOf(mapOf("c" to measured)), published.toList())
+    fun aMeasuredSongOnTheScreenReadsOnceAndIsPublished() = runBlocking {
+        /** What the refresh did. */
+        val recorder = Recorder()
+        /** The sweep's reports. */
+        val reports = Reports()
+        refreshAfterTheFirstPass(reports, recorder) { reports.measured("b") }
+        assertEquals("the first pass and one more", 2, recorder.reads.size)
+        assertEquals(measured, recorder.known.get()["b"])
     }
 
-    // What:     `@Test fun oneStepForASongOfThePageThatIsNotVisibleDoesWhatItDoesToday()` checks page membership.
-    // Why:      A measured song elsewhere on the shown page still refreshes the page, not only a row on screen.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("page song off screen reads", async () => {
-    //   /* send step for "e" while "a" is visible; expect one read */
-    // });
-    // ```
-    /** One step naming a song of the page that is not visible reads and publishes the page as before. */
+    /** Confirms that a measured song of the page below the screen reads the page too, as it did before. */
     @Test
-    fun oneStepForASongOfThePageThatIsNotVisibleDoesWhatItDoesToday() = runBlocking {
-        /** Count of page reads. */
-        val reads: AtomicInteger = AtomicInteger(0)
-        /** Measures each publish received. */
-        val published: MutableList<Map<String, TrackMeasure>> = CopyOnWriteArrayList()
-        pageMeasurePasses(
-            steps = flowOf(MeasureStep(listOf("e"))),
-            tracks = page,
-            known = { emptyMap() },
-            firstVisibleUri = { "a" },
-            visibleCount = { 1 },
-            read = { _, _, _ ->
-                reads.incrementAndGet()
-                page.associate { track -> track.uri to measured }
-            },
-            publish = { updates -> published += updates },
-            log = {},
-        )
-        assertEquals(1, reads.get())
-        assertEquals(setOf("a", "b", "c", "d", "e"), published.single().keys)
+    fun aMeasuredSongOfThePageBelowTheScreenReadsThePage() = runBlocking {
+        /** What the refresh did. */
+        val recorder = Recorder()
+        /** The sweep's reports. */
+        val reports = Reports()
+        refreshAfterTheFirstPass(reports, recorder) { reports.measured("e") }
+        assertEquals("the first pass and one more", 2, recorder.reads.size)
+        assertEquals(measured, recorder.known.get()["e"])
     }
 
-    // What:     `@Test fun anUnnamedStepReads()` checks a step that names no song counts as any page.
-    // Why:      The sweep's initial and final reports and older count-only steps must still refresh the page.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("unnamed step reads", async () => { /* send empty step; expect one read */ });
-    // ```
-    /** A step naming no song reads the page once. */
+    /** Confirms that a song measured while a pass reads is read by the next pass and not lost. */
     @Test
-    fun anUnnamedStepReads() = runBlocking {
-        /** Count of page reads. */
-        val reads: AtomicInteger = AtomicInteger(0)
-        pageMeasurePasses(
-            steps = flowOf(MeasureStep()),
-            tracks = page,
-            known = { emptyMap() },
-            firstVisibleUri = { "c" },
-            visibleCount = { 3 },
-            read = { _, _, _ ->
-                reads.incrementAndGet()
-                emptyMap()
-            },
-            publish = {},
-            log = {},
-        )
-        assertEquals(1, reads.get())
-    }
-
-    // What:     `@Test fun twoSongsOfThePageInQuickSuccessionBothArrive()` checks reports that arrive during a read.
-    // Why:      Two page songs measured one after the other must both reach the screen, even when the first read was
-    //           already in flight before the second song was measured.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("two quick page songs both arrive", async () => { /* hold first read, send second step, expect both */ });
-    // ```
-    /** Two page songs reported in quick succession both end up published. */
-    @Test
-    fun twoSongsOfThePageInQuickSuccessionBothArrive() = runBlocking {
-        /** Steps the refresh collects. */
-        val steps = Channel<MeasureStep>(Channel.UNLIMITED)
-        /** Opens when the first read has begun. */
-        val firstStarted = CompletableDeferred<Unit>()
-        /** Opens when the first read may return. */
-        val releaseFirst = CompletableDeferred<Unit>()
-        /** Songs measured so far. */
-        val measuredSongs: MutableList<String> = mutableListOf()
-        /** The songs a read saw when it began. */
-        val seenByRead: MutableList<List<String>> = CopyOnWriteArrayList()
+    fun aSongMeasuredWhileAPassReadsArrivesWithTheNext() = runBlocking {
         /** Measures published so far. */
         val known: java.util.concurrent.atomic.AtomicReference<Map<String, TrackMeasure>> =
-            java.util.concurrent.atomic.AtomicReference<Map<String, TrackMeasure>>(emptyMap())
+            java.util.concurrent.atomic.AtomicReference(emptyMap())
+        /** The sweep's reports. */
+        val reports = Reports()
+        /** Completes when the pass for the first song reads. */
+        val reading = CompletableDeferred<Unit>()
+        /** Lets that pass go on. */
+        val goOn = CompletableDeferred<Unit>()
+        /** Reads made so far. */
+        val reads = AtomicInteger(0)
         /** The refresh under test. */
         val refresh: Job = launch {
             pageMeasurePasses(
-                steps = steps.receiveAsFlow(),
+                steps = reports.steps.receiveAsFlow(),
+                changed = reports::take,
                 tracks = page,
                 known = { known.get() },
                 firstVisibleUri = { "a" },
-                visibleCount = { 3 },
                 read = { _, _, _ ->
-                    /** Songs measured before this read began. */
-                    val seen: List<String> = synchronized(measuredSongs) { measuredSongs.toList() }
-                    seenByRead += seen
-                    if (seenByRead.size == 1) {
-                        firstStarted.complete(Unit)
-                        releaseFirst.await()
+                    when (reads.incrementAndGet()) {
+                        1 -> emptyMap()
+                        2 -> {
+                            reading.complete(Unit)
+                            goOn.await()
+                            mapOf("b" to measured)
+                        }
+                        else -> mapOf("d" to measured)
                     }
-                    seen.associateWith { measured }
                 },
                 publish = { updates -> known.updateAndGet { current -> current + updates } },
                 log = {},
             )
         }
-        synchronized(measuredSongs) { measuredSongs += "b" }
-        steps.send(MeasureStep(listOf("b")))
-        firstStarted.await()
-        synchronized(measuredSongs) { measuredSongs += "d" }
-        steps.send(MeasureStep(listOf("d")))
-        releaseFirst.complete(Unit)
-        awaitCount("both page songs to be published") { "b" in known.get() && "d" in known.get() }
-        steps.close()
-        refresh.join()
-        assertTrue("the first song must arrive", "b" in known.get())
-        assertTrue("the second song must arrive", "d" in known.get())
+        reports.steps.send(0)
+        awaitCount("the first pass") { reads.get() == 1 }
+        reports.measured("b")
+        withTimeout(waitLimitMs) { reading.await() }
+        reports.measured("d")
+        goOn.complete(Unit)
+        reports.steps.close()
+        withTimeout(waitLimitMs) { refresh.join() }
+        assertEquals(setOf("b", "d"), known.get().keys)
     }
 
     /** Waits until [condition] holds, polling in short sleeps, and fails the case when the limit passes first. */

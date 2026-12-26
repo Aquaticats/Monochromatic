@@ -1,7 +1,7 @@
 // One step of the page measure refresh: the songs one sweep report concerns, or none when it concerns any page.
 
 // What:     `package ...core` places the step beside the page measure refresh it names the songs for.
-// Why:      The scheduler merges steps from this package, and the sweep progress builds them from the app package.
+// Why:      The sweep progress builds it in the app package, and the refresh in this package reads it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -28,22 +28,4 @@ internal data class MeasureStep(
 ) {
     /** Whether this step names no song, so it counts as any page. */
     val namesNoSongs: Boolean get() = songs.isEmpty()
-}
-
-/**
- * Merges [older] and [newer] into one step while a pass runs.
- *
- * @param older step waiting before
- * @param newer step that arrived later
- * @return step naming the union of their songs, or a step naming no song when either names none
- */
-internal fun mergeMeasureSteps(older: MeasureStep, newer: MeasureStep): MeasureStep {
-    if (older.songs.isEmpty() || newer.songs.isEmpty()) {
-        return MeasureStep()
-    }
-    /** Songs named by both steps, in the order first seen. */
-    val merged: LinkedHashSet<String> = LinkedHashSet(older.songs.size + newer.songs.size)
-    merged.addAll(older.songs)
-    merged.addAll(newer.songs)
-    return MeasureStep(merged)
 }

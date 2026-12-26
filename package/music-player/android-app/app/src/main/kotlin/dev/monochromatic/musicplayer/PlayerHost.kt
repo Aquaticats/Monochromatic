@@ -905,7 +905,8 @@ fun playerHost(
     LaunchedEffect(staleMeasures, pageTracks) {
         MeasureInvalidation.forgetUnheld(controller.uiState.measures.keys)
         pageMeasurePasses(
-            steps = SweepProgress.measureSteps(),
+            steps = SweepProgress.steps(),
+            changed = SweepProgress::takeStep,
             tracks = pageTracks,
             // A stale track counts as unread, so the pass reads it again.
             known = { controller.uiState.measures - MeasureInvalidation.pending.keys },
