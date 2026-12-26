@@ -1,0 +1,692 @@
+name: temporary-mac-window-sdk-trial
+
+# Temporary trial: look at the Mac window of the release trial file built with SDK 26.2 (0.2.0, run 51943360251)
+# beside the 0.1.21 release file built with SDK 15.5, on macOS 26 (Tahoe) and macOS 15 (Sequoia).
+# Only downloads the two files, launches the apps, takes pictures and reads their logs. No secret, no build.
+# Deleted before the change lands.
+
+on:
+  push:
+    branches:
+      - ci/music-player-the-mac-window-built-with-the-newer-apple-sdk
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  trial:
+    name: Mac window (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: tahoe
+            runner: nscloud-macos-tahoe-arm64-6x14
+          - name: sequoia
+            runner: nscloud-macos-sequoia-arm64-6x14
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    env:
+      SYSTEM_NAME: ${{ matrix.name }}
+      ARTIFACT_TOKEN: ${{ github.token }}
+      ARTIFACT_ID: '17910094659'
+      REPO_NAME: ${{ github.repository }}
+      OLD_DMG_URL: 'https://github.com/Aquaticats/Monochromatic/releases/download/music-player-v0.1.21/music-player-0.1.21-macos-arm64.dmg'
+      OLD_DMG_SHA256: '66eb26bc3abecaf9b4b7b0373ae0d78b71fea1fc449beb952e257d1116d64cd9'
+      NEW_DMG_SHA256: '843d1fb972d9e5634e83e049faf436a58a3ca74214d25b24393a4c79b7dee9b6'
+    steps:
+    - name: Run the Mac window trial
+      shell: bash
+      run: |
+        set +e
+        OUT="$RUNNER_TEMP/mac-window-trial"
+        mkdir -p "$OUT"
+        touch "$OUT/started-marker"
+        say() { echo "$*" | tee -a "$OUT/run.log"; }
+        section() { echo "" >> "$OUT/run.log"; echo "=== $* ===" | tee -a "$OUT/run.log"; }
+
+        # Facts about this machine, including which Xcode installations exist.
+        {
+          echo "--- machine ---"
+          sw_vers
+          uname -a
+          sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          echo "runner.os=$RUNNER_OS runner.arch=$RUNNER_ARCH"
+          echo "id=$(id)"
+          echo "launchctl_managername=$(launchctl managername 2>&1)"
+          launchctl print "gui/$(id -u)" 2>&1 | head -20
+          echo "--- xcode ---"
+          ls -d /Applications/Xcode* 2>&1
+          xcode-select -p 2>&1
+          xcodebuild -version 2>&1
+          xcrun --show-sdk-version 2>&1
+          xcrun --show-sdk-path 2>&1
+          clang --version 2>&1 | head -3
+          ls -d /Applications/Xcode*.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/* 2>&1
+          echo "--- csrutil ---"
+          csrutil status 2>&1
+          echo "--- sudo ---"
+          sudo -n true >/dev/null 2>&1; echo "sudo_nopass=$?"
+          echo "--- processes ---"
+          ps -ax -o pid,ppid,comm | grep -E 'WindowServer|Dock|Finder|Runner|vmguest|provisioner|hosted-compute' | head -30
+          echo "--- screens ---"
+          system_profiler SPDisplaysDataType 2>&1 | head -40
+          echo "--- disk ---"
+          df -h /
+        } > "$OUT/facts.txt" 2>&1
+        cat "$OUT/facts.txt" >> "$OUT/run.log"
+
+        # The Swift helper lists windows, reports permission state, and posts mouse/keyboard events.
+        cat > "$OUT/guievent.swift" <<'SWIFT'
+        import Foundation
+        import CoreGraphics
+        import ApplicationServices
+        import AppKit
+
+        let arguments = CommandLine.arguments
+        let command = arguments.count > 1 ? arguments[1] : "flags"
+
+        func fail(_ message: String) -> Never {
+            FileHandle.standardError.write(Data((message + "\n").utf8))
+            exit(2)
+        }
+
+        func mouseEvent(_ type: CGEventType, _ point: CGPoint, _ clickState: Int64 = 1) -> CGEvent? {
+            let source = CGEventSource(stateID: .hidSystemState)
+            guard let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point, mouseButton: .left) else { return nil }
+            event.setIntegerValueField(.mouseEventClickState, value: clickState)
+            return event
+        }
+
+        func clickAt(_ point: CGPoint, count: Int) {
+            for index in 1...count {
+                if let move = mouseEvent(.mouseMoved, point) { move.post(tap: .cghidEventTap) }
+                usleep(80_000)
+                if let down = mouseEvent(.leftMouseDown, point, Int64(index)) { down.post(tap: .cghidEventTap) }
+                usleep(70_000)
+                if let up = mouseEvent(.leftMouseUp, point, Int64(index)) { up.post(tap: .cghidEventTap) }
+                usleep(80_000)
+            }
+        }
+
+        let keyCodes: [String: CGKeyCode] = [
+            "a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8, "v": 9,
+            "b": 11, "q": 12, "w": 13, "e": 14, "r": 15, "y": 16, "t": 17,
+            "1": 18, "2": 19, "3": 20, "4": 21, "6": 22, "5": 23, "=": 24, "9": 25, "7": 26,
+            "-": 27, "8": 28, "0": 29, "]": 30, "o": 31, "u": 32, "[": 33, "i": 34, "p": 35,
+            "return": 36, "enter": 36, "l": 37, "j": 38, "'": 39, "k": 40, ";": 41, "\\": 42,
+            ",": 43, "/": 44, "n": 45, "m": 46, ".": 47, "tab": 48, "space": 49, "`": 50,
+            "delete": 51, "escape": 53, "esc": 53,
+            "left": 123, "right": 124, "down": 125, "up": 126, "home": 115, "end": 119,
+            "pageup": 116, "pagedown": 121, "forwarddelete": 117
+        ]
+
+        if command == "flags" {
+            print("AXIsProcessTrusted=\(AXIsProcessTrusted())")
+            print("CGPreflightPostEventAccess=\(CGPreflightPostEventAccess())")
+            print("CGPreflightScreenCaptureAccess=\(CGPreflightScreenCaptureAccess())")
+            print("CGPreflightListenEventAccess=\(CGPreflightListenEventAccess())")
+            for screen in NSScreen.screens {
+                print("screen frame=\(screen.frame) backingScaleFactor=\(screen.backingScaleFactor)")
+            }
+            if let front = NSWorkspace.shared.frontmostApplication {
+                print("frontmost=\(front.localizedName ?? "") pid=\(front.processIdentifier) bundle=\(front.bundleIdentifier ?? "")")
+            }
+            exit(0)
+        }
+
+        if command == "list" {
+            let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
+            let info = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] ?? []
+            var rows: [[String: Any]] = []
+            for window in info {
+                let bounds = window[kCGWindowBounds as String] as? [String: Any] ?? [:]
+                rows.append([
+                    "id": window[kCGWindowNumber as String] ?? 0,
+                    "pid": window[kCGWindowOwnerPID as String] ?? 0,
+                    "owner": window[kCGWindowOwnerName as String] ?? "",
+                    "name": window[kCGWindowName as String] ?? "",
+                    "layer": window[kCGWindowLayer as String] ?? 0,
+                    "x": bounds["X"] ?? 0,
+                    "y": bounds["Y"] ?? 0,
+                    "width": bounds["Width"] ?? 0,
+                    "height": bounds["Height"] ?? 0,
+                ])
+            }
+            let data = try JSONSerialization.data(withJSONObject: rows, options: [.sortedKeys])
+            print(String(data: data, encoding: .utf8) ?? "[]")
+            exit(0)
+        }
+
+        if command == "activate", arguments.count > 2, let pid = Int32(arguments[2]) {
+            if let app = NSRunningApplication(processIdentifier: pid) {
+                let ok = app.activate(options: [.activateIgnoringOtherApps, .activateAllWindows])
+                print("activate=\(ok)")
+            } else {
+                print("activate=no-such-app")
+            }
+            exit(0)
+        }
+
+        if command == "frontmost" {
+            if let front = NSWorkspace.shared.frontmostApplication {
+                print("frontmost=\(front.localizedName ?? "") pid=\(front.processIdentifier) bundle=\(front.bundleIdentifier ?? "")")
+            }
+            exit(0)
+        }
+
+        if (command == "click" || command == "doubleclick"), arguments.count > 3,
+           let x = Double(arguments[2]), let y = Double(arguments[3]) {
+            clickAt(CGPoint(x: x, y: y), count: command == "doubleclick" ? 2 : 1)
+            print("clicked=\(x),\(y) count=\(command == "doubleclick" ? 2 : 1)")
+            exit(0)
+        }
+
+        if command == "move", arguments.count > 3, let x = Double(arguments[2]), let y = Double(arguments[3]) {
+            if let move = mouseEvent(.mouseMoved, CGPoint(x: x, y: y)) { move.post(tap: .cghidEventTap) }
+            print("moved=\(x),\(y)")
+            exit(0)
+        }
+
+        if command == "drag", arguments.count > 5,
+           let x1 = Double(arguments[2]), let y1 = Double(arguments[3]),
+           let x2 = Double(arguments[4]), let y2 = Double(arguments[5]) {
+            let start = CGPoint(x: x1, y: y1)
+            let end = CGPoint(x: x2, y: y2)
+            if let move = mouseEvent(.mouseMoved, start) { move.post(tap: .cghidEventTap) }
+            usleep(100_000)
+            if let down = mouseEvent(.leftMouseDown, start) { down.post(tap: .cghidEventTap) }
+            usleep(120_000)
+            let steps = 24
+            for step in 1...steps {
+                let t = Double(step) / Double(steps)
+                let point = CGPoint(x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t)
+                if let drag = mouseEvent(.leftMouseDragged, point) { drag.post(tap: .cghidEventTap) }
+                usleep(30_000)
+            }
+            if let up = mouseEvent(.leftMouseUp, end) { up.post(tap: .cghidEventTap) }
+            print("dragged=\(x1),\(y1)->\(x2),\(y2)")
+            exit(0)
+        }
+
+        if command == "key", arguments.count > 2 {
+            let parts = arguments[2].lowercased().split(separator: "+", omittingEmptySubsequences: false).map(String.init)
+            var flags: CGEventFlags = []
+            for part in parts.dropLast() {
+                switch part {
+                case "cmd", "command", "meta": flags.insert(.maskCommand)
+                case "shift": flags.insert(.maskShift)
+                case "alt", "option": flags.insert(.maskAlternate)
+                case "ctrl", "control": flags.insert(.maskControl)
+                case "fn": flags.insert(.maskSecondaryFn)
+                default: break
+                }
+            }
+            guard let keyName = parts.last, let code = keyCodes[keyName] else {
+                fail("unknown key in \(arguments[2])")
+            }
+            let source = CGEventSource(stateID: .hidSystemState)
+            if let down = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: true) {
+                down.flags = flags
+                down.post(tap: .cghidEventTap)
+            }
+            usleep(70_000)
+            if let up = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: false) {
+                up.flags = flags
+                up.post(tap: .cghidEventTap)
+            }
+            print("key=\(arguments[2]) flags=\(flags.rawValue)")
+            exit(0)
+        }
+
+        if command == "resize", arguments.count > 4,
+           let pid = Int32(arguments[2]), let width = Double(arguments[3]), let height = Double(arguments[4]) {
+            let app = AXUIElementCreateApplication(pid)
+            var value: CFTypeRef?
+            let result = AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value)
+            if result != AXError.success { fail("AX windows result \(result.rawValue)") }
+            let windows = value as? [AXUIElement] ?? []
+            guard let window = windows.first else { fail("no AX window") }
+            var size = CGSize(width: width, height: height)
+            guard let sizeValue = AXValueCreate(.cgSize, &size) else { fail("no size value") }
+            let setResult = AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, sizeValue as CFTypeRef)
+            print("resize=\(setResult.rawValue)")
+            exit(0)
+        }
+
+        fail("unknown command \(command)")
+        SWIFT
+        /usr/bin/xcrun swiftc -O -swift-version 5 -o "$OUT/guievent" "$OUT/guievent.swift" > "$OUT/guievent-compile.out" 2> "$OUT/guievent-compile.err"
+        compile_status=$?
+        say "swiftc exit=$compile_status stderr=$(cat "$OUT/guievent-compile.err" 2>/dev/null | head -c 800)"
+        GUI="$OUT/guievent"
+
+        if [ -x "$GUI" ]; then
+          "$GUI" flags > "$OUT/permissions.txt" 2>&1
+          say "permissions: $(tr '\n' ';' < "$OUT/permissions.txt")"
+        else
+          say "no guievent binary; interactions will be skipped"
+        fi
+        log show --last 30s --predicate 'process == "tccd"' --info 2>/dev/null | tail -80 > "$OUT/tccd.log" || true
+
+        list_windows() {
+          if [ -x "$GUI" ]; then
+            "$GUI" list 2>/dev/null
+          else
+            /usr/bin/osascript -l JavaScript -e '
+              ObjC.import("CoreGraphics");
+              const options = $.kCGWindowListOptionOnScreenOnly | $.kCGWindowListExcludeDesktopElements;
+              const list = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(options, $.kCGNullWindowID)));
+              JSON.stringify(list.map((w) => ({
+                id: w.kCGWindowNumber, pid: w.kCGWindowOwnerPID, owner: w.kCGWindowOwnerName || "",
+                name: w.kCGWindowName || "", layer: w.kCGWindowLayer,
+                x: (w.kCGWindowBounds && w.kCGWindowBounds.X) || 0,
+                y: (w.kCGWindowBounds && w.kCGWindowBounds.Y) || 0,
+                width: (w.kCGWindowBounds && w.kCGWindowBounds.Width) || 0,
+                height: (w.kCGWindowBounds && w.kCGWindowBounds.Height) || 0
+              })));
+            ' 2>/dev/null
+          fi
+        }
+
+        window_info() {
+          python3 - "$1" "$2" <<'PY'
+        import json, sys
+        try:
+            data = json.load(open(sys.argv[1]))
+        except Exception:
+            sys.exit(1)
+        pid = int(sys.argv[2])
+        candidates = [w for w in data if int(w.get("pid", 0)) == pid and int(w.get("layer", 0)) == 0 and float(w.get("width", 0)) > 50 and float(w.get("height", 0)) > 50]
+        if not candidates:
+            sys.exit(1)
+        w = max(candidates, key=lambda item: float(item.get("width", 0)) * float(item.get("height", 0)))
+        print(int(float(w["x"])), int(float(w["y"])), int(float(w["width"])), int(float(w["height"])), int(w["id"]))
+        PY
+        }
+
+        player_pid() {
+          pgrep -f "Music Player.app/Contents/MacOS/music-player" | head -n 1
+        }
+
+        get_app_window() {
+          local pid="$1"
+          local pidinfo=""
+          if [ -z "$pid" ]; then return 1; fi
+          list_windows > "$OUT/window-list.json"
+          pidinfo=$(window_info "$OUT/window-list.json" "$pid")
+          if [ -z "$pidinfo" ]; then return 1; fi
+          echo "$pidinfo"
+        }
+
+        wait_for_window() {
+          local end=$((SECONDS + 75))
+          local pid info
+          while [ $SECONDS -lt $end ]; do
+            pid=$(player_pid)
+            if [ -n "$pid" ]; then
+              info=$(get_app_window "$pid")
+              if [ -n "$info" ]; then
+                echo "$info"
+                return 0
+              fi
+            fi
+            sleep 0.5
+          done
+          return 1
+        }
+
+        wait_for_log() {
+          local file="$1" pattern="$2" limit="${3:-60}"
+          local end=$((SECONDS + limit))
+          while [ $SECONDS -lt $end ]; do
+            if [ -f "$file" ] && grep -q "$pattern" "$file"; then return 0; fi
+            sleep 0.5
+          done
+          return 1
+        }
+
+        capture() {
+          local label="$1" pid="$2"
+          local errfile="$OUT/$label-full.err"
+          screencapture -x "$OUT/$label-full.png" 2> "$errfile"
+          local status=$?
+          local size=0
+          if [ -f "$OUT/$label-full.png" ]; then size=$(stat -f%z "$OUT/$label-full.png" 2>/dev/null); fi
+          echo "$label full screencapture exit=$status size=$size err=$(cat "$errfile" 2>/dev/null)" >> "$OUT/capture-log.txt"
+          local info=""
+          info=$(get_app_window "$pid")
+          if [ -n "$info" ]; then
+            local wx wy ww wh wid
+            read -r wx wy ww wh wid <<< "$info"
+            local werr="$OUT/$label-window.err"
+            screencapture -x -l "$wid" "$OUT/$label-window.png" 2> "$werr"
+            local wstatus=$?
+            local wsize=0
+            if [ -f "$OUT/$label-window.png" ]; then wsize=$(stat -f%z "$OUT/$label-window.png" 2>/dev/null); fi
+            echo "$label window id=$wid bounds=$wx,$wy,$ww,$wh screencapture exit=$wstatus size=$wsize err=$(cat "$werr" 2>/dev/null)" >> "$OUT/capture-log.txt"
+            # Also try the window's rectangle from the screen image, as a second way.
+            screencapture -x -R "$wx,$wy,$ww,$wh" "$OUT/$label-region.png" 2> "$OUT/$label-region.err"
+            local rstatus=$?
+            local rsize=0
+            if [ -f "$OUT/$label-region.png" ]; then rsize=$(stat -f%z "$OUT/$label-region.png" 2>/dev/null); fi
+            echo "$label region screencapture exit=$rstatus size=$rsize err=$(cat "$OUT/$label-region.err" 2>/dev/null)" >> "$OUT/capture-log.txt"
+          else
+            echo "$label window: no window info for pid $pid" >> "$OUT/capture-log.txt"
+          fi
+        }
+
+        crash_snapshot() {
+          local name="$1"
+          {
+            echo "--- $HOME/Library/Logs/DiagnosticReports ---"
+            ls -la "$HOME/Library/Logs/DiagnosticReports" 2>&1
+            echo "--- /Library/Logs/DiagnosticReports ---"
+            ls -la "/Library/Logs/DiagnosticReports" 2>&1
+          } > "$OUT/$name" 2>&1
+        }
+
+        quit_app() {
+          local pid info
+          pid=$(player_pid)
+          if [ -z "$pid" ]; then
+            say "quit: no player process"
+            return 0
+          fi
+          if [ -x "$GUI" ]; then
+            "$GUI" activate "$pid" >> "$OUT/run.log" 2>&1
+            sleep 1
+            "$GUI" key cmd+q >> "$OUT/run.log" 2>&1
+          fi
+          local count=0
+          while [ $count -lt 48 ] && kill -0 "$pid" 2>/dev/null; do
+            sleep 0.25
+            count=$((count + 1))
+          done
+          if kill -0 "$pid" 2>/dev/null; then
+            say "quit: cmd+q did not end pid $pid; sending TERM"
+            kill -TERM "$pid" 2>/dev/null
+            sleep 1
+            if kill -0 "$pid" 2>/dev/null; then kill -KILL "$pid" 2>/dev/null; fi
+          else
+            say "quit: pid $pid exited after cmd+q"
+          fi
+          sleep 1
+        }
+
+        crash_snapshot crashes-before.txt
+
+        section "download the two files"
+        curl --silent --show-error --fail --location \
+          --header "Authorization: Bearer $ARTIFACT_TOKEN" \
+          --header "Accept: application/vnd.github+json" \
+          --header "X-GitHub-Api-Version: 2022-11-28" \
+          "https://api.github.com/repos/$REPO_NAME/actions/artifacts/$ARTIFACT_ID/zip" \
+          --output "$OUT/new-artifact.zip" 2> "$OUT/new-artifact-curl.err"
+        say "new artifact curl exit=$? err=$(cat "$OUT/new-artifact-curl.err" 2>/dev/null)"
+        unzip -l "$OUT/new-artifact.zip" > "$OUT/new-artifact-list.txt" 2>&1
+        say "new artifact zip listing: $(cat "$OUT/new-artifact-list.txt" 2>/dev/null | tr '\n' ' ' | head -c 1000)"
+        mkdir -p "$OUT/new-artifact"
+        unzip -o -q "$OUT/new-artifact.zip" -d "$OUT/new-artifact" > "$OUT/new-artifact-unzip.out" 2>&1
+        NEW_DMG=$(find "$OUT/new-artifact" -name '*.dmg' -print -quit)
+        say "new dmg path=$NEW_DMG"
+        curl --silent --show-error --fail --location --output "$OUT/old.dmg" "$OLD_DMG_URL" 2> "$OUT/old-curl.err"
+        say "old dmg curl exit=$? err=$(cat "$OUT/old-curl.err" 2>/dev/null)"
+        {
+          echo "new: $(ls -l "$NEW_DMG" 2>&1) sha256=$(shasum -a 256 "$NEW_DMG" 2>&1)"
+          echo "old: $(ls -l "$OUT/old.dmg" 2>&1) sha256=$(shasum -a 256 "$OUT/old.dmg" 2>&1)"
+          echo "expected new $NEW_DMG_SHA256"
+          echo "expected old $OLD_DMG_SHA256"
+        } > "$OUT/dmg-sha256.txt"
+        cat "$OUT/dmg-sha256.txt" >> "$OUT/run.log"
+
+        section "mount and copy the apps"
+        mkdir -p "$OUT/apps-old" "$OUT/apps-new" "$OUT/mnt-old" "$OUT/mnt-new"
+        hdiutil attach -nobrowse -readonly -mountpoint "$OUT/mnt-old" "$OUT/old.dmg" > "$OUT/mount-old.txt" 2>&1
+        say "hdiutil attach old exit=$? $(cat "$OUT/mount-old.txt" | tail -2 | tr '\n' ' ')"
+        hdiutil attach -nobrowse -readonly -mountpoint "$OUT/mnt-new" "$NEW_DMG" > "$OUT/mount-new.txt" 2>&1
+        say "hdiutil attach new exit=$? $(cat "$OUT/mount-new.txt" | tail -2 | tr '\n' ' ')"
+        ls -la "$OUT/mnt-old" "$OUT/mnt-new" > "$OUT/mount-listings.txt" 2>&1
+        cat "$OUT/mount-listings.txt" >> "$OUT/run.log"
+        ditto "$OUT/mnt-old/Music Player.app" "$OUT/apps-old/Music Player.app" > "$OUT/copy-old.txt" 2>&1
+        say "ditto old exit=$?"
+        ditto "$OUT/mnt-new/Music Player.app" "$OUT/apps-new/Music Player.app" > "$OUT/copy-new.txt" 2>&1
+        say "ditto new exit=$?"
+        APP_OLD="$OUT/apps-old/Music Player.app"
+        APP_NEW="$OUT/apps-new/Music Player.app"
+        {
+          echo "old bundle:"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_OLD/Contents/Info.plist" 2>&1
+          codesign --verify --deep --strict "$APP_OLD" 2>&1; echo "codesign_old=$?"
+          echo "new bundle:"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_NEW/Contents/Info.plist" 2>&1
+          codesign --verify --deep --strict "$APP_NEW" 2>&1; echo "codesign_new=$?"
+          lipo -archs "$APP_OLD/Contents/MacOS/music-player" 2>&1
+          lipo -archs "$APP_NEW/Contents/MacOS/music-player" 2>&1
+        } > "$OUT/bundles.txt" 2>&1
+        cat "$OUT/bundles.txt" >> "$OUT/run.log"
+        hdiutil detach "$OUT/mnt-old" > "$OUT/detach-old.txt" 2>&1 || true
+        hdiutil detach "$OUT/mnt-new" > "$OUT/detach-new.txt" 2>&1 || true
+
+        section "make the invented songs folders"
+        make_songs() {
+          local folder="$1"
+          mkdir -p "$folder"
+          python3 - "$folder" <<'PY'
+        import math, struct, sys, wave
+        root = sys.argv[1]
+        tones = [
+            ("Amber Lantern.wav", 440),
+            ("Bramble Kite.wav", 554),
+            ("Cobalt Morrow.wav", 659),
+            ("Dovetail Whistle.wav", 494),
+        ]
+        for name, frequency in tones:
+            path = root + "/" + name
+            with wave.open(path, "w") as handle:
+                handle.setnchannels(1)
+                handle.setsampwidth(2)
+                handle.setframerate(44100)
+                frames = bytearray()
+                for index in range(44100 * 3):
+                    sample = int(9000 * math.sin(2 * math.pi * frequency * index / 44100))
+                    frames += struct.pack("<h", sample)
+                handle.writeframes(bytes(frames))
+            print("wrote", path)
+        PY
+        }
+        SONGS_OLD="$OUT/songs-old"
+        SONGS_NEW="$OUT/songs-new"
+        make_songs "$SONGS_OLD" > "$OUT/songs-old.txt" 2>&1
+        make_songs "$SONGS_NEW" > "$OUT/songs-new.txt" 2>&1
+        cat "$OUT/songs-old.txt" "$OUT/songs-new.txt" >> "$OUT/run.log"
+
+        run_one() {
+          local ver="$1"
+          local app="$2"
+          local songs="$3"
+          local prefix
+          prefix="$SYSTEM_NAME-$ver"
+          section "===== $prefix ====="
+
+          launchctl setenv MUSIC_PLAYER_COLOR_SCHEME light
+          open -a "$app" --env RUST_LOG=debug --stdout "$OUT/$ver-light.stdout" --stderr "$OUT/$ver-light.log" "$songs" 2> "$OUT/$ver-light-open.err"
+          local open_status=$?
+          say "$prefix open-light exit=$open_status err=$(cat "$OUT/$ver-light-open.err" 2>/dev/null)"
+          local info=""
+          info=$(wait_for_window)
+          say "$prefix light window=$info"
+          local pid
+          pid=$(player_pid)
+          say "$prefix light pid=$pid"
+          wait_for_log "$OUT/$ver-light.log" "ui_state" 70
+          wait_for_log "$OUT/$ver-light.log" "rows of a walk are listed" 20
+          sleep 3
+          {
+            echo "--- $prefix light log first lines ---"
+            head -40 "$OUT/$ver-light.log" 2>&1
+            echo "--- ui_state tail ---"
+            grep "ui_state" "$OUT/$ver-light.log" 2>&1 | tail -3
+            echo "--- rows lines ---"
+            grep "rows of a walk are listed" "$OUT/$ver-light.log" 2>&1 | tail -3
+          } > "$OUT/$prefix-light-log-summary.txt" 2>&1
+          capture "$prefix-light" "$pid"
+          "$GUI" frontmost >> "$OUT/run.log" 2>&1
+
+          if [ -x "$GUI" ] && [ -n "$pid" ]; then
+            # Folder picker in the window: Command+O on macOS.
+            "$GUI" activate "$pid" >> "$OUT/run.log" 2>&1
+            sleep 1
+            "$GUI" key cmd+o >> "$OUT/run.log" 2>&1
+            sleep 2
+            capture "$prefix-picker-in-app" "$pid"
+            grep "ui_state" "$OUT/$ver-light.log" 2>/dev/null | tail -2 > "$OUT/$prefix-picker-in-app-state.txt"
+            "$GUI" key escape >> "$OUT/run.log" 2>&1
+            sleep 1
+
+            # The system folder dialog: Command+Shift+O on macOS.
+            "$GUI" key cmd+shift+o >> "$OUT/run.log" 2>&1
+            sleep 3
+            capture "$prefix-picker-system-dialog" "$pid"
+            grep -E "system folder dialog|dialog|picker" "$OUT/$ver-light.log" 2>/dev/null | tail -5 > "$OUT/$prefix-picker-system-dialog-state.txt"
+            "$GUI" key escape >> "$OUT/run.log" 2>&1
+            sleep 1
+
+            # Click on the first song row. The Slint window's content height is 600 px; the rest is the title bar.
+            info=$(get_app_window "$pid")
+            say "$prefix pre-click window=$info"
+            local wx wy ww wh wid
+            read -r wx wy ww wh wid <<< "$info"
+            local titlebar=28
+            if [ -n "$wh" ]; then
+              titlebar=$((wh - 600))
+              if [ "$titlebar" -lt 0 ] || [ "$titlebar" -gt 100 ]; then titlebar=28; fi
+            fi
+            local click_x=$((wx + 120))
+            local click_y=$((wy + titlebar + 56 + 36))
+            say "$prefix click1 at $click_x,$click_y (window $info titlebar=$titlebar)"
+            "$GUI" click "$click_x" "$click_y" >> "$OUT/run.log" 2>&1
+            sleep 2
+            if ! grep -q "now playing emitted" "$OUT/$ver-light.log" 2>/dev/null; then
+              say "$prefix no now-playing after click1; clicking the same point again"
+              "$GUI" click "$click_x" "$click_y" >> "$OUT/run.log" 2>&1
+              sleep 2
+            fi
+            if ! grep -q "now playing emitted" "$OUT/$ver-light.log" 2>/dev/null; then
+              local click_y2=$((wy + titlebar + 56 + 72 + 36))
+              say "$prefix no now-playing after second click; clicking second row at $click_x,$click_y2"
+              "$GUI" click "$click_x" "$click_y2" >> "$OUT/run.log" 2>&1
+              sleep 2
+            fi
+            {
+              echo "--- click evidence ---"
+              grep -E "now playing emitted|pressed song|ui_state" "$OUT/$ver-light.log" 2>/dev/null | tail -10
+              echo "--- last ui_state ---"
+              grep "ui_state" "$OUT/$ver-light.log" 2>/dev/null | tail -1
+            } > "$OUT/$prefix-click-state.txt" 2>&1
+            capture "$prefix-click" "$pid"
+
+            # Make the window small: AX first, then a drag of the right and bottom edges.
+            info=$(get_app_window "$pid")
+            say "$prefix pre-small window=$info"
+            "$GUI" resize "$pid" 400 360 > "$OUT/$prefix-resize-ax.txt" 2>&1
+            say "$prefix resize AX: $(cat "$OUT/$prefix-resize-ax.txt" 2>/dev/null)"
+            sleep 1
+            info=$(get_app_window "$pid")
+            say "$prefix after AX window=$info"
+            read -r wx wy ww wh wid <<< "$info"
+            if [ -n "$ww" ] && [ "$ww" -ge 450 ]; then
+              "$GUI" drag $((wx + ww - 2)) $((wy + wh / 2)) $((wx + 400)) $((wy + wh / 2)) > "$OUT/$prefix-resize-drag-width.txt" 2>&1
+              sleep 1
+              info=$(get_app_window "$pid")
+              read -r wx wy ww wh wid <<< "$info"
+              if [ -n "$wh" ] && [ "$wh" -ge 450 ]; then
+                "$GUI" drag $((wx + ww / 2)) $((wy + wh - 2)) $((wx + ww / 2)) $((wy + 360)) > "$OUT/$prefix-resize-drag-height.txt" 2>&1
+                sleep 1
+              fi
+            fi
+            say "$prefix small window=$(get_app_window "$pid")"
+            capture "$prefix-small" "$pid"
+
+            # Full screen with Command+Control+F.
+            "$GUI" key cmd+ctrl+f >> "$OUT/run.log" 2>&1
+            sleep 3
+            say "$prefix fullscreen window=$(get_app_window "$pid")"
+            capture "$prefix-fullscreen" "$pid"
+            "$GUI" key cmd+ctrl+f >> "$OUT/run.log" 2>&1
+            sleep 2
+            say "$prefix after fullscreen window=$(get_app_window "$pid")"
+
+            # Menu bar with one menu open: click the Apple menu at the top-left of the screen.
+            "$GUI" activate "$pid" >> "$OUT/run.log" 2>&1
+            sleep 1
+            "$GUI" click 20 12 >> "$OUT/run.log" 2>&1
+            sleep 1
+            capture "$prefix-menubar" "$pid"
+            "$GUI" key escape >> "$OUT/run.log" 2>&1
+            sleep 1
+          else
+            say "$prefix skipped interaction steps: gui=$GUI pid=$pid"
+          fi
+
+          # Quit by Command+Q and look for a crash report.
+          quit_app
+          say "$prefix quit log lines: $(grep -E 'quit requested|panic|thread .* panicked' "$OUT/$ver-light.log" 2>/dev/null | tail -3 | tr '\n' ';')"
+          crash_snapshot "crashes-after-$prefix-light.txt"
+
+          # Dark: try the system appearance too, and force the app's own scheme so the window is dark regardless.
+          {
+            echo "before dark defaults: $(defaults read -g AppleInterfaceStyle 2>&1)"
+            defaults write -g AppleInterfaceStyle -string Dark 2>&1
+            killall Dock 2>/dev/null
+            sleep 2
+            echo "after write defaults: $(defaults read -g AppleInterfaceStyle 2>&1)"
+          } > "$OUT/$prefix-system-dark.txt" 2>&1
+          launchctl setenv MUSIC_PLAYER_COLOR_SCHEME dark
+          open -a "$app" --env RUST_LOG=debug --stdout "$OUT/$ver-dark.stdout" --stderr "$OUT/$ver-dark.log" "$songs" 2> "$OUT/$ver-dark-open.err"
+          say "$prefix open-dark exit=$? err=$(cat "$OUT/$ver-dark-open.err" 2>/dev/null)"
+          info=$(wait_for_window)
+          say "$prefix dark window=$info"
+          pid=$(player_pid)
+          say "$prefix dark pid=$pid"
+          wait_for_log "$OUT/$ver-dark.log" "ui_state" 70
+          sleep 3
+          grep "ui_state" "$OUT/$ver-dark.log" 2>/dev/null | tail -2 > "$OUT/$prefix-dark-state.txt"
+          capture "$prefix-dark" "$pid"
+          quit_app
+          say "$prefix dark quit log lines: $(grep -E 'quit requested|panic|thread .* panicked' "$OUT/$ver-dark.log" 2>/dev/null | tail -3 | tr '\n' ';')"
+          crash_snapshot "crashes-after-$prefix-dark.txt"
+
+          # Back to the system's default appearance and no color override.
+          defaults delete -g AppleInterfaceStyle >> "$OUT/$prefix-system-dark.txt" 2>&1
+          killall Dock 2>/dev/null
+          sleep 1
+          launchctl unsetenv MUSIC_PLAYER_COLOR_SCHEME
+        }
+
+        run_one old "$APP_OLD" "$SONGS_OLD"
+        run_one new "$APP_NEW" "$SONGS_NEW"
+
+        {
+          echo "--- new crash files ---"
+          find "$HOME/Library/Logs/DiagnosticReports" -type f -newer "$OUT/started-marker" -print 2>&1
+          find "/Library/Logs/DiagnosticReports" -type f -newer "$OUT/started-marker" -print 2>&1
+        } > "$OUT/crash-files-new.txt" 2>&1
+        diff -u "$OUT/crashes-before.txt" "$OUT/crashes-after-$SYSTEM_NAME-old-light.txt" > "$OUT/crash-diff-old-light.txt" 2>&1 || true
+        diff -u "$OUT/crashes-before.txt" "$OUT/crashes-after-$SYSTEM_NAME-old-dark.txt" > "$OUT/crash-diff-old-dark.txt" 2>&1 || true
+        diff -u "$OUT/crashes-before.txt" "$OUT/crashes-after-$SYSTEM_NAME-new-light.txt" > "$OUT/crash-diff-new-light.txt" 2>&1 || true
+        diff -u "$OUT/crashes-before.txt" "$OUT/crashes-after-$SYSTEM_NAME-new-dark.txt" > "$OUT/crash-diff-new-dark.txt" 2>&1 || true
+        say "new crash files: $(cat "$OUT/crash-files-new.txt" | tr '\n' ' ')"
+        say "capture log:"
+        cat "$OUT/capture-log.txt" >> "$OUT/run.log" 2>&1
+        say "done"
+        exit 0
+
+    - name: Upload trial results
+      if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: mac-window-trial-${{ matrix.name }}
+        path: ${{ runner.temp }}/mac-window-trial
+        if-no-files-found: warn
