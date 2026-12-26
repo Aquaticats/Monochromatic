@@ -18,6 +18,16 @@ use std::collections::{
 };
 // Imports `std::fs`.
 use std::fs;
+/// What:
+/// `use std::process::Command;` imports the process builder used to make the fixture Git commits.
+/// Why:
+/// The way-back test reads a real commit whose lockfile does not hold the young release.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnSync } from 'node:child_process';
+/// ```
+use std::process::Command;
 // Imports `std::path::{Path, PathBuf}`.
 // What:     `PathBuf` is an owned file path and `&Path` the borrowed view of one (the same pair as `String` and `&str`).
 // Why:      Joined or stored paths are owned; paths passed in are borrowed.
@@ -553,6 +563,233 @@ fn a_committed_lock_holding_a_young_release_with_no_older_release_that_fits_stop
     assert!(!report.written);
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
     assert_eq!(lock_text(root.path()), lock_with("1.0.1"));
+    assert!(
+        !report.problems[0].contains("CARGO_SHADOW_TRUST_BASE"),
+        "a local refusal that already tried to set the release aside must not send the reader to a base: {:?}",
+        report.problems
+    );
+}
+
+/// The system Git that makes the fixture commits,
+/// as the git-base controls use it.
+const SYSTEM_GIT: &str = "/usr/bin/git";
+
+/// Runs one Git command in a fixture folder and returns its trimmed standard output.
+fn git_in(
+    directory: &Path,
+    arguments: &[&str],
+) -> String {
+    let output = Command::new(SYSTEM_GIT)
+        .args([
+            "-c",
+            "user.name=tester",
+            "-c",
+            "user.email=tester@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "init.defaultBranch=main",
+        ])
+        .args(arguments)
+        .current_dir(directory)
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_SYSTEM", "/dev/null")
+        .output()
+        .expect("start git");
+    assert!(
+        output.status.success(),
+        "git {arguments:?}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    return String::from_utf8_lossy(&output.stdout).trim().to_string();
+}
+
+/// A lockfile whose young release `dep` is indirect below `outer`,
+/// while the manifest only asks for `outer`.
+fn lock_with_indirect(version: &str) -> String {
+    return format!(
+        "# satisfied\nversion = 4\n\n[[package]]\nname = \"one\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"outer\"\nversion = \"1.0.0\"\nsource = \"{REGISTRY}\"\ndependencies = [\"dep\"]\n\n[[package]]\nname = \"dep\"\nversion = \"{version}\"\nsource = \"{REGISTRY}\"\n"
+    );
+}
+
+/// A repository whose current lockfile holds `current`,
+/// with a base commit that either holds `base` or holds no lockfile,
+/// answering that base commit's name.
+fn repository_with_base(
+    current: &str,
+    base: Option<&str>,
+) -> (tempfile::TempDir, String) {
+    let root = scratch();
+    fs::create_dir_all(root.path().join(CRATE_DIR)).expect("crate dir");
+    fs::write(
+        root.path().join(CRATE_DIR).join("Cargo.toml"),
+        "[package]\nname = \"one\"\nversion = \"0.1.0\"\n\n[dependencies]\nouter = \"1\"\n",
+    )
+    .expect("manifest");
+    git_in(root.path(), &["init", "--quiet"]);
+    if let Some(text) = base {
+        fs::write(root.path().join(CRATE_DIR).join("Cargo.lock"), text).expect("base lock");
+        git_in(root.path(), &["add", "--", "package/p/one/Cargo.toml", "package/p/one/Cargo.lock"]);
+    } else {
+        git_in(root.path(), &["add", "--", "package/p/one/Cargo.toml"]);
+    }
+    git_in(root.path(), &["commit", "--quiet", "--message", "the base"]);
+    let commit: String = git_in(root.path(), &["rev-parse", "HEAD"]);
+    fs::write(root.path().join(CRATE_DIR).join("Cargo.lock"), current).expect("current lock");
+    return (root, commit);
+}
+
+fn settings_with_trust_lockfile() -> Settings {
+    let mut with_base: Settings = settings();
+    with_base.trust_lockfile = true;
+    return with_base;
+}
+
+fn install_against_base(
+    root: &Path,
+    dirs: &[String],
+    base: &str,
+    frozen: bool,
+    runner: &FakeCargo,
+    registry: &FakeRegistry,
+) -> Result<InstallReport, InstallError> {
+    let root_path: PathBuf = root.to_path_buf();
+    let base_text: String = base.to_string();
+    let factory = move || -> Result<crate::install::LockBaseReader, String> {
+        return Ok(crate::git_base::git_lockfiles_at(&root_path, &base_text));
+    };
+    let catalog_settings: Settings = settings_with_trust_lockfile();
+    return install_rust_lockfiles(&InstallRequest {
+        root,
+        crate_dirs: dirs,
+        frozen,
+        offline: true,
+        dry_run: false,
+        now: now(),
+        settings: &catalog_settings,
+        runner,
+        registry,
+        lock_base: Some(&factory),
+        trust_base: base,
+        known_consistent: false,
+    });
+}
+
+/// The frozen refusal names the trust-base way back,
+/// and following it with the same base and a local install sets the young indirect release back,
+/// prints the set-aside line,
+/// and lets the frozen install pass afterwards.
+#[test]
+fn a_frozen_refusal_names_the_trust_base_way_back_and_a_local_install_takes_it() {
+    let young: String = lock_with_indirect("1.0.1");
+    let old: String = lock_with_indirect("1.0.0");
+    let (root, base) = repository_with_base(&young, Some(&old));
+    let dirs: Vec<String> = vec![CRATE_DIR.to_string()];
+    let registry: FakeRegistry = registry_of(vec![
+        record("1.0.0", OLD_ENOUGH, "7", ""),
+        record("1.0.1", THREE_HOURS_AGO, "7", ""),
+    ]);
+
+    let frozen_runner: FakeCargo = cargo(&young, true);
+    let frozen: InstallReport = install_against_base(
+        root.path(),
+        &dirs,
+        &base,
+        true,
+        &frozen_runner,
+        &registry,
+    )
+    .expect("reports");
+    assert_eq!(frozen.problems.len(), 1, "{:?}", frozen.problems);
+    let text: &String = &frozen.problems[0];
+    assert!(text.contains("CARGO_SHADOW_TRUST_BASE"), "{text}");
+    assert!(
+        text.contains("commit whose Cargo.lock does not hold it"),
+        "{text}"
+    );
+    assert!(
+        text.contains("wait until then or add \"dep\" to minimumReleaseAgeExclude"),
+        "the older ways left the text: {text}"
+    );
+    assert!(!text.contains("cargo update --package"), "{text}");
+
+    let local_runner: FakeCargo = cargo(&old, false);
+    let local: InstallReport = install_against_base(
+        root.path(),
+        &dirs,
+        &base,
+        false,
+        &local_runner,
+        &registry,
+    )
+    .expect("installs");
+    assert!(local.problems.is_empty(), "{:?}", local.problems);
+    assert_eq!(lock_text(root.path()), old);
+    assert!(
+        local.warnings.iter().any(|line| {
+            return line.contains("Set aside dep@1.0.1")
+                && line.contains("locked 1.0.0 in package/p/one");
+        }),
+        "the set-aside line was not printed: {:?}",
+        local.warnings
+    );
+    assert!(
+        local_runner.commands.borrow().iter().any(|command| {
+            return command.contains("update --package dep@1.0.1 --precise 1.0.0");
+        }),
+        "the local install did not ask cargo for the older release: {:?}",
+        local_runner.commands.borrow()
+    );
+
+    let frozen_again: InstallReport = install_against_base(
+        root.path(),
+        &dirs,
+        &base,
+        true,
+        &frozen_runner,
+        &registry,
+    )
+    .expect("passes");
+    assert!(
+        frozen_again.problems.is_empty(),
+        "the frozen install still refuses after the way back: {:?}",
+        frozen_again.problems
+    );
+}
+
+/// A base commit that did not hold the lockfile treats every version in it as new,
+/// so the same local install sets the young indirect release back.
+#[test]
+fn a_base_commit_without_the_lockfile_still_sets_a_young_indirect_release_back() {
+    let young: String = lock_with_indirect("1.0.1");
+    let old: String = lock_with_indirect("1.0.0");
+    let (root, base) = repository_with_base(&young, None);
+    let dirs: Vec<String> = vec![CRATE_DIR.to_string()];
+    let registry: FakeRegistry = registry_of(vec![
+        record("1.0.0", OLD_ENOUGH, "7", ""),
+        record("1.0.1", THREE_HOURS_AGO, "7", ""),
+    ]);
+    let runner: FakeCargo = cargo(&old, false);
+
+    let report: InstallReport = install_against_base(
+        root.path(),
+        &dirs,
+        &base,
+        false,
+        &runner,
+        &registry,
+    )
+    .expect("installs");
+
+    assert!(report.problems.is_empty(), "{:?}", report.problems);
+    assert_eq!(lock_text(root.path()), old);
+    assert!(
+        report.warnings.iter().any(|line| {
+            return line.contains("Set aside dep@1.0.1");
+        }),
+        "{:?}",
+        report.warnings
+    );
 }
 
 /// Owner case 2:

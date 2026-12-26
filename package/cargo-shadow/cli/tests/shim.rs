@@ -1528,7 +1528,14 @@ fn precise_for_an_indirect_dependency_is_refused_as_pnpm_refuses_it() {
     let output = run_shadow(&world, &["update", "serde", "--precise", "1.0.0"], "", 0);
 
     assert_eq!(output.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&output.stderr).contains("not a direct dependency"));
+    let message = String::from_utf8_lossy(&output.stderr);
+    assert!(message.contains("not a direct dependency"), "{message}");
+    assert!(message.contains("CARGO_SHADOW_TRUST_BASE"), "{message}");
+    assert!(
+        message.contains("commit whose Cargo.lock does not hold it"),
+        "{message}"
+    );
+    assert!(message.contains("[patch]"), "{message}");
     assert!(!log_lines(&world).iter().any(|line| {
         return line.contains("--precise");
     }));
