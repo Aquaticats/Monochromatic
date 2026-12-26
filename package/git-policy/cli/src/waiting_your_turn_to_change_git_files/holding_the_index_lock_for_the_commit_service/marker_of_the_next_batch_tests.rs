@@ -40,7 +40,16 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_w
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::sync_file;
 #[cfg(test)]
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_prestage_the_markers_made_ahead::COMMIT_WAITING;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_prestage_the_markers_made_ahead::Prestaged;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_prestage_the_markers_made_ahead::{
+    MadeAhead,
+    Prestaged,
+    WrittenMarker,
+    names_the_written_marker,
+    remove_the_recorded_file,
+    still_there,
+    written_marker_of,
+};
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -725,6 +734,9 @@ fn the_staged_file(index: &Path) -> PathBuf {
 
 /// A pathname that came to name another file while the service was idle is that file's:
 /// the commit stages its own marker and the other file stays where it is.
+/// The comparison is shown with an equal inode too,
+/// so every file system shows the repair:
+/// the other file's inode with the marker's size is still another file.
 #[test]
 fn a_pathname_that_names_another_file_is_left_alone_by_the_commit() {
     // The body runs in a child of its own, where the pool and the counters are that child's: the module doc says why.
@@ -740,6 +752,22 @@ fn a_pathname_that_names_another_file_is_left_alone_by_the_commit() {
                 std::fs::remove_file(&staged).expect("the marker's file goes");
                 std::fs::write(&staged, "someone else's file")
                     .expect("another file takes the name");
+                let other: std::fs::Metadata =
+                    std::fs::metadata(&staged).expect("the other file");
+                let same_inode: WrittenMarker = written_marker_of(&other);
+                let marker_with_that_inode: Prestaged = Prestaged {
+                    staged: staged.clone(),
+                    held: None,
+                    marker: String::new(),
+                    identity: WrittenMarker {
+                        size: same_inode.size.wrapping_add(1),
+                        ..same_inode
+                    },
+                };
+                assert!(
+                    !still_there(&marker_with_that_inode),
+                    "a file with the marker's inode and another size is another file"
+                );
                 let mut notes = crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes::default();
                 let lock =
                     acquire_noting_wait(&index, 20, &|_| {}, &mut notes).expect("taken cold");
@@ -757,6 +785,9 @@ fn a_pathname_that_names_another_file_is_left_alone_by_the_commit() {
 
 /// Discarding the marker made ahead removes the file it made and nothing else:
 /// a pathname that names another file by then keeps that file.
+/// The discard's comparison is shown with an equal inode too,
+/// by another size and by another change time:
+/// neither names the file the marker was.
 #[test]
 fn discarding_leaves_a_file_that_took_the_name_alone() {
     // The body runs in a child of its own, where the pool and the counters are that child's: the module doc says why.
@@ -771,6 +802,39 @@ fn discarding_leaves_a_file_that_took_the_name_alone() {
                 let staged: PathBuf = the_staged_file(&index);
                 std::fs::remove_file(&staged).expect("the marker's file goes");
                 std::fs::write(&staged, "another file again").expect("another file takes the name");
+                let other: std::fs::Metadata =
+                    std::fs::metadata(&staged).expect("the other file");
+                let same_inode: WrittenMarker = written_marker_of(&other);
+                let other_size: WrittenMarker = WrittenMarker {
+                    size: same_inode.size.wrapping_add(1),
+                    ..same_inode
+                };
+                let other_change_time: WrittenMarker = WrittenMarker {
+                    change_time_nanoseconds: if same_inode.change_time_nanoseconds == 0 {
+                        1
+                    } else {
+                        same_inode.change_time_nanoseconds - 1
+                    },
+                    ..same_inode
+                };
+                assert!(
+                    !names_the_written_marker(&other_size, &other),
+                    "a file with the recorded inode and another size is another file"
+                );
+                assert!(
+                    !names_the_written_marker(&other_change_time, &other),
+                    "a file with the recorded inode and another change time is another file"
+                );
+                remove_the_recorded_file(MadeAhead {
+                    lock: lock_path_of(&index),
+                    seq: 21,
+                    path: staged.clone(),
+                    identity: other_size,
+                });
+                assert_eq!(
+                    std::fs::read_to_string(&staged).expect("the discard leaves it"),
+                    "another file again"
+                );
                 discard();
                 assert_eq!(
                     std::fs::read_to_string(&staged).expect("discard leaves it"),
