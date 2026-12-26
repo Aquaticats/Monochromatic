@@ -352,10 +352,11 @@ fn a_removal_the_service_was_killed_in_is_finished_later() {
     // Hold the landed sweep before it examines the worktree, so this control can make the worktree's stat proof
     // pass before the service decides whether Git or the service's own plain removal takes it.
     crate::support::give_service_environment(&fixture, STALL_VARIABLE, LANDED_SWEEP_EXAMINING);
-    crate::support::give_service_environment(&fixture, STALL_MILLISECONDS_VARIABLE, "5000");
+    crate::support::give_service_environment(&fixture, STALL_MILLISECONDS_VARIABLE, "20000");
     land(&fixture, &repo, &linked);
     age(linked.join(".gitignore").as_path());
     age(linked.join("kept/tracked.txt").as_path());
+    age(linked.join("landed.txt").as_path());
     git(&fixture, &linked, &["update-index", "--refresh"]);
     wait_for_the_service_to_end_at_its_fault(&fixture, &repo);
     assert!(linked.join("target").exists(), "Git left the folder behind");
