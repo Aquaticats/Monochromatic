@@ -289,7 +289,10 @@ fn a_reflink_adds_record_call_clears_the_slots_swept_mark() {
     let mark: PathBuf = home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"));
     std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
     record_or_log(added.common.as_path(), added.worktree.as_path());
-    assert!(!mark.exists(), "the reflink add's record call cleared the old mark");
+    assert!(
+        !mark.exists(),
+        "the reflink add's record call cleared the old mark"
+    );
 }
 
 #[cfg(target_os = "linux")]
