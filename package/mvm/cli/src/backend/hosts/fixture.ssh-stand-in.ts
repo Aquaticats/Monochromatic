@@ -26,6 +26,8 @@ import {
 import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
+import { changeJsonStateFile, } from '../../fixture.json-state-file.ts';
+
 /**
  State directory the stand-in reads its world from.
  */
@@ -630,19 +632,25 @@ async function readSandboxes(stateFile: string,): Promise<string[]> {
 }
 
 /**
- Records the stand-in host's open sandbox identifiers.
+ Applies one change to the stand-in host's open sandbox identifiers under its
+ lock.
 
  @param stateFile - file holding the list
 
- @param ids - identifiers to write
+ @param change - the identifiers the change leaves and what to return
+
+ @returns what the change answered
  */
-async function writeSandboxes({
-  ids,
+async function changeSandboxes<Result>({
   stateFile,
+  change,
 }: {
-  readonly ids: readonly string[];
   readonly stateFile: string;
-},): Promise<void> {
+  readonly change: (current: readonly string[],) => readonly [
+    readonly string[],
+    Result,
+  ];
+},): Promise<Result> {
   await mkdir(
     stateFile.slice(
       0,
@@ -650,10 +658,13 @@ async function writeSandboxes({
     ),
     { recursive: true, },
   );
-  await writeFile(
-    stateFile,
-    JSON.stringify(ids,),
-  );
+  return await changeJsonStateFile({
+    change,
+    path: stateFile,
+    read: async function readCurrent(): Promise<readonly string[]> {
+      return await readSandboxes(stateFile,);
+    },
+  },);
 }
 
 /**
@@ -670,29 +681,47 @@ async function removeTask({
   readonly taskName: string;
   readonly tasksFile: string;
 },): Promise<void> {
-  try {
-    /**
-     Parsed task map.
-     */
-    const parsed: unknown = JSON.parse(await readFile(
-      tasksFile,
-      'utf8',
-    ),);
-    if (!isJsonValue(parsed,))
-      return;
-    Reflect.deleteProperty(
-      parsed,
-      taskName,
-    );
-    await writeFile(
-      tasksFile,
-      JSON.stringify(parsed,),
-    );
-  }
-  catch (error: unknown) {
-    if (!Error.isError(error,))
-      throw error;
-  }
+  await mkdir(
+    tasksFile.slice(
+      0,
+      tasksFile.lastIndexOf('/',),
+    ),
+    { recursive: true, },
+  );
+  await changeJsonStateFile({
+    change: function withoutTask(current: Readonly<Record<string, unknown>>,) {
+      /**
+       Map without this task.
+       */
+      const map = { ...current, };
+      Reflect.deleteProperty(
+        map,
+        taskName,
+      );
+      return [
+        map,
+        undefined,
+      ] as const;
+    },
+    path: tasksFile,
+    read: async function readMap(): Promise<Readonly<Record<string, unknown>>> {
+      try {
+        /**
+         Parsed map.
+         */
+        const parsed: unknown = JSON.parse(await readFile(
+          tasksFile,
+          'utf8',
+        ),);
+        return isJsonValue(parsed,) ? parsed : {};
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+        return {};
+      }
+    },
+  },);
 }
 
 /**
@@ -709,27 +738,6 @@ async function recordTask({
   readonly taskName: string;
   readonly tasksFile: string;
 },): Promise<void> {
-  /**
-   Map as it stands.
-   */
-  const map: Record<string, unknown> = await (async function readMap(): Promise<Record<string, unknown>> {
-    try {
-      /**
-       Parsed map.
-       */
-      const parsed: unknown = JSON.parse(await readFile(
-        tasksFile,
-        'utf8',
-      ),);
-      return isJsonValue(parsed,) ? parsed : {};
-    }
-    catch (error: unknown) {
-      if (!Error.isError(error,))
-        throw error;
-      return {};
-    }
-  })();
-  map[taskName] = { at: Date.now(), };
   await mkdir(
     tasksFile.slice(
       0,
@@ -737,10 +745,35 @@ async function recordTask({
     ),
     { recursive: true, },
   );
-  await writeFile(
-    tasksFile,
-    JSON.stringify(map,),
-  );
+  await changeJsonStateFile({
+    change: function withTask(current: Readonly<Record<string, unknown>>,) {
+      return [
+        {
+          ...current,
+          [taskName]: { at: Date.now(), },
+        },
+        undefined,
+      ] as const;
+    },
+    path: tasksFile,
+    read: async function readMap(): Promise<Readonly<Record<string, unknown>>> {
+      try {
+        /**
+         Parsed map.
+         */
+        const parsed: unknown = JSON.parse(await readFile(
+          tasksFile,
+          'utf8',
+        ),);
+        return isJsonValue(parsed,) ? parsed : {};
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+        return {};
+      }
+    },
+  },);
 }
 
 /**
@@ -928,14 +961,19 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
       tasksFile,
     },);
     if (world.cutOffOnStart === true) {
-      /**
-       Open identifiers before this start.
-       */
-      const ids = await readSandboxes(sandboxesFile,);
-      if ((!ids.includes(sandboxId,)) && (world.startFails === undefined))
-        ids.push(sandboxId,);
-      await writeSandboxes({
-        ids,
+      await changeSandboxes({
+        change: function addCutOffSandbox(current,) {
+        /**
+         Open identifiers after this start.
+         */
+          const ids = [...current,];
+          if ((!ids.includes(sandboxId,)) && (world.startFails === undefined))
+            ids.push(sandboxId,);
+          return [
+            ids,
+            undefined,
+          ] as const;
+        },
         stateFile: sandboxesFile,
       },);
       return {
@@ -956,10 +994,30 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
       },);
     }
     /**
-     Open identifiers before this start.
+     Whether this start took room, or found another sandbox open.
      */
-    const ids = await readSandboxes(sandboxesFile,);
-    if ((ids.length > 0) && (!ids.includes(sandboxId,))) {
+    const startOutcome = await changeSandboxes({
+      change: function addStartedSandbox(current,) {
+        if ((current.length > 0) && (!current.includes(sandboxId,)))
+          return [
+            current,
+            'busy',
+          ] as const;
+        /**
+         Open identifiers after this start.
+         */
+        const ids = current.includes(sandboxId,) ? [...current,] : [
+          ...current,
+          sandboxId,
+        ];
+        return [
+          ids,
+          'started',
+        ] as const;
+      },
+      stateFile: sandboxesFile,
+    },);
+    if (startOutcome === 'busy') {
       await removeTask({
         taskName,
         tasksFile,
@@ -970,12 +1028,6 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
         stdout: '',
       },);
     }
-    if (!ids.includes(sandboxId,))
-      ids.push(sandboxId,);
-    await writeSandboxes({
-      ids,
-      stateFile: sandboxesFile,
-    },);
     await removeTask({
       taskName,
       tasksFile,
@@ -987,14 +1039,15 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
     },);
   }
   if (kind === 'stop') {
-    /**
-     Open identifiers.
-     */
-    const ids = await readSandboxes(sandboxesFile,);
-    await writeSandboxes({
-      ids: ids.filter(function keep(id,) {
-        return id !== sandboxId;
-      },),
+    await changeSandboxes({
+      change: function removeStoppedSandbox(current,) {
+        return [
+          current.filter(function keep(id,) {
+            return id !== sandboxId;
+          },),
+          undefined,
+        ] as const;
+      },
       stateFile: sandboxesFile,
     },);
     await removeTask({
