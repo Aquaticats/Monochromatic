@@ -10,6 +10,13 @@
 
 import type { CheckCoverage, } from './ci-push-checks-coverage.ts';
 import {
+  changedNameOf,
+  shortCommitOf,
+} from './ci-push-checks-decision-reason.ts';
+import {
+  decideNightlyCheckOnSchedule,
+} from './ci-push-checks-nightly-decision.ts';
+import {
   type CheckDecision,
   type PushCheck,
   type RecordInstruction,
@@ -54,64 +61,12 @@ export type CheckEvidence = {
 //region The words a reason line is built from
 
 /**
- How many characters of a commit a reason line names.
-
- A reason line is read in a run's log beside a link to the commit, so the short form names it without filling the line.
- */
-const SHORT_COMMIT_LENGTH = 7;
-
-/**
  The one sentence a check on macOS or Windows carries when the run that decided for it was not the daily run.
 
  The owner's answer of 2026-12-06 is "Include other OSes only where relevant.", read as: the daily run starts such a job
  when something it reads changed since the daily run before it, and skips it otherwise.
  */
 const OTHER_SYSTEM_REASON = 'macOS and Windows jobs run on the daily schedule only';
-
-/**
- A commit as a reason line names it.
-
- @param commit - a full commit identifier
-
- @returns the identifier's short form
-
- @example
- ```ts
- shortCommitOf('0123456789abcdef0123456789abcdef01234567'); // '0123456'
- ```
- */
-function shortCommitOf(commit: string,): string {
-  return commit.slice(
-    0,
-    SHORT_COMMIT_LENGTH,
-  );
-}
-
-/**
- The paths a reason line names, with a count of the rest.
-
- @param coverage - what the check reads out of its range
-
- @returns the first few paths, then how many more there are
-
- @example
- ```ts
- changedNameOf({ start: '', matched: ['a.ts', 'b.ts'], changeCount: 9 }); // 'a.ts, b.ts and 7 more'
- ```
- */
-function changedNameOf(coverage: CheckCoverage,): string {
-  /**
-   How many changed paths the reason line does not name.
-   */
-  const rest = coverage.changeCount
-    - coverage.matched
-      .length;
-  return rest > 0
-    ? `${coverage.matched
-      .join(', ',)} and ${String(rest,)} more`
-    : coverage.matched
-      .join(', ',);
-}
 
 /**
  What a check's answer is recorded as, given the kind of run and whether the check runs.
@@ -243,73 +198,6 @@ export function decideCheck({
     evidence,
     answer,
   },);
-}
-
-/**
- One nightly check on the daily run: the same rule as a push to main, anchored at its last green night.
-
- A night that writes no record, because it was red, leaves the older commit as the anchor, so the range includes
- everything that night read and the check runs again.
-
- @param evidence - the store's answer and the check's range since its last green night
-
- @param answer - the answer being built
-
- @returns the check's answer
-
- @example
- ```ts
- decideNightlyCheckOnSchedule({ evidence, answer });
- ```
- */
-function decideNightlyCheckOnSchedule({
-  evidence,
-  answer,
-}: {
-  readonly evidence: CheckEvidence;
-  readonly answer: CheckDecision;
-},): CheckDecision {
-  if (evidence.record.kind === 'unreadable') {
-    return {
-      ...answer,
-      fail: true,
-      record: 'never',
-      reason: `its last passed commit could not be read, so the daily run must not start it blind: ${evidence.record.message}`,
-    };
-  }
-  if (evidence.record.kind === 'absent') {
-    return {
-      ...answer,
-      run: true,
-      start: WHOLE_TREE_START,
-      record: 'on-success',
-      reason: 'no record of a passed run, so the daily run reads the whole tree',
-    };
-  }
-  if (evidence.coverage === undefined) {
-    return {
-      ...answer,
-      run: true,
-      start: evidence.record.commit,
-      record: 'on-success',
-      reason: 'no range could be anchored, so the daily run reads the whole tree',
-    };
-  }
-  if (evidence.coverage.changeCount === 0) {
-    return {
-      ...answer,
-      start: evidence.record.commit,
-      record: 'always',
-      reason: `nothing it reads changed since the last green night, at ${shortCommitOf(evidence.record.commit,)}`,
-    };
-  }
-  return {
-    ...answer,
-    run: true,
-    start: evidence.record.commit,
-    record: 'on-success',
-    reason: `reads ${changedNameOf(evidence.coverage,)} since the last green night, at ${shortCommitOf(evidence.record.commit,)}`,
-  };
 }
 
 /**

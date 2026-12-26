@@ -135,7 +135,7 @@ async function decide({
     },
     ...(namedChecks === undefined ? {} : { namedChecks, }),
   },);
-  const decision = decisions[0];
+  const [decision,] = decisions;
   if (decision === undefined) throw new Error('the plan answered no decision',);
   return {
     decision,
