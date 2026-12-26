@@ -7,7 +7,9 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.database.MatrixCursor
+import android.database.sqlite.SQLiteException
 import android.net.Uri
+import android.os.OperationCanceledException
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import androidx.test.core.app.ApplicationProvider
@@ -51,6 +53,9 @@ internal class AskingWalkProvider : ContentProvider() {
     /** Folder id whose query throws, or null. */
     var failOn: String? = null
 
+    /** What that query throws. */
+    var failure: RuntimeException = IllegalStateException("invented folder failure")
+
     /** Answer time in milliseconds for a named folder, zero when not listed. */
     var delayMsByFolder: Map<String, Long> = emptyMap()
 
@@ -88,7 +93,7 @@ internal class AskingWalkProvider : ContentProvider() {
             hanging.await(REACHED_SECONDS, TimeUnit.SECONDS)
         }
         if (folderId == failOn) {
-            throw IllegalStateException("invented folder failure")
+            throw failure
         }
         /** How long this folder's answer takes. */
         val delayMs: Long = delayMsByFolder[folderId] ?: 0L
@@ -235,6 +240,24 @@ class FolderWalkAskersTest {
             listOf("Good1/song.flac", "Good2/song.flac"),
             result.tracks.map { track -> track.displayPath },
         )
+    }
+
+    /** Whatever a provider throws costs its folder only: a database error, a missing value, a cancelled query. */
+    @Test(timeout = 60_000L)
+    fun everyKindOfProviderFailureCostsItsFolderOnly() {
+        foldersOf(listOf("Bad", "Good1", "Good2"))
+        provider.failOn = "$ASKERS_ROOT/Bad"
+        for (failure in listOf(SQLiteException("invented"), NullPointerException("invented"), OperationCanceledException())) {
+            provider.failure = failure
+            /** Result of the walk with this failure. */
+            val result: FolderWalkResult = runBlocking { walk(askers = 4) }
+            assertFalse("$failure makes the walk incomplete", result.complete)
+            assertEquals(
+                "$failure keeps the other songs",
+                listOf("Good1/song.flac", "Good2/song.flac"),
+                result.tracks.map { track -> track.displayPath },
+            )
+        }
     }
 
     /** A provider reporting a loop in its folders asks each folder once and ends whole. */

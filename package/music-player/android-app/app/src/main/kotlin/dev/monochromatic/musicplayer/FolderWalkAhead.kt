@@ -134,16 +134,10 @@ internal class FolderWalkAhead(
         } catch (cancellation: CancellationException) {
             cursor?.close()
             throw cancellation
-        } catch (failure: SecurityException) {
-            return FolderQueryOutcome.Failed(failure = failure)
-        } catch (failure: java.io.IOException) {
-            return FolderQueryOutcome.Failed(failure = failure)
-        } catch (failure: IllegalArgumentException) {
-            return FolderQueryOutcome.Failed(failure = failure)
-        } catch (failure: IllegalStateException) {
-            return FolderQueryOutcome.Failed(failure = failure)
-        } catch (failure: UnsupportedOperationException) {
-            return FolderQueryOutcome.Failed(failure = failure)
+        } catch (expectedFailure: Exception) {
+            // Another app's provider can fail in any way, a database error for one, and only its folder is lost:
+            // what escapes here would end the whole walk. The walk throws it again where it reads this folder.
+            return FolderQueryOutcome.Failed(failure = expectedFailure)
         }
     }
 
