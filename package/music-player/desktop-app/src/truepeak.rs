@@ -391,20 +391,21 @@ fn probe_inputs_from_a_drive_file(
     //   return bytes;
     // })();
     // ```
-    let read = crate::files_on_the_drive::Counted::<std::fs::File>::open(path).and_then(|mut file| {
-        // What:     `Vec::new()` is an empty growable byte array; `Read::read_to_end(&mut file, &mut bytes)?` fills it and propagates a read failure.
-        // Why:      `probe_inputs_from_bytes` needs the whole file, and `?` returns the counted reader's refusal as the error.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const bytes: number[] = [];
-        // file.readToEnd(bytes);
-        // return bytes;
-        // ```
-        let mut bytes: Vec<u8> = Vec::new();
-        file.read_to_end(&mut bytes)?;
-        return Ok(bytes);
-    });
+    let read =
+        crate::files_on_the_drive::Counted::<std::fs::File>::open(path).and_then(|mut file| {
+            // What:     `Vec::new()` is an empty growable byte array; `Read::read_to_end(&mut file, &mut bytes)?` fills it and propagates a read failure.
+            // Why:      `probe_inputs_from_bytes` needs the whole file, and `?` returns the counted reader's refusal as the error.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const bytes: number[] = [];
+            // file.readToEnd(bytes);
+            // return bytes;
+            // ```
+            let mut bytes: Vec<u8> = Vec::new();
+            file.read_to_end(&mut bytes)?;
+            return Ok(bytes);
+        });
     let bytes: Vec<u8> = match read {
         Ok(bytes) => bytes,
         Err(error) => {

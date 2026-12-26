@@ -379,7 +379,8 @@ impl ActorState {
             lib.unlock_after_listing(&view, answer, &mut |idx: usize| -> Option<u128> {
                 // What: count the music-file open and read, and answer nothing while the drive is leaving.
                 // Why: the fallback must not hold an uncounted handle during an eject.
-                let _open_while_reading = crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves().ok()?;
+                let _open_while_reading =
+                    crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves().ok()?;
                 let reader = FileReadAt::open(&paths[idx]).ok()?;
                 let (cid, _) = content_id(&reader, ContentFormat::Opus).ok()?;
                 return Some(cid);

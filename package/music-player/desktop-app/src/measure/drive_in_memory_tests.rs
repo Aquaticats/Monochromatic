@@ -185,11 +185,21 @@ impl Drive for MemoryDrive {
         path: &Path,
     ) -> Option<(u64, FileStamp)> {
         self.0.stamps.fetch_add(1, Ordering::SeqCst);
-        let entered = self.0.stamp_entered.lock().unwrap_or_else(PoisonError::into_inner).take();
+        let entered = self
+            .0
+            .stamp_entered
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
         if let Some(told) = entered {
             let _ = told.send(());
         }
-        let release = self.0.stamp_release.lock().unwrap_or_else(PoisonError::into_inner).take();
+        let release = self
+            .0
+            .stamp_release
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
         if let Some(wait) = release {
             let _ = wait.recv_timeout(PATIENCE);
         }
@@ -358,8 +368,14 @@ fn a_stamp_on_the_drive_is_counted_so_an_eject_waits_and_no_stamp_starts_after_i
     let memory: Arc<Memory> = Arc::default();
     let (entered_tx, entered_rx) = std::sync::mpsc::channel();
     let (release_tx, release_rx) = std::sync::mpsc::channel();
-    *memory.stamp_entered.lock().unwrap_or_else(PoisonError::into_inner) = Some(entered_tx);
-    *memory.stamp_release.lock().unwrap_or_else(PoisonError::into_inner) = Some(release_rx);
+    *memory
+        .stamp_entered
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner) = Some(entered_tx);
+    *memory
+        .stamp_release
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner) = Some(release_rx);
     let sweeps = Arc::new(SharedBySweeps::new(
         Arc::new(MemoryDrive(Arc::clone(&memory))),
         Arc::default(),
@@ -368,7 +384,10 @@ fn a_stamp_on_the_drive_is_counted_so_an_eject_waits_and_no_stamp_starts_after_i
         Arc::new(Instant::now),
     ));
     spawn_queue_measurement(SweepJob {
-        tracks: vec![PathBuf::from("/memory/0.flac"), PathBuf::from("/memory/1.flac")],
+        tracks: vec![
+            PathBuf::from("/memory/0.flac"),
+            PathBuf::from("/memory/1.flac"),
+        ],
         current: None,
         cache: CacheHandle::open_degraded(),
         sink: crate::sweep_report::noop_sink(),

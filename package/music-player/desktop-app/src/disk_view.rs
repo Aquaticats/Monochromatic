@@ -546,7 +546,9 @@ impl Disk for RealDisk {
         }
         // What: count this look and treat a refused look as unanswered.
         // Why: a called-off eject must not read a refusal as the path being gone.
-        let Ok(_open_while_looking) = crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp() else {
+        let Ok(_open_while_looking) =
+            crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp()
+        else {
             return EntryKind::Unanswered;
         };
         return match std::fs::symlink_metadata(path) {
@@ -604,7 +606,9 @@ impl Disk for RealDisk {
     ) -> Entries {
         // What: count this listing and remember the folder as unanswered when it is refused.
         // Why: a changed folder on a leaving drive must not look empty or gone.
-        let Some(_listing_open) = crate::files_on_the_drive::OpenOnTheDrive::unless_held_still(folder) else {
+        let Some(_listing_open) =
+            crate::files_on_the_drive::OpenOnTheDrive::unless_held_still(folder)
+        else {
             return Entries {
                 found: Vec::new(),
                 unanswered: vec![folder.to_path_buf()],

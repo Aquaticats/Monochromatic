@@ -116,10 +116,11 @@ pub(crate) fn metadata_while_the_drive_stays(path: &Path) -> Option<std::fs::Met
         // try { openWhileLooking = OpenOnTheDrive.unlessTheDriveLeavesForAStamp(); }
         // catch { return undefined; }
         // ```
-        let _open_while_looking = match crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp() {
-            Ok(guard) => guard,
-            Err(_) => return None,
-        };
+        let _open_while_looking =
+            match crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp() {
+                Ok(guard) => guard,
+                Err(_) => return None,
+            };
         // What:     `std::fs::metadata(path).ok()` asks the system about the file and turns a failure into `None`.
         // Why:      the block ends right after the call, dropping the guard that keeps the drive counted open.
         //
@@ -171,7 +172,7 @@ pub(crate) fn listed_from_path(path: &Path) -> Option<PrivacyCacheListed> {
 /// Why:
 /// a called-off eject must not turn a refused look into a vanished file.
 pub(crate) fn listed_from_path_while_the_drive_is_counted(
-    path: &Path,
+    path: &Path
 ) -> Option<PrivacyCacheListed> {
     #[cfg(all(test, target_os = "linux"))]
     LISTED_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);

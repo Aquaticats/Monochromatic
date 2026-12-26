@@ -233,16 +233,23 @@ impl CacheHandle {
         }
         // What: hold one open count for the whole refresh, and skip it while the drive is leaving.
         // Why: a refused look must not tell the actor that every watched file vanished.
-        let _whole_refresh_open = match crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp() {
-            Ok(guard) => guard,
-            Err(_) => {
-                tracing::debug!(files = paths.len(), "a refresh of listings is skipped while the drive is leaving");
-                return;
-            }
-        };
+        let _whole_refresh_open =
+            match crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    tracing::debug!(
+                        files = paths.len(),
+                        "a refresh of listings is skipped while the drive is leaving"
+                    );
+                    return;
+                }
+            };
         let mut listed = Vec::with_capacity(paths.len());
         for path in paths {
-            listed.push((path.clone(), crate::peakcache::listed_from_path_while_the_drive_is_counted(path)));
+            listed.push((
+                path.clone(),
+                crate::peakcache::listed_from_path_while_the_drive_is_counted(path),
+            ));
         }
         let _ = self.read_tx.send(Read::RefreshListings {
             listed,

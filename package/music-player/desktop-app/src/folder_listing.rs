@@ -254,7 +254,8 @@ pub(crate) fn read_folder_listing_telling(
     // ```
     // What: hold one open count for the whole listing, and name the folder unanswered when it is refused.
     // Why: a leaving drive must not look like an empty or vanished folder.
-    let Some(_listing_open) = crate::files_on_the_drive::OpenOnTheDrive::unless_held_still(dir) else {
+    let Some(_listing_open) = crate::files_on_the_drive::OpenOnTheDrive::unless_held_still(dir)
+    else {
         return FolderRead {
             folder: None,
             unanswered: vec![dir.to_path_buf()],

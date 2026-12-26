@@ -81,13 +81,14 @@ pub(super) fn measure_one(
         //   return false;
         // }
         // ```
-        let _open_while_stamping = match crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp() {
-            Ok(guard) => guard,
-            Err(_) => {
-                tracing::debug!(path = %path.display(), "stamp refused: the drive is leaving");
-                return false;
-            }
-        };
+        let _open_while_stamping =
+            match crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    tracing::debug!(path = %path.display(), "stamp refused: the drive is leaving");
+                    return false;
+                }
+            };
         // What:     `shared.sweeps.drive.stamp(path)` asks the drive for the file's size and modification time.
         //           It is the block's last expression, so its value becomes `stamped`; the guard drops when the block ends.
         // Why:      the fingerprint and the facts stamp come from this one look while the guard keeps the drive counted open.

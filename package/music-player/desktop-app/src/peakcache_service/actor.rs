@@ -620,13 +620,14 @@ impl ActorState {
     ) -> Option<[u8; 16]> {
         // What: count the metadata look and the whole-file read as one open on the drive.
         // Why: both touch the music file and must not race an eject.
-        let _open_while_reading = match crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp() {
-            Ok(guard) => guard,
-            Err(_) => {
-                tracing::debug!(path = %path.display(), "no opaque reference while the drive is leaving");
-                return None;
-            }
-        };
+        let _open_while_reading =
+            match crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    tracing::debug!(path = %path.display(), "no opaque reference while the drive is leaving");
+                    return None;
+                }
+            };
         let listed = crate::peakcache::listed_from_path_while_the_drive_is_counted(path)?;
         let path_slice: Arc<[PathBuf]> = Arc::from(vec![path.to_path_buf()]);
         let listed_slice = [listed];
