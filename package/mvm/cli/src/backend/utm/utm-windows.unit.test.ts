@@ -682,6 +682,8 @@ await describe({
           catch (error: unknown) {
             net = error;
           }
+          expect(String(net,),).toContain('does not make a windows machine with --network none yet',);
+          expect(String(net,),).toContain('virtserialport name org.qemu.guest_agent.0',);
           expect(String(net,),).toContain('Automatic Repair',);
           expect(String(net,),).toContain('no machine was made',);
           expect(await readHostNotes({ alias: world.alias, os: 'macos', },),).toHaveLength(0,);

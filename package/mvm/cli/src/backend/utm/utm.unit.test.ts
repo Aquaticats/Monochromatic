@@ -1330,6 +1330,7 @@ await describe({
           catch (error: unknown) {
             shot = error;
           }
+          expect(String(shot,),).toContain('does not take a picture of Linux machine',);
           expect(String(shot,),).toContain('Display array is empty',);
           expect(String(shot,),).toContain('utmctl has no screenshot subcommand',);
           let net: unknown;
@@ -1344,6 +1345,7 @@ await describe({
           catch (error: unknown) {
             net = error;
           }
+          expect(String(net,),).toContain('does not make a Linux machine with --network none',);
           expect(String(net,),).toContain('Operation not supported by the backend.',);
           expect(String(net,),).toContain('no machine was made',);
         },);

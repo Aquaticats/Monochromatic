@@ -417,6 +417,7 @@ await describe({
           catch (error: unknown) {
             shot = error;
           }
+          expect(String(shot,),).toContain('does not take a picture of macOS machine',);
           expect(String(shot,),).toContain('VZVirtualMachineView',);
           expect(await pathStands(out,),).toBe(false,);
           let net: unknown;
@@ -433,6 +434,8 @@ await describe({
           catch (error: unknown) {
             net = error;
           }
+          expect(String(net,),).toContain('does not make a macos machine with --network none yet',);
+          expect(String(net,),).toContain('VZVirtioSocketDevice',);
           expect(String(net,),).toContain('VZVirtualMachineConfiguration',);
           expect(String(net,),).toContain('no machine was made',);
           await utmBackend.destroy({ by: 'name', word: 'mac-shot', },);

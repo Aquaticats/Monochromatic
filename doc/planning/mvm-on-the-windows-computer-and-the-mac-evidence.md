@@ -2282,8 +2282,9 @@ all attempts were destroyed and nothing of ours remained under `/Volumes/MacData
   `wscreen1` was created in 34.0 s,
   its 1024x768 desktop PNG was saved in 1.27 s (1014032 bytes),
   and it was destroyed in 10.9 s.
-  `--network none` is refused:
-  adding UTM's own virtio-serial guest-agent device (`virtio-serial-pci` or `virtio-serial-pci-non-transitional` with `virtserialport,chardev=org.qemu.guest_agent,name=org.qemu.guest_agent.0`) made a fresh copy of the kept Windows base enter Automatic Repair ("Diagnosing your PC") on two runs,
+  `--network none` is not made yet:
+  adding UTM's own virtio-serial guest-agent device (`virtserialport` name `org.qemu.guest_agent.0`) broke the start of a fresh copy of the kept Windows base,
+  which came up in Automatic Repair ("Diagnosing your PC") on two runs,
   while the unchanged starter booted the desktop in 34 s;
   QEMU's monitor carries only screen,
   keys and power-off,
@@ -2293,7 +2294,8 @@ all attempts were destroyed and nothing of ours remained under `/Volumes/MacData
   no QEMU process and no QEMU monitor socket),
   `utmctl exec` and `utmctl file push` answer `Operation not supported by the backend.`,
   and the bundle's `Serial` is only a PTY.
-  `--network none` and `screenshot` are refused with that reason.
+  `--network none` and `screenshot` are refused with that reason;
+  mvm does not make them yet for this kind.
   The real create of `lprobe` took 32.9 s (including key generation),
   its refusal wrote no file,
   and its destroy took 2.9 s.
@@ -2301,5 +2303,11 @@ all attempts were destroyed and nothing of ours remained under `/Volumes/MacData
   Virtualization.framework exposes the screen only through a `VZVirtualMachineView` window (`VZVirtualMachineView.h`),
   the helper opens no window and the framework has no pixel readback call;
   the trial's guest `screencapture` also failed.
-  `--network none` and `screenshot` are refused with that reason;
+  `--network none` is not made yet:
+  Virtualization.framework offers a virtio socket device (`VZVirtioSocketDevice`) that something in the guest would have to answer,
+  and no such helper runs in macOS;
+  `screenshot` is not taken yet:
+  mvm's helper opens no window and the framework shows a screen in a `VZVirtualMachineView` (`VZVirtualMachineView.h`),
+  with no pixel readback call;
+  the trial's guest `screencapture` also failed;
   the refusal wrote no file.
