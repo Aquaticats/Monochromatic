@@ -128,7 +128,7 @@ pub type CopyFileExclusively = fn(&Path, &Path) -> Result<(), CopyFileFailure>;
 /// ```ts
 /// function place(source: string, destination: string, entry: Entry): void;
 /// ```
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub(super) fn place(
     source: &Path,
     destination: &Path,
