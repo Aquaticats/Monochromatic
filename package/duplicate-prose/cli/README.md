@@ -33,8 +33,9 @@ Each output line is one JSON object:
 
 A passage is one paragraph,
 inside a list item or not.
-An item whose text stands in no paragraph of its own (a tight list) is one passage,
-and a nested list item is a passage of its own.
+In an item without blank lines (a tight list) each stretch of text between blocks is one passage,
+so text before a code block and text after it are two.
+A nested list item is a passage of its own.
 Headings,
 fenced and indented code,
 HTML comments,
