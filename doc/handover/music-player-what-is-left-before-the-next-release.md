@@ -91,9 +91,10 @@ and 4 lost their mend in a later change.
   and the CI session adds the cache entry to the push checks on its branch
   `perf/monorepo-task-core-exec-the-android-checks-take-the-rust-parts-from-the-last-run`.
   Four test processes with a smaller heap are on `main` since 2026-12-26
-  (`6a23036b6da`).
-  Left to do:
-  read what the first push check with both parts takes at GitHub.
+  (`6a23036b6da`) and save about a minute there.
+  Once the cache is on `main`,
+  compare the three machines the Android job runs on:
+  one that is still far behind means the tasks need another split.
 - A desktop change waits for others and then runs on Windows and the Mac together with them:
   a minute on a Mac costs ten units of the month's 250,000 on Namespace.
 - Left open and not started:
