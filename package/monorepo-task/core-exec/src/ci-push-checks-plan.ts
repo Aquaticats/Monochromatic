@@ -402,8 +402,8 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
     }
     if (
       (check.nightly === true)
-      && (input.kind === 'dispatch')
-      && (named.size === 0)
+        && (input.kind === 'dispatch')
+        && (named.size === 0)
     ) {
       decisions.push(notNamedNightlyDecisionOf(check,),);
       continue;
