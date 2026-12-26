@@ -7,9 +7,19 @@
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
+  PNPM_WORKSPACE_PATH,
+  SANDBOX_DEPS_PATH,
+  UNIT_TEST_EXEMPT_PATH,
+} from './ci-push-checks-package-tests-inputs.data.ts';
+import {
   lockImpactOfRange,
   movesAToolThatRunsTests,
 } from './ci-push-checks-package-tests-lock-changes.ts';
+import {
+  sandboxDepsImpactOf,
+  unitTestExemptImpactOf,
+  workspaceImpactOf,
+} from './ci-push-checks-package-tests-per-entry-inputs.ts';
 import {
   PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
   PNPM_LOCK_PATH,
@@ -219,6 +229,9 @@ export function readersOf({
  @param rootBuild - what the range's change of the root `BUILD` reaches, or nothing when it was not read by content, which
    leaves that file a shared input
 
+ @param rootInputsShared - whether the inputs the root `BUILD` gives every test select every package, which the browser
+   tests check keeps and this check no longer does
+
  @returns all packages, or the selected package folders ordered
 
  @example
@@ -235,6 +248,7 @@ export async function selectTestedPackages({
   textAt,
   rootBuild,
   sharedInputPatterns = PACKAGE_TESTS_SHARED_INPUT_PATTERNS,
+  rootInputsShared = false,
 }: {
   readonly changed: ChangedPaths;
   readonly redPackages: readonly string[];
@@ -244,6 +258,7 @@ export async function selectTestedPackages({
   readonly textAt: CommitTextReader;
   readonly rootBuild?: RootBuildImpact;
   readonly sharedInputPatterns?: readonly string[];
+  readonly rootInputsShared?: boolean;
 },): Promise<PackageSelection> {
   /**
    The changed paths, in the order the range listed them.
@@ -264,6 +279,7 @@ export async function selectTestedPackages({
     sharedInputPatterns,
     testable,
     catalogueWasRead: catalogue.retasked !== undefined,
+    rootInputsShared,
   },);
   if ((changed.start === WHOLE_TREE_START)
     || pathsForSharedInputsOf({
@@ -320,12 +336,124 @@ export async function selectTestedPackages({
     };
   }
   /**
+   The texts of one content-read input at the range's two commits.
+
+   @param path - the input's repository-relative path
+
+   @returns its text before and after
+
+   @example
+   ```ts
+   await endsOf('sandbox-deps.json');
+   ```
+   */
+  async function endsOf(path: string,): Promise<readonly string[]> {
+    return await Promise.all([
+      changed.start,
+      headCommit,
+    ].map(async function textOfEnd(commit: string,): Promise<string> {
+      return await textAt({
+        commit,
+        path,
+      },);
+    },),);
+  }
+  /**
+   Whether this check reads `sandbox-deps.json` by its entries in this range.
+   */
+  const readsSandboxDeps = (!rootInputsShared) && paths.includes(SANDBOX_DEPS_PATH,);
+  /**
+   `sandbox-deps.json` at the range's two commits.
+   */
+  const sandboxEnds = readsSandboxDeps ? await endsOf(SANDBOX_DEPS_PATH,) : [];
+  /**
+   What a change of `sandbox-deps.json` reaches.
+   */
+  const sandboxDeps = readsSandboxDeps
+    ? sandboxDepsImpactOf({
+      before: sandboxEnds[0] ?? '',
+      after: sandboxEnds[1] ?? '',
+    },)
+    : {
+      all: false,
+      folders: [],
+    } as const;
+  if (sandboxDeps.all) {
+    return {
+      all: true,
+      packages: [],
+      reason: `${sandboxDeps.reason}, so it tests every package`,
+    };
+  }
+  /**
+   What a change of `pnpm-workspace.yaml` reaches.
+   */
+  const workspace = (!rootInputsShared) && paths.includes(PNPM_WORKSPACE_PATH,)
+    ? (async function workspaceOfEnds() {
+      /**
+       The workspace file at each end.
+       */
+      const [before, after,] = await endsOf(PNPM_WORKSPACE_PATH,);
+      return workspaceImpactOf({
+        before: before ?? '',
+        after: after ?? '',
+        lockText: await textAt({
+          commit: headCommit,
+          path: PNPM_LOCK_PATH,
+        },),
+      },);
+    })()
+    : Promise.resolve({
+      all: false,
+      folders: [],
+    } as const);
+  /**
+   The workspace's impact once read.
+   */
+  const workspaceImpact = await workspace;
+  if (workspaceImpact.all) {
+    return {
+      all: true,
+      packages: [],
+      reason: `${workspaceImpact.reason}, so it tests every package`,
+    };
+  }
+  /**
+   Whether this check reads `unit_test_exempt_packages.json` by its entries in this range.
+   */
+  const readsExemptList = (!rootInputsShared) && paths.includes(UNIT_TEST_EXEMPT_PATH,);
+  /**
+   `unit_test_exempt_packages.json` at the range's two commits.
+   */
+  const exemptEnds = readsExemptList ? await endsOf(UNIT_TEST_EXEMPT_PATH,) : [];
+  /**
+   What a change of `unit_test_exempt_packages.json` reaches.
+   */
+  const exempt = readsExemptList
+    ? unitTestExemptImpactOf({
+      before: exemptEnds[0] ?? '',
+      after: exemptEnds[1] ?? '',
+    },)
+    : {
+      all: false,
+      folders: [],
+    } as const;
+  if (exempt.all) {
+    return {
+      all: true,
+      packages: [],
+      reason: `${exempt.reason}, so it tests every package`,
+    };
+  }
+  /**
    Every folder a change reaches through the dependency graph, the testable ones among them or not.
    */
   const reached = withDependentsOf({
     folders: [
       ...changedFoldersOf(paths,),
       ...impact.folders,
+      ...sandboxDeps.folders,
+      ...workspaceImpact.folders,
       ...(rootBuild?.reached ?? []),
     ],
     graph: graphWithTaskEdges({
@@ -343,6 +471,7 @@ export async function selectTestedPackages({
           tested: testable.tested,
         },),
         ...(rootBuild?.listed ?? []),
+        ...exempt.folders,
         ...(catalogue.retasked ?? []),
       ].filter(function isTested(folder: string,): boolean {
         return testable.tested

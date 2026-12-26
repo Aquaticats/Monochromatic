@@ -2731,12 +2731,18 @@ A crate's window test runs in the Rust tests check instead.
   that another check now runs or that an exemption names is let go.
 - Every testable package when a change reaches them all:
   a file the job itself runs,
+  `BUILD` and `pants.toml`,
+  which Pants reads for every target it runs,
   the compiler options of `package/config/typescript/`,
   which some packages take without declaring the dependency,
-  the root files `sandbox_root_inputs` names,
+  the packages `package/pnpm-override/` puts in place of others in every sandbox,
+  `.browserslistrc` and `browserslist-data.lock.json`,
+  which `file-enforcer write` resolves into the file every build reads its targets from,
   a change of `node`,
   `pnpm` or `pants` in `chromapm.lock.json`,
   and a change of `pnpm-lock.yaml` that reaches them all.
+  The list is `src/ci-push-checks-package-tests-inputs.data.ts`,
+  and each path there names the line or tool that reads it.
 
 The files the job itself runs are read from the commit under test by
 `ci-push-checks-package-tests-job-files.ts`,
@@ -2748,12 +2754,23 @@ with the source folder of each workspace package they import by name.
 The rest of the package that holds most of them,
 `package/monorepo-task/core-exec`,
 is tested like any other package.
-This check does not use the plan's other shared inputs:
-a change to one selects the packages that depend on it or declare they read it.
+This check does not use the plan's other shared inputs,
+nor the root files `sandbox_root_inputs` gives every test as cache inputs:
+a change to a root file the check's programs and tools do not open selects no package,
+or only a package whose own tasks declare that file.
+So `.gitignore`,
+`oxlint.config.ts` and `chromapm.plan.jsonc` are not shared inputs of this check,
+and `speed_test_entries.json` is read by the package test kinds check alone
+(`src/package-test-kinds-check.ts`),
+not by this one.
+Every one of them is still checked by the daily run,
+which starts this check over the whole tree whatever changed
+(`src/ci-push-checks-per-package-decision.ts`,
+the `schedule` branch).
 
 The root `BUILD` is read by its content,
 as "A change of the root `BUILD`" says.
-Two other inputs that change many times a day are read more closely:
+The inputs that change many times a day are read more closely:
 
 - `.github/workflows/` and `.github/actions/` select only the packages that declare they read them,
   by the project's choice:
@@ -2768,6 +2785,23 @@ Two other inputs that change many times a day are read more closely:
   15 reached every package and the rest a median of one.
   `ci-push-checks-per-package-lock-layout.ts` reads pnpm's layout line by line;
   a test compares its reading of the repository's lock with a YAML parser's.
+- `pnpm-workspace.yaml` is read by its content:
+  a change of one `catalog` entry selects the packages whose manifest declares that tool from the catalog and their
+  dependents,
+  and any other change of the file selects every package
+  (`src/ci-push-checks-package-tests-per-entry-inputs.ts`).
+- `sandbox-deps.json` is read by its content:
+  it holds one entry for each package and `package/monorepo-task/pants-build/src/sandbox-setup.ts` reads it for every
+  target that runs in a sandbox,
+  so an entry's change selects that package and its dependents,
+  and a change of the root entry selects every package.
+- `unit_test_exempt_packages.json` is read by its content:
+  it holds one entry for each package and `src/root-unit-test-discovery.ts` reads it for every package's `test.unit`,
+  so an entry's change selects that package alone.
+
+An input that cannot be read selects every package,
+and the browser tests check keeps its own selection over the package tests check's shared patterns
+and the root files the root `BUILD` gives every test.
 
 The declared inputs are not complete:
 they were written by a generator that was removed and are kept by hand since.
