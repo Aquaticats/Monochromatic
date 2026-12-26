@@ -166,7 +166,7 @@ pub(crate) fn land_batch_body(
 fn superseded_held_commit_for_amend(
     the: &TheAttempt<'_>
 ) -> Option<crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held>{
-    if !the.first.amend {
+    if !the.first.amend || true {
         return None;
     }
     let (records, _damaged) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(the.first.git_dir.as_path());
