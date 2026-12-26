@@ -420,11 +420,12 @@ async function changeWorld<Result>(
     Result
   ],
 ): Promise<Result> {
-  return await changeJsonStateFile({
-    change,
-    path: worldPath,
-    read: readWorld,
-  },);
+  const [next, result,] = change(worldAtStart,);
+  await writeFile(
+    worldPath,
+    JSON.stringify(next,),
+  );
+  return result;
 }
 
 /**
