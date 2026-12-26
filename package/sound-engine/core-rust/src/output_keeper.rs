@@ -30,13 +30,13 @@ use std::time::{
     Instant,
 };
 
+/// Where the ring's read end is when no output holds it.
+use sound_output_recovery::RingHome;
 /// The rules shared with the Android player.
 use sound_output_recovery::{
     Recovery,
     SETTLE_AFTER_LOSS,
 };
-/// Where the ring's read end is when no output holds it.
-use sound_output_recovery::RingHome;
 
 /// The output as the player sees it,
 /// and how one is opened.
@@ -61,8 +61,11 @@ mod attempt;
 use attempt::{
     Ring,
     attempt_on_a_thread,
-    same_ring,
 };
+
+/// What the keeper does with an attempt's answer.
+#[path = "output_keeper_after_an_attempt.rs"]
+mod after_an_attempt;
 
 /// What the player keeps to open an output again.
 pub struct OutputKeeper {
@@ -179,7 +182,9 @@ impl OutputKeeper {
             return Vec::new();
         };
         let open_error = match self.output.as_mut() {
-            Some(output) => output.open(&ring.home, ring.rate, ring.channels, ring.rate as usize).err(),
+            Some(output) => output
+                .open(&ring.home, ring.rate, ring.channels, ring.rate as usize)
+                .err(),
             None => None,
         };
         if let Some(error) = open_error {
@@ -210,7 +215,11 @@ impl OutputKeeper {
         // A stretch still running (the stream was waiting, or was opened and never took a sample) goes on,
         // so an output that is opened and lost over and over is still told about after it stayed away.
         if self.recovery.is_some() {
-            return self.note_refused("the sound output was lost before it took a sample".to_string(), now, playing);
+            return self.note_refused(
+                "the sound output was lost before it took a sample".to_string(),
+                now,
+                playing,
+            );
         }
         tracing::warn!("the sound output was lost");
         self.recovery = Some(Recovery::starting_at(now, SETTLE_AFTER_LOSS));
@@ -300,7 +309,12 @@ impl OutputKeeper {
                 Err(mpsc::TryRecvError::Empty) => {}
                 Ok((Ok(output), ring)) => {
                     self.attempt = None;
-                    notices.extend(self.take_opened_output(output, ring.as_ref(), player_playing, draining));
+                    notices.extend(self.take_opened_output(
+                        output,
+                        ring.as_ref(),
+                        player_playing,
+                        draining,
+                    ));
                 }
                 Ok((Err(cause), _)) => {
                     self.attempt = None;
@@ -308,7 +322,11 @@ impl OutputKeeper {
                 }
                 Err(mpsc::TryRecvError::Disconnected) => {
                     self.attempt = None;
-                    notices.extend(self.note_refused("opening the sound output stopped without an answer".to_string(), now, player_playing));
+                    notices.extend(self.note_refused(
+                        "opening the sound output stopped without an answer".to_string(),
+                        now,
+                        player_playing,
+                    ));
                 }
             }
         }
@@ -364,56 +382,5 @@ impl OutputKeeper {
             self.attempt = Some(attempt_on_a_thread(open, worker, None, self.ring.clone()));
         }
         return notices;
-    }
-
-    /// An attempt succeeded.
-    fn take_opened_output(
-        &mut self,
-        output: Box<dyn SoundOutput>,
-        opened_around: Option<&Ring>,
-        playing: bool,
-        draining: bool,
-    ) -> Vec<OutputNotice> {
-        if !same_ring(opened_around, self.ring.as_ref()) {
-            // A load or a seek replaced the ring while the output was opening: move it over, off this thread.
-            if let Some((open, worker)) = self.open.as_ref() {
-                self.attempt =
-                    Some(attempt_on_a_thread(open, worker, Some(output), self.ring.clone()));
-            }
-            return Vec::new();
-        }
-        output.set_playing(playing);
-        output.set_draining(draining);
-        self.output = Some(output);
-        return Vec::new();
-    }
-
-    /// An attempt was refused.
-    fn note_refused(
-        &mut self,
-        cause: String,
-        now: Instant,
-        playing: bool,
-    ) -> Vec<OutputNotice> {
-        tracing::warn!(cause = %cause, "the sound output did not open");
-        self.cause = cause;
-        let Some(recovery) = self.recovery.as_mut() else {
-            return Vec::new();
-        };
-        if playing {
-            recovery.refused(now);
-        } else {
-            recovery.refused_while_paused(now);
-        }
-        // A player that never had an output says so at once, as it always has.
-        if self.starting {
-            self.starting = false;
-            recovery.mark_told();
-            return vec![OutputNotice::Told {
-                asked: false,
-                reason: self.cause.clone(),
-            }];
-        }
-        return Vec::new();
     }
 }
