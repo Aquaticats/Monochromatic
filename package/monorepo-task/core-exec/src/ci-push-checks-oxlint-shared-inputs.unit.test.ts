@@ -733,20 +733,13 @@ await describe({
               all: false,
               packages: [],
             },);
-            if (range.range === '20d27f093f1..b8b7b3a8504') {
-              expect(selectOxlintPackages({
-                ...base,
-                changed,
-                versionOnlyManifestPaths: versionOnly,
-              },).all,).toBe(false,);
-            }
-            else {
-              expect(selectOxlintPackages({
-                ...base,
-                changed,
-                versionOnlyManifestPaths: versionOnly,
-              },).all,).toBe(true,);
-            }
+            // Neither range has a change that selects every package: the range with the no-job list changes entries that
+            // name two packages, not the whole list.
+            expect(selectOxlintPackages({
+              ...base,
+              changed,
+              versionOnlyManifestPaths: versionOnly,
+            },).all,).toBe(false,);
           },
         },);
       },),
