@@ -135,10 +135,6 @@ export type CratePoolOutcome = {
    Whether its targets passed, one failed, or none was started.
    */
   readonly verdict: 'passed' | 'failed' | 'not-looked-at';
-  /**
-   How long it took, in milliseconds.
-   */
-  readonly milliseconds: number;
 };
 
 /**
@@ -285,18 +281,18 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
     readonly at: number;
     readonly count: number;
   },) => string;
-  readonly notLookedAtOf: (folder: string, reason: string,) => Omit<Outcome, 'milliseconds'>;
-  readonly runCrate: (request: BufferedCrateRun,) => Promise<Omit<Outcome, 'milliseconds'>>;
+  readonly notLookedAtOf: (folder: string, reason: string,) => Outcome;
+  readonly runCrate: (request: BufferedCrateRun,) => Promise<Outcome>;
   readonly measuredTimeOf: CrateMeasuredTime;
   readonly afterOutcomeOf?: (request: {
     readonly folder: string;
-    readonly outcome: Omit<Outcome, 'milliseconds'>;
+    readonly outcome: Outcome;
     readonly milliseconds: number;
   },) => void;
   readonly aloneOf?: (folder: string,) => boolean;
   readonly print?: (line: string,) => void;
   readonly printError?: (line: string,) => void;
-},): Promise<readonly Outcome[]> {
+},): Promise<readonly (Outcome & { readonly milliseconds: number })[]> {
   /**
    How many crates run at once on this machine.
    */
@@ -374,25 +370,6 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
     for (const resolve of waiting) resolve();
   }
   /**
-   Waits until a condition holds.
-
-   @param condition - what the crate waits for
-
-   @example
-   ```ts
-   await waitForTurn(() => activeCount === 0);
-   ```
-   */
-  async function waitForTurn(condition: () => boolean,): Promise<void> {
-    /* oxlint-disable eslint/no-await-in-loop -- it waits for every running crate to finish before it may start. */
-    while (!condition()) {
-      await new Promise<void>(function waitForWake(resolve,) {
-        turnWaiters.push(resolve,);
-      },);
-    }
-    /* oxlint-enable eslint/no-await-in-loop */
-  }
-  /**
    The outcome of a crate the deadline left unstarted.
 
    @param folder - the crate folder
@@ -404,7 +381,7 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
    notLookedAt({ folder: 'package/a/core' });
    ```
    */
-  function notLookedAt({ folder, }: { readonly folder: string; },): Outcome {
+  function notLookedAt({ folder, }: { readonly folder: string; },): Outcome & { readonly milliseconds: number } {
     printError(`::error::${folder} was not looked at: ${CRATE_TIME_RAN_OUT_REASON}`,);
     return {
       ...notLookedAtOf(
@@ -427,13 +404,23 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
        */
       const isAlone = runsAlone(folder,);
       if (isAlone) waitingAloneCount += 1;
-      await waitForTurn(isAlone
+      /**
+       Whether this crate may start now.
+       */
+      const turnAllowed = isAlone
         ? function aloneTurn(): boolean {
           return (activeCount === 0) && !aloneRunning;
         }
         : function sharedTurn(): boolean {
           return !aloneRunning && (waitingAloneCount === 0);
-        });
+        };
+      /* oxlint-disable eslint/no-await-in-loop -- it waits for every running crate to finish before it may start. */
+      while (!turnAllowed()) {
+        await new Promise<void>(function waitForWake(resolve,) {
+          turnWaiters.push(resolve,);
+        },);
+      }
+      /* oxlint-enable eslint/no-await-in-loop */
       if (isAlone) {
         waitingAloneCount -= 1;
         if (now() >= deadline) {
@@ -488,7 +475,7 @@ export async function runCratesInBoundedPool<Outcome extends CratePoolOutcome>({
       /**
        What became of the crate, without the time it took.
        */
-      let outcome: Omit<Outcome, 'milliseconds'>;
+      let outcome: Outcome;
       try {
         outcome = await runCrate({
           folder,

@@ -3480,7 +3480,8 @@ Each matrix leg is one shard;
 which loads `ci-push-checks-rust-lint-times.data.json`) and gives each
 shard its crates longest first.
 `ci-push-checks-rust-lint-job-run.ts` runs up to the machine's share of crates at once,
-read from the machine's processors and memory by `ci-push-checks-rust-lint-crates-at-once.ts`.
+read from the machine's processors and memory by `ci-push-checks-rust-crates-at-once.ts`,
+the pool both Rust checks share.
 Each crate reserves two and a half processors and 4 GiB,
 beside 2 GiB for the runner,
 Node and Pants:
@@ -3495,7 +3496,8 @@ and 264 with what the last run built
 (runs 51946926452 and 51948528397).
 Each crate's own targets still run in order,
 because they share its build folder,
-and the crates run in the bounded pool of `run-in-a-bounded-pool.ts`.
+and the crates run in the bounded pool of `run-in-a-bounded-pool.ts`,
+wrapped by the shared `runCratesInBoundedPool`.
 
 Each crate's output is buffered while it runs and printed as one `::group::` when it is done,
 so two crates' lines never mix.
@@ -3517,18 +3519,21 @@ The measured-time line keeps the form `measured-time rust-lint <folder> <millise
 
 #### What the measured times mean for the shards
 
-A crate's measured time is now wall time while up to the machine's share of crates ran beside it,
-so it includes the time it waited for processors while its neighbours compiled.
-The nightly renewal adjusts the list to those parallel runs,
-and the warning for a crate far longer than its listed time compares runs of the same shape.
-The sum of the times is no longer how long one leg takes:
-`ci-push-checks-rust-lint-shards.ts` divides that sum by the machine's crates-at-once before sizing the shards,
-and still gives each shard its crates longest first,
-which balances the work each leg's slots carry.
+The list `ci-push-checks-rust-lint-times.data.json` holds GitHub's times,
+one crate after another.
+The job prints the measured-time line only when it ran one crate at a time,
+which is how GitHub's machines of 4 processors and 16 GiB run,
+and prints none when crates ran beside each other,
+so a time measured beside others never enters the list as if it were the same thing.
+The nightly renewal reads the scheduled runs of `main`,
+which run on GitHub's machines,
+so it renews the list with one-after-another times.
+The warning for a crate far longer than its listed time compares the same shape of run.
+The sum of the times is how long one leg takes on GitHub,
+and `ci-push-checks-rust-lint-shards.ts` sizes the shards from that sum,
+giving each shard its crates longest first.
 A single crate longer than a leg's target still bounds that leg's wall time,
 and no extra shard shortens it.
-The plan reads the share from the machine that plans it,
-which is the same kind of runner the legs use.
 
 #### Why it is a job of its own
 
