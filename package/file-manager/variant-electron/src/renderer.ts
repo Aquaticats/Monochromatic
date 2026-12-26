@@ -136,6 +136,11 @@ function applyDebugTintFromQuery(): void {
  ```
  */
 async function bootFileManager(): Promise<void> {
+  // PLANTED FAULT: temporary processor cost to show the first-use speed test turns red.
+  const plantedFaultEnd = performance.now() + 300;
+  let plantedFaultSpins = 0;
+  while (performance.now() < plantedFaultEnd) plantedFaultSpins += 1;
+  if (plantedFaultSpins < 0) throw new Error('planted fault spin counter went negative',);
   applyDebugTintFromQuery();
 
   /**
