@@ -63,10 +63,13 @@ export const MAXIMUM_ERROR_TEXT_LENGTH = 400;
  */
 export function shortErrorText(text: string,): string {
   /**
+   The output without surrounding spaces.
+   */
+  const trimmed = text.trim();
+  /**
    The output with its line breaks turned into spaces.
    */
-  const oneLine = text.trim()
-    .replaceAll(
+  const oneLine = trimmed.replaceAll(
     '\n',
     ' ',
   );

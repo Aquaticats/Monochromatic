@@ -158,29 +158,42 @@ export async function probeFlatpakRepository(
      */
     const { answer } = entry;
     /**
-     Its HTTP status and curl exit status.
+     Its HTTP status.
      */
-    const { exitStatus, httpStatus } = answer;
+    const { httpStatus } = answer;
+    /**
+     Its curl exit status.
+     */
+    const { exitStatus } = answer;
     return (httpStatus !== HTTP_OK_STATUS) || (exitStatus !== 0);
   },);
   if (missing.length === 0) return true;
   /**
-   The failed URLs with their answers, in order.
+   One description per failed probe.
    */
-  const described = missing.map(function describe(entry: ProbedRepositoryPath,) {
+  const describedLines = missing.map(function describe(entry: ProbedRepositoryPath,) {
     /**
-     The probe's answer and URL.
+     The probe's answer.
      */
-    const { answer, url } = entry;
+    const { answer } = entry;
     /**
-     Its HTTP status and curl exit status.
+     The probe's URL.
      */
-    const { exitStatus, httpStatus } = answer;
+    const { url } = entry;
+    /**
+     Its HTTP status.
+     */
+    const { httpStatus } = answer;
+    /**
+     Its curl exit status.
+     */
+    const { exitStatus } = answer;
     return `${url} (HTTP ${String(httpStatus,)}, curl exit ${String(exitStatus,)})`;
-  },)
-    .join(
-    '; ',
-  );
+  },);
+  /**
+   The failed URLs with their answers, joined for one sentence.
+   */
+  const described = describedLines.join('; ',);
   recordFailure(`The player's Flatpak repository at ${baseUrl} is empty or not published: ${described}. The publish-flatpak job uploads the release's Flatpak, its description files and its signed summary there; until it has, the documented install command ${baseUrl}/${FLATPAKREF_PATH} has nothing to install.`,);
   return false;
 }

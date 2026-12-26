@@ -351,9 +351,17 @@ export async function publishedFlatpakKeys(
   },),);
   for (const entry of answers) {
     /**
-     The download's answer, description name and URL.
+     The download's answer.
      */
-    const { answer, name, url } = entry;
+    const { answer } = entry;
+    /**
+     Description file name.
+     */
+    const { name } = entry;
+    /**
+     Description file URL.
+     */
+    const { url } = entry;
     if (!arrivedAtHttp200(answer,)) {
       recordFailure(`The Flatpak description file ${name} could not be downloaded from ${url} (curl exit ${String(answer.exitStatus,)}, HTTP ${String(answer.httpStatus,)}).`,);
       return PUBLISHED_KEY_UNREADABLE;

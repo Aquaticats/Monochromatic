@@ -99,14 +99,28 @@ export async function checkFlatpakFromRepository(
   },);
   if (keys === PUBLISHED_KEY_UNREADABLE) return;
   /**
+   Keys the repository description names.
+   */
+  const { repoKeys } = keys;
+  /**
+   Keys the app description names.
+   */
+  const { refKeys } = keys;
+  /**
+   Repository description's keys in one order.
+   */
+  const sortedRepoKeys = repoKeys.toSorted();
+  /**
    Repository description's key set as text.
    */
-  const sortedRepoKeys = keys.repoKeys.toSorted();
   const repoKeysText = sortedRepoKeys.join(', ',);
+  /**
+   App description's keys in one order.
+   */
+  const sortedRefKeys = refKeys.toSorted();
   /**
    App description's key set as text.
    */
-  const sortedRefKeys = keys.refKeys.toSorted();
   const refKeysText = sortedRefKeys.join(', ',);
   if (repoKeysText !== refKeysText) {
     recordFailure(`The Flatpak repository's two description files name different signing keys: music-player.flatpakrepo names ${repoKeysText} and ${FLATPAKREF_FILE} names ${refKeysText}.`,);
@@ -161,12 +175,22 @@ export async function checkFlatpakFromRepository(
     return;
   }
   /**
-   Version line of `flatpak info`.
+   Standard output of `flatpak info`.
    */
-  const infoLines = info.stdout.split('\n',);
+  const infoOutput = info.stdout;
+  /**
+   Lines of `flatpak info`.
+   */
+  const infoLines = infoOutput.split('\n',);
+  /**
+   Lines of `flatpak info` with surrounding spaces removed.
+   */
   const trimmedInfoLines = infoLines.map(function trimmed(line: string,): string {
     return line.trim();
   },);
+  /**
+   Version line of `flatpak info`.
+   */
   const infoVersion = trimmedInfoLines.find(function versionLine(line: string,): boolean {
     return line.startsWith(INFO_VERSION_PREFIX,);
   },);
@@ -269,9 +293,16 @@ export async function checkFlatpakFromRepository(
     }
     else {
       /**
+       Installed remote's fingerprints.
+       */
+      const trustedFingerprints = trusted.fingerprints;
+      /**
+       Installed remote's fingerprints in one order.
+       */
+      const sortedTrustedKeys = trustedFingerprints.toSorted();
+      /**
        Installed remote's fingerprints as text.
        */
-      const sortedTrustedKeys = trusted.fingerprints.toSorted();
       const installedKeysText = sortedTrustedKeys.join(', ',);
       if (installedKeysText !== refKeysText) {
         recordFailure(`The installed Flatpak remote ${remote} trusts signing key(s) ${installedKeysText || 'none'}, but ${FLATPAKREF_FILE} names ${refKeysText}.`,);
