@@ -12,18 +12,6 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
-// What:     `const val HOST_KEY_NAVIGATE_FROM_EDITOR: Boolean = false` decides whether global chords may leave the
-//           template editor.
-// Why:      The planning record leaves unsaved-template handling open, so the default keeps the editor in place.
-//           Setting it to true lets Search, Settings, and the same-visit Search focus run from the editor.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const HOST_KEY_NAVIGATE_FROM_EDITOR = false;
-// ```
-/** Whether the Search and Settings shortcuts may leave the template editor. */
-const val HOST_KEY_NAVIGATE_FROM_EDITOR: Boolean = false
-
 // What:     `enum class HostKeyRoute` names the four destinations that the shortcut rules tell apart.
 // Why:      The host's full route type lives in the app package, so the pure rules use this smaller copy of its kinds.
 //
@@ -746,17 +734,17 @@ fun hostKeyNextPlaybackMode(mode: PlaybackMode): PlaybackMode {
 // What:     `private fun hostKeySearchCommandFor(press: HostKeyPress): HostKeyCommand` picks the Search command for
 //           the route.
 // Why:      On Search the shortcut only refocuses the field, so the query survives; elsewhere it opens a new visit.
-//           The editor is left in place unless the navigation policy allows it.
+//           The editor owns its keys, so Search never leaves it (D106).
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // const hostKeySearchCommandFor = (p) => p.route === "search" ? "focus-search"
-//   : p.route === "editor" && !NAVIGATE_FROM_EDITOR ? "unhandled" : "open-search";
+//   : p.route === "editor" ? "unhandled" : "open-search";
 // ```
 /** Chooses the Search command for the route that received the key. */
 private fun hostKeySearchCommandFor(press: HostKeyPress): HostKeyCommand = when {
     press.context.route == HostKeyRoute.SEARCH -> HostKeyCommand.FocusSearch
-    press.context.route == HostKeyRoute.EDITOR && !HOST_KEY_NAVIGATE_FROM_EDITOR -> HostKeyCommand.Unhandled
+    press.context.route == HostKeyRoute.EDITOR -> HostKeyCommand.Unhandled
     else -> HostKeyCommand.OpenSearch
 }
 
@@ -780,17 +768,17 @@ private fun hostKeyPickerCommandFor(press: HostKeyPress): HostKeyCommand =
 
 // What:     `private fun hostKeySettingsCommandFor(press: HostKeyPress): HostKeyCommand` opens Settings unless already
 //           open.
-// Why:      The Settings chord does nothing on the page it opens, and it leaves the editor only under the policy.
+// Why:      The Settings chord does nothing on the page it opens, and the editor owns its keys (D106).
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // const hostKeySettingsCommandFor = (p) => p.route === "settings" ? "unhandled"
-//   : p.route === "editor" && !NAVIGATE_FROM_EDITOR ? "unhandled" : "open-settings";
+//   : p.route === "editor" ? "unhandled" : "open-settings";
 // ```
 /** Chooses the Settings command for the route that received the key. */
 private fun hostKeySettingsCommandFor(press: HostKeyPress): HostKeyCommand = when {
     press.context.route == HostKeyRoute.SETTINGS -> HostKeyCommand.Unhandled
-    press.context.route == HostKeyRoute.EDITOR && !HOST_KEY_NAVIGATE_FROM_EDITOR -> HostKeyCommand.Unhandled
+    press.context.route == HostKeyRoute.EDITOR -> HostKeyCommand.Unhandled
     else -> HostKeyCommand.OpenSettings
 }
 
