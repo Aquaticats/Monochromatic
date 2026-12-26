@@ -221,6 +221,25 @@ fn first_mapped_focus_claimed() -> FirstMappedFocusClaimed {
 /// ```
 pub const WINDOW_READINESS_BOUND: Duration = Duration::from_secs(1);
 
+/// How long a window whose accessibility toplevel appeared after the fallback focus
+///  keeps its probe before the late activation wait ends.
+///
+/// What:
+///      `pub const LATE_ACCESSIBILITY_RECOVERY_BOUND: Duration = Duration::from_secs(10)`.
+/// Why:
+///       On a 2 CPU container the Slint fixture exposed its named toplevel 0.3 to 0.8 s
+///  after its process started,
+///       while the 16-processor push check left its speech test without a title or button
+///       for 30 s;
+///       ten seconds leaves room for a loaded client to publish its tree after the fallback
+///       and still ends the recovery wait of an app that never registers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LATE_ACCESSIBILITY_RECOVERY_BOUND_MS = 10000;
+/// ```
+pub const LATE_ACCESSIBILITY_RECOVERY_BOUND: Duration = Duration::from_secs(10);
+
 /// How often the compositor timer checks the accessibility readiness probe.
 ///
 /// What:
@@ -260,19 +279,51 @@ pub fn first_focus_is_due(
     return accessible_ready || now >= deadline;
 }
 
-/// One mapped toplevel waiting for its readiness-gated first keyboard focus.
+/// Whether a surface focused at the fallback bound needs focus delivered again.
 ///
 /// What:
-///      `pub struct PendingMappedFocus { surface, probe, deadline }`.
-///  Holds the Wayland surface,
-///  its running accessibility probe,
-///  and the instant after which focus is given even without an accessible object.
+///      `pub fn late_activation_is_due(focused_before_ready: bool, probe: Option<&ToplevelAccessibilityProbe>) -> bool`.
+///  True only when fallback focus was already given and the named accessible toplevel
+///  has appeared since;
+///       then the toolkit saw host focus before its tree existed and did not announce activation.
 /// Why:
-///       The calloop timer needs all three across polls without running D-Bus work.
+///       Keeping the decision a pure function lets a test hold a real delayed accessibility
+///       object against the same rule the timer runs before refocusing the window.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PendingMappedFocus = { surface: Surface; probe?: Probe; deadline: Instant };
+/// function lateActivationIsDue(focusedBeforeReady: boolean, probe?: Probe): boolean {
+///   return focusedBeforeReady && (probe?.isReady() ?? false);
+/// }
+/// ```
+pub fn late_activation_is_due(
+    focused_before_ready: bool,
+    probe: Option<&ToplevelAccessibilityProbe>,
+) -> bool {
+    let accessible_ready = probe.is_some_and(|observed| return observed.is_ready());
+    return focused_before_ready && accessible_ready;
+}
+
+/// One mapped toplevel waiting for its readiness-gated first keyboard focus.
+///
+/// What:
+///      `pub struct PendingMappedFocus { surface, probe, deadline, focused_before_ready, recovery_deadline }`.
+///  Holds the Wayland surface,
+///  its running accessibility probe,
+///  the instant after which focus is given even without an accessible object,
+///  whether that fallback focus was given,
+///  and the instant after which a probe that still has not seen the named toplevel is dropped.
+/// Why:
+///       The calloop timer needs these across polls without running D-Bus work,
+///  and a client that publishes its tree after the fallback needs one more focus transition
+///  to announce its activation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PendingMappedFocus = {
+///   surface: Surface; probe?: Probe; deadline: Instant;
+///   focusedBeforeReady: boolean; recoveryDeadline?: Instant;
+/// };
 /// ```
 pub struct PendingMappedFocus {
     /// The mapped toplevel waiting for its first keyboard focus.
@@ -281,6 +332,10 @@ pub struct PendingMappedFocus {
     probe: Option<ToplevelAccessibilityProbe>,
     /// Instant after which focus is given regardless of the accessibility observation.
     deadline: Instant,
+    /// Whether focus was already given before the named accessible toplevel appeared.
+    focused_before_ready: bool,
+    /// Instant after which an unready late probe is dropped without refocusing.
+    recovery_deadline: Option<Instant>,
 }
 
 /// Reads a toplevel's Wayland title from its surface state.
@@ -347,6 +402,36 @@ pub fn focus_surface(
     );
 }
 
+/// Clears and re-gives keyboard focus to one surface.
+///
+/// What:
+///      `fn refocus_surface(state: &mut Compositor, surface: WlSurface)`.
+///  Sends one keyboard leave before the keyboard enter that [`focus_surface`] sends.
+/// Why:
+///       A toolkit whose accessibility tree appeared after its first keyboard enter already had
+///  host focus,
+///       so only a true false-to-true focus transition makes it announce the window activation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function refocusSurface(state: Compositor, surface: Surface): void {
+///   state.keyboard.setFocus(undefined);
+///   focusSurface(state, surface);
+/// }
+/// ```
+fn refocus_surface(
+    state: &mut Compositor,
+    surface: WlSurface,
+) {
+    let Some(keyboard) = state.seat.get_keyboard() else {
+        return;
+    };
+    // What:  Clearing keyboard focus sends `wl_keyboard.leave` to the surface.
+    // Why:   The following focus gives the toolkit a second focus-in event for its published tree.
+    keyboard.set_focus(state, None, SERIAL_COUNTER.next_serial());
+    focus_surface(state, surface);
+}
+
 /// Schedules readiness-gated first keyboard focus for a newly mapped toplevel.
 ///
 /// What:
@@ -409,6 +494,8 @@ pub fn schedule_mapped_focus(
         surface,
         probe,
         deadline,
+        focused_before_ready: false,
+        recovery_deadline: None,
     });
     if state.pending_focus_timer_scheduled {
         return;
@@ -432,10 +519,12 @@ pub fn schedule_mapped_focus(
 /// What:
 ///      `fn on_initial_focus_timer(_deadline: Instant, _metadata: &mut (), state: &mut Compositor) -> TimeoutAction`.
 ///  Polls the pending probe without blocking;
-///  when the named accessible toplevel is seen or the fallback deadline passes,
-///  takes the pending surface,
-///  skips it when it was destroyed or already focused,
-///  and otherwise calls [`focus_surface`].
+///  when the named accessible toplevel is seen before the fallback deadline,
+///  gives first focus;
+///  when the fallback deadline passes first,
+///  gives first focus and keeps watching for a late named toplevel until
+///  [`LATE_ACCESSIBILITY_RECOVERY_BOUND`],
+///  then clears and re-gives focus once it appears so the toolkit announces its activation.
 /// Why:
 ///       A named function fills calloop's callback signature without a closure,
 ///  and all bus waiting stays on the probe's worker thread.
@@ -444,27 +533,38 @@ fn on_initial_focus_timer(
     _metadata: &mut (),
     state: &mut Compositor,
 ) -> TimeoutAction {
-    let due = match state.pending_focus.as_ref() {
-        Some(pending) => {
-            first_focus_is_due(Instant::now(), pending.deadline, pending.probe.as_ref())
-        }
-        None => {
-            state.pending_focus_timer_scheduled = false;
-            return TimeoutAction::Drop;
-        }
-    };
-    if !due {
-        return TimeoutAction::ToDuration(FIRST_FOCUS_POLL_INTERVAL);
-    }
-    state.pending_focus_timer_scheduled = false;
-    let Some(pending) = state.pending_focus.take() else {
+    let Some(mut pending) = state.pending_focus.take() else {
+        state.pending_focus_timer_scheduled = false;
         return TimeoutAction::Drop;
     };
+    let now = Instant::now();
     let accessible_ready = pending
         .probe
         .as_ref()
         .is_some_and(|probe| return probe.is_ready());
-    if !accessible_ready {
+    if accessible_ready {
+        state.pending_focus_timer_scheduled = false;
+        let surface = pending.surface;
+        if !surface.is_alive() {
+            return TimeoutAction::Drop;
+        }
+        let currently_focused = state
+            .seat
+            .get_keyboard()
+            .and_then(|keyboard| return keyboard.current_focus());
+        if late_activation_is_due(pending.focused_before_ready, pending.probe.as_ref()) {
+            if currently_focused.as_ref() == Some(&surface) {
+                debug!("re-sending keyboard focus after the named accessible toplevel appeared");
+                refocus_surface(state, surface);
+            }
+        } else if currently_focused.as_ref() != Some(&surface) {
+            focus_surface(state, surface);
+        }
+        return TimeoutAction::Drop;
+    }
+    let fallback_due =
+        !pending.focused_before_ready && first_focus_is_due(now, pending.deadline, None);
+    if fallback_due {
         let probe_error = pending
             .probe
             .as_ref()
@@ -473,20 +573,36 @@ fn on_initial_focus_timer(
             ?probe_error,
             "giving first keyboard focus at the readiness bound before the named accessible toplevel appeared"
         );
-    }
-    let surface = pending.surface;
-    if !surface.is_alive() {
+        let surface = pending.surface.clone();
+        if surface.is_alive() {
+            let currently_focused = state
+                .seat
+                .get_keyboard()
+                .and_then(|keyboard| return keyboard.current_focus());
+            if currently_focused.as_ref() != Some(&surface) {
+                focus_surface(state, surface);
+            }
+        }
+        let can_recover = pending.probe.is_some() && pending.surface.is_alive();
+        if can_recover {
+            pending.focused_before_ready = true;
+            pending.recovery_deadline = Some(now + LATE_ACCESSIBILITY_RECOVERY_BOUND);
+            state.pending_focus = Some(pending);
+            return TimeoutAction::ToDuration(FIRST_FOCUS_POLL_INTERVAL);
+        }
+        state.pending_focus_timer_scheduled = false;
         return TimeoutAction::Drop;
     }
-    let already_focused = state
-        .seat
-        .get_keyboard()
-        .and_then(|keyboard| return keyboard.current_focus())
-        .is_some_and(|focused| return focused == surface);
-    if !already_focused {
-        focus_surface(state, surface);
+    if pending.focused_before_ready {
+        let recovery_deadline = pending.recovery_deadline;
+        let expired = recovery_deadline.is_some_and(|deadline| return now >= deadline);
+        if expired || !pending.surface.is_alive() {
+            state.pending_focus_timer_scheduled = false;
+            return TimeoutAction::Drop;
+        }
     }
-    return TimeoutAction::Drop;
+    state.pending_focus = Some(pending);
+    return TimeoutAction::ToDuration(FIRST_FOCUS_POLL_INTERVAL);
 }
 
 /// Handle a toplevel that was destroyed or whose client disconnected.
