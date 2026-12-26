@@ -166,11 +166,12 @@ pub fn menu_items_for_actions(
             Some(chord) => shortcut_text(chord, platform),
             None => String::new(),
         };
+        let (label_before, access, label_after) = access_label(*action);
         items.push(MenuItemView {
             label: label(*action).to_string(),
-            label_before: access_label(*action).0,
-            access: access_label(*action).1,
-            label_after: access_label(*action).2,
+            label_before,
+            access,
+            label_after,
             icon: icon_index(*action),
             destructive: action.destructive(),
             divider_before: divider,
