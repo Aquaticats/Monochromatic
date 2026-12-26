@@ -58,18 +58,6 @@ use std::path::{
     PathBuf,
 };
 
-/// Write this add's list beside its slot's record,
-/// keyed by the origin snapshot's GUID and creation transaction group.
-pub(crate) fn write_this_adds_list(
-    home: &Path,
-    slot: &str,
-    origin_identity: SnapshotIdentity,
-    list: &KeptList,
-) -> Result<(), String> {
-    let path: PathBuf = home.join(leave_out_list_file_name(slot, origin_identity));
-    return write_kept_list_atomically_with(path.as_path(), list, &mut || {});
-}
-
 /// Write the walked list when the route has one,
 /// and log why when it cannot be written.
 pub(crate) fn note_the_walked_list(

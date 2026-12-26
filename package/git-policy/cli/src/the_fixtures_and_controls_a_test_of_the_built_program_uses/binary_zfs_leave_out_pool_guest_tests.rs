@@ -30,8 +30,6 @@ use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_qui
     KeptList,
     ObjectIdentity,
     SnapshotIdentity,
-    encode_kept_list,
-    leave_out_list_file_name,
     mode_is_folder,
     read_kept_list,
     write_kept_list_atomically,
@@ -794,6 +792,8 @@ enum AddCase {
     ListCutInHalf,
     /// The earlier list names other leave-out rules.
     ListNamesOtherRules,
+    /// The account may not ask the pool for the difference.
+    NoDiffPermission,
     /// The second add is killed after its search and before its list is written.
     KillBeforeListWrite,
     /// The second add is killed after writing its temporary list and before the rename.
@@ -816,6 +816,7 @@ impl AddCase {
             AddCase::EarlierGone => "earlier-gone",
             AddCase::ListCutInHalf => "list-cut-in-half",
             AddCase::ListNamesOtherRules => "list-names-other-rules",
+            AddCase::NoDiffPermission => "no-diff-permission",
             AddCase::KillBeforeListWrite => "kill-before-list-write",
             AddCase::KillDuringListWrite => "kill-during-list-write",
         };
@@ -839,7 +840,8 @@ impl AddCase {
             | AddCase::FolderNoLongerTracked
             | AddCase::EarlierGone
             | AddCase::ListCutInHalf
-            | AddCase::ListNamesOtherRules => Some("walk"),
+            | AddCase::ListNamesOtherRules
+            | AddCase::NoDiffPermission => Some("walk"),
         };
     }
 }
@@ -1060,6 +1062,7 @@ fn run_add_pair_case(
         AddCase::EarlierGone
         | AddCase::ListCutInHalf
         | AddCase::ListNamesOtherRules
+        | AddCase::NoDiffPermission
         | AddCase::KillBeforeListWrite
         | AddCase::KillDuringListWrite => {
             make_in_source(fixture, "lo-case-base/.gradle");
@@ -1074,10 +1077,6 @@ fn run_add_pair_case(
         "case {label}: the first add failed: {}",
         String::from_utf8_lossy(first.stderr.as_slice())
     );
-    let first_record = fixture
-        .binding(FIRST_SLOT)
-        .expect("the first add's binding");
-    let first_snapshot: String = first_record.origin_snapshot.clone();
     match case {
         AddCase::BuildMade => {
             make_in_source(fixture, "lo-case-made/.gradle");
@@ -1161,6 +1160,21 @@ fn run_add_pair_case(
             list.rules_version = LEAVE_OUT_RULES_VERSION + 1;
             write_kept_list_atomically(files[0].as_path(), &list).expect("the other-rules list");
         }
+        AddCase::NoDiffPermission => {
+            let taken: Output = fixture.zfs(&[
+                "unallow",
+                "-l",
+                "-u",
+                "0",
+                "diff",
+                fixture.checkout().as_str(),
+            ]);
+            assert!(
+                taken.status.success(),
+                "case {label}: the diff permission cannot be withheld: {}",
+                String::from_utf8_lossy(taken.stderr.as_slice())
+            );
+        }
         AddCase::KillBeforeListWrite | AddCase::KillDuringListWrite => {
             forget_the_earlier_add(fixture, FIRST_SLOT);
         }
@@ -1211,11 +1225,31 @@ fn run_add_pair_case(
         "case {label}: the second add failed: {}",
         String::from_utf8_lossy(second.stderr.as_slice())
     );
+    let second_stderr: String = String::from_utf8_lossy(second.stderr.as_slice()).into_owned();
     assert!(
-        String::from_utf8_lossy(second.stderr.as_slice())
-            .contains("made the worktree as a ZFS clone"),
+        second_stderr.contains("made the worktree as a ZFS clone"),
         "case {label}: the second add made the worktree as a clone"
     );
+    if matches!(case, AddCase::NoDiffPermission) {
+        assert_eq!(
+            second_stderr.matches("zfs allow -l -u").count(),
+            1,
+            "case {label}: the add says once how to grant diff: {second_stderr}"
+        );
+        let restored: Output = fixture.zfs(&[
+            "allow",
+            "-l",
+            "-u",
+            "0",
+            "diff",
+            fixture.checkout().as_str(),
+        ]);
+        assert!(
+            restored.status.success(),
+            "case {label}: the diff permission is granted again: {}",
+            String::from_utf8_lossy(restored.stderr.as_slice())
+        );
+    }
     let timing: String = fixture.timing_record_line(SECOND_SLOT);
     let record: serde_json::Value = serde_json::from_str(timing.as_str()).expect("a timing record");
     let way: String = record["notes"]["leaveOutWay"]
@@ -1233,7 +1267,6 @@ fn run_add_pair_case(
         .binding(SECOND_SLOT)
         .expect("the second add's binding");
     let second_snapshot: String = second_record.origin_snapshot.clone();
-    let _ = first_snapshot;
     let mounted: SnapshotMount = mount_snapshot(second_snapshot.as_str());
     let tracked: HashSet<Vec<u8>> = tracked_dirs_of(fixture);
     let (full_left_out, _folders): (Vec<(Vec<u8>, bool)>, u64) =
@@ -1267,6 +1300,30 @@ fn a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change() {
     }
     let fixture: Fixture = Fixture::prepare();
     let base: String = fixture.git(&["rev-parse", "HEAD"]).trim().to_string();
+    let granted: Output = fixture.zfs(&[
+        "allow",
+        "-l",
+        "-u",
+        "0",
+        "diff",
+        fixture.checkout().as_str(),
+    ]);
+    assert!(
+        granted.status.success(),
+        "the diff permission is granted for the list arms: {}",
+        String::from_utf8_lossy(granted.stderr.as_slice())
+    );
+    let exclude: PathBuf = fixture.common().join("info").join("exclude");
+    let previous_exclude: String = std::fs::read_to_string(exclude.as_path()).unwrap_or_default();
+    let mut excluded: String = previous_exclude.clone();
+    for line in ["lo-case-*/", "lo-bulk/", "lo-big/"] {
+        if !excluded.lines().any(|held| return held == line) {
+            excluded.push_str(line);
+            excluded.push('\n');
+        }
+    }
+    std::fs::create_dir_all(exclude.parent().expect("the info folder")).expect("the info folder");
+    std::fs::write(exclude.as_path(), excluded.as_bytes()).expect("the exclude grows");
     for index in 0..WALK_FILL_FOLDERS {
         let folder: String = format!("lo-bulk/f{}/d{}", index / 100, index % 100);
         std::fs::create_dir_all(fixture.root.join(folder.as_str())).expect("a walk folder");
@@ -1285,12 +1342,120 @@ fn a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change() {
         AddCase::EarlierGone,
         AddCase::ListCutInHalf,
         AddCase::ListNamesOtherRules,
+        AddCase::NoDiffPermission,
         AddCase::KillBeforeListWrite,
         AddCase::KillDuringListWrite,
     ] {
         run_add_pair_case(&fixture, base.as_str(), case);
     }
     remove_cases_in_source(&fixture);
+    make_big_tree(&fixture);
+    for pair in 0..5 {
+        fixture.clear_the_slot(FIRST_SLOT);
+        fixture.clear_the_slot(SECOND_SLOT);
+        let full: Output = fixture.run_add(FIRST_SLOT);
+        assert!(
+            full.status.success(),
+            "pair {pair}: the full-search add failed: {}",
+            String::from_utf8_lossy(full.stderr.as_slice())
+        );
+        let full_record: serde_json::Value =
+            serde_json::from_str(fixture.timing_record_line(FIRST_SLOT).as_str())
+                .expect("the full add's timing record");
+        assert_eq!(
+            full_record["notes"]["leaveOutWay"].as_str(),
+            Some("walk"),
+            "pair {pair}: the full search walked"
+        );
+        let full_left_out: usize = list_of_slot(&fixture, FIRST_SLOT).entries.len();
+        print_measurement(pair, "full", &full_record, full_left_out);
+        let listed: Output = fixture.run_add(SECOND_SLOT);
+        assert!(
+            listed.status.success(),
+            "pair {pair}: the list-way add failed: {}",
+            String::from_utf8_lossy(listed.stderr.as_slice())
+        );
+        let list_record: serde_json::Value =
+            serde_json::from_str(fixture.timing_record_line(SECOND_SLOT).as_str())
+                .expect("the list add's timing record");
+        assert_eq!(
+            list_record["notes"]["leaveOutWay"].as_str(),
+            Some("list"),
+            "pair {pair}: the second add followed the list: {}",
+            fixture.timing_record_line(SECOND_SLOT)
+        );
+        let list_left_out: KeptList = list_of_slot(&fixture, SECOND_SLOT);
+        assert_eq!(
+            list_left_out.entries.len(),
+            full_left_out,
+            "pair {pair}: the list-way add left out the same count"
+        );
+        print_measurement(pair, "list", &list_record, list_left_out.entries.len());
+        fixture.clear_the_slot(FIRST_SLOT);
+        fixture.clear_the_slot(SECOND_SLOT);
+    }
+    remove_big_tree(&fixture);
+    std::fs::write(exclude.as_path(), previous_exclude.as_bytes())
+        .expect("the exclude is restored");
+}
+
+/// Remove the measurement's large tree from the source.
+fn remove_big_tree(fixture: &Fixture) {
+    let _removed: std::io::Result<()> = std::fs::remove_dir_all(fixture.root.join("lo-big"));
+}
+
+/// Make a checkout of the main checkout's size:
+/// about 65,000 folders and 70,000 files,
+/// with about 500 left-out folders among them.
+fn make_big_tree(fixture: &Fixture) {
+    let big: PathBuf = fixture.root.join("lo-big");
+    std::fs::create_dir_all(big.as_path()).expect("the big tree root");
+    for group in 0..1_000 {
+        let group_path: PathBuf = big.join(format!("g{group}"));
+        std::fs::create_dir_all(group_path.as_path()).expect("a group folder");
+        for leaf in 0..65 {
+            let leaf_path: PathBuf = group_path.join(format!("d{leaf}"));
+            std::fs::create_dir_all(leaf_path.as_path()).expect("a leaf folder");
+            std::fs::write(leaf_path.join("file.txt"), format!("file {group} {leaf}\n"))
+                .expect("a leaf file");
+        }
+        if group < 500 {
+            let ignored: PathBuf = group_path.join(".gradle");
+            std::fs::create_dir_all(ignored.as_path()).expect("a left-out folder");
+            std::fs::write(ignored.join("marker.txt"), b"gradle\n").expect("a left-out file");
+        }
+        for extra in 0..5 {
+            let leaf_path: PathBuf = group_path.join(format!("d{extra}"));
+            std::fs::write(
+                leaf_path.join(format!("extra-{extra}.txt")),
+                format!("extra {group} {extra}\n"),
+            )
+            .expect("an extra file");
+        }
+    }
+}
+
+/// Print one measurement line from one add's timing record.
+fn print_measurement(
+    pair: usize,
+    name: &str,
+    record: &serde_json::Value,
+    left_out: usize,
+) {
+    let notes = &record["notes"];
+    let text = |key: &str| -> String {
+        return notes[key].as_str().unwrap_or("").to_string();
+    };
+    println!(
+        "LEAVE_OUT_POOL_MEASURE pair={pair} way={name} folders_listed={} entries_listed={} entry_lookups={} pool_requests={} objects_asked={} asking_ms={} walk_ms={} left_out={left_out}",
+        text("leaveOutFoldersListed"),
+        text("leaveOutEntriesListed"),
+        text("leaveOutEntryLookups"),
+        text("leaveOutPoolRequests"),
+        text("leaveOutPoolObjectsAsked"),
+        text("leaveOutAskingMs"),
+        text("leaveOutWalkMs"),
+    );
 }
 
 //endregion A real add twice, comparing the second add's list with a full walk

@@ -216,8 +216,8 @@ fn a_list_is_written_beside_its_slot_record_keyed_by_its_snapshot() {
     let tracked: std::collections::HashSet<Vec<u8>> = std::collections::HashSet::new();
     let identity: SnapshotIdentity = snapshot(71, 82);
     let list: KeptList = list_of(identity, 900, 1_000, &tracked);
-    write_this_adds_list(home.as_path(), "topic", identity, &list).expect("the list writes");
     let path: PathBuf = home.join(leave_out_list_file_name("topic", identity));
+    write_kept_list_atomically(path.as_path(), &list).expect("the list writes");
     assert!(path.is_file(), "{} is the list's file", path.display());
     assert_eq!(
         read_kept_list(path.as_path()).expect("the list reads"),
