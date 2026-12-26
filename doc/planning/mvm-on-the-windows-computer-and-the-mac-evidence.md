@@ -1860,3 +1860,65 @@ It was installed with Microsoft's public setup key and not activated.
   activation,
   Windows Update,
   TPM and Secure Boot.
+
+## Real run of the Hyper-V backend on 2026-12-26
+
+**Written by Claude**,
+unapproved and non-final.
+Run from the worktree through `node package/mvm/cli/src/cli.ts` on `x13-win`
+with two vCPUs and 2 GiB per machine,
+using the read-only base already on the host.
+A first create at the default 8 GiB was destroyed at once and remade at 2 GiB;
+the times below are the 2 GiB run.
+
+- create `hvr1`:
+  27.96 s,
+  including clean-up of an earlier cut-off note;
+  the next create `hvr2` beside it:
+  39.50 s;
+  list showing both:
+  2.28 s.
+- exec with exit status 7 and both streams apart:
+  4.85 s;
+  stdout held `stdout-line` only and stderr held `stderr-line` only.
+- push of 131072 random bytes:
+  3.63 s;
+  pull back:
+  3.98 s;
+  SHA-256 of local and pulled bytes were equal.
+- destroy `hvr1`:
+  4.71 s and 5.10 s on two runs;
+  destroy `hvr2`:
+  6.75 s;
+  destroy of the cut-off machine:
+  3.21 s;
+  list after each showed no machine.
+- A create cut off during its maker left a machine still standing;
+  the next create of that name refused with the machine identifier,
+  because the cut-off script printed a machine it had found and the caller
+  counted any found machine as left.
+  The script now prints `MACHINE` only when the machine still stands after
+  removal;
+  that machine-present case was not run again after the change.
+  A create cut off before its note was written was followed by a create that
+  answered in 26.34 s.
+- `--delete-after` registered its task and the task fired while this
+  computer's kept connection was closed;
+  no `mvm-*` task and no machine of the run stood at the end.
+  Both attempts at the create with `--delete-after` (35 s and 50 s) failed
+  their SSH readiness wait with status 255 after 120 s,
+  so the create returned nonzero while the host task removed the machine.
+  The reason the guest did not answer in those two runs was not found.
+  Reading the task settings through `Format-List` wrapped property names,
+  so the settings read now prints the three values as plain lines.
+- The relay program now prints its port and host process number,
+  listens on an operating-system-chosen loopback port,
+  serves each connection on its own task with a 1.5 s guest connect limit,
+  and is ended by the process number it printed when the call ends.
+  An earlier relay left on port 40000 by a previous run was not started by
+  this run and was left untouched.
+- At the end the host had no machine in `C:\ProgramData\mvm`,
+  no `mvm-*` scheduled task,
+  and the run's files and relays were gone;
+  the base,
+  `notes.json` and another run's `winapp` folder stood.
