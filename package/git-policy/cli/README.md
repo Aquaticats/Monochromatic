@@ -1223,6 +1223,11 @@ run the real Git unchanged.
   and the add or the removal takes the slot when it has.
   Before the try gives the slot back after unmounting its clone it writes `cloned` in the record,
   so the add resumes from the phase the record names.
+  A try that was asked to let go is forgotten wherever in its proof the word reached it,
+  and stops there rather than starting a comparison.
+  A repeated add that mounts a record whose fill marker is this add's proves the tree
+  and keeps it when a person changed it,
+  instead of cleaning or resetting it.
   A command that stands inside the unfinished worktree,
   or names it with `-C`,
   `--git-dir` or `--work-tree`,

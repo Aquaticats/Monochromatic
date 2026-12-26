@@ -1,11 +1,13 @@
 //! What:
-//!  Three guest arms of an add that was cut off:
+//!  Four guest arms of an add that was cut off:
 //!  one cut off after its own clean step settles by itself,
-//!  and a removal or an add a person types succeeds while the service's try is held open.
+//!  a removal or an add a person types succeeds while the service's try is held open,
+//!  and a repeated add keeps a person's edits after a try that wrote `cloned` and gave way.
 //! Why:
 //!  The clean removes an empty folder of the checkout,
 //!  which once counted as somebody's edit for good,
-//!  and a try once held the slot's claim against the removal a person typed.
+//!  a try once held the slot's claim against the removal a person typed,
+//!  and a resumed fill once reset a tree edited after the marker.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -181,6 +183,54 @@ fn a_typed_add_takes_the_claim_from_a_held_try_and_finishes() {
         !fixture.the_try_of(name).contains("state=stays"),
         "the try that gave way is not remembered as failed: {}",
         fixture.the_try_of(name)
+    );
+    fixture.clear_the_slot(name);
+}
+
+/// An add typed again keeps the tracked edit and the new file a person wrote in the slot after the fill's marker,
+/// when a try wrote `cloned` and gave way.
+#[test]
+fn an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way() {
+    if !guest() {
+        return;
+    }
+    let mut fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name: &str = "unfinished-kept-edits";
+    fixture.clear_the_slot(name);
+    an_add_killed_after(&fixture, name, "index");
+    let slot: PathBuf = fixture.slot(name);
+    let tracked: PathBuf = slot.join("plain.txt");
+    let edited: &[u8] = b"edited by a person after the marker\n";
+    std::fs::write(tracked.as_path(), edited).expect("the tracked edit is saved");
+    let added: PathBuf = slot.join("written-by-a-person.txt");
+    let written: &[u8] = b"written by a person after the marker\n";
+    std::fs::write(added.as_path(), written).expect("the new file is written");
+    assert!(fixture.unmount(name), "the clone was mounted");
+    fixture.select_recovery_program();
+    let release: PathBuf = a_release(name);
+    let asked: Output =
+        fixture.a_command_that_wakes_the_service("untouched-unmounted", release.as_path());
+    assert!(asked.status.success());
+    fixture.serve_the_real_handler_until("the held try", &|| {
+        return release.with_extension("waiting").exists();
+    });
+    let mut command: Command = fixture.add_command(name, None);
+    let child: Child = spawn_owned(&mut command).expect("the typed add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let finished: Output = output_of_the_started_child(child);
+    let said: String = String::from_utf8_lossy(finished.stderr.as_slice()).into_owned();
+    assert_eq!(
+        std::fs::read(tracked.as_path()).expect("the tracked edit stands"),
+        edited,
+        "the tracked edit stands after the add answered ({:?}): {said}",
+        finished.status.code()
+    );
+    assert_eq!(
+        std::fs::read(added.as_path()).expect("the new file stands"),
+        written,
+        "the new file stands after the add answered ({:?}): {said}",
+        finished.status.code()
     );
     fixture.clear_the_slot(name);
 }

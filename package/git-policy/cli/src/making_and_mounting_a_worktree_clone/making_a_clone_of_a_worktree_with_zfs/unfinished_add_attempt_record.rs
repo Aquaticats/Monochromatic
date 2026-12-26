@@ -159,7 +159,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// ```ts
 /// // Built in: a `let` variable.
 /// ```
-use std::cell::RefCell;
+use std::cell::{
+    Cell,
+    RefCell,
+};
 /// Import borrowed and owned paths.
 /// What:
 ///  `Path` is a borrowed path and `PathBuf` an owned one.
@@ -551,6 +554,13 @@ pub(crate) fn a_command_asks(marker: &Path) -> bool {
 thread_local! {
     /// The file whose presence ends the try this thread makes.
     static WATCHED_WORD: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
+    /// Whether this thread's try was asked to let go during the work it ran.
+    static LET_GO: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Whether this thread's try let go because a command asked or the service stopped.
+pub(crate) fn the_try_let_go() -> bool {
+    return LET_GO.get();
 }
 
 /// The file a command of one slot leaves its word in.
@@ -571,6 +581,9 @@ pub(crate) fn watch_for_the_word(watched: Option<(&Path, &str)>) {
     // watchedWord = marker;
     // ```
     WATCHED_WORD.set(marker);
+    if watched.is_some() {
+        LET_GO.set(false);
+    }
 }
 
 /// What:
@@ -590,10 +603,12 @@ pub(crate) fn watch_for_the_word(watched: Option<(&Path, &str)>) {
 pub(crate) fn give_way_if_asked() -> Result<(), String> {
     // `.with_borrow` lends the boxed value to a named function and answers what it answers.
     if WATCHED_WORD.with_borrow(the_word_stands) {
+        LET_GO.set(true);
         return Err(String::from(GAVE_WAY));
     }
     // A service that was told to stop lets its looks end between two folders as a command asks it to.
     if monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping() {
+        LET_GO.set(true);
         return Err(String::from(SERVICE_STOPPED));
     }
     return Ok(());

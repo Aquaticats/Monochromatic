@@ -16,6 +16,7 @@ use super::{
     ask_to_give_way,
     give_way_if_asked,
     read_attempt,
+    the_try_let_go,
     watch_for_the_word,
     withdraw_the_word_to_give_way,
     write_attempt,
@@ -72,8 +73,15 @@ fn the_word_stops_only_the_thread_that_watches_for_it() {
     assert_eq!(give_way_if_asked(), Ok(()), "a word for another slot");
     ask_to_give_way(home.as_path(), "topic").expect("the word writes");
     assert_eq!(give_way_if_asked(), Err(String::from(GAVE_WAY)));
+    assert!(
+        the_try_let_go(),
+        "the try records that it was asked to let go"
+    );
     withdraw_the_word_to_give_way(home.as_path(), "topic");
     assert_eq!(give_way_if_asked(), Ok(()), "the word was withdrawn");
+    assert!(the_try_let_go(), "the flag outlives the withdrawn word");
+    watch_for_the_word(Some((home.as_path(), "topic")));
+    assert!(!the_try_let_go(), "the next try starts with no let-go flag");
     watch_for_the_word(None);
     remove(home.as_path());
 }

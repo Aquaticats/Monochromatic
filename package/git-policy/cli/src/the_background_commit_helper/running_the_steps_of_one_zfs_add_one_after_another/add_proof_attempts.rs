@@ -118,6 +118,8 @@ pub(crate) fn run_proof_attempts(
 ) -> Result<AttemptEnd, StepRefusal> {
     let mut attempt: u32 = 1;
     loop {
+        crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::give_way_if_asked()
+            .map_err(StepRefusal::refused)?;
         end_step_with(begin_step("zfsSnapshot"), step_snapshot(steps, record))?;
         end_step_with(begin_step("zfsClone"), step_clone(steps, record))?;
         // What: the new order reads the capture from the snapshot the root half mounted read-only,

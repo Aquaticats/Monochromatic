@@ -7114,6 +7114,11 @@ lets go,
 and the add or the removal takes the claim.
 Before a try gives the slot back after unmounting its clone it writes `cloned` in the binding,
 so the add resumes from the phase the record names.
+A try that was asked to let go is forgotten wherever in its proof the word reached it,
+and stops there rather than starting a comparison.
+A repeated add that mounts a record whose fill marker is this add's proves the tree
+and keeps it when a person changed it,
+instead of cleaning or resetting it.
 A try or a command inside the slot takes the slot's claim and re-reads the binding under it,
 so a completed add or a removed record between scan and claim is left alone;
 when the record is `mounted` and either the trash's manifest records the copied administration and its pointer entry,
