@@ -71,9 +71,9 @@ async function main(): Promise<void> {
           return line.trim();
         },);
       totalCompilings += compiled.length;
-      request.write(run.output,);
-      request.write(`\nTRIAL-COMPILED ${request.folder} ${JSON.stringify(compiled,)}\n`,);
-      request.write(`\nTRIAL-END ${request.folder} status=${String(run.status,)} seconds=${((Date.now() - started) / 1000).toFixed(1,)} compilings=${String(compiled.length,)}\n`,);
+      request.write?.(run.output,);
+      request.write?.(`\nTRIAL-COMPILED ${request.folder} ${JSON.stringify(compiled,)}\n`,);
+      request.write?.(`\nTRIAL-END ${request.folder} status=${String(run.status,)} seconds=${((Date.now() - started) / 1000).toFixed(1,)} compilings=${String(compiled.length,)}\n`,);
       return run;
     },
   },);
