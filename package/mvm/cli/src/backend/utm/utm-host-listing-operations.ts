@@ -26,10 +26,10 @@ import {
 import { endUtmMachine, } from './utm-end.ts';
 import { utmList, } from './utm-list.ts';
 import {
-  askUtmAndMacosMachineStates,
-  clearGoneMacosNotes,
-} from './utm-macos-listing-states.ts';
-import { isMacosNote, } from './utm-macos-machine.ts';
+  askUtmAndMacMachineStates,
+  clearGoneMacNotes,
+} from './utm-mac-listing-states.ts';
+import { isMacStarterNote, } from './mac-guest-note-kind.ts';
 import { clearOrphanMachineKeyFolders, } from './utm-ssh-keys.ts';
 
 //region Leftovers
@@ -93,6 +93,7 @@ async function leftoversOnOneMac(entry: HostEntry,): Promise<readonly Leftover[]
     'hold.json',
     baseFolderName,
     'macos-helper',
+    'windows-starter',
   ],);
   return entries.filter(function unaccounted(name,) {
     return (!bookkeeping.has(name,)) && (!noted.has(name,));
@@ -179,12 +180,12 @@ async function listOneMac(entry: HostEntry,): Promise<OneMacListing> {
   const listed = new Set(rows.map(function uuidOf(row,) {
     return row.uuid;
   },),);
-  await clearGoneMacosNotes({
+  await clearGoneMacNotes({
     alias,
     notes,
   },);
   for (const note of notes) {
-    if (isMacosNote(note,)) {
+    if (isMacStarterNote(note,)) {
       continue;
     }
     if ((note.state !== 'ready') || (note.machineId === undefined)
@@ -213,7 +214,7 @@ async function listOneMac(entry: HostEntry,): Promise<OneMacListing> {
    Rows of the Mac after stale notes were cleared.
    */
   const listedRows = await listMachinesOnHost({
-    askStates: askUtmAndMacosMachineStates,
+    askStates: askUtmAndMacMachineStates,
     backend: 'utm',
     entry,
   },);

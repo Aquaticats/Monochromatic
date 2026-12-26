@@ -317,9 +317,22 @@ impl Controller {
         &self,
         files: Vec<PathBuf>,
     ) {
+        // What: hold one open count for the whole report, and skip it while the drive is leaving.
+        // Why: a refused fingerprint is not a vanished file and must not be recorded as a new failure.
+        let _whole_report_open =
+            match crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    tracing::debug!(
+                        files = files.len(),
+                        "unplayable files are not recorded while the drive is leaving"
+                    );
+                    return;
+                }
+            };
         let mut versions = Vec::with_capacity(files.len());
         for file in files {
-            let version = crate::peakcache::fingerprint(&file);
+            let version = crate::peakcache::fingerprint_while_the_drive_is_counted(&file);
             versions.push((file, version));
         }
         self.report_unplayable_versions(versions);

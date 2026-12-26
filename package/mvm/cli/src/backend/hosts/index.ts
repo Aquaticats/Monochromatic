@@ -62,6 +62,7 @@ export {
   hostRootFolder,
   hostTempFilePath,
   listHostFolder,
+  readHostBytes,
   readHostText,
   removeHostFile,
   removeHostFileIfMatches,
