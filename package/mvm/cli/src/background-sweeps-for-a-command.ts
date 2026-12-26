@@ -12,6 +12,7 @@
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
+import { isAbsentPathError, } from './path-exists.ts';
 import {
   INTERNAL_RUN_OWNED_SWEEP_FLAG,
   sweepEndedRunMachines,
@@ -116,8 +117,9 @@ export async function sweepMachinesOfEndedRuns({
       await sweepEndedRunMachines({ kind, },);
     }
     catch (error: unknown) {
-      process.stderr
-        .write(`mvm: could not sweep the machines runs left: ${caughtValueText(error,)}\n`,);
+      if (!isAbsentPathError(error,))
+        process.stderr
+          .write(`mvm: could not sweep the machines runs left: ${caughtValueText(error,)}\n`,);
     }
   }
   /**
@@ -130,7 +132,14 @@ export async function sweepMachinesOfEndedRuns({
      Module starting the detached Google Cloud gone-run machine sweep.
      */
     const { startGcloudGoneRunMachineSweep, } = await import('./backend/gcloud/gone-run-machine-sweep-worker.ts');
-    await startGcloudGoneRunMachineSweep();
+    try {
+      await startGcloudGoneRunMachineSweep();
+    }
+    catch (error: unknown) {
+      if (!isAbsentPathError(error,))
+        process.stderr
+          .write(`mvm: could not sweep the Google Cloud machines runs left: ${caughtValueText(error,)}\n`,);
+    }
   }
 }
 

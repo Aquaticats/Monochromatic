@@ -1,0 +1,12 @@
+name = "music-player-flatpak"
+# The handler-only neutral bundle produced by `pants --no-pantsd export-codegen //package/config/flatpak-r2-worker:build`; the deploy tasks depend on
+# that build so wrangler ships the same artifact the unit tests exercised.
+main = "dist/final/neutral/worker.mjs"
+compatibility_date = "2026-06-01"
+workers_dev = true
+
+# Public reads are anonymous. Writes need the FLATPAK_WRITE_TOKEN secret, compared in
+# constant time as the LFS Worker compares its write secret.
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "music-player-flatpak"

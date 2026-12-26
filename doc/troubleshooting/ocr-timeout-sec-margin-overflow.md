@@ -434,7 +434,8 @@ and what that reader found is worked in.
 
 Before posting:
 
-- Make [the reproduction](https://github.com/Aquaticat/open-code-review-timeout-sec-overflow-reproduction) public.
+- [The reproduction](https://github.com/Aquaticat/open-code-review-timeout-sec-overflow-reproduction) is public since 2026-12-26;
+  nothing is left to do there.
 - Read the two linked places in the source and the patch,
   since the project asks the poster to understand them.
 - Post it signed in as yourself,

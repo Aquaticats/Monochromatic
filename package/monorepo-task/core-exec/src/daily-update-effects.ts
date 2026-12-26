@@ -10,10 +10,12 @@ import {
 } from '@monochromatic-dev/desktop-notification-core/ts';
 import spawn, { SubprocessError, } from 'nano-spawn';
 import {
+  mkdir,
   readFile,
   rm,
   writeFile,
 } from 'node:fs/promises';
+import { dirname, } from 'node:path';
 
 import {
   OUTPUT_TAIL_CHARACTERS,
@@ -256,14 +258,18 @@ export async function readUtf8OrMissing(absolutePath: string,): Promise<FileText
  await writeUtf8({ absolutePath: '/r/a', text: 'x', },);
  ```
  */
-export function writeUtf8({
+export async function writeUtf8({
   absolutePath,
   text,
 }: {
   readonly absolutePath: string;
   readonly text: string;
 },): Promise<void> {
-  return writeFile(
+  await mkdir(
+    dirname(absolutePath,),
+    { recursive: true, },
+  );
+  await writeFile(
     absolutePath,
     text,
   );

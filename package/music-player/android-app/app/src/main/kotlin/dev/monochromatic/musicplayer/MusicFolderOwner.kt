@@ -563,6 +563,18 @@ internal class MusicFolderOwner(
         if (answer.failed) {
             current.ended = true
         }
+        // Every run carries the last place, so whoever waits need not wait for every row of the opening. Where the
+        // provider's addresses follow no path, its song has a name only once the kept list stands beside this
+        // opening: the next run after that answers. A later complete on the same value is harmless.
+        if (!answer.failed && !current.place.isCompleted) {
+            /** The last place with its track's address, when this run names one. */
+            val place: FolderPlace? = answer.lastPlace?.let { last ->
+                last.copy(trackUri = current.facade.trackUriOf(last.path))
+            }
+            if (place != null && place.trackUri != null) {
+                current.place.complete(place)
+            }
+        }
         /** What the runs so far have made. */
         val reading: OpeningRead = current.reading ?: run {
             // What:     `wholeListOf(current)` picks the whole list the app shows, never a part shown before it.
@@ -599,10 +611,14 @@ internal class MusicFolderOwner(
             /** Address of this path's track. */
             val uri: String = current.facade.trackUriOf(path) ?: continue
             addresses[path] = uri
-            /** The row built for this song, or -1. */
+            /** The row built for this song, or one less than the negated matched row's position. */
             val row: Int = reading.add(uri, path, answer.facts[path])
-            if (row >= 0 && reading.levelsInRows) {
-                rowOf[uri] = row
+            if (row >= 0) {
+                if (reading.levelsInRows) {
+                    rowOf[uri] = row
+                }
+            } else if (!reading.levelsInRows) {
+                rowOf[uri] = -1 - row
             }
         }
         // A run with a path no address is known for yet is kept, so that a held list or a walk may name it.
@@ -623,8 +639,10 @@ internal class MusicFolderOwner(
                 writeAgain(current)
             }
         }
-        for ((uri, row) in rowOf) {
-            tracks[uri]?.let { track -> reading.setKnown(row, track) }
+        if (reading.levelsInRows) {
+            for ((uri, row) in rowOf) {
+                tracks[uri]?.let { track -> reading.setKnown(row, track) }
+            }
         }
         /** The whole list, once its last run stands in it. */
         val rows: PackedTracks? = if (answer.last) reading.rows() else null
@@ -640,6 +658,8 @@ internal class MusicFolderOwner(
             first = answer.first,
             last = answer.last,
             inRows = reading.levelsInRows,
+            placed = rowOf,
+            placedIn = reading.installedList,
         )
         if (rows != null) {
             finishOpened(current, answer, reading, rows, lastRunKept = unnamed)
