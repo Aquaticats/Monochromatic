@@ -176,22 +176,78 @@ then the stick was plugged in again and Windows mounted it at `D:`.
   it opened at `0:00` and Play went on from the start,
   not from the place it had before the stick left.
 
+## Case 4: player started before the stick is plugged in, and after it
+
+**Written by Claude.**
+The stick was detached,
+and the player was started with `E:\Music` while the folder was absent.
+- Before the plug:
+  launch host time 09:23:11.708;
+  first `ui_state` 09:23:12.302716 had `playing:false`,
+  `position:0.0`,
+  `current_index:null`;
+  snapshot at 09:23:18.400.
+  Window (`case4-before-plug.png`):
+  `The folder “Music” is not there right now.`
+  `It opens by itself when its drive is back.`
+  The deck is at `0:00` with the Play button.
+  A Windows toast at the bottom right reads `Music Player` / `Folder not there` /
+  `The folder “Music” is not there right now. It opens by itself when its drive is back.`
+- Plug and open:
+  stick attached at 09:23:18.401;
+  `letter=E seen=True ms=34` at 09:23:18.8876162;
+  `folder walk started root=E:\Music` at 09:23:21.343059Z;
+  `folder walk finished tracks=24 elapsed_ms=0` at 09:23:21.343504Z;
+  `warming sweep started tracks=24 workers=4 generation=2` at 09:23:21.364600Z.
+  Snapshot at 09:23:29.069,
+  last `ui_state` 09:23:21.346946:
+  `playing:false`,
+  `position:0.0`,
+  `current_index:null`,
+  `folder:"#"`.
+  Window (`case4-after-plug.png`):
+  rows 01 to 04 with `10:00 —∞ dBTP`,
+  deck `0:00` with Play;
+  the `Folder not there` toast is still visible on screen.
+  The folder opened by itself,
+  paused,
+  with the list.
+- Started after the plug:
+  the player was reset and started again with `E:\Music --start-playing` (launch host time 09:23:31.137);
+  `folder walk started root=E:\Music` at 09:23:31.735566Z;
+  `now playing emitted name=01.wav` at 09:23:31.783223Z;
+  `ui_state` 09:23:32.971121 had `playing:true`,
+  `position:1.2034920634920634`,
+  `current_index:0`;
+  snapshot at 09:23:38.236,
+  last `ui_state` 09:23:35.071331 had `playing:true`,
+  `position:3.3034920634920635`,
+  `current_index:0`,
+  `duration:600.0`.
+  Window (`case4-started-after.png`):
+  row 01 selected,
+  `1 of 24`,
+  `0:06` of `10:00`,
+  Pause button;
+  the `Folder not there` toast is still visible on screen.
+- Result:
+  started before the stick was plugged in,
+  the player showed the missing-folder message
+  and opened the list by itself,
+  paused,
+  when the stick appeared at `E:`;
+  started after the stick was plugged in,
+  it listed and played `01.wav`.
+
 ## Not shown
 
 **Written by Claude.**
-- Case 4 (player started before the stick is plugged in,
-  and after it)
-  was not valid in this round:
-  after case 3 the stick mounted at `D:` while the player was started with
-  `E:\Music`,
-  and the window said `The folder "Music" is not there right now.`
-  for both starts.
-  Case 4 with the path the stick really has remains to be run.
 - Case 5 (paused on a song:
   eject,
   pull,
   plug in again,
-  Play) was not run.
-- Case 1 was run once;
-  the eject outcome was not repeated with the event log.
+  Play) is in the section below when completed;
+  its results before that section was written are not shown here.
 - The cause of the place being lost in case 3 was not searched for.
+- The toast in the case 4 pictures was still visible after the folder was back;
+  whether Windows withdrew it in the notification centre was not checked.
