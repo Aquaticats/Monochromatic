@@ -129,20 +129,18 @@ class SweepLedger private constructor(private val swept: LongArray, private val 
         /** Tracks that failed before with the same signature. */
         val earlierFailures = Places()
         for (at in uris.indices) {
-            if (passedAt?.invoke(at) ?: passedBy(uris[at])) {
-                continue
-            }
-            /** The track. */
-            val uri: String = uris[at]
-            /** Key of this track with its current signature. */
-            val key: Long = keyOf(uri, signatureAt(at))
-            if (swept.binarySearch(key) >= 0) {
-                continue
-            }
-            if (failed.binarySearch(key) >= 0) {
-                earlierFailures.add(at)
-            } else {
-                fresh.add(at)
+            if (!(passedAt?.invoke(at) ?: passedBy(uris[at]))) {
+                /** The track. */
+                val uri: String = uris[at]
+                /** Key of this track with its current signature. */
+                val key: Long = keyOf(uri, signatureAt(at))
+                if (swept.binarySearch(key) < 0) {
+                    if (failed.binarySearch(key) >= 0) {
+                        earlierFailures.add(at)
+                    } else {
+                        fresh.add(at)
+                    }
+                }
             }
         }
         /** Whether the failures are tried again in this sweep. */
