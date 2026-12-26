@@ -47,9 +47,7 @@ import {
   pathsForWorkflowJobOf,
   workflowJobChangeOfRange,
 } from './ci-push-checks-what-a-workflow-change-reaches.ts';
-import {
-  versionOnlyPackageManifestPathsOfRange,
-} from './ci-push-checks-package-manifests-version-only.ts';
+import { versionOnlyPackageManifestPathsOfRange, } from './ci-push-checks-package-manifests-version-only.ts';
 import {
   pathsForSharedInputsOf,
   rootBuildOfRange,
