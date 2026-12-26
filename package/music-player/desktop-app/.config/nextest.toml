@@ -13,7 +13,7 @@ threads-required = "num-test-threads"
 priority = 100
 
 # The two picker-cost tests cost allocations, not wall time, and are the longest tests that run beside others:
-# 182 s and 80 s in dry run 51922051945. Nextest starts the binary's tests only after the library's, so they
+# 182 s and 80 s in release run 51922051945. Nextest starts the binary's tests only after the library's, so they
 # began at 365 s and set the tail of the suite (547 s wall, against 444 s when the measured durations are
 # scheduled longest-first). Starting them early moves that tail onto the short tests; no time bar is added.
 [[profile.default.overrides]]

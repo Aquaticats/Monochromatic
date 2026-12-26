@@ -21,7 +21,7 @@ the measurements are the logs'.
 Runs measured:
 
 - `51922051945`,
-  dry run on `main`,
+  release dispatch on `main` that failed at the proof job and published nothing,
   2026-12-26,
   version 0.2.0,
   job `Desktop (windows-2025)` success.
@@ -190,6 +190,46 @@ on 2026-12-25 and 2026-12-26 it was
 The runner's speed also varies:
 a cold test compile took 3.5 to 6.5 minutes with nothing changed.
 
+### Run 51931393706 (2026-12-26, same-day cache hits)
+
+The real release run started at 10:00 UTC,
+about an hour after 51922051945 saved its caches on `main`,
+so its caches were exact hits with the same pinned nightly.
+MinGW step,
+28.4 minutes:
+setup 0.62 (MSYS2 cache hit 0.03,
+MinGW install 0.36),
+test cache 0.26 (exact hit),
+test compile 1.10,
+debug build 0.62,
+linker print 0.47,
+debug checks 1.90,
+suite 9.08,
+clear 0.04,
+release compile 13.88,
+after 0.38.
+MSVC step,
+19.7 minutes:
+setup 0.30,
+test cache 0.40 (exact hit),
+test compile 1.54,
+debug build 0.50,
+linker print 0.39,
+debug checks 1.97,
+suite 8.79,
+clear 0.04,
+release cache 0.16 (exact hit),
+release compile 5.40,
+after 0.42.
+
+The same-day hits cut the MinGW test compile from 6.53 to 1.10 minutes and the MSVC release compile
+from 10.47 to 5.40,
+whose 5m23s `Finished` line follows only the project crates and the final crate
+with LTO and link:
+the 395 dependency crates were restored.
+The MinGW release compile stayed at 13.88 because it restores nothing.
+The hits cut the MSVC step from 25.0 to 19.7 minutes and the MinGW step from 34.1 to 28.4.
+
 ## Why each large part is as long as it is
 
 ### The test compile (6.53 minutes for MinGW, 1.36 for MSVC)
@@ -217,8 +257,13 @@ The registry part is about 1 to 2 seconds to download on a GitHub runner,
 as the MinGW release compile shows.
 The old entries also occupy the 10 GB budget:
 the cache API listed 45 entries of 10.44 GB on 2026-12-26,
-and the MSYS2 package cache (97 MB) missed in all three runs,
-costing a 25 s pacman download.
+and the MSYS2 package cache (97 MB) missed in the three earlier runs,
+costing about a 25 s pacman download.
+Run 51931393706 hit it the same day and its install took 0.36 against 0.42 minutes.
+What a same-day hit is worth is that run:
+minus 5.4 minutes of MinGW test compile,
+minus 5.1 minutes of MSVC release compile,
+and nothing for the MinGW release compile.
 
 The MinGW release compile restores and saves no desktop cache at all
 (`music-player-desktop-v1` restore,
@@ -291,6 +336,9 @@ The four timing tests that reserve every thread
 `search_scale_tests`,
 in `.config/nextest.toml`) add 130 s of serial time.
 Scheduling the measured durations longest-first gives 444 s with the same tests and the same durations.
+Runs 51723983874 and 51931393706 measured 8.36,
+8.79,
+9.08 and 8.63 minutes for the same suite.
 
 What can differ between the two suites:
 the source and the rustc are the same,
@@ -387,6 +435,65 @@ with the reason:
   tests are not taken out.
   **Question for the owner**,
   below.
+
+## The dry run: not dispatched
+
+The task allowed at most two dry runs of `.github/workflows/music-player-release.yml` on this branch,
+with `platforms=windows-x64,windows-x64-gnu`,
+and the owner's instruction of that day said to change the
+concurrency group on the branch first and to leave the Mac out of every dry run because GitHub was short of
+Mac runners (run 51931393706's Mac leg never started and was dropped after 15 minutes).
+
+**Written by Claude**:
+those two conditions cannot both hold on this branch.
+`SHARED_INPUTS` in `package/monorepo-task/core-exec/src/music-player-release-selection.ts` lists
+`.github/workflows/music-player-release.yml`,
+every file under `.github/actions/`,
+and everything under
+`package/monorepo-task/`.
+`decide` selects `EVERY_PLATFORM` when a branch changed any of them.
+This branch changes the workflow (the concurrency group the owner asked for) and the Windows test action
+(the merged debug build),
+and there is no branch-side edit that narrows the selection,
+because an edit to
+the selection program is itself under `package/monorepo-task/`.
+Run 51723983874's detect log shows the same widening for a workflow change:
+`##[notice]A shared input changed, and every platform's build reads it`.
+
+So a dispatch naming `platforms=windows-x64,windows-x64-gnu` would build all ten platforms,
+a `macos-15`
+leg included,
+contradicting the Mac instruction,
+and would use about eight runners for a measurement wanted
+on two.
+No run was dispatched,
+so the mends' after times on GitHub are not measured.
+
+What is measured instead is the run of the same day,
+51931393706:
+its exact cache hits cut the MinGW step
+to 28.4 minutes and the MSVC step to 19.7,
+while the MinGW release compile stayed at 13.88.
+With the mends worked in,
+the MinGW step's expected figures are about 31.8 minutes on a cache-miss day
+(34.1 minus 0.64 for the merged debug build and 1.7 for the suite schedule) and about 26.1 on a same-day
+hit (28.4 minus 0.62 and 1.7);
+the suite figure is the log-duration simulation above,
+not a nextest run.
+
+## Question for the owner: the dry run and the Mac
+
+How should a branch dry run be measured when the branch changes a shared input?
+Options:
+
+- Run all ten platforms once when Mac runners are free,
+  and read the Windows job from it.
+- Teach the selection that a change only to the workflow's concurrency block reaches no platform
+  (`music-player-release-selection.ts`),
+  which is its own decision record.
+- Keep the mends to the desktop app,
+  which is not a shared input,
+  and lose the action-side mend.
 
 ## Question for the owner: the MinGW suite
 
