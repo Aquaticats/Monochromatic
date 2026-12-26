@@ -1,10 +1,12 @@
 /**
  Ends one or every Windows Sandbox this backend recorded on the hosts offering
- it, removing a note only after clean-up proves it gone.
+ it, removing a note only after clean-up proves it gone. `destroy --all` ends
+ only notes this checkout wrote.
 
  @module
  */
 
+import { repositoryRootFrom, } from '../../repository-root.ts';
 import type { DestroyTarget, } from '../types.ts';
 import { hostsForBackend, } from '../hosts/config.ts';
 import { hostRootFolder, } from '../hosts/host-files.ts';
@@ -110,7 +112,8 @@ export async function destroyWindowsSandbox(target: DestroyTarget,): Promise<voi
 }
 
 /**
- Ends every Windows Sandbox this backend recorded on every host offering it.
+ Ends every Windows Sandbox this checkout's notes name on every host offering
+ the backend.
 
  @throws Error when clean-up leaves something
 
@@ -120,6 +123,10 @@ export async function destroyWindowsSandbox(target: DestroyTarget,): Promise<voi
  ```
  */
 export async function destroyAllWindowsSandboxes(): Promise<void> {
+  /**
+   Checkout mark of this checkout.
+   */
+  const checkout = await repositoryRootFrom(process.cwd(),);
   /**
    Every host offering this backend.
    */
@@ -144,10 +151,10 @@ export async function destroyAllWindowsSandboxes(): Promise<void> {
       os,
     },);
     /**
-     Notes of this backend on this host.
+     Notes of this backend this checkout wrote on this host.
      */
     const sandboxNotes = notes.filter(function ownBackend(note,) {
-      return note.backend === 'windows-sandbox';
+      return (note.backend === 'windows-sandbox') && (note.checkout === checkout);
     },);
     /**
      What ending each sandbox proved, with the note it belongs to.

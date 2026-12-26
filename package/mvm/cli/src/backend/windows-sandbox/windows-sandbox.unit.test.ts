@@ -8,13 +8,17 @@
  */
 
 import {
+  access,
   mkdir,
   mkdtemp,
   readFile,
   writeFile,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 import {
   describe,
@@ -141,6 +145,30 @@ async function sandboxIds(state: string,): Promise<readonly string[]> {
     if (!Error.isError(error,))
       throw error;
     return [];
+  }
+}
+
+/**
+ Finds the folder of the checkout holding the repository lock file above one
+ folder, as the notes record it.
+
+ @param start - folder to start the search from
+
+ @returns the checkout folder
+ */
+async function checkoutOf(start: string,): Promise<string> {
+  for (let current = start; ; current = dirname(current,)) {
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- one folder at a time up the tree
+      await access(join(current, 'chromapm.lock.json',),);
+      return current;
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+    }
+    if (dirname(current,) === current)
+      return start;
   }
 }
 
@@ -385,6 +413,69 @@ await describe({
           expect(tasks,).toEqual([],);
           await windowsSandboxBackend.destroy({ word: 'sb-1', },);
           expect(await sandboxIds(state,),).toEqual([],);
+        },);
+      },
+      timeout: 120_000,
+    },),
+    it({
+      name: 'ends --all only the sandboxes this checkout made, leaving another checkout\'s note and sandbox standing',
+      fn: async () => {
+        const { root, state, } = await sandboxWorld();
+        await withEnv(envOf({ root, state, },), async () => {
+          await windowsSandboxBackend.create({
+            host: 'win-host',
+            memoryGiB: 1,
+            name: 'sb-own',
+          },);
+          const afterCreate = await readHostNotes({ alias: 'win-host', os: 'windows', },);
+          expect(afterCreate,).toHaveLength(1,);
+          const ownNote = afterCreate[0];
+          expect(ownNote?.state,).toBe('ready',);
+          const ownId = ownNote?.state === 'ready' ? ownNote.machineId : '';
+          /**
+           Checkout mark this checkout writes into its notes.
+           */
+          const checkout = await checkoutOf(process.cwd(),);
+          expect(ownNote?.checkout,).toBe(checkout,);
+          /**
+           Sandbox identity of the other checkout's note.
+           */
+          const foreignId = 'ffffffff-ffff-ffff-ffff-ffffffffffff';
+          /**
+           Folder of the other checkout's attempt, with a marker staying if it is left alone.
+           */
+          const foreignFolder = join(root, 'foreign-attempt',);
+          await mkdir(foreignFolder, { recursive: true, },);
+          await writeFile(join(foreignFolder, 'marker.txt',), 'kept',);
+          await writeFile(
+            join(root, 'notes.json',),
+            JSON.stringify([
+              ownNote,
+              {
+                attempt: 'attempt-foreign',
+                backend: 'windows-sandbox',
+                checkout: '/another/checkout',
+                computer: 'other-computer',
+                createdAt: '2026-12-25T20:00:00.000Z',
+                folder: foreignFolder,
+                machineId: foreignId,
+                name: 'sb-foreign',
+                pid: 1,
+                state: 'ready',
+              },
+            ],),
+          );
+          await writeFile(
+            join(state, 'win-host', 'sandboxes.json',),
+            JSON.stringify([ownId, foreignId,],),
+          );
+          await windowsSandboxBackend.destroyAll();
+          expect(await sandboxIds(state,),).toEqual([foreignId,],);
+          const left = await readHostNotes({ alias: 'win-host', os: 'windows', },);
+          expect(left,).toHaveLength(1,);
+          expect(left[0]?.name,).toBe('sb-foreign',);
+          expect(left[0]?.checkout,).toBe('/another/checkout',);
+          expect(await readFile(join(foreignFolder, 'marker.txt',), 'utf8',),).toBe('kept',);
         },);
       },
       timeout: 120_000,
