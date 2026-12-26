@@ -90,6 +90,8 @@ export function fetchPackage({
 
 /**
  {@inheritDoc fetchPackage}
+
+ @returns Cargo's answer
  */
 export function fetchLockedPackage({
   folder,

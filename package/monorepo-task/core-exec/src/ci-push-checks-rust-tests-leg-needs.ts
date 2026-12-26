@@ -44,6 +44,31 @@ export type CrateFetch = {
 };
 
 /**
+ How a failed fetch names the dependencies it could not fetch.
+
+ @param fetch - the crate and whether its fetch was locked
+
+ @param own - the crate whose tests were being prepared
+
+ @returns the reason's subject
+
+ @example
+ ```ts
+ dependenciesSubjectOf({ fetch: { folder: 'package/a/core-rust', locked: true }, own: 'package/a/core-rust' }); // 'its locked dependencies'
+ ```
+ */
+export function dependenciesSubjectOf({
+  fetch,
+  own,
+}: {
+  readonly fetch: CrateFetch;
+  readonly own: string;
+},): string {
+  if (fetch.folder === own) return fetch.locked ? 'its locked dependencies' : 'its dependencies';
+  return fetch.locked ? `the locked dependencies of ${fetch.folder}` : `the dependencies of ${fetch.folder}`;
+}
+
+/**
  What one leg needs of the runner.
  */
 export type CrateLegNeeds = {

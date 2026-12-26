@@ -14,6 +14,7 @@
 import { fetchPackage, } from './cargo-fetch-locked-package.ts';
 import type { PackageTestOutcome, } from './ci-push-checks-package-tests-run.ts';
 import {
+  dependenciesSubjectOf,
   limitOf,
   otherCrateFetchesNeededBy,
   prerequisiteOf,
@@ -208,31 +209,6 @@ async function failedStepOf({
 }
 
 /**
- How a failed fetch names the dependencies it could not fetch.
-
- @param fetch - the crate and whether its fetch was locked
-
- @param own - the crate whose tests were being prepared
-
- @returns the reason's subject
-
- @example
- ```ts
- dependenciesSubjectOf({ fetch: { folder: 'package/a/core-rust', locked: true }, own: 'package/a/core-rust' }); // 'its locked dependencies'
- ```
- */
-function dependenciesSubjectOf({
-  fetch,
-  own,
-}: {
-  readonly fetch: { readonly folder: string; readonly locked: boolean; };
-  readonly own: string;
-},): string {
-  if (fetch.folder === own) return fetch.locked ? 'its locked dependencies' : 'its dependencies';
-  return fetch.locked ? `the locked dependencies of ${fetch.folder}` : `the dependencies of ${fetch.folder}`;
-}
-
-/**
  Fetches the dependencies one crate's tests read: its own locked ones, and those of every other crate or fixture manifest its needs name.
 
  @param folder - the crate folder
@@ -268,13 +244,16 @@ async function failedFetchOf({
   /**
    Every crate to fetch, the crate's own locked dependencies first.
    */
-  const fetches = [{
-    folder,
-    locked: true,
-  }, ...otherCrateFetchesNeededBy({
-    folder,
-    needs,
-  },),];
+  const fetches = [
+    {
+      folder,
+      locked: true,
+    },
+    ...otherCrateFetchesNeededBy({
+      folder,
+      needs,
+    },),
+  ];
   /* oxlint-disable eslint/no-await-in-loop -- cargo holds one lock on its registry, so fetches go one after another. */
   for (const wanted of fetches) {
     /**
