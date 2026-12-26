@@ -11,10 +11,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { readFileSync, } from 'node:fs';
+
 import {
-  changedFoldersOfJsonListTexts,
   changedFoldersOfListTexts,
-  parsePackageListText,
   PACKAGE_LIST_DATA_PATHS,
   selectTestedPackages,
   testedPackagesOf,
@@ -112,6 +112,11 @@ const RECORD_BEFORE = [
 const RECORD_AFTER = RECORD_BEFORE.replace('cargo-about', 'cargo-nextest',);
 
 /**
+ A list of measured times, which divides the packages over machines.
+ */
+const MEASURED_TIMES = 'package/monorepo-task/core-exec/src/ci-push-checks-tested-package-times.data.json';
+
+/**
  A range that changed one path.
  */
 function rangeOf(path: string,): ChangedPaths {
@@ -148,7 +153,7 @@ function testableWithList(): ReturnType<typeof testedPackagesOf> & {
   },);
   return {
     ...tested,
-    jobFiles: [PACKAGE_LIST_DATA_PATHS[0] ?? '',],
+    jobFiles: [PACKAGE_LIST_DATA_PATHS[0] ?? '', MEASURED_TIMES,],
   };
 }
 
@@ -199,70 +204,35 @@ await describe({
   name: '',
   children: [
     describe({
-      name: parsePackageListText.name,
+      name: changedFoldersOfListTexts.name,
       children: [
-        it({
-          name: 'reads object entries and record entries, and names package folders from task addresses',
-          fn: async () => {
-            /**
-             The parsed list module.
-             */
-            const parsed = parsePackageListText(TWO_ENTRIES,);
-            expect(parsed.present,).toBe(true,);
-            if (!parsed.present) return;
-            expect(parsed.value.entries.map(function keyOf(entry,): string {
-              return entry.key;
-            },),).toStrictEqual([
-              'PACKAGE_TEST_RUNNER_NEEDS#package/a/core',
-              'PACKAGE_TEST_RUNNER_NEEDS#package/b/core',
-            ],);
-            /**
-             The record list module.
-             */
-            const record = parsePackageListText(RECORD_BEFORE,);
-            expect(record.present,).toBe(true,);
-            if (record.present) {
-              expect(record.value.entries.map(function keyOf(entry,): string {
-                return entry.key;
-              },),).toStrictEqual([
-                'TOOLS#package/a/core',
-                'TOOLS#package/b/core',
-              ],);
-            }
-          },
-        },),
         it({
           name: 'names nothing for malformed text, a glob, or a change outside the entries',
           fn: async () => {
-            expect(changedFoldersOfListTexts({
+            expect(await changedFoldersOfListTexts({
               before: TWO_ENTRIES,
               after: TWO_ENTRIES.replace('{', '{ broken'),
             },),).toStrictEqual({ present: false, },);
-            expect(changedFoldersOfListTexts({
+            expect(await changedFoldersOfListTexts({
               before: GLOB_BEFORE,
               after: GLOB_AFTER,
             },),).toStrictEqual({ present: false, },);
-            expect(changedFoldersOfListTexts({
+            expect(await changedFoldersOfListTexts({
               before: TWO_ENTRIES,
               after: `export const OTHER = ['a',];\n${TWO_ENTRIES}`,
             },),).toStrictEqual({ present: false, },);
           },
         },),
-      ],
-    },),
-    describe({
-      name: changedFoldersOfListTexts.name,
-      children: [
         it({
           name: 'names nobody for a changed reason or comment and for a reordered entry',
           fn: async () => {
-            expect(changedFoldersOfListTexts({
+            expect(await changedFoldersOfListTexts({
               before: TWO_ENTRIES,
               after: REASON_CHANGED,
             },),).toStrictEqual({ present: true, value: [], },);
-            expect(changedFoldersOfListTexts({
+            expect(await changedFoldersOfListTexts({
               before: TWO_ENTRIES,
-              after: TWO_ENTRIES.replace('its tests need a', 'its tests need a'),
+              after: `// A comment names nobody.\n${TWO_ENTRIES}`,
             },),).toStrictEqual({ present: true, value: [], },);
             /**
              The two entries in the other order.
@@ -282,41 +252,44 @@ await describe({
               '];',
               '',
             ].join('\n',);
-            expect(changedFoldersOfListTexts({
+            expect(await changedFoldersOfListTexts({
               before: TWO_ENTRIES,
               after: reversed,
             },),).toStrictEqual({ present: true, value: [], },);
           },
         },),
         it({
-          name: 'reads a JSON record keyed by package folder, and nothing for one that is no JSON object',
+          name: 'names nothing for a list that holds more than data, which a comparison could miss',
           fn: async () => {
-            expect(changedFoldersOfJsonListTexts({
-              before: '{"package/a/core": 1,"package/b/core": 2}',
-              after: '{"package/a/core": 3,"package/b/core": 2}',
-            },),).toStrictEqual({ present: true, value: ['package/a/core',], },);
-            expect(changedFoldersOfJsonListTexts({
-              before: '{"package/a/core": 1}',
-              after: 'not json',
-            },),).toStrictEqual({ present: false, },);
-            expect(changedFoldersOfJsonListTexts({
-              before: '{"package/a/core": 1}',
-              after: '{"other": 1}',
-            },),).toStrictEqual({ present: false, },);
+            for (const more of ['new Map([[\'package/a/core\', 1,],],)', '() => \'package/a/core\'', '[{ folder: \'package/a/core\', when: () => true, },]',]) {
+              expect(await changedFoldersOfListTexts({
+                before: `export const LIST = ${more};\n`,
+                after: `export const LIST = ${more.replace('a/core', 'b/core',)};\n`,
+              },),).toStrictEqual({ present: false, },);
+            }
+          },
+        },),
+        it({
+          name: 'loads every list this checkout holds, so none chooses every package for want of reading it',
+          fn: async () => {
+            for (const path of PACKAGE_LIST_DATA_PATHS) {
+              const text = readFileSync(new URL(`../../../../${path}`, import.meta.url,), 'utf8',);
+              expect([path, await changedFoldersOfListTexts({ before: text, after: text, },),],).toStrictEqual([path, { present: true, value: [], },],);
+            }
           },
         },),
         it({
           name: 'names the packages of entries that changed, were added or were removed',
           fn: async () => {
-            expect(changedFoldersOfListTexts({
+            expect(await changedFoldersOfListTexts({
               before: TWO_ENTRIES,
               after: NEED_CHANGED,
             },),).toStrictEqual({ present: true, value: ['package/a/core',], },);
-            expect(changedFoldersOfListTexts({
+            expect(await changedFoldersOfListTexts({
               before: TASKS_BEFORE,
               after: TASKS_AFTER,
             },),).toStrictEqual({ present: true, value: ['package/a/core',], },);
-            expect(changedFoldersOfListTexts({
+            expect(await changedFoldersOfListTexts({
               before: RECORD_BEFORE,
               after: RECORD_AFTER,
             },),).toStrictEqual({ present: true, value: ['package/a/core',], },);
@@ -335,7 +308,7 @@ await describe({
                 '];',
               ].join('\n',),
             );
-            expect(changedFoldersOfListTexts({
+            expect(await changedFoldersOfListTexts({
               before: TWO_ENTRIES,
               after: added,
             },),).toStrictEqual({ present: true, value: ['package/c/core',], },);
@@ -352,7 +325,7 @@ await describe({
               '];',
               '',
             ].join('\n',);
-            expect(changedFoldersOfListTexts({
+            expect(await changedFoldersOfListTexts({
               before: TWO_ENTRIES,
               after: removed,
             },),).toStrictEqual({ present: true, value: ['package/b/core',], },);
@@ -393,6 +366,19 @@ await describe({
             expect(changedEntry,).toStrictEqual({
               all: false,
               packages: ['package/a/core',],
+            },);
+          },
+        },),
+        it({
+          name: 'selects nobody for a list of measured times, whatever changed in it',
+          fn: async () => {
+            expect(await selectionOfList({
+              path: MEASURED_TIMES,
+              before: '{"package/a/core": 1}',
+              after: '{"package/a/core": 9, "package/b/core": 2}',
+            },),).toStrictEqual({
+              all: false,
+              packages: [],
             },);
           },
         },),

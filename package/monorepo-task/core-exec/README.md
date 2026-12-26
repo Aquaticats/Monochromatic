@@ -5561,25 +5561,17 @@ The judgement of each step of the four jobs stands in
 and a step the table does not name counts until someone judges it.
 `src/ci-push-checks-job-steps.unit.test.ts` fails for a step of those jobs that the table lacks.
 
-A list module the jobs load with one entry for each package or task is read by its entries
-(`src/ci-push-checks-package-list-changes.ts`):
+A list the jobs load with one entry for each package or task is read by its entries
+(`src/ci-push-checks-package-list-changes.ts`,
+which names those lists):
+both versions are loaded as modules and their entries compared,
 a changed entry chooses the packages it names,
-a changed `reason` chooses nobody,
-and anything the entries cannot explain keeps the file among the shared inputs and chooses every package.
-The reader follows strings,
-comments and brackets without a TypeScript parser,
-so it sees no change to a value built from code rather than literals,
-and leaves such a file a shared input.
-The list modules read this way are the runner needs,
-the exemptions and needs of the package,
-container and fuzz checks,
-the test tasks no job runs,
-and the measured time JSON records of the package and browser tests checks;
-their TypeScript wrappers remain shared inputs while their JSON records are read by entries,
-the shared path lists stay shared inputs,
-because their entries name paths rather than packages,
-and a measured time changes shard sizes rather than a package's result,
-so a wrapper or a list whose entries name paths keeps every package selected.
+and a changed `reason` or another order chooses nobody.
+A list that does not load,
+one that holds more than data,
+and a changed entry that names no package choose every package.
+A list of measured times (`*-times.data.json`) chooses nobody,
+because it only divides the packages over machines.
 
 The check catalogue,
 `src/ci-push-checks-catalogue.data.ts`,

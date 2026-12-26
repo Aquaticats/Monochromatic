@@ -170,19 +170,11 @@ export {
   type JobStep,
 } from './ci-push-checks-job-steps.ts';
 export {
-  changedFoldersOfJsonListTexts,
   changedFoldersOfListTexts,
-  isPackageListDataPath,
   PACKAGE_LIST_DATA_PATHS,
   packageListChangesAmongShared,
-  packageListChangesOfRange,
   type PackageListChanges,
 } from './ci-push-checks-package-list-changes.ts';
-export {
-  parsePackageListText,
-  type PackageListEntry,
-  type ParsedPackageList,
-} from './ci-push-checks-package-list-entries.ts';
 export {
   catalogueChangeOfRange,
   CHECK_CATALOGUE_DATA_PATH,

@@ -1,20 +1,20 @@
 /**
- What a change of a list module with one entry for each package or task reaches, read from its two versions' entries.
+ What a change of a list with one entry for each package or task reaches: the packages its changed entries name.
 
- A changed entry chooses the packages its identity names. A changed `reason` chooses nobody. A change the entries
- cannot explain, like one to a constant outside the entries, or two texts whose entries cannot be read, chooses every
- package as before by leaving the file among the shared inputs.
+ Both versions of the list are loaded as the module they are, which Node does without a build, because a list is data and
+ imports nothing when it runs. An entry is compared as a whole but for its `reason`, which only a person reads, and the
+ order of entries does not count. Whatever this cannot follow leaves the file among the shared inputs, which choose every
+ package: a list that does not load, one that holds more than data, and a changed entry that names no package.
+
+ A list of measured times only divides work over machines and says nothing of a package, so its change reaches none.
 
  Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
 
  @module
  */
 
-import {
-  PACKAGE_FOLDER_PART_COUNT,
-  parsePackageListText,
-  type PackageListEntry,
-} from './ci-push-checks-package-list-entries.ts';
+import { stripTypeScriptTypes, } from 'node:module';
+
 import { isAmongSharedPaths, } from './ci-push-checks-per-package-selection.ts';
 import {
   NOTHING_FOUND,
@@ -24,10 +24,10 @@ import {
   type CommitTextReader,
 } from './ci-push-checks-types.ts';
 
-//region Constants and shapes
+//region Which lists are read
 
 /**
- The list modules the four package-by-package jobs load whose entries name packages or tasks.
+ The lists the four package-by-package jobs load whose entries name packages or tasks.
  */
 export const PACKAGE_LIST_DATA_PATHS: readonly string[] = [
   'package/monorepo-task/core-exec/src/ci-push-checks-container-tests.data.ts',
@@ -36,499 +36,235 @@ export const PACKAGE_LIST_DATA_PATHS: readonly string[] = [
   'package/monorepo-task/core-exec/src/ci-push-checks-test-tasks-no-job-runs.data.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-tested-package-exemptions.data.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-tested-package-runner-needs.data.ts',
-  'package/monorepo-task/core-exec/src/ci-push-checks-tested-package-times.data.json',
-  'package/monorepo-task/core-exec/src/ci-push-checks-browser-tests-times.data.json',
 ];
 
 /**
- The same paths as a set.
+ How the name of a list of measured times ends.
  */
-const PACKAGE_LIST_DATA_PATH_SET = new Set(PACKAGE_LIST_DATA_PATHS,);
+const MEASURED_TIMES_END = '-times.data.json';
 
 /**
- The characters that make a package folder a pattern rather than one folder.
- */
-const GLOB_CHARACTERS = '*?{}';
-
-/**
- What the list modules of one range chose.
+ What the changed lists of one range choose.
  */
 export type PackageListChanges = {
   /**
-   The changed list files read by their entries, which no longer select every package.
+   The changed lists that no longer choose every package.
    */
   readonly readPaths: ReadonlySet<string>;
   /**
-   The package folders the changed entries name.
+   The package folders their changed entries name.
    */
   readonly listed: readonly string[];
 };
 
-//endregion Constants and shapes
-
-//region Reading one list's names
-
 /**
- Whether one changed path is a list module this reader understands.
+ Whether one path is a list whose change is judged here.
 
  @param path - repository-relative path
 
- @returns whether it is one of them
+ @returns whether it is a list of packages or of measured times
 
  @example
  ```ts
- isPackageListDataPath('package/monorepo-task/core-exec/src/ci-push-checks-fuzz.data.ts'); // true
+ isReadList('package/monorepo-task/core-exec/src/ci-push-checks-fuzz.data.ts'); // true
  ```
  */
-export function isPackageListDataPath(path: string,): boolean {
-  return PACKAGE_LIST_DATA_PATH_SET.has(path,);
+function isReadList(path: string,): boolean {
+  return PACKAGE_LIST_DATA_PATHS.includes(path,) || path.endsWith(MEASURED_TIMES_END,);
+}
+
+//endregion Which lists are read
+
+//region Comparing two versions of one list
+
+/**
+ The key of an entry's words for a person.
+ */
+const REASON_KEY = 'reason';
+
+/**
+ How many leading parts of a path name a package folder, as in `package/a/core`.
+ */
+const PACKAGE_FOLDER_PARTS = 3;
+
+/**
+ The characters that make a path a pattern over several packages.
+ */
+const PATTERN_CHARACTERS: readonly string[] = [
+  '*',
+  '?',
+  '{',
+];
+
+/**
+ Leaves out an entry's reason while it is written as JSON, and refuses what JSON would drop without a word.
+
+ @param key - the key being written
+
+ @param value - its value
+
+ @returns the value to write, or nothing for a reason
+
+ @throws TypeError for a function, a symbol or an object with a class of its own, such as a map
+
+ @example
+ ```ts
+ JSON.stringify({ folder: 'package/a/core', reason: 'why' }, dataAlone); // '{"folder":"package/a/core"}'
+ ```
+ */
+function dataAlone(
+  key: string,
+  value: unknown,
+): unknown {
+  if (key === REASON_KEY) return undefined;
+  if (((typeof value) === 'function') || ((typeof value) === 'symbol')) throw new TypeError(`${key} holds no data`,);
+  if (((typeof value) === 'object')
+    && (value !== null)
+    && (!Array.isArray(value,))
+    && (Object.getPrototypeOf(value,) !== Object.prototype)) throw new TypeError(`${key} holds more than data`,);
+  return value;
 }
 
 /**
- Whether one package folder part is a glob.
+ Every entry one version of a list holds, each as JSON with the name of the export it stands in.
 
- @param part - one part of a path
+ @param text - the module's text
 
- @returns whether it holds a glob character
+ @returns the entries
+
+ @throws Error when the text does not load or holds more than data
 
  @example
  ```ts
- hasGlob('*'); // true
+ await entriesOf("export const A = [{ folder: 'package/a/core' }];"); // a set of '["A",{"folder":"package/a/core"}]'
  ```
  */
-function hasGlob(part: string,): boolean {
-  for (const character of part) {
-    if (GLOB_CHARACTERS.includes(character,)) return true;
-  }
-  return false;
+async function entriesOf(text: string,): Promise<ReadonlySet<string>> {
+  /**
+   The list as a module of its own.
+   */
+  const loaded: object = await import(`data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(text,),)}`);
+  return new Set(Object.entries(loaded,)
+    .flatMap(function entriesOfExport([
+      name,
+      list,
+    ]: readonly [
+      string,
+      unknown,
+    ],): readonly string[] {
+      /**
+       The export's entries: an array's items, a record's keys with their values, or the one value it is.
+       */
+      const items: readonly unknown[] = Array.isArray(list,)
+        ? list
+        : ((typeof list) === 'object') && (list !== null) && (Object.getPrototypeOf(list,) === Object.prototype)
+        ? Object.entries(list,)
+        : [list,];
+      return items.map(function textOfItem(item: unknown,): string {
+        return JSON.stringify(
+          [
+            name,
+            item,
+          ],
+          dataAlone,
+        );
+      },);
+    },),);
 }
 
 /**
- The path part of one Pants address, which is the address without its leading slashes and target part.
+ The package folders one entry names, in a folder, a path or a task's address.
 
- @param address - a Pants address
+ @param entry - the entry as JSON
 
- @returns the path the address names before its colon
+ @returns each folder, and for a longer path that path too, since a package can lie inside another
 
  @example
  ```ts
- pathOfAddress('//package/a/core:test:unit'); // 'package/a/core'
+ foldersNamedIn('["A",{"tasks":["//package/a/core:test.unit"]}]'); // ['package/a/core', 'package/a/core']
  ```
  */
-function pathOfAddress(address: string,): string {
-  /**
-   Where the address's target part begins, or -1 when it names none.
-   */
-  const colon = address.indexOf(
-    ':',
-    2,
-  );
-  if (colon === (-1)) return address.slice(2,);
-  return address.slice(
-    2,
-    colon,
-  );
+function foldersNamedIn(entry: string,): readonly string[] {
+  return entry.split('"',)
+    .flatMap(function foldersOfPiece(piece: string,): readonly string[] {
+      /**
+       The piece without an address's slashes and task.
+       */
+      const [path = '',] = (piece.startsWith('//',) ? piece.slice('//'.length,) : piece).split(':',);
+      if (!path.startsWith('package/',)) return [];
+      return [
+        path,
+        path.split('/',)
+          .slice(
+            0,
+            PACKAGE_FOLDER_PARTS,
+          )
+          .join('/',),
+      ];
+    },);
 }
 
 /**
- The package folders one identity names, or `all` when it names a pattern of packages.
+ The package folders named by the entries that only one of two versions of a list holds.
 
- @param identity - a package folder or task address
+ @param before - the list at the start of the range
 
- @returns the folders, empty for an address outside `package/`, or `all` for a glob
+ @param after - the list at the commit under test
 
- @example
- ```ts
- foldersOfIdentity('//package/a/core:test:unit'); // ['package/a/core']
- ```
- */
-function foldersOfIdentity(identity: string,): readonly string[] | 'all' {
-  /**
-   The path part of a Pants address, or the identity itself for a folder.
-   */
-  const path = identity.startsWith('//',)
-    ? pathOfAddress(identity,)
-    : identity;
-  if ((!path.startsWith('package/',)) && (!identity.startsWith('//',))) return [];
-  /**
-   The path's parts.
-   */
-  const parts = path.split('/',);
-  if ((parts[0] !== 'package') || (parts.length < PACKAGE_FOLDER_PART_COUNT)) return [];
-  /**
-   The leading parts that name one package folder.
-   */
-  const folderParts = parts.slice(
-    0,
-    PACKAGE_FOLDER_PART_COUNT,
-  );
-  if (folderParts.some(hasGlob,)) return 'all';
-  return [folderParts.join('/',),];
-}
-
-/**
- One list's entries by their identity.
-
- @param entries - the parsed entries
-
- @returns each entry by its key
+ @returns each folder once, or nothing when a version does not load or a changed entry names no package
 
  @example
  ```ts
- entriesByKey(parsed.value.entries);
+ await changedFoldersOfListTexts({ before: 'export const A = [];', after: "export const A = ['package/a/core'];" });
  ```
  */
-function entriesByKey(
-  entries: readonly PackageListEntry[],
-): ReadonlyMap<string, PackageListEntry> {
-  /**
-   The entries read so far.
-   */
-  const byKey = new Map<string, PackageListEntry>();
-  for (const entry of entries) byKey.set(
-    entry.key,
-    entry,
-  );
-  return byKey;
-}
-
-/**
- The package folders two versions of a list module choose.
-
- @param before - the module at the start of the range
-
- @param after - the module at the commit under test
-
- @returns the folders named by entries that differ, or nothing when the entries or the rest of the module cannot be
-   read
-
- @example
- ```ts
- changedFoldersOfListTexts({ before: '', after: '' }); // { present: false }
- ```
- */
-export function changedFoldersOfListTexts({
+export async function changedFoldersOfListTexts({
   before,
   after,
 }: {
   readonly before: string;
   readonly after: string;
-},): Absence<readonly string[]> {
-  /**
-   The module at the start of the range.
-   */
-  const earlier = parsePackageListText(before,);
-  /**
-   The module at the commit under test.
-   */
-  const later = parsePackageListText(after,);
-  if (!earlier.present) return NOTHING_FOUND;
-  if (!later.present) return NOTHING_FOUND;
-  /**
-   The module read at the start of the range.
-   */
-  const earlierModule = earlier.value;
-  /**
-   The module read under test.
-   */
-  const laterModule = later.value;
-  /**
-   The text outside the entries at the start of the range.
-   */
-  const earlierSkeleton = earlierModule.skeleton;
-  /**
-   The text outside the entries under test.
-   */
-  const laterSkeleton = laterModule.skeleton;
-  if (earlierSkeleton !== laterSkeleton) return NOTHING_FOUND;
-  /**
-   Each list's entries by their identity.
-   */
-  const earlierEntries = entriesByKey(earlierModule.entries,);
-  /**
-   The later entries by their identity.
-   */
-  const laterEntries = entriesByKey(laterModule.entries,);
-  /**
-   Every identity either version holds.
-   */
-  const keys = new Set([
-    ...earlierEntries.keys(),
-    ...laterEntries.keys(),
-  ],);
-  /**
-   The values that name packages or tasks of an entry that changed.
-   */
-  const identities = new Set<string>();
-  for (const key of keys) {
-    /**
-     The entry before the range.
-     */
-    const old = earlierEntries.get(key,);
-    /**
-     The entry under test.
-     */
-    const current = laterEntries.get(key,);
-    if (old === undefined) {
-      for (const identity of current?.identities ?? []) identities.add(identity,);
-      continue;
-    }
-    if (current === undefined) {
-      for (const identity of old.identities) identities.add(identity,);
-      continue;
-    }
-    if (old.body === current.body) continue;
-    for (const identity of old.identities) identities.add(identity,);
-    for (const identity of current.identities) identities.add(identity,);
-  }
-  /**
-   The folders the changed entries name.
-   */
-  const folders = new Set<string>();
-  for (const identity of identities) {
-    /**
-     The folders this identity names.
-     */
-    const named = foldersOfIdentity(identity,);
-    if (named === 'all') return NOTHING_FOUND;
-    for (const folder of named) folders.add(folder,);
-  }
-  return present([...folders,],);
-}
-
-/**
- Whether one value is a JSON object.
-
- @param value - the parsed value
-
- @returns whether it is a non-null object that is not an array
-
- @example
- ```ts
- isJsonObject({}); // true
- ```
- */
-function isJsonObject(value: unknown,): value is Readonly<Record<string, unknown>> {
-  if ((typeof value) !== 'object') return false;
-  if (value === null) return false;
-  return !Array.isArray(value,);
-}
-
-/**
- One JSON text parsed as an object, or nothing for text that is no JSON object.
-
- @param text - the JSON text
-
- @returns the object, or nothing
-
- @example
- ```ts
- jsonObjectOf('{}'); // { present: true, value: {} }
- ```
- */
-function jsonObjectOf(text: string,): Absence<Readonly<Record<string, unknown>>> {
+},): Promise<Absence<readonly string[]>> {
   try {
+    const [
+      earlier,
+      later,
+    ] = await Promise.all([
+      entriesOf(before,),
+      entriesOf(after,),
+    ],);
     /**
-     The parsed value.
+     What each entry that only one version holds names.
      */
-    const parsed: unknown = JSON.parse(text,);
-    if (!isJsonObject(parsed,)) return NOTHING_FOUND;
-    return present(parsed,);
+    const named = [...earlier.symmetricDifference(later,),].map(foldersNamedIn,);
+    if (named.some(function isUnclear(folders: readonly string[],): boolean {
+      return (folders.length === 0) || folders.some(function isPattern(folder: string,): boolean {
+        return PATTERN_CHARACTERS.some(function isInIt(character: string,): boolean {
+          return folder.includes(character,);
+        },);
+      },);
+    },)) return NOTHING_FOUND;
+    return present([...new Set(named.flat(),),],);
   }
   catch (error) {
-    // JSON the reader cannot parse is a file the entries cannot explain, which keeps it a shared input.
+    // A list that does not load counts as changed for every package.
     void String(error,);
     return NOTHING_FOUND;
   }
 }
 
-/**
- The package folders two versions of a JSON record keyed by package folder choose.
+//endregion Comparing two versions of one list
 
- @param before - the record at the start of the range
-
- @param after - the record at the commit under test
-
- @returns the folders named by keys that changed, or nothing when a record cannot be read or a changed key names no
-   package folder
-
- @example
- ```ts
- changedFoldersOfJsonListTexts({ before: '{"package/a/core": 1}', after: '{"package/a/core": 2}' });
- ```
- */
-export function changedFoldersOfJsonListTexts({
-  before,
-  after,
-}: {
-  readonly before: string;
-  readonly after: string;
-},): Absence<readonly string[]> {
-  /**
-   The record at the start of the range.
-   */
-  const earlier = jsonObjectOf(before,);
-  /**
-   The record at the commit under test.
-   */
-  const later = jsonObjectOf(after,);
-  if (!earlier.present) return NOTHING_FOUND;
-  if (!later.present) return NOTHING_FOUND;
-  /**
-   The record read at the start of the range.
-   */
-  const earlierRecord = earlier.value;
-  /**
-   The record read under test.
-   */
-  const laterRecord = later.value;
-  /**
-   Every key either version holds.
-   */
-  const keys = new Set([
-    ...Object.keys(earlierRecord,),
-    ...Object.keys(laterRecord,),
-  ],);
-  /**
-   The folders whose entry changed.
-   */
-  const folders = new Set<string>();
-  for (const key of keys) {
-    /**
-     The entry's text at each end.
-     */
-    const oldText = JSON.stringify(earlierRecord[key],);
-    /**
-     The entry's text under test.
-     */
-    const newText = JSON.stringify(laterRecord[key],);
-    if (oldText === newText) continue;
-    /**
-     The folders this key names.
-     */
-    const named = foldersOfIdentity(key,);
-    if (named === 'all') return NOTHING_FOUND;
-    if (named.length === 0) return NOTHING_FOUND;
-    for (const folder of named) folders.add(folder,);
-  }
-  return present([...folders,],);
-}
-
-//endregion Reading one list's names
-
-//region Reading one range's list changes
+//region Reading one range's lists
 
 /**
- What the changed list modules of one range reach.
-
- @param paths - the changed paths that this check's shared inputs match
-
- @param start - the commit the range starts at
-
- @param headCommit - the commit under test
-
- @param textAt - reads one file at one commit
-
- @returns the list files read by their entries and the folders they name
-
- @example
- ```ts
- await packageListChangesOfRange({ paths, start, headCommit, textAt });
- ```
- */
-export async function packageListChangesOfRange({
-  paths,
-  start,
-  headCommit,
-  textAt,
-}: {
-  readonly paths: readonly string[];
-  readonly start: string;
-  readonly headCommit: string;
-  readonly textAt: CommitTextReader;
-},): Promise<PackageListChanges> {
-  /**
-   The list files read by their entries.
-   */
-  const readPaths = new Set<string>();
-  /**
-   The folders their changed entries name.
-   */
-  const listed = new Set<string>();
-  if (start === WHOLE_TREE_START) return {
-    readPaths,
-    listed: [],
-  };
-  /**
-   The list files this check loaded that changed.
-   */
-  const considered = paths.filter(isPackageListDataPath,);
-  /**
-   Each file's text at the range's two commits.
-   */
-  const readings = await Promise.all(considered.map(async function readEnds(path: string,): Promise<{
-    readonly path: string;
-    readonly before: string;
-    readonly after: string;
-  }> {
-    /**
-     The two ends' texts.
-     */
-    const ends = await Promise.all([
-      start,
-      headCommit,
-    ].map(async function textOfEnd(commit: string,): Promise<string> {
-      return await textAt({
-        commit,
-        path,
-      },);
-    },),);
-    return {
-      path,
-      before: ends[0] ?? '',
-      after: ends[1] ?? '',
-    };
-  },),);
-  for (const reading of readings) {
-    if ((reading.before === '') || (reading.after === '')) continue;
-    /**
-     The path of the file read.
-     */
-    const listPath = reading.path;
-    /**
-     Whether the file is a JSON record.
-     */
-    const isJson = listPath.endsWith('.json',);
-    /**
-     The folders the entries that changed name.
-     */
-    const folders = isJson
-      ? changedFoldersOfJsonListTexts({
-        before: reading.before,
-        after: reading.after,
-      },)
-      : changedFoldersOfListTexts({
-        before: reading.before,
-        after: reading.after,
-      },);
-    if (!folders.present) continue;
-    readPaths.add(reading.path,);
-    for (const folder of folders.value) listed.add(folder,);
-  }
-  return {
-    readPaths,
-    listed: [...listed,],
-  };
-}
-
-/**
- The changed list modules this check loaded, read by their entries.
+ The changed lists among a check's shared inputs, each read by its entries.
 
  @param paths - the changed paths of the range
 
  @param sharedPatterns - the check's shared input patterns
 
- @param jobFiles - the files the check's job runs, without which no list is read
+ @param jobFiles - the files the check's job runs, when they are not among the patterns
 
  @param start - the commit the range starts at
 
@@ -536,7 +272,7 @@ export async function packageListChangesOfRange({
 
  @param textAt - reads one file at one commit
 
- @returns the list files read by their entries and the folders they name
+ @returns the lists that no longer choose every package, and the folders they name
 
  @example
  ```ts
@@ -546,7 +282,7 @@ export async function packageListChangesOfRange({
 export async function packageListChangesAmongShared({
   paths,
   sharedPatterns,
-  jobFiles,
+  jobFiles = [],
   start,
   headCommit,
   textAt,
@@ -558,24 +294,84 @@ export async function packageListChangesAmongShared({
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
 },): Promise<PackageListChanges> {
+  if (start === WHOLE_TREE_START) return {
+    readPaths: new Set(),
+    listed: [],
+  };
   /**
-   The list files this check's job runs, named by its job files or as exact shared paths.
+   The changed lists this check's job loads.
    */
-  const ranLists = new Set([
-    ...(jobFiles ?? []).filter(isPackageListDataPath,),
-    ...sharedPatterns.filter(isPackageListDataPath,),
-  ],);
-  return await packageListChangesOfRange({
-    paths: paths.filter(function isSharedList(path: string,): boolean {
-      return ranLists.has(path,) && isAmongSharedPaths({
+  const changedLists = paths.filter(function isLoadedList(path: string,): boolean {
+    return isReadList(path,)
+      && (jobFiles.includes(path,) || sharedPatterns.includes(path,))
+      && isAmongSharedPaths({
         path,
         patterns: sharedPatterns,
       },);
-    },),
-    start,
-    headCommit,
-    textAt,
   },);
+  /**
+   What each of them names, or nothing for one that could not be followed.
+   */
+  const readings = await Promise.all(changedLists.map(async function readList(path: string,): Promise<{
+    readonly path: string;
+    readonly folders: Absence<readonly string[]>;
+  }> {
+    if (path.endsWith(MEASURED_TIMES_END,)) return {
+      path,
+      folders: present([],),
+    };
+    const [
+      before,
+      after,
+    ] = await Promise.all([
+      textAt({
+        commit: start,
+        path,
+      },),
+      textAt({
+        commit: headCommit,
+        path,
+      },),
+    ],);
+    return {
+      path,
+      folders: (before === '') || (after === '')
+        ? NOTHING_FOUND
+        : await changedFoldersOfListTexts({
+          before,
+          after,
+        },),
+    };
+  },),);
+  /**
+   The lists that could be followed.
+   */
+  const followed = readings.flatMap(function followedOf({
+    path,
+    folders,
+  },): readonly {
+    readonly path: string;
+    readonly folders: readonly string[];
+  }[] {
+    return folders.present
+      ? [
+        {
+          path,
+          folders: folders.value,
+        },
+      ]
+      : [];
+  },);
+  return {
+    readPaths: new Set(followed.map(function pathOf({ path, },): string {
+      return path;
+    },),),
+    listed: [
+      ...new Set(followed.flatMap(function foldersOf({ folders, },): readonly string[] {
+        return folders;
+      },),),
+    ],
+  };
 }
 
-//endregion Reading one range's list changes
+//endregion Reading one range's lists
