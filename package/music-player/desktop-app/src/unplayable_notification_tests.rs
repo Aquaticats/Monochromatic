@@ -213,7 +213,9 @@ fn a_service_that_never_answers_does_not_block_the_caller_and_shutdown_waits_onl
     );
     returns_within_a_hang(
         "shutdown ends after its own bound while the service still waits",
-        move || notifier.shutdown(),
+        move || {
+            notifier.shutdown();
+        },
     );
     assert!(
         calls.lock().expect("not poisoned").is_empty(),

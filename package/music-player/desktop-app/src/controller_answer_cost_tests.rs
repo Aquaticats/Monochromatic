@@ -287,7 +287,7 @@ fn a_quit_with_a_held_cache_thread_stores_no_other_tracks_name() {
     let saved = returns_while_the_cache_actor_is_held(
         "the quit waited for the cache's thread",
         &release,
-        || controller.session_over(stored),
+        || return controller.session_over(stored),
     );
     assert_eq!(saved.selected_sealed, None);
     release.send(()).expect("the cache's thread is held");

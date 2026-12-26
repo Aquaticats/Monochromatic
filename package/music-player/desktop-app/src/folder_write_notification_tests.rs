@@ -328,7 +328,9 @@ fn posting_returns_before_a_wedged_service_answers_and_shutdown_is_bounded() {
     let notice = notice(FolderWriteFailureSituation::SharedFolder);
     returns_within_a_hang(
         "notify returned before the wedged service answered",
-        move || calling.notify(&place, &notice),
+        move || {
+            calling.notify(&place, &notice);
+        },
     );
     assert!(
         calls
@@ -340,7 +342,9 @@ fn posting_returns_before_a_wedged_service_answers_and_shutdown_is_bounded() {
     let shutting = notifier;
     returns_within_a_hang(
         "shutdown ends after its own bound while the service still waits",
-        move || shutting.shutdown(),
+        move || {
+            shutting.shutdown();
+        },
     );
     assert!(
         calls

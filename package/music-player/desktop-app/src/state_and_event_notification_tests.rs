@@ -308,6 +308,8 @@ fn a_silent_server_holds_neither_the_caller_nor_the_quit() {
     let shutting = Arc::clone(&notifier);
     returns_within_a_hang(
         "the quit ends within its bound, not the server's",
-        move || shutting.shutdown(),
+        move || {
+            shutting.shutdown();
+        },
     );
 }

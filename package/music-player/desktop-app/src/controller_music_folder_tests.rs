@@ -658,7 +658,9 @@ fn a_hanging_cache_folder_never_stops_playing_skipping_opening_or_quitting() {
     returns_while_the_cache_folder_is_held(
         "quitting waited for the hanging folder operation",
         &gate,
-        || drop(controller),
+        || {
+            drop(controller);
+        },
     );
     assert!(
         !wrote.load(std::sync::atomic::Ordering::SeqCst),

@@ -474,11 +474,11 @@ fn an_unchanged_file_is_not_loaded_again() {
 fn the_peak_and_the_gain_follow_the_new_file() {
     let mut rig = Rig::new("gain", true);
     rig.play_to(0.5);
-    let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let first_peak_deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
     while !rig.updates().contains(&Seen::Peak) {
         rig.controller.poll_pending_peak();
         assert!(
-            Instant::now() < deadline,
+            Instant::now() < first_peak_deadline,
             "the first file's peak should arrive"
         );
         std::thread::sleep(Duration::from_millis(20));
@@ -492,7 +492,7 @@ fn the_peak_and_the_gain_follow_the_new_file() {
     rig.replace(3, 440.7, 32_700.0);
     rig.controller.reload_current_when_its_file_changed();
     rig.flush();
-    let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let new_peak_deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
     while rig
         .updates()
         .iter()
@@ -502,7 +502,7 @@ fn the_peak_and_the_gain_follow_the_new_file() {
     {
         rig.controller.poll_pending_peak();
         assert!(
-            Instant::now() < deadline,
+            Instant::now() < new_peak_deadline,
             "the new file's peak should arrive"
         );
         std::thread::sleep(Duration::from_millis(20));
