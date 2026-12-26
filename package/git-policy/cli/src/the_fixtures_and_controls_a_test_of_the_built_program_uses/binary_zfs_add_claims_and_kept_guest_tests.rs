@@ -235,7 +235,7 @@ fn a_whole_worktree_recorded_cloned_keeps_a_persons_edit() {
     if !guest() {
         return;
     }
-    let fixture: Fixture = Fixture::prepare();
+    let mut fixture: Fixture = Fixture::prepare();
     let _restore = fixture.shared_restore(Some("claim-cloned-edit"));
     let name: &str = "claim-cloned-edit";
     kill_after_the_exchange_removed_the_capture(&fixture, name);
@@ -282,7 +282,7 @@ fn a_whole_worktree_recorded_cloned_is_recorded_filled() {
     if !guest() {
         return;
     }
-    let fixture: Fixture = Fixture::prepare();
+    let mut fixture: Fixture = Fixture::prepare();
     let _restore = fixture.shared_restore(Some("claim-cloned-filled"));
     let name: &str = "claim-cloned-filled";
     kill_after_the_exchange_removed_the_capture(&fixture, name);

@@ -274,8 +274,10 @@ fn a_difference_while_the_try_lets_go_keeps_the_word_bare() {
     watch_for_the_word(Some((home.as_path(), "topic")));
     ask_to_give_way(home.as_path(), "topic").expect("the word writes");
     let reason: String = String::from(GAVE_WAY);
+    let nonce = crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce::fresh()
+        .expect("a nonce");
     let answered: Result<(), String> =
-        super::a_refused_comparison(reason.clone(), None, home.as_path(), "topic", "nonce");
+        super::a_refused_comparison(reason.clone(), None, home.as_path(), "topic", &nonce);
     watch_for_the_word(Some((home.as_path(), "topic")));
     watch_for_the_word(None);
     assert_eq!(
