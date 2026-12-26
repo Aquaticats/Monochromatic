@@ -102,11 +102,11 @@ export async function buildAddTestsOnRentedMachine({
    Every guest file the command leaves and --pull copies into the build folder by basename.
    */
   const pulled = [
-    `/${ZFS_ADD_TESTS_ARCHIVE_NAME}`,
-    '/add-tests-cargo-nextest',
-    '/add-tests-Cargo.toml',
-    '/add-tests-nextest.toml',
-    `/${PULLED_LIST_JSON}`,
+    `/root/${ZFS_ADD_TESTS_ARCHIVE_NAME}`,
+    '/root/add-tests-cargo-nextest',
+    '/root/add-tests-Cargo.toml',
+    '/root/add-tests-nextest.toml',
+    `/root/${PULLED_LIST_JSON}`,
   ];
   host({
     options,

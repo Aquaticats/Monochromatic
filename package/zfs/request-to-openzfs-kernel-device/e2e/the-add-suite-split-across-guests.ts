@@ -16,13 +16,13 @@ import {
  The most guests one run may rent at once for the add suite.
  The owner's bound for a Google run is four guests of eight processors at once.
  */
-export const MAX_ADD_SUITE_GUESTS = 4;
+export const MAX_ADD_SUITE_GUESTS = 3;
 
 /**
  The guest count the suite step uses when the run names none.
- Four balanced guests put the measured 648 s suite near 162 s each, about a quarter of the measured 890 s.
+ Three balanced guests put the measured 648 s suite near 216 s each, about a third of the measured 890 s; with the one archive machine that is four rents at once.
  */
-export const DEFAULT_ADD_SUITE_GUESTS = 4;
+export const DEFAULT_ADD_SUITE_GUESTS = 3;
 
 /**
  Measured seconds an unknown test is given when balancing.

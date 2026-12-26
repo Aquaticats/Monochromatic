@@ -269,7 +269,7 @@ const measuredNames = Object.keys(MEASURED_ADD_SUITE_SECONDS,)
   },);
 const fourParts = partitionAddSuiteTests({
   names: measuredNames,
-  guestCount: 4,
+  guestCount: 3,
 },);
 const fourLoads = fourParts.map(function loadOf(part: readonly string[],): number {
   return part.reduce(function add(load: number, name: string,): number {
@@ -280,12 +280,12 @@ const totalLoad = fourLoads.reduce(function add(left: number, right: number,): n
   return left + right;
 }, 0,);
 hold({
-  claim: 'the measured suite is shared over four guests, every test on one guest and no guest above a quarter more than the mean',
+  claim: 'the measured suite is shared over three guests, every test on one guest and no guest above a quarter more than the mean',
   holds: fourParts.flat()
     .length === measuredNames.length
     && new Set(fourParts.flat(),).size === measuredNames.length
     && fourLoads.every(function underBound(load: number,): boolean {
-      return load <= (totalLoad / 4) * 1.25;
+      return load <= (totalLoad / 3) * 1.25;
     },),
 },);
 hold({

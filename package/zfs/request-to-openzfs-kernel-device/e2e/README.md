@@ -1177,7 +1177,7 @@ starts the test guests' create,
 prepare and pool beside the archive build,
 reads
 the rental's `cargo nextest list` answer,
-and shares every `zfs_add_guest` test over up to four guests by the measured
+and shares every `zfs_add_guest` test over up to three guests by the measured
 times in [`measured-add-suite-times.ts`](measured-add-suite-times.ts) (longest first onto the lightest guest).
 `--suite-guests` sets the guest count,
 default four;
@@ -1200,7 +1200,7 @@ and `step10-suite-timing.log` holds the step timings.
 ```sh
 # package/zfs/request-to-openzfs-kernel-device: the whole add suite in one command
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
-  zfs-add-suite --backend gcloud --name zfs-suite-quick --vcpus 8 --memory 16 --suite-guests 4
+  zfs-add-suite --backend gcloud --name zfs-suite-quick --vcpus 8 --memory 16 --suite-guests 3
 ```
 
 This section is unapproved and non-final.

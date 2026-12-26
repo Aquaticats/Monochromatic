@@ -532,7 +532,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
   /**
    How many guests the tests are shared over.
    */
-  const guestCount = options.suiteGuests ?? 4;
+  const guestCount = options.suiteGuests ?? 3;
   /**
    The full test names the suite covers, used to partition before the list arrives only when the list fails.
    */
