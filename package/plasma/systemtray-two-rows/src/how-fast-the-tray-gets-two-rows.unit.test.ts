@@ -38,12 +38,12 @@ const QML_PROGRAM = '/usr/lib/qt6/bin/qml';
 /**
  QML fixture that builds the stand-in panel and loads the helper.
  */
-const FIXTURE_PATH = fileURLToPath(new URL('./test-fixtures/panel.qml', import.meta.url));
+const FIXTURE_PATH = fileURLToPath(new URL('test-fixtures/panel.qml', import.meta.url));
 
 /**
  Stand-in Plasma QML modules the helper imports.
  */
-const MODULE_PATH = fileURLToPath(new URL('./test-fixtures/qml-modules', import.meta.url));
+const MODULE_PATH = fileURLToPath(new URL('test-fixtures/qml-modules', import.meta.url));
 
 /**
  Most the helper's fastest turn may take of the same panel without it, as a
