@@ -229,7 +229,15 @@ the others that of 2026-12-25 13:20.
   each after its own whole suite.
   Missing:
   a repeated add takes its claim from the service (task 282,
-  `fix/git-policy-cli-an-add-takes-its-claim-from-the-service`).
+  `fix/git-policy-cli-an-add-takes-its-claim-from-the-service`),
+  and the answers to the read of 2026-12-26 at 14:45 (task 295),
+  each confirmed in the code:
+  a stopped add can end in a worktree nothing can remove,
+  or in a record every later command refuses
+  (`fix/git-policy-cli-a-stopped-add-leaves-no-stuck-record`);
+  a second add resets a worktree a person already works in
+  (`fix/git-policy-cli-a-second-add-keeps-a-worktree-in-use`);
+  a removal left the kept leave-out list behind (mended at `f451259244b`).
   A Claude Sonnet reader found on 2026-12-26 at 13:42 four rare interruptions
   in which it writes over a person's work or never records a finished worktree.
   All four are mended at `b2f19055bca`;
@@ -243,8 +251,7 @@ the others that of 2026-12-25 13:20.
   Two of its tests on a real pool were wrong themselves and are mended;
   they run with the ZFS suite of the release.
   Left to do after the last join:
-  a second person reads tasks 254,
-  282 and 287,
+  a second person reads tasks 282 and 295 (254 and 287 are read),
   then the whole suite,
   the ZFS suite,
   the gate,
@@ -255,8 +262,11 @@ the others that of 2026-12-25 13:20.
   (`auto_push_reconcile_run.rs`);
   mended,
   on `fix/git-policy-cli-a-new-commit-lands-behind-a-held-one` at `90a381a57e7`.
-  Its whole suite,
-  ten rounds on three machines and both directions of its controls run since 14:16.
+  It is not ready:
+  the whole suite of 14:15 has 25 reds of its own,
+  most of them because a merge now owes a push where no remote exists (`26466eafb48`),
+  and the pull behind a held commit was red in 17 of 30 rounds.
+  Back with its author since 14:49.
 - **A landing answered with "unavailable"** (task 291) in five whole suites of 2026-12-26 since 12:53,
   after 257 and 275 landings where the log says it;
   never in real use between 06:55 and 13:21.
