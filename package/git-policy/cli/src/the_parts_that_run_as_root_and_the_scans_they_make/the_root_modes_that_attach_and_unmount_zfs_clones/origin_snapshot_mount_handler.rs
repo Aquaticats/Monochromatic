@@ -812,7 +812,7 @@ fn mount_for_request(
     record.mount_id = Some(mount_id);
     write_record(places, &record)?;
     let folder_facts: std::fs::Metadata = match folder.metadata() {
-        Ok(facts) => facts,
+        Ok(read_facts) => read_facts,
         Err(error) => {
             return Err(format!(
                 "the mounted snapshot folder {} could not be read ({error})",
