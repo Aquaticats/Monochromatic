@@ -282,8 +282,8 @@ export async function clearCacheWithoutList({
    The file-time list after the toolchain generation check.
    */
   const times = await readFileTimes({ home, },);
-  if ((times.kind === 'ok')
-    || !(await buildFolderHasBuilds({ home, }))) return false;
+  if (times.kind === 'ok') return false;
+  if (!(await buildFolderHasBuilds({ home, },))) return false;
   await clearBuildFolder({ home, },);
   await clearWorkspaceCacheFolders({ cwd, },);
   await clearFileTimes({ home, },);

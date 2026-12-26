@@ -171,6 +171,20 @@ function sayWhyNoCache(volume: CacheVolume,): void {
 //region Keeping what the cache volume holds
 
 /**
+ A folder the cache volume keeps and the place the job's programs use for it.
+ */
+type KeptFolder = {
+  /**
+   Path below `/cache` that Namespace keeps between jobs.
+   */
+  readonly kept: string;
+  /**
+   Path the job's programs use.
+   */
+  readonly place: string;
+};
+
+/**
  Binds one folder or file of the cache volume over the place the job's programs use, giving it to the runner first.
 
  @param kept - Path below `/cache` that Namespace keeps between jobs
@@ -261,7 +275,7 @@ async function bindCacheFolders({
   /**
    Every kept folder with the place it is bound to.
    */
-  const folders = [
+  const folders: readonly KeptFolder[] = [
     ...CACHE_FOLDERS.map(function belowHome(folder: string,) {
       return {
         kept: join(
@@ -291,7 +305,7 @@ async function bindCacheFolders({
   await Promise.all(folders.map(async function bindFolder({
     kept,
     place,
-  },): Promise<void> {
+  }: KeptFolder,): Promise<void> {
     await mkdir(
       place,
       { recursive: true, },

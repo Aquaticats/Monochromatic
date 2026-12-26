@@ -2,18 +2,19 @@
  Content to time memory of the Namespace cache volume: it records for every tracked checkout file its content id and the
  time that content was first seen, and keeps the watched system library folder as one more entry.
 
- Imports only `node:` modules, because the action runs right after checkout with the runner's Node and no installed
- dependencies.
+ Imports only `node:` modules and a sibling file that does, because the action runs right after checkout with the
+ runner's Node and no installed dependencies.
 
  @module
  */
 
 import {
   mkdir,
-  readFile,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+
+import { readTextIfPresent, } from './github-actions-step-support.ts';
 
 //region Where the list lives and what it holds
 
@@ -71,28 +72,26 @@ export function fileTimesPathOf(home: string,): string {
 }
 
 /**
- The error code of a thrown value, such as `ENOENT`, or nothing when it holds none.
+ The error code of a thrown value, such as `ENOENT`.
 
  @param error - Thrown value
 
- @returns Its string error code, if it has one
+ @returns Its error code, empty when it holds none
 
  @example
  ```ts
  errorCodeOf(Object.assign(new Error('missing'), { code: 'ENOENT' })); // 'ENOENT'
  ```
  */
-export function errorCodeOf(error: unknown,): string | undefined {
+export function errorCodeOf(error: unknown,): string {
   if (((typeof error) !== 'object')
     || (error === null)
-    || !('code' in error)) {
-    return undefined;
-  }
+    || (!('code' in error))) return '';
   /**
    The code property read from the thrown value.
    */
   const code: unknown = error.code;
-  return (typeof code) === 'string' ? code : undefined;
+  return (typeof code) === 'string' ? code : '';
 }
 
 /**
@@ -113,8 +112,8 @@ function isFileTimeEntry(value: unknown,): value is FileTimeEntry {
     || Array.isArray(value,)) {
     return false;
   }
-  if (!('id' in value)
-    || !('time' in value)) return false;
+  if ((!('id' in value))
+    || (!('time' in value))) return false;
   if (((typeof value.id) !== 'string')
     || (value.id === '')) {
     return false;
@@ -146,72 +145,22 @@ function parseJsonTextOf(text: string,): unknown {
 }
 
 /**
- Reads a parsed list of entries, or nothing when its shape is not path to content id and time.
+ What a list whose text cannot be used comes to.
 
- @param text - The list file's JSON text
+ @param kind - Whether the list is missing or broken
 
- @returns The entries, or nothing when the text is not a valid list
-
- @example
- ```ts
- parsedFileTimesOf('{}'); // Map()
- ```
- */
-function parsedFileTimesOf(text: string,): ReadonlyMap<string, FileTimeEntry> | undefined {
-  /**
-   The parsed JSON, of any type.
-   */
-  const parsed: unknown = parseJsonTextOf(text,);
-  if (((typeof parsed) !== 'object')
-    || (parsed === null)
-    || Array.isArray(parsed,)) {
-    return undefined;
-  }
-  /**
-   Every parsed entry that passed validation.
-   */
-  const entries = new Map<string, FileTimeEntry>();
-  for (const [path, value,] of Object.entries(parsed,)) {
-    if ((path === '')
-      || !isFileTimeEntry(value,)) {
-      return undefined;
-    }
-    entries.set(
-      path,
-      {
-        id: value.id,
-        time: value.time,
-      },
-    );
-  }
-  return entries;
-}
-
-/**
- Reads the list file's text, answering nothing when the file is absent.
-
- @param home - The runner's home folder
-
- @returns The text, or nothing when there is no list
-
- @throws When the list exists but reading it fails for a reason other than absence
+ @returns The state, with no entries
 
  @example
  ```ts
- const text = await listTextIfPresent('/home/runner');
+ unusableList('broken').entries.size; // 0
  ```
  */
-async function listTextIfPresent(home: string,): Promise<string | undefined> {
-  try {
-    return await readFile(
-      fileTimesPathOf(home,),
-      'utf8',
-    );
-  }
-  catch (error) {
-    if (errorCodeOf(error,) === 'ENOENT') return undefined;
-    throw error;
-  }
+function unusableList(kind: 'broken' | 'missing',): FileTimesState {
+  return {
+    kind,
+    entries: new Map(),
+  };
 }
 
 /**
@@ -219,7 +168,7 @@ async function listTextIfPresent(home: string,): Promise<string | undefined> {
 
  @param home - The runner's home folder
 
- @returns Missing, broken or the parsed entries
+ @returns Missing, broken or the entries, each with a path, a content id and a time
 
  @throws When the list exists but reading it fails for a reason other than absence
 
@@ -230,24 +179,31 @@ async function listTextIfPresent(home: string,): Promise<string | undefined> {
  */
 export async function readFileTimes({ home, }: { readonly home: string; },): Promise<FileTimesState> {
   /**
-   The list file's text, absent when there is no file.
+   The list file's text, empty when there is no file; binding the file on a new volume makes an empty one.
    */
-  const text = await listTextIfPresent(home,);
-  if ((text === undefined) || (text.trim() === '')) {
-    return {
-      kind: 'missing',
-      entries: new Map(),
-    };
-  }
+  const text = await readTextIfPresent(fileTimesPathOf(home,),);
+  if (text.trim() === '') return unusableList('missing',);
   /**
-   The entries the text holds.
+   The parsed JSON, of any type.
    */
-  const entries = parsedFileTimesOf(text,);
-  if (entries === undefined) {
-    return {
-      kind: 'broken',
-      entries: new Map(),
-    };
+  const parsed: unknown = parseJsonTextOf(text,);
+  if (((typeof parsed) !== 'object')
+    || (parsed === null)
+    || Array.isArray(parsed,)) return unusableList('broken',);
+  /**
+   Every parsed entry that passed validation.
+   */
+  const entries = new Map<string, FileTimeEntry>();
+  for (const [path, value,] of Object.entries(parsed,)) {
+    if ((path === '')
+      || (!isFileTimeEntry(value,))) return unusableList('broken',);
+    entries.set(
+      path,
+      {
+        id: value.id,
+        time: value.time,
+      },
+    );
   }
   return {
     kind: 'ok',

@@ -134,11 +134,10 @@ async function stagedTrackedFilesOf({ cwd, }: { readonly cwd: string; },): Promi
     /**
      Mode, blob id and stage.
      */
-    const fields = record
-      .slice(
-        0,
-        tabAt,
-      )
+    const fields = record.slice(
+      0,
+      tabAt,
+    )
       .split(' ',);
     if ((fields.length < STAGED_RECORD_FIELDS_BEFORE_PATH)
       || (fields[2] !== '0')) continue;
@@ -214,7 +213,7 @@ export async function syncCheckoutFileTimes({
   // A system folder entry is absolute and is kept here until the post-install sync updates it; tracked files are
   // checkout-relative and every one absent from Git now leaves the list. Relative entries from the previous list go
   // first, so a deleted file leaves it.
-  for (const path of [...previous.keys(),]) {
+  for (const path of previous.keys()) {
     if (!path.startsWith('/',)) next.delete(path,);
   }
   /**
