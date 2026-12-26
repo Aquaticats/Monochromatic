@@ -125,6 +125,15 @@ That folder is the only path this family caches:
 never `app/build` and never a Cargo target folder.
 The player's session measured the two entries at 12,506 bytes and about 6.7 MB,
 with the other cacheable tasks' entries beside them.
+In run `52017248542` on 2026-12-26 the trimmed folder of the whole build
+held 331 files and 191,853,178 bytes,
+which the Actions cache stored as about 183 MB.
+That run's save step took 3 s
+(2.6 s from the save log line to `Cache saved`),
+and run `52018980984` restored the entry in 1 to 2 s on each leg,
+with `:app:generateUniffiKotlin` and `:app:buildHeadingHost` logged as `FROM-CACHE`.
+In that second run the digest matched the restored key,
+so the key step named the same key and the save step was skipped.
 
 Its key is
 `music-player-gradle-build-v1-<runner.os>-<runner.arch>-<digest>`,
