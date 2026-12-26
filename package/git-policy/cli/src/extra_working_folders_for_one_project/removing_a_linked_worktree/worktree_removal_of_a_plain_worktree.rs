@@ -31,7 +31,6 @@
 //! ```
 
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::removing_a_folder_tree_below_a_held_parent_folder::remove_tree_beneath;
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_clears_the_ahead_pool::clear_the_pools_ahead_of_a_worktree;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_finishes_an_interrupted_destroy::owner_may_be_running;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_holds_the_worktree::Held;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_what_stood_when_it_was_allowed::{
@@ -57,21 +56,21 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_recor
 };
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity;
 use std::ffi::OsStr;
-use std::fs::File;
 use std::path::{
     Path,
     PathBuf,
 };
 
 /// The folder of the common Git directory that holds one record per plain removal judged clean and begun.
-const PLAIN_REMOVALS_FOLDER: &str = "monochromatic-git-policy-cli/plain-worktree-removals";
+pub(super) const PLAIN_REMOVALS_FOLDER: &str =
+    "monochromatic-git-policy-cli/plain-worktree-removals";
 
 /// The first line of every such record,
 /// telling it from any other file this program keeps.
 const MAGIC: &str = "plain-worktree-removal-clean=1";
 
 /// The most bytes of one record that is read.
-const RECORD_LIMIT: u64 = 16384;
+pub(super) const RECORD_LIMIT: u64 = 16384;
 
 /// What:
 ///  The facts of one plain removal that was judged clean and whose first deletion may have begun.
@@ -206,7 +205,7 @@ fn encode(record: &PlainRecord) -> String {
 
 /// Read one record,
 /// or nothing when it is not one this build wrote.
-fn read_plain_removal(bytes: &[u8]) -> Option<PlainRecord> {
+pub(super) fn read_plain_removal(bytes: &[u8]) -> Option<PlainRecord> {
     let text: &str = std::str::from_utf8(bytes).ok()?;
     let mut lines = text.lines();
     if lines.next()? != MAGIC {

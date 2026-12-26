@@ -12,7 +12,10 @@
 //! ```
 
 use super::worktree_removal_of_a_plain_worktree::{
+    PLAIN_REMOVALS_FOLDER,
     PlainRecord,
+    RECORD_LIMIT,
+    read_plain_removal,
     forget_plain_record,
     mark_destroyed,
     quoted_operand,
