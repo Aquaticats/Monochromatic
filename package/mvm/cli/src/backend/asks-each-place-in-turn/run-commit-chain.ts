@@ -11,6 +11,11 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
+  machineNameFor,
+  templateNameFor,
+} from '../run-commit/run-commit-name-words.ts';
+import { nameLimitsOfProvider, } from '../run-commit/place-name-limits.ts';
+import {
   machineKindForNeeds,
   validateVirtualMachineNeeds,
   type MachineKind,
@@ -139,23 +144,31 @@ function runCommitPortAbsenceReason(provider: ProviderName,): string {
 async function buildRunCommitAttempts({
   args,
   ctx,
+  digest,
+  explicitTemplateName,
   kind,
+  legacyTemplateName,
   machineName,
   needs,
   noteLocalHadNoRoom,
   notePassover,
   rl,
   root,
+  words,
 }: {
   readonly args: VirtualRunCommitArgs;
   readonly ctx: VirtualContext;
+  readonly digest: string;
+  readonly explicitTemplateName?: string;
   readonly kind: MachineKind;
+  readonly legacyTemplateName?: string;
   readonly machineName: string;
   readonly needs: readonly VirtualMachineNeed[];
   readonly noteLocalHadNoRoom: () => void;
   readonly notePassover: (reason: string,) => void;
   readonly rl: { readonly info: (message: string,) => void; };
   readonly root: string;
+  readonly words: string;
 },): Promise<readonly RunCommitAttempt[]> {
   /**
    Attempts collected in the order they will be tried.
@@ -192,16 +205,29 @@ async function buildRunCommitAttempts({
       }
       return;
     }
+    /**
+     Limits of the place this attempt goes to.
+     */
+    const limits = nameLimitsOfProvider(provider,);
     attempts.push({
       ...(answerLine === undefined ? {} : { answerLine, }),
       create,
+      machineName: machineNameFor({
+        limits,
+        words,
+      },),
       port: recordedRunCommitPort({
         ctx,
-        machineName,
         port,
         provider,
       },),
       provider,
+      templateName: explicitTemplateName ?? templateNameFor({
+        digest,
+        limits,
+        words,
+      },),
+      ...((legacyTemplateName === undefined) ? {} : { legacyTemplateName, }),
     },);
   }
   /**
@@ -404,7 +430,10 @@ export async function runCommitOverChain({
       const attempts = await buildRunCommitAttempts({
         args: sizedArgs,
         ctx,
+        digest: plan.digest,
+        ...((plan.explicitTemplateName === undefined) ? {} : { explicitTemplateName: plan.explicitTemplateName, }),
         kind,
+        ...((plan.legacyTemplateName === undefined) ? {} : { legacyTemplateName: plan.legacyTemplateName, }),
         machineName: plan.machineName,
         needs,
         noteLocalHadNoRoom: function noteNoRoom(): void {
@@ -416,6 +445,7 @@ export async function runCommitOverChain({
         },
         rl,
         root: plan.root,
+        words: plan.words,
       },);
       // With no offer at all, the core says so itself.
       if (attempts.length === 0)
@@ -425,11 +455,9 @@ export async function runCommitOverChain({
           attempts,
           ctx,
           localHadNoRoom: workstation.hadNoRoom,
-          machineName: plan.machineName,
           passovers,
           ...(sizedArgs.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: sizedArgs.quotaWaitSeconds, }),
           rl,
-          templateName: plan.templateName,
         },),
       ];
     },

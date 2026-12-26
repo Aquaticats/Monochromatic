@@ -60,9 +60,21 @@ function showRows({
   }
   else {
     /**
-     Column width for aligned output.
+     Smallest column width for aligned output, as before.
      */
     const NAME_COL_WIDTH = 24;
+    /**
+     Widest machine name in this listing plus one space.
+     */
+    const naturalWidth = Math.max(...shown.map((vm,) => vm.name.length + 1,),);
+    /**
+     Terminal width this listing may use, or 120 when the output is not a terminal.
+     */
+    const columns = process.stdout.columns ?? 120;
+    /**
+     Column width used: never wider than the terminal leaves room for, and one space when narrow.
+     */
+    const nameColWidth = (columns >= (naturalWidth + 50)) ? Math.max(NAME_COL_WIDTH, naturalWidth,) : 1;
     /**
      How many rows of this listing carry each name, so a row whose name another
      row also holds can say which machine it is and no other row does.
@@ -116,9 +128,13 @@ function showRows({
        Clause naming the worktree whose record names this machine, empty when none does.
        */
       const fromWorktree = (worktree === undefined) ? '' : `  made in ${worktree}`;
+      /**
+       Name cell, padded in a wide terminal and one space wide in a narrow one.
+       */
+      const nameCell = (nameColWidth === 1) ? `${vm.name} ` : vm.name
+        .padEnd(nameColWidth,);
       console.log(
-        `${vm.name
-          .padEnd(NAME_COL_WIDTH,)} ${vm.state}${provider}${(size === '') ? '' : `  (${size})`}${region}${goneAt}${fromWorktree}${identifier}`,
+        `${nameCell}${vm.state}${provider}${(size === '') ? '' : `  (${size})`}${region}${goneAt}${fromWorktree}${identifier}`,
       );
     },);
     if (listing.leftOut > 0) {

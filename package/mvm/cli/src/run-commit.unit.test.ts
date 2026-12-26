@@ -478,20 +478,26 @@ function flagValueOf({ args, flag }: {
 
  @param name - full machine name
 
- @param prefix - expected full prefix, defaulting to `mvm-wt-e`
+ @param prefix - expected full prefix, defaulting to `mvm-`
 
- @returns whether it has the prefix and 8 lowercase hexadecimal digits
+ @returns whether it has the prefix and a 4-or-8 digit lowercase hexadecimal suffix
  */
 function isEphemeralMachineName(name: string, prefix?: string,): boolean {
   /**
-   Part before the random suffix marker and its eight hexadecimal digits.
+   Part before the random suffix marker and its hexadecimal digits.
    */
   const markerAt = name.lastIndexOf('-e',);
-  if ((markerAt <= 0) || (name.length !== (markerAt + 2 + 8)))
+  if (markerAt <= 0)
+    return false;
+  /**
+   Random hexadecimal suffix after the marker.
+   */
+  const suffix = name.slice(markerAt + 2,);
+  if ((suffix.length !== 4) && (suffix.length !== 8))
     return false;
   if ((prefix !== undefined) && (name.slice(0, markerAt + 2) !== prefix))
     return false;
-  for (const character of name.slice(markerAt + 2,)) {
+  for (const character of suffix) {
     if (!'0123456789abcdef'.includes(character,))
       return false;
   }
@@ -4734,7 +4740,14 @@ await describe({
             expect(recordedProviders,).toEqual(['libvirt', 'beam',],);
             expect(calls,).toContain('libvirt:createMachine',);
             expect(calls,).toContain('beam:createMachine',);
-            expect(await records.list(),).toEqual([],);
+            /**
+             Records left after the run: the failed provider keeps its creating
+             record for a sweep, and the provider that ran removed its own.
+             */
+            const leftRecords = await records.list();
+            expect(leftRecords,).toHaveLength(1,);
+            expect(leftRecords[0]?.provider,).toBe('libvirt',);
+            expect(leftRecords[0]?.state,).toBe('creating',);
           },
         },),
         it({

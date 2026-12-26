@@ -98,6 +98,11 @@ export type RunCommitPort = {
    */
   readonly fullNameOf: (name: string,) => string;
   /**
+   Whether a create refusal says a machine of that name already stands, so
+   another random name can be asked for.
+   */
+  readonly nameIsTaken?: (error: unknown,) => boolean;
+  /**
    Validates one machine or template name for this provider.
    */
   readonly validateName: (name: string,) => void;
@@ -112,6 +117,10 @@ export type RunCommitPort = {
     readonly machineName: string;
     readonly templateName: string;
     readonly templatePresent: boolean;
+    /**
+     Words naming the worktree, for a provider field that holds a description.
+     */
+    readonly worktree?: string;
     /**
      Aborted when the run is interrupted, before its machine is destroyed.
      */
@@ -222,6 +231,27 @@ export type RunCommitPort = {
  ```
  */
 export type RunCommitAttempt = {
+  /**
+   Machine name the chain built for this place, or absent for the core to build.
+   */
+  readonly machineName?: string;
+  /**
+   Template name the chain built for this place, or absent for the core to build.
+   */
+  readonly templateName?: string;
+  /**
+   Template name an older mvm gave this worktree, when one may stand there.
+   */
+  readonly legacyTemplateName?: string;
+  /**
+   Names a chain already made its machine under, so the core does not create it again.
+   */
+  readonly named?: {
+    readonly created: CreatedMachine;
+    readonly machineName: string;
+    readonly templateName: string;
+    readonly templatePresent: boolean;
+  };
   /**
    Port to create and drive the machine through.
    */

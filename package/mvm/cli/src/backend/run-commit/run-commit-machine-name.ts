@@ -35,6 +35,13 @@ import { realpath, } from 'node:fs/promises';
 import { basename, } from 'node:path';
 
 import { gitQueryOf, } from './commit-git-query.ts';
+import {
+  cutAtAWord,
+  normaliseRunCommitPrefix,
+  wordsOf,
+} from './run-commit-name-words.ts';
+
+export { normaliseRunCommitPrefix, } from './run-commit-name-words.ts';
 
 //region Constants
 
@@ -81,151 +88,7 @@ const EPHEMERAL_NAME_RANDOM_BYTES = 4;
  */
 const EPHEMERAL_NAME_MARKER = 'e';
 
-/**
- Lowest and highest code points of the combining marks left after NFD
- decomposition, which are dropped so an accent folds to its plain letter.
- */
-const COMBINING_MARK_LOW = 0x03_00;
-/**
- Highest code point of the combining marks left after NFD decomposition, which
- are dropped so an accent folds to its plain letter.
- */
-const COMBINING_MARK_HIGH = 0x03_6F;
-
-/**
- Offset from an upper-case ASCII letter's code point to its lower-case letter.
- */
-const ASCII_CASE_OFFSET = 32;
-
 //endregion Constants
-
-//region Words
-
-/**
- Folds one text into lowercase ASCII letters and digits separated by single
- hyphens: accents are stripped, every other character run becomes one hyphen,
- and leading and trailing hyphens go.
-
- @param text - text to fold
-
- @returns folded words, empty when nothing usable is left
-
- @example
- ```ts
- wordsOf('Fix: MVM CLI, long names!'); // 'fix-mvm-cli-long-names'
- ```
- */
-function wordsOf(text: string,): string {
-  /**
-   Folded words built one character at a time.
-   */
-  const state = {
-    separator: false,
-    words: '',
-  };
-  for (const character of text.normalize('NFD',)) {
-    /**
-     Code point of this decomposed character.
-     */
-    const code = character.codePointAt(0,);
-    if ((code !== undefined) && (code >= COMBINING_MARK_LOW)
-      && (code <= COMBINING_MARK_HIGH))
-      continue;
-    if (((character >= 'a') && (character <= 'z'))
-      || ((character >= '0') && (character <= '9'))) {
-      if (state.separator && (state.words !== ''))
-        state.words += '-';
-      state.words += character;
-      state.separator = false;
-      continue;
-    }
-    if ((character >= 'A') && (character <= 'Z')) {
-      if (state.separator && (state.words !== ''))
-        state.words += '-';
-      state.words += String.fromCodePoint((code ?? 0) + ASCII_CASE_OFFSET,);
-      state.separator = false;
-      continue;
-    }
-    state.separator = true;
-  }
-  return state.words;
-}
-
-/**
- Cuts folded words at a word boundary so they fit a character budget, never in
- the middle of a word unless one word alone is longer than the budget.
-
- @param words - folded words, hyphens between words
-
- @param budget - most characters the result may have
-
- @returns the longest whole-word prefix within the budget, or the first word cut to the budget
-
- @example
- ```ts
- cutAtAWord({ words: 'the-memory-of-a-rented-machine', budget: 12 }); // 'the-memory'
- ```
- */
-function cutAtAWord({
-  words,
-  budget,
-}: {
-  readonly words: string;
-  readonly budget: number;
-},): string {
-  if (budget <= 0)
-    return '';
-  if (words.length <= budget)
-    return words;
-  /**
-   Last hyphen inside the budget, or -1 when the first word already is longer.
-   */
-  const hyphenAt = words.slice(
-    0,
-    budget + 1,
-  )
-    .lastIndexOf('-',);
-  if (hyphenAt > 0)
-    return words.slice(
-      0,
-      hyphenAt,
-    );
-  return words.slice(
-    0,
-    budget,
-  );
-}
-
-/**
- Folds a caller's name prefix into valid lowercase words and checks it is not
- empty. Two lowercase letters stay valid, so an old round's prefix still works.
-
- @param prefix - words the caller gave, such as `qd`, `fix-lint` or `Fix lint!`
-
- @returns the folded words ending in one hyphen
-
- @throws Error when nothing usable is left
-
- @example
- ```ts
- normaliseRunCommitPrefix('qd'); // 'qd-'
- normaliseRunCommitPrefix('Fix lint'); // 'fix-lint-'
- ```
- */
-export function normaliseRunCommitPrefix(prefix: string,): string {
-  /**
-   Folded words without a trailing hyphen.
-   */
-  const words = wordsOf(prefix,);
-  if (words === '') {
-    throw new Error(
-      `run-commit --prefix needs words of lowercase letters and digits, and '${prefix}' has none: give words such as 'fix-lint' or a round's two letters such as 'qd'`,
-    );
-  }
-  return `${words}-`;
-}
-
-//endregion Words
 
 //region Prefix and name
 

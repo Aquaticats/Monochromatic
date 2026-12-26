@@ -953,24 +953,64 @@ The template is a cache,
 never a place to keep results:
 a run that finds no room in one zone starts fresh in another.
 Bring files back with `--pull`.
-A run without `--name` derives the template name from the worktree's folder name (or its branch when the folder folds away to nothing):
+A run without `--name` derives words from the worktree's branch (or its folder name when the branch names none):
 whole words,
-cut at a word boundary,
+with the leading branch kind (`feat`,
+`fix`,
+`chore` and their siblings),
+the package scope that follows (while it names a folder under `package/` and more words follow),
+and small words (`a`,
+`an`,
+`the`,
+`of`,
+`for`,
+`with` and their siblings) left out,
+cut at a word boundary to each place's own name limit,
 then a short hash of the canonical path,
 so the same worktree finds its warm template again and another worktree never does,
 and the name shows no account,
 folder path,
 address or e-mail address.
+The name is built separately for each place from that place's own limit:
+Beam allows at most 24 lowercase letters,
+digits and hyphens with `mvm-` included,
+and its console shows the words in the machine's metadata and the template's description;
+Google Compute Engine allows at most 63,
+Amazon 51 after `mvm-`,
+and the local backends take the same shape.
+A machine name puts the words first and then `-e` and the place's own random hexadecimal digits:
+4 for Beam where 20 characters remain,
+8 for Google Cloud and the rest,
+so two runs started at once collide with chance 1 in 65,536 on Beam and 1 in 4,294,967,296 elsewhere,
+and mvm asks again with fresh digits when a name is taken.
 `--prefix` takes words of your own,
 or a round's two lowercase letters as before,
 to name the template and the ephemeral machine;
-a prefix with no letter or digit is refused with what is allowed.
+caller words come first and are not thinned,
+and a prefix with no letter or digit is refused with what is allowed.
 A newer mvm still finds a warm template an older mvm named with `wt-` or two letters and a hash,
 and an older mvm beside it does not remove a template the newer one made.
 Every run makes a fresh ephemeral machine named with the same words and a random suffix and destroys it when the run ends,
 on success,
 failure or a signal,
 so no machine stays alive between runs.
+Ten real worktrees this naming was tried on get these names (the random suffix changes per run):
+
+```text
+# package/mvm/cli/README.md: names ten worktrees get
+worktree                                                        Beam machine              Beam template          Google machine                                     Google template
+feat-mvm-cli-the-memory-of-a-rented-machine-follows-its-processors mvm-memory-rented-e9e8c   mvm-memory-0e03e855    mvm-memory-rented-machine-follows-processors-ef4438d29 mvm-memory-rented-machine-follows-processors-0e03e855
+fix-git-policy-cli-a-push-that-waits-for-another-says-so        mvm-push-waits-e98af      mvm-push-waits-bbf42ae7 mvm-push-waits-another-says-so-ec8901d95         mvm-push-waits-another-says-so-bbf42ae7
+feat-windows-firewall-joined-wfwc                               mvm-joined-wfwc-eda29     mvm-joined-wfwc-6fee6f21 mvm-joined-wfwc-ebcb16d39                       mvm-joined-wfwc-6fee6f21
+music-player-android-a-million-songs-are-read-back-once-after-a-restart mvm-million-songs-edc0c mvm-million-89867bfa mvm-million-songs-read-back-once-after-restart-e4144000d mvm-million-songs-read-back-once-after-restart-89867bfa
+music-player-desktop-headphones-and-a-usb-stick-in-a-windows-guest mvm-headphones-usb-e7935 mvm-headphones-1b0ef9de mvm-headphones-usb-stick-windows-guest-ef8926fd6   mvm-headphones-usb-stick-windows-guest-1b0ef9de
+perf-mcp-mvm-a-backend-is-loaded-at-its-first-use               mvm-disk-busy-half-e5124 mvm-disk-busy-b41ec08e mvm-disk-busy-half-time-sends-work-away-e57d6bd19 mvm-disk-busy-half-time-sends-work-away-b41ec08e
+test-pi-shared-subagent-driver-the-tests-pass-on-a-github-runner   mvm-tests-pass-e3a20     mvm-tests-pass-fc04bfd9 mvm-tests-pass-github-runner-efa0c7c67             mvm-tests-pass-github-runner-fc04bfd9
+fix-mvm-cli-a-run-keeps-its-own-time-marks                      mvm-run-keeps-own-e976b  mvm-run-keeps-e13a700f  mvm-run-keeps-own-time-marks-ebde26419            mvm-run-keeps-own-time-marks-e13a700f
+ci-release-takes-a-commit-the-push-checks-passed                mvm-release-takes-efb2b  mvm-release-69a50483    mvm-release-takes-commit-push-checks-passed-ef4b05953 mvm-release-takes-commit-push-checks-passed-69a50483
+refactor-mvm-cli-uses-the-shared-gradle-switch-of-libraries      mvm-uses-shared-eb8d5   mvm-uses-shared-2dcc0f3e mvm-uses-shared-gradle-switch-libraries-e49dc9d1b mvm-uses-shared-gradle-switch-libraries-2dcc0f3e
+```
+
 The template holds the pinned toolchain and the checkout:
 a run boots from the template when it exists.
 On Beam and Google Cloud the run executes setup as one guest phase and the

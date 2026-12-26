@@ -157,10 +157,28 @@ export {
   ephemeralRunCommitMachineNameOf,
   legacyWorktreeMachineNameOf,
   MACHINE_NAME_MAX_CHARS,
-  normaliseRunCommitPrefix,
   TEMPLATE_NAME_MAX_CHARS,
   worktreeMachineNameOf,
+  worktreeWordsOfTemplateName,
 } from '../run-commit/run-commit-machine-name.ts';
+export {
+  machineNameFor,
+  normaliseRunCommitPrefix,
+  templateNameFor,
+  worktreeDigestOf,
+} from '../run-commit/run-commit-name-words.ts';
+export {
+  runCommitWordsOf,
+  worktreeTemplateNameForPlaceOf,
+} from '../run-commit/run-commit-name-thinning.ts';
+export {
+  BEAM_FULL_NAME_MAX_CHARS,
+  BEAM_PLACE_NAME_LIMITS,
+  GCLOUD_FULL_NAME_MAX_CHARS,
+  GCLOUD_PLACE_NAME_LIMITS,
+  nameLimitsOfProvider,
+  type PlaceNameLimits,
+} from '../run-commit/place-name-limits.ts';
 export {
   bringBackRunCommitResults,
   resultTargetsOf,

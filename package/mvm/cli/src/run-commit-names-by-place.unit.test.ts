@@ -92,6 +92,7 @@ async function worktreeNamed({
   await mkdir(work, { recursive: true, },);
   gitIn(work, ['init', '--quiet', '-b', branch,],);
   gitIn(work, ['commit', '--allow-empty', '--quiet', '-m', 'one',],);
+  await mkdir(join(work, 'package', 'mvm', 'cli',), { recursive: true, },);
   return work;
 }
 
@@ -176,12 +177,10 @@ await describe({
             const google = nameLimitsOfProvider('gcloud',);
             const beam = nameLimitsOfProvider('beam',);
             const googleMachine = machineNameFor({
-              digest,
               limits: google,
               words,
             },);
             const beamMachine = machineNameFor({
-              digest,
               limits: beam,
               words,
             },);
@@ -221,12 +220,12 @@ await describe({
               folderName: 'fix-mvm-cli-the-memory-of-a-rented-machine-follows-its-processors-two',
               parent,
             },);
+            const wordsOne = await runCommitWordsOf({ root: first, },);
+            const wordsTwo = await runCommitWordsOf({ root: second, },);
+            const digestOne = await worktreeDigestOf({ root: first, },);
+            const digestTwo = await worktreeDigestOf({ root: second, },);
             for (const provider of ['beam', 'gcloud', 'aws', 'libvirt',]) {
               const limits = nameLimitsOfProvider(provider,);
-              const wordsOne = await runCommitWordsOf({ root: first, },);
-              const wordsTwo = await runCommitWordsOf({ root: second, },);
-              const digestOne = await worktreeDigestOf({ root: first, },);
-              const digestTwo = await worktreeDigestOf({ root: second, },);
               expect(templateNameFor({ digest: digestOne, limits, words: wordsOne, },),)
                 .not.toBe(templateNameFor({ digest: digestTwo, limits, words: wordsTwo, },),);
             }

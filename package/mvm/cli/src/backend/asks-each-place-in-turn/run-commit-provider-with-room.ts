@@ -19,6 +19,7 @@ import {
 } from '../beam/quota-wait.ts';
 import { gcloudQuotaRetryIntervalMs, } from '../gcloud/quota-wait.ts';
 import type { RunCommitAttempt, } from '../run-commit/port.ts';
+import { askOffers, } from './run-commit-offer-pass.ts';
 import { runCommitExhaustedMessage, } from '../run-commit/run-commit-refusal-message.ts';
 import type { CreatedMachine, } from '../types.ts';
 import type { VirtualContext, } from './chain-types.ts';
@@ -36,240 +37,6 @@ import {
   refusalsNotAboutRoom,
 } from './run-commit-quota-refusals.ts';
 
-//region One pass
-
-/**
- What one pass over the offers came to.
- */
-type OfferPass = {
-  /**
-   The offer that made the machine, with what the core needs of it.
-   */
-  readonly made?: {
-    readonly attempt: RunCommitAttempt;
-    readonly created: CreatedMachine;
-    readonly templatePresent: boolean;
-  };
-  /**
-   One sentence per refused offer, in the order asked.
-   */
-  readonly refusals: readonly string[];
-  /**
-   Providers that refused for a quota.
-   */
-  readonly quotaRefused: ReadonlySet<string>;
-  /**
-   What kind each refusal was, by the provider that refused.
-   */
-  readonly kinds: readonly ProviderRefusalKind[];
-  /**
-   What the last refused create threw.
-   */
-  readonly lastError?: unknown;
-  /**
-   Whether the last refusal ends the run, so no wait follows it.
-   */
-  readonly ended: boolean;
-};
-
-/**
- What says which quota one attempt draws on.
-
- @param create - create arguments of the attempt
-
- @param provider - provider it asks
-
- @returns both, as a quota's reach is read from them
-
- @example
- ```ts
- whatAnAttemptDrawsOn(attempt).provider; // 'gcloud'
- ```
- */
-function whatAnAttemptDrawsOn({
-  create,
-  provider,
-}: RunCommitAttempt,): QuotaDraw {
-  return {
-    create,
-    provider,
-  };
-}
-
-/**
- Asks the offers in order until one makes the machine. A refusal for a quota
- leaves out of this pass the other offers that draw on the same one, and the rest
- keep the order of their prices.
-
- @param attempts - offers in price order
-
- @param machineName - ephemeral machine name without mvm's prefix
-
- @param report - says one line of progress
-
- @param templateName - worktree template name
-
- @returns what the pass came to
-
- @example
- ```ts
- const pass = await askOffers({ attempts, machineName: 'wt-e1', report, templateName: 'wt' });
- ```
- */
-async function askOffers({
-  attempts,
-  machineName,
-  report,
-  templateName,
-}: {
-  readonly attempts: readonly RunCommitAttempt[];
-  readonly machineName: string;
-  readonly report: (line: string,) => void;
-  readonly templateName: string;
-},): Promise<OfferPass> {
-  /**
-   Refusals in the order asked.
-   */
-  const refusals: string[] = [];
-  /**
-   Providers that refused for a quota.
-   */
-  const quotaRefused = new Set<string>();
-  /**
-   Kind of each refusal, by provider.
-   */
-  const kinds: ProviderRefusalKind[] = [];
-  /**
-   Offers still to ask, and what the last refusal threw.
-   */
-  const state: {
-    queue: readonly RunCommitAttempt[];
-    lastError?: unknown;
-  } = { queue: attempts, };
-  while (state.queue
-    .length
-    > 0) {
-    /**
-     The next offer, and those behind it.
-     */
-    const [
-      attempt,
-      ...rest
-    ] = state.queue;
-    if (attempt === undefined)
-      break;
-    state.queue = rest;
-    /**
-     Whether this provider already holds the worktree template.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- offers are asked one at a time, stopping at the first that answers
-    const templatePresent = (await attempt.port
-      .listTemplates()).includes(templateName,);
-    /**
-     Full provider machine name.
-     */
-    const fullName = attempt.port
-      .fullNameOf(machineName,);
-    try {
-      /**
-       What the provider create answered.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- one create at a time
-      const created = await attempt.port
-        .createMachine({
-          ...attempt.create,
-          name: machineName,
-          templateName,
-          templatePresent,
-        },);
-      return {
-        ended: false,
-        made: {
-          attempt,
-          created,
-          templatePresent,
-        },
-        kinds,
-        quotaRefused,
-        refusals,
-      };
-    }
-    catch (error: unknown) {
-      /**
-       What this refusal said, in words a person reads.
-       */
-      const reason = caughtValueText(error,);
-      refusals.push(`${attempt.provider}: ${reason}`,);
-      state.lastError = error;
-      /**
-       Kind of this refusal.
-       */
-      const kind = failureKindOf({
-        error,
-        provider: attempt.provider,
-      },);
-      kinds.push({
-        kind,
-        provider: attempt.provider,
-      },);
-      /**
-       Whether a signal ended the create. Whoever sent it wants the job nowhere
-       else, this workstation included.
-       */
-      const interrupted = kind === 'interrupted';
-      /**
-       How far the refusing quota reaches.
-       */
-      const reach = quotaReachOf({
-        error,
-        provider: attempt.provider,
-      },);
-      if (interrupted || ((reach === 'none') && (!attempt.port
-        .isRecoverableCreateFailure(error,)))) {
-        /**
-         This workstation, when it stands last for its load: it has not been asked
-         yet, and takes what no other place takes.
-         */
-        const here = (interrupted || WORKSTATION_PROVIDERS.has(attempt.provider,))
-          ? []
-          : rest.filter(function onThisWorkstation(other,) {
-            return WORKSTATION_PROVIDERS.has(other.provider,);
-          },);
-        if (here.length > 0) {
-          report(`the ${attempt.provider} create did not take ${fullName}: ${reason}; no dearer machine is asked`,);
-          state.queue = here;
-          continue;
-        }
-        return {
-          ended: true,
-          kinds,
-          lastError: error,
-          quotaRefused,
-          refusals,
-        };
-      }
-      report(`the ${attempt.provider} create did not take ${fullName}: ${reason}`,);
-      if (reach === 'none')
-        continue;
-      quotaRefused.add(attempt.provider,);
-      state.queue = offersLeftOpen({
-        drawOf: whatAnAttemptDrawsOn,
-        reach,
-        refused: attempt,
-        rest,
-      },);
-    }
-  }
-  return {
-    ended: false,
-    kinds,
-    lastError: state.lastError,
-    quotaRefused,
-    refusals,
-  };
-}
-
-//endregion One pass
 
 //region Waiting for room
 
@@ -288,15 +55,11 @@ async function askOffers({
 
  @param attempts - offers in the order they are first asked, at least one
 
- @param machineName - ephemeral machine name without mvm's prefix
-
  @param passovers - offers passed over before any create, with why
 
  @param quotaWaitSeconds - longest the wait may last, or omitted to wait until a signal ends the process
 
  @param rl - logger
-
- @param templateName - worktree template name
 
  @returns one attempt whose machine already stands, for the core to drive
 
@@ -311,20 +74,16 @@ export async function attemptWithRoom({
   attempts,
   ctx,
   localHadNoRoom,
-  machineName,
   passovers,
   quotaWaitSeconds,
   rl,
-  templateName,
 }: {
   readonly attempts: readonly RunCommitAttempt[];
   readonly ctx: VirtualContext;
   readonly localHadNoRoom: boolean;
-  readonly machineName: string;
   readonly passovers: readonly string[];
   readonly quotaWaitSeconds?: number;
   readonly rl: { readonly info: (message: string,) => void; };
-  readonly templateName: string;
 },): Promise<RunCommitAttempt> {
   /**
    The offers as asked, none of them waiting at its own provider.
@@ -360,12 +119,10 @@ export async function attemptWithRoom({
     // oxlint-disable-next-line no-await-in-loop -- one pass, then one pause, then the next
     const pass = await askOffers({
       attempts: state.offers,
-      machineName,
       report: function sayOnce(line,): void {
         if (!askingAgain)
           rl.info(line,);
       },
-      templateName,
     },);
     if (pass.made !== undefined) {
       /**
@@ -374,6 +131,8 @@ export async function attemptWithRoom({
       const {
         attempt,
         created,
+        machineName,
+        templateName,
         templatePresent,
       } = pass.made;
       /**
@@ -385,6 +144,12 @@ export async function attemptWithRoom({
         rl.info(`a cloud refused for a reason that is not room: ${notAboutRoom.join('; ',)}`,);
       return {
         ...attempt,
+        named: {
+          created,
+          machineName,
+          templateName,
+          templatePresent,
+        },
         port: {
           ...attempt.port,
           createMachine: function alreadyMade(): Promise<CreatedMachine> {
@@ -399,7 +164,15 @@ export async function attemptWithRoom({
     /**
      Full name every cloud provider knows the machine by.
      */
-    const fullName = `mvm-${machineName}`;
+    const firstNamed = state.offers[0]
+      ?.machineName
+      ?? 'run-e0000';
+    /**
+     Full name of the first offer machine.
+     */
+    const fullName = (state.offers[0] === undefined) ? `mvm-${firstNamed}` : state.offers[0]
+      .port
+      .fullNameOf(firstNamed,);
     if ((!state.ownerTold) && everyPlaceFull({
       kinds: pass.kinds,
       localHadNoRoom,
@@ -408,7 +181,7 @@ export async function attemptWithRoom({
       // oxlint-disable-next-line no-await-in-loop -- told once, before the wait begins
       await tellOwnerAllFull({
         ctx,
-        name: machineName,
+        name: firstNamed,
         refusals: [
           ...passovers,
           ...pass.refusals,
@@ -463,9 +236,13 @@ export async function attemptWithRoom({
       );
     }
     // The record kept for the owner holds the name a next create claims.
-    // oxlint-disable-next-line no-await-in-loop -- cleared before the next pass claims the name again
-    await ctx.records
-      .remove(machineName,);
+    for (const offer of state.offers) {
+      if (offer.machineName !== undefined) {
+        // oxlint-disable-next-line no-await-in-loop -- cleared before the next pass claims the name again
+        await ctx.records
+          .remove(offer.machineName,);
+      }
+    }
     state.offers = unwaiting.filter(function inACloud(attempt,) {
       return !WORKSTATION_PROVIDERS.has(attempt.provider,);
     },);

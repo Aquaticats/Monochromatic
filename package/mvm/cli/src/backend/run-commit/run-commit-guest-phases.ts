@@ -135,6 +135,7 @@ export async function runRunCommitGuestPhases({
   templateName,
   templatePresent,
   templateState,
+  worktree,
 }: {
   readonly commandScript: string;
   readonly interrupted: { readonly flag: boolean; };
@@ -146,6 +147,7 @@ export async function runRunCommitGuestPhases({
   readonly templateName: string;
   readonly templatePresent: boolean;
   readonly templateState: { saved: boolean; };
+  readonly worktree?: string;
 },): Promise<GuestPhasesResult> {
   /**
    Whether a template was created before the command started.
@@ -189,6 +191,7 @@ export async function runRunCommitGuestPhases({
         signal,
         templateName,
         templatePresent: false,
+        ...((worktree === undefined) ? {} : { worktree, }),
       },);
       earlyTemplate.created = true;
       if (port.templateIsStaged !== true)
@@ -239,6 +242,7 @@ export async function runRunCommitGuestPhases({
         signal,
         templateName,
         templatePresent: templatePresent || earlyTemplate.created,
+        ...((worktree === undefined) ? {} : { worktree, }),
       },);
       templateState.saved = true;
     }
@@ -291,6 +295,7 @@ export async function saveRunCommitTemplateAfterCommand({
   templateName,
   templatePresent,
   templateState,
+  worktree,
 }: {
   readonly commandExitCode: number;
   readonly machineName: string;
@@ -300,6 +305,7 @@ export async function saveRunCommitTemplateAfterCommand({
   readonly templateName: string;
   readonly templatePresent: boolean;
   readonly templateState: { saved: boolean; };
+  readonly worktree?: string;
 },): Promise<void> {
   if ((port.templateBeforeCommand === true) || (commandExitCode === RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS))
     return;
@@ -317,6 +323,7 @@ export async function saveRunCommitTemplateAfterCommand({
       signal,
       templateName,
       templatePresent,
+      ...((worktree === undefined) ? {} : { worktree, }),
     },);
     templateState.saved = true;
   }
@@ -374,6 +381,7 @@ export async function runChosenPortCommand({
   templateName,
   templatePresent,
   templateState,
+  worktree,
 }: {
   readonly commandScript: string;
   readonly interrupted: { readonly flag: boolean; };
@@ -387,6 +395,7 @@ export async function runChosenPortCommand({
   readonly templateName: string;
   readonly templatePresent: boolean;
   readonly templateState: { saved: boolean; };
+  readonly worktree?: string;
 },): Promise<number> {
   if (port.templateBeforeCommand !== true) {
     return await port.streamCommand({
@@ -422,6 +431,7 @@ export async function runChosenPortCommand({
     templateName,
     templatePresent,
     templateState,
+    ...((worktree === undefined) ? {} : { worktree, }),
   },)).code;
 }
 
