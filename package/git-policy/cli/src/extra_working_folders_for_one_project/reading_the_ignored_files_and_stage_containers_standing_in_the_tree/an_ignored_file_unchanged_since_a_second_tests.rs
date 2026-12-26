@@ -313,8 +313,7 @@ fn a_file_kept_while_a_later_name_joins_its_folder_keeps_nothing() {
 }
 
 /// What:
-///  A clone's file whose folder gained a later name keeps the worktree when the file system
-///  reports no birth time.
+///  A clone's file whose folder gained a later name keeps the worktree when the file system reports no birth time.
 /// Why:
 ///  Without a birth time the strict folder rule is all that is left,
 ///  and it keeps the worktree rather than risk an older file moved in.
@@ -467,8 +466,7 @@ fn an_ordinary_add_copied_file_whose_folder_gained_a_name_is_unchanged() {
 }
 
 /// What:
-///  A note written elsewhere while an ordinary add ran and moved into the new worktree afterwards
-///  keeps the worktree,
+///  A note written elsewhere while an ordinary add ran and moved into the new worktree afterwards keeps the worktree,
 ///  even though it was born after the registration folder and changed before the record.
 /// Why:
 ///  Its modification time is newer than the registration folder,

@@ -436,5 +436,11 @@
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
     "file": "add_proof_fallback_checkout",
     "why": "It releases the managed lock, runs Git's own checkout in the kept slot and removes the add's records."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/sweeping_the_cut_off_adds_with_nothing_left_record_folder.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "sweeping_the_cut_off_adds_with_nothing_left_record_folder",
+    "why": "It names the records one add leaves in the record folder and lists the slots that folder holds for a sweep, apart from what the pool and Git prove."
   }
 }
