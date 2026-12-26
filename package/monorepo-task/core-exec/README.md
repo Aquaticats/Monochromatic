@@ -3422,6 +3422,43 @@ so `playwright.e2e.config.ts` allows a case 90 s.
 End-to-end suites under `package-paused/`,
 which the Playwright configurations leave out.
 
+### Where the Rust checks run
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-26,
+no review by another vendor has read it.
+
+The closure rule check,
+the Rust lint check and the Rust tests check take one Namespace machine of 16 processors
+when that saves at least twelve minutes of a GitHub machine,
+and GitHub's machines otherwise.
+`ci-push-checks-where-the-rust-jobs-run.ts` decides it in the plan,
+from the measured times of the selected packages.
+The plan writes the choice into the check's matrix leg as `namespace`,
+which the job's `runs-on` and its last step read,
+so the number of legs and the machine always fit each other.
+A plan that itself runs on a GitHub machine sends all three there:
+the daily run,
+a request from a fork,
+and every run while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`.
+
+On such a machine `.github/actions/namespace-machine-setup` binds the folders the cache volume keeps:
+Cargo's registry and Git folders,
+pnpm's store and the build folder of the locked toolchain.
+Each check has a volume of its own,
+and one leg takes every selected package,
+so the volume holds what every crate built.
+
+Namespace keeps the volume only of a job that ends green
+(run 51950381251).
+So the last step of such a job names the red packages and does not turn the job red.
+The step of the check stays red,
+the job hands its outcome to the job `status`,
+and that turns the run red.
+A job with a green mark on a Namespace machine therefore does not say that its check passed:
+read the job "one status for this commit".
+
 ### The Rust lint check
 
 Status:
@@ -3441,14 +3478,18 @@ which loads `ci-push-checks-rust-lint-times.data.json`) and gives each
 shard its crates longest first.
 `ci-push-checks-rust-lint-job-run.ts` runs up to the machine's share of crates at once,
 read from the machine's processors and memory by `ci-push-checks-rust-lint-crates-at-once.ts`.
-Each crate reserves two processors and 4 GiB,
+Each crate reserves two and a half processors and 4 GiB,
 beside 2 GiB for the runner,
 Node and Pants:
-a hosted GitHub machine of 4 processors and 16 GiB runs two crates at once,
-and a Namespace machine of 16 processors and 32 GiB runs seven.
-Cargo's build jobs for one crate are the processors divided by the crates running at once,
-which the job's toolchain step writes into Cargo's configuration,
-so several cold crates do not multiply Cargo's compiler processes.
+a hosted GitHub machine of 4 processors and 16 GiB runs one crate after another,
+and a Namespace machine of 16 processors and 32 GiB runs six at once.
+Two at once on GitHub saved nothing,
+115 machine-minutes against 117
+(run 51952473669),
+because one crate's compilers keep its four processors busy.
+Six at once on Namespace took 623 seconds for all 91 crates with nothing built before
+and 264 with what the last run built
+(runs 51946926452 and 51948528397).
 Each crate's own targets still run in order,
 because they share its build folder,
 and the crates run in the bounded pool of `run-in-a-bounded-pool.ts`.
@@ -3664,8 +3705,7 @@ A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it 
   the linker the Cargo settings of `package/linter/monochromatic-lint-closure` name.
 - No incremental cache and no debugging data,
   in the Cargo home's `config.toml`,
-  which Pants passes on,
-  and Cargo's `jobs` set to the machine's processors divided by the crates running at once.
+  which Pants passes on.
 - For `package/ide/app`,
   the terminal's container image,
   which its `lint.clippy` builds its own image from

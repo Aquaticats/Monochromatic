@@ -23,7 +23,6 @@ import {
   type PushCheck,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 import {
-  cargoJobsPerCrateOf,
   crateLintTargetsOf,
   cratesAtOnceOf,
   decideRustLintCheck,
@@ -956,31 +955,19 @@ await describe({
       name: 'running several crates at once',
       children: [
         it({
-          name: 'divides the machine\'s processors and memory into shares for the crates and for Cargo\'s jobs',
+          name: 'takes as many crates at once as the machine\'s processors and memory hold, and one on a hosted GitHub machine',
           fn: async () => {
             expect(cratesAtOnceOf({
               processors: HOSTED_RUNNER_PROCESSORS,
               totalMemoryBytes: HOSTED_RUNNER_MEMORY_BYTES,
-            },),).toBe(2,);
+            },),).toBe(1,);
             expect(cratesAtOnceOf({
               processors: NAMESPACE_RUNNER_PROCESSORS,
               totalMemoryBytes: NAMESPACE_RUNNER_MEMORY_BYTES,
-            },),).toBe(7,);
+            },),).toBe(6,);
             expect(cratesAtOnceOf({
               processors: 1,
               totalMemoryBytes: 4 * BYTES_PER_GIBIBYTE,
-            },),).toBe(1,);
-            expect(cargoJobsPerCrateOf({
-              processors: HOSTED_RUNNER_PROCESSORS,
-              cratesAtOnce: 2,
-            },),).toBe(2,);
-            expect(cargoJobsPerCrateOf({
-              processors: NAMESPACE_RUNNER_PROCESSORS,
-              cratesAtOnce: 7,
-            },),).toBe(2,);
-            expect(cargoJobsPerCrateOf({
-              processors: 1,
-              cratesAtOnce: 1,
             },),).toBe(1,);
           },
         },),
@@ -1039,7 +1026,7 @@ await describe({
           },
         },),
         it({
-          name: 'lints two crates at once on a hosted runner and keeps each crate\'s targets in order',
+          name: 'lints two crates at once on a Namespace machine and keeps each crate\'s targets in order',
           fn: async () => {
             let active = 0;
             let mostActive = 0;
@@ -1048,8 +1035,8 @@ await describe({
             const outcomes = await lintCrates({
               folders: [LIBRARY, PROGRAM,],
               cwd: '/checkout',
-              processors: HOSTED_RUNNER_PROCESSORS,
-              totalMemoryBytes: HOSTED_RUNNER_MEMORY_BYTES,
+              processors: NAMESPACE_RUNNER_PROCESSORS,
+              totalMemoryBytes: NAMESPACE_RUNNER_MEMORY_BYTES,
               now: function moment(): number {
                 return 1;
               },
@@ -1119,8 +1106,8 @@ await describe({
             await lintCrates({
               folders: [LIBRARY, PROGRAM,],
               cwd: '/checkout',
-              processors: HOSTED_RUNNER_PROCESSORS,
-              totalMemoryBytes: HOSTED_RUNNER_MEMORY_BYTES,
+              processors: NAMESPACE_RUNNER_PROCESSORS,
+              totalMemoryBytes: NAMESPACE_RUNNER_MEMORY_BYTES,
               now: function moment(): number {
                 return Date.now();
               },
@@ -1368,11 +1355,7 @@ await describe({
               SIDECAR,
               'package/git-policy/cli',
             ].join(' ',);
-            const total = rustLintShardCountOf({
-              packages,
-              processors: HOSTED_RUNNER_PROCESSORS,
-              totalMemoryBytes: HOSTED_RUNNER_MEMORY_BYTES,
-            },);
+            const total = rustLintShardCountOf({ packages, },);
             expect(total,).toBeGreaterThan(1,);
             const placed = Array.from(
               { length: total, },
@@ -1389,11 +1372,7 @@ await describe({
               .flat();
             expect(placed.toSorted(),).toStrictEqual(packages.split(' ',)
               .toSorted(),);
-            expect(rustLintShardCountOf({
-              packages: LIBRARY,
-              processors: HOSTED_RUNNER_PROCESSORS,
-              totalMemoryBytes: HOSTED_RUNNER_MEMORY_BYTES,
-            },),).toBe(1,);
+            expect(rustLintShardCountOf({ packages: LIBRARY, },),).toBe(1,);
           },
         },),
       ],

@@ -20,7 +20,6 @@ import {
   cargoHomeOf,
 } from './ci-push-checks-fetch-locked-crates.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
-import { cargoJobsPerCrateOnThisMachine, } from './ci-push-checks-rust-lint-crates-at-once.ts';
 import { otherSystemLintsOfCrate, } from './ci-push-checks-rust-lint-job-other-systems.ts';
 import {
   crateBuildText,
@@ -119,7 +118,6 @@ await runStep(async function readyRustLintToolchain(): Promise<void> {
         .HOME
         ?? '',
     },),
-    buildLines: [`jobs = ${String(cargoJobsPerCrateOnThisMachine(),)}`,],
   },);
   say(`The Pants tasks of this leg run ${toolchain}${compilerTargets.length === 0 ? '' : ` with ${compilerTargets.join(' ',)}`}`,);
 },);

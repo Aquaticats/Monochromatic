@@ -5,23 +5,19 @@
  */
 
 import {
-  availableParallelism,
-  totalmem,
-} from 'node:os';
-
-import {
   listedFoldersOf,
   longestFirstShardFoldersOf,
+  namespaceMachineMatrix,
   shardCountOfWork,
   shardMatrixOf,
   type PackageShard,
 } from './ci-push-checks-per-package-shards.ts';
 import { orderedCrateFoldersOf, } from './ci-push-checks-rust-crates.ts';
-import { cratesAtOnceOf, } from './ci-push-checks-rust-lint-crates-at-once.ts';
 import {
   DEFAULT_RUST_LINT_MILLISECONDS,
   RUST_LINT_MILLISECONDS,
 } from './ci-push-checks-rust-lint-times.data.ts';
+import { takesNamespaceMachine, } from './ci-push-checks-where-the-rust-jobs-run.ts';
 
 //region The measured shard sizing
 
@@ -35,6 +31,13 @@ export const RUST_LINT_SHARD_TARGET_MILLISECONDS: number = 1_200_000;
  Pants.
  */
 export const RUST_LINT_SETUP_MILLISECONDS: number = 180_000;
+
+/**
+ How many times faster one Namespace machine of 16 processors lints than the list of GitHub's measured times says. All 91
+ crates took 623 seconds there on 2026-12-26 with nothing built before (run 51946926452), where the list sums to 4,727.
+ With what the last run built it took 264 (run 51948528397).
+ */
+export const RUST_LINT_TIMES_FASTER_ON_NAMESPACE: number = 7;
 
 //endregion The measured shard sizing
 
@@ -73,42 +76,19 @@ function millisecondsOfFolder(folder: string,): number {
 }
 
 /**
- How many shards one run's selected crates need.
+ What one run's selected crates are estimated to take, one after another.
 
- Each crate's measured time is wall time while up to the machine's share of crates ran beside it, so the sum of the
- times is divided by that share before it is compared with one leg's crate-work budget. A single crate longer than a
- leg's budget still bounds its leg's wall time, which no extra shard can shorten.
+ @param folders - the selected folders, each once
 
- @param packages - the plan's crate list, or empty when nothing is selected
-
- @param processors - whole processors the planning machine has, read from the machine at run time
-
- @param totalMemoryBytes - the planning machine's memory in bytes, read from the machine at run time
-
- @returns at least one shard, and never more shards than crates
+ @returns the time in milliseconds
 
  @example
  ```ts
- rustLintShardCountOf({ packages: 'package/a/core' }); // 1
+ estimatedMillisecondsOf(['package/a/core']);
  ```
  */
-export function rustLintShardCountOf({
-  packages,
-  processors = availableParallelism(),
-  totalMemoryBytes = totalmem(),
-}: {
-  readonly packages: string;
-  readonly processors?: number;
-  readonly totalMemoryBytes?: number;
-},): number {
-  /**
-   The selected folders, each once.
-   */
-  const folders = orderedCrateFoldersOf(listedFoldersOf({ packages, },),);
-  /**
-   What they are estimated to take, summed across the crates.
-   */
-  const estimatedSum = folders.reduce(
+function estimatedMillisecondsOf(folders: readonly string[],): number {
+  return folders.reduce(
     function addFolder(
       total: number,
       folder: string,
@@ -117,17 +97,29 @@ export function rustLintShardCountOf({
     },
     0,
   );
+}
+
+/**
+ How many shards one run's selected crates need on GitHub's machines.
+
+ @param packages - the plan's crate list, or empty when nothing is selected
+
+ @returns at least one shard, and never more shards than crates
+
+ @example
+ ```ts
+ rustLintShardCountOf({ packages: 'package/a/core' }); // 1
+ ```
+ */
+export function rustLintShardCountOf({ packages, }: { readonly packages: string; },): number {
   /**
-   How many crates a leg runs at once on the planning machine.
+   The selected folders, each once.
    */
-  const atOnce = cratesAtOnceOf({
-    processors,
-    totalMemoryBytes,
-  },);
+  const folders = orderedCrateFoldersOf(listedFoldersOf({ packages, },),);
   // More shards than crates would leave a shard with nothing to lint, which the step refuses.
   return Math.min(
     shardCountOfWork({
-      estimatedMilliseconds: estimatedSum / atOnce,
+      estimatedMilliseconds: estimatedMillisecondsOf(folders,),
       targetMilliseconds: RUST_LINT_SHARD_TARGET_MILLISECONDS,
       setupMilliseconds: RUST_LINT_SETUP_MILLISECONDS,
     },),
@@ -143,6 +135,8 @@ export function rustLintShardCountOf({
 
  @param packages - the plan's crate list, or empty when nothing is selected
 
+ @param runnerName - the name of the runner the plan runs on, or empty for a GitHub machine
+
  @returns one JSON line holding the matrix's legs as an array
 
  @example
@@ -150,7 +144,18 @@ export function rustLintShardCountOf({
  rustLintShardMatrixOf({ packages: '' }); // '[{"shard":1,"shards":1}]'
  ```
  */
-export function rustLintShardMatrixOf({ packages, }: { readonly packages: string; },): string {
+export function rustLintShardMatrixOf({
+  packages,
+  runnerName = '',
+}: {
+  readonly packages: string;
+  readonly runnerName?: string;
+},): string {
+  if (takesNamespaceMachine({
+    estimatedMilliseconds: estimatedMillisecondsOf(orderedCrateFoldersOf(listedFoldersOf({ packages, },),),),
+    timesFaster: RUST_LINT_TIMES_FASTER_ON_NAMESPACE,
+    runnerName,
+  },)) return namespaceMachineMatrix();
   return shardMatrixOf({ shards: rustLintShardCountOf({ packages, },), },);
 }
 

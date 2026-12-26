@@ -1,17 +1,12 @@
 /**
- How many crates of the Rust lint job run at once on this machine, and how many Cargo build jobs each gets.
+ How many crates of the Rust lint job run at once on this machine.
 
  The share comes from the machine's processors and memory, read at run time, never from a typed number for one kind of
- runner. One crate reserves two processors and 4 GiB: Pants starts a few processes of its own per target, and Cargo
- starts up to as many compilers as the machine has processors unless its own configuration caps them, so a crate can
- hold several gigabytes while several cold crates compile together. Two processors per crate keep the Cargo fan-out
- from being multiplied by more crates than the machine can feed, and 4 GiB per crate plus 2 GiB for the runner, Node
- and Pants keep several crates from swapping the machine's memory. A hosted GitHub machine of 4 processors and 16 GiB
- therefore runs two crates at once, a Namespace machine of 16 processors and 32 GiB seven.
-
- Cargo's build jobs per crate are the machine's processors divided by the crates running at once, so the crates of a
- leg together use about the machine's processors rather than their product. `CARGO_BUILD_JOBS` does not pass through
- Pants, so the job's toolchain step writes that number into Cargo's own configuration.
+ runner. Measured on 2026-12-26 over all 91 crates: six at once on a Namespace machine of 16 processors and 32 GB took 623
+ seconds with nothing built before and 264 with everything built, and memory held although Cargo starts a compiler for
+ each processor in every crate (runs 51946926452 and 51948528397). Two at once on a GitHub machine of 4 processors and
+ 16 GB saved nothing, 115 machine-minutes against 117 for one after another (run 51952473669), because one crate's
+ compilers keep all four busy. So a crate reserves two and a half processors and 4 GiB.
 
  @module
  */
@@ -24,9 +19,9 @@ import {
 //region The machine's share
 
 /**
- Processors one crate reserves for its Pants starts and Cargo jobs.
+ Processors one crate reserves.
  */
-export const RUST_LINT_PROCESSORS_PER_CRATE: number = 2;
+export const RUST_LINT_PROCESSORS_PER_CRATE: number = 2.5;
 
 /**
  Memory one crate reserves for Pants, Cargo and its compiler processes.
@@ -49,7 +44,7 @@ export const RUST_LINT_RUNNER_MEMORY_BYTES: number = 2_147_483_648;
 
  @example
  ```ts
- cratesAtOnceOf({ processors: 4, totalMemoryBytes: 16 * 1024 ** 3 }); // 2
+ cratesAtOnceOf({ processors: 16, totalMemoryBytes: 32 * 1024 ** 3 }); // 6
  ```
  */
 export function cratesAtOnceOf({
@@ -60,7 +55,7 @@ export function cratesAtOnceOf({
   readonly totalMemoryBytes: number;
 },): number {
   /**
-   Crates the processors can feed, one per two processors.
+   Crates the processors can feed.
    */
   const byProcessors = Math.floor(
     processors / RUST_LINT_PROCESSORS_PER_CRATE,
@@ -101,62 +96,6 @@ export function cratesAtOnceOnThisMachine(): number {
   return cratesAtOnceOf({
     processors: availableParallelism(),
     totalMemoryBytes: totalmem(),
-  },);
-}
-
-/**
- Cargo's build jobs for one crate when a leg runs the given number of crates at once.
-
- @param processors - whole processors the machine has
-
- @param cratesAtOnce - how many crates run at once on that machine
-
- @returns at least one Cargo build job
-
- @example
- ```ts
- cargoJobsPerCrateOf({ processors: 4, cratesAtOnce: 2 }); // 2
- ```
- */
-export function cargoJobsPerCrateOf({
-  processors,
-  cratesAtOnce,
-}: {
-  readonly processors: number;
-  readonly cratesAtOnce: number;
-},): number {
-  return Math.max(
-    1,
-    Math.floor(
-      processors / Math.max(
-        1,
-        cratesAtOnce,
-      ),
-    ),
-  );
-}
-
-/**
- Cargo's build jobs for one crate on the machine running this program.
-
- @returns at least one Cargo build job
-
- @example
- ```ts
- cargoJobsPerCrateOnThisMachine();
- ```
- */
-export function cargoJobsPerCrateOnThisMachine(): number {
-  /**
-   Whole processors the machine has.
-   */
-  const processors = availableParallelism();
-  return cargoJobsPerCrateOf({
-    processors,
-    cratesAtOnce: cratesAtOnceOf({
-      processors,
-      totalMemoryBytes: totalmem(),
-    },),
   },);
 }
 
