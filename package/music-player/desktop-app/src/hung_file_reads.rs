@@ -65,7 +65,6 @@ impl HungFileRead {
             ..State::default()
         });
         let mut hung = crate::mutex_poison_recovery::lock_recovering_from_poison(&HUNG);
-        eprintln!("HUNG-HANG path={} state={:p}", path.display(), Arc::as_ptr(&state));
         hung.get_or_insert_with(HashMap::new)
             .insert(path.to_path_buf(), Arc::clone(&state));
         return HungFileRead {
@@ -109,7 +108,6 @@ pub(crate) fn state_of(path: &Path) -> Option<Arc<State>> {
 impl State {
     /// Count one arrival and wait until the test releases the file.
     fn wait_for_the_read(&self) {
-        eprintln!("HUNG-READ-WAIT state={:p}", self as *const State);
         *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.arrivals) += 1;
         let released = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.released);
         let _waited = self

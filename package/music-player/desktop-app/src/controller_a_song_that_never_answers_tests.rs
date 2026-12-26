@@ -751,50 +751,58 @@ fn a_thousand_next_presses_each_open_the_asked_song() {
 /// Pause or TogglePlay ends the opening of b,
 /// b stays selected paused,
 /// and Play opens it.
-#[test]
-fn pause_or_toggle_leaves_the_hung_song_selected_paused_and_play_opens_it() {
-    for use_toggle in [false, true] {
-        let tag = if use_toggle { "toggle" } else { "pause-sel" };
-        eprintln!("PAUSE-ITER tag={tag}");
-        let (mut rig, hung) = Rig::hung_first(tag);
-        until(
-            "the first read reaches the drive",
-            Duration::from_secs(5),
-            || return hung.arrivals() >= 1,
+fn pause_ends_the_hung_opening(
+    tag: &str,
+    command: Command,
+) {
+    let (mut rig, hung) = Rig::hung_first(tag);
+    until(
+        "the first read reaches the drive",
+        Duration::from_secs(5),
+        || return hung.arrivals() >= 1,
+    );
+    rig.drain();
+    rig.engine.send(command);
+    rig.wait_for(Duration::from_secs(2), |update| {
+        return matches!(update, Update::Playing(false));
+    });
+    hung.release();
+    let quiet_end = Instant::now() + Duration::from_millis(300);
+    loop {
+        let left = quiet_end.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            break;
+        }
+        let Ok(update) = rig.updates.recv_timeout(left) else {
+            break;
+        };
+        assert!(
+            !matches!(update, Update::Playing(true)),
+            "the paused song did not start by itself: Playing(true) came"
         );
-        eprintln!("PAUSE-ITER-READY tag={tag}");
-        rig.drain();
-        if use_toggle {
-            rig.engine.send(Command::TogglePlay);
-        } else {
-            rig.engine.send(Command::Pause);
-        }
-        rig.wait_for(Duration::from_secs(2), |update| {
-            return matches!(update, Update::Playing(false));
-        });
-        hung.release();
-        let quiet_end = Instant::now() + Duration::from_millis(300);
-        loop {
-            let left = quiet_end.saturating_duration_since(Instant::now());
-            if left.is_zero() {
-                break;
-            }
-            let Ok(update) = rig.updates.recv_timeout(left) else {
-                break;
-            };
-            assert!(
-                !matches!(update, Update::Playing(true)),
-                "the paused song did not start by itself: Playing(true) came"
-            );
-            assert!(
-                !matches!(update, Update::NowPlaying { .. }),
-                "the paused song did not start by itself: NowPlaying came"
-            );
-        }
-        rig.engine.send(Command::Play);
-        rig.wait_for(Duration::from_secs(5), |update| {
-            return matches!(update, Update::NowPlaying { name, .. } if name.ends_with("a-hung.flac"));
-        });
-        eprintln!("PAUSE-ITER-PLAYED tag={tag}");
+        assert!(
+            !matches!(update, Update::NowPlaying { .. }),
+            "the paused song did not start by itself: NowPlaying came"
+        );
     }
+    rig.engine.send(Command::Play);
+    rig.wait_for(Duration::from_secs(5), |update| {
+        return matches!(update, Update::NowPlaying { name, .. } if name.ends_with("a-hung.flac"));
+    });
+}
+
+/// Pause ends the opening of b,
+/// leaves b selected paused,
+/// and Play opens it.
+#[test]
+fn pause_leaves_the_hung_song_selected_paused_and_play_opens_it() {
+    pause_ends_the_hung_opening("pause-sel", Command::Pause);
+}
+
+/// TogglePlay ends the opening of b,
+/// leaves b selected paused,
+/// and Play opens it.
+#[test]
+fn toggle_play_leaves_the_hung_song_selected_paused_and_play_opens_it() {
+    pause_ends_the_hung_opening("toggle", Command::TogglePlay);
 }
