@@ -89,6 +89,10 @@ export type FixtureWorld = {
    */
   readonly notifications: FixtureNotification[];
   /**
+   Lines written to the pretend journal.
+   */
+  readonly logs: string[];
+  /**
    Requests the stand-in `gh` received.
    */
   readonly ghCalls: GhRequest[];

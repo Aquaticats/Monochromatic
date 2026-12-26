@@ -10,7 +10,8 @@ which holds facts and levels
 ## In short
 
 - Both apps write the facts file while they measure,
-  and wait the longer between two writes the larger the file is
+  and wait the longer between two writes the larger the file is,
+  never less than half a minute
   (the way the plan called G).
   One file per device stays,
   with no second place for levels.
@@ -23,7 +24,9 @@ which holds facts and levels
   loses what was measured since the last write:
   at most that waiting limit on fast measuring,
   and the time rule's window on a slow drive,
-  whichever is smaller.
+  whichever is smaller;
+  with the half-minute floor a killed player loses at most the songs of half a minute,
+  which are measured again.
   So does a quit on a drive that does not answer.
 - With `rclone mount` nothing is sent in parts:
   every upload is the whole facts file.
@@ -43,13 +46,26 @@ no second one queues behind it,
 because the wait starts when a write ends.
 
 - After a write,
-  the next is due when ten times as long has passed as a link of 10 Mbit/s needs for the whole file.
-  The tenth and the 10 Mbit/s are choices.
-  Computed,
+  the next is due when ten times as long has passed as a link of 10 Mbit/s needs for the whole file,
+  and never sooner than half a minute.
+  The tenth,
+  the 10 Mbit/s and the half minute are choices.
+  Computed without the floor,
   at 271 bytes a measured song:
   2 s at 1,000 songs,
   22 s at 10,000,
-  under 4 minutes at 100,000 and 36 minutes at a million.
+  under 4 minutes at 100,000 and 36 minutes at a million;
+  the floor holds the first two at half a minute.
+  **Written by Claude:**
+  the half-minute floor comes from the owner's Pixel 6 measurement
+  (`/home/user/temp/agent/music-player-start-level-integration-2026-12-22/keep/phone-2026-12-25/measure-9.out`):
+  with one measuring thread 42 songs a minute and 70 scans a minute with Android's media service at 76% of a core;
+  with four threads 113 songs a minute and 76 scans a minute at 114% of a core.
+  A scan costs about half a second of a core,
+  so eight scans every six seconds take about 56% of a core for nothing,
+  and one scan a write leaves about 7%.
+  One append now opens the file once and closes it once,
+  and the floor keeps small libraries from asking for that scan more often than every half minute.
 - A write is also due when more than 32,768 levels wait,
   unless the last write was refused;
   then the 5-minute wait below holds it.
@@ -115,6 +131,7 @@ because the wait starts when a write ends.
   the next one by this rule waits at least 5 minutes.
 - The end of a measuring run,
   a pause on Android,
+  a leaving of the app,
   a folder left,
   a rescan and a quit write at once.
 

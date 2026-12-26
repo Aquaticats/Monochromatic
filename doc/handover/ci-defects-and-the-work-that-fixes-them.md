@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T01:58-05:00.
+as of 2026-12-26T02:19-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -89,11 +89,10 @@ Being worked on:
   its window test compiled 6 minutes 46 seconds for 57 seconds of tests,
   in the job that ended last.
   With a writer.
-- `fix/monorepo-task-core-exec-the-update-reports-a-package-only-while-it-is-red`:
-  the daily update opened four issues on 2026-12-26 for packages mended the evening before.
-  Those and seven older ones are closed,
-  each with the run that passes the package.
-  With a writer.
+
+Since 2026-12-26T02:16-05:00 the daily update reports a package only while the newest push run still has it red,
+and closes its own open reports once a run passes the package,
+with a comment that names the run.
 
 Since 2026-12-26T01:55-05:00 the plan of a run names the files that made it go over every package,
 the first three by path and how many more there are,
@@ -217,10 +216,10 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   by its run 51904811099 (commit of 2026-12-26T00:45-05:00),
   which goes over every package and every crate,
   because the daily update moved the Rust toolchain.
-  Of its 41 jobs 38 are green,
-  all TypeScript tests,
-  Oxlint and the closure rule among them,
-  and one still runs:
+  All its TypeScript tests,
+  Oxlint,
+  the closure rule and every Rust crate's own tests are green,
+  and two causes are red:
   - `sound-engine/core-rust`,
     two places of its layout;
     mended since;
@@ -228,7 +227,22 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
     one test of 3,359:
     a recorded text holds the version of pnpm,
     so every update of pnpm turns it red.
-    With its session.
+    With its session,
+    which makes the versions read from the repository marks.
+- **A crawling download holds a machine for minutes**.
+  Run 51904811099 took 74 minutes from its first job to its last,
+  589 minutes of machine time,
+  and its longest job was the source navigator's (`ide/app`) with 45 minutes:
+  11 of them downloading the repository,
+  for which nine other machines took 39 seconds at most,
+  16 building the program without optimization,
+  3 building the nested compositor,
+  9 building the program again with optimization for one window test,
+  and one running its 832 tests.
+  Branch `ci/push-checks-a-stalled-download-of-the-repository-is-ended-and-tried-again` lets Git end a transfer that stays under 1 MB each second for a minute,
+  after which the checkout action starts it again.
+  The two builds of the program wait for what the writer finds on the browser picker's window test,
+  which has the same shape.
 - **A whole push run of `main` takes 25 to 39 minutes** from its first job to its last
   (25 in run 51895578045 with 269 machine-minutes,
   30 in 51872324308),
