@@ -141,7 +141,9 @@ impl GainsOfTracksHeldInMemory {
         };
         self.put(tagged_key(bare, rank | folder_bits), gain);
         match folder {
-            Some(level) if folder_bits == FOLDER_LEVEL_IS_BEHIND && self.held_entry(bare).is_some() => {
+            Some(level)
+                if folder_bits == FOLDER_LEVEL_IS_BEHIND && self.held_entry(bare).is_some() =>
+            {
                 self.folder_levels_behind.insert(bare, level);
             }
             _ => {
@@ -153,7 +155,10 @@ impl GainsOfTracksHeldInMemory {
 
     /// The stored entry of a track,
     /// if the table holds one.
-    fn held_entry(&self, key: TrackGainKey) -> Option<GainEntry> {
+    fn held_entry(
+        &self,
+        key: TrackGainKey,
+    ) -> Option<GainEntry> {
         // What:     `load()` borrows the current snapshot; `?` returns `None` for an absent key.
         let snapshot = self.shared.snapshot.load();
         let (part, entry) = find_existing_entry(&snapshot.parts, bare_key(key))?;
@@ -161,7 +166,10 @@ impl GainsOfTracksHeldInMemory {
     }
 
     /// What the music folder said about a track the table holds.
-    pub(crate) fn music_folder_level(&self, key: TrackGainKey) -> Option<(f32, DecisionKind)> {
+    pub(crate) fn music_folder_level(
+        &self,
+        key: TrackGainKey,
+    ) -> Option<(f32, DecisionKind)> {
         let entry: GainEntry = self.held_entry(key)?;
         return match entry.state() & FOLDER {
             HELD_IS_FOLDER_LEVEL | FOLDER_LEVEL_IS_THE_SAME => {
@@ -174,14 +182,20 @@ impl GainsOfTracksHeldInMemory {
     }
 
     /// Say whether the music folder gave a level for a track the table holds.
-    pub(crate) fn has_music_folder_level(&self, key: TrackGainKey) -> bool {
+    pub(crate) fn has_music_folder_level(
+        &self,
+        key: TrackGainKey,
+    ) -> bool {
         return self
             .held_entry(key)
             .is_some_and(|entry| return entry.state() & FOLDER != NO_FOLDER_LEVEL);
     }
 
     /// Say whether the held gain of a track is the music folder's.
-    pub(crate) fn held_is_music_folder_level(&self, key: TrackGainKey) -> bool {
+    pub(crate) fn held_is_music_folder_level(
+        &self,
+        key: TrackGainKey,
+    ) -> bool {
         return self
             .held_entry(key)
             .is_some_and(|entry| return entry.state() & FOLDER == HELD_IS_FOLDER_LEVEL);
@@ -204,7 +218,11 @@ impl GainsOfTracksHeldInMemory {
         let snapshot = self.shared.snapshot.load();
         let mut survivors: Vec<GainEntry> = Vec::new();
         // What:     `.iter().flat_map(..)` walks every entry of every part in key order.
-        for entry in snapshot.parts.iter().flat_map(|part| return part.entries.iter()) {
+        for entry in snapshot
+            .parts
+            .iter()
+            .flat_map(|part| return part.entries.iter())
+        {
             if let Some((gain, kind)) = self.music_folder_level(entry.key()) {
                 let state: u8 = gain_kind_rank(kind) | HELD_IS_FOLDER_LEVEL;
                 survivors.push(GainEntry {

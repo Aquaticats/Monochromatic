@@ -90,7 +90,6 @@ use crate::cache_library::{
 /// ```
 use crate::cache_store::PreloadOutcome;
 
-
 /// A one-megabyte cap supports page reads,
 /// lookups,
 /// saves,
@@ -140,8 +139,8 @@ fn one_megabyte_cap_supports_page_reads_lookups_saves_merges_and_preload() {
     // const library = Library::open(scratch.path(), TEST_ID, cap, transient);
     // library.unlock(view, Answer::Opened(secret), ...);
     // ```
-    let mut library: Library = Library::open(scratch.path(), TEST_ID, cap, transient)
-        .expect("one-megabyte library opens");
+    let mut library: Library =
+        Library::open(scratch.path(), TEST_ID, cap, transient).expect("one-megabyte library opens");
     let unlocked = library
         .unlock(&view, Answer::Opened([0x16_u8; 32]), &mut |_| return None)
         .expect("one-megabyte library unlocks");
@@ -196,7 +195,9 @@ fn one_megabyte_cap_supports_page_reads_lookups_saves_merges_and_preload() {
         .map(|index| return Some((index + 1) as u128))
         .collect();
     let fresh: Vec<bool> = vec![true; view.len()];
-    library.relock(&view, &fresh, &contents).expect("relock at one MB");
+    library
+        .relock(&view, &fresh, &contents)
+        .expect("relock at one MB");
     // What:     Set a small read size so page reads and preload use several bounded slices.
     // Why:      This exercises slice handling under the smallest cap.
     //

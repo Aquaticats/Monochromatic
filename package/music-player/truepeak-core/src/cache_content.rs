@@ -155,7 +155,8 @@ fn page_at(
     bytes: &[u8],
     offset: usize,
 ) -> Option<(OggPage<'_>, usize)> {
-    if offset + 27 > bytes.len() || &bytes[offset..offset + 4] != b"OggS" || bytes[offset + 4] != 0 {
+    if offset + 27 > bytes.len() || &bytes[offset..offset + 4] != b"OggS" || bytes[offset + 4] != 0
+    {
         return None;
     }
     let seg_count = usize::from(bytes[offset + 26]);

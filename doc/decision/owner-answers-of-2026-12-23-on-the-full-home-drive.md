@@ -102,6 +102,23 @@ What keeps a removal from doing harm is the removal itself:
 what it checks about the files,
 and that it renames before it deletes.
 
+Extended on 2026-12-25 to a cleanup that runs in a container or sandbox,
+where it cannot see the programs outside.
+The commit service removed nothing there,
+a precaution the session had added after a release review
+and never put to the owner.
+Told that this cleanup is stricter,
+"if it can't see every program,
+it removes nothing",
+the owner answered:
+
+> no,
+> too strict.
+
+So not seeing every program keeps nothing either.
+Until a release of the wrapper carries that,
+its commit service still waits in a container.
+
 ## systemd-tmpfiles
 
 The owner asked "And is systemd-tmpfiles not working?"

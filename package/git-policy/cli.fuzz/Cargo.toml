@@ -24,7 +24,7 @@ git-policy-cli-mutation = { path = "../cli.mutation", version = "=0.0.0" }
 # Existing repository libFuzzer harness; no structured-generator crate is needed because
 # every generator here builds values through the subject's own types.
 libfuzzer-sys = { workspace = true, features = ["arbitrary-derive"] }
-monochromatic-git-policy-cli = { path = "../cli", version = "=0.6.1-alpha.145" }
+monochromatic-git-policy-cli = { path = "../cli", version = "=0.6.1-alpha.146" }
 # Two modules the crate split's round 11 lifted out of the program: the fuzz crate reads a process's birth identity and
 # its start time, so it names the program watch library beside the program.
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
@@ -203,6 +203,13 @@ panic = "unwind"
 # ../../forbidden-strings/cli/Cargo.toml for the measurement.
 [profile.release.build-override]
 opt-level = 3
+
+# The packages this crate only uses, the wrapper's library among them, are built with no debug information.
+# cargo-fuzz sets `profile.release.debug = "line-tables-only"`, and a package override wins over that top-level
+# setting. Debug information in dependencies was most of what a build wrote and a large part of its memory
+# (doc/what-makes-one-build-four-gigabytes.md in cli.container-tests); this crate's own units keep their line tables.
+[profile.release.package."*"]
+debug = false
 
 [profile.dev.build-override]
 opt-level = 3

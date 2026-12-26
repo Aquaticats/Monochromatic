@@ -111,10 +111,46 @@ use crate::search_results::SEARCH_RESULT_LIMIT;
 /// const WORDS = ['river', 'café', ...];
 /// ```
 const WORDS: [&str; 40] = [
-    "river", "café", "night", "Señor", "light", "über", "garden", "noël", "silver", "måne",
-    "echo", "straße", "morning", "crème", "winter", "солнце", "ocean", "ночь", "signal", "夜の海",
-    "paper", "봄날", "velvet", "Ångström", "harbor", "ζωή", "lantern", "łódź", "meadow", "façade",
-    "copper", "שלום", "distant", "élan", "summer", "piñata", "glass", "jalapeño", "mirror", "fjord",
+    "river",
+    "café",
+    "night",
+    "Señor",
+    "light",
+    "über",
+    "garden",
+    "noël",
+    "silver",
+    "måne",
+    "echo",
+    "straße",
+    "morning",
+    "crème",
+    "winter",
+    "солнце",
+    "ocean",
+    "ночь",
+    "signal",
+    "夜の海",
+    "paper",
+    "봄날",
+    "velvet",
+    "Ångström",
+    "harbor",
+    "ζωή",
+    "lantern",
+    "łódź",
+    "meadow",
+    "façade",
+    "copper",
+    "שלום",
+    "distant",
+    "élan",
+    "summer",
+    "piñata",
+    "glass",
+    "jalapeño",
+    "mirror",
+    "fjord",
 ];
 
 /// What:
@@ -269,69 +305,81 @@ fn broad_query_steps_measurement() {
         ("ripped", ripped_path_of, alike),
     ];
     for (shape, path, queries) in shapes {
-    for count in [10_000_usize, 100_000, 1_000_000] {
-        let index: SearchIndexParts = library(count, path);
-        for &query in queries {
-            // One snapshot for all the steps; `load` reads the current one.
-            let snapshot = index.snapshot.load();
-            // `search_terms` returns owned words; `.join(" ")` is TS's `join`.
-            let terms: Vec<String> = search_terms(query);
-            let joined: String = terms.join(" ");
-            // The middle of five rounds is printed.
-            let mut finding: Vec<f64> = Vec::new();
-            let mut ranking: Vec<f64> = Vec::new();
-            let mut finishing: Vec<f64> = Vec::new();
-            let mut whole: Vec<f64> = Vec::new();
-            let mut crossing: Vec<f64> = Vec::new();
-            let mut matched: usize = 0;
-            for _round in 0..5 {
-                let start: Instant = Instant::now();
-                let (mut candidates, total) =
-                    matching_candidates(&snapshot, &terms, &joined, PARALLEL_SCAN_FROM);
-                finding.push(milliseconds(start));
-                matched = total;
-                // `.clone()` copies the candidates, because ranking and finishing each consume a list.
-                let for_finishing = candidates.clone();
-                let start_ranking: Instant = Instant::now();
-                // `&**snapshot` reaches the snapshot inside the loaded handle and lends it.
-                candidates.extend(folder_matches(&**snapshot, &terms, &joined));
-                let best = select_best(&**snapshot, candidates, SEARCH_RESULT_LIMIT);
-                ranking.push(milliseconds(start_ranking));
-                // `drop` frees the list now.
-                drop(best);
-                let start_finishing: Instant = Instant::now();
-                let state =
-                    finish_track_query(&**snapshot, query, &terms, &joined, for_finishing, total);
-                finishing.push(milliseconds(start_finishing));
-                drop(state);
-                let start_whole: Instant = Instant::now();
-                let answer = index.search(query);
-                whole.push(milliseconds(start_whole));
-                #[cfg(feature = "uniffi")]
-                {
-                    let start_crossing: Instant = Instant::now();
-                    let shown = answer_of(answer);
-                    crossing.push(milliseconds(start_crossing));
-                    drop(shown);
+        for count in [10_000_usize, 100_000, 1_000_000] {
+            let index: SearchIndexParts = library(count, path);
+            for &query in queries {
+                // One snapshot for all the steps; `load` reads the current one.
+                let snapshot = index.snapshot.load();
+                // `search_terms` returns owned words; `.join(" ")` is TS's `join`.
+                let terms: Vec<String> = search_terms(query);
+                let joined: String = terms.join(" ");
+                // The middle of five rounds is printed.
+                let mut finding: Vec<f64> = Vec::new();
+                let mut ranking: Vec<f64> = Vec::new();
+                let mut finishing: Vec<f64> = Vec::new();
+                let mut whole: Vec<f64> = Vec::new();
+                let mut crossing: Vec<f64> = Vec::new();
+                let mut matched: usize = 0;
+                for _round in 0..5 {
+                    let start: Instant = Instant::now();
+                    let (mut candidates, total) =
+                        matching_candidates(&snapshot, &terms, &joined, PARALLEL_SCAN_FROM);
+                    finding.push(milliseconds(start));
+                    matched = total;
+                    // `.clone()` copies the candidates, because ranking and finishing each consume a list.
+                    let for_finishing = candidates.clone();
+                    let start_ranking: Instant = Instant::now();
+                    // `&**snapshot` reaches the snapshot inside the loaded handle and lends it.
+                    candidates.extend(folder_matches(&**snapshot, &terms, &joined));
+                    let best = select_best(&**snapshot, candidates, SEARCH_RESULT_LIMIT);
+                    ranking.push(milliseconds(start_ranking));
+                    // `drop` frees the list now.
+                    drop(best);
+                    let start_finishing: Instant = Instant::now();
+                    let state = finish_track_query(
+                        &**snapshot,
+                        query,
+                        &terms,
+                        &joined,
+                        for_finishing,
+                        total,
+                    );
+                    finishing.push(milliseconds(start_finishing));
+                    drop(state);
+                    let start_whole: Instant = Instant::now();
+                    let answer = index.search(query);
+                    whole.push(milliseconds(start_whole));
+                    #[cfg(feature = "uniffi")]
+                    {
+                        let start_crossing: Instant = Instant::now();
+                        let shown = answer_of(answer);
+                        crossing.push(milliseconds(start_crossing));
+                        drop(shown);
+                    }
+                    #[cfg(not(feature = "uniffi"))]
+                    drop(answer);
                 }
-                #[cfg(not(feature = "uniffi"))]
-                drop(answer);
+                // `&mut` lends each list to be sorted in place.
+                for list in [
+                    &mut finding,
+                    &mut ranking,
+                    &mut finishing,
+                    &mut whole,
+                    &mut crossing,
+                ] {
+                    // `total_cmp` orders floating-point numbers.
+                    list.sort_by(f64::total_cmp);
+                }
+                // Making the answer is what finishing does beyond ranking.
+                println!(
+                    "{shape} {count} {query:?} matched {matched}: find {:.2} rank {:.2} make {:.2} rows-for-kotlin {:.3} whole {:.2} ms",
+                    finding[2],
+                    ranking[2],
+                    (finishing[2] - ranking[2]).max(0.0),
+                    crossing.get(2).copied().unwrap_or(0.0),
+                    whole[2],
+                );
             }
-            // `&mut` lends each list to be sorted in place.
-            for list in [&mut finding, &mut ranking, &mut finishing, &mut whole, &mut crossing] {
-                // `total_cmp` orders floating-point numbers.
-                list.sort_by(f64::total_cmp);
-            }
-            // Making the answer is what finishing does beyond ranking.
-            println!(
-                "{shape} {count} {query:?} matched {matched}: find {:.2} rank {:.2} make {:.2} rows-for-kotlin {:.3} whole {:.2} ms",
-                finding[2],
-                ranking[2],
-                (finishing[2] - ranking[2]).max(0.0),
-                crossing.get(2).copied().unwrap_or(0.0),
-                whole[2],
-            );
         }
-    }
     }
 }

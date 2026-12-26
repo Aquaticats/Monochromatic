@@ -252,21 +252,17 @@ pub(crate) struct Controller {
     /// ```
     pub(crate) on_update: Box<dyn Fn(Update) + Send>,
     /// What:
-    ///      `output: Option<Output>`.
-    ///  The PipeWire output,
-    ///  or `None` in silent mode.
+    ///      `keeper: OutputKeeper`.
+    ///  The sound output and the state to open it again,
+    ///  from the sound engine crate (`package/sound-engine/core-rust/src/output_keeper.rs`).
     /// Why:
-    ///       Reconfigured per track;
-    ///  absent if audio init failed.
+    ///       The controller reads the output through the keeper and asks it to reopen it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// output: Output | null;
+    /// keeper: OutputKeeper;
     /// ```
-    pub(crate) output: Option<Box<dyn SoundOutput>>,
-
-    /// What it takes to open an output again (`controller_lost_output.rs`).
-    pub(crate) keeper: crate::controller_lost_output::OutputKeeper,
+    pub(crate) keeper: monochromatic_sound_engine::OutputKeeper,
     /// What:
     ///      `queue: Queue`.
     ///  The play-queue model.
@@ -679,14 +675,13 @@ impl Controller {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { onUpdate, output, queue: new Queue(), source: null, producer: null,
+        // return { onUpdate, keeper: OutputKeeper.new(output), queue: new Queue(), source: null, producer: null,
         //          spec: null, playing: false, trackGain: 1, peaks,
         //          clock: new PlaybackClock(), staged: null, pending: [], pendingPos: 0 };
         // ```
         return Controller {
             on_update,
-            output,
-            keeper: Default::default(),
+            keeper: monochromatic_sound_engine::OutputKeeper::new(output),
             queue: Queue::new(),
             source_root: None,
             source_is_opened_songs: false,

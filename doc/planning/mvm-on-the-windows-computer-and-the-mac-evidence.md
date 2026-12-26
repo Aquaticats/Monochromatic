@@ -1189,6 +1189,76 @@ it names `New-ScheduledTaskTrigger -Once -At <deadline>` and prints this result:
   and a Windows port of the POSIX checkout script;
   SSH-based `run-commit` would need the host outbound firewall rule.
 
+## Two Linux machines on one Hyper-V base
+
+Tried on `x13-win` on 2026-12-25 between 21:04 and 21:30,
+with an Ubuntu 24.04 cloud image as the base,
+machines of two processors and 2 GB,
+and nothing of the owner touched.
+
+### Children of one base
+
+The base got the read-only attribute and was never started.
+Two children made with `New-VHD -Differencing -ParentPath` ran at the same time,
+each kept its own data over a restart,
+and neither saw the other's.
+Removing one left the other running,
+and a third was made beside it.
+The SHA-256 of the base was the same before and after.
+
+- **A machine directly on the base** is refused:
+  `Attachment '…noble.vhdx' is read only.` No machine and no folder was left.
+- **Deleting the base while a child runs** is refused:
+  `because it is being used by another process.`
+- **Two creates at the same moment** both worked,
+  in 5.5 seconds each.
+
+### Times
+
+- Made in 2.8 to 5.1 seconds,
+  first SSH answer 7.7 to 8.1 seconds after the start,
+  removed with its files in 0.4 to 0.5 seconds.
+- A second machine that runs changes none of these beyond that range.
+
+### Identity
+
+- `New-VM` returns the identifier at once and has no parameter for notes;
+  `Set-VM -Notes` writes them afterwards.
+- Identifier,
+  notes and folder stay the same when the machine gets another name.
+- The SSH client was ended while `New-VM` ran.
+  At once afterwards the folder and the disk stood there without a machine;
+  three seconds later the machine stood there whole,
+  with empty notes.
+  Ending the connection had not ended the PowerShell process.
+
+### Picture and console without a network
+
+- The thumbnail of `Msvm_VirtualSystemManagementService` showed the text console up to the login prompt.
+  Its answer holds four bytes before the picture,
+  which is 16 bits for each point.
+- After `Disconnect-VMNetworkAdapter` SSH was gone and the picture still came.
+- `New-VM` without `-SwitchName` makes an adapter that is connected to nothing.
+- With `Set-VMComPort -Number 1 -Path '\\.\pipe\<name>'` the host reads the guest's serial console,
+  without a network and without anything prepared in the image.
+  A login through it was not tried.
+
+### End by a scheduled task
+
+A task that runs once,
+hidden,
+as `SYSTEM`,
+ended exactly the machine with the identifier it was given,
+removed its folder,
+and left the other machine running.
+
+- The settings `-AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable` were given,
+  and the first one read back as `False`.
+  Whether the task runs on battery is therefore open.
+- Not seen:
+  running on battery,
+  and catching up after sleep.
+
 ## Linux on the Mac
 
 On `m1`,

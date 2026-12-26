@@ -76,13 +76,17 @@ fn generated_names(count: usize) -> Vec<String> {
         if position % 97 == 0 {
             names.push(format!("Root {position:07} {title}.flac"));
         } else if folder == "Café" && position % 2 == 0 {
-            names.push(format!("./Unfiled {position:07}/Album {album:02}/{title}.flac"));
+            names.push(format!(
+                "./Unfiled {position:07}/Album {album:02}/{title}.flac"
+            ));
         } else if folder == "藍月" && position % 2 == 0 {
             names.push(format!("./Unfiled/Dot {position:07} {title}.flac"));
         } else if folder == "Kaleidoscope" && position % 3 == 0 {
             names.push(format!("Unfiled/Real {position:07} {title}.flac"));
         } else {
-            names.push(format!("{folder}/Album {album:02}/{position:07} {title}.flac"));
+            names.push(format!(
+                "{folder}/Album {album:02}/{position:07} {title}.flac"
+            ));
         }
     }
     return names;
@@ -140,7 +144,10 @@ fn loaded_snapshot(parts: &SearchIndexParts) -> Arc<IndexSnapshot> {
 
 // What: Checks a snapshot's held answers equal a map recomputed from its own parts.
 // Why:  A stale or partial answer map would differ from one rebuilt from the snapshot's parts.
-fn assert_answers_match_parts(parts: &SearchIndexParts, context: &str) {
+fn assert_answers_match_parts(
+    parts: &SearchIndexParts,
+    context: &str,
+) {
     let snapshot: Arc<IndexSnapshot> = loaded_snapshot(parts);
     let recomputed = answers_for_parts(&snapshot);
     assert_eq!(
@@ -170,8 +177,14 @@ fn assert_one_character_equal(
         let expected_whole: SearchState = whole.search(query);
         let expected_oracle: SearchState = oracle_search_library(query, tracks, true);
         let actual: SearchState = parts.search(query);
-        assert_eq!(actual, expected_whole, "{context}: parts equal the whole index for {query:?}");
-        assert_eq!(actual, expected_oracle, "{context}: parts equal the oracle for {query:?}");
+        assert_eq!(
+            actual, expected_whole,
+            "{context}: parts equal the whole index for {query:?}"
+        );
+        assert_eq!(
+            actual, expected_oracle,
+            "{context}: parts equal the oracle for {query:?}"
+        );
     }
 }
 
@@ -186,7 +199,10 @@ fn assert_all_first_characters_equal(
     for (character, _size) in whole.first_characters() {
         characters.push(character);
     }
-    assert!(!characters.is_empty(), "{context}: the whole index has first-character buckets");
+    assert!(
+        !characters.is_empty(),
+        "{context}: the whole index has first-character buckets"
+    );
     for character in characters {
         let query: String = character.to_string();
         assert_eq!(
@@ -229,7 +245,13 @@ fn single_character_answers_are_held_for_every_writer_and_match_recomputed_answe
     while position < names.len() {
         let end: usize = (position + batch_sizes[batch_index % batch_sizes.len()]).min(names.len());
         let slice: &[String] = &names[position..end];
-        append_batch(&parts, &mut whole, slice, position, &format!("append at {position}"));
+        append_batch(
+            &parts,
+            &mut whole,
+            slice,
+            position,
+            &format!("append at {position}"),
+        );
         position = end;
         batch_index += 1;
         let so_far: Vec<Track> = tracks_of(&names[..position]);
@@ -249,12 +271,20 @@ fn single_character_answers_are_held_for_every_writer_and_match_recomputed_answe
         .enumerate()
         .map(|(index, name)| return format!("Replaced{:02}/{name}", index % 4))
         .collect();
-    assert!(parts.replace_library(9, &replaced), "the library replacement publishes");
+    assert!(
+        parts.replace_library(9, &replaced),
+        "the library replacement publishes"
+    );
     let replaced_whole: SearchIndex = whole_index_of(&replaced);
     let replaced_tracks: Vec<Track> = tracks_of(&replaced);
     assert_answers_match_parts(&parts, "after replace_library");
     assert_all_first_characters_equal(&parts, &replaced_whole, "after replace_library");
-    assert_one_character_equal(&parts, &replaced_whole, &replaced_tracks, "after replace_library");
+    assert_one_character_equal(
+        &parts,
+        &replaced_whole,
+        &replaced_tracks,
+        "after replace_library",
+    );
     // Installing a library built on the side carries its answers over from the shared parts.
     let installed: Vec<String> = generated_names(150)
         .iter()
@@ -305,8 +335,15 @@ fn single_character_answers_are_held_for_every_writer_and_match_recomputed_answe
     // A clear publishes an empty answer map beside no parts.
     assert!(parts.clear(12), "the clear publishes");
     let cleared_snapshot: Arc<IndexSnapshot> = loaded_snapshot(&parts);
-    assert!(cleared_snapshot.answers.is_empty(), "a cleared snapshot holds no answers");
-    assert_eq!(parts.search("k"), SearchState::EmptyInventory, "a cleared library is empty");
+    assert!(
+        cleared_snapshot.answers.is_empty(),
+        "a cleared snapshot holds no answers"
+    );
+    assert_eq!(
+        parts.search("k"),
+        SearchState::EmptyInventory,
+        "a cleared library is empty"
+    );
 }
 
 // What: A path swap rebuilds one-character answers for the new order of tied names.
@@ -316,22 +353,44 @@ fn path_swap_rebuilds_one_character_answers_for_the_new_tie_order() {
     let old_names: Vec<String> = vec!["A/x.flac".to_string(), "B/x.flac".to_string()];
     let new_names: Vec<String> = vec!["Z/x.flac".to_string(), "A/x.flac".to_string()];
     let parts: SearchIndexParts = SearchIndexParts::new(1);
-    assert!(parts.append(1, 0, prepare_batch(&old_names)), "the old library appends");
+    assert!(
+        parts.append(1, 0, prepare_batch(&old_names)),
+        "the old library appends"
+    );
     let old_whole: SearchIndex = whole_index_of(&old_names);
-    assert_eq!(parts.search("x"), old_whole.search("x"), "the old order matches the whole index");
-    assert!(parts.replace_paths(1, &new_names), "the path swap publishes");
+    assert_eq!(
+        parts.search("x"),
+        old_whole.search("x"),
+        "the old order matches the whole index"
+    );
+    assert!(
+        parts.replace_paths(1, &new_names),
+        "the path swap publishes"
+    );
     assert_answers_match_parts(&parts, "after the tie-reordering swap");
     let new_whole: SearchIndex = whole_index_of(&new_names);
     let new_state: SearchState = parts.search("x");
-    assert_eq!(new_state, new_whole.search("x"), "the swapped answer matches a fresh whole index");
+    assert_eq!(
+        new_state,
+        new_whole.search("x"),
+        "the swapped answer matches a fresh whole index"
+    );
     // The old order put track 0 (A/x) first; the new paths put track 1 (A/x) first.
     match new_state {
         SearchState::Results {
             items,
             ..
         } => {
-            assert_eq!(items[0].index_in_library, Some(1), "the track at A/x now sorts first");
-            assert_eq!(items[1].index_in_library, Some(0), "the track at Z/x now sorts second");
+            assert_eq!(
+                items[0].index_in_library,
+                Some(1),
+                "the track at A/x now sorts first"
+            );
+            assert_eq!(
+                items[1].index_in_library,
+                Some(0),
+                "the track at Z/x now sorts second"
+            );
         }
         other => panic!("expected results, got {other:?}"),
     }
@@ -358,13 +417,24 @@ fn replace_library_and_clear_hold_answers_for_the_new_snapshot_only() {
         .enumerate()
         .map(|(index, name)| return format!("New{index:03}/{name}"))
         .collect();
-    assert!(parts.replace_library(5, &new_names), "the replacement publishes");
+    assert!(
+        parts.replace_library(5, &new_names),
+        "the replacement publishes"
+    );
     let new_whole: SearchIndex = whole_index_of(&new_names);
     let new_tracks: Vec<Track> = tracks_of(&new_names);
     assert_answers_match_parts(&parts, "after replacing a warmed library");
-    assert_one_character_equal(&parts, &new_whole, &new_tracks, "after replacing a warmed library");
+    assert_one_character_equal(
+        &parts,
+        &new_whole,
+        &new_tracks,
+        "after replacing a warmed library",
+    );
     assert!(parts.clear(6), "the clear publishes");
-    assert!(loaded_snapshot(&parts).answers.is_empty(), "the clear leaves no old answers");
+    assert!(
+        loaded_snapshot(&parts).answers.is_empty(),
+        "the clear leaves no old answers"
+    );
 }
 
 // What: A write that loses its compare-and-swap leaves the published snapshot and its answers unchanged.
@@ -377,7 +447,10 @@ fn losing_write_leaves_the_published_snapshot_and_its_answers_unchanged() {
         "Gamma/c.flac".to_string(),
     ];
     let parts: SearchIndexParts = SearchIndexParts::new(1);
-    assert!(parts.append(1, 0, prepare_batch(&base_names)), "the base library appends");
+    assert!(
+        parts.append(1, 0, prepare_batch(&base_names)),
+        "the base library appends"
+    );
     assert_answers_match_parts(&parts, "before the racing writes");
     let read: Arc<IndexSnapshot> = loaded_snapshot(&parts);
     let left_extra: Vec<String> = vec!["Left/x.flac".to_string()];
@@ -406,7 +479,10 @@ fn losing_write_leaves_the_published_snapshot_and_its_answers_unchanged() {
         let left_result: bool = left_handle.join().expect("the left writer finishes");
         return (left_result, right_result);
     });
-    assert_ne!(left_published, right_published, "exactly one writer publishes");
+    assert_ne!(
+        left_published, right_published,
+        "exactly one writer publishes"
+    );
     let winning_names: Vec<String> = if left_published {
         let mut names: Vec<String> = base_names.clone();
         names.extend(left_extra);
@@ -418,9 +494,18 @@ fn losing_write_leaves_the_published_snapshot_and_its_answers_unchanged() {
     };
     let winner_whole: SearchIndex = whole_index_of(&winning_names);
     let winner_tracks: Vec<Track> = tracks_of(&winning_names);
-    assert_eq!(parts.track_count(), winning_names.len(), "only the winner's track is in the library");
+    assert_eq!(
+        parts.track_count(),
+        winning_names.len(),
+        "only the winner's track is in the library"
+    );
     assert_answers_match_parts(&parts, "after the losing write");
-    assert_one_character_equal(&parts, &winner_whole, &winner_tracks, "after the losing write");
+    assert_one_character_equal(
+        &parts,
+        &winner_whole,
+        &winner_tracks,
+        "after the losing write",
+    );
     // The loser's track must not be found by a one-character query.
     assert_eq!(
         parts.search(if left_published { "y" } else { "x" }),
@@ -442,7 +527,10 @@ enum WriteOp {
 
 // What: Makes fresh generated names with a distinguishing folder prefix for one round of replacing.
 // Why:  A replaced library must answer differently enough from the previous one to catch a stale snapshot.
-fn fresh_library_names(round: usize, count: usize) -> Vec<String> {
+fn fresh_library_names(
+    round: usize,
+    count: usize,
+) -> Vec<String> {
     return generated_names(count)
         .iter()
         .enumerate()
@@ -468,7 +556,10 @@ fn concurrent_versions(
     // Record the initial library's answers as an allowed version.
     let initial_whole: SearchIndex = whole_index_of(&current);
     for query in queries {
-        allowed.entry(query.to_string()).or_default().push(initial_whole.search(query));
+        allowed
+            .entry(query.to_string())
+            .or_default()
+            .push(initial_whole.search(query));
     }
     for round in 0..6_usize {
         // Append a batch of generated tracks with a round-specific folder.
@@ -481,7 +572,10 @@ fn concurrent_versions(
         current = appended_names;
         let appended_whole: SearchIndex = whole_index_of(&current);
         for query in queries {
-            allowed.entry(query.to_string()).or_default().push(appended_whole.search(query));
+            allowed
+                .entry(query.to_string())
+                .or_default()
+                .push(appended_whole.search(query));
         }
         // Swap display paths while keeping every title.
         let moved: Vec<String> = moved_folder_names(&current);
@@ -489,7 +583,10 @@ fn concurrent_versions(
         current = moved;
         let moved_whole: SearchIndex = whole_index_of(&current);
         for query in queries {
-            allowed.entry(query.to_string()).or_default().push(moved_whole.search(query));
+            allowed
+                .entry(query.to_string())
+                .or_default()
+                .push(moved_whole.search(query));
         }
         // Replace the whole library under a new generation.
         let replaced: Vec<String> = fresh_library_names(round, 80);
@@ -498,16 +595,25 @@ fn concurrent_versions(
         current = replaced;
         let replaced_whole: SearchIndex = whole_index_of(&current);
         for query in queries {
-            allowed.entry(query.to_string()).or_default().push(replaced_whole.search(query));
+            allowed
+                .entry(query.to_string())
+                .or_default()
+                .push(replaced_whole.search(query));
         }
         // Install a library built on the side under another generation.
         let side_built: Vec<String> = fresh_library_names(100 + round, 70);
         let installed_generation: u64 = 300 + round as u64;
-        ops.push(WriteOp::ReplaceLibraryFromParts(installed_generation, side_built.clone()));
+        ops.push(WriteOp::ReplaceLibraryFromParts(
+            installed_generation,
+            side_built.clone(),
+        ));
         current = side_built;
         let installed_whole: SearchIndex = whole_index_of(&current);
         for query in queries {
-            allowed.entry(query.to_string()).or_default().push(installed_whole.search(query));
+            allowed
+                .entry(query.to_string())
+                .or_default()
+                .push(installed_whole.search(query));
         }
         // Clear the library under another generation.
         let cleared_generation: u64 = 100 + round as u64;
@@ -515,7 +621,10 @@ fn concurrent_versions(
         current.clear();
         let cleared_whole: SearchIndex = SearchIndex::new(1);
         for query in queries {
-            allowed.entry(query.to_string()).or_default().push(cleared_whole.search(query));
+            allowed
+                .entry(query.to_string())
+                .or_default()
+                .push(cleared_whole.search(query));
         }
     }
     return (ops, allowed);
@@ -598,7 +707,10 @@ fn concurrent_searches_see_only_snapshots_whose_answers_match_their_parts() {
     let queries: [&str; 5] = ["k", "a", "c", "m", "z"];
     let (ops, allowed) = concurrent_versions(&base_names, &queries);
     let parts: SearchIndexParts = SearchIndexParts::new(1);
-    assert!(parts.append(1, 0, prepare_batch(&base_names)), "the base library appends");
+    assert!(
+        parts.append(1, 0, prepare_batch(&base_names)),
+        "the base library appends"
+    );
     // Precompute the expected whole-index state for each op's version in the same order as the ops.
     let mut versions: Vec<HashMap<String, SearchState>> = Vec::with_capacity(ops.len());
     {
@@ -699,7 +811,13 @@ fn concurrent_searches_see_only_snapshots_whose_answers_match_their_parts() {
             let mut generation: u64 = 1;
             let mut track_count: usize = base_names.len();
             for (op, expected) in ops.into_iter().zip(writer_versions.iter()) {
-                apply_write_op(writer_parts, op, &mut generation, &mut track_count, expected);
+                apply_write_op(
+                    writer_parts,
+                    op,
+                    &mut generation,
+                    &mut track_count,
+                    expected,
+                );
                 // Let readers run between publications so they observe more than one snapshot.
                 std::thread::yield_now();
             }
@@ -754,7 +872,8 @@ fn many_distinct_first_chars(count: usize) -> Vec<char> {
             {
                 continue;
             }
-            let normalized: String = crate::search_matcher::normalize_for_search(&candidate.to_string());
+            let normalized: String =
+                crate::search_matcher::normalize_for_search(&candidate.to_string());
             let mut normalized_chars = normalized.chars();
             let Some(single) = normalized_chars.next() else {
                 continue;
@@ -778,7 +897,11 @@ fn many_distinct_first_chars(count: usize) -> Vec<char> {
 #[test]
 fn answers_handle_many_distinct_first_characters() {
     let characters: Vec<char> = many_distinct_first_chars(1_500);
-    assert_eq!(characters.len(), 1_500, "the generated library has 1,500 distinct first characters");
+    assert_eq!(
+        characters.len(),
+        1_500,
+        "the generated library has 1,500 distinct first characters"
+    );
     let names: Vec<String> = characters
         .iter()
         .map(|character| return format!("Folder/{character}.flac"))
@@ -835,8 +958,16 @@ fn answers_keep_the_best_five_hundred_and_share_an_unchanged_best_list() {
     let answer = snapshot
         .character_answer('x')
         .expect("the many-match library has an x answer");
-    assert_eq!(answer.matched, names.len(), "every generated name matches x");
-    assert_eq!(answer.best.len(), TRACK_KEEP, "the answer keeps the best 500 tracks");
+    assert_eq!(
+        answer.matched,
+        names.len(),
+        "every generated name matches x"
+    );
+    assert_eq!(
+        answer.best.len(),
+        TRACK_KEEP,
+        "the answer keeps the best 500 tracks"
+    );
     let old_matched: usize = answer.matched;
     let old_best = Arc::clone(&answer.best);
     // Append long x titles that rank below the old last kept one.
@@ -868,7 +999,10 @@ fn answers_keep_the_best_five_hundred_and_share_an_unchanged_best_list() {
     assert_all_first_characters_equal(&parts, &after_whole, "after the many-match append");
     // A path swap rebuilds the capped answers for the new tie order and matches every first character.
     let moved: Vec<String> = moved_folder_names(&after_names);
-    assert!(parts.replace_paths(1, &moved), "the many-match path swap publishes");
+    assert!(
+        parts.replace_paths(1, &moved),
+        "the many-match path swap publishes"
+    );
     assert_answers_match_parts(&parts, "after the many-match path swap");
     let moved_whole: SearchIndex = whole_index_of(&moved);
     assert_all_first_characters_equal(&parts, &moved_whole, "after the many-match path swap");
@@ -883,7 +1017,10 @@ fn appended_answers_use_only_appended_tracks_when_the_last_part_grows() {
     let mut combined: Vec<String> = old_names.clone();
     combined.extend(new_names.iter().cloned());
     let old_parts: SearchIndexParts = SearchIndexParts::new(1);
-    assert!(old_parts.append(1, 0, prepare_batch(&old_names)), "the old library appends");
+    assert!(
+        old_parts.append(1, 0, prepare_batch(&old_names)),
+        "the old library appends"
+    );
     let old_snapshot: Arc<IndexSnapshot> = loaded_snapshot(&old_parts);
     // Build one grown part that holds the old names and the appended names together.
     let grown_part: Arc<Part> = Arc::new(Part::new(0, prepare_batch(&combined)));

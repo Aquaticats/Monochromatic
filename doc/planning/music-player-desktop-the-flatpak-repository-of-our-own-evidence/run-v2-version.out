@@ -1,0 +1,2 @@
++ sudo --non-interactive --user=consumer --set-home -- env HOME=/home/consumer XDG_RUNTIME_DIR=/home/consumer/runtime XDG_DATA_HOME=/home/consumer/.local/share XDG_CACHE_HOME=/home/consumer/.cache XDG_CONFIG_HOME=/home/consumer/.config flatpak run --user dev.monochromatic.musicplayer --version
+music-player 0.1.22

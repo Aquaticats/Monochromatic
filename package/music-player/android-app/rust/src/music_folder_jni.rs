@@ -10,10 +10,27 @@
 //! so a hanging provider never blocks the main thread,
 //! the cache actor or a track start.
 
+/// Import the JNI body trait and panic-safe runner.
+use crate::jni_call::{
+    JniBody,
+    run_with_env,
+};
+/// Import the event result builders.
+use crate::music_folder_jni_event_result::{
+    event_result_object,
+    kind_from_code,
+};
+/// Import the lookup of an owner by its number.
+use crate::music_folder_owners_by_handle::owner;
+/// Import the service reference helper.
+use crate::service::service_ref;
+/// Import the actor level shape.
+use crate::service_actor_music_folder::MusicFolderLevel;
 /// Import the JNI environment types and value wrappers.
 use jni::{
     Env,
     EnvUnowned,
+    objects::JFloatArray,
     objects::{
         JClass,
         JObjectArray,
@@ -23,24 +40,7 @@ use jni::{
         jboolean,
         jlong,
     },
-    objects::JFloatArray,
 };
-/// Import the JNI body trait and panic-safe runner.
-use crate::jni_call::{
-    JniBody,
-    run_with_env,
-};
-/// Import the lookup of an owner by its number.
-use crate::music_folder_owners_by_handle::owner;
-/// Import the event result builders.
-use crate::music_folder_jni_event_result::{
-    event_result_object,
-    kind_from_code,
-};
-/// Import the service reference helper.
-use crate::service::service_ref;
-/// Import the actor level shape.
-use crate::service_actor_music_folder::MusicFolderLevel;
 /// Import the look's shapes.
 use truepeak_core::facts_of_a_library::{
     FolderLook,
@@ -229,7 +229,8 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeMus
         return;
     }
     // SAFETY: the address comes from `nativeMusicFolderNewLookFiles` and Kotlin gives it up with this call.
-    let gathered: Box<Vec<ObservedFile>> = unsafe { Box::from_raw(files as *mut Vec<ObservedFile>) };
+    let gathered: Box<Vec<ObservedFile>> =
+        unsafe { Box::from_raw(files as *mut Vec<ObservedFile>) };
     let Some(held) = owner(handle) else {
         return;
     };

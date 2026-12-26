@@ -1,26 +1,17 @@
 //! Chunk cache insertion,
 //! range prefetching and chunk loading for a segment store (behind `service`).
 
-/// Import the store type and cache constants this module extends.
+/// Import the positioned read helper.
 /// What:
-///     `Store` owns the cache and segments;
-///     `ChunkKey` names a cached chunk;
-///     `ENTRY_LEN` sizes index entries;
-///     `SLOT_OVERHEAD` is the per-slot cache bookkeeping overhead.
+///     `read_exact_at` reads a byte range at a file offset and returns an I/O result.
 /// Why:
-///     These methods insert chunks,
-/// prefetch a record range and load one chunk through the cache.
+///     Chunk loads and prefetches read ciphertext at explicit offsets without a file cursor.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Store, ChunkKey, ENTRY_LEN, SLOT_OVERHEAD } from './cache_store.ts';
+/// import { readExactAt } from './positioned_io.ts';
 /// ```
-use super::{
-    ChunkKey,
-    ENTRY_LEN,
-    SLOT_OVERHEAD,
-    Store,
-};
+use super::read_exact_at;
 /// Import segment helpers for chunk lengths,
 /// crypto and record IDs.
 /// What:
@@ -44,17 +35,26 @@ use super::segment_format::{
     rec_id,
     records_per_chunk,
 };
-/// Import the positioned read helper.
+/// Import the store type and cache constants this module extends.
 /// What:
-///     `read_exact_at` reads a byte range at a file offset and returns an I/O result.
+///     `Store` owns the cache and segments;
+///     `ChunkKey` names a cached chunk;
+///     `ENTRY_LEN` sizes index entries;
+///     `SLOT_OVERHEAD` is the per-slot cache bookkeeping overhead.
 /// Why:
-///     Chunk loads and prefetches read ciphertext at explicit offsets without a file cursor.
+///     These methods insert chunks,
+/// prefetch a record range and load one chunk through the cache.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readExactAt } from './positioned_io.ts';
+/// import { Store, ChunkKey, ENTRY_LEN, SLOT_OVERHEAD } from './cache_store.ts';
 /// ```
-use super::read_exact_at;
+use super::{
+    ChunkKey,
+    ENTRY_LEN,
+    SLOT_OVERHEAD,
+    Store,
+};
 
 /// Import the standard I/O result type.
 /// What:
@@ -131,7 +131,9 @@ impl Store {
             let seg_id = self.segs[seg_index].id;
             let todo: Vec<u64> = (start_chunk..=end_chunk)
                 .filter(|chunk_idx| {
-                    return !self.cache.contains_key(&(seg_id, array as u8, 0, *chunk_idx));
+                    return !self
+                        .cache
+                        .contains_key(&(seg_id, array as u8, 0, *chunk_idx));
                 })
                 .collect();
             if let (Some(first), Some(last)) = (todo.first().copied(), todo.last().copied()) {
@@ -208,7 +210,8 @@ impl Store {
                     hi = mid;
                 }
             }
-            chunk_idx = chunk_idx * records_per_chunk(ENTRY_LEN) as u64 + lo.saturating_sub(1) as u64;
+            chunk_idx =
+                chunk_idx * records_per_chunk(ENTRY_LEN) as u64 + lo.saturating_sub(1) as u64;
         }
         return Ok(Some(chunk_idx));
     }
@@ -236,7 +239,11 @@ impl Store {
         } else {
             ENTRY_LEN
         };
-        let plain_len = chunk_plain_len(self.segs[seg_index].levels[array][level], rec_len, chunk_idx);
+        let plain_len = chunk_plain_len(
+            self.segs[seg_index].levels[array][level],
+            rec_len,
+            chunk_idx,
+        );
         let step = (records_per_chunk(rec_len) * rec_len + 16) as u64;
         let off = chunk_idx * step;
         let mut buf: Vec<u8> = vec![0_u8; plain_len + 16];
@@ -246,7 +253,9 @@ impl Store {
         if self.stats.last_end.get(&(seg_id, array as u8, level as u8)) != Some(&off) {
             self.stats.seeks += 1;
         }
-        self.stats.last_end.insert((seg_id, array as u8, level as u8), off + buf.len() as u64);
+        self.stats
+            .last_end
+            .insert((seg_id, array as u8, level as u8), off + buf.len() as u64);
         decrypt_chunk_in_place(
             &self.segs[seg_index].cipher,
             chunk_nonce(self.cfg.family, array, level, chunk_idx),

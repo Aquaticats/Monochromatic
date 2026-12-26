@@ -240,12 +240,8 @@ pub(crate) fn answers_after_appended_tracks(
     let mut next: AnswerMap = previous.clone();
     next.reserve(appended_candidates.len());
     for (character, (candidates, appended_matched)) in appended_candidates {
-        let merged: Arc<CharacterAnswer> = merge_answer(
-            view,
-            previous.get(&character),
-            candidates,
-            appended_matched,
-        );
+        let merged: Arc<CharacterAnswer> =
+            merge_answer(view, previous.get(&character), candidates, appended_matched);
         next.insert(character, merged);
     }
     return next;
@@ -336,9 +332,7 @@ pub(crate) fn answers_for_parts(view: &IndexSnapshot) -> AnswerMap {
 pub(crate) fn answers_heap_bytes(answers: &AnswerMap) -> usize {
     // Count one map slot per character answer plus its allocation headers.
     let mut total: usize = answers.capacity()
-        * (std::mem::size_of::<char>()
-            + std::mem::size_of::<Arc<CharacterAnswer>>()
-            + 1);
+        * (std::mem::size_of::<char>() + std::mem::size_of::<Arc<CharacterAnswer>>() + 1);
     for answer in answers.values() {
         // Count the answer value, the shared slice allocation and both atomic reference counts.
         total += std::mem::size_of::<CharacterAnswer>()

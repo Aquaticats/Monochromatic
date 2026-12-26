@@ -593,10 +593,7 @@ fn a_load_whose_source_cannot_open_abandons_before_starting_an_output() {
     // ```ts
     // expect(output.events).toEqual(["close", "store", "prepare", "abandon"]);
     // ```
-    assert_eq!(
-        output.events,
-        vec!["close", "store", "prepare", "abandon"],
-    );
+    assert_eq!(output.events, vec!["close", "store", "prepare", "abandon"],);
     // What:     `assert_eq!(output.gain_at_start, None);` checks the start step never ran.
     // Why:      No first new sample was played from the unopened file.
     //

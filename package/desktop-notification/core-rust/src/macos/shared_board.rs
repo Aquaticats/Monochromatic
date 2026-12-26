@@ -181,7 +181,10 @@ pub fn new_name() -> (u32, String) {
     // ```ts
     // return [number, `desktop-notification-${process.pid}-${number}`];
     // ```
-    return (number, format!("desktop-notification-{}-{number}", std::process::id()));
+    return (
+        number,
+        format!("desktop-notification-{}-{number}", std::process::id()),
+    );
 }
 
 /// The board on the system's center,

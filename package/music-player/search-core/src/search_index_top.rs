@@ -34,8 +34,6 @@ use std::sync::{
 
 /// Imports the index type that the cache answers for.
 use crate::search_index::SearchIndex;
-/// Imports the track fields that ranking a bucket's members reads.
-use crate::search_index_view::TrackView;
 /// Imports the ranked candidate type,
 /// the cheap tier test and the best-first selection.
 use crate::search_index_rank::{
@@ -43,6 +41,8 @@ use crate::search_index_rank::{
     fast_tier,
     select_best,
 };
+/// Imports the track fields that ranking a bucket's members reads.
+use crate::search_index_view::TrackView;
 
 /// What:
 ///      `pub(crate) const TRACK_KEEP: usize = 500`.
@@ -148,9 +148,7 @@ impl TopCache {
             Err(poisoned) => poisoned.into_inner(),
         };
         let mut total: usize = entries.capacity()
-            * (std::mem::size_of::<char>()
-                + std::mem::size_of::<Arc<TopEntry>>()
-                + 1);
+            * (std::mem::size_of::<char>() + std::mem::size_of::<Arc<TopEntry>>() + 1);
         for entry in entries.values() {
             total += std::mem::size_of::<TopEntry>()
                 + entry.best.capacity() * std::mem::size_of::<Ranked>()

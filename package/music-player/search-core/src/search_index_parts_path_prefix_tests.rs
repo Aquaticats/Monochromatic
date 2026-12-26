@@ -20,11 +20,20 @@ fn fed(batches: &[&[&str]]) -> SearchIndexParts {
 #[test]
 fn lengthened_paths_answer_as_an_index_fed_with_them() {
     let short: SearchIndexParts = fed(&[&["Rock/song.flac", "loose.flac"], &["Pop/tune.flac"]]);
-    assert!(short.prefix_paths(7, "Music"), "the live library is lengthened");
-    let long: SearchIndexParts =
-        fed(&[&["Music/Rock/song.flac", "Music/loose.flac"], &["Music/Pop/tune.flac"]]);
+    assert!(
+        short.prefix_paths(7, "Music"),
+        "the live library is lengthened"
+    );
+    let long: SearchIndexParts = fed(&[
+        &["Music/Rock/song.flac", "Music/loose.flac"],
+        &["Music/Pop/tune.flac"],
+    ]);
     for query in ["m", "music", "rock", "song", "tune", "loose"] {
-        assert_eq!(short.search(query), long.search(query), "answer for {query}");
+        assert_eq!(
+            short.search(query),
+            long.search(query),
+            "answer for {query}"
+        );
     }
     assert_eq!(short.generation(), 7, "the library keeps its number");
 }
@@ -33,6 +42,9 @@ fn lengthened_paths_answer_as_an_index_fed_with_them() {
 fn a_replaced_library_is_not_lengthened() {
     let index: SearchIndexParts = fed(&[&["Rock/song.flac"]]);
     let before = index.search("song");
-    assert!(!index.prefix_paths(6, "Music"), "a stale generation is refused");
+    assert!(
+        !index.prefix_paths(6, "Music"),
+        "a stale generation is refused"
+    );
     assert_eq!(index.search("song"), before, "a refusal changes nothing");
 }

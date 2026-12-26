@@ -8,8 +8,8 @@
  - `check-static`: a musl binary needs no loader and no shared library.
  - `check-no-visual-cpp-runtime`: a Windows binary needs no Visual C++ runtime.
  - `smoke`: the built binary starts and is the release it was built as.
- - `package`: the archive.
- - `verify`: what a consumer extracts holds every file and starts.
+ - `package`: the archive, of the binaries or of the crate's source.
+ - `verify`: what a consumer extracts holds every file, and a binary starts.
 
  Each reads the job's matrix entry from `LEG`; `verify` also reads `ARCHIVE_PATH`, the path `package` put in the step's
  outputs.
@@ -38,6 +38,11 @@ import {
   readLeg,
 } from './crate-release-leg.ts';
 import { smokeRunBuilt, } from './crate-release-smoke-run.ts';
+import {
+  isSourcePackage,
+  packageSource,
+  verifySource,
+} from './crate-release-source-package.ts';
 import { installSystemPackages, } from './crate-release-system-packages.ts';
 import { verifyArchive, } from './crate-release-verify.ts';
 
@@ -74,14 +79,26 @@ const STEPS: Readonly<Record<string, () => Promise<void>>> = {
   smoke: async function smoke() {
     await smokeRunBuilt(readLeg(),);
   },
-  package: async function packageBinary() {
-    await packageArchive(readLeg(),);
+  package: async function packageLeg() {
+    /**
+     The job's facts.
+     */
+    const leg = readLeg();
+    await (isSourcePackage(leg,) ? packageSource(leg,) : packageArchive(leg,));
   },
   verify: async function verify() {
-    await verifyArchive({
-      leg: readLeg(),
+    /**
+     The job's facts.
+     */
+    const leg = readLeg();
+    /**
+     The archive and the entry it was made from.
+     */
+    const made = {
+      leg,
       archivePath: requiredEnvironment('ARCHIVE_PATH',),
-    },);
+    };
+    await (isSourcePackage(leg,) ? verifySource(made,) : verifyArchive(made,));
   },
 };
 
