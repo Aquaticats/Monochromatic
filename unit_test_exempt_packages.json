@@ -6,9 +6,6 @@
     "rust-windows-clippy": "released for Linux only: its dependencies tree-sitter, tree-sitter-bash and tree-sitter-zsh compile C with a Windows compiler the Linux runner lacks; its own code for other systems is one time limit",
     "rust-macos-clippy": "released for Linux only: tree-sitter compiles C with Apple's compiler, which the Linux runner lacks; its own code for other systems is one time limit"
   },
-  "package/browser-selector/desktop-app": {
-    "rust-format-check": "branch feat/browser-selector-desktop-app-client-and-server is changing the crate"
-  },
   "package/cargo-shadow/cli": {
     "rust-windows-clippy": "released for Linux only: its dependency old-leftover-removal does not compile for Windows, and aws-lc-sys compiles C with a compiler the Linux runner lacks; its own code for other systems is a few lines",
     "rust-macos-clippy": "released for Linux only: aws-lc-sys and libsqlite3-sys compile C with Apple's compiler, which the Linux runner lacks; its own code for other systems is a few lines"
@@ -49,12 +46,6 @@
   },
   "package/music-player/truepeak-core.bench": {
     "rust-format-check": "the session \"Music player review problem 3\" is changing the music player's crates"
-  },
-  "package/mutation-test/cli-cargo-mutants": {
-    "rust-format-check": "branch fix/multi-packages-that-need-something-of-the-machine-pass-their-tests-on-github is changing the crate"
-  },
-  "package/nested-wayland-session/cli": {
-    "rust-format-check": "branch test/music-player-desktop-app-a-click-lost-just-after-the-list-appears has an unmerged change to the crate"
   },
   "package/pi-plugin/auto-mode": {
     "own-tests": "the module is a placeholder that exports nothing until the ground-up rebuild lands"
