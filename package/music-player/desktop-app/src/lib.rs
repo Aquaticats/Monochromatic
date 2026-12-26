@@ -283,18 +283,6 @@ pub mod output;
 pub mod output;
 
 /// What:
-///      `pub mod sound_output;` what the controller asks of an output (`src/sound_output.rs`).
-/// Why:
-///       The controller holds any output,
-///      a test's among them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as soundOutput from "./soundOutput";
-/// ```
-pub mod sound_output;
-
-/// What:
 ///      `mod controller_lost_output;` notices a lost output and opens it again.
 /// Why:
 ///       Private:

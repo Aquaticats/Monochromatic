@@ -79,7 +79,7 @@ use cpal::traits::{
 use sound_output_recovery::RingHome;
 
 /// How a stream stands.
-use crate::sound_output::Flow;
+use monochromatic_sound_engine::Flow;
 
 /// What:
 ///      `use monochromatic_sound_engine::MeterSnapshot;` imports the plain record of underrun counters

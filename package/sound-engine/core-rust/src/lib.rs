@@ -4,13 +4,16 @@
 //! Today this crate holds the output's underrun meter,
 //! the per-sample gain and clamp,
 //! frame-to-seconds conversion,
-//! and the audible playback clock.
+//! the audible playback clock,
+//! and what the sound engine asks of a sound output.
 //! The meter,
 //! the gain and the conversion moved from the desktop player
 //! (`package/music-player/desktop-app`),
 //! and the clock moved with them;
 //! they name no player,
 //! no file and no track.
+//! The output trait takes the ring's read end from `sound-output-recovery`
+//! and the underrun snapshot from this crate.
 //!
 //! The rest of the sound engine is still in the desktop player's `Controller`
 //! (`package/music-player/desktop-app/src/controller.rs` and its sibling files):
@@ -120,6 +123,42 @@ pub use self::playback_clock::{
     POSITION_EMIT_INTERVAL_SECS,
     PlaybackClock,
     frames_of_samples,
+};
+
+/// What the sound engine asks of a sound output.
+/// What:
+///     `mod output;` compiles `src/output.rs` as a private part of this crate.
+///     Its public names are handed on with the `pub use` below.
+/// Why:
+///     The output trait,
+///     opener type and error name nothing of a player,
+///     and a player's adapter implements the trait behind them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from "./output";
+/// ```
+mod output;
+
+/// What:
+///     `pub use self::output::{ ... };` hands the output names out of this crate.
+///     `Flow` says whether an open stream takes samples,
+///     waits or has not begun.
+///     `SoundOutput` is what the engine asks of a sound output.
+///     `OpenSoundOutput` is the function type that opens one.
+///     `OutputError` is the failure an open or stream build returns.
+/// Why:
+///     A caller imports them from `monochromatic_sound_engine` without naming this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { Flow, OpenSoundOutput, OutputError, SoundOutput } from "./output";
+/// ```
+pub use self::output::{
+    Flow,
+    OpenSoundOutput,
+    OutputError,
+    SoundOutput,
 };
 
 /// What:
