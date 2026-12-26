@@ -273,15 +273,9 @@ impl Controller {
                 place,
             } => {
                 self.restore_run = None;
-                // While the private cache sleeps the folder holds its own levels,
-                // so an old sealed name asks the keychain for nothing and the folder's place wins.
-                let mut place_for_restore = place;
-                if self.peaks.is_asleep() {
-                    place_for_restore.holds_sealed_track = false;
-                }
                 // A place the session knows only by hash, newer than the folder's, is chosen from the list.
                 if let Some(last_position) =
-                    self.await_the_last_place(&pending.root, &answer, &place_for_restore, false)
+                    self.await_the_last_place(&pending.root, &answer, &place, false)
                 {
                     self.install_cached_restore(
                         &pending.root,
@@ -293,13 +287,7 @@ impl Controller {
                     self.choose_the_place_that_awaited_the_walk(&pending.root, false);
                 } else {
                     let (chosen_selected, chosen_position): (Option<PathBuf>, f64) = self
-                        .choose_restored_place(
-                            &pending.root,
-                            &answer,
-                            selected,
-                            position,
-                            &place_for_restore,
-                        );
+                        .choose_restored_place(&pending.root, &answer, selected, position, &place);
                     self.install_cached_restore(
                         &pending.root,
                         list,
@@ -308,7 +296,7 @@ impl Controller {
                         playback_mode,
                     );
                     // A sealed name that counts was written while the folder could not be.
-                    if chosen_selected.is_none() && place_for_restore.holds_sealed_track {
+                    if chosen_selected.is_none() && place.holds_sealed_track {
                         self.restore_a_sealed_place(&pending.root, chosen_position);
                     }
                 }

@@ -49,29 +49,17 @@ impl Controller {
                 playback_mode,
                 place,
             } => {
-                // A sleeping cache means the folder can hold its own levels;
-                // an old sealed name is ignored rather than waking the cache and asking the keychain.
-                let mut place_for_restore = place;
-                if self.peaks.is_asleep() {
-                    place_for_restore.holds_sealed_track = false;
-                }
                 // A place the session knows only by hash, newer than the folder's, is chosen once the list is there.
                 let (chosen, chosen_position) = match self
-                    .await_the_last_place(&root, answer, &place_for_restore, false)
+                    .await_the_last_place(&root, answer, &place, false)
                 {
                     Some(last_position) => (None, last_position),
-                    None => self.choose_restored_place(
-                        &root,
-                        answer,
-                        selected,
-                        position,
-                        &place_for_restore,
-                    ),
+                    None => self.choose_restored_place(&root, answer, selected, position, &place),
                 };
                 self.queue.set_display_root(Some(root.clone()));
                 self.queue.set_playback_mode(playback_mode);
                 let sealed: bool = chosen.is_none()
-                    && place_for_restore.holds_sealed_track
+                    && place.holds_sealed_track
                     && self.music_folder_start.place_awaiting_the_walk.is_none();
                 // `Some(...)` is the present form of `Option`: a restore is waiting.
                 self.music_folder_start.first_restore = Some(FirstRestore {

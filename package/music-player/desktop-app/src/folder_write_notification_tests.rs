@@ -267,6 +267,33 @@ fn a_failed_post_is_not_retried_for_the_same_folder_and_situation_in_the_same_pr
     );
 }
 
+/// A write that worked before any report in a later run clears the saved entry,
+/// so a later failure of the same folder is told again.
+#[test]
+fn a_write_that_worked_before_any_report_releases_the_saved_history_entry() {
+    let bus = PrivateBus::start();
+    let (_service, calls) =
+        bus.serve_notifications_with_capabilities(Behavior::default(), &["actions"]);
+    let place = folder("worked-before-report");
+    let full = notice(FolderWriteFailureSituation::FullDrive);
+    let before = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    before.notify(&place, &full);
+    wait_for_calls(&calls, 1);
+    before.shutdown();
+    let worked = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    worked.write_worked(&place);
+    worked.shutdown();
+    let later = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    later.notify(&place, &full);
+    wait_for_calls(&calls, 2);
+    later.shutdown();
+    assert_eq!(
+        calls.lock().expect("the calls lock is not poisoned").len(),
+        2,
+        "the folder that fails again is told again"
+    );
+}
+
 #[test]
 fn posting_returns_before_a_wedged_service_answers_and_shutdown_is_bounded() {
     let bus = PrivateBus::start();

@@ -135,6 +135,15 @@ impl Ledger {
         };
     }
 
+    /// Read the previous deliveries only when a history file exists,
+    /// so a recovery before any report can remove its entry without asking the keystore when no list lies there.
+    pub(crate) fn restore_if_present() -> Option<Self> {
+        if !history::exists() {
+            return None;
+        }
+        return Some(Self::restore());
+    }
+
     /// In-memory notification formatting for callers without a delivery service.
     pub fn admit(
         &mut self,

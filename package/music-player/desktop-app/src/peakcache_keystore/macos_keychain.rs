@@ -135,8 +135,6 @@ unsafe extern "C" {
         query: CfDictionaryRef,
         attributes_to_update: CfDictionaryRef,
     ) -> OsStatus;
-    /// Delete one Keychain item matching a query.
-    fn SecItemDelete(query: CfDictionaryRef) -> OsStatus;
     /// Read whether legacy keychain calls may show dialogs.
     fn SecKeychainGetUserInteractionAllowed(state: *mut u8) -> OsStatus;
     /// Turn legacy keychain dialogs on or off.
@@ -426,21 +424,6 @@ pub(super) fn seal(secret: [u8; 32]) -> bool {
                 return true;
             }
             tracing::debug!(status = upd_status, "macOS Keychain SecItemUpdate failed");
-            // An item made by another ad-hoc signature cannot be updated without its prompt;
-            // deleting it and adding this signature's own item asks nothing and replaces it.
-            let delete_status = unsafe { SecItemDelete(query.0) };
-            if delete_status == ERR_SEC_SUCCESS || delete_status == ERR_SEC_ITEM_NOT_FOUND {
-                let add_status = unsafe { SecItemAdd(add_attrs.0, ptr::null_mut()) };
-                if add_status == ERR_SEC_SUCCESS {
-                    return true;
-                }
-                tracing::debug!(
-                    status = add_status,
-                    "macOS Keychain SecItemAdd after delete failed"
-                );
-            } else {
-                tracing::debug!(status = delete_status, "macOS Keychain SecItemDelete failed");
-            }
         }
         return false;
     }
