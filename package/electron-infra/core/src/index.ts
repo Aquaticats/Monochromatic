@@ -53,7 +53,6 @@ export {
   type FirstUseWithinTimesOfAnEmptyWindowOptions,
   type WaylandFirstUse,
 } from './wayland-first-use-time-against-control.js';
-export { expectFirstWindowWithinTimesOfSmallest, } from './wayland-first-window.js';
 export {
   NoProcessGroupProcessorTimeError,
   processorMsOfProcessGroup,

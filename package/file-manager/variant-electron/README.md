@@ -77,9 +77,12 @@ is captured for visual comparison against the GTK original's `Y6L` lane overlays
 
 ## Speed
 
-The first window takes the time of the smallest Electron window:
-1.04 times on GitHub's runner on 2026-12-25 (373.3 ms against 360.5 ms).
-`test.wayland` fails when it takes more than 1.35 times.
+The window is ready when it shows the root folder it was asked for and answers its first input,
+the pane strip showing the entered folder.
+`test.wayland` times its processor time against an empty Electron window in the same compositor,
+in turns,
+through `expectFirstUseWithinTimesOfAnEmptyWindow` of `@monochromatic-dev/electron-infra-core`.
+The bound is provisional until five measured runs on the rented machine set it.
 
 ## Environment variables
 

@@ -6,7 +6,9 @@
  with compositor keyboard input, and asserts the renderer-observed state:
  spawn, dedup, close, and, decisively, that the root pane pins to the
  scroller top while the strip is scrolled (`rootPinned`) with zero pane
- overlaps (`overlapCount`), the behavior CSS sticky flow must provide.
+ overlaps (`overlapCount`), the behavior CSS sticky flow must provide. Then it
+ times how soon the window has drawn and answered its first input against an
+ empty Electron window in the same compositor.
  
  @example
  ```ts
@@ -21,7 +23,7 @@ import {
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { join, } from 'node:path';
 
-import { expectFirstWindowWithinTimesOfSmallest, } from '@monochromatic-dev/electron-infra-core/ts/wayland-first-window.ts';
+import { expectFirstUseWithinTimesOfAnEmptyWindow, } from '@monochromatic-dev/electron-infra-core/ts/wayland-first-use-time-against-control.ts';
 import { runWaylandElectronBoundaryTest, } from '@monochromatic-dev/electron-infra-core/ts/wayland-test.ts';
 
 import {
@@ -153,11 +155,10 @@ async function createFixtureTree(): Promise<FixtureTree> {
 //region Boundary-test steps
 
 /**
- Most the fastest first window of the Electron file manager may take, as a multiple of the smallest Electron window's: the ratio measured,
- with a third more. On 2026-12-25 on GitHub's runner (run 51759180334 of `push-checks.yml`) its fastest of ten turns took
- 373.3 ms against 360.5 ms, 1.04 times, and the turns of one round gave 0.98 to 1.16 times.
+ Most the app's processor time until its window has drawn and answered its first input may take, as a multiple of an
+ empty Electron window's: provisional until five measured runs on the rented machine set it.
  */
-const MOST_TIMES_THE_SMALLEST_WINDOW = 1.35;
+const MOST_TIMES_AN_EMPTY_WINDOW = 5;
 
 /**
  Runs the complete pure-Wayland interaction test.
@@ -241,14 +242,31 @@ async function runFileManagerWaylandBoundaryTest(): Promise<void> {
       },
     ],
   },);
-  await expectFirstWindowWithinTimesOfSmallest({
+  await expectFirstUseWithinTimesOfAnEmptyWindow({
     what: 'the Electron file manager',
     appEnvironment: {
       [ROOT_DIRECTORY_ENVIRONMENT_VARIABLE]: fixture.rootPath,
       [DEBUG_TINT_ENVIRONMENT_VARIABLE]: '1',
     },
     packageRoot: process.cwd(),
-    mostTimes: MOST_TIMES_THE_SMALLEST_WINDOW,
+    mostTimes: MOST_TIMES_AN_EMPTY_WINDOW,
+    statePathEnvironmentVariable: STATE_PATH_ENVIRONMENT_VARIABLE,
+    firstUse: {
+      shownBefore: {
+        activePath: fixture.rootPath,
+        columnCount: 1,
+        overlapCount: 0,
+        paneCount: 1,
+        ready: true,
+      },
+      commands: ['key enter',],
+      expected: {
+        activePath: fixture.alphaPath,
+        columnCount: 2,
+        overlapCount: 0,
+        paneCount: 2,
+      },
+    },
   },);
 }
 
