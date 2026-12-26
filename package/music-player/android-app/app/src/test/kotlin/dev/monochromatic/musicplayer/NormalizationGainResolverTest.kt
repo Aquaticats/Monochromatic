@@ -62,6 +62,8 @@ import java.util.concurrent.atomic.AtomicReference
 // import { Dispatchers } from "kotlinx/coroutines";
 // ```
 import kotlinx.coroutines.Dispatchers
+// `launch` starts the stalled resolution beside the test so it can be closed and then cancelled.
+import kotlinx.coroutines.launch
 
 // What:     `import kotlinx.coroutines.runBlocking` runs each suspend call on the test thread.
 // Why:      The caller thread check needs to compare the test thread with the opener's thread.
@@ -126,9 +128,13 @@ private class FakeDescriptor : Closeable {
     /** Number of times this descriptor was closed. */
     val closes: AtomicInteger = AtomicInteger(0)
 
+    /** Opens once the descriptor has been closed, so a case can wait on the close event. */
+    val closed: CountDownLatch = CountDownLatch(1)
+
     /** Counts one close. */
     override fun close() {
         closes.incrementAndGet()
+        closed.countDown()
     }
 }
 
@@ -275,5 +281,43 @@ class NormalizationGainResolverTest {
             Thread.sleep(CLOSE_POLL_MS)
         }
         assertEquals("the late descriptor is closed", 1, late.closes.get())
+    }
+
+    /** Closing the resolver closes a descriptor that arrives after the close and resolves no gain. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun closeClosesALateDescriptorAndResolvesNoGain() = runBlocking {
+        /** Signal that the blocking opener began. */
+        val started = CountDownLatch(1)
+        /** Release for the stalled opener, held until after the resolver is closed. */
+        val release = CountDownLatch(1)
+        /** Descriptor the stalled opener eventually returns. */
+        val late = FakeDescriptor()
+        /** Number of native gain calls made. */
+        val gainReads = AtomicInteger(0)
+        /** Resolver whose opener waits for [release] before returning [late]. */
+        val resolver: NormalizationGainResolver<FakeDescriptor> = NormalizationGainResolver(
+            dispatcher = Dispatchers.IO,
+            timeoutMs = CASE_LIMIT_MS,
+            fingerprintOf = { FAKE_FINGERPRINT },
+            openDescriptor = {
+                started.countDown()
+                release.await(LATCH_WAIT_SECONDS, TimeUnit.SECONDS)
+                late
+            },
+            resolveGain = { _, _ ->
+                gainReads.incrementAndGet()
+                FAKE_GAIN
+            },
+            report = { _, _ -> },
+        )
+        /** Coroutine waiting for the stalled resolution. */
+        val resolution = launch { resolver.resolve("content://invented/close") }
+        assertTrue("the opener started", started.await(LATCH_WAIT_SECONDS, TimeUnit.SECONDS))
+        resolver.close()
+        release.countDown()
+        assertTrue("the late descriptor is closed", late.closed.await(LATCH_WAIT_SECONDS, TimeUnit.SECONDS))
+        resolution.cancel()
+        resolution.join()
+        assertEquals("no gain is read after close", 0, gainReads.get())
     }
 }
