@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T22:06-05:00.
+as of 2026-12-25T22:22-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -174,7 +174,7 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
 - **What is red on `main`**,
-  by its run 51879146274 (commit of 2026-12-25T20:23-05:00):
+  by its runs 51879146274 and 51887156602 (commits of 2026-12-25T20:23-05:00 and 21:57):
   - `pi-shared/subagent-driver`:
     one test gives a run two seconds
     and expects the message of its last stretch,
@@ -183,10 +183,10 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
     (shown red without that and green with it,
     with the message set due before the start ends),
     on `fix/pi-shared-subagent-driver-the-wall-clock-test-waits-for-the-last-prompt-too`;
-  - `git-policy/cli.e2e`,
-    eight findings of the repository lint,
-    which its session mends that night,
-    with the long files of the Git wrapper;
+  - the repository lint:
+    eight findings in `git-policy/cli.e2e` and sixteen in `opened-files/core-rust`,
+    all mended on `main` by 22:21.
+    The long files and folder links of `git-policy/cli` are exempt and go with its next release;
   - `opened-files` (unused imports on Windows) and a long file of the music player's Windows setup:
     both mended on `main` since;
   - `mvm/cli`,
