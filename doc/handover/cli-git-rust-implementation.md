@@ -283,7 +283,7 @@ the others that of 2026-12-25 13:20.
   mended,
   on `fix/git-policy-cli-a-new-commit-lands-behind-a-held-one` at `12fa4390c36`.
   It is not ready:
-  one control still waits for a push the program says is not owed,
+  one control waits for a push the program says is not owed,
   the linter has findings,
   and no whole suite ran since.
   Back with its author since 16:30.
@@ -517,9 +517,10 @@ the others that of 2026-12-25 13:20.
   and a full price listing takes 300 s with it in an agent's unit.
   Delete it when task 290 is on `main`.
 - **`mvm` asks Amazon itself** (task 290).
-  A trial that only read gave the same answers as the program:
-  a full price listing over 23 regions takes 6.4 s and 0.9 s of processor time,
-  where `aws` is started 94 times today.
+  A trial that only read gave the same answers as the program,
+  but its 6.4 s were no whole price listing:
+  it read the first price page of each region,
+  2,300 of 19,199 products.
   The plan is `doc/planning/mvm-asks-amazon-without-the-aws-program.md` on `feat/mvm-cli-mvm-asks-amazon-directly`.
   The keys,
   the signed request and seven readers are on `main` since 2026-12-26 15:25 (`6e423b6fab3`);
@@ -530,10 +531,12 @@ the others that of 2026-12-25 13:20.
   measured here on 2026-12-26 in five rounds:
   `list` starts 1 program and not 24 (2.9 s and not 8.7),
   `sizes` 1 and not 94 (35.8 s and not 49.9).
-  Its author looks for what makes `sizes` slower than the trial,
-  and for one red test,
-  since 16:24;
-  then the calls that change something.
+  A cold `sizes` reads 207 price pages and 153 MB,
+  each page about three seconds at Amazon,
+  so its time is Amazon's;
+  the answer is kept for later calls.
+  The landing runs since 16:49,
+  then come the calls that change something.
 - **Reach and change Google's machines without `gcloud`** (task 247).
   On `main`,
   with a test that counts the programs one whole `run-commit` starts.
