@@ -84,9 +84,6 @@ pub enum Replay {
         /// Why nothing was written.
         because: String,
     },
-    /// Every commit's change is already in the tip's tree,
-    /// so nothing was written.
-    AlreadyThere,
 }
 
 /// What:
@@ -239,35 +236,6 @@ fn merged_tree(
 /// ```ts
 /// git('cat-file', 'commit', commit).stdout
 /// ```
-/// What:
-///  The tree `commit` names,
-///  or nothing when Git gives no answer.
-/// Why:
-///   A merged tree equal to the tip's tree means the change is already in the branch,
-///  so no commit is written without a change.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// git('rev-parse', `${commit}^{tree}`)
-/// ```
-fn tree_of(
-    git: &GitContext,
-    repository: &Path,
-    commit: &str,
-) -> Option<String> {
-    let peeled: String = format!("{commit}^{{tree}}");
-    let request: GitRequest = GitRequest::new(repository, &["rev-parse", "--verify", &peeled]);
-    let output: GitOutput = run_git(git, &request).ok()?;
-    if !output.succeeded() {
-        return None;
-    }
-    return Some(
-        String::from_utf8_lossy(output.stdout.as_slice())
-            .trim()
-            .to_string(),
-    );
-}
-
 fn raw_commit(
     git: &GitContext,
     repository: &Path,
@@ -362,17 +330,6 @@ pub fn onto(
                     };
                 }
             };
-        // The change reached the tip another way first: the merged tree equals the tip's tree, so the commit counts as there
-        //  already and no empty commit is written.
-        let Some(tip_tree) = tree_of(git, held.repository.as_path(), head.as_str()) else {
-            return Replay::Cannot {
-                because: format!("the tree of the branch tip {head} cannot be read"),
-            };
-        };
-        if merged == tip_tree {
-            base = prepared.clone();
-            continue;
-        }
         let Some(raw) = raw_commit(git, held.repository.as_path(), prepared.as_str()) else {
             return Replay::Cannot {
                 because: format!("the commit {prepared} cannot be read"),
@@ -402,9 +359,6 @@ pub fn onto(
                 };
             }
         }
-    }
-    if written.is_empty() {
-        return Replay::AlreadyThere;
     }
     return Replay::Replayed {
         commits: written,

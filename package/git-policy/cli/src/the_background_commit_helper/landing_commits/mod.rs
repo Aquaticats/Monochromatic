@@ -326,10 +326,6 @@
 //!   what a batch of landings owes,
 //!   and takes before its branch moves.
 //!
-//! - `held_commit_settle_the_entries_still_ours.rs`:
-//!   the paths whose index entry still holds what the commit was made from,
-//!   so staging another program did meanwhile is kept.
-//!
 //! - `held_commit_settle_what_the_move_owes.rs`:
 //!   what a settlement owes after the move:
 //!   the index lock taken again,
@@ -684,9 +680,6 @@ pub mod held_commit_settle_the_intent_of_a_batch;
 
 /// The change of a held batch carried onto the branch as it is now.
 pub mod held_commit_settle_carrying_the_change;
-
-/// The index entries of a held commit that still hold what the commit was made from.
-pub mod held_commit_settle_the_entries_still_ours;
 
 /// What a settlement owes after the branch of a held commit moved.
 pub mod held_commit_settle_what_the_move_owes;
