@@ -1797,6 +1797,32 @@ names CI and says that this is no question for the owner,
 and `WNR` holds the sentence about when to release.
 The owner chose that split in the question tool the same night.
 
+#### Measure-vs-ask: why what belongs together is done in one go (1GO)
+
+On 2026-12-26 the release of the system monitor had a job that looked for a test run somewhere else,
+started one on a branch of its own when it found none,
+and waited.
+In trial run 51924114304 it waited 13 minutes and tested nothing,
+while the whole Intel/AMD build took under 8.
+The owner wrote:
+"On publish - the publish workflow should include the tests directly
+and we shouldn't waste time and compute to run tests separately."
+Then,
+about the rule:
+"make it embarrassingly generic,
+because sometimes it doesn't just apply to publish."
+So `1GO` names neither tests nor releases.
+**Written by Claude**:
+the sentence about splitting,
+which keeps apart what cannot be done together or would cost more that way.
+
+A few minutes later the owner added:
+"And it should also prohibit running one part before running the whole anyway."
+That sentence stands last,
+after the exception,
+because the exception is not meant for it:
+"the part fails sooner" would otherwise excuse every such run.
+
 #### Pre-response checklist: why a work item's premise is checked before the work (IPM)
 
 On 2026-12-19 the coordinating session briefed an agent on issue 1658,
