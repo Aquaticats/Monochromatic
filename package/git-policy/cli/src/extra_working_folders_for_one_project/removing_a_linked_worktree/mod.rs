@@ -262,24 +262,9 @@
 //! - `worktree_removal_an_untold_registration_a_pointer_below_names.rs`:
 //!   the same question for a worktree whose registration names no folder,
 //!   asked of the `.git` files below the one that is to go.
-//! - `worktree_removal_git_work_it_would_destroy.rs`:
-//!   the one question a removal asks about the Git work its destroy would destroy,
-//!   in the words a person reads,
-//!   asked by every route at the moment it decides.
-//! - `worktree_removal_second_look.rs`:
-//!   the proof that a removal may go,
-//!   made again immediately before the destruction.
-//! - `worktree_removal_leavings_a_command_queues_again.rs`:
-//!   the look every command makes at those records:
-//!   the delete of a leaving no queue record owes is queued again,
-//!   and a place this program may not act on is named for the person.
 //! - `worktree_remove_request_and_last_look.rs`:
 //!   what one removal is asked to do,
 //!   and one question its caller answers while it runs.
-//! - `worktree_removal_the_folder_a_removal_left.rs`:
-//!   the last look a removal takes at the name it removed,
-//!   the folder a writer of this program puts back there,
-//!   and the words for a folder that stays.
 //! - `worktree_remove_clears_the_registration.rs`:
 //!   what a removal does after the subvolume is gone:
 //!   the snapshots ahead of an add cleared out of the registration,
@@ -293,6 +278,21 @@
 //!   the resume of a recorded plain removal and the finish of its registration when the folder is gone.
 //! - `worktree_removal_of_a_plain_worktree_old.rs`:
 //!   the words for an older half-removed plain worktree and the question that finds it.
+//! - `worktree_removal_git_work_it_would_destroy.rs`:
+//!   the one question a removal asks about the Git work its destroy would destroy,
+//!   in the words a person reads,
+//!   asked by every route at the moment it decides.
+//! - `worktree_removal_second_look.rs`:
+//!   the proof that a removal may go,
+//!   made again immediately before the destruction.
+//! - `worktree_removal_leavings_a_command_queues_again.rs`:
+//!   the look every command makes at those records:
+//!   the delete of a leaving no queue record owes is queued again,
+//!   and a place this program may not act on is named for the person.
+//! - `worktree_removal_the_folder_a_removal_left.rs`:
+//!   the last look a removal takes at the name it removed,
+//!   the folder a writer of this program puts back there,
+//!   and the words for a folder that stays.
 //! - `worktree_removal_cut_off_add_folder.rs`:
 //!   the removal of the folder of a worktree whose add was cut off before its index,
 //!   file by file through the descriptors the removal holds.

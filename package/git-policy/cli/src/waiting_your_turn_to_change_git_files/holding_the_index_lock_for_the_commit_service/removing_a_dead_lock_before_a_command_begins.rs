@@ -24,6 +24,12 @@
 //!  so there the lock stays
 //!  (the decision of 2026-12-24 on issue 7289).
 //!  The commit service's own removal does not ask this.
+//!  A merge that meets such a lock later,
+//!  at its own look or while it finishes,
+//!  removes it through the same function,
+//!  so every removal is told and none is silent.
+//!  That later look is asked in every namespace,
+//!  as the commit service's is.
 //!  No reclaimer is chosen with the claim chain (`choosing_one_reclaimer_of_a_stale_lock.rs`):
 //!  that chain is named from a service's marker,
 //!  and a lock that carries one is not judged here.
@@ -197,6 +203,69 @@ const PROCESS_TABLE_SWITCH: &str = "CLI_GIT_TEST_ONLY_COMMAND_PROCESS_TABLE";
 
 /// What:
 ///     Removes the `index.lock` of `real_index` when the commit service's proof says nothing uses it,
+///     writes the line that says what became of it to `out`,
+///     and answers whether the lock is gone.
+///     `<W: Write + ?Sized>` takes any writer,
+///     also one known only by its trait (`dyn Write`).
+/// Why:
+///     The merge's own look and the recovery of an interrupted merge removed such a lock without a word,
+///     after a line that said the merge does not apply until the lock is gone.
+///     With one function no caller can remove and stay silent.
+///     A lock another step took meanwhile is gone too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeADeadLockAndSaySo(realIndex: string, out: Writable): boolean
+/// ```
+pub(crate) fn remove_a_dead_lock_and_say_so<W: Write + ?Sized>(
+    real_index: &Path,
+    out: &mut W,
+) -> bool {
+    let lock: PathBuf = lock_path_of(real_index);
+    // What:     `&SYSTEM` and `&the_bounded_holder_scan_where_only_a_writer_counts` lend the real steps and the real scan (`&` borrows).
+    //           `match` runs the one arm whose variant came back, and names the proof a removal carries.
+    // Why:      A removed lock is worth a line; a kept one is the waiting code's to talk about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const outcome = removeIfUnowned(SYSTEM, realIndex, theBoundedHolderScan);
+    // if (outcome.kind === 'removed') { out.write(toldWords(outcome.proof)); return true; }
+    // ```
+    let outcome: Unheld = remove_if_unowned(
+        &SYSTEM,
+        real_index,
+        &the_bounded_holder_scan_where_only_a_writer_counts,
+    );
+    return match outcome {
+        // What:     `let _noted =` keeps and drops the `Result` of the write; `.as_bytes()` views the text as bytes.
+        // Why:      A closed standard error must not fail a command whose lock is already gone.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { out.write(toldWords(proof)); } catch {}
+        // ```
+        Unheld::Removed(proof) => {
+            let _noted = out.write_all(told_words(&proof).as_bytes());
+            true
+        }
+        Unheld::Changed => {
+            // Another step may have removed the very lock this command judged, and then the command goes on.
+            let gone: bool = std::fs::symlink_metadata(lock.as_path()).is_err();
+            if gone {
+                let line: String = format!(
+                    "monochromatic-git-policy-cli: another step removed the empty index lock {}; the command goes on.\n",
+                    lock.display()
+                );
+                let _noted = out.write_all(line.as_bytes());
+            }
+            gone
+        }
+        Unheld::Kept => false,
+    };
+}
+
+/// What:
+///     Removes the `index.lock` of `real_index` when the commit service's proof says nothing uses it,
 ///     and writes the line that says so to `out`.
 /// Why:
 ///     A command about to wait for the lock,
@@ -254,41 +323,6 @@ pub(crate) fn remove_a_dead_lock_in_the_way(
     {
         return;
     }
-    // What:     `&SYSTEM` and `&the_bounded_holder_scan_where_only_a_writer_counts` lend the real steps and the real scan (`&` borrows).
-    //           `if let Unheld::Removed(proof) = ...` runs the block only for that one variant and names its value.
-    // Why:      Only a removed lock is worth a line; a kept one is the waiting code's to talk about.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const outcome = removeIfUnowned(SYSTEM, realIndex, theBoundedHolderScan);
-    // if (outcome.kind === 'removed') { out.write(toldWords(outcome.proof)); }
-    // ```
-    let outcome: Unheld = remove_if_unowned(
-        &SYSTEM,
-        real_index,
-        &the_bounded_holder_scan_where_only_a_writer_counts,
-    );
-    match outcome {
-        // What:     `let _noted =` keeps and drops the `Result` of the write; `.as_bytes()` views the text as bytes.
-        // Why:      A closed standard error must not fail a command whose lock is already gone.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // try { out.write(toldWords(proof)); } catch {}
-        // ```
-        Unheld::Removed(proof) => {
-            let _noted = out.write_all(told_words(&proof).as_bytes());
-        }
-        Unheld::Changed => {
-            // Another step may have removed the very lock this command judged, and then the command goes on.
-            if std::fs::symlink_metadata(lock.as_path()).is_err() {
-                let line: String = format!(
-                    "monochromatic-git-policy-cli: another step removed the empty index lock {}; the command goes on.\n",
-                    lock.display()
-                );
-                let _noted = out.write_all(line.as_bytes());
-            }
-        }
-        Unheld::Kept => {}
-    }
+    // Why:      The answer is dropped, because a lock that stays is the waiting code's to talk about.
+    let _gone: bool = remove_a_dead_lock_and_say_so(real_index, out);
 }
