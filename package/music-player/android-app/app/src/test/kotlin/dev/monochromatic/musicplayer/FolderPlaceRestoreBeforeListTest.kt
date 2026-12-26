@@ -183,9 +183,13 @@ class FolderPlaceRestoreBeforeListTest {
         val saved = Track(uri = SAVED_URI, displayPath = SAVED_DISPLAY)
         controller.beginLoad()
         restoreBeforeList(controller)
-        controller.finishLoad(listOf(saved), Session())
+        controller.openBuilt(buildLibrary(listOf(saved)), feedSearch = false)
         engine.reportFailure(LoadFailure.TIMED_OUT)
-        assertEquals("the song loads once more by its row", listOf(SAVED_URI to false, SAVED_URI to false), engine.loads)
+        assertEquals(
+            "the song loads once more by its row",
+            listOf(SAVED_URI to false, SAVED_URI to false),
+            engine.loads,
+        )
         assertEquals("the saved second is sought again", listOf(SAVED_SECOND, SAVED_SECOND), engine.seeks)
         assertEquals("the saved row is selected", 0, controller.uiState.currentIndex)
         assertEquals(saved.uri, controller.loadedUriSnapshot())
@@ -209,7 +213,7 @@ class FolderPlaceRestoreBeforeListTest {
         controller.onUnplayableFiles = { report -> reports.add(report) }
         controller.beginLoad()
         restoreBeforeList(controller)
-        controller.finishLoad(listOf(Track(uri = OTHER_URI, displayPath = "Other.flac")), Session())
+        controller.openBuilt(buildLibrary(listOf(Track(uri = OTHER_URI, displayPath = "Other.flac"))), false)
         engine.reportFailure(LoadFailure.TIMED_OUT)
         assertEquals("no other song loaded", listOf(SAVED_URI to false), engine.loads)
         assertEquals("nothing was reported", emptyList<UnplayableReport>(), reports)

@@ -496,7 +496,8 @@ and the list adopts its row when the list stands,
 unless the person has chosen something meanwhile.
 A saved song that cannot be opened before the list stands says nothing,
 loads no other song,
-and waits for the list again.
+and waits for the list again,
+loading by its row once the list stands.
 A folder that has not answered after `FOLDER_ANSWER_GRACE_MILLIS` leaves the app's own place in use.
 A headset's or notification's play request starts with the same place.
 Playback mode and the files that cannot be played stay in the app's own storage,
