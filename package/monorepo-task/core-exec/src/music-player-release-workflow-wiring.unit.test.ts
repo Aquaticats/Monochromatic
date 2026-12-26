@@ -427,7 +427,7 @@ await describe({
         }
         expect(jobsOf(LINES,).map(function jobName(job,) {
           return job.id;
-        },),).toEqual(['detect', 'proof', 'speed', 'build-desktop', 'build-flatpak', 'build-android', 'android-fresh-runner', 'checksums', 'release', 'publish-flatpak', 'verify-published',],);
+        },),).toEqual(['detect', 'tests', 'speed', 'android-checks', 'build-desktop', 'build-flatpak', 'build-android', 'android-fresh-runner', 'checksums', 'release', 'publish-flatpak', 'verify-published',],);
       },
     },),
 
@@ -556,8 +556,8 @@ await describe({
           fn: async function checksumsWired() {
             const checksums = flattened('checksums',);
             expect(checksums,).toContain('run: node package/monorepo-task/core-exec/src/music-player-release-checksums.ts',);
-            expect(checksums,).toContain('needs: [detect, proof, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
-            expect(checksums,).toContain("needs.proof.result == 'success'",);
+            expect(checksums,).toContain('needs: [detect, tests, android-checks, build-desktop, build-flatpak, build-android, android-fresh-runner]',);
+            expect(checksums,).toContain("needs.tests.result == 'success'",);
             expect(checksums,).toContain('!cancelled()',);
             expect(checksums,).toContain(`PLATFORMS: \${{ needs.detect.outputs.platforms }}`,);
           },
@@ -604,7 +604,7 @@ await describe({
           name: 'requires the desktop and Flatpak jobs to pass before publishing even with complete assets',
           fn: async function platformTestsGatePublication() {
             const release = flattened('release',);
-            expect(release,).toContain('needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',);
+            expect(release,).toContain('needs: [detect, tests, android-checks, checksums, build-desktop, build-flatpak, speed]',);
             expect(release,).toContain('!cancelled() && !failure()',);
             expect(release,).toContain(
               "needs.detect.outputs.dry_run == 'true' || " +
@@ -619,7 +619,7 @@ await describe({
             expect(speed,).toContain("needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true'",);
             expect(speed,).toContain('uses: ./.github/workflows/music-player-speed.yml',);
             expect(flattened('release',),).toContain(
-              'needs: [detect, proof, checksums, build-desktop, build-flatpak, speed]',
+              'needs: [detect, tests, android-checks, checksums, build-desktop, build-flatpak, speed]',
             );
           },
         },),
@@ -677,17 +677,20 @@ await describe({
           },
         },),
         it({
-          name: 'leaves out the proof job and speed checks, and the jobs that need them tolerate the skipped results',
-          fn: async function proofLeftOut() {
-            expect(flattened('proof',),).toContain("needs.detect.outputs.alpha != 'true'",);
-            expect(flattened('speed',),).toContain("needs.detect.outputs.alpha != 'true'",);
-            expect(flattened('speed',),).toContain("needs.detect.outputs.should_build == 'true'",);
-            expect(flattened('build-android',),).toContain("needs.detect.outputs.alpha == 'true' || needs.proof.result == 'success'",);
+          name: 'leaves out the tests, the Android checks and the speed checks, and the jobs that need them tolerate the skipped results',
+          fn: async function testsLeftOut() {
+            for (const id of ['tests', 'android-checks', 'speed',]) {
+              expect(flattened(id,),).toContain("needs.detect.outputs.alpha != 'true'",);
+              expect(flattened(id,),).toContain("needs.detect.outputs.should_build == 'true'",);
+            }
+            // Skipped is accepted for an alpha alone: a release whose tests did not run has to stop.
+            for (const id of ['build-android', 'checksums', 'release',]) {
+              for (const needed of ['tests', 'android-checks',]) {
+                expect(flattened(id,),)
+                  .toContain(`(needs.${needed}.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.${needed}.result == 'skipped'))`,);
+              }
+            }
             expect(flattened('build-android',),).toContain('!cancelled() && !failure()',);
-            expect(flattened('checksums',),)
-              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
-            expect(flattened('release',),)
-              .toContain("(needs.proof.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.proof.result == 'skipped'))",);
             expect(flattened('release',),)
               .toContain("(needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped'))",);
           },

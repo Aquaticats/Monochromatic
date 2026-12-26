@@ -210,7 +210,7 @@ await describe({
           },
         },),
         it({
-          name: 'refuses a name the workflow does not build, so a misspelt platform cannot pass as a proof',
+          name: 'refuses a name the workflow does not build, so a misspelt platform cannot pass in a dry run',
           fn: async function refusesUnknown() {
             expect(function typo() {
               return parseRequest('linux-x64,macos-x64',);
@@ -390,7 +390,7 @@ await describe({
       name: decide.name,
       children: [
         it({
-          name: 'builds what a branch proof run asks for when no shared input changed',
+          name: 'builds what a branch dry run asks for when no shared input changed',
           fn: async function branchSubset() {
             const plan = planOf({ request: ['android',], changedPaths: ['doc/runbook/release-the-music-player.md',], },);
             expect(plan.selected,).toEqual(['android',],);
