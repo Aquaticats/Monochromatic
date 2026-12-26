@@ -139,9 +139,6 @@ pub(super) fn the_origin_snapshot_is_the_records(
         Err(reason)
             if reason.contains("ENOENT") || reason.contains("No such file or directory") =>
         {
-            if record.phase.order() < Phase::Mounted.order() {
-                return Ok(());
-            }
             return Err(format!(
                 "the origin snapshot `{}` the record names does not answer, so nothing destroys the clone",
                 record.origin_snapshot

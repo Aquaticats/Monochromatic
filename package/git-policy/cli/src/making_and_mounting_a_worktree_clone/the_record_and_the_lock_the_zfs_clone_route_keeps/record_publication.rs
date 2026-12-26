@@ -298,18 +298,11 @@ pub fn write_binding(
     slot: &str,
     record: &BindingRecord,
 ) -> std::io::Result<()> {
-    let bytes: Vec<u8> = record.encode();
-    if let Err(refusal) = super::binding_parse::parse_binding(bytes.as_slice()) {
-        return Err(std::io::Error::other(format!(
-            "the binding record for slot `{slot}` would not be read back by its parser: {}",
-            refusal.message()
-        )));
-    }
     let name: String = binding_name(slot);
     let staging: String = record_staging_name(name.as_str(), &staging_random()?);
     let mut file: std::fs::File =
         create_new_entry(home, OsStr::new(staging.as_str()), PRIVATE_FILE_MODE)?;
-    fill_entry_and_sync(&mut file, bytes.as_slice(), PRIVATE_FILE_MODE)?;
+    fill_entry_and_sync(&mut file, record.encode().as_slice(), PRIVATE_FILE_MODE)?;
     drop(file);
     rename_entry_replacing(
         home,

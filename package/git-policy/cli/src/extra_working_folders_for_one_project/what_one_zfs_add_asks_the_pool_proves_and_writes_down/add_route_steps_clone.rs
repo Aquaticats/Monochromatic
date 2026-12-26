@@ -19,7 +19,6 @@ use super::add_proof_clone_written_record::record_what_the_new_clone_counts_as_w
 use super::add_route_steps_facts_and_refusal::{
     StepRefusal,
     Steps,
-    the_pool_says_the_object_is_not_there,
     write_the_record,
 };
 use super::add_zfs_pool_answers::{
@@ -49,38 +48,26 @@ pub fn step_clone(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
 ) -> Result<(), StepRefusal> {
-    let recorded: Option<(ObjectIdentity, CloneObjectFacts)> = match record.clone_guid {
-        Some(guid) => match steps.device.identity_of(record.clone_dataset.as_str()) {
-            Ok(live) => {
-                if live.guid != guid {
-                    return Err(StepRefusal::refused(format!(
-                        "the clone {} answers GUID {}, and the record names {}; Ways forward: inspect the dataset, then run the add again",
-                        record.clone_dataset,
-                        live.guid.file_name(),
-                        guid.file_name()
-                    )));
-                }
-                let read: CloneObjectFacts = steps
-                    .device
-                    .facts_of(record.clone_dataset.as_str())
-                    .map_err(StepRefusal::refused)?;
-                Some((live, read))
+    let (identity, facts): (ObjectIdentity, CloneObjectFacts) = match record.clone_guid {
+        Some(guid) => {
+            let live: ObjectIdentity = steps
+                .device
+                .identity_of(record.clone_dataset.as_str())
+                .map_err(StepRefusal::refused)?;
+            if live.guid != guid {
+                return Err(StepRefusal::refused(format!(
+                    "the clone {} answers GUID {}, and the record names {}; Ways forward: inspect the dataset, then run the add again",
+                    record.clone_dataset,
+                    live.guid.file_name(),
+                    guid.file_name()
+                )));
             }
-            // Below phase `mounted`, the pool's ENOENT means the clone is not made yet.
-            Err(reason)
-                if record.phase.order() < Phase::Mounted.order()
-                    && the_pool_says_the_object_is_not_there(reason.as_str()) =>
-            {
-                record.clone_guid = None;
-                record.clone_createtxg = None;
-                None
-            }
-            Err(reason) => return Err(StepRefusal::refused(reason)),
-        },
-        None => None,
-    };
-    let (identity, facts): (ObjectIdentity, CloneObjectFacts) = match recorded {
-        Some(pair) => pair,
+            let read: CloneObjectFacts = steps
+                .device
+                .facts_of(record.clone_dataset.as_str())
+                .map_err(StepRefusal::refused)?;
+            (live, read)
+        }
         None => match steps.device.identity_of(record.clone_dataset.as_str()) {
             Ok(found) => {
                 if !the_clone_came_from(found, steps, record)? {
@@ -95,7 +82,7 @@ pub fn step_clone(
                     .map_err(StepRefusal::refused)?;
                 (found, read)
             }
-            Err(reason) if the_pool_says_the_object_is_not_there(reason.as_str()) => {
+            Err(_absent) => {
                 let made: CloneMade = steps
                     .device
                     .clone_the_origin(
@@ -109,7 +96,6 @@ pub fn step_clone(
                 steps.stops.after("clone");
                 (made.identity, made.facts)
             }
-            Err(reason) => return Err(StepRefusal::refused(reason)),
         },
     };
     refuse_a_clone_that_is_not_legacy_from_the_container(steps, &facts)?;
@@ -161,10 +147,7 @@ pub fn step_clone(
     }
     // Rechecking the clone's identity cannot undo its mount. The next step
     // verifies the live mount before it accepts the recorded fill or exchange.
-    if matches!(
-        record.phase,
-        Phase::Claimed | Phase::Slot | Phase::Registered | Phase::Snapshotted
-    ) {
+    if record.phase != Phase::Mounted {
         record.phase = Phase::Cloned;
     }
     write_the_record(steps, record)?;
