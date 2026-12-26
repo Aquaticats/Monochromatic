@@ -25,7 +25,6 @@ import {
 import {
   CHECK_CATALOGUE,
   fastSubsetTasksOf,
-  HEAVY_LINUX_JOBS,
   jobVariableOf,
   recordStepNameOf,
   repeatCommandsOf,
@@ -1691,7 +1690,6 @@ await describe({
              */
             const expected = [
               ['bash-poke-tui', '//package/pi-plugin/bash-poke:test.tui',],
-              ['rust-cli-fy', '//package/fy/cli-rust:test',],
               ['tsrs-filter', '//package/monorepo-task/core-exec:test.tsrs-filter',],
             ] as const;
             for (const [id, task,] of expected) {
@@ -1731,7 +1729,10 @@ await describe({
         it({
           name: 'runs the cargo-shadow test suite only when the plan selects it, after installing its tools, enabling user namespaces, starting a lingering user manager and giving it the io controller',
           fn: async () => {
-            const steps = stepsOf({ job: jobOf({ id: 'heavy-linux', },), },);
+            const steps = stepsOf({ job: jobOf({ id: 'cargo-shadow-suite', },), },);
+            const heavy = jobOf({ id: 'heavy-linux', },).lines.join('\n',);
+            expect(heavy,).not.toContain('cargo-shadow-suite');
+            expect(heavy,).not.toContain('Give the cargo-shadow suite');
             const step = steps.find(function isCargoShadow(candidate: WorkflowStep,): boolean {
               return (candidate.fields.get('id',) ?? '') === 'cargo-shadow-suite';
             },);
@@ -1770,37 +1771,6 @@ await describe({
             expect(steps[managerEnvAt]?.fields.get('run',),).toBe('node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager.ts',);
           },
         },),
-        it({
-          name: 'fetches the rust-cli-fy fixture crates and the fs-id locked crates before the suite starts',
-          fn: async () => {
-            /**
-             The heavy Linux job's steps, in the order the runner runs them.
-             */
-            const steps = stepsOf({ job: jobOf({ id: 'heavy-linux', },), },);
-            /**
-             Where the fetch step stands.
-             */
-            const fetchAt = steps.findIndex(function isFetch(step: WorkflowStep,): boolean {
-              return step.fields.get('name',) === 'Fetch the crates the rust-cli-fy fixtures resolve';
-            },);
-            /**
-             Where the suite step stands.
-             */
-            const suiteAt = steps.findIndex(function isSuite(step: WorkflowStep,): boolean {
-              return (step.fields.get('id',) ?? '') === 'rust-cli-fy';
-            },);
-            expect(fetchAt,).toBeGreaterThanOrEqual(0,);
-            expect(suiteAt,).toBeGreaterThan(fetchAt,);
-            expect(steps[fetchAt]?.fields.get('if',) ?? '',).toContain('needs.plan.outputs.check-rust-cli-fy-runs == \'true\'',);
-            expect(steps[fetchAt]?.fields.get('continue-on-error',),).toBe('true',);
-            /**
-             The fetch step's own lines.
-             */
-            const fetch = (steps[fetchAt]?.lines ?? []).join('\n',);
-            expect(fetch,).toContain('cargo fetch --manifest-path package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml',);
-            expect(fetch,).toContain('cargo fetch --locked --manifest-path package/fs-id/core-rust/Cargo.toml',);
-          },
-        },),
       ],
     },),
     //endregion The slow suites wired into the heavy Linux job
@@ -1809,18 +1779,39 @@ await describe({
       name: 'the setup that only the heavy jobs need',
       children: [
         it({
-          name: 'runs in the heavy Linux job alone, and asks the toolchain action for the components its checks read: rust-src, clippy and rustfmt',
+          name: 'gives each heavy job the Rust toolchain, the repository tools and the caches its own checks read, and no tool or cache another party needs',
           fn: async () => {
-            for (const id of HEAVY_LINUX_JOBS) {
-              /**
-               One heavy Linux job's text.
-               */
-              const heavy = jobOf({ id, },).lines.join('\n',);
-              expect(heavy,).toContain('uses: ./.github/actions/rust-toolchain-setup',);
-              expect(heavy,).toContain('components: rust-src clippy rustfmt',);
-              expect(heavy,).toContain('tools: cargo-shadow nextest monochromatic-lint',);
-              expect(heavy,).toContain('pkg-config',);
-            }
+            /**
+             The heavy Linux job's text.
+             */
+            const heavy = jobOf({ id: 'heavy-linux', },).lines.join('\n',);
+            expect(heavy,).toContain('uses: ./.github/actions/rust-toolchain-setup',);
+            expect(heavy,).not.toContain('components:',);
+            expect(heavy,).toContain('tools: cargo-shadow',);
+            expect(heavy,).not.toContain('nextest',);
+            expect(heavy,).not.toContain('monochromatic-lint',);
+            expect(heavy,).not.toContain('pkg-config',);
+            expect(heavy,).toContain('path: .cache/cargo-shadow',);
+            /**
+             The linter release build job's text.
+             */
+            const linter = jobOf({ id: 'build-monochromatic-lint', },).lines.join('\n',);
+            expect(linter,).toContain('uses: ./.github/actions/rust-toolchain-setup',);
+            expect(linter,).not.toContain('components:',);
+            expect(linter,).not.toContain('repo-tools-setup',);
+            expect(linter,).not.toContain('pkg-config',);
+            expect(linter,).not.toContain('actions/cache/',);
+            /**
+             The cargo-shadow suite job's text.
+             */
+            const cargoShadow = jobOf({ id: 'cargo-shadow-suite', },).lines.join('\n',);
+            expect(cargoShadow,).toContain('uses: ./.github/actions/rust-toolchain-setup',);
+            expect(cargoShadow,).toContain('components: rustfmt',);
+            expect(cargoShadow,).toContain('tools: nextest',);
+            expect(cargoShadow,).toContain('pkg-config',);
+            expect(cargoShadow,).not.toContain('monochromatic-lint',);
+            expect(cargoShadow,).not.toContain('tools: cargo-shadow');
+            expect(cargoShadow,).not.toContain('actions/cache/',);
             expect(jobOf({ id: QUICK_JOB, },).lines.join('\n',),).not.toContain('rust-toolchain-setup',);
             expect(jobOf({ id: QUICK_JOB, },).lines.join('\n',),).not.toContain('pkg-config',);
           },

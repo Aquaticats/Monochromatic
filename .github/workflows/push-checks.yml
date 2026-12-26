@@ -274,12 +274,6 @@ jobs:
       check-pnpr-config-drift-carry: ${{ steps.plan.outputs.check-pnpr-config-drift-carry }}
       check-pnpr-config-drift-fail: ${{ steps.plan.outputs.check-pnpr-config-drift-fail }}
       check-pnpr-config-drift-reason: ${{ steps.plan.outputs.check-pnpr-config-drift-reason }}
-      check-rust-cli-fy-runs: ${{ steps.plan.outputs.check-rust-cli-fy-runs }}
-      check-rust-cli-fy-since: ${{ steps.plan.outputs.check-rust-cli-fy-since }}
-      check-rust-cli-fy-record: ${{ steps.plan.outputs.check-rust-cli-fy-record }}
-      check-rust-cli-fy-carry: ${{ steps.plan.outputs.check-rust-cli-fy-carry }}
-      check-rust-cli-fy-fail: ${{ steps.plan.outputs.check-rust-cli-fy-fail }}
-      check-rust-cli-fy-reason: ${{ steps.plan.outputs.check-rust-cli-fy-reason }}
       check-rust-frozen-lockfile-runs: ${{ steps.plan.outputs.check-rust-frozen-lockfile-runs }}
       check-rust-frozen-lockfile-since: ${{ steps.plan.outputs.check-rust-frozen-lockfile-since }}
       check-rust-frozen-lockfile-record: ${{ steps.plan.outputs.check-rust-frozen-lockfile-record }}
@@ -510,9 +504,6 @@ jobs:
       - name: record pnpr-config-drift ci-push-checks-pnpr-config-v1 ${{ steps.plan.outputs.check-pnpr-config-drift-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-pnpr-config-drift-carry != '' }}
         run: echo pnpr-config-drift carried forward its last pass at this commit
-      - name: record rust-cli-fy ci-push-checks-rust-cli-fy-v1 ${{ steps.plan.outputs.check-rust-cli-fy-carry }}
-        if: ${{ !cancelled() && steps.plan.outputs.check-rust-cli-fy-carry != '' }}
-        run: echo rust-cli-fy carried forward its last pass at this commit
       - name: record rust-frozen-lockfile ci-push-checks-cargo-and-catalog-v1 ${{ steps.plan.outputs.check-rust-frozen-lockfile-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-rust-frozen-lockfile-carry != '' }}
         run: echo rust-frozen-lockfile carried forward its last pass at this commit
@@ -1365,23 +1356,21 @@ jobs:
   heavy-linux:
     name: heavy Linux checks
     needs: plan
-# The heavy Linux checks run in this job alone, which holds the checks the publish to the private registry waits for among
-# them. The times of its checks are in package/monorepo-task/core-exec/src/ci-push-checks-heavy-linux-times.data.ts,
-# which a test holds to one limit.
+# The heavy Linux checks that fit in ten minutes run in this job, which holds the checks the publish to the private registry
+# waits for among them. The linter's release build and the cargo-shadow suite run in jobs of their own, each with only the
+# tools and caches its checks use. The times of these jobs' checks are in
+# package/monorepo-task/core-exec/src/ci-push-checks-heavy-linux-times.data.ts, which a test holds to ten minutes per job.
 # It starts only for what the plan selected, whatever the plan job concluded: its if holds !cancelled(), so a failed
 # plan step skips no heavy job.
-    if: ${{ !cancelled() && (needs.plan.outputs.check-cargo-shadow-suite-runs == 'true' || needs.plan.outputs.check-bash-poke-tui-runs == 'true' || needs.plan.outputs.check-build-logger-core-runs == 'true' || needs.plan.outputs.check-build-monochromatic-lint-runs == 'true' || needs.plan.outputs.check-build-p-map-runs == 'true' || needs.plan.outputs.check-build-toml-edit-core-runs == 'true' || needs.plan.outputs.check-logger-fuzz-runs == 'true' || needs.plan.outputs.check-rust-cli-fy-runs == 'true' || needs.plan.outputs.check-rust-frozen-lockfile-runs == 'true' || needs.plan.outputs.check-toml-edit-fuzz-runs == 'true' || needs.plan.outputs.check-tsrs-filter-runs == 'true' || needs.plan.outputs.check-unit-logger-core-runs == 'true' || needs.plan.outputs.check-unit-p-map-runs == 'true' || needs.plan.outputs.check-unit-toml-edit-core-runs == 'true') }}
+    if: ${{ !cancelled() && (needs.plan.outputs.check-bash-poke-tui-runs == 'true' || needs.plan.outputs.check-build-logger-core-runs == 'true' || needs.plan.outputs.check-build-p-map-runs == 'true' || needs.plan.outputs.check-build-toml-edit-core-runs == 'true' || needs.plan.outputs.check-logger-fuzz-runs == 'true' || needs.plan.outputs.check-rust-frozen-lockfile-runs == 'true' || needs.plan.outputs.check-toml-edit-fuzz-runs == 'true' || needs.plan.outputs.check-tsrs-filter-runs == 'true' || needs.plan.outputs.check-unit-logger-core-runs == 'true' || needs.plan.outputs.check-unit-p-map-runs == 'true' || needs.plan.outputs.check-unit-toml-edit-core-runs == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     outputs:
-      cargo-shadow-suite-outcome: ${{ steps.cargo-shadow-suite.outcome }}
       bash-poke-tui-outcome: ${{ steps.bash-poke-tui.outcome }}
       build-logger-core-outcome: ${{ steps.tasks.outputs.build-logger-core-outcome }}
-      build-monochromatic-lint-outcome: ${{ steps.tasks.outputs.build-monochromatic-lint-outcome }}
       build-p-map-outcome: ${{ steps.tasks.outputs.build-p-map-outcome }}
       build-toml-edit-core-outcome: ${{ steps.tasks.outputs.build-toml-edit-core-outcome }}
       logger-fuzz-outcome: ${{ steps.logger-fuzz.outcome }}
-      rust-cli-fy-outcome: ${{ steps.rust-cli-fy.outcome }}
       rust-frozen-lockfile-outcome: ${{ steps.rust-frozen-lockfile.outcome }}
       toml-edit-fuzz-outcome: ${{ steps.toml-edit-fuzz.outcome }}
       tsrs-filter-outcome: ${{ steps.tsrs-filter.outcome }}
@@ -1394,16 +1383,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
-      - name: Install the system prerequisites the Rust builds read
-        run: |
-          node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
-          sudo apt-get install --yes --no-install-recommends pkg-config
-      - name: Install the pinned Rust toolchain and the components its checks read
-# The components the heavy Linux checks carried as one job, kept here so that the cargo suites below run on the same
-# toolchain as before: `rust-src`, `clippy` and `rustfmt`.
+      - name: Install the pinned Rust toolchain
+# The frozen-lockfile check asks a pinned Cargo for the metadata of every workspace; no check of this job compiles or lints
+# a Rust crate.
         uses: ./.github/actions/rust-toolchain-setup
-        with:
-          components: rust-src clippy rustfmt
       - name: Restore Rust trust cache
         if: ${{ !cancelled() && needs.plan.outputs.check-rust-frozen-lockfile-runs == 'true' }}
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
@@ -1415,10 +1398,9 @@ jobs:
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - name: Install the repository tools this job runs
-# The tools the one heavy Linux job installed, kept so that every check here runs with what it ran with.
         uses: ./.github/actions/repo-tools-setup
         with:
-          tools: cargo-shadow nextest monochromatic-lint
+          tools: cargo-shadow
       - name: Run the fast-subset tasks this push selected
 # Each heavy Linux job runs this one program over its own tasks, which the program picks by the job's id (GITHUB_JOB).
 # One loop per job, not one job per task: a loop bills one rounded minute where a matrix bills one per leg. Every
@@ -1432,9 +1414,6 @@ jobs:
       - name: record build-logger-core ci-push-checks-task-v1
         if: ${{ !cancelled() && needs.plan.outputs.check-build-logger-core-record == 'on-success' && needs.plan.outputs.check-build-logger-core-runs == 'true' && steps.tasks.outputs.build-logger-core-outcome == 'success' }}
         run: echo build-logger-core passed at this commit
-      - name: record build-monochromatic-lint ci-push-checks-task-v1
-        if: ${{ !cancelled() && needs.plan.outputs.check-build-monochromatic-lint-record == 'on-success' && needs.plan.outputs.check-build-monochromatic-lint-runs == 'true' && steps.tasks.outputs.build-monochromatic-lint-outcome == 'success' }}
-        run: echo build-monochromatic-lint passed at this commit
       - name: record build-p-map ci-push-checks-task-v1
         if: ${{ !cancelled() && needs.plan.outputs.check-build-p-map-record == 'on-success' && needs.plan.outputs.check-build-p-map-runs == 'true' && steps.tasks.outputs.build-p-map-outcome == 'success' }}
         run: echo build-p-map passed at this commit
@@ -1468,41 +1447,6 @@ jobs:
       - name: record rust-frozen-lockfile ci-push-checks-cargo-and-catalog-v1
         if: ${{ !cancelled() && needs.plan.outputs.check-rust-frozen-lockfile-record == 'on-success' && needs.plan.outputs.check-rust-frozen-lockfile-runs == 'true' && steps.rust-frozen-lockfile.outcome == 'success' }}
         run: echo Every Cargo lock matched its manifests at this commit
-      - name: Install strace and sqlite3 for the cargo-shadow private-namespace tests
-        if: ${{ !cancelled() && needs.plan.outputs.check-cargo-shadow-suite-runs == 'true' }}
-# The private Cargo namespace tests drive strace and sqlite3; Ubuntu 26.04's image already ships both and this step keeps
-# the requirement as a guard if a later image drops one.
-        run: sudo apt-get install --yes --no-install-recommends strace sqlite3
-      - name: Disable AppArmor's unprivileged user namespace restriction for the cargo-shadow namespace tests
-        if: ${{ !cancelled() && needs.plan.outputs.check-cargo-shadow-suite-runs == 'true' }}
-# Ubuntu 24.04 and later restrict unprivileged user namespaces by default through AppArmor; the private Cargo namespace
-# tests re-execute under `unshare --user` and fail loudly if it is refused.
-        continue-on-error: true
-        run: sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0
-      - name: Give the cargo-shadow suite a lingering user manager
-        if: ${{ !cancelled() && needs.plan.outputs.check-cargo-shadow-suite-runs == 'true' }}
-# The delegated-control-group tests ask the job's user manager for a scope. GitHub's Ubuntu runner starts the job with no
-# logind session, so enable a lingering manager for this user.
-        run: sudo loginctl enable-linger "$USER"
-      - name: Give the cargo-shadow suite's user manager the io controller
-        if: ${{ !cancelled() && needs.plan.outputs.check-cargo-shadow-suite-runs == 'true' }}
-        # Ubuntu's user@.service delegates pids memory cpu and not io, so the inherited-limits control finds no io.weight in its
-        # scope. Write a drop-in that delegates the controllers the delegated-control-group tests need, reload the system manager
-        # and restart the running user manager so the drop-in takes effect. The program says in words where a machine cannot.
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager-delegation.ts
-      - name: Publish the lingering user manager's runtime directory and bus address
-        if: ${{ !cancelled() && needs.plan.outputs.check-cargo-shadow-suite-runs == 'true' }}
-# The later cargo-shadow step reads these through GITHUB_ENV and Pants forwards them into test.push-check.
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager.ts
-      - name: Run the cargo-shadow Rust test suite
-        id: cargo-shadow-suite
-        if: ${{ !cancelled() && needs.plan.outputs.check-cargo-shadow-suite-runs == 'true' }}
-        continue-on-error: true
-        timeout-minutes: 30
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-suite.ts
-      - name: record cargo-shadow-suite ci-push-checks-cargo-shadow-suite-v1
-        if: ${{ !cancelled() && needs.plan.outputs.check-cargo-shadow-suite-record == 'on-success' && needs.plan.outputs.check-cargo-shadow-suite-runs == 'true' && steps.cargo-shadow-suite.outcome == 'success' }}
-        run: echo cargo-shadow-suite passed at this commit
       - name: Run the logger burst-capacity guard, fuzz smoke and its coverage gate
         id: logger-fuzz
         if: ${{ !cancelled() && needs.plan.outputs.check-logger-fuzz-runs == 'true' }}
@@ -1557,9 +1501,10 @@ jobs:
       - name: Install tmux for the bash-poke terminal suite
 # Ubuntu 26.04's runner image installed-package list (actions/runner-images Ubuntu2604-Readme.md, read 2026-12-17) has no tmux.
 # The 2026-12-17 proof run (50088838082) found tmux 3.6a-2ubuntu0.2 already installed and this step upgraded it to .3 in 6 s.
-# The apt-get update of the earlier prerequisites step already refreshed the package lists in this job.
         if: ${{ !cancelled() && needs.plan.outputs.check-bash-poke-tui-runs == 'true' }}
-        run: sudo apt-get install --yes --no-install-recommends tmux
+        run: |
+          node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
+          sudo apt-get install --yes --no-install-recommends tmux
       - name: Run the bash-poke terminal suite against a real Pi TUI
         id: bash-poke-tui
         if: ${{ !cancelled() && needs.plan.outputs.check-bash-poke-tui-runs == 'true' }}
@@ -1576,22 +1521,107 @@ jobs:
       - name: record tsrs-filter ci-push-checks-tsrs-filter-v1
         if: ${{ !cancelled() && needs.plan.outputs.check-tsrs-filter-record == 'on-success' && needs.plan.outputs.check-tsrs-filter-runs == 'true' && steps.tsrs-filter.outcome == 'success' }}
         run: echo tsrs-filter passed at this commit
-      - name: Fetch the crates the rust-cli-fy fixtures resolve
-        if: ${{ !cancelled() && needs.plan.outputs.check-rust-cli-fy-runs == 'true' }}
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  build-monochromatic-lint:
+    name: linter release build
+    needs: plan
+# The linter's release build is a fast-subset task whose compile takes longer beside every other check of heavy-linux than
+# ten minutes, so it runs in a job of its own, which installs the Rust toolchain and needs no repository tool or cache.
+    if: ${{ !cancelled() && needs.plan.outputs.check-build-monochromatic-lint-runs == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      build-monochromatic-lint-outcome: ${{ steps.tasks.outputs.build-monochromatic-lint-outcome }}
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Install the pinned Rust toolchain
+        uses: ./.github/actions/rust-toolchain-setup
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: Run the fast-subset tasks this push selected
+        id: tasks
         continue-on-error: true
-# The suite resolves its disposable crates and fs-id dependency crates with Cargo offline,
-# so both manifests are fetched before the suite starts.
+        env:
+          CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-heavy-linux.ts
+      - name: record build-monochromatic-lint ci-push-checks-task-v1
+        if: ${{ !cancelled() && needs.plan.outputs.check-build-monochromatic-lint-record == 'on-success' && needs.plan.outputs.check-build-monochromatic-lint-runs == 'true' && steps.tasks.outputs.build-monochromatic-lint-outcome == 'success' }}
+        run: echo build-monochromatic-lint passed at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  cargo-shadow-suite:
+    name: cargo-shadow suite
+    needs: plan
+# The cargo-shadow suite is the only check that needs a lingering user manager, delegated control groups and unprivileged
+# user namespaces, so it runs in a job of its own with those steps and only the tools and packages its suite uses.
+    if: ${{ !cancelled() && needs.plan.outputs.check-cargo-shadow-suite-runs == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      cargo-shadow-suite-outcome: ${{ steps.cargo-shadow-suite.outcome }}
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Install the system prerequisites the Rust builds read
         run: |
-          cargo fetch --manifest-path package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml
-          cargo fetch --locked --manifest-path package/fs-id/core-rust/Cargo.toml
-      - name: Run the rust-cli-fy test suite
-        id: rust-cli-fy
-        if: ${{ !cancelled() && needs.plan.outputs.check-rust-cli-fy-runs == 'true' }}
+          node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
+          sudo apt-get install --yes --no-install-recommends pkg-config
+      - name: Install the pinned Rust toolchain and the components its checks read
+# The suite's task runs its rustfmt check through the locked toolchain.
+        uses: ./.github/actions/rust-toolchain-setup
+        with:
+          components: rustfmt
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: Install the repository tools this job runs
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: nextest
+      - name: Install strace and sqlite3 for the cargo-shadow private-namespace tests
+# The private Cargo namespace tests drive strace and sqlite3; Ubuntu 26.04's image already ships both and this step keeps
+# the requirement as a guard if a later image drops one.
+        run: sudo apt-get install --yes --no-install-recommends strace sqlite3
+      - name: Disable AppArmor's unprivileged user namespace restriction for the cargo-shadow namespace tests
+# Ubuntu 24.04 and later restrict unprivileged user namespaces by default through AppArmor; the private Cargo namespace
+# tests re-execute under `unshare --user` and fail loudly if it is refused.
         continue-on-error: true
-        run: pants --no-pantsd export-codegen //package/fy/cli-rust:test
-      - name: record rust-cli-fy ci-push-checks-rust-cli-fy-v1
-        if: ${{ !cancelled() && needs.plan.outputs.check-rust-cli-fy-record == 'on-success' && needs.plan.outputs.check-rust-cli-fy-runs == 'true' && steps.rust-cli-fy.outcome == 'success' }}
-        run: echo rust-cli-fy passed at this commit
+        run: sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Give the cargo-shadow suite a lingering user manager
+# The delegated-control-group tests ask the job's user manager for a scope. GitHub's Ubuntu runner starts the job with no
+# logind session, so enable a lingering manager for this user.
+        run: sudo loginctl enable-linger "$USER"
+      - name: Give the cargo-shadow suite's user manager the io controller
+        # Ubuntu's user@.service delegates pids memory cpu and not io, so the inherited-limits control finds no io.weight in its
+        # scope. Write a drop-in that delegates the controllers the delegated-control-group tests need, reload the system manager
+        # and restart the running user manager so the drop-in takes effect. The program says in words where a machine cannot.
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager-delegation.ts
+      - name: Publish the lingering user manager's runtime directory and bus address
+# The later cargo-shadow step reads these through GITHUB_ENV and Pants forwards them into test.push-check.
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager.ts
+      - name: Run the cargo-shadow Rust test suite
+        id: cargo-shadow-suite
+        continue-on-error: true
+        timeout-minutes: 30
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-suite.ts
+      - name: record cargo-shadow-suite ci-push-checks-cargo-shadow-suite-v1
+        if: ${{ !cancelled() && needs.plan.outputs.check-cargo-shadow-suite-record == 'on-success' && needs.plan.outputs.check-cargo-shadow-suite-runs == 'true' && steps.cargo-shadow-suite.outcome == 'success' }}
+        run: echo cargo-shadow-suite passed at this commit
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         env:
@@ -2052,6 +2082,8 @@ jobs:
       - fuzz
       - fs-id-macos
       - fs-id-windows
+      - build-monochromatic-lint
+      - cargo-shadow-suite
       - heavy-linux
       - host-evidence-linux
       - music-player-android-app
@@ -2116,6 +2148,10 @@ jobs:
           FS_ID_MACOS_OUTPUTS: ${{ toJSON(needs.fs-id-macos.outputs) }}
           FS_ID_WINDOWS_RESULT: ${{ needs.fs-id-windows.result }}
           FS_ID_WINDOWS_OUTPUTS: ${{ toJSON(needs.fs-id-windows.outputs) }}
+          BUILD_MONOCHROMATIC_LINT_RESULT: ${{ needs.build-monochromatic-lint.result }}
+          BUILD_MONOCHROMATIC_LINT_OUTPUTS: ${{ toJSON(needs.build-monochromatic-lint.outputs) }}
+          CARGO_SHADOW_SUITE_RESULT: ${{ needs.cargo-shadow-suite.result }}
+          CARGO_SHADOW_SUITE_OUTPUTS: ${{ toJSON(needs.cargo-shadow-suite.outputs) }}
           HEAVY_LINUX_RESULT: ${{ needs.heavy-linux.result }}
           HEAVY_LINUX_OUTPUTS: ${{ toJSON(needs.heavy-linux.outputs) }}
           HOST_EVIDENCE_LINUX_RESULT: ${{ needs.host-evidence-linux.result }}

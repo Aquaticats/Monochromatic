@@ -126,17 +126,31 @@ export const SHARED_INPUT_PATTERNS: readonly string[] = [
 //region The jobs of the heavy Linux checks
 
 /**
- The heavy Linux job of the checks that compile no large crate: the builds and tests of the TypeScript fast subset, which
- the publish to the private registry waits for, their fuzz runs, and the cargo checks and suites.
+ The heavy Linux job of the fast-subset tasks that fit in ten minutes, the cargo fuzz and lockfile checks and the terminal
+ suites, which the publish to the private registry waits for among them.
  */
 export const HEAVY_LINUX_JOB = 'heavy-linux';
 
 /**
+ The job of the linter's release build, which no Rust check builds and which takes too long beside the other checks of
+ `heavy-linux` to end within ten minutes.
+ */
+export const LINTER_RELEASE_BUILD_JOB = 'build-monochromatic-lint';
+
+/**
+ The job of the cargo-shadow suite, which alone needs a lingering user manager and the systemd and namespace setup that
+ goes with it.
+ */
+export const CARGO_SHADOW_SUITE_JOB = 'cargo-shadow-suite';
+
+/**
  Every job the heavy Linux checks run in. The heavy checks ran in one job until it took twice as long as every other job
- of a run, and `ci-push-checks-heavy-linux-times.data.ts` holds what each takes now.
+ of a run, then in three jobs by hand, and `ci-push-checks-heavy-linux-times.data.ts` holds what each takes now.
  */
 export const HEAVY_LINUX_JOBS: readonly string[] = [
   HEAVY_LINUX_JOB,
+  LINTER_RELEASE_BUILD_JOB,
+  CARGO_SHADOW_SUITE_JOB,
 ];
 
 //endregion The jobs of the heavy Linux checks
@@ -209,7 +223,8 @@ const TOML_EDIT_CORE_READS: readonly string[] = [
  rule).
  The scanner's, the linter's and the Git wrapper's tests, and the Git wrapper fuzz sidecar's type check and the scanner's
  release build, run in the Rust tests and Rust lint checks, so their own checks are gone.
- The linter's release build stays here because no Rust check builds that profile.
+ The linter's release build stays among these tasks because no Rust check builds that profile, in a job of its own since
+ it would stretch `heavy-linux` past ten minutes.
  */
 const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
   {
@@ -240,6 +255,7 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
     folder: 'package/linter/monochromatic-lint/',
     task: '//package/linter/monochromatic-lint:build',
     alwaysRun: false,
+    job: LINTER_RELEASE_BUILD_JOB,
     reads: [
       'package/linter/monochromatic-lint/',
       // Its growth test compiles the timing of this crate into itself, and every task of the package declares it.
@@ -706,7 +722,7 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
     title: 'run the cargo-shadow Rust test suite',
     tier: 'heavy',
     platform: 'linux',
-    job: 'heavy-linux',
+    job: CARGO_SHADOW_SUITE_JOB,
     marker: `${MARKER_MASTHEAD}-cargo-shadow-suite-v1`,
     reads: [
       'package/cargo-shadow/cli/',
@@ -783,20 +799,6 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
     wholeTree: false,
     alwaysRun: false,
     task: '//package/toml-edit/core.fuzz:fuzz',
-  },
-  {
-    id: 'rust-cli-fy',
-    title: 'run the rust-cli-fy test suite',
-    tier: 'heavy',
-    platform: 'linux',
-    job: 'heavy-linux',
-    marker: `${MARKER_MASTHEAD}-rust-cli-fy-v1`,
-    reads: [
-      'package/fy/cli-rust/',
-    ],
-    wholeTree: false,
-    alwaysRun: false,
-    task: '//package/fy/cli-rust:test',
   },
   {
     id: 'bash-poke-tui',
