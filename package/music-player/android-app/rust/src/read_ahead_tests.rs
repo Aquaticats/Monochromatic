@@ -39,8 +39,8 @@ use std::time::{
     Instant,
 };
 
-/// How long a test waits for what should happen.
-const PATIENCE: Duration = Duration::from_secs(30);
+/// How long a test waits for something that has to come.
+use crate::music_folder_cache_tests::A_HANG;
 
 /// How long a look between two waits is.
 const LOOK: Duration = Duration::from_millis(2);
@@ -53,7 +53,7 @@ fn until(
 ) {
     let start = Instant::now();
     while !done() {
-        assert!(start.elapsed() < PATIENCE, "never saw {what}");
+        assert!(start.elapsed() < A_HANG, "never saw {what}");
         std::thread::sleep(LOOK);
     }
 }
@@ -137,7 +137,7 @@ impl Drive for HeldBack {
             self.entered.store(true, Ordering::SeqCst);
             let (lock, signalled) = &*self.gate;
             let mut released = lock.lock().expect("gate");
-            let end = Instant::now() + PATIENCE;
+            let end = Instant::now() + A_HANG;
             while !*released && Instant::now() < end {
                 let wait =
                     Duration::from_millis(10).min(end.saturating_duration_since(Instant::now()));
@@ -185,7 +185,7 @@ impl Drive for HalfRead {
             self.entered.store(true, Ordering::SeqCst);
             let (lock, signalled) = &*self.gate;
             let mut released = lock.lock().expect("gate");
-            let end = Instant::now() + PATIENCE;
+            let end = Instant::now() + A_HANG;
             while !*released && Instant::now() < end {
                 let wait =
                     Duration::from_millis(10).min(end.saturating_duration_since(Instant::now()));
@@ -220,7 +220,7 @@ fn a_track_being_measured_is_closed_once_it_is_in_memory_whole() {
     let start = Instant::now();
     while is_open(&path) {
         assert!(
-            start.elapsed() < Duration::from_secs(30),
+            start.elapsed() < A_HANG,
             "the file stayed open"
         );
         std::thread::sleep(Duration::from_millis(2));
@@ -363,15 +363,23 @@ fn a_skip_during_the_fetch_reuses_the_held_next() {
         0,
         "the new descriptor is asked for nothing"
     );
-    let started = Instant::now();
-    let mut first = vec![0_u8; PIECE_BYTES];
-    source
-        .read_exact(&mut first)
-        .expect("the first piece is already in memory");
+    let (first_tx, first_rx) = std::sync::mpsc::channel();
+    let reading_first = std::thread::spawn(move || {
+        let mut first = vec![0_u8; PIECE_BYTES];
+        source
+            .read_exact(&mut first)
+            .expect("the first piece is already in memory");
+        let _ignored = first_tx.send(first);
+        return source;
+    });
+    let _first = first_rx
+        .recv_timeout(A_HANG)
+        .expect("the held piece answers while its drive stays closed");
     assert!(
-        started.elapsed() < Duration::from_secs(5),
-        "the held piece waited for the drive"
+        !*next_gate.0.lock().expect("gate"),
+        "the next drive is still closed when the held piece answers"
     );
+    let mut source = reading_first.join().expect("the first read ends");
     let [playing, next] = player.held();
     assert_eq!(playing.expect("the next track now plays").0, 2);
     assert!(next.is_none(), "the track that played before is let go");
@@ -559,20 +567,18 @@ fn the_room_is_kept_and_short_memory_lets_the_next_one_go_first() {
     until("the next track reading", || {
         return big_reads.load(Ordering::SeqCst) > 0;
     });
-    let mut last = big_reads.load(Ordering::SeqCst);
-    loop {
-        std::thread::sleep(Duration::from_millis(50));
-        let now = big_reads.load(Ordering::SeqCst);
-        if now == last {
-            break;
-        }
-        last = now;
-    }
-    let [playing_kept, next_kept] = player.held();
-    let playing_bytes = playing_kept
+    let playing_bytes = player.held()[0]
+        .as_ref()
         .expect("the playing track is held")
         .1
         .held_bytes();
+    until("the next track fills its room", || {
+        let [_, next] = player.held();
+        return next.is_some_and(|kept| {
+            return kept.1.held_bytes() >= 8 * PIECE_BYTES - playing_bytes;
+        });
+    });
+    let [playing_kept, next_kept] = player.held();
     let held_next = next_kept.expect("the next track is held");
     assert!(
         !held_next.1.is_whole(),

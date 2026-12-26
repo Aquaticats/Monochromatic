@@ -242,6 +242,9 @@ pub(super) struct State {
     pub(super) stop: bool,
     /// Set while readers that asked to be interruptible end their wait.
     pub(super) wait_ended: bool,
+    /// How many retry pauses ended early because another piece was wanted.
+    #[cfg(test)]
+    pub(super) pauses_ended_early: usize,
     /// The thread to wake on news.
     pub(super) waker: Option<Thread>,
 }
@@ -590,6 +593,8 @@ impl Shared {
                 failing: BTreeMap::new(),
                 stop: false,
                 wait_ended: false,
+                #[cfg(test)]
+                pauses_ended_early: 0,
                 waker: None,
             }),
             moved: Condvar::new(),

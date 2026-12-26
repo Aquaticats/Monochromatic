@@ -832,8 +832,14 @@ fn non_utf8_names_are_refused_by_every_folder_call() {
     assert_eq!(delete_error.kind(), io::ErrorKind::InvalidInput);
 }
 
-/// The longest a test waits for an answer that must come.
-const ANSWER_DEADLINE: Duration = Duration::from_secs(10);
+/// What:
+///     `A_HANG` is how long a test waits for something that has to come
+///     before it says that it never came.
+/// Why:
+///     it only ends a test that would wait for ever,
+///     and says nothing about how fast the player is.
+///     A test that checks that nothing comes keeps its own short wait.
+pub(crate) const A_HANG: Duration = Duration::from_secs(300);
 
 /// Names each test owner's folder apart,
 /// unless a test wants one folder twice.
@@ -911,7 +917,7 @@ fn next(worker: &Arc<MusicFolderLibraryWorker>) -> Option<Event> {
         let _ = sender.send(waiting.wait_event());
     });
     return receiver
-        .recv_timeout(ANSWER_DEADLINE)
+        .recv_timeout(A_HANG)
         .expect("an answer or the end");
 }
 
@@ -1131,7 +1137,7 @@ fn releasing_an_owner_wakes_its_reader_and_leaves_nothing_behind() {
     release(number);
     assert!(
         receiver
-            .recv_timeout(ANSWER_DEADLINE)
+            .recv_timeout(A_HANG)
             .expect("the reader wakes")
     );
     assert!(owner(number).is_none());
@@ -1194,14 +1200,14 @@ fn an_owner_closed_while_finding_its_folder_opens_nothing() {
         },
     ));
     entered_rx
-        .recv_timeout(ANSWER_DEADLINE)
+        .recv_timeout(A_HANG)
         .expect("the folder is being found");
     worker.close();
     assert!(next(&worker).is_none());
     release_tx.send(()).expect("the thread waits");
     // The sender inside `folders` is dropped unused.
     assert_eq!(
-        ran_rx.recv_timeout(ANSWER_DEADLINE),
+        ran_rx.recv_timeout(A_HANG),
         Err(mpsc::RecvTimeoutError::Disconnected)
     );
 }
@@ -1230,7 +1236,7 @@ fn a_second_owner_of_one_folder_waits_for_the_first() {
     first.close();
     assert!(
         receiver
-            .recv_timeout(ANSWER_DEADLINE)
+            .recv_timeout(A_HANG)
             .expect("opens once the first ended")
     );
     second.send_look(
@@ -1250,19 +1256,27 @@ fn a_second_owner_closed_while_waiting_stops_waiting() {
     let closed = Arc::new(AtomicBool::new(false));
     let theirs = Arc::clone(&closed);
     let (sender, receiver) = mpsc::channel::<bool>();
+    let (entered_tx, entered_rx) = mpsc::channel();
     let wanted = key.clone();
     thread::spawn(move || {
+        let mut asked = false;
         let got = crate::music_folder_one_owner_per_folder::claim(&wanted, || {
+            if !asked {
+                asked = true;
+                let _ = entered_tx.send(());
+            }
             return theirs.load(Ordering::SeqCst);
         });
         let _ = sender.send(got.is_none());
     });
-    thread::sleep(Duration::from_millis(100));
+    entered_rx
+        .recv_timeout(A_HANG)
+        .expect("the second owner asks before it waits");
     closed.store(true, Ordering::SeqCst);
     crate::music_folder_one_owner_per_folder::wake_waiting_claims();
     assert!(
         receiver
-            .recv_timeout(ANSWER_DEADLINE)
+            .recv_timeout(A_HANG)
             .expect("the wait ends")
     );
     drop(held);
@@ -1286,7 +1300,7 @@ fn a_hanging_provider_holds_up_only_its_own_thread() {
         },
     ));
     entered_rx
-        .recv_timeout(ANSWER_DEADLINE)
+        .recv_timeout(A_HANG)
         .expect("the loader runs on its own thread");
     let second = start_worker(&StandIn::new(7), Vec::new());
     assert!(opened(&second).launch_list.is_empty());
