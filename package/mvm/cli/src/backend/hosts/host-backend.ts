@@ -191,6 +191,7 @@ export function hostBackend({
         ...(operations.machineStates === undefined ? {} : { askStates: operations.machineStates, }),
         ...(operations.endMachine === undefined ? {} : { endMachine: operations.endMachine, }),
         ...(args?.host === undefined ? {} : { host: args.host, }),
+        ...(args?.signal === undefined ? {} : { signal: args.signal, }),
       },);
     },
     pullFile: async function pullFile(args,): Promise<Buffer> {

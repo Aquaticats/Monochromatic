@@ -8,8 +8,12 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { readHostsFile, } from '../hosts/config.ts';
+import {
+  hostOsFor,
+  readHostsFile,
+} from '../hosts/config.ts';
 import { hostAvailableMemoryBytes, } from '../hosts/host-memory.ts';
+import { readHostNotes, } from '../hosts/host-note.ts';
 import {
   AUTO_HOST_BOUND_MS,
   type HostPlace,
@@ -64,10 +68,24 @@ async function defaultPlaces(): Promise<readonly HostPlace[]> {
 export const defaultHostPlaces: HostPlaces = {
   places: defaultPlaces,
   questionBoundMs: AUTO_HOST_BOUND_MS,
-  availableMemory: async function availableMemory(place,) {
+  availableMemory: async function availableMemory(place, signal,) {
     return await hostAvailableMemoryBytes({
       alias: place.alias,
-      os: (place.backend === 'utm') ? 'macos' : 'windows',
+      os: hostOsFor(place.backend,),
+      signal,
+    },);
+  },
+  notesNamed: async function notesNamed(place, name, signal,) {
+    /**
+     Notes standing on the host.
+     */
+    const notes = await readHostNotes({
+      alias: place.alias,
+      os: hostOsFor(place.backend,),
+      signal,
+    },);
+    return notes.filter(function sameName(note,) {
+      return note.name === name;
     },);
   },
   create: async function create(

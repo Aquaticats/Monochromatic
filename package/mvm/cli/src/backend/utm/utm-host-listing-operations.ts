@@ -158,7 +158,7 @@ type OneMacListing = {
  @returns one row per machine, matched by note identifier, and the identifiers
  its notes name
  */
-async function listOneMac(entry: HostEntry,): Promise<OneMacListing> {
+async function listOneMac(entry: HostEntry, signal?: AbortSignal,): Promise<OneMacListing> {
   /**
    Alias of this Mac.
    */
@@ -169,6 +169,7 @@ async function listOneMac(entry: HostEntry,): Promise<OneMacListing> {
   const notes = await readHostNotes({
     alias,
     os: 'macos',
+    ...(signal === undefined ? {} : { signal, }),
   },);
   /**
    UTM's own listing, asked once.
@@ -217,6 +218,7 @@ async function listOneMac(entry: HostEntry,): Promise<OneMacListing> {
     askStates: askUtmAndMacMachineStates,
     backend: 'utm',
     entry,
+    ...(signal === undefined ? {} : { signal, }),
   },);
   return {
     machineIds: notes.flatMap(function idOf(note,) {
@@ -242,7 +244,7 @@ async function listOneMac(entry: HostEntry,): Promise<OneMacListing> {
  const rows = await list({ host: 'm1' });
  ```
  */
-export async function list(args?: { readonly host?: string; },): Promise<readonly VmInfo[]> {
+export async function list(args?: { readonly host?: string; readonly signal?: AbortSignal; },): Promise<readonly VmInfo[]> {
   /**
    Answers of the Macs that answered, in the hosts file's order, and the names
    of any Mac that did not.
@@ -251,9 +253,12 @@ export async function list(args?: { readonly host?: string; },): Promise<readonl
     failures,
     values,
   } = await askEveryHost({
-    ask: listOneMac,
+    ask: function listOneMacWithSignal(entry,) {
+      return listOneMac(entry, args?.signal,);
+    },
     backend: 'utm',
     ...(args?.host === undefined ? {} : { host: args.host, }),
+    ...(args?.signal === undefined ? {} : { signal: args.signal, }),
   },);
   /**
    Rows of the Macs that answered.

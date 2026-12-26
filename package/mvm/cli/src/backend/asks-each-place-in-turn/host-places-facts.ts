@@ -74,37 +74,62 @@ export async function boundedQuestion<T, TMarker>({
 }: {
   readonly ms: number;
   readonly marker: TMarker;
-  readonly work: () => Promise<T>;
+  readonly work: (signal: AbortSignal,) => Promise<T>;
 },): Promise<T | TMarker> {
   /**
    Cancels the timer when the work answers first.
    */
-  const controller = new AbortController();
+  const timerController = new AbortController();
+  /**
+   Aborts the work when the timer runs out, so its program ends too.
+   */
+  const workController = new AbortController();
+  /**
+   Whether the work already answered.
+   */
+  const settled = { work: false, };
   /**
    Aborts the timer at scope exit.
    */
   using _abort = {
     [Symbol.dispose](): void {
-      controller.abort();
+      timerController.abort();
     },
   };
+  /**
+   The work, recording that its answer arrived first.
+   */
+  const answer = work(workController.signal,)
+    .finally(function answered() {
+      settled.work = true;
+    },);
+  /**
+   The marker when the bound runs out, aborting the work first.
+   */
+  const timedOut = (async function waitOut(): Promise<TMarker> {
+    try {
+      /**
+       Marker answered when the timer passes.
+       */
+      const value = await delay(
+        ms,
+        marker,
+        { signal: timerController.signal, },
+      );
+      if (!settled.work)
+        workController.abort();
+      return value;
+    }
+    catch (error: unknown) {
+      // An aborted timer means the work answered first; the race already took its answer.
+      if (!Error.isError(error,))
+        throw error;
+      return marker;
+    }
+  })();
   return await Promise.race([
-    work(),
-    (async function waitOut(): Promise<TMarker> {
-      try {
-        return await delay(
-          ms,
-          marker,
-          { signal: controller.signal, },
-        );
-      }
-      catch (error: unknown) {
-        // An aborted timer means the work answered first; the race already took its answer.
-        if (!Error.isError(error,))
-          throw error;
-        return marker;
-      }
-    })(),
+    answer,
+    timedOut,
   ],);
 }
 

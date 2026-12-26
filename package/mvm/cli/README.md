@@ -84,7 +84,14 @@ A host that is off,
 asleep,
 unreachable or has no hosts file costs an `auto` create no time it would not spend anyway,
 and never fails a create another place can do.
-A host without free memory for the machine's size is passed over with a line saying so.
+A host without free memory for the machine's size,
+or already holding that name,
+is passed over with a line saying so,
+and the question ends its SSH call when its bound passes.
+A failed host create ends a machine only when the host's own note proves this attempt made it;
+otherwise the machine is left untouched and the record stays.
+`mvm --backend auto list` asks only a host that a provider record here names,
+so `mvm --backend hyper-v list` or `mvm --backend utm list` shows the rest.
 The answer names the host place and why it was chosen,
 and the provider record keeps the host alias so every follow-up call reaches it.
 Name a host with `--host <ssh-alias>`;

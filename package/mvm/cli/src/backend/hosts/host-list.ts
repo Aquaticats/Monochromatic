@@ -125,11 +125,13 @@ export async function listMachinesOnHost({
   endMachine,
   entry,
   backend,
+  signal,
 }: {
   readonly endMachine?: HostEndMachine;
   readonly entry: HostEntry;
   readonly backend: HostBackendKind;
   readonly askStates?: HostAskMachineStates;
+  readonly signal?: AbortSignal;
 },): Promise<readonly VmInfo[]> {
   /**
    Host operating system.
@@ -141,6 +143,7 @@ export async function listMachinesOnHost({
   const notes = await readHostNotes({
     alias: entry.alias,
     os,
+    ...(signal === undefined ? {} : { signal, }),
   },);
   /**
    Answers of one state question for every machine the notes name.
@@ -151,6 +154,7 @@ export async function listMachinesOnHost({
       alias: entry.alias,
       notes,
       os,
+      ...(signal === undefined ? {} : { signal, }),
     },);
   /**
    State answers keyed by the attempt identifier.
@@ -289,10 +293,12 @@ export async function askEveryHost<T>({
   backend,
   host,
   ask,
+  signal,
 }: {
   readonly backend: HostBackendKind;
   readonly host?: string;
   readonly ask: (entry: HostEntry,) => Promise<T>;
+  readonly signal?: AbortSignal;
 },): Promise<{
   readonly failures: readonly string[];
   readonly values: readonly T[];
@@ -374,11 +380,13 @@ export async function listOnHosts({
   backend,
   endMachine,
   host,
+  signal,
 }: {
   readonly backend: HostBackendKind;
   readonly endMachine?: HostEndMachine;
   readonly host?: string;
   readonly askStates?: HostAskMachineStates;
+  readonly signal?: AbortSignal;
 },): Promise<readonly VmInfo[]> {
   /**
    Answers of the hosts that answered.
@@ -388,12 +396,14 @@ export async function listOnHosts({
       return listMachinesOnHost({
         backend,
         entry,
+        ...(signal === undefined ? {} : { signal, }),
         ...(askStates === undefined ? {} : { askStates, }),
         ...(endMachine === undefined ? {} : { endMachine, }),
       },);
     },
     backend,
     ...(host === undefined ? {} : { host, }),
+    ...(signal === undefined ? {} : { signal, }),
   },);
   return values.flatMap(function rows(list,) {
     return list;

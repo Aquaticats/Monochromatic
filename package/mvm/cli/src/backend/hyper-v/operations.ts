@@ -212,11 +212,13 @@ export async function runHostPowerShell({
   deadlineMs,
   input,
   script,
+  signal,
 }: {
   readonly alias: string;
   readonly script: string;
   readonly deadlineMs?: number;
   readonly input?: string;
+  readonly signal?: AbortSignal;
 },): Promise<{
   readonly status: number;
   readonly stdout: string;
@@ -233,6 +235,7 @@ export async function runHostPowerShell({
     ],
     ...(deadlineMs === undefined ? {} : { deadlineMs, }),
     ...(input === undefined ? {} : { input, }),
+    ...(signal === undefined ? {} : { signal, }),
   },);
 }
 
@@ -362,6 +365,7 @@ export function parseMachineStates(stdout: string,): readonly HostMachineStateAn
 export async function hyperVMachineStates({
   alias,
   notes,
+  signal,
 }: Parameters<HostAskMachineStates>[0],): Promise<readonly HostMachineStateAnswer[]> {
   if (notes.length === 0)
     return [];
@@ -370,6 +374,7 @@ export async function hyperVMachineStates({
    */
   const answer = await runHostPowerShell({
     alias,
+    ...(signal === undefined ? {} : { signal, }),
     script: machineStatesScript({ notes, },),
   },);
   if (answer.status !== 0) {

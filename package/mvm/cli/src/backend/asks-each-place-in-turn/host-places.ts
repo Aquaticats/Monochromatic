@@ -14,9 +14,11 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { VM_PREFIX, } from '../../config.ts';
 import {
   describeGiB,
 } from '../hosts/host-memory.ts';
+import type { HostNote, } from '../hosts/host-note-json.ts';
 import {
   listProvider,
   listsName,
@@ -32,6 +34,7 @@ import {
   type VirtualContext,
 } from './chain-types.ts';
 import type { CreatedMachine, } from '../types.ts';
+import type { ProviderRecord, } from '../provider-records.ts';
 import type { VirtualCreateRequest, } from './create-attempt.ts';
 import {
   AUTO_HOST_BOUND_MS,
@@ -96,23 +99,56 @@ export function hostJobReason(args: {
 //region Record
 
 /**
+ Whether one host note names a machine this auto attempt made: the same
+ computer, process and process start as the creating record, and the same host
+ backend.
+
+ @param creating - creating record written before the host create
+
+ @param note - note read from the host
+
+ @returns whether the note is this attempt's own
+ */
+function noteFromThisAttempt({
+  creating,
+  note,
+}: {
+  readonly creating: ProviderRecord;
+  readonly note: HostNote;
+},): boolean {
+  if (note.pid !== creating.pid)
+    return false;
+  if ((creating.processStart !== '') && (note.processStart !== creating.processStart))
+    return false;
+  if ((creating.computer !== undefined) && (note.computer !== creating.computer))
+    return false;
+  return note.backend === creating.provider;
+}
+
+/**
  Clears the creating record of a failed host create once a listing confirms the
- host left no machine, ending one that still stands first.
+ host left no machine. A machine that still stands is ended only when every
+ host note naming it proves this attempt made it; otherwise it is left untouched
+ and the record stays.
 
  @param ctx - virtual context
 
- @param place - host place the create asked
+ @param creating - creating record written before the host create
 
  @param name - machine name without mvm's prefix
+
+ @param place - host place the create asked
 
  @returns empty text when the record may go, or why it stays
  */
 async function clearFailedHostRecord({
+  creating,
   ctx,
   name,
   place,
 }: {
   readonly ctx: VirtualContext;
+  readonly creating: ProviderRecord;
   readonly name: string;
   readonly place: HostPlace;
 },): Promise<string> {
@@ -136,6 +172,26 @@ async function clearFailedHostRecord({
       listing,
       name,
     },)) {
+      /**
+       Host notes naming the machine the listing shows.
+       */
+      const notes = await ctx.hostPlaces.notesNamed(
+        place,
+        name,
+      );
+      /**
+       Whether notes stand and every one is this attempt's own.
+       */
+      const proved = (notes.length > 0)
+        && notes.every(function fromThisAttempt(note,) {
+          return noteFromThisAttempt({
+            creating,
+            note,
+          },);
+        },);
+      if (!proved) {
+        return `the record stays because host ${place.alias} lists ${VM_PREFIX}${name} and no host note proves this attempt made it, so it was left untouched`;
+      }
       await backend.destroy({
         host: place.alias,
         word: name,
@@ -152,12 +208,113 @@ async function clearFailedHostRecord({
     if (!provesAbsence({ listing: after, },)) {
       return `the record stays because ${providerLabel(place.backend,)} could not confirm ${name} gone: ${after.failure}`;
     }
+    if (listsName({
+      listing: after,
+      name,
+    },)) {
+      return `the record stays because ${providerLabel(place.backend,)} still lists ${VM_PREFIX}${name} after its destroy`;
+    }
     await ctx.records
       .remove(name,);
     return '';
   }
   catch (error: unknown) {
     return `the record stays because ${providerLabel(place.backend,)} could not be asked: ${caughtValueText(error,)}`;
+  }
+}
+
+/**
+ Answer of one host's bounded question whether it has room and lacks the name.
+
+ Either the host takes the job, or it is passed over with the line saying why.
+ */
+type HostQuestionAnswer =
+  | { readonly kind: 'room'; }
+  | { readonly kind: 'passed'; readonly line: string; };
+
+/**
+ Asks one host, within the bound and with its abort signal, whether it has
+ memory and lacks the name; a timeout or a failed question passes the host over
+ with its line.
+
+ @param args - create request
+
+ @param place - host place to ask
+
+ @param questionBoundMs - milliseconds the question may take
+
+ @returns whether the host has room, or the line saying why it was passed over
+ */
+async function questionForHost({
+  args,
+  place,
+  questionBoundMs,
+  seam,
+}: {
+  readonly args: VirtualCreateRequest;
+  readonly place: HostPlace;
+  readonly questionBoundMs: number;
+  readonly seam: HostPlaces;
+},): Promise<HostQuestionAnswer> {
+  /**
+   Size requested in gibibytes.
+   */
+  const memoryGiB = args.memoryGiB ?? 2;
+  try {
+    /**
+     Answer of the bounded question, or its timeout marker.
+     */
+    const question = await boundedQuestion({
+      marker: 'timed-out' as const,
+      ms: questionBoundMs,
+      work: async function askRoom(signal,): Promise<HostQuestionAnswer> {
+        /**
+         Notes standing on the host under this machine name.
+         */
+        const notes = await seam.notesNamed(
+          place,
+          args.name,
+          signal,
+        );
+        if (notes.length > 0) {
+          return {
+            kind: 'passed',
+            line: `host ${place.alias} was passed over for ${args.name}: it already lists ${VM_PREFIX}${args.name}`,
+          };
+        }
+        /**
+         Memory programs could have on the host.
+         */
+        const availableBytes = await seam.availableMemory(
+          place,
+          signal,
+        );
+        /**
+         Bytes this machine would take.
+         */
+        const requestedBytes = memoryGiB * BYTES_PER_GIB;
+        if (requestedBytes > (availableBytes / 2)) {
+          return {
+            kind: 'passed',
+            line: `host ${place.alias} was passed over for ${args.name}: it has ${describeGiB(availableBytes,)} of memory programs could have, and a machine asking for ${describeGiB(requestedBytes,)} would take more than half of it`,
+          };
+        }
+        return { kind: 'room', };
+      },
+    },);
+    if (question === 'timed-out') {
+      return {
+        kind: 'passed',
+        line: `host ${place.alias} did not answer within ${String(questionBoundMs,)} ms, so it was passed over for ${args.name}`,
+      };
+    }
+    return question;
+  }
+  catch (error: unknown) {
+    return {
+      kind: 'passed',
+      line: `host ${place.alias} was passed over for ${args.name}: it could not be asked: ${caughtValueText(error,)}`,
+    };
   }
 }
 
@@ -214,65 +371,42 @@ export async function tryHostPlaces({
    Host places the hosts file names, narrowed to the host that offers a special
    job: only the Mac offers macOS and Arm machines.
    */
-  const places = (await boundedQuestion({
-    marker: [] as readonly HostPlace[],
-    ms: questionBoundMs,
-    work: seam.places,
-  },)).filter(function acceptsReason(place,) {
+  const places = (await (async function readPlaces(): Promise<readonly HostPlace[]> {
+    try {
+      return await boundedQuestion({
+        marker: [] as readonly HostPlace[],
+        ms: questionBoundMs,
+        work: async function answerPlaces(): Promise<readonly HostPlace[]> {
+          return await seam.places();
+        },
+      },);
+    }
+    catch (error: unknown) {
+      rl.info(`no host place was asked for ${args.name}: the hosts file could not be read: ${caughtValueText(error,)}`,);
+      return [];
+    }
+  })()).filter(function acceptsReason(place,) {
     return ((reason !== 'macOS') && (reason !== 'Arm')) || (place.backend === 'utm');
   },);
-  /**
-   Size requested in gibibytes.
-   */
-  const memoryGiB = args.memoryGiB ?? 2;
   /**
    Lines saying why earlier hosts were passed over, carried into the answer.
    */
   const passedOver: string[] = [];
   for (const place of places) {
     /**
-     Question answer: room, no room, or timed out.
+     Question answer: room, or why the host was passed over.
      */
     // oxlint-disable-next-line no-await-in-loop -- hosts are asked one at a time, stopping at the first that answers
-    const question = await boundedQuestion({
-      marker: 'timed-out' as const,
-      ms: questionBoundMs,
-      work: async function askRoom(): Promise<
-        | {
-          readonly room: true;
-        }
-          | {
-            readonly room: false;
-            readonly line: string;
-          }
-        > {
-        /**
-         Memory programs could have on the host.
-         */
-        const availableBytes = await seam.availableMemory(place,);
-        /**
-         Bytes this machine would take.
-         */
-        const requestedBytes = memoryGiB * BYTES_PER_GIB;
-        if (requestedBytes > (availableBytes / 2)) {
-          return {
-            line: `host ${place.alias} was passed over for ${args.name}: it has ${describeGiB(availableBytes,)} of memory programs could have, and a machine asking for ${describeGiB(requestedBytes,)} would take more than half of it`,
-            room: false,
-          };
-        }
-        return { room: true, };
-      },
+    const question = await questionForHost({
+      args,
+      place,
+      questionBoundMs,
+      seam,
     },);
-    if ((question === 'timed-out') || (!question.room)) {
-      /**
-       Line saying why this host was passed over.
-       */
-      const line = (question === 'timed-out')
-        ? `host ${place.alias} did not answer within ${String(questionBoundMs,)} ms, so it was passed over for ${args.name}`
-        : question.line;
-      rl.info(line,);
-      refusals.push(line,);
-      passedOver.push(line,);
+    if (question.kind === 'passed') {
+      rl.info(question.line,);
+      refusals.push(question.line,);
+      passedOver.push(question.line,);
       continue;
     }
     /**
@@ -325,6 +459,7 @@ export async function tryHostPlaces({
        */
       // oxlint-disable-next-line no-await-in-loop -- hosts are asked one at a time, stopping at the first that answers
       const recordState = await clearFailedHostRecord({
+        creating,
         ctx,
         name: args.name,
         place,

@@ -48,6 +48,8 @@ export type HostSshAnswer = {
 
  @param program - ssh program to run
 
+ @param signal - abort signal that stops the ssh process
+
  @returns status, streams, and the client's own messages
  
  @example
@@ -62,6 +64,7 @@ export async function runHostSsh({
   deadlineMs,
   folder,
   input,
+  signal,
 }: {
   readonly program?: string;
   readonly leading?: readonly string[];
@@ -69,6 +72,7 @@ export async function runHostSsh({
   readonly deadlineMs: number;
   readonly folder: string;
   readonly input?: string;
+  readonly signal?: AbortSignal;
 },): Promise<HostSshAnswer> {
   /**
    File `ssh -E` appends its messages to.
@@ -106,6 +110,7 @@ export async function runHostSsh({
       executable: program,
       ...(input === undefined ? {} : { input, }),
       killSignal: 'SIGKILL',
+      ...(signal === undefined ? {} : { signal, }),
       timeoutMs: deadlineMs,
     },);
     return {

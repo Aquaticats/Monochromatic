@@ -141,15 +141,20 @@ export async function listProvider({
   backend,
   host,
   provider,
+  signal,
 }: {
   readonly backend: Backend;
   readonly host?: string;
   readonly provider: ChainPlaceName;
+  readonly signal?: AbortSignal;
 },): Promise<ProviderListing> {
   try {
     return {
       failure: '',
-      machines: await backend.list(host === undefined ? {} : { host, },),
+      machines: await backend.list({
+        ...(host === undefined ? {} : { host, }),
+        ...(signal === undefined ? {} : { signal, }),
+      },),
       provider,
     };
   }
@@ -243,16 +248,11 @@ export async function listAllProviders(
        Host alias to ask, when one host was named.
        */
       const host = (isHostProviderName(provider,) && (hostAlias !== undefined)) ? hostAlias : undefined;
-      /**
-       The listing call.
-       */
-      const answer = listProvider({
-        backend,
-        ...(host === undefined ? {} : { host, }),
-        provider,
-      },);
       if (!isHostProviderName(provider,))
-        return await answer;
+        return await listProvider({
+          backend,
+          provider,
+        },);
       return await boundedQuestion({
         marker: {
           failure: `${providerLabel(provider,)} did not answer within ${String(hostBoundMs,)} ms`,
@@ -260,8 +260,13 @@ export async function listAllProviders(
           provider,
         } as ProviderListing,
         ms: hostBoundMs,
-        work: async function answerListing(): Promise<ProviderListing> {
-          return await answer;
+        work: async function answerListing(listingSignal: AbortSignal,): Promise<ProviderListing> {
+          return await listProvider({
+            backend,
+            ...(host === undefined ? {} : { host, }),
+            provider,
+            signal: listingSignal,
+          },);
         },
       },);
     },),);

@@ -265,7 +265,17 @@ export async function createOverChain({
   const last = workstationLast ? await workstation.afterEveryOtherPlace() : local;
   if (last.kind === 'made')
     return workstation.madeHere(last.made,);
-  if (hostReason === '') {
+  /**
+   Whether every cloud offer refused for capacity or full quota while this
+   workstation also had no room.
+   */
+  const allFull = allProvidersFull({
+    awsKinds: kinds.aws,
+    beamKinds: kinds.beam,
+    gcloudKinds: kinds.gcloud,
+    localCapacityRefusal: last.capacityRefusal,
+  },);
+  if ((hostReason === '') && allFull) {
     /**
      What the host places answered when every cloud and this workstation refused.
      */
@@ -282,16 +292,6 @@ export async function createOverChain({
     if (onHost.kind === 'made')
       return onHost.made;
   }
-  /**
-   Whether every cloud offer refused for capacity or full quota while this
-   workstation also had no room.
-   */
-  const allFull = allProvidersFull({
-    awsKinds: kinds.aws,
-    beamKinds: kinds.beam,
-    gcloudKinds: kinds.gcloud,
-    localCapacityRefusal: last.capacityRefusal,
-  },);
   /**
    The line written for the owner, empty unless every provider was full.
    */

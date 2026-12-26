@@ -501,9 +501,9 @@ export type Backend = {
   /**
    Lists managed VMs with their state.
 
-   @param args - optional host alias for a backend that reaches hosts
+   @param args - optional host alias and abort signal for a backend that reaches hosts
    */
-  readonly list: (args?: { readonly host?: string; },) => Promise<readonly VmInfo[]>;
+  readonly list: (args?: { readonly host?: string; readonly signal?: AbortSignal; },) => Promise<readonly VmInfo[]>;
 
   /**
    Names the folders under the account's `vms` directory that no machine of this

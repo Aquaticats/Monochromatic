@@ -12,7 +12,9 @@
 
 import {
   mkdtemp,
+  readFile,
   rm,
+  writeFile,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
@@ -31,9 +33,11 @@ import {
   defaultHostPlaces,
   GcloudCreateFailureError,
   hostJobReason,
+  HOST_SSH_COMMAND_ENV,
   HOSTS_FILE_ENV,
   type Backend,
   type CreatedMachine,
+  type HostNote,
   type HostPlace,
   type HostPlaces,
   type LocalResourceProbe,
@@ -151,14 +155,17 @@ function hostSeamOf({
   create,
   places,
   memoryBytes,
+  notesNamed,
 }: {
   readonly places: readonly HostPlace[];
   readonly memoryBytes: number;
   readonly create: (place: HostPlace, args: Parameters<Backend['create']>[0],) => Promise<CreatedMachine>;
+  readonly notesNamed?: (place: HostPlace, name: string,) => Promise<readonly HostNote[]>;
 },): {
   readonly seam: HostPlaces;
   readonly creates: { readonly alias: string; readonly backend: string }[];
   readonly memoryAsked: string[];
+  readonly namesAsked: string[];
 } {
   /**
    Host create calls made.
@@ -168,9 +175,14 @@ function hostSeamOf({
    Hosts whose memory was read.
    */
   const memoryAsked: string[] = [];
+  /**
+   Hosts asked whether a name is taken.
+   */
+  const namesAsked: string[] = [];
   return {
     creates,
     memoryAsked,
+    namesAsked,
     seam: {
       places: async function placesAnswer() {
         return places;
@@ -178,6 +190,12 @@ function hostSeamOf({
       availableMemory: async function availableMemory(place,) {
         memoryAsked.push(place.alias,);
         return memoryBytes;
+      },
+      notesNamed: async function notesNamedOnHost(place, name,) {
+        namesAsked.push(place.alias,);
+        if (notesNamed === undefined)
+          return [];
+        return await notesNamed(place, name,);
       },
       create: async function createOnHost(place, args,) {
         creates.push({ alias: place.alias, backend: place.backend, },);
@@ -376,6 +394,9 @@ await describe({
             },
             availableMemory: async function availableMemory(place,) {
               return (place.alias === 'mac-one') ? (2 * 1_073_741_824) : (16 * 1_073_741_824);
+            },
+            notesNamed: async function notesNamed() {
+              return [];
             },
             create: async function createOnHost(place,) {
               return {
@@ -782,6 +803,494 @@ await describe({
         expect(chain.gcloud.machines.has('cloud-1',),).toBe(false,);
         const record = await records.read('cloud-1',);
         expect(typeof record,).toBe('symbol',);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'keeps a machine already on a host when auto asks for that name, passing the host over',
+      fn: async () => {
+        const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
+        await using _clean = cleanupOf(dir,);
+        const chain = chainOf();
+        chain.utm.machines.set('taken-1', { name: 'taken-1', provider: 'utm', region: 'mac-host', state: 'running', },);
+        const hosts = hostSeamOf({
+          create: async function never() {
+            throw new Error('a host holding the name must not be asked to create',);
+          },
+          memoryBytes: 16 * 1_073_741_824,
+          notesNamed: async function named() {
+            return [{
+              attempt: 'old-attempt',
+              backend: 'utm',
+              computer: 'other-computer',
+              createdAt: '2026-12-25T19:00:00.000Z',
+              folder: '/Volumes/MacData/mvm/taken-1-old',
+              machineId: 'old-machine',
+              name: 'taken-1',
+              pid: 4242,
+              processStart: 'old-start',
+              state: 'ready',
+            },];
+          },
+          places: [{ alias: 'mac-host', backend: 'utm', },],
+        },);
+        const { backend, } = await backendOf({
+          chain,
+          dir,
+          hostPlaces: hosts.seam,
+        },);
+        const NOT_REFUSED = Symbol('the create did not throw');
+        const refused = await (async function refusal(): Promise<unknown> {
+          try {
+            await backend.create({
+              image: 'macos',
+              memoryGiB: 2,
+              name: 'taken-1',
+              vcpus: 2,
+            },);
+            return NOT_REFUSED;
+          }
+          catch (error: unknown) {
+            return error;
+          }
+        })();
+        expect(String(refused,),).toContain('already lists mvm-taken-1',);
+        expect(hosts.creates,).toHaveLength(0,);
+        expect(chain.utm.created,).toHaveLength(0,);
+        expect(chain.utm.machines.has('taken-1',),).toBe(true,);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'leaves a machine another attempt made and keeps the record when a host create fails',
+      fn: async () => {
+        const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
+        await using _clean = cleanupOf(dir,);
+        const chain = chainOf();
+        const notes: HostNote[] = [];
+        const hosts = hostSeamOf({
+          create: async function failsAfterMaking(place, args,) {
+            chain.utm.machines.set(args.name, { name: args.name, provider: 'utm', region: place.alias, state: 'running', },);
+            notes.push({
+              attempt: 'other-attempt',
+              backend: 'utm',
+              computer: 'other-computer',
+              createdAt: '2026-12-25T19:00:00.000Z',
+              folder: '/Volumes/MacData/mvm/other-1-other',
+              machineId: 'other-machine',
+              name: args.name,
+              pid: 9_999_999,
+              processStart: 'other-start',
+              state: 'ready',
+            },);
+            throw new Error('the maker refused after another session made that name',);
+          },
+          memoryBytes: 16 * 1_073_741_824,
+          notesNamed: async function named() {
+            return [...notes,];
+          },
+          places: [{ alias: 'mac-host', backend: 'utm', },],
+        },);
+        const { backend, records, } = await backendOf({
+          chain,
+          dir,
+          hostPlaces: hosts.seam,
+        },);
+        const NOT_REFUSED = Symbol('the create did not throw');
+        const refused = await (async function refusal(): Promise<unknown> {
+          try {
+            await backend.create({
+              image: 'macos',
+              memoryGiB: 2,
+              name: 'other-1',
+              vcpus: 2,
+            },);
+            return NOT_REFUSED;
+          }
+          catch (error: unknown) {
+            return error;
+          }
+        })();
+        expect(String(refused,),).toContain('left untouched',);
+        expect(chain.utm.machines.has('other-1',),).toBe(true,);
+        const record = await records.read('other-1',);
+        const absent = (typeof record) === 'symbol';
+        expect(absent ? undefined : { host: record.host, provider: record.provider, state: record.state, },).toEqual({
+          host: 'mac-host',
+          provider: 'utm',
+          state: 'creating',
+        },);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'ends a failed host create its own note proves and removes the record',
+      fn: async () => {
+        const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
+        await using _clean = cleanupOf(dir,);
+        const chain = chainOf();
+        const identity = await createProviderRecordStore({ dir, },)
+          .identity();
+        const notes: HostNote[] = [];
+        const hosts = hostSeamOf({
+          create: async function failsAfterMaking(place, args,) {
+            chain.utm.machines.set(args.name, { name: args.name, provider: 'utm', region: place.alias, state: 'running', },);
+            notes.push({
+              attempt: 'own-attempt',
+              backend: 'utm',
+              computer: identity.computer,
+              createdAt: '2026-12-25T19:00:00.000Z',
+              folder: '/Volumes/MacData/mvm/own-1-own',
+              name: args.name,
+              pid: identity.pid,
+              processStart: identity.processStart,
+              state: 'making',
+            },);
+            throw new Error('the maker failed after it started',);
+          },
+          memoryBytes: 16 * 1_073_741_824,
+          notesNamed: async function named() {
+            return [...notes,];
+          },
+          places: [{ alias: 'mac-host', backend: 'utm', },],
+        },);
+        const { backend, records, } = await backendOf({
+          chain,
+          dir,
+          hostPlaces: hosts.seam,
+        },);
+        const NOT_REFUSED = Symbol('the create did not throw');
+        const refused = await (async function refusal(): Promise<unknown> {
+          try {
+            await backend.create({
+              image: 'macos',
+              memoryGiB: 2,
+              name: 'own-1',
+              vcpus: 2,
+            },);
+            return NOT_REFUSED;
+          }
+          catch (error: unknown) {
+            return error;
+          }
+        })();
+        expect(String(refused,),).toContain('host mac-host refused own-1',);
+        expect(String(refused,),).not.toContain('the record stays',);
+        expect(chain.utm.machines.has('own-1',),).toBe(false,);
+        const record = await records.read('own-1',);
+        expect(typeof record,).toBe('symbol',);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'passes a host over when its question fails and when it does not answer, and asks the next host',
+      fn: async () => {
+        const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
+        await using _clean = cleanupOf(dir,);
+        const chain = chainOf();
+        const hosts = {
+          creates: [] as { readonly alias: string }[][],
+          seam: {
+            places: async function placesAnswer() {
+              return [
+                { alias: 'mac-off', backend: 'utm', },
+                { alias: 'mac-slow', backend: 'utm', },
+                { alias: 'mac-host', backend: 'utm', },
+              ] as const;
+            },
+            availableMemory: async function availableMemory() {
+              return 16 * 1_073_741_824;
+            },
+            notesNamed: async function named(place,) {
+              if (place.alias === 'mac-off')
+                throw new Error('ssh: connect to host mac-off port 22: No route to host');
+              if (place.alias === 'mac-slow')
+                return await Promise.race([],);
+              return [];
+            },
+            create: async function createOnHost(place,) {
+              return {
+                provider: place.backend,
+                providerName: 'mvm-q-1',
+                sizeLine: 'utm size',
+              };
+            },
+          } satisfies HostPlaces,
+        };
+        const { backend, } = await backendOf({
+          chain,
+          dir,
+          hostPlaces: {
+            ...hosts.seam,
+            questionBoundMs: 20,
+          },
+        },);
+        const made = await backend.create({
+          image: 'macos',
+          memoryGiB: 2,
+          name: 'q-1',
+          vcpus: 2,
+        },);
+        expect(made.provider,).toBe('utm',);
+        expect(made.notes?.join(' '),).toContain('host mac-off was passed over for q-1',);
+        expect(made.notes?.join(' '),).toContain('No route to host',);
+        expect(made.notes?.join(' '),).toContain('host mac-slow did not answer within 20 ms',);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'ends the ssh child when a host question runs out of its bound',
+      fn: async () => {
+        const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
+        await using _clean = cleanupOf(dir,);
+        const pidFile = join(dir, 'ssh-child.pid',);
+        await writeFile(
+          join(dir, 'hosts.jsonc',),
+          JSON.stringify({ hosts: { 'slow-host': { backends: ['utm',], }, }, },),
+        );
+        const script = `const fs=require('node:fs');fs.writeFileSync(${JSON.stringify(pidFile)},String(process.pid));setTimeout(()=>{},60000)`;
+        const prior = new Map<string, string>();
+        for (const [key, value,] of Object.entries({
+          [HOST_SSH_COMMAND_ENV]: JSON.stringify([process.execPath, '-e', script,],),
+          [HOSTS_FILE_ENV]: join(dir, 'hosts.jsonc',),
+          XDG_RUNTIME_DIR: dir,
+        },)) {
+          prior.set(key, process.env[key] ?? '',);
+          process.env[key] = value;
+        }
+        const child = { pid: 0, };
+        await using _restore = {
+          async [Symbol.asyncDispose](): Promise<void> {
+            if (child.pid > 0) {
+              try {
+                process.kill(child.pid, 'SIGKILL',);
+              }
+              catch (error: unknown) {
+                if (!(Error.isError(error,) && ('code' in error) && (error.code === 'ESRCH')))
+                  throw error;
+              }
+            }
+            for (const [key, value,] of prior) {
+              if (value === '')
+                Reflect.deleteProperty(process.env, key,);
+              else
+                process.env[key] = value;
+            }
+          },
+        };
+        const chain = chainOf();
+        const { backend, } = await backendOf({
+          chain,
+          dir,
+          hostPlaces: {
+            ...defaultHostPlaces,
+            questionBoundMs: 500,
+          },
+        },);
+        const started = performance.now();
+        const NOT_REFUSED = Symbol('the create did not throw');
+        const refused = await (async function refusal(): Promise<unknown> {
+          try {
+            await backend.create({
+              image: 'macos',
+              memoryGiB: 2,
+              name: 'abort-1',
+              vcpus: 2,
+            },);
+            return NOT_REFUSED;
+          }
+          catch (error: unknown) {
+            return error;
+          }
+        })();
+        const elapsed = performance.now() - started;
+        expect(String(refused,),).toContain('host slow-host did not answer within 500 ms',);
+        expect(elapsed,).toBeLessThan(2_000,);
+        child.pid = Number((await readFile(pidFile, 'utf8',)).trim(),);
+        expect(child.pid > 0,).toBe(true,);
+        const state = { alive: true, };
+        for (let step = 0; step < 40; step += 1) {
+          try {
+            process.kill(child.pid, 0,);
+            state.alive = true;
+          }
+          catch (error: unknown) {
+            if (Error.isError(error,) && ('code' in error) && (error.code === 'ESRCH')) {
+              state.alive = false;
+              break;
+            }
+            throw error;
+          }
+          // oxlint-disable-next-line no-await-in-loop -- one look at the child per step
+          await delay(25,);
+        }
+        expect(state.alive,).toBe(false,);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'asks no host for overflow when a cloud refused for another reason than room',
+      fn: async () => {
+        const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
+        await using _clean = cleanupOf(dir,);
+        const chain = chainOf();
+        const gcloudOffer = {
+          memoryGiB: 8,
+          model: 'SPOT' as const,
+          priceReadOn: '2026-12-25',
+          priceStatus: 'current' as const,
+          priceUsdPerHour: 0.01,
+          region: 'stand-in-region',
+          vcpus: 4,
+          zone: 'stand-in-zone',
+          custom: false,
+          machineType: 'n4-standard-4',
+        };
+        const hosts = hostSeamOf({
+          create: async function createOnHost(place,) {
+            return {
+              provider: place.backend,
+              providerName: 'mvm-not-full-1',
+              sizeLine: 'host size',
+            };
+          },
+          memoryBytes: 64 * 1_073_741_824,
+          places: [{ alias: 'win-host', backend: 'hyper-v', },],
+        },);
+        const records = createProviderRecordStore({ dir, },);
+        const backend = createAsksEachPlaceInTurnBackend({
+          containerToolchain: async function noContainer() {
+            return { platform: 'linux', podman: false, reason: 'no podman', usable: false, };
+          },
+          hostPlaces: hosts.seam,
+          isLocalCustomTemplate: async function no() {
+            return false;
+          },
+          listAwsOffers: async function noAmazon() {
+            return { failure: '', offers: [], };
+          },
+          listCloudRunOffers: async function noRun() {
+            return [];
+          },
+          listGcloudOffers: async function offers() {
+            return [gcloudOffer,];
+          },
+          logReadings: function log() {},
+          newAttemptId: function attempt() {
+            return 'attempt-1';
+          },
+          notifyOwner: async function notice() {
+            return { failure: '', sent: true, };
+          },
+          probeResources: async function probe() {
+            return { atOrAboveThreshold: false, readings: [], };
+          },
+          providers: {
+            aws: chain.aws.backend,
+            beam: chain.beam.backend,
+            'beam-container': chain['beam-container'].backend,
+            gcloud: chain.gcloud.backend,
+            'gcloud-run': chain['gcloud-run'].backend,
+            'hyper-v': chain['hyper-v'].backend,
+            libvirt: chain.libvirt.backend,
+            podman: chain.podman.backend,
+            utm: chain.utm.backend,
+          },
+          readBeamPriceList: async function beamPrices() {
+            return await fixtureBeamPriceListRead();
+          },
+          readCloudRunPriceList: async function runPrices() {
+            return await fixtureCloudRunPriceListRead();
+          },
+          readGcloudPriceList: async function gcloudPrices() {
+            return await fixtureGcloudPriceListRead();
+          },
+          records,
+          toolchain: async function unusable() {
+            return { kvm: false, platform: 'linux', qemuImg: false, reason: 'no kvm', usable: false, virsh: false, };
+          },
+        },);
+        chain.gcloud.failCreate = new GcloudCreateFailureError({ kind: 'outage', message: 'Google Cloud is down', },);
+        chain.beam.failCreate = new BeamCreateFailureError({ kind: 'outage', message: 'Beam is down', },);
+        const NOT_REFUSED = Symbol('the create did not throw');
+        const refused = await (async function refusal(): Promise<unknown> {
+          try {
+            await backend.create({
+              name: 'not-full-1',
+              needs: ['own-kernel',],
+              vcpus: 2,
+            },);
+            return NOT_REFUSED;
+          }
+          catch (error: unknown) {
+            return error;
+          }
+        })();
+        expect(String(refused,),).toContain('creating not-full-1 failed',);
+        expect(hosts.namesAsked,).toHaveLength(0,);
+        expect(hosts.creates,).toHaveLength(0,);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'asks a host in an auto listing only when a record here names it',
+      fn: async () => {
+        const dir = await mkdtemp(join(homedir(), 'temp', 'agent', 'ah-',),);
+        await using _clean = cleanupOf(dir,);
+        const chain = chainOf();
+        const asked = { hyperV: 0, utm: 0, };
+        chain['hyper-v'] = {
+          ...chain['hyper-v'],
+          backend: {
+            ...chain['hyper-v'].backend,
+            list: async function listHyperV(): Promise<readonly VmInfo[]> {
+              asked.hyperV += 1;
+              return [];
+            },
+          },
+        };
+        chain.utm = {
+          ...chain.utm,
+          backend: {
+            ...chain.utm.backend,
+            list: async function listUtm(): Promise<readonly VmInfo[]> {
+              asked.utm += 1;
+              return [];
+            },
+          },
+        };
+        const hosts = hostSeamOf({
+          create: async function never() {
+            throw new Error('no host should be created on',);
+          },
+          memoryBytes: 16 * 1_073_741_824,
+          places: [{ alias: 'win-host', backend: 'hyper-v', },],
+        },);
+        const { backend, records, } = await backendOf({
+          chain,
+          dir,
+          hostPlaces: hosts.seam,
+        },);
+        chain.gcloud.machines.set('cloud-list-1', { name: 'cloud-list-1', provider: 'gcloud', region: 'stand-in', state: 'running', },);
+        const rows = await backend.list();
+        expect(rows.map(function nameOf(row,) {
+          return row.name;
+        },),).toContain('cloud-list-1',);
+        expect(asked,).toEqual({ hyperV: 0, utm: 0, },);
+        await records.writeCreating({
+          attempt: 'attempt-host-list',
+          createdAt: new Date().toISOString(),
+          host: 'win-host',
+          name: 'cloud-list-1',
+          pid: process.pid,
+          processStart: '',
+          provider: 'hyper-v',
+          state: 'ready',
+          version: 1,
+        },);
+        await backend.list();
+        expect(asked.hyperV,).toBe(1,);
+        expect(asked.utm,).toBe(0,);
       },
       timeout: 60_000,
     },),

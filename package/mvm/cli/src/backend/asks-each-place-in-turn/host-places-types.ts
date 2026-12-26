@@ -8,6 +8,7 @@ import type {
   HostProviderName,
   ProviderRecord,
 } from '../provider-records.ts';
+import type { HostNote, } from '../hosts/host-note-json.ts';
 import type {
   Backend,
   CreatedMachine,
@@ -55,7 +56,23 @@ export type HostPlaces = {
   /**
    Memory programs could have on one host.
    */
-  readonly availableMemory: (place: HostPlace,) => Promise<number>;
+  readonly availableMemory: (place: HostPlace, signal?: AbortSignal,) => Promise<number>;
+  /**
+   Notes standing on one host whose machine has this name.
+
+   @param place - host place to ask
+
+   @param name - machine name without mvm's prefix
+
+   @param signal - abort signal ending the host call when its bound passes
+
+   @returns notes naming that machine
+   */
+  readonly notesNamed: (
+    place: HostPlace,
+    name: string,
+    signal?: AbortSignal,
+  ) => Promise<readonly HostNote[]>;
   /**
    Makes one machine on one host.
    */
