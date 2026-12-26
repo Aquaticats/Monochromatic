@@ -170,6 +170,18 @@ pub(super) fn settle_one(
         let _released: Result<(), _> = claim.release();
         return Err(reason);
     }
+    let stops: crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops =
+        match crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops::from_environment() {
+            Ok(stops) => stops,
+            Err(reason) => {
+                let _released: Result<(), _> = claim.release();
+                return Err(reason);
+            }
+        };
+    if let Err(word) = stops.hold("cloned-recorded") {
+        let _released: Result<(), _> = claim.release();
+        return Err(word);
+    }
     // A command that asked while this try took the claim gets it at once.
     if let Err(word) = give_way_if_asked() {
         let _released: Result<(), _> = claim.release();

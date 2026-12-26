@@ -210,7 +210,7 @@ fn an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way() {
     fixture.select_recovery_program();
     let release: PathBuf = a_release(name);
     let asked: Output =
-        fixture.a_command_that_wakes_the_service("untouched-unmounted", release.as_path());
+        fixture.a_command_that_wakes_the_service("cloned-recorded", release.as_path());
     assert!(asked.status.success());
     fixture.serve_the_real_handler_until("the held try", &|| {
         return release.with_extension("waiting").exists();
