@@ -132,6 +132,9 @@ Start one with `gh workflow run ide-release.yml --ref <branch> --field dry-run=t
 `main` before `gh workflow run` can find it).
 A dispatch from any ref other than `main` is always a dry run,
 and the run refuses `dry-run=false` there.
+On Namespace machines dry run 52005098646 (2026-12-26) took 22 minutes in all:
+11 for the tests and 8 and 20 for the two builds.
+The job times and the gates are in [a product release runs its own tests](../decision/a-product-release-runs-its-own-tests.md#how-much-later-a-release-comes).
 
 The `build` job runs once per architecture (`build (x64)` and `build (arm64)`),
 and both legs must pass before the `checksums` and `release` jobs start.
@@ -235,6 +238,10 @@ Failures that belong to this workflow:
   the two build graphs now differ in a crate that `about.toml` does not cover.
   Both release targets must be listed in `targets` there;
   rerun the `notices` task on each architecture and compare.
+- The tests or a build fail with `could not find slirp4netns` (podman status 127):
+  the Namespace machine setup did not install `slirp4netns`.
+  `package/monorepo-task/core-exec/src/namespace-machine-setup-machine.ts` lists it now,
+  and `.github/actions/namespace-machine-setup` runs that program.
 - The step "Build the base image (terminal release)" or "Build the IDE release build image" fails while downloading:
   the release images (Ubuntu 24.04,
   `Containerfile.release` of `package/terminal/app` and `package/ide/app`,

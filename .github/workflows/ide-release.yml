@@ -125,7 +125,8 @@ jobs:
     # repository variable PUSH_CHECKS_ON_GITHUB_MACHINES is true, the way back of doc/decision/ci-provider.md.
     runs-on: ${{ (vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true') && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-24.04-amd64-16x32-with-features", "namespace-features:container.privileged=true"]') }}
     # The push checks' rust-tests job has 90 minutes: a leg stops starting crates after 50, and a crate's task may hang
-    # to its own limit. This job took 33 minutes in trial run 51938422124 (2026-12-26).
+    # to its own limit. This job took 33 minutes on GitHub's ubuntu-latest in trial run 51938422124 and 11 minutes on a
+    # Namespace machine in dry run 52005098646 (2026-12-26).
     timeout-minutes: 90
     permissions:
       contents: read
@@ -187,7 +188,8 @@ jobs:
           needed: ld-linux-aarch64.so.1 libc.so.6 libfontconfig.so.1 libgcc_s.so.1 libm.so.6
     runs-on: ${{ (vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true') && matrix.runner || fromJSON(matrix.namespaceRunner) }}
     # The longest of 11 runs took 27 minutes (x64; GitHub job timings read on 2026-12-24). The first dry run took
-    # 15 min 37 s up to the renderer gate (doc/decision/ide-releases.md, "First dry run").
+    # 15 min 37 s up to the renderer gate (doc/decision/ide-releases.md, "First dry run"). On Namespace machines dry
+    # run 52005098646 (2026-12-26) took 8 minutes on x64 and 20 minutes on arm64.
     timeout-minutes: 150
     permissions:
       contents: read
