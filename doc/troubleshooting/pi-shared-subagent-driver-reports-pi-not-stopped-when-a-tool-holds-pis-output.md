@@ -364,32 +364,22 @@ Nothing to file,
 and nothing is filed.
 The tracker for the driver's own part is this repository's issue 6651.
 
-Walked through the six constraints:
+Walked through the filing constraints:
 
-1.  Is it really upstream's fault?
-    No.
-    A `close` event that waits for the child's stdio streams is the behaviour the driver's own comment
-    records and the fixture measured,
-    and a tool that inherits its parent's pipes and outlives it is ordinary.
-    The bound that reads the wrong event is this repository's driver.
-2.  Can upstream fix it?
-    Not applicable:
-    there is nothing for Node or Pi to fix.
-3.  Are they supporting this use case?
-    Not applicable.
-4.  Would the repo welcome our contribution?
-    Not applicable,
-    since no contribution is proposed to anyone else's repository.
-5.  Will they fix it?
-    Not applicable.
-6.  Have we prototyped a minimal fix?
-    No,
-    and this round did not:
-    the record's task was the write-up,
-    and issue 6651 asks for a measurement of how long a killed Pi takes
-    before any bound is chosen.
-    The fix shape is workarounds 3 and 4 above,
-    each with its trade-off written down.
+- Is it really upstream's fault?
+  No.
+  A `close` event that waits for the child's stdio streams is the behaviour the driver's own comment
+  records and the fixture measured,
+  and a tool that inherits its parent's pipes and outlives it is ordinary.
+  The bound that reads the wrong event is this repository's driver.
+- Have we prototyped a minimal fix?
+  No,
+  and this round did not:
+  the record's task was the write-up,
+  and issue 6651 asks for a measurement of how long a killed Pi takes
+  before any bound is chosen.
+  The fix shape is workarounds 3 and 4 above,
+  each with its trade-off written down.
 
 `.out-of-scope/` was not consulted,
 because no upstream filing is proposed.

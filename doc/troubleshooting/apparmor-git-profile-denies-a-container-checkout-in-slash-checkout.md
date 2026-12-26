@@ -129,22 +129,16 @@ so a repository hook in `/checkout` still has no grant.
 Nothing to file:
 the missing grant is in this workstation's own profile file.
 
-1. **Is it really upstream's fault?**
-   No.
-   The profile confines Git to the folders it names,
-   as it is meant to.
-2. **Can upstream fix it?**
-   Not reached,
-   because the fault is not upstream's.
-3. **Are they supporting this use case?**
-   Not reached.
-4. **Would the repo welcome our contribution?**
-   Not reached.
-5. **Will they likely fix it?**
-   Not reached.
-6. **Have we prototyped a minimal fix?**
-   The local rule is the whole fix,
-   and it is loaded.
+- **Is it really upstream's fault?**
+  No.
+  The profile confines Git to the folders it names,
+  as it is meant to.
+- **Can upstream fix it?**
+  Not reached,
+  because the fault is not upstream's.
+- **Have we prototyped a minimal fix?**
+  The local rule is the whole fix,
+  and it is loaded.
 
 `.out-of-scope/` was checked and has no entry for AppArmor.
 `.out-of-scope/cargo-workspace.md` names Podman,

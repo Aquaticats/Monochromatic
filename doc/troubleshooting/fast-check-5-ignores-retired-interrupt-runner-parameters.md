@@ -276,30 +276,27 @@ Tradeoffs:
 
 No upstream issue or comment was posted.
 
-1. Is it really upstream's fault?
-   No.
-   The breaking change is documented in the 5.0.0 migration guide at
-   [`from-4.x-to-5.x.md` lines 144 to 158][migration-mapping],
-   with a codemod at lines 188 to 192.
-2. Can upstream fix it?
-   Upstream could warn on unknown runner parameters,
-   but the documented behavior is a completed migration,
-   not a defect.
-   No upstream change is proposed.
-3. Are they supporting this use case?
-   Yes.
-   `InterruptAfterTimeLimitPlugin.ts` documents the plugin example with
-   `plugins: [fc.interruptAfterTimeLimit(1000)]`
-   ([`InterruptAfterTimeLimitPlugin.ts:110` to `:115`][plugin-example]).
-4. Would the repo welcome our contribution?
-   Not assessed because no filing is made;
-   no upstream contact is needed.
-5. Will they likely fix it?
-   No bug to fix;
-   the migration guide already gives the supported form.
-6. Have we prototyped a minimal fix compatible with their architecture?
-   The consumer-side fix in both `src/fuzz-budget.ts` files is the documented
-   plugin migration and is verified by the guard tests above.
+- Is it really upstream's fault?
+  No.
+  The breaking change is documented in the 5.0.0 migration guide at
+  [`from-4.x-to-5.x.md` lines 144 to 158][migration-mapping],
+  with a codemod at lines 188 to 192.
+- Can upstream fix it?
+  Upstream could warn on unknown runner parameters,
+  but the documented behavior is a completed migration,
+  not a defect.
+  No upstream change is proposed.
+- Are they supporting this use case?
+  Yes.
+  `InterruptAfterTimeLimitPlugin.ts` documents the plugin example with
+  `plugins: [fc.interruptAfterTimeLimit(1000)]`
+  ([`InterruptAfterTimeLimitPlugin.ts:110` to `:115`][plugin-example]).
+- Will they likely fix it?
+  No bug to fix;
+  the migration guide already gives the supported form.
+- Have we prototyped a minimal fix compatible with their architecture?
+  The consumer-side fix in both `src/fuzz-budget.ts` files is the documented
+  plugin migration and is verified by the guard tests above.
 
 A search of the fast-check issue tracker for `interruptAfterTimeLimit` on
 2026-12-18 found no report of this ignored-parameter shape.

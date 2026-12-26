@@ -431,30 +431,24 @@ none touching `src/shared/logs-show.c` for a host-name field.
 `gh search prs --repo systemd/systemd "hostname journal output"` returned nothing.
 No branch or pull request was found that is changing this print.
 
-### The six constraints
+### The filing constraints
 
-1.  Is it really upstream's fault?
-    No.
-    The field is printed by design,
-    an option to suppress it has shipped since version 230,
-    and the manual states both the option's scope and its limit.
-    Nothing is wrong with the behaviour or with the wording.
-2.  Can upstream fix it?
-    The behaviour is a documented choice and the code is one `if`,
-    so a change is technically possible and is not the question here.
-3.  Are they supporting this use case?
-    The manual's note states the use case the option does not cover,
-    so the combination "read a journal without the host name showing anywhere" is not one they claim.
-4.  Would the repository welcome the contribution?
-    Not checked,
-    because the first constraint already fails.
-5.  Will they likely fix it?
-    Not checked,
-    for the same reason.
-6.  Is a minimal fix prototyped?
-    None is needed:
-    the behaviour is intended,
-    and the fix at our own boundary is `--no-hostname` or a format that carries no field.
+- Is it really upstream's fault?
+  No.
+  The field is printed by design,
+  an option to suppress it has shipped since version 230,
+  and the manual states both the option's scope and its limit.
+  Nothing is wrong with the behaviour or with the wording.
+- Can upstream fix it?
+  The behaviour is a documented choice and the code is one `if`,
+  so a change is technically possible and is not the question here.
+- Are they supporting this use case?
+  The manual's note states the use case the option does not cover,
+  so the combination "read a journal without the host name showing anywhere" is not one they claim.
+- Is a minimal fix prototyped?
+  None is needed:
+  the behaviour is intended,
+  and the fix at our own boundary is `--no-hostname` or a format that carries no field.
 
 ### Risk to the poster
 

@@ -219,21 +219,17 @@ Evidence:
 ## Why we do not file this upstream
 
 The behaviour is correct per the TypeScript specification.
-Walking the 5 constraints:
+Walking the filing constraints:
 
-1.  **Is it really upstream's fault?**
-    No;
-     the narrowing rule is documented and consistent.
-2.  **Can upstream fix it?**
-    Changing the narrowing rule to "intersect with the original input type" would break
-    existing valid code and undermine the safety contract `unknown` provides.
-3.  **Are they supporting this use case?**
-    Yes;
-     both the `unknown` pattern and the generic-extends pattern are documented.
-4.  **Will they likely fix it?**
-    N/A.
-5.  **Have we prototyped a minimal fix?**
-    N/A.
+- **Is it really upstream's fault?**
+  No;
+   the narrowing rule is documented and consistent.
+- **Can upstream fix it?**
+  Changing the narrowing rule to "intersect with the original input type" would break
+  existing valid code and undermine the safety contract `unknown` provides.
+- **Are they supporting this use case?**
+  Yes;
+   both the `unknown` pattern and the generic-extends pattern are documented.
 
 Decision:
 no upstream report.

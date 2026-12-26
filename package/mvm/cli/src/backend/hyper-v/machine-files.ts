@@ -47,9 +47,11 @@ import {
  */
 export async function hyperVPushFile({
   guestPath,
+  host,
   hostPath,
   name,
 }: {
+  readonly host?: string;
   readonly name: string;
   readonly hostPath: string;
   readonly guestPath: string;
@@ -60,7 +62,10 @@ export async function hyperVPushFile({
   const {
     alias,
     note,
-  } = await readyNoteOf({ name, },);
+  } = await readyNoteOf({
+    ...(host === undefined ? {} : { host, }),
+    name,
+  },);
   if (isWindowsMachineNote(note,)) {
     return await windowsMachinePushFile({
       alias,

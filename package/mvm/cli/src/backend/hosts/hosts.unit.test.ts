@@ -747,10 +747,11 @@ process.kill(process.pid, 'SIGKILL');`,
           },
         );
         expect(child.signal,).toBe('SIGKILL',);
+        // The first look clears the hold of the killed maker. A wait too short for a second look shows that the same look takes the host.
         await acquireHostHold({
           alias: 'mac-host',
           os: 'macos',
-          waitMs: 1_000,
+          waitMs: 1,
         },);
         await releaseHostHold({
           alias: 'mac-host',

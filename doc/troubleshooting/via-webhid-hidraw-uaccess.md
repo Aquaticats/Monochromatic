@@ -198,25 +198,22 @@ or disable the browser sandbox.
 
 ## Upstream filing decision
 
-1.  **Is it really upstream's fault?**
-    No. VIA discovered the device,
-    and udev correctly enforced the existing device-node permissions.
-    The local configuration lacked a keyboard-specific grant.
-2.  **Can upstream fix it?**
-    No VIA or systemd code change was required.
-    The local udev rule now supplies the intended access.
-3.  **Are they supporting this use case?**
-    systemd's `uaccess` builtin explicitly supports granting an active local session access to tagged device nodes.
-4.  **Would the repo welcome our contribution?**
-    Not evaluated because no upstream defect was found
-    and no public report is recommended.
-5.  **Will they likely fix it?**
-    Not predicted and not needed for this local rule.
-6.  **Have we prototyped a compatible fix?**
-    The device-specific rule passed udev evaluation,
-    produced the user ACL,
-    allowed both user and enforcing-Helium opens,
-    and restored real VIA initialization.
+- **Is it really upstream's fault?**
+  No. VIA discovered the device,
+  and udev correctly enforced the existing device-node permissions.
+  The local configuration lacked a keyboard-specific grant.
+- **Can upstream fix it?**
+  No VIA or systemd code change was required.
+  The local udev rule now supplies the intended access.
+- **Are they supporting this use case?**
+  systemd's `uaccess` builtin explicitly supports granting an active local session access to tagged device nodes.
+- **Will they likely fix it?**
+  Not predicted and not needed for this local rule.
+- **Have we prototyped a compatible fix?**
+  The device-specific rule passed udev evaluation,
+  produced the user ACL,
+  allowed both user and enforcing-Helium opens,
+  and restored real VIA initialization.
 
 No upstream issue or additive comment is recommended.
 This record does not authorize other keyboard models,

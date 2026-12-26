@@ -34,6 +34,9 @@ const CREATE_TIME_LIMIT_MS: Readonly<Record<RecordProviderName, () => Promise<nu
   hetzner: async function hetznerCreateLimit(): Promise<number> {
     return (await import('./hetzner/api.ts')).ACTION_TIMEOUT_MS;
   },
+  'hyper-v': async function hyperVCreateLimit(): Promise<number> {
+    return (await import('./gcloud/create-limits.ts')).GCLOUD_CREATE_TIMEOUT_MS;
+  },
   // libvirt's create has no bound of its own; keep its record for the same
   // five-minute grace the cloud creates use.
   libvirt: async function libvirtCreateLimit(): Promise<number> {
@@ -44,6 +47,9 @@ const CREATE_TIME_LIMIT_MS: Readonly<Record<RecordProviderName, () => Promise<nu
   },
   podman: async function podmanCreateLimit(): Promise<number> {
     return (await import('./podman/create.ts')).CREATE_TIMEOUT_MS;
+  },
+  utm: async function utmCreateLimit(): Promise<number> {
+    return (await import('./gcloud/create-limits.ts')).GCLOUD_CREATE_TIMEOUT_MS;
   },
 };
 

@@ -178,29 +178,23 @@ The round that met this refusal took the first workaround for that reason.
 ## Upstream filing decision
 
 Nothing is filed,
-and this subsection walks the six constraints because the audit trail is the point.
+and this subsection walks the filing constraints because the audit trail is the point.
 
-1. **Is it really upstream's fault?**
-   No.
-   AppArmor denies what a profile does not name as its documented behaviour,
-   and the profile that decides here is this workstation's `/etc/apparmor.d/local/git`,
-   which the coordinating session maintains.
-2. **Can upstream fix it?**
-   Not applicable,
-   because there is no upstream defect to fix.
-3. **Are they supporting this use case?**
-   The project documents that a confined program reads only what its profile names,
-   which is exactly this behaviour.
-4. **Would the repo welcome our contribution?**
-   Not reached,
-   because nothing of ours belongs in that tracker.
-5. **Will they likely fix it?**
-   Not reached,
-   for the same reason.
-6. **Have we prototyped a minimal fix?**
-   The minimal fix is the one-line `local/git` rule in section `Upstream filing decision`,
-   and it is the host owner's to load,
-   not a patch to another project.
+- **Is it really upstream's fault?**
+  No.
+  AppArmor denies what a profile does not name as its documented behaviour,
+  and the profile that decides here is this workstation's `/etc/apparmor.d/local/git`,
+  which the coordinating session maintains.
+- **Are they supporting this use case?**
+  The project documents that a confined program reads only what its profile names,
+  which is exactly this behaviour.
+- **Would the repo welcome our contribution?**
+  Not reached,
+  because nothing of ours belongs in that tracker.
+- **Have we prototyped a minimal fix?**
+  The minimal fix is the one-line `local/git` rule in section `Upstream filing decision`,
+  and it is the host owner's to load,
+  not a patch to another project.
 
 `.out-of-scope/` was checked,
 and it holds no entry that names AppArmor or Git hooks,

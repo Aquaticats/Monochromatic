@@ -402,26 +402,15 @@ sudo systemctl reload systemd-resolved
 
 `.out-of-scope/` holds no entry for IVPN or `systemd-resolved` (checked 2026-12-14).
 
-1.  Is it really upstream's fault?
-    No.
-    `IsDnsOverTlsSupported` returns a constant `false` on Linux,
-    a stated platform limit rather than a defect,
-    and `systemd-resolved` behaves as its manual describes.
-2.  Can upstream fix it?
-    Not assessed:
-    there is no defect to fix.
-3.  Are they supporting this use case?
-    DoT is a supported setting on other platforms (`daemon/service/dns/dns_windows.go` matched a code search for
-    `EncryptionDnsOverTls`);
-    on Linux the client says it is not.
-4.  Would the repository welcome a contribution?
-    Not checked,
-    because constraint 1 fails.
-5.  Will they likely fix it?
-    Not checked.
-6.  Prototype:
-    none,
-    because there is no defect.
+- Is it really upstream's fault?
+  No.
+  `IsDnsOverTlsSupported` returns a constant `false` on Linux,
+  a stated platform limit rather than a defect,
+  and `systemd-resolved` behaves as its manual describes.
+- Are they supporting this use case?
+  DoT is a supported setting on other platforms (`daemon/service/dns/dns_windows.go` matched a code search for
+  `EncryptionDnsOverTls`);
+  on Linux the client says it is not.
 
 Nothing to file.
 A feature request for Linux DoT would carry the poster's account in front of strangers for a need this machine

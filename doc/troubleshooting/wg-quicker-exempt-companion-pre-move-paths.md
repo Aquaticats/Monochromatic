@@ -226,22 +226,18 @@ The failing code is first-party
 (`package/wg/cli-quicker`),
 so there is no external tracker to file against.
 
-Walking the six constraints anyway:
+Walking the filing constraints anyway:
 
-1.  **Is it really upstream's fault?**
-    No;
-    there is no upstream and the stale literals are ours,
-    introduced by `113633b259`.
-2.  **Can upstream fix it?**
-    Not applicable;
-    the fix landed here as `34df734099`.
-3.  **Are they supporting this use case?**
-    Not applicable.
-4.  **Would the repo welcome our contribution?**
-    Not applicable;
-    the work is already committed in this repository.
-5.  **Will they likely fix it?**
-    Not applicable.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
-    `34df734099` corrects the three layout literals and `03ca61953c` locks every discovery branch,
-    with the guard-removal experiment recorded in [Verification](#verification).
+- **Is it really upstream's fault?**
+  No;
+  there is no upstream and the stale literals are ours,
+  introduced by `113633b259`.
+- **Can upstream fix it?**
+  Not applicable;
+  the fix landed here as `34df734099`.
+- **Would the repo welcome our contribution?**
+  Not applicable;
+  the work is already committed in this repository.
+- **Have we prototyped a minimal fix compatible with their architecture?**
+  `34df734099` corrects the three layout literals and `03ca61953c` locks every discovery branch,
+  with the guard-removal experiment recorded in [Verification](#verification).
