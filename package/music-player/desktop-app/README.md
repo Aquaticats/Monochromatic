@@ -729,6 +729,19 @@ install the file of a newer release over it.
 The installation gives the player the Music folder permission from the start,
 and the manifest lets it ask the system about drives so an eject lets go of them.
 
+**Written by Claude.**
+A remote repository is planned but **not yet available**:
+no Worker,
+bucket or workflow secret exists yet.
+The two description files
+[`flatpak/music-player.flatpakrepo`](flatpak/music-player.flatpakrepo) and
+[`flatpak/music-player.flatpakref`](flatpak/music-player.flatpakref)
+hold the placeholder signing key the release step replaces before upload;
+[the runbook](../../../doc/runbook/music-player-flatpak-repository.md)
+creates the bucket,
+Worker,
+secrets and key.
+
 `pants --no-pantsd export-codegen //package/music-player/desktop-app:build.flatpak` builds the commit checked out
 into the unsigned repository folder `dist/flatpak/repo`
 and `dist/flatpak/dev.monochromatic.musicplayer.flatpak` (the single file),

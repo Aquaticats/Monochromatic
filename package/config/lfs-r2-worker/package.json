@@ -19,6 +19,7 @@
     "./ts/*": "./src/*"
   },
   "dependencies": {
+    "@monochromatic-dev/config-r2-bucket-worker-support": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/or-throw-core": "workspace:*"
   },

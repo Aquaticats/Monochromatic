@@ -354,9 +354,7 @@ internal class BackgroundSweepRun(
     private val readLedger: (Context) -> SweepLedgerRead = ::readSweepLedger,
     private val writeLedger: (Context, SweepLedger) -> Unit = ::writeSweepLedger,
     private val placeOfFolder: suspend (Context, Uri) -> MusicFolderPlace = ::lookAtFolder,
-    private val measuredInFolder: (Context, String) -> Boolean = { appContext, uri ->
-        MusicFolderProcessOwner.of(appContext).known.measuredWhole(uri)
-    },
+    private val measuredInFolder: ((Context, String) -> Boolean)? = null,
     private val showFiles: suspend (Context, Uri, List<Track>, () -> Boolean) -> Unit = ::showToFolder,
     private val flushFolder: (Context) -> Unit = { appContext -> MusicFolderProcessOwner.of(appContext).flush() },
     private val registerViews: suspend (Context, List<Track>) -> Unit = { appContext, tracks ->
@@ -477,10 +475,36 @@ internal class BackgroundSweepRun(
             Log.i(BACKGROUND_TAG, "PeakSweepWorker kept the stored ledger because the cache stayed locked")
             return BackgroundSweepResult.LEDGER_LOCKED
         }
+        /**
+         * Whether the row of [rows] at [at] needs no whole measurement, from the folder's columns when they hold it.
+         */
+        val measuredAt: (PackedTracks, Int) -> Boolean
+        /** Whether the address needs no whole measurement. */
+        val measured: (String) -> Boolean
+        /** A test's stand-in for the folder's measurement check, or null for the process's holder. */
+        val custom: ((Context, String) -> Boolean)? = measuredInFolder
+        if (custom == null) {
+            /** What is known of the folder's tracks. */
+            val known: MusicFolderKnownLevels = MusicFolderProcessOwner.of(context).known
+            measured = { uri -> known.measuredWhole(uri) }
+            measuredAt = { list, at -> known.measuredWhole(list, at) }
+        } else {
+            measured = { uri -> custom(context, uri) }
+            measuredAt = { _, at -> custom(context, listed[at]) }
+        }
         /** The same, without failures for files whose folder's file holds their level by now. */
         val storedLedger: SweepLedger = if (inFile) {
             readBack.record(
-                done = signedSongs(listed, rows) { uri -> measuredInFolder(context, uri) },
+                done = if (rows != null) {
+                    signedSongs(
+                        uris = listed,
+                        list = rows,
+                        wanted = measured,
+                        wantedAt = { at -> measuredAt(rows, at) },
+                    )
+                } else {
+                    signedSongs(uris = listed, list = rows, wanted = measured)
+                },
                 failures = emptyList(),
                 noteSwept = false,
             ).ledger
@@ -492,7 +516,8 @@ internal class BackgroundSweepRun(
             uris = listed,
             list = rows,
             retryFailed = false,
-            measured = { uri -> inFile && measuredInFolder(context, uri) },
+            measured = { uri -> inFile && measured(uri) },
+            measuredAt = rows?.let { list -> { at -> inFile && measuredAt(list, at) } },
         )
         if (plan.todo.isEmpty()) {
             // Failures that their folder's file has made good since are forgotten, and their notice with the last.
