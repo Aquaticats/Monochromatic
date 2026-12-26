@@ -3018,7 +3018,7 @@ and `XDG_RUNTIME_DIR` a short path of the run's own.
   `gcloud-cachyos-plain` (`bash: line 14: zstd: command not found`),
   `destroy-says-which-step-stopped` (`ENOENT` in its fixture) and
   `move-images-into-the-cache-folder` (`expected [] to have a length of 1`).
-- After all runs the host showed only the owner's machine (`Win11-GPUP`),
+- After all runs the host showed only the owner's machine,
   no `mvm-*` scheduled task and the root folders `base`,
   `notes` and `winapp`;
   `mvm --backend hyper-v list` answered `no VMs found`,
