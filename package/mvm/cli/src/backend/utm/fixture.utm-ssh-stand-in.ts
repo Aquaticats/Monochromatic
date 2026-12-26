@@ -438,6 +438,31 @@ if (!args.includes('--entitlements')) { process.stderr.write('no entitlements na
 `,
     { mode: 0o755, },
   );
+  // nc stands in for the monitor connection: reading a screendump command it
+  // writes the PPM the state's screen.json asks for.
+  await writeFile(
+    join(
+      bin,
+      'nc',
+    ),
+    `#!/usr/bin/env node
+const fs = require('node:fs')
+const path = require('node:path')
+const state = process.env.MVM_FAKE_SSH_STATE
+const input = fs.readFileSync(0, 'utf8')
+const m = input.split('\\n')[0].match(/^screendump (.+)$/)
+if (!m) process.exit(0)
+let world = {}
+try { world = JSON.parse(fs.readFileSync(path.join(state, 'screen.json'), 'utf8')) } catch {}
+if (world.mode === 'inactive') { process.stdout.write('Error: Display output is not active.\\n'); process.exit(0) }
+if (world.mode === 'nofile') process.exit(0)
+const header = 'P6\\n2 2\\n255\\n'
+const pixels = world.mode === 'black' ? Buffer.alloc(12) : Buffer.from([255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255])
+fs.writeFileSync(m[1], Buffer.concat([Buffer.from(header, 'ascii'), pixels]))
+process.stdout.write('(qemu) ')
+`,
+    { mode: 0o755, },
+  );
   return bin;
 }
 

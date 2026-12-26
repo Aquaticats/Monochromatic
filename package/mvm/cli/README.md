@@ -176,7 +176,13 @@ and removing the attempt folder only after the helper process is gone.
 Apple allows at most two macOS machines at a time on a Mac.
 A macOS machine takes at most 4 processors and 6 GiB of memory;
 `--network none` is refused,
-because it removes SSH and no serial agent exists yet.
+because the helper gives the machine Apple's Virtualization framework network device and `VZVirtualMachineConfiguration` has no built-in guest agent channel for macOS (only console,
+serial and socket devices a guest must drive itself),
+so without the network device nothing here can run a command or copy a file inside it.
+`mvm --backend utm screenshot` refuses a macOS machine,
+because its screen exists only in a `VZVirtualMachineView` window (`Virtualization.framework` header `VZVirtualMachineView.h`),
+the helper opens no window,
+and the framework has no call that reads pixels a view did not show.
 Not built yet for macOS machines:
 `--image` other than `macos`,
 `windows` or `ubuntu`,
@@ -226,6 +232,16 @@ and words with quotes,
 spaces,
 dollar signs and umlauts;
 `push` and `pull` carry base64 over SSH.
+`mvm --backend utm screenshot <name> <file>` gives a PNG of the Windows for Arm machine's screen:
+it asks QEMU's monitor socket in the attempt folder for a PPM picture without a window,
+refuses a missing socket,
+a QEMU refusal (`Display output is not active.`) or an all-black frame without writing a file,
+and encodes a drawn frame as PNG on this computer.
+`--network none` is refused for a Windows machine:
+adding UTM's own virtio-serial guest-agent device to its QEMU made the kept Windows base enter Automatic Repair ("Diagnosing your PC");
+QEMU's monitor alone carries only the screen,
+keys and power-off,
+not commands or files.
 mvm activates nothing in Windows.
 A Windows machine takes at most 4 processors and 6 GiB of memory;
 `--network none` is refused.

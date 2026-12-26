@@ -14,6 +14,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  rm,
   stat,
   utimes,
   writeFile,
@@ -613,6 +614,76 @@ await describe({
           expect(text,).toContain('Connection reset by 127.0.0.1 port 2222',);
           expect(text,).toContain('exit 255',);
           expect(text,).not.toContain('timeout-screen.ppm',);
+        },);
+      },
+    },),
+    it({
+      name: 'saves a Windows machine screen as PNG and refuses a black frame, a QEMU refusal and a machine without a monitor socket',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await createMachine({ name: 'win-shot', world, },);
+          const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
+          const folder = notes[0]?.folder ?? '';
+          const out = join(world.state, 'win-shot.png',);
+          expect(await utmBackend.screenshot({ file: out, name: 'win-shot', },),).toBe(out,);
+          const bytes = await readFile(out,);
+          expect([...bytes.subarray(0, 8,),],).toEqual([137, 80, 78, 71, 13, 10, 26, 10,],);
+          await writeFile(join(world.state, 'screen.json',), JSON.stringify({ mode: 'black', },),);
+          const refused = join(world.state, 'refused.png',);
+          let black: unknown;
+          try {
+            await utmBackend.screenshot({ file: refused, name: 'win-shot', },);
+          }
+          catch (error: unknown) {
+            black = error;
+          }
+          expect(String(black,),).toContain('all black',);
+          expect(await pathStands(refused,),).toBe(false,);
+          await writeFile(join(world.state, 'screen.json',), JSON.stringify({ mode: 'inactive', },),);
+          let inactive: unknown;
+          try {
+            await utmBackend.screenshot({ file: refused, name: 'win-shot', },);
+          }
+          catch (error: unknown) {
+            inactive = error;
+          }
+          expect(String(inactive,),).toContain('no display output yet',);
+          await rm(join(folder, 'monitor.sock',), { force: true, },);
+          let noSocket: unknown;
+          try {
+            await utmBackend.screenshot({ file: refused, name: 'win-shot', },);
+          }
+          catch (error: unknown) {
+            noSocket = error;
+          }
+          expect(String(noSocket,),).toContain('holds no QEMU monitor socket',);
+          await utmBackend.destroy({ by: 'name', word: 'win-shot', },);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses --network none on a Windows machine with the measured Automatic Repair reason',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          let net: unknown;
+          try {
+            await utmBackend.create({
+              host: world.alias,
+              image: 'windows',
+              memoryGiB: 2,
+              name: 'win-none',
+              network: 'none',
+              vcpus: 2,
+            },);
+          }
+          catch (error: unknown) {
+            net = error;
+          }
+          expect(String(net,),).toContain('Automatic Repair',);
+          expect(String(net,),).toContain('no machine was made',);
+          expect(await readHostNotes({ alias: world.alias, os: 'macos', },),).toHaveLength(0,);
         },);
       },
     },),

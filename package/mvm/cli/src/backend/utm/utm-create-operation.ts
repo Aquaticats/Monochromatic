@@ -148,8 +148,7 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
    */
   const alias = await utmAliasOf((args.host === undefined ? {} : { host: args.host, }),);
   if (args.network === 'none') {
-    // The trial never ran a machine with its network removed; refuse clearly.
-    throw new Error('the utm backend cannot make a machine with --network none: removing the only network device removes UTM\'s own command channel and SSH, and no serial agent exists yet',);
+    throw new Error('the utm backend cannot make a Linux machine with --network none: the bundle runs on UTM\'s Apple backend (Backend Apple in config.plist) whose empty Network array removes every network device, utmctl exec and utmctl file answer "Operation not supported by the backend." for that backend (measured 2026-12-26), and the bundle\'s Serial port is a PTY only UTM\'s window reads, so nothing here can reach a guest without its network; no machine was made',);
   }
   /**
    Identifier known before anything starts.

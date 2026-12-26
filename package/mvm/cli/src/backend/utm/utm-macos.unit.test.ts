@@ -396,5 +396,47 @@ await describe({
         },);
       },
     },),
+    it({
+      name: 'refuses a macOS screenshot and --network none, naming what the framework and helper offer',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await utmBackend.create({
+            host: world.alias,
+            image: 'macos',
+            memoryGiB: 2,
+            name: 'mac-shot',
+            vcpus: 2,
+          },);
+          const out = join(world.state, 'mac-shot.png',);
+          let shot: unknown;
+          try {
+            await utmBackend.screenshot({ file: out, name: 'mac-shot', },);
+          }
+          catch (error: unknown) {
+            shot = error;
+          }
+          expect(String(shot,),).toContain('VZVirtualMachineView',);
+          expect(await pathStands(out,),).toBe(false,);
+          let net: unknown;
+          try {
+            await utmBackend.create({
+              host: world.alias,
+              image: 'macos',
+              memoryGiB: 2,
+              name: 'mac-none',
+              network: 'none',
+              vcpus: 2,
+            },);
+          }
+          catch (error: unknown) {
+            net = error;
+          }
+          expect(String(net,),).toContain('VZVirtualMachineConfiguration',);
+          expect(String(net,),).toContain('no machine was made',);
+          await utmBackend.destroy({ by: 'name', word: 'mac-shot', },);
+        },);
+      },
+    },),
   ],
 },);

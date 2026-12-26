@@ -125,6 +125,13 @@ export {
 } from './mac-guest-ssh-transport.ts';
 export { describeWindowsGuestSshFailure, } from './windows-guest-ssh-failure.ts';
 export { captureWindowsGuestScreen, } from './windows-guest-screendump.ts';
+export { screenshot, } from './utm-screenshot.ts';
+export {
+  encodePng,
+  isAllBlack,
+  parsePpm,
+  type ScreenPicture,
+} from './screen-ppm-to-png.ts';
 export {
   macStarterProcessPath,
   macosHelperProcessPath,
