@@ -261,21 +261,42 @@ await describe({
         it({
           name: 'names nothing for a list that holds more than data, which a comparison could miss',
           fn: async () => {
-            for (const more of ['new Map([[\'package/a/core\', 1,],],)', '() => \'package/a/core\'', '[{ folder: \'package/a/core\', when: () => true, },]',]) {
-              expect(await changedFoldersOfListTexts({
-                before: `export const LIST = ${more};\n`,
-                after: `export const LIST = ${more.replace('a/core', 'b/core',)};\n`,
-              },),).toStrictEqual({ present: false, },);
-            }
+            /**
+             Three lists a comparison as data would call equal.
+             */
+            const lists = [
+              'new Map([[\'package/a/core\', 1,],],)',
+              '() => \'package/a/core\'',
+              '[{ folder: \'package/a/core\', when: () => true, },]',
+            ];
+            expect(await Promise.all(lists.map(async function changedOf(list: string,) {
+              return await changedFoldersOfListTexts({
+                before: `export const LIST = ${list};\n`,
+                after: `export const LIST = ${list.replace('a/core', 'b/core',)};\n`,
+              },);
+            },),),).toStrictEqual(lists.map(function unread() {
+              return { present: false, };
+            },),);
           },
         },),
         it({
           name: 'loads every list this checkout holds, so none chooses every package for want of reading it',
           fn: async () => {
-            for (const path of PACKAGE_LIST_DATA_PATHS) {
+            expect(await Promise.all(PACKAGE_LIST_DATA_PATHS.map(async function readOf(path: string,) {
+              /**
+               The list as this checkout holds it.
+               */
               const text = readFileSync(new URL(`../../../../${path}`, import.meta.url,), 'utf8',);
-              expect([path, await changedFoldersOfListTexts({ before: text, after: text, },),],).toStrictEqual([path, { present: true, value: [], },],);
-            }
+              return [
+                path,
+                await changedFoldersOfListTexts({ before: text, after: text, },),
+              ];
+            },),),).toStrictEqual(PACKAGE_LIST_DATA_PATHS.map(function followed(path: string,) {
+              return [
+                path,
+                { present: true, value: [], },
+              ];
+            },),);
           },
         },),
         it({
