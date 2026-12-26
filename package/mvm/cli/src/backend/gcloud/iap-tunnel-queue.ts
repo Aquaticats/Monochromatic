@@ -49,15 +49,15 @@ export type IapTunnelQueue = {
    */
   readonly isEmpty: () => boolean;
   /**
-   Runs one callback once every byte is confirmed.
+   Resolves once every queued and unconfirmed byte is confirmed.
    */
-  readonly onDrained: (callback: () => void,) => void;
+  readonly whenDrained: () => Promise<void>;
 };
 
 /**
  Returned when no frame waits to be sent.
  */
-export const NO_FRAME: unique symbol = Symbol('no frame waits to be sent',);
+export const NO_FRAME: unique symbol = Symbol('NO_FRAME_SENTINEL: no frame waits to be sent',);
 
 /**
  Makes an empty queue.
@@ -80,7 +80,7 @@ export function createTunnelQueue(): IapTunnelQueue {
    */
   const unconfirmed: Uint8Array[] = [];
   /**
-   Callbacks waiting for the queue to drain.
+   Resolvers waiting for the queue to drain.
    */
   const drained: (() => void)[] = [];
   /**
@@ -96,56 +96,61 @@ export function createTunnelQueue(): IapTunnelQueue {
     return (unsent.length === 0) && (unconfirmed.length === 0);
   }
   /**
-   Runs drained waiters when nothing remains.
-
-   @returns nothing
+   Resolves drained waiters when nothing remains.
    */
   function settleDrained(): void {
-    if (isEmpty()) {
-      for (const callback of drained.splice(0,))
-        callback();
+    if (!isEmpty())
+      return;
+    for (const resolve of drained.splice(0,))
+      resolve();
+  }
+  /**
+   Discards confirmed bytes from the front of the unconfirmed list.
+
+   @param bytes - cumulative confirmed count
+   */
+  function discardConfirmed(bytes: number,): void {
+    if (bytes < counts.confirmed)
+      throw new IapTunnelProtocolError(`server confirmed ${String(bytes,)} bytes after ${String(counts.confirmed,)}`,);
+    /**
+     Bytes still to discard, updated as chunks leave the list.
+     */
+    const remaining = { value: bytes - counts.confirmed, };
+    while ((remaining.value > 0) && (unconfirmed.length > 0)) {
+      /**
+       Oldest unconfirmed chunk.
+       */
+      const [chunk,] = unconfirmed;
+      if (chunk === undefined)
+        break;
+      if (chunk.length > remaining.value) {
+        unconfirmed[0] = chunk.slice(remaining.value,);
+        counts.confirmed += remaining.value;
+        remaining.value = 0;
+      }
+      else {
+        unconfirmed.shift();
+        counts.confirmed += chunk.length;
+        remaining.value -= chunk.length;
+      }
     }
+    if (remaining.value > 0)
+      throw new IapTunnelProtocolError(`server confirmed ${String(bytes,)} bytes but only ${String(counts.confirmed,)} were sent`,);
+    settleDrained();
   }
   return {
     confirm(bytes: number,): void {
-      if (bytes < counts.confirmed)
-        throw new IapTunnelProtocolError(`server confirmed ${String(bytes,)} bytes after ${String(counts.confirmed,)}`,);
-      /**
-       Bytes still to discard from the front of the unconfirmed list.
-       */
-      let remaining = bytes - counts.confirmed;
-      while ((remaining > 0) && (unconfirmed.length > 0)) {
-        /*
-         Oldest unconfirmed chunk, which exists because the list is not empty.
-         */
-        const [chunk,] = unconfirmed;
-        if (chunk === undefined)
-          break;
-        if (chunk.length > remaining) {
-          unconfirmed[0] = chunk.slice(remaining,);
-          counts.confirmed += remaining;
-          remaining = 0;
-        }
-        else {
-          unconfirmed.shift();
-          counts.confirmed += chunk.length;
-          remaining -= chunk.length;
-        }
-      }
-      if (remaining > 0)
-        throw new IapTunnelProtocolError(`server confirmed ${String(bytes,)} bytes but only ${String(counts.confirmed,)} were sent`,);
-      settleDrained();
+      discardConfirmed(bytes,);
     },
+    /**
+     Cumulative byte count the server confirmed.
+
+     @returns the confirmed count
+     */
     get confirmedBytes(): number {
       return counts.confirmed;
     },
     isEmpty,
-    onDrained(callback: () => void,): void {
-      if (isEmpty())
-        callback();
-      else
-        drained.push(callback,);
-    },
     push(data: Uint8Array,): void {
       for (let offset = 0; offset < data.length; offset += IAP_TUNNEL_MAX_DATA_FRAME) {
         unsent.push(data.slice(
@@ -162,5 +167,15 @@ export function createTunnelQueue(): IapTunnelQueue {
     },
     unconfirmed,
     unsent,
+    whenDrained(): Promise<void> {
+      if (isEmpty())
+        return Promise.resolve();
+      /**
+       Settles when the queue drains.
+       */
+      const waiter = Promise.withResolvers<void>();
+      drained.push(waiter.resolve,);
+      return waiter.promise;
+    },
   };
 }

@@ -118,7 +118,17 @@ export type IapWebSocketRequest = IapWebSocketHandlers & {
 /**
  Opens one WebSocket connection and resolves once the server accepted it.
 
- @param request - URL, headers, origin, subprotocol and handlers
+ @param headers - handshake headers including the bearer token
+
+ @param onClose - receiver of the connection ending
+
+ @param onMessage - receiver of each binary message
+
+ @param origin - Origin header value
+
+ @param subprotocol - WebSocket subprotocol name
+
+ @param url - address to open
 
  @returns the open connection
 
