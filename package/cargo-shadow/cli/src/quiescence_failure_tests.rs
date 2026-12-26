@@ -491,15 +491,7 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
         );
         assert!(
             control_ready.exists() && !control_transaction.writers_may_remain(),
-            "{words_of_the_run_without_a_fault}: the run with nothing armed did not run its writer or reported writers that may remain (ready={}, writers_may_remain={}, reason={:?}, control={}, stderr={:?})",
-            control_ready.exists(),
-            control_transaction.writers_may_remain(),
-            control_transaction.writers_may_remain_reason(),
-            the_runs_own_answer(&control),
-            match &control {
-                Ok(output) => String::from_utf8_lossy(&output.stderr).to_string(),
-                Err(error) => error.to_string(),
-            }
+            "{words_of_the_run_without_a_fault}: the run with nothing armed did not run its writer or reported writers that may remain"
         );
         drop(control_transaction);
 
@@ -512,6 +504,19 @@ fn a_failure_after_the_start_to_stop_inspect_or_empty_the_scope_is_not_quiescent
         let words_of_the_fault_arm: String =
             the_arm_these_words_are_about(fault, TheArm::WithTheArmedFault);
         let ready: PathBuf = root.path().join("writer-ready");
+        // What:     `if matches!(fault, Point::ContainmentInspection)` also arms the stop-stuck switch for the inspection iteration.
+        // Why:      The stop needs no inspection when `cgroup.kill` emptied the scope before its first population read, which a
+        //           loaded host does; a stop that hit its bound reports at once and its listing calls the inspection switch, so
+        //           the fault is reached on every host.
+        // Gotcha:   Both switches are consumed by one run: stop-stuck by the stop's first check, inspection by the listing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (fault === Point.ContainmentInspection) arm(Point.ContainmentStopStuck)
+        // ```
+        if matches!(fault, Point::ContainmentInspection) {
+            arm(Point::ContainmentStopStuck);
+        }
         arm(fault);
 
         let result = output_within(
