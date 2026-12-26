@@ -221,8 +221,8 @@ Being worked on:
   - The inspections of the nested session
     (`ci/nested-wayland-session-cli-its-inspections-run-in-the-push-checks`),
     and after them those of `ide/app`.
-  - `//:lint.dprint` waits for the owner
-    ([the question](questions-for-the-owner.md)).
+  - `//:lint.dprint` goes with the next landing,
+    as the owner decided on 2026-12-26.
   - No job lints the three TypeScript files of the root,
     `.changeset/changelog.ts`,
     `.pnpmfile.mjs` and `oxlint.config.ts`.
