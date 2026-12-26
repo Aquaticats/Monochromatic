@@ -89,39 +89,41 @@ await describe({
   ],
 },);
 
-for (const matrixOf of [closureShardMatrixOf, rustLintShardMatrixOf, rustTestsShardMatrixOf,]) {
-  await describe({
-    name: matrixOf.name,
-    children: [
-      it({
-        name: 'gives a long selection one leg on a Namespace machine, and several legs on GitHub without that mark',
-        fn: async () => {
-          expect(JSON.parse(matrixOf({
-            packages: MANY_CRATES,
-            runnerName: NAMESPACE_RUNNER,
-          },),),).toStrictEqual(ONE_NAMESPACE_LEG,);
-          /**
-           The legs of the same selection when the plan runs on a GitHub machine.
-           */
-          const onGitHub = JSON.parse(matrixOf({
-            packages: MANY_CRATES,
-            runnerName: GITHUB_RUNNER,
-          },),) as readonly object[];
-          expect(onGitHub.length,).toBeGreaterThan(1,);
-          for (const leg of onGitHub) expect(Object.keys(leg,),).toStrictEqual(['shard', 'shards',],);
-        },
-      },),
-      it({
-        name: 'leaves an empty and a short selection on GitHub',
-        fn: async () => {
-          for (const packages of ['', 'package/or-throw/core-rust',]) {
-            expect(matrixOf({
-              packages,
+await Promise.all([closureShardMatrixOf, rustLintShardMatrixOf, rustTestsShardMatrixOf,]
+  .map(function describeMatrix(matrixOf,) {
+    return describe({
+      name: matrixOf.name,
+      children: [
+        it({
+          name: 'gives a long selection one leg on a Namespace machine, and several legs on GitHub without that mark',
+          fn: async () => {
+            const matrixText = matrixOf({
+              packages: MANY_CRATES,
               runnerName: NAMESPACE_RUNNER,
-            },),).toBe('[{"shard":1,"shards":1}]',);
-          }
-        },
-      },),
-    ],
-  },);
-}
+            },);
+            expect(JSON.parse(matrixText,),).toStrictEqual(ONE_NAMESPACE_LEG,);
+            /**
+             The legs of the same selection when the plan runs on a GitHub machine.
+             */
+            const onGitHub = JSON.parse(matrixOf({
+              packages: MANY_CRATES,
+              runnerName: GITHUB_RUNNER,
+            },),) as readonly object[];
+            expect(onGitHub.length,).toBeGreaterThan(1,);
+            for (const leg of onGitHub) expect(Object.keys(leg,),).toStrictEqual(['shard', 'shards',],);
+          },
+        },),
+        it({
+          name: 'leaves an empty and a short selection on GitHub',
+          fn: async () => {
+            for (const packages of ['', 'package/or-throw/core-rust',]) {
+              expect(matrixOf({
+                packages,
+                runnerName: NAMESPACE_RUNNER,
+              },),).toBe('[{"shard":1,"shards":1}]',);
+            }
+          },
+        },),
+      ],
+    },);
+  },),);

@@ -151,8 +151,20 @@ export function rustLintShardMatrixOf({
   readonly packages: string;
   readonly runnerName?: string;
 },): string {
+  /**
+   The crate folders the plan lists.
+   */
+  const folders = listedFoldersOf({ packages, },);
+  /**
+   The crate folders in the order the shard filling reads.
+   */
+  const ordered = orderedCrateFoldersOf(folders,);
+  /**
+   The estimated test time of the selection.
+   */
+  const estimated = estimatedMillisecondsOf(ordered,);
   if (takesNamespaceMachine({
-    estimatedMilliseconds: estimatedMillisecondsOf(orderedCrateFoldersOf(listedFoldersOf({ packages, },),),),
+    estimatedMilliseconds: estimated,
     timesFaster: RUST_LINT_TIMES_FASTER_ON_NAMESPACE,
     runnerName,
   },)) return namespaceMachineMatrix();
