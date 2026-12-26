@@ -7,32 +7,32 @@
 //! A page whose size+time records fit one read must fill its screen and the rest of the page from one store read,
 //! and the page path must never fall back to per-track lookups.
 
+/// Import the update type the recording sink matches.
+use crate::command::Update;
 /// Import the controller that walks a folder into a queue.
 use crate::controller::Controller;
 /// Import the cache handle whose counters the tests read.
 use crate::peakcache::CacheHandle;
+/// Import the measure type the recording sink collects.
+use crate::track_measure::TrackMeasure;
+/// Import the write trait so the wide-page fixture can set each file's modified time on the handle it wrote.
+use std::io::Write;
+/// Import the path types used by the fixture and the queue.
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// Import the shared ownership and lock for the recording sink of the ordering test.
+use std::sync::{
+    Arc,
+    Mutex,
+};
 /// Import the decision type stored for each track and the locked-keystore answer.
 use truepeak_core::{
     Decision,
     DecisionKind,
     KeystoreAnswer,
 };
-/// Import the path types used by the fixture and the queue.
-use std::path::{
-    Path,
-    PathBuf,
-};
-/// Import the write trait so the wide-page fixture can set each file's modified time on the handle it wrote.
-use std::io::Write;
-/// Import the shared ownership and lock for the recording sink of the ordering test.
-use std::sync::{
-    Arc,
-    Mutex,
-};
-/// Import the measure type the recording sink collects.
-use crate::track_measure::TrackMeasure;
-/// Import the update type the recording sink matches.
-use crate::command::Update;
 
 /// What:
 ///     `fn page_fixture(root: &Path, count: usize) -> Vec<PathBuf>` writes one folder page of fake audio files.
@@ -392,7 +392,9 @@ fn scan_with_cache_recording(
     let mut controller = Controller::new(
         Box::new(move |update| {
             if let Update::CachedMeasures(measures) = update {
-                sink.lock().expect("the recorded measures lock").extend(measures);
+                sink.lock()
+                    .expect("the recorded measures lock")
+                    .extend(measures);
             }
         }),
         None,
@@ -451,10 +453,8 @@ fn unique_root(tag: &str) -> PathBuf {
     // ```ts
     // return `${scratchRoot()}/mp-page-${pid}-${nanos}-${tag}`;
     // ```
-    return crate::test_scratch::scratch_root().join(format!(
-        "mp-page-{}-{nanos}-{tag}",
-        std::process::id()
-    ));
+    return crate::test_scratch::scratch_root()
+        .join(format!("mp-page-{}-{nanos}-{tag}", std::process::id()));
 }
 
 /// What:
@@ -657,7 +657,11 @@ fn a_page_that_fits_one_read_fills_its_screen_and_scrolls_for_free() {
     // ```ts
     // peeked.forEach(([path, measure], i) => assert(measure.peakExact && measure.durationSecs === 120 + i));
     // ```
-    assert_eq!(peeked.len(), screen.len(), "the peek returns one measure per screen row");
+    assert_eq!(
+        peeked.len(),
+        screen.len(),
+        "the peek returns one measure per screen row"
+    );
     for (index, (path, measure)) in peeked.iter().enumerate() {
         assert_eq!(path, &screen[index], "the peek keeps queue order");
         assert_eq!(
@@ -723,7 +727,11 @@ fn a_page_that_fits_one_read_fills_its_screen_and_scrolls_for_free() {
     // ```ts
     // scrolled.forEach(([path, measure], i) => assert(measure.peakExact && measure.durationSecs === 140 + i));
     // ```
-    assert_eq!(scrolled.len(), rest.len(), "the scroll peek returns every remaining row");
+    assert_eq!(
+        scrolled.len(),
+        rest.len(),
+        "the scroll peek returns every remaining row"
+    );
     for (index, (path, measure)) in scrolled.iter().enumerate() {
         assert_eq!(path, &rest[index], "the scroll peek keeps queue order");
         assert_eq!(
@@ -758,11 +766,13 @@ fn a_page_that_fits_one_read_fills_its_screen_and_scrolls_for_free() {
     // assert.equal(scrollReads, 0);
     // assert.equal(afterScroll.pathLookups - afterScreen.pathLookups, 0);
     // ```
-    assert_eq!(scroll_reads, 0, "scrolling within the page took {scroll_reads} store reads");
+    assert_eq!(
+        scroll_reads, 0,
+        "scrolling within the page took {scroll_reads} store reads"
+    );
     let scroll_path_lookups: u64 = after_scroll.path_lookups - after_screen.path_lookups;
     assert_eq!(
-        scroll_path_lookups,
-        0,
+        scroll_path_lookups, 0,
         "scrolling fell back to single-path lookups"
     );
     // What:     Print the measured read and lookup counts so the test log records before-and-after evidence.
@@ -818,7 +828,10 @@ fn a_wide_page_reads_ahead_two_screens_and_one_screen_behind() {
     // ```
     let tracks: Vec<PathBuf> = wide_page_fixture(
         &root,
-        &[("F0", WIDE_PAGE_SCREEN_ROWS), ("F1", WIDE_PAGE_OFFSCREEN_ROWS)],
+        &[
+            ("F0", WIDE_PAGE_SCREEN_ROWS),
+            ("F1", WIDE_PAGE_OFFSCREEN_ROWS),
+        ],
     );
     // What:     First open: scan the root so the actor learns the page listing, then seed every row's decision.
     // Why:      Seeded decisions make the read-ahead lookup read only stat records, not probe files.
@@ -971,8 +984,7 @@ fn a_wide_page_reads_ahead_two_screens_and_one_screen_behind() {
     // ```ts
     // const oneBack = range(SCREEN, 2 * SCREEN); controller.lookupVisibleTracks(oneBack);
     // ```
-    let one_screen_back: Vec<usize> =
-        (WIDE_PAGE_SCREEN_ROWS..WIDE_PAGE_SCREEN_ROWS * 2).collect();
+    let one_screen_back: Vec<usize> = (WIDE_PAGE_SCREEN_ROWS..WIDE_PAGE_SCREEN_ROWS * 2).collect();
     let before_back = cache.read_stats();
     controller.lookup_visible_tracks(&one_screen_back);
     finish_visible_lookup(&mut controller);
@@ -1156,9 +1168,9 @@ fn screen_rows_answer_before_read_ahead_and_a_newer_position_replaces_it() {
     // ```ts
     // const newerB = range(NEW_START, NEW_START + SCREEN); controller.lookupVisibleTracks(newerB);
     // ```
-    let newer_screen: Vec<usize> =
-        (WIDE_PAGE_NEWER_SCREEN_START..WIDE_PAGE_NEWER_SCREEN_START + WIDE_PAGE_SCREEN_ROWS)
-            .collect();
+    let newer_screen: Vec<usize> = (WIDE_PAGE_NEWER_SCREEN_START
+        ..WIDE_PAGE_NEWER_SCREEN_START + WIDE_PAGE_SCREEN_ROWS)
+        .collect();
     controller.lookup_visible_tracks(&newer_screen);
     finish_visible_lookup(&mut controller);
     let after_newer_screen = cache.read_stats();
@@ -1190,8 +1202,7 @@ fn screen_rows_answer_before_read_ahead_and_a_newer_position_replaces_it() {
     // ```
     cache.drain_read_ahead();
     let after_newer_ahead = cache.read_stats();
-    let newer_ahead_reads: u64 =
-        after_newer_ahead.store_reads.0 - after_newer_screen.store_reads.0;
+    let newer_ahead_reads: u64 = after_newer_ahead.store_reads.0 - after_newer_screen.store_reads.0;
     assert!(
         newer_ahead_reads > 0,
         "the newer position's read ahead read {newer_ahead_reads} store reads"
@@ -1235,8 +1246,7 @@ fn screen_rows_answer_before_read_ahead_and_a_newer_position_replaces_it() {
     // ```ts
     // const oldAhead = range(SCREEN, 2 * SCREEN); controller.lookupVisibleTracks(oldAhead);
     // ```
-    let old_ahead: Vec<usize> =
-        (WIDE_PAGE_SCREEN_ROWS..WIDE_PAGE_SCREEN_ROWS * 2).collect();
+    let old_ahead: Vec<usize> = (WIDE_PAGE_SCREEN_ROWS..WIDE_PAGE_SCREEN_ROWS * 2).collect();
     let before_old_ahead = cache.read_stats();
     controller.lookup_visible_tracks(&old_ahead);
     finish_visible_lookup(&mut controller);
@@ -1342,12 +1352,19 @@ fn a_page_lookup_while_the_store_is_locked_answers_without_measures_and_does_not
     // assert(lookup.decisions.every((d) => d === null));
     // assert.equal(lookup.wholePage, false);
     // ```
-    assert_eq!(lookup.decisions.len(), tracks.len(), "the page lookup answers one slot per row");
+    assert_eq!(
+        lookup.decisions.len(),
+        tracks.len(),
+        "the page lookup answers one slot per row"
+    );
     assert!(
         lookup.decisions.iter().all(Option::is_none),
         "a locked store answers no measure for any visible row"
     );
-    assert!(!lookup.whole_page, "a locked store claims no whole page fit");
+    assert!(
+        !lookup.whole_page,
+        "a locked store claims no whole page fit"
+    );
     // What:     Remove the fixture root with its files and locked store.
     // Why:      The test leaves no scratch files behind.
     //
@@ -1402,12 +1419,9 @@ impl crate::scan_stream::BatchListener for FolderLog {
     ) {
         let mut names: Vec<String> = Vec::with_capacity(entries.len());
         for entry in entries {
-            names.push(
-                entry
-                    .path
-                    .file_name()
-                    .map_or_else(String::new, |name| return name.to_string_lossy().into_owned()),
-            );
+            names.push(entry.path.file_name().map_or_else(String::new, |name| {
+                return name.to_string_lossy().into_owned();
+            }));
         }
         self.events.push((folder.to_path_buf(), names));
     }
@@ -1465,7 +1479,11 @@ fn folders_report_own_files_before_subfolders_and_group_into_pages() {
     //   ["Artist/Album", ["deep.flac"]],
     // ]);
     // ```
-    assert_eq!(log.events.len(), 3, "one folder-complete event per directory");
+    assert_eq!(
+        log.events.len(),
+        3,
+        "one folder-complete event per directory"
+    );
     assert_eq!(log.events[0].1, vec!["loose.flac".to_string()]);
     assert_eq!(
         log.events[1].1,
@@ -1494,7 +1512,11 @@ fn folders_report_own_files_before_subfolders_and_group_into_pages() {
     }
     let root_chunks =
         crate::peakcache::pages::page_listing_chunks_for_folder(&root, &root, &folder_entries);
-    assert_eq!(root_chunks.len(), 1, "one loose file forms one letter page chunk");
+    assert_eq!(
+        root_chunks.len(),
+        1,
+        "one loose file forms one letter page chunk"
+    );
     assert_eq!(root_chunks[0].identity, "root:L");
     // What:     Remove the fixture tree after the assertions.
     // Why:      The test leaves no scratch files behind.
@@ -1673,7 +1695,11 @@ fn a_listing_starts_no_new_generation_before_its_locks_were_tried() {
         .expect("the seeded generation opens");
     assert_eq!(opened.opened, truepeak_core::PrivacyCacheOpened::Keystore);
     drop(seeded);
-    assert_eq!(generation_dir_count(&cache_dir), 1, "one seeded generation exists");
+    assert_eq!(
+        generation_dir_count(&cache_dir),
+        1,
+        "one seeded generation exists"
+    );
     // What:     Open the actor and report one finished folder in an active listing.
     // Why:      The lookup below happens while the listing is still open.
     //

@@ -2,65 +2,15 @@
 //!
 //! It closes the output that is open,
 //! forgets the ring that output read,
-//! and makes a new one for about a second of sound.
-
-/// What:
-///      `use std::sync::Arc;`.
-///      A value with several owners on several threads;
-///      its sibling `Rc` stays on one thread.
-/// Why:
-///      The worker and the output that is open both hold the place the ring's read end lives in.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: every object is shared by reference.
-/// ```
-use std::sync::Arc;
-
-/// What:
-///     `use std::sync::Mutex;`.
-///     A lock that lets one thread at a time use the value inside.
-/// Why:
-///     The ring's read end is sent home through it when a stream closes,
-///     never on the audio thread's block path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // nothing to import: one thread
-/// ```
-use std::sync::Mutex;
-
-/// What:
-///      `use ringbuf::traits::Split;`.
-///      The trait whose `.split()` cuts one ring into its write end and its read end.
-///      In Rust a trait's methods are callable only when the trait is in scope.
-/// Why:
-///      The two ends go to two threads.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // no equivalent: a method needs no import
-/// ```
-use ringbuf::traits::Split;
-
-/// What:
-///      `use ringbuf::HeapRb;`.
-///      A queue of fixed size on the heap that needs no lock between one writer and one reader.
-/// Why:
-///      The decoded samples wait in it for the speaker.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // a fixed-size lock-free Float32Array queue
-/// ```
-use ringbuf::HeapRb;
+//! and makes a new one for about a second of sound,
+//! never below the Android floor.
 
 /// What:
 ///      `use super::{AudioOutput, WorkerState};`.
 ///      The trait of an output,
 ///      and everything the worker thread remembers between two turns.
 /// Why:
-///      The ring's two ends are fields of that state,
+///      The ring's write end and its read end's home live in that state,
 ///      which is generic over the output.
 ///
 /// In TS you'd write (pseudocode):
@@ -123,14 +73,6 @@ pub(super) fn new_ring<O: AudioOutput>(
     // state.stream = null;
     // ```
     state.stream = None;
-    // What:     `state.prod = None;`. Drop the previous ring producer (the old WRITE end).
-    // Why:      We are about to build a brand-new ring; discard the stale producer first.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // state.prod = null;
-    // ```
-    state.prod = None;
     state.lost = None;
     state.asks_unchanged_since = None;
     // What:     `let capacity = ((rate as usize) * (channels as usize)).max(MIN_RING);`.
@@ -145,35 +87,15 @@ pub(super) fn new_ring<O: AudioOutput>(
     // const capacity = Math.max(rate * channels, MIN_RING);
     // ```
     let capacity = ((rate as usize) * (channels as usize)).max(MIN_RING);
-    // What:     `let ring = HeapRb::<f32>::new(capacity);`. Allocate a heap ring buffer of
-    //           `capacity` `f32` slots. `::<f32>` is the "turbofish" syntax that pins the
-    //           element type, and `::new(...)` is the associated constructor.
-    // Why:      The shared lock-free queue between this decode thread and the audio thread.
+    // What:     `state.producer.new_ring(capacity)` replaces the write end and returns
+    //           the read end's home.
+    // Why:      The shared ring producer drops the old write end and builds the new ring;
+    //           Android keeps its own capacity floor and its own stream closing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const ring = new RingBuffer<number>(capacity);
+    // state.ringHome = state.producer.newRing(capacity);
     // ```
-    let ring = HeapRb::<f32>::new(capacity);
-    // What:     `let (prod, cons) = ring.split();`. `ring.split()` CONSUMES the ring and
-    //           returns its two halves, TUPLE-DESTRUCTURED into `prod` (the `HeapProd<f32>`
-    //           write end) and `cons` (the `HeapCons<f32>` read end).
-    // Why:      `prod` stays with the worker to push samples; `cons` is moved into the
-    //           home that lends it to each output.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const { prod, cons } = ring.split();
-    // ```
-    let (prod, cons) = ring.split();
-    // What:     `Arc::new(Mutex::new(Some(cons)))` puts the read end into a shared, locked slot.
-    //           `state.prod = Some(prod)` keeps the write end.
-    // Why:      An output borrows the read end from there and gives it back when it closes.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // state.ringHome = { consumer: cons }; state.prod = prod;
-    // ```
-    state.ring_home = Some(Arc::new(Mutex::new(Some(cons))));
-    state.prod = Some(prod);
+    let home = state.producer.new_ring(capacity);
+    state.ring_home = Some(home);
 }

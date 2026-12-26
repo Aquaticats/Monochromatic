@@ -26,7 +26,10 @@ const KEYRINGS: [KeystoreAnswer; 4] = [
 const SETTLE: Duration = Duration::from_millis(500);
 
 impl Rig {
-    fn answering(&self, answer: KeystoreAnswer) {
+    fn answering(
+        &self,
+        answer: KeystoreAnswer,
+    ) {
         *self.keystore.lock().expect("keystore answer") = answer;
     }
 }
@@ -48,7 +51,9 @@ impl Run {
             let Update::KeystoreEvent(event) = update else {
                 continue;
             };
-            let next: bool = decider.observe(*event, Duration::ZERO).last_track_not_reopened;
+            let next: bool = decider
+                .observe(*event, Duration::ZERO)
+                .last_track_not_reopened;
             if next && !shown {
                 told += 1;
             }
@@ -104,7 +109,11 @@ fn choosing_another_folder_tells_nothing_about_a_last_track() {
         rig.refused.store(true, Ordering::SeqCst);
         let other: PathBuf = rig.tree.path("other");
         std::fs::create_dir_all(other.join("C")).expect("folder");
-        std::fs::copy(PathBuf::from("fixture").join("tone.flac"), other.join("C/c.flac")).expect("fixture copied");
+        std::fs::copy(
+            PathBuf::from("fixture").join("tone.flac"),
+            other.join("C/c.flac"),
+        )
+        .expect("fixture copied");
         run.open(other, 1);
         run.until("the private cache", |state| return !state.peaks.is_asleep());
         run.settle();
@@ -119,7 +128,11 @@ fn choosing_another_folder_tells_nothing_about_a_last_track() {
         told.push((keyring, run.told()));
         end(run);
     }
-    assert_eq!(told, KEYRINGS.map(|keyring| return (keyring, 0)), "no track was lost");
+    assert_eq!(
+        told,
+        KEYRINGS.map(|keyring| return (keyring, 0)),
+        "no track was lost"
+    );
 }
 
 #[test]
@@ -129,7 +142,9 @@ fn a_launch_whose_sealed_track_comes_back_tells_nothing() {
     leave_a_sealed_track(&rig);
     let mut second: Run = rig.launch();
     second.restore();
-    second.until("the sealed track", |state| return state.queue.current_index() == Some(1));
+    second.until("the sealed track", |state| {
+        return state.queue.current_index() == Some(1);
+    });
     second.settle();
     assert_eq!(second.told(), 0, "the track is back");
 }
@@ -137,7 +152,10 @@ fn a_launch_whose_sealed_track_comes_back_tells_nothing() {
 #[test]
 fn a_launch_whose_sealed_track_cannot_be_opened_tells_it_once() {
     let mut told: Vec<(KeystoreAnswer, bool, usize)> = Vec::new();
-    for (number, keyring) in [KeystoreAnswer::NeedsYou, KeystoreAnswer::Lost].into_iter().enumerate() {
+    for (number, keyring) in [KeystoreAnswer::NeedsYou, KeystoreAnswer::Lost]
+        .into_iter()
+        .enumerate()
+    {
         crate::session::disposable_session_path();
         let rig: Rig = Rig::new(&format!("notice-sealed-stays-{number}"));
         leave_a_sealed_track(&rig);
@@ -146,12 +164,19 @@ fn a_launch_whose_sealed_track_cannot_be_opened_tells_it_once() {
         second.restore();
         second.until("the list", |state| return state.queue.tracks().len() == 2);
         second.settle();
-        told.push((keyring, second.controller.queue.current_path().is_some(), second.told()));
+        told.push((
+            keyring,
+            second.controller.queue.current_path().is_some(),
+            second.told(),
+        ));
         end(second);
     }
     assert_eq!(
         told,
-        [(KeystoreAnswer::NeedsYou, false, 1), (KeystoreAnswer::Lost, false, 1)],
+        [
+            (KeystoreAnswer::NeedsYou, false, 1),
+            (KeystoreAnswer::Lost, false, 1)
+        ],
         "the track stayed away and the person is told once",
     );
 }
@@ -172,7 +197,9 @@ fn a_launch_without_a_keyring_whose_track_comes_back_by_its_hash_tells_nothing()
     first.quit();
     let mut second: Run = rig.launch();
     second.restore();
-    second.until("the track", |state| return state.queue.current_index() == Some(1));
+    second.until("the track", |state| {
+        return state.queue.current_index() == Some(1);
+    });
     second.settle();
     assert_eq!(second.told(), 0, "the track is back");
 }
@@ -194,7 +221,9 @@ fn a_launch_whose_folder_knows_the_place_tells_nothing() {
         rig.answering(keyring);
         let mut second: Run = rig.launch();
         second.restore();
-        second.until("the track", |state| return state.queue.current_index() == Some(1));
+        second.until("the track", |state| {
+            return state.queue.current_index() == Some(1);
+        });
         second.controller.handle_command(Command::SelectIndex(0));
         second.controller.handle_command(Command::WindowLostFront);
         second.until("the refused write", |state| return !state.peaks.is_asleep());
@@ -202,5 +231,9 @@ fn a_launch_whose_folder_knows_the_place_tells_nothing() {
         told.push((keyring, second.told()));
         end(second);
     }
-    assert_eq!(told, KEYRINGS.map(|keyring| return (keyring, 0)), "the track came back");
+    assert_eq!(
+        told,
+        KEYRINGS.map(|keyring| return (keyring, 0)),
+        "the track came back"
+    );
 }

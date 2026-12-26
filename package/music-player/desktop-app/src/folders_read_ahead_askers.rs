@@ -13,13 +13,19 @@ impl Shared {
     /// the guard unlocks when it goes out of scope.
     pub(super) fn lock(&self) -> MutexGuard<'_, Questions> {
         // A poisoned lock still holds usable states.
-        return self.questions.lock().unwrap_or_else(PoisonError::into_inner);
+        return self
+            .questions
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
     }
 
     /// Whether the walk is over,
     /// its folder closed,
     /// or the player is quitting.
-    pub(super) fn is_over(&self, questions: &Questions) -> bool {
+    pub(super) fn is_over(
+        &self,
+        questions: &Questions,
+    ) -> bool {
         // `.load(Ordering::Acquire)` reads the flag.
         // What: including the quit sign makes every asker and waiting walk end without another folder.
         // Why: the next folder of a walk must not start a listing after the quit was asked for.
@@ -34,7 +40,10 @@ impl Shared {
     }
 
     /// Whether another question may be asked now.
-    pub(super) fn may_ask(&self, questions: &Questions) -> bool {
+    pub(super) fn may_ask(
+        &self,
+        questions: &Questions,
+    ) -> bool {
         if questions.waiting.is_empty() {
             return false;
         }
@@ -67,7 +76,10 @@ impl Shared {
     /// Start as many askers as there is work and room for.
     /// `self: &Arc<Shared>` says this is called on the shared pointer,
     /// so each thread can own a share.
-    pub(super) fn start_askers(self: &Arc<Shared>, questions: &mut Questions) {
+    pub(super) fn start_askers(
+        self: &Arc<Shared>,
+        questions: &mut Questions,
+    ) {
         let mut silent: usize = 0;
         // `.values()` walks the map's values.
         for asked in questions.in_flight.values() {
@@ -76,9 +88,10 @@ impl Shared {
             }
         }
         // One for each silent question, which its thread cannot leave, and as many as are allowed beside them.
-        let wanted: usize = (questions.count.allowed() + silent + usize::from(wanted_is_waiting(questions)))
-            .min(questions.in_flight.len() + questions.waiting.len())
-            .min(MOST_FOLDERS_AT_ONCE);
+        let wanted: usize =
+            (questions.count.allowed() + silent + usize::from(wanted_is_waiting(questions)))
+                .min(questions.in_flight.len() + questions.waiting.len())
+                .min(MOST_FOLDERS_AT_ONCE);
         while questions.askers < wanted {
             // `Arc::clone` hands the new thread its own share.
             let shared: Arc<Shared> = Arc::clone(self);
@@ -110,12 +123,20 @@ impl Shared {
             if !self.may_ask(&questions) {
                 // `wait_timeout` unlocks, sleeps until rung or the time passed, and locks again.
                 // `.0` is the guard again, the first of the pair the wait returns.
-                questions = self.work.wait_timeout(questions, LOOK_FOR_SILENCE).unwrap_or_else(PoisonError::into_inner).0;
+                questions = self
+                    .work
+                    .wait_timeout(questions, LOOK_FOR_SILENCE)
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .0;
                 continue;
             }
             // The drive of the walk is leaving: nothing of it is opened until it stays or is gone.
             let Some(open) = OpenOnTheDrive::unless_held_still(&self.opened) else {
-                questions = self.work.wait_timeout(questions, LOOK_WHETHER_CLOSED).unwrap_or_else(PoisonError::into_inner).0;
+                questions = self
+                    .work
+                    .wait_timeout(questions, LOOK_WHETHER_CLOSED)
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .0;
                 continue;
             };
             let Some((folder, place)) = take_next(&mut questions) else {
@@ -128,7 +149,10 @@ impl Shared {
             // `drop` unlocks before the drive is asked.
             drop(questions);
             // Tells the walk if this thread dies in the question.
-            let mut leaving = LeftUnanswered { shared: self, folder: Some(folder) };
+            let mut leaving = LeftUnanswered {
+                shared: self,
+                folder: Some(folder),
+            };
             let Some(asked) = leaving.folder.as_deref() else {
                 return;
             };
@@ -156,7 +180,12 @@ impl Shared {
     /// The returned guard is the caller's turn,
     /// still held;
     /// `'_` says it lives no longer than `self`.
-    pub(super) fn keep_answer(&self, folder: PathBuf, place: Vec<u32>, read: FolderRead) -> MutexGuard<'_, Questions> {
+    pub(super) fn keep_answer(
+        &self,
+        folder: PathBuf,
+        place: Vec<u32>,
+        read: FolderRead,
+    ) -> MutexGuard<'_, Questions> {
         let mut questions = self.lock();
         let allowed: usize = questions.count.allowed();
         let was_full: bool = questions.in_flight.len() >= allowed;
@@ -171,7 +200,9 @@ impl Shared {
                 let mut below: Vec<u32> = place.clone();
                 // `u32::try_from` narrows the number; a folder cannot hold more.
                 below.push(u32::try_from(number).unwrap_or(u32::MAX));
-                questions.folders.insert(subdir.clone(), Folder::Waiting(below.clone()));
+                questions
+                    .folders
+                    .insert(subdir.clone(), Folder::Waiting(below.clone()));
                 questions.waiting.insert((below, subdir.clone()));
             }
         }
@@ -184,7 +215,10 @@ impl Shared {
     }
 
     /// Begin a new rate.
-    pub(super) fn new_window(&self, questions: &mut Questions) {
+    pub(super) fn new_window(
+        &self,
+        questions: &mut Questions,
+    ) {
         questions.window_start = Instant::now();
         questions.answers = 0;
         questions.raised_before = self.how.heard.times_raised();
@@ -193,7 +227,11 @@ impl Shared {
     /// Count one answer and,
     /// when enough came with all askers busy,
     /// let the search take the rate.
-    pub(super) fn judge_rate(&self, questions: &mut Questions, was_full: bool) {
+    pub(super) fn judge_rate(
+        &self,
+        questions: &mut Questions,
+        was_full: bool,
+    ) {
         // A rate with idle askers says nothing about the drive.
         if !was_full {
             self.new_window(questions);
@@ -205,7 +243,8 @@ impl Shared {
         if elapsed < WINDOW || questions.answers < needed {
             return;
         }
-        let undisturbed: bool = !self.how.heard.is_raised() && self.how.heard.times_raised() == questions.raised_before;
+        let undisturbed: bool =
+            !self.how.heard.is_raised() && self.how.heard.times_raised() == questions.raised_before;
         if undisturbed {
             // `as f64` turns the whole number into a floating one.
             let rate: f64 = questions.answers as f64 / elapsed.as_secs_f64();

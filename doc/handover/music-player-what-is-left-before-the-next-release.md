@@ -1,6 +1,6 @@
 # Music player: what is left before the next release
 
-State of 2026-12-25 23:26 (UTC-05:00).
+State of 2026-12-26 00:00 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -32,8 +32,6 @@ The fourth is the trial with a million songs on Android:
     the phone's own storage gives paths and is not affected):
     the main thread walks the whole list several times per tap to find the song that was loaded.
     `perf/music-player-android-app-a-song-of-a-numbered-provider-is-found-without-walking-the-list`;
-  - the last song comes back a minute after the start:
-    `perf/music-player-android-app-the-last-place-comes-back-before-all-rows-are-taken`;
   - the page of the list is read again about 75 times a second while songs are measured:
     `perf/music-player-android-app-only-a-measured-song-on-the-page-reads-the-page-again`.
 - Measuring begins a minute after it was asked for,
@@ -42,6 +40,11 @@ The fourth is the trial with a million songs on Android:
   taken apart and looked up again.
   `perf/music-player-android-app-a-row-is-asked-by-its-place-and-not-by-its-address`.
   The release does not wait for it (**Written by Claude**).
+
+Mended and on main,
+to be measured in the next trial with a million songs:
+the last song comes back as soon as the list stands,
+no longer after a minute.
 
 Then the four are tried together,
 the owner is told once more in the session,
@@ -73,6 +76,13 @@ the session reads its whole difference before it lands.
   and no button worked any more.
   A network share that hangs does the same.
   A newer wish is to end that wait.
+  Built and read;
+  mended after the reading:
+  a button during a hung seek made the engine spin,
+  Next could end the song it had just asked for,
+  and a click on the bar dropped a song that was opening.
+  Left:
+  the tests of these and the real player on a file system that hangs.
   The release takes this along.
 - Flatpak,
   the repository of our own at Cloudflare (D181):
@@ -81,14 +91,6 @@ the session reads its whole difference before it lands.
   the program in front of it,
   the signing key with its encrypted backup and the secrets of the release environment.
   The release does not wait for it.
-- Android's sound worker onto the shared producer of samples:
-  `refactor/music-player-android-app-the-sound-worker-uses-the-shared-ring-producer`.
-  Read;
-  its check follows the Rust format of the desktop app.
-- The Rust format of `package/music-player/desktop-app`:
-  `style/music-player-desktop-app-the-rust-format`,
-  in its check.
-  The open desktop branches format themselves before they merge main.
 
 ## Next
 

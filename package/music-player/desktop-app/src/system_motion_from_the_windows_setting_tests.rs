@@ -4,16 +4,26 @@
 /// The stand-in's answer,
 /// shared with the listening thread.
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
 /// Where the told answers are collected.
 use std::sync::mpsc;
 /// How long an answer may take before the test gives up.
 use std::time::Duration;
 
 /// The parts of a message.
-use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+use windows::Win32::Foundation::{
+    HWND,
+    LPARAM,
+    WPARAM,
+};
 /// Sending a message and the message for a changed setting.
-use windows::Win32::UI::WindowsAndMessaging::{SendMessageW, WM_SETTINGCHANGE};
+use windows::Win32::UI::WindowsAndMessaging::{
+    SendMessageW,
+    WM_SETTINGCHANGE,
+};
 
 /// What is under test.
 use super::listen_on_a_thread;
@@ -22,7 +32,9 @@ use super::listen_on_a_thread;
 fn what_windows_answers_is_told_at_once_and_at_every_change() {
     // Wine creates no window without an X11 display, and the headless Wine test container has none.
     if crate::wine_for_tests::runs_under_wine() {
-        eprintln!("skipped: under Wine a hidden window needs an X11 display, which the headless test container has none of");
+        eprintln!(
+            "skipped: under Wine a hidden window needs an X11 display, which the headless test container has none of"
+        );
         return;
     }
     let system = Arc::new(AtomicBool::new(true));
@@ -44,7 +56,10 @@ fn what_windows_answers_is_told_at_once_and_at_every_change() {
     };
     assert_eq!(heard.try_recv(), Ok(true), "read at the start");
     changed();
-    assert!(heard.try_recv().is_err(), "another setting's change tells nothing");
+    assert!(
+        heard.try_recv().is_err(),
+        "another setting's change tells nothing"
+    );
     for now in [false, true] {
         system.store(now, Ordering::SeqCst);
         changed();

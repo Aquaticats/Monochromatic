@@ -20,6 +20,7 @@ import {
   join,
 } from 'node:path';
 
+import { repositoryRootOf, } from './pants-target-kind-of-build.ts';
 import {
   artifactFilesOf,
   artifactRootOf,
@@ -53,7 +54,7 @@ export type {
  */
 export type TakePluginBundlesOptions = {
   /**
-   The checkout root every file and program reads.
+   The folder the command was started in: the checkout root or one inside it.
    */
   readonly cwd: string;
   /**
@@ -81,7 +82,7 @@ export type TakePluginBundlesOptions = {
 /**
  Writes the built bundle files a red run kept into the checkout.
 
- @param cwd - checkout root
+ @param cwd - checkout root, or a folder inside it
 
  @param argv - command-line arguments after the program name
 
@@ -117,37 +118,10 @@ export async function takePluginBundles({
   },);
   if (named.kind === 'refused') return 1;
   /**
-   What `git rev-parse --show-toplevel` answered, so a Pants run from a package folder still writes paths from the
-   repository root.
+   The checkout root every path is written relative to. It is found without Git, because Pants starts this command in its
+   package folder and this repository's Git answers from the root alone.
    */
-  const rootAnswer = await gitAnswerOf({
-    cwd,
-    run,
-    args: [
-      'rev-parse',
-      '--show-toplevel',
-    ],
-  },);
-  if (!rootAnswer.present) {
-    printError('::error::take-plugin-bundles: git rev-parse --show-toplevel failed, so the checkout root is unknown.',);
-    return 1;
-  }
-  /**
-   The checkout root's standard output.
-   */
-  const rootAnswerValue = rootAnswer.value;
-  /**
-   The checkout root's standard output.
-   */
-  const rootText = rootAnswerValue.stdout;
-  /**
-   The checkout root every path is written relative to.
-   */
-  const root = rootText.trim();
-  if (root === '') {
-    printError('::error::take-plugin-bundles: git rev-parse --show-toplevel printed no checkout root.',);
-    return 1;
-  }
+  const root = repositoryRootOf(cwd,);
   /**
    What `git rev-parse HEAD` answered in the checkout.
    */

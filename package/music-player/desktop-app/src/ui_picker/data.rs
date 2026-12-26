@@ -23,11 +23,11 @@ pub(crate) trait Measure {
     ) -> f32;
 }
 
+/// Files the folder names into rail cells.
+use music_player::folder_rail::rail_for;
 /// The pages of the list,
 /// whose labels are the folder names.
 use music_player::page_index::PageIndex;
-/// Files the folder names into rail cells.
-use music_player::folder_rail::rail_for;
 
 /// The rows the rail and the names are made from.
 use crate::ui_screen_rows::{
@@ -85,7 +85,9 @@ impl PickerData {
         for (at, row) in data.rows.iter().enumerate() {
             let position: u32 = u32::try_from(at).unwrap_or(u32::MAX);
             if row.section_start {
-                data.heading_rows.entry(row.heading.clone()).or_insert(position);
+                data.heading_rows
+                    .entry(row.heading.clone())
+                    .or_insert(position);
                 data.widths.push(0.0);
                 continue;
             }
@@ -116,7 +118,7 @@ impl PickerData {
         &self,
         ordinal: usize,
     ) -> Option<usize> {
-                return self.name_rows.get(ordinal).copied().map(widened);
+        return self.name_rows.get(ordinal).copied().map(widened);
     }
 
     /// The name with this ordinal.
@@ -124,7 +126,7 @@ impl PickerData {
         &self,
         ordinal: usize,
     ) -> Option<&str> {
-                let row: usize = self.row_of(ordinal)?;
+        let row: usize = self.row_of(ordinal)?;
         return Some(self.rows[row].name.as_str());
     }
 
@@ -133,7 +135,7 @@ impl PickerData {
         &self,
         name: &str,
     ) -> Option<usize> {
-                return self.ordinal_of.get(name).copied().map(widened);
+        return self.ordinal_of.get(name).copied().map(widened);
     }
 
     /// The ordinal of the name a row holds,
@@ -142,7 +144,10 @@ impl PickerData {
         &self,
         row: usize,
     ) -> Option<usize> {
-        return self.name_rows.binary_search(&u32::try_from(row).unwrap_or(u32::MAX)).ok();
+        return self
+            .name_rows
+            .binary_search(&u32::try_from(row).unwrap_or(u32::MAX))
+            .ok();
     }
 
     /// The key of the rail cell that lists a folder.
@@ -158,7 +163,7 @@ impl PickerData {
         &self,
         key: &str,
     ) -> Option<usize> {
-                return self.heading_rows.get(key).copied().map(widened);
+        return self.heading_rows.get(key).copied().map(widened);
     }
 
     /// The ordinal of the first folder in rail order whose name starts with `letter`,

@@ -18,6 +18,12 @@ use std::rc::Rc;
 /// Imports the span of time a timer waits.
 use std::time::Duration;
 
+/// Imports the key that moves the keyboard on,
+/// and the event that presses it.
+use slint::platform::{
+    Key,
+    WindowEvent,
+};
 /// Imports the trait that reads a list model,
 /// and the model type that the overlay's list property holds.
 use slint::{
@@ -25,12 +31,6 @@ use slint::{
     Model,
     SharedString,
     VecModel,
-};
-/// Imports the key that moves the keyboard on,
-/// and the event that presses it.
-use slint::platform::{
-    Key,
-    WindowEvent,
 };
 
 /// Imports the feedback queue whose visible messages become rows.
