@@ -40,27 +40,43 @@ function answerWord(args: {
   readonly question: string;
 },): string {
   /**
+   Alias of the host.
+   */
+  const { alias, allowed, question } = args;
+  /**
+   Host answer fields.
+   */
+  const { status, stderr, stdout } = args.answer;
+  /**
    Trimmed answer word.
    */
-  const word = args.answer.stdout.trim();
+  const word = stdout
+    .trim();
   /**
    Whether the answer failed by status.
    */
-  const failed = args.answer.status !== 0;
+  const failed = status !== 0;
   /**
    Whether the word is not one of the allowed words.
    */
-  const unknown = !args.allowed.includes(word,);
+  const unknown = !allowed
+    .includes(word,);
   if (failed || unknown) {
     /**
      Expected words joined for the error.
      */
-    const expected = args.allowed.join(' or ',);
+    const expected = allowed
+      .join(' or ',);
+    /**
+     Trimmed stderr.
+     */
+    const trimmedStderr = stderr
+      .trim();
     /**
      Trimmed stderr or none.
      */
-    const stderr = args.answer.stderr.trim() || 'none';
-    throw new Error(`host ${args.alias} answered ${args.question} with status ${String(args.answer.status,)} and word ${JSON.stringify(word,)}; expected ${expected} (stderr: ${stderr})`,);
+    const shownStderr = trimmedStderr || 'none';
+    throw new Error(`host ${alias} answered ${question} with status ${String(status,)} and word ${JSON.stringify(word,)}; expected ${expected} (stderr: ${shownStderr})`,);
   }
   return word;
 }

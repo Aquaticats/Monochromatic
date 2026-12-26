@@ -631,9 +631,6 @@ async function main(): Promise<number> {
       state,
     );
     /**
-     Stand-in programs folder.
-     */
-    /**
      Whether this is the odd-word control script.
      */
     const oddWord = world.mode === 'odd-word';
@@ -642,9 +639,13 @@ async function main(): Promise<number> {
      */
     const twoWords = hostScript.includes('printf YES') || hostScript.includes('printf ALIVE');
     if (oddWord && twoWords) {
-      process.stdout.write('MAYBE');
+      process.stdout
+        .write('MAYBE',);
       return 0;
     }
+    /**
+     Stand-in programs folder.
+     */
     const bin = await ensureStandInBin();
     /**
      Child shell running the remote script against the throwaway home.
