@@ -699,6 +699,16 @@ jobs:
       - name: record plugin-bundles ci-push-checks-plugin-bundles-v2
         if: ${{ !cancelled() && needs.plan.outputs.check-plugin-bundles-record == 'on-success' && steps.plugin-bundles.outcome == 'success' }}
         run: echo Every committed plugin bundle matches its source at this commit
+# The built files of the bundles that differed, at their repository-relative paths, kept for the command that takes a
+# red run's bundles. A build that failed keeps nothing and is named in the log; a green run leaves no folder.
+      - name: Keep what a red plugin-bundle check built
+        if: ${{ !cancelled() && steps.plugin-bundles.outcome == 'failure' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: plugin-bundles-built
+          path: target/plugin-bundles-built/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Run the container-limit ledger test, which reads every tracked file
         id: unit-container-limit-core
         if: ${{ !cancelled() && needs.plan.outputs.check-unit-container-limit-core-runs == 'true' }}
