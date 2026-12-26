@@ -41,27 +41,30 @@ await describe({
             20,
           ),
         );
-        await withEnv(envOf({
-          alias: 'mac-host',
-          root: world.root,
-          state: world.state,
-        },), async () => {
-          const warn = ctx.sinon.spy(console, 'warn',);
-          const notes = await readHostNotes({
+        await withEnv({
+          env: envOf({
             alias: 'mac-host',
-            os: 'macos',
-          },);
-          const warningText = warn.getCalls()
-            .map(function callText(call,) {
-              return call.args
-                .map(String,)
-                .join(' ',);
-            },)
-            .join('\n',);
-          expect(notes.map(function attempt(note,) {
-            return note.attempt;
-          },),).toEqual(['whole-attempt',],);
-          expect(warningText,).toContain('cut-attempt.json',);
+            root: world.root,
+            state: world.state,
+          },),
+          fn: async () => {
+            const warn = ctx.sinon.spy(console, 'warn',);
+            const notes = await readHostNotes({
+              alias: 'mac-host',
+              os: 'macos',
+            },);
+            const warningText = warn.getCalls()
+              .map(function callText(call,) {
+                return call.args
+                  .map(String,)
+                  .join(' ',);
+              },)
+              .join('\n',);
+            expect(notes.map(function attempt(note,) {
+              return note.attempt;
+            },),).toEqual(['whole-attempt',],);
+            expect(warningText,).toContain('cut-attempt.json',);
+          },
         },);
       },
     },),

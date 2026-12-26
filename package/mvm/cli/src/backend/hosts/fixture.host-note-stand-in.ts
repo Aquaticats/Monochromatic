@@ -88,18 +88,36 @@ export function envOf({
 
 /**
  Installs environment variables for the callback and restores them after.
+
+ @param args - variables to set and the callback to run
+
+ @returns what the callback answered
+
+ @example
+ ```ts
+ await withEnv({ env: envOf({ alias: 'mac-host', root, state }), fn: async () => work() });
+ ```
  */
-export async function withEnv<T>(
-  env: Readonly<Record<string, string>>,
-  fn: () => Promise<T>,
-): Promise<T> {
+export async function withEnv<T>({
+  env,
+  fn,
+}: {
+  readonly env: Readonly<Record<string, string>>;
+  readonly fn: () => Promise<T>;
+},): Promise<T> {
+  /**
+   Variables before this call, to restore after.
+   */
   const prior = new Map<string, string>();
   for (const [key, value,] of Object.entries(env,)) {
     prior.set(key, process.env[key] ?? '',);
     process.env[key] = value;
   }
+  /**
+   Restores the variables when the callback finished.
+   */
   using _restore = {
-    [Symbol.dispose]() {
+    [Symbol.dispose](): void {
       for (const [key, value,] of prior) {
         if (value === '')
           Reflect.deleteProperty(process.env, key,);
@@ -116,8 +134,17 @@ export async function withEnv<T>(
  file entry.
  */
 export async function makeWorld(): Promise<HostNoteWorld> {
+  /**
+   Folder holding this world's host root and ssh state.
+   */
   const folder = await mkdtemp(join(homedir(), 'temp', 'agent', 'nhw-',),);
+  /**
+   Root folder mvm keeps its files in on the stand-in host.
+   */
   const root = join(folder, 'host-root',);
+  /**
+   State folder of the stand-in ssh.
+   */
   const state = join(folder, 'ssh-state',);
   await mkdir(root, { recursive: true, },);
   await mkdir(state, { recursive: true, },);
@@ -148,6 +175,9 @@ export function noteOf({
   readonly name: string;
   readonly state?: 'making' | 'ready';
 },): HostNote {
+  /**
+   Fields every test note carries.
+   */
   const base = {
     attempt,
     backend: 'utm',
@@ -201,6 +231,9 @@ export async function pathStands(path: string,): Promise<boolean> {
  Waits for a file to stand, bounded.
  */
 export async function waitForFile(path: string,): Promise<void> {
+  /**
+   When this wait began.
+   */
   const startedAt = Date.now();
   while ((Date.now() - startedAt) < 10_000) {
     // oxlint-disable-next-line no-await-in-loop -- one look at the marker per wait step

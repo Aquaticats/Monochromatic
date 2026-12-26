@@ -40,47 +40,50 @@ await describe({
         );
         const reached = join(world.state, 'gate-reached',);
         const release = join(world.state, 'gate-release',);
-        await withEnv(envOf({
-          alias: 'mac-host',
-          root: world.root,
-          state: world.state,
-        },), async () => {
-          await readHostNotes({
+        await withEnv({
+          env: envOf({
             alias: 'mac-host',
-            os: 'macos',
-          },);
-          await writeFile(
-            join(world.state, 'mac-host.json',),
-            JSON.stringify({
-              mode: 'ok',
-              pauseContains: 'base64 -d >',
-              pauseReached: reached,
-              pauseRelease: release,
-            },),
-          );
-          const createPromise = writeHostNoteBeforeMachine({
-            alias: 'mac-host',
-            backend: 'utm',
-            folder: join(world.root, 'new-machine-attempt',),
-            name: 'new-machine',
-            os: 'macos',
-          },);
-          await waitForFile(reached,);
-          await removeHostNote({
-            alias: 'mac-host',
-            attempt: oldNote.attempt,
-            name: oldNote.name,
-            os: 'macos',
-          },);
-          await writeFile(release, 'go',);
-          const created = await createPromise;
-          const notes = await readHostNotes({
-            alias: 'mac-host',
-            os: 'macos',
-          },);
-          expect(notes.map(function attempt(note,) {
-            return note.attempt;
-          },),).toEqual([created.attempt,],);
+            root: world.root,
+            state: world.state,
+          },),
+          fn: async () => {
+            await readHostNotes({
+              alias: 'mac-host',
+              os: 'macos',
+            },);
+            await writeFile(
+              join(world.state, 'mac-host.json',),
+              JSON.stringify({
+                mode: 'ok',
+                pauseContains: 'base64 -d >',
+                pauseReached: reached,
+                pauseRelease: release,
+              },),
+            );
+            const createPromise = writeHostNoteBeforeMachine({
+              alias: 'mac-host',
+              backend: 'utm',
+              folder: join(world.root, 'new-machine-attempt',),
+              name: 'new-machine',
+              os: 'macos',
+            },);
+            await waitForFile(reached,);
+            await removeHostNote({
+              alias: 'mac-host',
+              attempt: oldNote.attempt,
+              name: oldNote.name,
+              os: 'macos',
+            },);
+            await writeFile(release, 'go',);
+            const created = await createPromise;
+            const notes = await readHostNotes({
+              alias: 'mac-host',
+              os: 'macos',
+            },);
+            expect(notes.map(function attempt(note,) {
+              return note.attempt;
+            },),).toEqual([created.attempt,],);
+          },
         },);
       },
       timeout: 30_000,

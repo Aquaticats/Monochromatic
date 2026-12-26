@@ -45,24 +45,27 @@ await describe({
             second,
           ],),
         );
-        await withEnv(envOf({
-          alias: 'mac-host',
-          root: world.root,
-          state: world.state,
-        },), async () => {
-          const notes = await readHostNotes({
+        await withEnv({
+          env: envOf({
             alias: 'mac-host',
-            os: 'macos',
-          },);
-          expect(notes,).toEqual([
-            first,
-            second,
-          ],);
-          const entries = await readdir(join(world.root, 'notes',),);
-          const sortedEntries = entries.toSorted();
-          expect(sortedEntries,).toEqual(['legacy-1.json', 'legacy-2.json',],);
-          const legacyGone = await pathStands(join(world.root, 'notes.json',),);
-          expect(legacyGone,).toBe(false,);
+            root: world.root,
+            state: world.state,
+          },),
+          fn: async () => {
+            const notes = await readHostNotes({
+              alias: 'mac-host',
+              os: 'macos',
+            },);
+            expect(notes,).toEqual([
+              first,
+              second,
+            ],);
+            const entries = await readdir(join(world.root, 'notes',),);
+            const sortedEntries = entries.toSorted();
+            expect(sortedEntries,).toEqual(['legacy-1.json', 'legacy-2.json',],);
+            const legacyGone = await pathStands(join(world.root, 'notes.json',),);
+            expect(legacyGone,).toBe(false,);
+          },
         },);
       },
     },),
@@ -80,22 +83,25 @@ await describe({
             second,
           ],),
         );
-        await withEnv(envOf({
-          alias: 'mac-host',
-          root: world.root,
-          state: world.state,
-        },), async () => {
-          const notes = await readHostNotes({
+        await withEnv({
+          env: envOf({
             alias: 'mac-host',
-            os: 'macos',
-          },);
-          expect(notes.map(function attempt(note,) {
-            return note.attempt;
-          },),).toEqual(['cut-1', 'cut-2',],);
-          const entries = await readdir(join(world.root, 'notes',),);
-          expect(entries.toSorted(),).toEqual(['cut-1.json', 'cut-2.json',],);
-          const legacyGone = await pathStands(join(world.root, 'notes.json',),);
-          expect(legacyGone,).toBe(false,);
+            root: world.root,
+            state: world.state,
+          },),
+          fn: async () => {
+            const notes = await readHostNotes({
+              alias: 'mac-host',
+              os: 'macos',
+            },);
+            expect(notes.map(function attempt(note,) {
+              return note.attempt;
+            },),).toEqual(['cut-1', 'cut-2',],);
+            const entries = await readdir(join(world.root, 'notes',),);
+            expect(entries.toSorted(),).toEqual(['cut-1.json', 'cut-2.json',],);
+            const legacyGone = await pathStands(join(world.root, 'notes.json',),);
+            expect(legacyGone,).toBe(false,);
+          },
         },);
       },
     },),

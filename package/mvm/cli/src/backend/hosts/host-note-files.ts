@@ -298,11 +298,17 @@ export async function readHostNoteFiles({
    Sources read from every answer line.
    */
   const lines = answer.stdout.split('\n',);
+  /**
+   Sources state before any answer line was read.
+   */
   const initialState: HostNoteSourcesState = {
     files: [],
     hasLegacy: false,
     legacy: '',
   };
+  /**
+   Sources read from every answer line.
+   */
   const sources = lines.reduce<HostNoteSourcesState>(
     function parseLine(
       state,

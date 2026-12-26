@@ -37,19 +37,22 @@ await describe({
             root: world.root,
           },);
         }
-        await withEnv(envOf({
-          alias: 'mac-host',
-          root: world.root,
-          state: world.state,
-        },), async () => {
-          const before = await hostCallCount({ state: world.state, },);
-          const notes = await readHostNotes({
+        await withEnv({
+          env: envOf({
             alias: 'mac-host',
-            os: 'macos',
-          },);
-          const after = await hostCallCount({ state: world.state, },);
-          expect(notes,).toHaveLength(10,);
-          expect(after - before,).toBe(1,);
+            root: world.root,
+            state: world.state,
+          },),
+          fn: async () => {
+            const before = await hostCallCount({ state: world.state, },);
+            const notes = await readHostNotes({
+              alias: 'mac-host',
+              os: 'macos',
+            },);
+            const after = await hostCallCount({ state: world.state, },);
+            expect(notes,).toHaveLength(10,);
+            expect(after - before,).toBe(1,);
+          },
         },);
       },
     },),
