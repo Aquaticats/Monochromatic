@@ -675,23 +675,31 @@ fn an_index_over_a_slot_holding_only_its_pointer_is_no_finished_checkout() {
         !ended(slot.as_path(), &record),
         "an index over a slot holding only its pointer is no finished checkout"
     );
+    std::fs::write(slot.join("kept.txt"), b"kept\n").expect("a file stands again");
+    std::fs::write(registration.join("index.lock"), b"").expect("a dead lock stands");
+    assert!(
+        !ended(slot.as_path(), &record),
+        "a standing index.lock means the checkout did not end"
+    );
+    std::fs::remove_file(registration.join("index.lock")).expect("the lock goes");
     remove(root.as_path());
 }
 
 /// What:
-///  A second add at a slot with no index and a file at a tracked path refuses before the checkout,
-///  names the file and the way forward,
-///  and leaves the file and the add's records as they are.
+///  A second add at a slot with no finished checkout and a file at a tracked path
+///  finishes without overwriting the file,
+///  writes the index and creates the tracked file that is missing.
 /// Why:
-///  A checkout that never ran has no index,
-///  so the file came from a person or program and a hard reset would overwrite it.
+///  A file may stand from a killed checkout or a person's work;
+///  the add keeps every standing file byte for byte and says so in one line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(() => resumeAProofSettle(steps, record)).toThrow(/kept\.txt/);
+/// const end = resumeAProofSettle(steps, record); expect(end.kind).toBe('fell-back');
+/// expect(readFile(join(slot, 'kept.txt'), 'utf8')).toBe('written by a person\n');
 /// ```
 #[test]
-fn a_rerun_refuses_a_slot_holding_a_file_before_gits_checkout() {
+fn a_rerun_finishes_a_slot_holding_a_file_without_overwriting_it() {
     let root: PathBuf =
         std::fs::canonicalize(fixture("fallback-refuses-slot-file")).expect("the root");
     let repo: PathBuf =
@@ -824,40 +832,218 @@ fn a_rerun_refuses_a_slot_holding_a_file_before_gits_checkout() {
         out: RefCell::new(Vec::new()),
         holder_wait: TheWaitForAHolderToLeave::for_an_add(),
     };
-    let refused = match resume_a_proof_settle(&steps, &mut record) {
-        Err(failure) => failure,
-        Ok(_) => panic!("the rerun must refuse a slot holding work done before its index"),
-    };
+    let resumed = resume_a_proof_settle(&steps, &mut record)
+        .expect("the rerun finishes the slot without overwriting the file");
     assert!(
-        refused.message.contains("kept.txt"),
-        "the refusal names the file: {}",
-        refused.message
-    );
-    assert!(
-        refused.message.contains("no index"),
-        "the refusal says why the folder is not checked out over: {}",
-        refused.message
-    );
-    assert!(
-        refused.message.contains("Ways forward"),
-        "the refusal names the way on: {}",
-        refused.message
+        matches!(resumed, ResumedSettle::FellBack(_)),
+        "the rerun answers the fallback's lines"
     );
     assert_eq!(
         std::fs::read(slot.join("kept.txt")).expect("the person's file stays"),
         b"written by a person\n"
     );
     assert!(
-        !registration.join("index").exists(),
-        "no checkout ran over the person's file"
+        registration.join("index").is_file(),
+        "the checkout wrote the index"
     );
     assert!(
-        home_path.join(binding_name("topic")).exists(),
-        "the add's binding stands for the next command"
+        !home_path.join(binding_name("topic")).exists(),
+        "the add's binding is removed"
     );
     assert!(
-        home_path.join("topic.settle").exists(),
-        "the settle marker stands for the next command"
+        !home_path.join("topic.settle").exists(),
+        "the settle marker is removed"
+    );
+    let status: String = git_text(slot.as_path(), &["status", "--porcelain"]);
+    assert!(
+        status.contains(" M kept.txt"),
+        "the person's file shows changed: {status}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A kill inside Git's own checkout leaves files,
+///  no index and a dead `index.lock`;
+///  the same add removes the dead lock,
+///  keeps the files it finds and creates the missing ones.
+/// Why:
+///  Git's own checkout held `index.lock` when it was killed,
+///  and the safe finish removes it on the package's proof instead of failing on it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFile(join(slot, 'kept.txt'), 'part'); writeFile(join(registration, 'index.lock'), '');
+/// expect(resumeAProofSettle(steps, record).kind).toBe('fell-back');
+/// ```
+#[test]
+fn a_rerun_after_a_kill_inside_git_checkout_keeps_files_and_clears_the_dead_lock() {
+    let root: PathBuf =
+        std::fs::canonicalize(fixture("fallback-dead-index-lock")).expect("the root");
+    let repo: PathBuf =
+        std::fs::canonicalize(repository(root.as_path(), "checkout")).expect("the repository");
+    std::fs::write(repo.join("kept.txt"), b"kept\n").expect("the first tracked file");
+    std::fs::write(repo.join("second.txt"), b"second\n").expect("the second tracked file");
+    age(repo.join("kept.txt").as_path());
+    age(repo.join("second.txt").as_path());
+    git(repo.as_path(), &["add", "--", "kept.txt", "second.txt"]);
+    git(
+        repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=fixture",
+            "--",
+            "kept.txt",
+            "second.txt",
+        ],
+    );
+    let slot: PathBuf = root.join("worktrees").join("topic");
+    std::fs::create_dir_all(slot.parent().expect("the worktrees folder"))
+        .expect("the worktrees folder");
+    git(
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--no-checkout",
+            slot.to_str().expect("a UTF-8 slot path"),
+            "HEAD",
+        ],
+    );
+    let common: PathBuf = repo.join(".git");
+    let registration: PathBuf = common.join("worktrees").join("topic");
+    let pointer: Vec<u8> = std::fs::read(slot.join(".git")).expect("the pointer reads");
+    let mut record = record_naming(
+        Phase::Settling,
+        slot.as_path(),
+        registration.as_path(),
+        Some(pointer),
+    );
+    record.settle_reason = Some(SettleReason::Proof);
+    record.repository = common.as_os_str().as_encoded_bytes().to_vec();
+    record.repository_identity =
+        FolderIdentity::of_folder(common.as_path()).expect("the common directory's identity");
+    record.slot_identity =
+        Some(FolderIdentity::of_folder(slot.as_path()).expect("the slot's identity"));
+    record.registration_identity = Some(
+        FolderIdentity::of_folder(registration.as_path()).expect("the registration's identity"),
+    );
+    let home: std::fs::File = open_or_create_home(common.as_path()).expect("the record home");
+    let home_path: PathBuf = home_folder(common.as_path());
+    write_binding(&home, "topic", &record).expect("the add's binding");
+    let key: String = given_up_key(
+        record
+            .clone_guid
+            .expect("a settling record names its clone"),
+    );
+    let given_up: PathBuf = given_up_folder(common.as_path()).join(key.as_str());
+    std::fs::create_dir_all(given_up.as_path()).expect("the set-aside folder");
+    let given_up_home: std::fs::File =
+        std::fs::File::open(given_up.as_path()).expect("the set-aside folder opens");
+    write_binding(&given_up_home, key.as_str(), &record).expect("the set-aside binding");
+    write_settle_marker(
+        home_path.as_path(),
+        "topic",
+        &record.nonce,
+        SettleNext::Fallback,
+        2,
+        "both proof attempts refused",
+        None,
+    )
+    .expect("the settle marker");
+    std::fs::write(slot.join("kept.txt"), b"part").expect("a partial file Git wrote");
+    std::fs::write(registration.join("index.lock"), b"").expect("the dead lock");
+    let route: RouteFacts = RouteFacts {
+        source_root: repo.clone(),
+        common_dir: common.clone(),
+        git_dir: common.clone(),
+        destination: slot.clone(),
+        slot: String::from("topic"),
+        checkout_dataset: record.checkout_dataset.clone(),
+        container_dataset: String::from("tank/clones"),
+        pool: String::from("tank"),
+    };
+    let names: AddNames = AddNames {
+        nonce: record.nonce.clone(),
+        origin_snapshot: record.origin_snapshot.clone(),
+        clone_dataset: record.clone_dataset.clone(),
+        request: record.request.clone(),
+    };
+    let context = git_context();
+    let source: SnapshotSource =
+        common_source(&context, &main_identity(repo.as_path())).expect("a clean source");
+    let plan: AddPlan = AddPlan {
+        destination: slot.clone(),
+        insert_at: 2,
+        quiet: false,
+        target: Some(OsString::from("HEAD")),
+        checks_out_a_branch: false,
+    };
+    let device_file: PathBuf = root.join("a-file-opened-as-the-device");
+    std::fs::write(
+        device_file.as_path(),
+        b"the resumed checkout makes no pool request",
+    )
+    .expect("the device file");
+    let device: OpenedDevice = OpenedDevice {
+        device: ZfsDevice::open_at(device_file.as_path()).expect("the device file opens"),
+    };
+    let stops: Stops = Stops::none();
+    let arguments: Vec<OsString> = [
+        String::from("worktree"),
+        String::from("add"),
+        slot.display().to_string(),
+        String::from("HEAD"),
+    ]
+    .iter()
+    .map(OsString::from)
+    .collect();
+    let steps: Steps<'_> = Steps {
+        route: &route,
+        names: &names,
+        source: &source,
+        plan: &plan,
+        context: &context,
+        home: &home,
+        home_path: home_path.as_path(),
+        device: &device,
+        checkout_guid: DatasetGuid::parse("4815162342109876543").expect("the checkout guid"),
+        pool_guid: DatasetGuid::parse("17293822569102704641").expect("the pool guid"),
+        arguments: arguments.as_slice(),
+        real_git: context.real_git.as_path(),
+        overlay: context.overlay.as_slice(),
+        quiet: false,
+        stops: &stops,
+        out: RefCell::new(Vec::new()),
+        holder_wait: TheWaitForAHolderToLeave::for_an_add(),
+    };
+    let resumed = resume_a_proof_settle(&steps, &mut record)
+        .expect("the rerun finishes the checkout with the dead lock cleared");
+    assert!(
+        matches!(resumed, ResumedSettle::FellBack(_)),
+        "the rerun answers the fallback's lines"
+    );
+    assert_eq!(
+        std::fs::read(slot.join("kept.txt")).expect("the partial file stays"),
+        b"part"
+    );
+    assert_eq!(
+        std::fs::read(slot.join("second.txt")).expect("the missing file is created"),
+        b"second\n"
+    );
+    assert!(
+        !registration.join("index.lock").exists(),
+        "the dead index lock is removed"
+    );
+    assert!(
+        registration.join("index").is_file(),
+        "the checkout wrote the index"
+    );
+    assert!(
+        !home_path.join(binding_name("topic")).exists(),
+        "the add's binding is removed"
     );
     remove(root.as_path());
 }

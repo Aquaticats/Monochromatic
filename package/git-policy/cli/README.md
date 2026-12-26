@@ -1131,16 +1131,19 @@ run the real Git unchanged.
   the last refusal and what to do at that name,
   including a new name such as `<slot>-2` for a later ZFS clone.
   Git writes the worktree's index at the end of its checkout,
-  so a second add that finds the index there and files in the slot removes only the add's records
+  so a second add that finds the index there,
+  files in the slot and no standing `index.lock` removes only the add's records
   and never runs the checkout again over a person's edits,
   staged state,
   commit or untracked file.
-  A slot with no index that holds anything beside its `.git` pointer is not checked out over:
-  the add refuses,
-  names the folder,
-  those entries and the same `git worktree add` to run after moving them out,
-  and changes nothing;
-  a folder holding only the pointer is still completed.
+  A slot with no finished checkout that holds files beside its `.git` pointer is finished without overwriting:
+  a dead `index.lock` goes on the package's proof that no live Git holds it,
+  a live one is refused unchanged,
+  the index is written from the commit without touching files,
+  and only the missing tracked files are created,
+  so every standing file stays byte for byte and one line says how many were already there and that `git status`
+  shows those that differ;
+  a folder holding only the pointer is completed by Git's own checkout.
   When a program holds the copy as the add is about to throw it away
   (a working folder or an open file in it,
   a mount of it in another mount namespace,
@@ -1170,8 +1173,9 @@ run the real Git unchanged.
   Once the clone was set aside,
   the add's binding no longer names a clone of that slot:
   the next add finishes the interrupted checkout without clone work,
-  keeps a person's work when the registration already has its index,
-  and refuses a slot holding anything beside its `.git` pointer while it has no index,
+  keeps a person's work when the registration already has its index with files beside its pointer and no standing
+  `index.lock`,
+  finishes a slot holding files without overwriting them,
   and a `git worktree remove` without `--force` is refused,
   changes nothing and names the add again and `--force`.
   A `git worktree remove --force` drops the binding and lets Git remove the half-filled slot,

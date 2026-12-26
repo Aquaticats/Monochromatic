@@ -306,9 +306,17 @@ fn run_the_retry_settle(
     )
     .map_err(StepRefusal::refused)?
     {
+        steps
+            .stops
+            .hold("fallback-before-checkout")
+            .map_err(StepRefusal::refused)?;
         steps.stops.after("fallback-before-checkout");
         let lines: Vec<String> =
             release_and_checkout_with_git(steps, record, TheClonesFate::Destroyed)?;
+        steps
+            .stops
+            .hold("fallback-checked-out")
+            .map_err(StepRefusal::refused)?;
         steps.stops.after("fallback-checked-out");
         remove_the_adds_records(steps)?;
         return Ok(RetrySettleEnd::FellBack(lines));

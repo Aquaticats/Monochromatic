@@ -1292,15 +1292,15 @@ fn the_same_add_after_the_leaving_clone_checkout_keeps_person_work() {
 }
 
 /// What:
-///  The second add after a kill at leaving-clone-set-aside refuses a folder holding a file at a tracked path,
-///  names the file and the way forward,
-///  and completes the folder once the file is moved out.
+///  The second add after a kill at leaving-clone-set-aside keeps a file at a tracked path,
+///  completes the folder without overwriting it,
+///  and removes the add's records.
 /// Why:
 ///  No index means the checkout never ran,
 ///  so the file is a person's and must not be written over;
-///  a folder left with only its pointer is still completed by the same add.
+///  the safe finish writes the index and creates only the missing tracked files.
 #[test]
-fn the_same_add_after_leaving_clone_set_aside_refuses_then_completes_a_cleared_folder() {
+fn the_same_add_after_leaving_clone_set_aside_keeps_a_person_file_and_completes_the_folder() {
     if !guest() {
         return;
     }
@@ -1335,36 +1335,27 @@ fn the_same_add_after_leaving_clone_set_aside_refuses_then_completes_a_cleared_f
     let person_file: PathBuf = slot.join("plain.txt");
     std::fs::write(person_file.as_path(), b"written by a person\n")
         .expect("the person's file at a tracked path");
-    let refused: Output = fixture.run_add_with_the_real_handler(name);
-    let refused_said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
+    let completed: Output = fixture.run_add_with_the_real_handler(name);
+    let completed_said: String = String::from_utf8_lossy(completed.stderr.as_slice()).into_owned();
     assert!(
-        !refused.status.success(),
-        "the same add refuses a folder holding a person's file: {refused_said}"
-    );
-    assert!(
-        refused_said.contains("plain.txt")
-            && refused_said.contains("no index")
-            && refused_said.contains("Ways forward"),
-        "the refusal names the file and the way forward: {refused_said}"
+        completed.status.success(),
+        "the same add keeps the person's file and completes the folder: {completed_said}"
     );
     assert_eq!(
         std::fs::read(person_file.as_path()).expect("the person's file stays"),
         b"written by a person\n"
     );
-    assert!(
-        fixture.binding(name).is_some(),
-        "the add's binding stays for the next command"
-    );
-    std::fs::remove_file(person_file.as_path()).expect("the control moves the person's file out");
-    let completed: Output = fixture.run_add_with_the_real_handler(name);
-    let completed_said: String = String::from_utf8_lossy(completed.stderr.as_slice()).into_owned();
-    assert!(
-        completed.status.success(),
-        "the same add completes the untouched half-made folder: {completed_said}"
-    );
     assert_eq!(
-        std::fs::read(slot.join("plain.txt")).expect("the checkout wrote the tracked file"),
-        b"plain\n"
+        std::fs::read(slot.join("second.txt")).expect("the missing tracked file is created"),
+        b"second\n"
+    );
+    assert!(
+        registration.join("index").is_file(),
+        "the checkout wrote the index"
+    );
+    assert!(
+        completed_said.contains("entries already stood in the folder and were left unchanged"),
+        "the add says the standing entries were left unchanged: {completed_said}"
     );
     assert!(
         fixture.binding(name).is_none(),
@@ -1396,12 +1387,15 @@ fn the_same_add_after_the_proof_fallback_checkout_keeps_person_work() {
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _stale_waiting: std::io::Result<()> =
         std::fs::remove_file(release.with_extension("waiting"));
-    let mut command: Command = fixture.add_command(name, Some("fallback-checked-out"));
+    let mut command: Command = fixture.add_command(name, None);
     command
-        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
+        .env(
+            "CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP",
+            "capture,fallback-checked-out",
+        )
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str())
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_CONSUME", "1");
-    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    let mut child: Child = spawn_owned(&mut command).expect("the add starts");
     let first: String = wait_for_waiting_change(&fixture, &child, release.as_path(), "");
     fixture.save_and_commit_the_proof_retry_file(
         b"written on the first attempt\n",
@@ -1409,25 +1403,24 @@ fn the_same_add_after_the_proof_fallback_checkout_keeps_person_work() {
     );
     std::fs::write(release.as_path(), b"release\n")
         .expect("the control releases the first attempt");
-    let _second: String = fixture
-        .serve_the_real_handler_until_the_next_hold_or_end(
-            &child,
-            release.as_path(),
-            first.as_str(),
-        )
-        .expect("the add reaches its second attempt's hold");
+    let second: String =
+        wait_for_waiting_change(&fixture, &child, release.as_path(), first.as_str());
     fixture.save_and_commit_the_proof_retry_file(
         b"written on the second attempt\n",
         "write on attempt two",
     );
     std::fs::write(release.as_path(), b"release\n")
         .expect("the control releases the second attempt");
-    fixture.serve_the_real_handler_until_end(&child);
+    let _at_fallback: String =
+        wait_for_waiting_change(&fixture, &child, release.as_path(), second.as_str());
+    child
+        .kill()
+        .expect("the held add is killed at the fallback stop");
     let killed: Output = output_of_the_started_child(child);
     assert_eq!(
         killed.status.signal(),
         Some(libc::SIGKILL),
-        "the switch killed the add after the proof fallback's checkout: {}",
+        "the control killed the add after the proof fallback's checkout: {}",
         String::from_utf8_lossy(killed.stderr.as_slice())
     );
     let slot: PathBuf = fixture.slot(name);
@@ -1460,14 +1453,15 @@ fn the_same_add_after_the_proof_fallback_checkout_keeps_person_work() {
 }
 
 /// What:
-///  The second add after a kill at the ordinary proof fallback before its checkout refuses a file at a tracked path,
-///  keeps it and the records,
-///  and completes the folder once it is moved out.
+///  The second add after a kill at the ordinary proof fallback before its checkout keeps a file at a tracked path,
+///  completes the folder without overwriting it,
+///  and removes the add's records.
 /// Why:
-///  The ordinary proof fallback also runs Git's checkout over a slot whose clone is gone,
+///  The ordinary proof fallback also finishes a slot whose clone is gone,
 ///  and must not write over work a person put there while no index stood.
 #[test]
-fn the_same_add_after_the_proof_fallback_before_checkout_refuses_then_completes_a_cleared_folder() {
+fn the_same_add_after_the_proof_fallback_before_checkout_keeps_a_person_file_and_completes_the_folder()
+ {
     if !guest() {
         return;
     }
@@ -1481,12 +1475,15 @@ fn the_same_add_after_the_proof_fallback_before_checkout_refuses_then_completes_
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _stale_waiting: std::io::Result<()> =
         std::fs::remove_file(release.with_extension("waiting"));
-    let mut command: Command = fixture.add_command(name, Some("fallback-before-checkout"));
+    let mut command: Command = fixture.add_command(name, None);
     command
-        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "capture")
+        .env(
+            "CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP",
+            "capture,fallback-before-checkout",
+        )
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str())
         .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_CONSUME", "1");
-    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    let mut child: Child = spawn_owned(&mut command).expect("the add starts");
     let first: String = wait_for_waiting_change(&fixture, &child, release.as_path(), "");
     fixture.save_and_commit_the_proof_retry_file(
         b"written on the first attempt\n",
@@ -1494,25 +1491,24 @@ fn the_same_add_after_the_proof_fallback_before_checkout_refuses_then_completes_
     );
     std::fs::write(release.as_path(), b"release\n")
         .expect("the control releases the first attempt");
-    let _second: String = fixture
-        .serve_the_real_handler_until_the_next_hold_or_end(
-            &child,
-            release.as_path(),
-            first.as_str(),
-        )
-        .expect("the add reaches its second attempt's hold");
+    let second: String =
+        wait_for_waiting_change(&fixture, &child, release.as_path(), first.as_str());
     fixture.save_and_commit_the_proof_retry_file(
         b"written on the second attempt\n",
         "write on attempt two",
     );
     std::fs::write(release.as_path(), b"release\n")
         .expect("the control releases the second attempt");
-    fixture.serve_the_real_handler_until_end(&child);
+    let _at_fallback: String =
+        wait_for_waiting_change(&fixture, &child, release.as_path(), second.as_str());
+    child
+        .kill()
+        .expect("the held add is killed at the fallback stop");
     let killed: Output = output_of_the_started_child(child);
     assert_eq!(
         killed.status.signal(),
         Some(libc::SIGKILL),
-        "the switch killed the add before the proof fallback's checkout: {}",
+        "the control killed the add before the proof fallback's checkout: {}",
         String::from_utf8_lossy(killed.stderr.as_slice())
     );
     let slot: PathBuf = fixture.slot(name);
@@ -1524,36 +1520,27 @@ fn the_same_add_after_the_proof_fallback_before_checkout_refuses_then_completes_
     let person_file: PathBuf = slot.join("plain.txt");
     std::fs::write(person_file.as_path(), b"written by a person\n")
         .expect("the person's file at a tracked path");
-    let refused: Output = fixture.run_add_with_the_real_handler(name);
-    let refused_said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
+    let completed: Output = fixture.run_add_with_the_real_handler(name);
+    let completed_said: String = String::from_utf8_lossy(completed.stderr.as_slice()).into_owned();
     assert!(
-        !refused.status.success(),
-        "the same add refuses a folder holding a person's file: {refused_said}"
-    );
-    assert!(
-        refused_said.contains("plain.txt")
-            && refused_said.contains("no index")
-            && refused_said.contains("Ways forward"),
-        "the refusal names the file and the way forward: {refused_said}"
+        completed.status.success(),
+        "the same add keeps the person's file and completes the folder: {completed_said}"
     );
     assert_eq!(
         std::fs::read(person_file.as_path()).expect("the person's file stays"),
         b"written by a person\n"
     );
-    assert!(
-        fixture.binding(name).is_some(),
-        "the add's binding stays for the next command"
-    );
-    std::fs::remove_file(person_file.as_path()).expect("the control moves the person's file out");
-    let completed: Output = fixture.run_add_with_the_real_handler(name);
-    let completed_said: String = String::from_utf8_lossy(completed.stderr.as_slice()).into_owned();
-    assert!(
-        completed.status.success(),
-        "the same add completes the untouched half-made folder: {completed_said}"
-    );
     assert_eq!(
-        std::fs::read(slot.join("plain.txt")).expect("the checkout wrote the tracked file"),
-        b"plain\n"
+        std::fs::read(slot.join("second.txt")).expect("the missing tracked file is created"),
+        b"second\n"
+    );
+    assert!(
+        registration.join("index").is_file(),
+        "the checkout wrote the index"
+    );
+    assert!(
+        completed_said.contains("entries already stood in the folder and were left unchanged"),
+        "the add says the standing entries were left unchanged: {completed_said}"
     );
     assert!(
         fixture.binding(name).is_none(),

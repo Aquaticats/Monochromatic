@@ -6823,17 +6823,26 @@ and every step reads the state a kill at the step before it leaves:
   and a later ZFS clone needs another worktree name such as `<slot>-2`.
   Git writes the worktree's index at the end of its checkout,
   so a registration that holds the index names a slot whose checkout ended when files stand beside the slot's
-  `.git` pointer and the add's clone is not mounted there
+  `.git` pointer,
+  no `index.lock` stands,
+  and the add's clone is not mounted there
   (the fill publishes an index too,
   while its clone is still mounted):
   a second add at that slot,
   from either this fallback or the leaving-clone way,
   removes only the add's records and never runs the checkout again over a person's edits,
   staged state or commit.
-  A slot folder with no index that holds anything beside its own `.git` pointer is not checked out over:
-  the add changes nothing and refuses with a line naming the folder,
-  its entries and the same `git worktree add` to run after moving them out;
-  a folder holding only the pointer is still completed by the checkout.
+  A slot folder with no finished checkout that holds anything beside its own `.git` pointer is finished without
+  overwriting:
+  a dead `index.lock` goes on the package's proof that no live Git holds it
+  (a live lock is refused and nothing changes),
+  the index is written from the commit with `git read-tree HEAD` without touching files,
+  `git ls-files --deleted -z` names the missing tracked files,
+  and `git checkout-index -z --stdin` creates only those,
+  so every standing file stays byte for byte;
+  the add ends with a line saying how many entries already stood there and that `git status` shows those that
+  differ from the commit.
+  A folder holding only the pointer is completed by Git's own checkout.
   A refused unmount while the clone is still mounted writes the clone's durable mount request back under a fresh nonce,
   so a later handler sweep does not unmount it behind the add;
   when the mount table already shows it gone the settle goes on.
@@ -6909,8 +6918,10 @@ and every step reads the state a kill at the step before it leaves:
   a kept tree asks the person to save or move what they wrote there first.
   A binding at `settling` whose clone already stands in the set-aside folder is no longer this slot's:
   the next add finishes the interrupted Git checkout without clone work,
-  keeps a slot whose registration has the index and removes only the records,
-  and refuses a folder holding anything beside its `.git` pointer while it has no index,
+  keeps a slot whose registration has the index,
+  files beside its pointer and no standing `index.lock` and
+  removes only the records,
+  finishes a slot holding files without a finished checkout without overwriting any of them,
   an unforced removal refuses,
   changes nothing and leaves the binding standing,
   and a forced removal drops the binding and leaves the half-filled slot to Git's own removal,
@@ -7493,8 +7504,9 @@ it stays mounted and finishes the worktree as before.
 Until the worktree stands,
 the add's binding still names the clone it set aside:
 a later add at that slot skips clone work and finishes Git's own checkout,
-keeps a registration whose index already shows that checkout ended,
-and refuses a slot holding anything beside its `.git` pointer while it has no index,
+keeps a registration whose index already shows that checkout ended with files beside its pointer and no standing
+`index.lock`,
+finishes a slot holding files without overwriting them,
 an unforced `git worktree remove` of the slot refuses and leaves the binding standing,
 and a `git worktree remove --force` drops the binding and leaves the half-filled slot to Git's own removal,
 because that clone is not the slot's.

@@ -203,10 +203,18 @@ pub(crate) fn finish_with_gits_own_checkout(
             record.clone_dataset.as_str(),
         );
         if already_set_aside {
+            steps
+                .stops
+                .hold("fallback-before-checkout")
+                .map_err(StepRefusal::refused)?;
             steps.stops.after("fallback-before-checkout");
             // `?` stops the fallback when the checkout or a record removal refuses.
             let lines: Vec<String> =
                 release_and_checkout_with_git(steps, record, TheClonesFate::SetAside)?;
+            steps
+                .stops
+                .hold("fallback-checked-out")
+                .map_err(StepRefusal::refused)?;
             steps.stops.after("fallback-checked-out");
             remove_the_adds_records(steps)?;
             // `FallbackEnd::FellBack` wraps the lines the person reads after the claim is released.
@@ -290,8 +298,16 @@ pub(crate) fn finish_with_gits_own_checkout(
             }
             TheClonesFate::Destroyed
         };
+        steps
+            .stops
+            .hold("fallback-before-checkout")
+            .map_err(StepRefusal::refused)?;
         steps.stops.after("fallback-before-checkout");
         let lines: Vec<String> = release_and_checkout_with_git(steps, record, fate)?;
+        steps
+            .stops
+            .hold("fallback-checked-out")
+            .map_err(StepRefusal::refused)?;
         steps.stops.after("fallback-checked-out");
         remove_the_adds_records(steps)?;
         return Ok(FallbackEnd::FellBack(lines));

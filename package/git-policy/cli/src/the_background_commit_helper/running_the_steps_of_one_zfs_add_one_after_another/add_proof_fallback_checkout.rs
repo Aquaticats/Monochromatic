@@ -48,12 +48,17 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     home_folder,
     origin_inventory_name,
 };
-use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_folder_contents::{
-    SlotFolderRefusal,
-    check_the_slot_folder,
-    listed_slot_entries_text,
+use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::abandoned_locks::clear_abandoned_locks_of_the_optional_index_lock;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
+    entry_names,
+    open_folder,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+    GitOutput,
+    GitRequest,
+};
+use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
@@ -113,6 +118,10 @@ pub(super) fn gits_own_checkout_ended(
     if !registration.join("index").is_file() {
         return Ok(false);
     }
+    // A standing index.lock means the checkout did not end, as the interrupted-add proof also reads.
+    if registration.join("index.lock").exists() {
+        return Ok(false);
+    }
     // A folder that cannot be opened proves no finished checkout, and the steps after this one refuse it in their own words.
     let Ok(folder) = open_folder(slot_path) else {
         return Ok(false);
@@ -132,80 +141,168 @@ pub(super) fn gits_own_checkout_ended(
 }
 
 /// What:
-///  Refuse to run Git's own checkout over a slot folder that holds anything beside its `.git` pointer while it has no index.
+///  The names of the entries of `slot` other than its `.git` pointer.
 /// Why:
-///  A checkout that never ran has no index,
-///  so entries beside the pointer came from a person or program,
-///  and a hard reset would write over files at tracked paths.
-///  Nothing is changed and the refusal names the entries and the way on.
-///
-/// # Errors
-/// The slot folder cannot be opened or listed,
-/// its `.git` is not the registration's pointer,
-/// or it holds another entry.
+///  A slot whose checkout did not finish can hold files Git wrote,
+///  a person's file,
+///  or both;
+///  the safe finish keeps them and writes only what is missing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// refuseForeignEntries(slotPath, record); // throws with the names and the way forward
+/// const standing = entriesOf(slot).filter((name) => name !== '.git');
 /// ```
-pub(super) fn refuse_a_slot_holding_work_before_checkout(
-    steps: &Steps<'_>,
-    record: &BindingRecord,
-) -> Result<(), StepRefusal> {
-    // `let Some` leaves when the record names no registration, which the later read refuses on its own.
-    let Some(registration) = record.registration_path() else {
-        return Ok(());
+fn entries_beside_the_pointer(slot: &Path) -> Vec<OsString> {
+    let Ok(folder) = open_folder(slot) else {
+        return Vec::new();
     };
-    let slot: &Path = steps.route.destination.as_path();
-    // What: the slot folder held open without following a link, or the answer that nothing is there.
-    // Why:  the check reads names relative to the held folder and never through a link a person placed there.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const folder = openFolder(slotPath); // O_DIRECTORY | O_NOFOLLOW
-    // ```
-    let folder: std::fs::File = match open_folder(slot) {
-        Ok(opened) => opened,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(error) => {
+    let Ok(names) = entry_names(&folder) else {
+        return Vec::new();
+    };
+    return names
+        .into_iter()
+        .filter(|name| name.as_os_str() != std::ffi::OsStr::new(".git"))
+        .collect();
+}
+
+/// What:
+///  Remove a dead `index.lock` of the registration on the package's own proof,
+///  or refuse when a lock still stands.
+/// Why:
+///  A kill inside Git's checkout leaves the lock behind and Git's own commands refuse to start;
+///  a live holder's lock is never taken and the add changes nothing.
+///
+/// # Errors
+/// The lock still stands after the proof judged it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// clearAbandonedLocksOfTheOptionalIndexLock(registration);
+/// if (exists(join(registration, 'index.lock'))) throw 'the index lock stands';
+/// ```
+fn clear_the_dead_index_lock(
+    steps: &Steps<'_>,
+    registration: &Path,
+) -> Result<(), StepRefusal> {
+    let outcome = clear_abandoned_locks_of_the_optional_index_lock(registration);
+    let notice: String = outcome.notice();
+    if !notice.is_empty() {
+        steps.out.borrow_mut().push(notice);
+    }
+    let lock: PathBuf = registration.join("index.lock");
+    if std::fs::symlink_metadata(lock.as_path()).is_ok() {
+        return Err(StepRefusal::refused(format!(
+            "the index lock {} stands and no proof says its writer is gone, so Git's own checkout did not run and nothing was changed",
+            lock.display()
+        )));
+    }
+    return Ok(());
+}
+
+/// What:
+///  Run one Git command in the slot through the add's own context,
+///  with the slot's registration as its Git directory and the slot as its work tree.
+/// Why:
+///  The safe finish needs Git's answers as bytes (the missing paths and their status),
+///  and it runs the real Git directly with no wrapper policy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// runGit(context, { cwd: slot, args, env: { GIT_DIR: admin, GIT_WORK_TREE: slot }, input });
+/// ```
+fn run_git_in_the_slot(
+    steps: &Steps<'_>,
+    slot: &Path,
+    admin: &Path,
+    arguments: &[&str],
+    input: Option<Vec<u8>>,
+) -> Result<GitOutput, StepRefusal> {
+    let request: GitRequest = GitRequest {
+        cwd: slot.to_path_buf(),
+        arguments: arguments.iter().map(OsString::from).collect(),
+        without_prefix: true,
+        environment: vec![
+            (OsString::from("GIT_DIR"), admin.as_os_str().to_os_string()),
+            (
+                OsString::from("GIT_WORK_TREE"),
+                slot.as_os_str().to_os_string(),
+            ),
+        ],
+        input,
+        ..GitRequest::default()
+    };
+    return run_git(steps.context, &request).map_err(|error| {
+        StepRefusal::refused(format!(
+            "Git's own checkout of {} could not start ({error})",
+            slot.display()
+        ))
+    });
+}
+
+/// What:
+///  Finish Git's own checkout in a slot that already holds files without writing over any of them:
+///  write the index from the commit,
+///  then create only the tracked files that are missing.
+/// Why:
+///  Files stand in the slot from a killed checkout or a person's work;
+///  a hard reset would overwrite them.
+///  Every file that stands stays byte for byte,
+///  and one line says how many entries were already there and that `git status` shows those that differ.
+///
+/// # Errors
+/// Git could not write the index or create a missing file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const standing = entriesBesidePointer(slot).length;
+/// git(['read-tree', 'HEAD']);
+/// const missing = git(['ls-files', '--deleted', '-z']).stdout;
+/// if (missing.length) git(['checkout-index', '-z', '--stdin'], { input: missing });
+/// ```
+fn finish_the_checkout_keeping_files(
+    steps: &Steps<'_>,
+    slot: &Path,
+    admin: &Path,
+) -> Result<(), StepRefusal> {
+    let standing: usize = entries_beside_the_pointer(slot).len();
+    let read: GitOutput = run_git_in_the_slot(steps, slot, admin, &["read-tree", "HEAD"], None)?;
+    if !read.succeeded() {
+        return Err(StepRefusal::refused(format!(
+            "Git's own checkout in {} did not succeed writing its index ({})",
+            slot.display(),
+            read.error_text()
+        )));
+    }
+    let listed: GitOutput =
+        run_git_in_the_slot(steps, slot, admin, &["ls-files", "--deleted", "-z"], None)?;
+    if !listed.succeeded() {
+        return Err(StepRefusal::refused(format!(
+            "Git's own checkout in {} did not succeed listing its missing files ({})",
+            slot.display(),
+            listed.error_text()
+        )));
+    }
+    if !listed.stdout.is_empty() {
+        let checked: GitOutput = run_git_in_the_slot(
+            steps,
+            slot,
+            admin,
+            &["checkout-index", "-z", "--stdin"],
+            Some(listed.stdout),
+        )?;
+        if !checked.succeeded() {
             return Err(StepRefusal::refused(format!(
-                "the slot folder {} cannot be opened without following a link ({error}), so Git's own checkout did not run over it and nothing in it was changed. Ways forward: make the slot a plain folder holding only its `.git` pointer, or move its entries out, then run the same `git worktree add` again at that slot",
-                slot.display()
+                "Git's own checkout in {} did not succeed creating its missing files ({})",
+                slot.display(),
+                checked.error_text()
             )));
         }
-    };
-    // `match` takes the three reasons a slot holds something the add did not leave.
-    return match check_the_slot_folder(
-        &folder,
-        slot,
-        registration.as_path(),
-        steps.route.slot.as_str(),
-    ) {
-        Ok(()) => Ok(()),
-        Err(SlotFolderRefusal::Unlistable {
-            reason,
-        }) => Err(StepRefusal::refused(format!(
-            "the slot folder {} cannot be listed ({reason}), so Git's own checkout did not run over it and nothing in it was changed. Ways forward: make the slot readable to this account, or move its entries out, then run the same `git worktree add` again at that slot",
-            slot.display()
-        ))),
-        Err(SlotFolderRefusal::ForeignEntries {
-            names,
-            more,
-        }) => {
-            let text: String = listed_slot_entries_text(names.as_slice(), more);
-            Err(StepRefusal::refused(format!(
-                "the slot folder {} holds {text} beside its `.git` pointer and has no index, so this add did not run Git's own checkout over them and nothing in the folder was overwritten or removed. The add's records stay as they are. Ways forward: move those entries out of the folder, then run the same `git worktree add` again at that slot",
-                slot.display()
-            )))
-        }
-        Err(SlotFolderRefusal::Pointer {
-            refusal,
-        }) => Err(StepRefusal::refused(format!(
-            "the slot folder {} holds a `.git` this add cannot accept: {}, so this add did not run Git's own checkout over it and nothing in the folder was changed. Ways forward: move that entry out of the folder or let Git write this slot's pointer again, then run the same `git worktree add` again at that slot",
-            slot.display(),
-            refusal.message()
-        ))),
-    };
+    }
+    steps.out.borrow_mut().push(format!(
+        "monochromatic-git-policy-cli: finished Git's own checkout in {}: {standing} entries already stood in the folder and were left unchanged; `git status` there shows any that differ from the commit.\n",
+        slot.display()
+    ));
+    return Ok(());
 }
 
 /// What:
@@ -239,8 +336,9 @@ pub(super) fn release_and_checkout_with_git(
     )? {
         return Ok(Vec::new());
     }
-    // `?` stops before the lock is released when the slot holds work a checkout would overwrite.
-    refuse_a_slot_holding_work_before_checkout(steps, record)?;
+    if let Some(registration) = record.registration_path() {
+        clear_the_dead_index_lock(steps, registration.as_path())?;
+    }
     let mut lines: Vec<String> = Vec::new();
     let home_path: PathBuf = home_folder(steps.route.common_dir.as_path());
     let facts = match read_the_recorded_facts(
@@ -343,6 +441,14 @@ pub(super) fn release_and_checkout_with_git(
         steps.route.destination.as_path(),
     )
     .map_err(StepRefusal::refused)?;
+    if !entries_beside_the_pointer(steps.route.destination.as_path()).is_empty() {
+        finish_the_checkout_keeping_files(
+            steps,
+            steps.route.destination.as_path(),
+            bound.binding.admin.as_path(),
+        )?;
+        return Ok(lines);
+    }
     let mut runner: RouteGit<'_> = RouteGit {
         real_git: steps.real_git,
         overlay: steps.overlay,
