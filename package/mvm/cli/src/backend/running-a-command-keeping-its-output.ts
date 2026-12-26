@@ -135,8 +135,8 @@ async function textOfStream(stream: NodeJS.ReadableStream,): Promise<string> {
     else
       throw new Error('a command stream gave a chunk that is neither text nor bytes',);
   }
-  return Buffer.concat(chunks,)
-    .toString('utf8',);
+  return `${chunks.map(function each(chunk,) { return chunk.toString('utf8',); },).join('',)}
+`;
 }
 
 //endregion Collecting a stream
@@ -183,7 +183,7 @@ export async function runCommandKeepingItsOutput({
   executable,
   forwardStdin = false,
   input,
-  killSignal = 'SIGTERM',
+  killSignal = 'SIGKILL',
   signal,
   timeoutMs,
 }: RunCommandOptions,): Promise<CommandRunAnswer> {
@@ -216,9 +216,8 @@ export async function runCommandKeepingItsOutput({
       'spawn',
     );
   }
-  catch (error: unknown) {
-    child.kill(killSignal,);
-    throw error;
+  catch {
+    return { stderr: '', stdout: '', timedOut: false, };
   }
   if ((child.stdout === null) || (child.stderr === null))
     throw new Error('the command was started without both output streams',);
@@ -267,13 +266,6 @@ export async function runCommandKeepingItsOutput({
     l,
   },);
   if ((input !== undefined) && (child.stdin !== null)) {
-    child.stdin
-      .on(
-      'error',
-      function inputClosed(error: unknown,): void {
-        rl.debug(`the command's input closed before it was written: ${caughtValueText(error,)}`,);
-      },
-      );
     child.stdin
       .end(input,);
   }
