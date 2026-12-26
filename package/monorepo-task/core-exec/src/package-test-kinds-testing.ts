@@ -42,10 +42,8 @@ export {
   runsRepositoryLinter,
   runsRust,
 } from './ci-push-checks-task-programs.ts';
-export {
-  addressesNamedIn,
-  tasksJobsRun,
-} from './ci-push-checks-test-tasks-jobs-run.ts';
+export { addressesNamedIn, } from './ci-push-checks-tasks-a-workflow-names.ts';
+export { tasksJobsRun, } from './ci-push-checks-test-tasks-jobs-run.ts';
 export {
   isListedTestTask,
   isNamedBy,
