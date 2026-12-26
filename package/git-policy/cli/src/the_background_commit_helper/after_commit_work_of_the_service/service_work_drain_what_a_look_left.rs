@@ -27,9 +27,7 @@ use std::time::Duration;
 
 /// The kinds this look takes first because a person or a program waits for them,
 /// and the kinds it takes only afterward.
-pub(crate) fn kinds_in_waiting_order(
-    kinds: &[WorkKind],
-) -> (Vec<WorkKind>, Vec<WorkKind>) {
+pub(crate) fn kinds_in_waiting_order(kinds: &[WorkKind]) -> (Vec<WorkKind>, Vec<WorkKind>) {
     let mut priority: Vec<WorkKind> = Vec::new();
     let mut other: Vec<WorkKind> = Vec::new();
     for kind in kinds {

@@ -57,14 +57,13 @@ pub(crate) async fn free_space_awaiting<H: WorkHandlers + Sync + ?Sized>(
         Some(back) => back,
         None => return None,
     };
-    let trashed: Vec<Claimed> =
-        match still_held_awaiting(held, work_dir, trashes).await {
-            Some((back, mine)) => {
-                held = back;
-                mine
-            }
-            None => return None,
-        };
+    let trashed: Vec<Claimed> = match still_held_awaiting(held, work_dir, trashes).await {
+        Some((back, mine)) => {
+            held = back;
+            mine
+        }
+        None => return None,
+    };
     let trashes_wide: usize = housekeeping_items_side_by_side(trashed.len(), host);
     let mut may_start_trash_now = may_start_now(slice, housekeeping_has_started);
     match run_and_settle_what_the_round_may_start(

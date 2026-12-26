@@ -342,7 +342,10 @@ fn an_ordinary_add_into_a_folder_that_is_no_slot_still_records_it() {
         added_by_the_wrapper(admin.as_path(), worktree.as_path()),
         "the ordinary add is recorded although its folder name is no slot"
     );
-    assert!(mark.exists(), "a name that is no slot has no mark to remove");
+    assert!(
+        mark.exists(),
+        "a name that is no slot has no mark to remove"
+    );
 }
 
 /// What:
@@ -379,7 +382,10 @@ fn an_add_of_the_same_last_name_elsewhere_leaves_the_slots_swept_mark() {
     let mark: PathBuf = home.join(format!("topic{}", super::SWEPT_SUFFIX_FOR_CONTROL));
     std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
     record(common.as_path(), worktree.as_path()).expect("the worktree is recorded");
-    assert!(mark.exists(), "a folder elsewhere with the same last name leaves the mark");
+    assert!(
+        mark.exists(),
+        "a folder elsewhere with the same last name leaves the mark"
+    );
 }
 
 #[cfg(target_os = "linux")]
