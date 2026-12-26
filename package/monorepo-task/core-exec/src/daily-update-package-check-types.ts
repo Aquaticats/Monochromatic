@@ -85,7 +85,6 @@ export type GhRequest = {
    Text sent on standard input, empty when none.
    */
   readonly stdin: string;
-  readonly binary?: boolean;
 };
 
 /**
@@ -100,7 +99,6 @@ export type GhResult = {
    Standard output.
    */
   readonly stdout: string;
-  readonly stdoutBytes?: Uint8Array;
   /**
    Standard error.
    */

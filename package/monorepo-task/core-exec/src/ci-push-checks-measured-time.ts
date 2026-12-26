@@ -10,7 +10,13 @@ import config from './ci-push-checks-measured-times-config.data.json' with { typ
 /**
  The list names measured-time lines carry.
  */
-export const MEASURED_TIME_LISTS: Readonly<Record<'packageTests' | 'packageTestFiles' | 'rustTests' | 'rustLint' | 'closurePackages', string>> = config.lists;
+export const MEASURED_TIME_LISTS: Readonly<Record<'packageTests' | 'packageTestFiles' | 'rustTests' | 'rustLint' | 'closurePackages', string>> = {
+  packageTests: config.lists.packageTests.name,
+  packageTestFiles: config.lists.packageTestFiles.name,
+  rustTests: config.lists.rustTests.name,
+  rustLint: config.lists.rustLint.name,
+  closurePackages: config.lists.closurePackages.name,
+};
 
 /**
  The warning thresholds: twice the listed time and five minutes beyond it.
@@ -19,6 +25,11 @@ export const MEASURED_TIME_WARNING: Readonly<{
   ratio: number;
   excessMilliseconds: number
 }> = config.warning;
+
+/**
+ How many milliseconds one second holds.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
 
 /**
  The warning for an item that took far longer than its list said, or the empty string when it did not.
@@ -45,7 +56,7 @@ export function farLongerThanListedWarning({
   if ((listedMilliseconds <= 0)
     || (measuredMilliseconds <= (listedMilliseconds * MEASURED_TIME_WARNING.ratio))
     || ((measuredMilliseconds - listedMilliseconds) <= MEASURED_TIME_WARNING.excessMilliseconds)) return '';
-  return `::warning::${item}: listed ${(listedMilliseconds / config.millisecondsPerSecond).toFixed(1,)} s, measured ${(measuredMilliseconds / config.millisecondsPerSecond).toFixed(1,)} s, far longer than its list said`;
+  return `::warning::${item}: listed ${(listedMilliseconds / MILLISECONDS_PER_SECOND).toFixed(1,)} s, measured ${(measuredMilliseconds / MILLISECONDS_PER_SECOND).toFixed(1,)} s, far longer than its list said`;
 }
 
 /**

@@ -1,47 +1,29 @@
 {
   "lists": {
-    "packageTests": "package-tests",
-    "packageTestFiles": "package-test-files",
-    "rustTests": "rust-tests",
-    "rustLint": "rust-lint",
-    "closurePackages": "closure-packages"
+    "packageTests": {
+      "name": "package-tests",
+      "path": "package/monorepo-task/core-exec/src/ci-push-checks-tested-package-times.data.json"
+    },
+    "packageTestFiles": {
+      "name": "package-test-files",
+      "path": "package/monorepo-task/core-exec/src/ci-push-checks-tested-package-file-times.data.json"
+    },
+    "rustTests": {
+      "name": "rust-tests",
+      "path": "package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-times.data.json"
+    },
+    "rustLint": {
+      "name": "rust-lint",
+      "path": "package/monorepo-task/core-exec/src/ci-push-checks-rust-lint-times.data.json"
+    },
+    "closurePackages": {
+      "name": "closure-packages",
+      "path": "package/monorepo-task/core-exec/src/ci-push-checks-closure-package-times.data.json"
+    }
   },
   "warning": {
     "ratio": 2,
     "excessMilliseconds": 300000
   },
-  "measurementsKept": 3,
-  "packageFolderParts": 3,
-  "millisecondsPerSecond": 1000,
-  "runsListed": 10,
-  "workflowFile": "push-checks.yml",
-  "repository": "{owner}/{repo}",
-  "measuredToken": "measured-time ",
-  "maxLogBytes": 268435456,
-  "listPaths": {
-    "package-tests": "package/monorepo-task/core-exec/src/ci-push-checks-tested-package-times.data.json",
-    "package-test-files": "package/monorepo-task/core-exec/src/ci-push-checks-tested-package-file-times.data.json",
-    "rust-tests": "package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-times.data.json",
-    "rust-lint": "package/monorepo-task/core-exec/src/ci-push-checks-rust-lint-times.data.json",
-    "closure-packages": "package/monorepo-task/core-exec/src/ci-push-checks-closure-package-times.data.json"
-  },
-  "zip": {
-    "endSignature": 101010256,
-    "centralSignature": 33639248,
-    "endSize": 22,
-    "endEntryCountOffset": 10,
-    "endCentralOffsetOffset": 16,
-    "methodOffset": 10,
-    "compressedSizeOffset": 20,
-    "nameLengthOffset": 28,
-    "extraLengthOffset": 30,
-    "commentLengthOffset": 32,
-    "localOffset": 42,
-    "localNameLengthOffset": 26,
-    "localExtraLengthOffset": 28,
-    "headerSize": 46,
-    "localHeaderSize": 30,
-    "stored": 0,
-    "deflated": 8
-  }
+  "measurementsKept": 3
 }

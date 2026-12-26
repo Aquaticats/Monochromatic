@@ -1,6 +1,6 @@
 /**
- Controls for the one measured-time line, its warning, the renewal of the measured-time lists from a recorded job log,
- the zip log reader and the daily update step that commits the renewed lists.
+ Controls for the one measured-time line, its warning, the renewal of the measured-time lists from job logs as text,
+ and the daily update step that commits the renewed lists.
 
  @module
  */
@@ -13,11 +13,10 @@ import {
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { mkdir, } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { crc32, deflateRawSync, } from 'node:zlib';
 
 import {
   farLongerThanListedWarning,
-  logTextOfZip,
+  measurementsByListOf,
   measurementsOfLog,
   MEASURED_TIME_LISTS,
   MEASURED_TIME_WARNING,
@@ -32,10 +31,10 @@ import {
 } from '../dist/final/node/testing.mjs';
 
 /**
- A recorded job log, as GitHub's log archive writes the lines the producers print: the lines are built the way
- `ci-push-checks-measured-time.ts` builds the measured-time line and `root-unit-test-discovery.ts:541` builds the passed
- file line, with GitHub's timestamp in front. The captured shape of the timestamp and group prefix is
- `ci-push-checks-package-test-parts.unit.test.ts` line 723 from run 51901013856.
+ A recorded job log, as GitHub's job-log API writes the lines the producers print: the lines are built the way
+ `ci-push-checks-measured-time.ts` builds the measured-time line and `root-unit-test-discovery.ts` builds the passed file
+ line, with GitHub's timestamp in front. The captured shape of the timestamp and group prefix is
+ `ci-push-checks-package-test-parts.unit.test.ts` from run 51901013856.
  */
 const RECORDED_LOG = [
   '2026-12-26T05:17:49.3630679Z measured-time package-tests package/a/core 120000',
@@ -64,94 +63,49 @@ const LIST_PATHS = {
 } as const;
 
 /**
- Builds a zip archive of stored or deflated text files, as GitHub's run log archive is.
-
- @param entries - each file name and text
- @param method - the zip compression method, 0 stored or 8 deflated
-
- @returns the archive bytes
+ The name of the one job whose log prints measured times in the fake run.
  */
-function zipOf({ entries, method, }: { readonly entries: readonly (readonly [string, string])[]; readonly method: number; },): Uint8Array {
-  /**
-   The local headers and data of each entry.
-   */
-  const locals: Buffer[] = [];
-  /**
-   The central directory headers of each entry.
-   */
-  const centrals: Buffer[] = [];
-  /**
-   Where the next local entry starts.
-   */
-  const zipState = { offset: 0, };
-  for (const [name, text,] of entries) {
-    /**
-     The entry name's bytes.
-     */
-    const nameBytes = Buffer.from(name,);
-    /**
-     The entry's uncompressed bytes.
-     */
-    const content = Buffer.from(text,);
-    /**
-     The entry's stored or deflated bytes.
-     */
-    const data = method === 0 ? content : deflateRawSync(content,);
-    const checksum = crc32(content,);
-    /**
-     The entry's local header.
-     */
-    const local = Buffer.alloc(30 + nameBytes.length,);
-    local.writeUInt32LE(0x04_03_4B_50, 0,);
-    local.writeUInt16LE(20, 4,);
-    local.writeUInt16LE(method, 8,);
-    local.writeUInt32LE(checksum, 14,);
-    local.writeUInt32LE(data.length, 18,);
-    local.writeUInt32LE(content.length, 22,);
-    local.writeUInt16LE(nameBytes.length, 26,);
-    nameBytes.copy(local, 30,);
-    /**
-     The entry's central directory header.
-     */
-    const central = Buffer.alloc(46 + nameBytes.length,);
-    central.writeUInt32LE(0x02_01_4B_50, 0,);
-    central.writeUInt16LE(20, 4,);
-    central.writeUInt16LE(20, 6,);
-    central.writeUInt16LE(method, 10,);
-    central.writeUInt32LE(checksum, 16,);
-    central.writeUInt32LE(data.length, 20,);
-    central.writeUInt32LE(content.length, 24,);
-    central.writeUInt16LE(nameBytes.length, 28,);
-    central.writeUInt32LE(zipState.offset, 42,);
-    nameBytes.copy(central, 46,);
-    locals.push(local, data,);
-    centrals.push(central,);
-    zipState.offset += local.length + data.length;
-  }
-  /**
-   The central directory's bytes together.
-   */
-  const centralBytes = Buffer.concat(centrals,);
-  /**
-   The end-of-central-directory record.
-   */
-  const end = Buffer.alloc(22,);
-  end.writeUInt32LE(0x06_05_4B_50, 0,);
-  end.writeUInt16LE(entries.length, 8,);
-  end.writeUInt16LE(entries.length, 10,);
-  end.writeUInt32LE(centralBytes.length, 12,);
-  end.writeUInt32LE(zipState.offset, 16,);
-  return new Uint8Array(Buffer.concat([...locals, centralBytes, end,],),);
-}
+const MEASURED_JOB_NAME = 'TypeScript package type checks and tests (1/1)';
 
 /**
- A fake `gh` that answers the run list and each run's log.
+ The name of a job whose log prints no measured time.
+ */
+const OTHER_JOB_NAME = 'quick checks';
+
+/**
+ One job of a fake run.
+ */
+type FakeJob = {
+  readonly id: number;
+  readonly name: string;
+};
+
+/**
+ One fake `gh` answer.
+ */
+type FakeAnswer = {
+  readonly exitCode: number;
+  readonly stdout: string;
+  readonly stderr: string;
+};
+
+/**
+ A fake `gh` that answers the run list, each run's jobs and each job's log.
 
  @param runsAnswer - the JSON text the run-list request answers
- @param logsById - each run's log answer
+ @param jobAnswers - each run's jobs answer
+ @param logAnswers - each job's log answer
  @returns the runner and the requests it received
  */
-function ghOf({ runsAnswer, logsById, }: { readonly runsAnswer: string; readonly logsById: ReadonlyMap<number, { readonly exitCode: number; readonly stdout: string; readonly stderr: string; }>; },): { readonly runGh: MeasuredTimesGhRunner; readonly requests: (readonly string[])[]; } {
+function ghOf({
+  runsAnswer,
+  jobAnswers,
+  logAnswers,
+}: {
+  readonly runsAnswer: string;
+  readonly jobAnswers: ReadonlyMap<number, string>;
+  readonly logAnswers: ReadonlyMap<number, FakeAnswer>;
+},): { readonly runGh: MeasuredTimesGhRunner; readonly requests: (readonly string[])[]; } {
   /**
    The requests the fake `gh` received.
    */
@@ -161,20 +115,56 @@ function ghOf({ runsAnswer, logsById, }: { readonly runsAnswer: string; readonly
     runGh: async function answer(request,) {
       requests.push(request.args,);
       /**
-       The run identifier the log request names, empty for the list request.
+       The API path this request names.
        */
-      const runId = request.args.at(1,)
-        ?.split('/runs/',)[1]
-        ?.split('/',)[0];
-      if (runId === undefined) return { exitCode: 0, stdout: runsAnswer, stderr: '', };
+      const path = request.args.find(function isPath(arg: string,): boolean {
+        return arg.startsWith('repos/',);
+      },) ?? '';
       /**
-       The log answer for that run.
+       The run identifier a jobs request names.
        */
-      const log = logsById.get(Number(runId,),);
-      if (log === undefined) return { exitCode: 1, stdout: '', stderr: 'no such run log', };
-      return log;
+      const jobRunId = path.split('/runs/',)[1]?.split('/jobs',)[0];
+      if (jobRunId !== undefined) {
+        /**
+         The jobs answer of that run.
+         */
+        const jobs = jobAnswers.get(Number(jobRunId,),);
+        if (jobs === undefined) return { exitCode: 1, stdout: '', stderr: 'no such jobs answer', };
+        return { exitCode: 0, stdout: jobs, stderr: '', };
+      }
+      /**
+       The job identifier a log request names.
+       */
+      const jobId = path.split('/jobs/',)[1]?.split('/logs',)[0];
+      if (jobId !== undefined) {
+        /**
+         The log answer of that job.
+         */
+        const log = logAnswers.get(Number(jobId,),);
+        if (log === undefined) return { exitCode: 1, stdout: '', stderr: 'no such job log', };
+        return log;
+      }
+      return { exitCode: 0, stdout: runsAnswer, stderr: '', };
     },
   };
+}
+
+/**
+ The jobs answer of a run with one measured-time job and one job that prints no measured time.
+
+ @param runId - the run's number, which names the measured-time job
+
+ @returns the JSON text
+ */
+function jobsAnswerOf({ runId, }: { readonly runId: number; },): string {
+  /**
+   The jobs of the run.
+   */
+  const jobs: readonly FakeJob[] = [
+    { id: (runId * 10) + 1, name: MEASURED_JOB_NAME, },
+    { id: (runId * 10) + 2, name: OTHER_JOB_NAME, },
+  ];
+  return JSON.stringify({ jobs, },);
 }
 
 /**
@@ -284,34 +274,6 @@ await describe({
       ],
     },),
     describe({
-      name: logTextOfZip.name,
-      children: [
-        it({
-          name: 'reads stored and deflated job files, strips a byte-order mark and reports a corrupt archive',
-          fn: async () => {
-            /**
-             A deflated archive of one job log and one nested setup file.
-             */
-            const archive = zipOf({ method: 8, entries: [['0_package_tests.txt', '\uFEFFmeasured-time package-tests package/a/core 120000\n',], ['0_package_tests/system.txt', 'runner setup\n',],], },);
-            expect(await logTextOfZip({ archive, },),).toContain('measured-time package-tests package/a/core 120000',);
-            /**
-             A stored archive of one job log.
-             */
-            const stored = zipOf({ method: 0, entries: [['1_rust_tests.txt', 'measured-time rust-tests package/b/core-rust 1\n',],], },);
-            expect(await logTextOfZip({ archive: stored, },),).toContain('measured-time rust-tests package/b/core-rust 1',);
-            let caught: unknown;
-            try {
-              await logTextOfZip({ archive: new Uint8Array([1, 2, 3,],), },);
-            }
-            catch (error) {
-              caught = error;
-            }
-            expect((caught as Error).message,).toContain('no zip central directory',);
-          },
-        },),
-      ],
-    },),
-    describe({
       name: renewedMeasuredTimeFiles.name,
       children: [
         it({
@@ -403,10 +365,19 @@ await describe({
             const unchangedTexts = new Map<string, string>([[LIST_PATHS.packageTests, '{"package/a/core": 120000, "package/same/core": 120000}'], [LIST_PATHS.packageTestFiles, '{"package/legacy/cli": {"src/a.unit.test.ts": 7000}, "package/mvm/cli": {"src/a.unit.test.ts": 12000}}'], [LIST_PATHS.rustTests, '{"package/b/core-rust": 98765}'], [LIST_PATHS.rustLint, '{"package/b/core-rust": 5000}'], [LIST_PATHS.closurePackages, '{"package/b/core-rust": 30000}'],],);
             const unchanged = await renewedMeasuredTimeFiles({
               logs: [RECORDED_LOG,],
-              pathExists: async function exists() { return true; },
-              readText: async function readText(path: string,) { return unchangedTexts.get(path,) ?? ''; },
+              pathExists: async function exists() {
+                return true;
+              },
+              readText: async function readText(path: string,) {
+                return unchangedTexts.get(path,) ?? '';
+              },
             },);
             expect(unchanged,).toStrictEqual([],);
+            /**
+             The measurements by list and item keep the newest runs' times.
+             */
+            const series = measurementsByListOf({ logs, },);
+            expect(series.get(MEASURED_TIME_LISTS.packageTests,)?.get('package/moved/core',),).toStrictEqual([200_000, 200_000,],);
           },
         },),
       ],
@@ -415,7 +386,7 @@ await describe({
       name: renewMeasuredTimes.name,
       children: [
         it({
-          name: 'reads at most three newest finished scheduled runs, skips an unreadable log, and skips an unreadable run entry',
+          name: 'reads at most three newest finished scheduled runs, reads only measured-time jobs, skips an unreadable log, and skips an unreadable run entry',
           fn: async () => {
             /**
              The run list: cancelled, push and non-schedule entries are passed over.
@@ -431,28 +402,54 @@ await describe({
               ],
             },);
             /**
-             Each finished run's log answer; run 6's is unreadable.
+             Each finished run's jobs answer.
              */
-            const logsById = new Map<number, { readonly exitCode: number; readonly stdout: string; readonly stderr: string; }>([
-              [7, { exitCode: 0, stdout: RECORDED_LOG, stderr: '', },],
-              [6, { exitCode: 1, stdout: '', stderr: 'the log went away', },],
-              [5, { exitCode: 0, stdout: RECORDED_LOG, stderr: '', },],
-              [4, { exitCode: 0, stdout: 'measured-time package-tests package/a/core 999999', stderr: '', },],
+            const jobAnswers = new Map<number, string>([
+              [7, jobsAnswerOf({ runId: 7, },),],
+              [6, jobsAnswerOf({ runId: 6, },),],
+              [5, jobsAnswerOf({ runId: 5, },),],
+              [4, jobsAnswerOf({ runId: 4, },),],
+            ],);
+            /**
+             Each measured-time job's log answer; run 6's log is unreadable.
+             */
+            const logAnswers = new Map<number, FakeAnswer>([
+              [71, { exitCode: 0, stdout: RECORDED_LOG, stderr: '', },],
+              [61, { exitCode: 1, stdout: '', stderr: 'the log went away', },],
+              [51, { exitCode: 0, stdout: RECORDED_LOG, stderr: '', },],
+              [41, { exitCode: 0, stdout: 'measured-time package-tests package/a/core 999999', stderr: '', },],
             ],);
             /**
              The fake `gh` and its requests.
              */
-            const { requests, runGh, } = ghOf({ runsAnswer, logsById, },);
+            const { requests, runGh, } = ghOf({
+              runsAnswer,
+              jobAnswers,
+              logAnswers,
+            },);
             /**
              What the renewal decided.
              */
             const result = await renewMeasuredTimes({
-              readText: async function read(path: string,) { return CURRENT_TEXTS.get(path,) ?? '{}'; },
-              pathExists: async function exists() { return true; },
+              readText: async function read(path: string,) {
+                return CURRENT_TEXTS.get(path,) ?? '{}';
+              },
+              pathExists: async function exists() {
+                return true;
+              },
               runGh,
             },);
-            expect(requests,).toHaveLength(4,);
-            expect(result.lines,).toStrictEqual(['measured times: read run 7', 'measured times: skipped run 6: the log went away', 'measured times: read run 5',],);
+            expect(requests.filter(function isLogRequest(args: readonly string[],): boolean {
+              return args.some(function namesJobLog(arg: string,): boolean {
+                return arg.includes('/actions/jobs/',);
+              },);
+            },),).toHaveLength(3,);
+            expect(requests.some(function asksOtherJob(args: readonly string[],): boolean {
+              return args.some(function namesOtherJob(arg: string,): boolean {
+                return arg.endsWith('/jobs/72/logs',) || arg.endsWith('/jobs/62/logs',) || arg.endsWith('/jobs/52/logs',);
+              },);
+            },),).toBe(false,);
+            expect(result.lines,).toStrictEqual(['measured times: read run 7', 'measured times: skipped run 6: the log of job 61 could not be read: the log went away', 'measured times: read run 5',],);
             expect(result.files
               .map(function pathOf(file,) {
                 return file.path;
@@ -467,7 +464,7 @@ await describe({
                 pathExists: async function exists() {
                   return true;
                 },
-                runGh: ghOf({ runsAnswer: 'not json', logsById, },).runGh,
+                runGh: ghOf({ runsAnswer: 'not json', jobAnswers, logAnswers, },).runGh,
               },);
             }
             catch (error) {
@@ -522,11 +519,11 @@ await describe({
               /**
                The fake `gh` with one run whose log moves the numbers.
                */
-              const { runGh, } = ghOf({ runsAnswer: JSON.stringify({ workflow_runs: [{ id: 5, conclusion: 'success', created_at: '2026-12-26T01:00:00Z', event: 'schedule', },], },), logsById: new Map([[5, { exitCode: 0, stdout: RECORDED_LOG, stderr: '', },],],), },);
+              const runAnswers = { runsAnswer: JSON.stringify({ workflow_runs: [{ id: 5, conclusion: 'success', created_at: '2026-12-26T01:00:00Z', event: 'schedule', },], },), jobAnswers: new Map([[5, jobsAnswerOf({ runId: 5, },),],],), logAnswers: new Map([[51, { exitCode: 0, stdout: RECORDED_LOG, stderr: '', },],],), };
               /**
                The commit made.
                */
-              const made = await renewMeasuredTimesForUpdate({ effects, checkEffects: { gh: runGh, } as Pick<CheckEffects, 'gh'>, },);
+              const made = await renewMeasuredTimesForUpdate({ effects, checkEffects: { gh: ghOf(runAnswers,).runGh, } as Pick<CheckEffects, 'gh'>, },);
               expect(made.commit,).toBe('abc123',);
               expect(written.length,).toBeGreaterThan(0,);
               expect(commits,).toHaveLength(1,);
@@ -552,7 +549,7 @@ await describe({
                     commit: async function refuse() { throw new Error('refused',); },
                     writeText: async function restore(request,) { restored.push(request.text,); },
                   },
-                  checkEffects: { gh: ghOf({ runsAnswer: JSON.stringify({ workflow_runs: [{ id: 5, conclusion: 'success', created_at: '2026-12-26T01:00:00Z', event: 'schedule', },], },), logsById: new Map([[5, { exitCode: 0, stdout: RECORDED_LOG, stderr: '', },],],), },).runGh, } as Pick<CheckEffects, 'gh'>,
+                  checkEffects: { gh: ghOf(runAnswers,).runGh, } as Pick<CheckEffects, 'gh'>,
                 },);
               }
               catch (error) {
@@ -565,7 +562,7 @@ await describe({
                */
               const empty = await renewMeasuredTimesForUpdate({
                 effects: { ...effects, readText: async function readText() { return '{}'; }, },
-                checkEffects: { gh: ghOf({ runsAnswer: JSON.stringify({ workflow_runs: [{ id: 5, conclusion: 'success', created_at: '2026-12-26T01:00:00Z', event: 'schedule', },], },), logsById: new Map([[5, { exitCode: 0, stdout: 'nothing', stderr: '', },],],), },).runGh, } as Pick<CheckEffects, 'gh'>,
+                checkEffects: { gh: ghOf({ runsAnswer: runAnswers.runsAnswer, jobAnswers: runAnswers.jobAnswers, logAnswers: new Map([[51, { exitCode: 0, stdout: 'nothing', stderr: '', },],],), },).runGh, } as Pick<CheckEffects, 'gh'>,
               },);
               expect(empty.commit,).toBe('',);
             }

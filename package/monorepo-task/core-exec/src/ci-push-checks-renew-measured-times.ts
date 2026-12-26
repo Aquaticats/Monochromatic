@@ -16,15 +16,12 @@ import {
 import { join, } from 'node:path';
 
 import { runGh, } from './daily-update-check-effects.ts';
+import { REPOSITORY, runLogOf, } from './daily-update-job-logs.ts';
 import {
   isRecord,
   renewedMeasuredTimeFiles,
   type MeasuredTimeFile,
 } from './ci-push-checks-measured-times-list-renewal.ts';
-import {
-  logTextOfZip,
-  measurementsOfLog,
-} from './ci-push-checks-measured-times-log.ts';
 import type {
   GhRequest,
   GhResult,
@@ -36,6 +33,76 @@ import RENEWAL from './ci-push-checks-measured-times-config.data.json' with { ty
  Asks GitHub for the runs and their logs, as the daily update's GitHub runner does.
  */
 export type MeasuredTimesGhRunner = (request: GhRequest) => Promise<GhResult>;
+
+/**
+ The workflow whose runs are read.
+ */
+const PUSH_CHECKS_WORKFLOW = 'push-checks.yml';
+
+/**
+ How many runs the run-list API is asked for at most.
+ */
+const RUNS_LISTED = 10;
+
+/**
+ The job name prefixes whose logs print measured times.
+ */
+const MEASURED_TIME_JOB_PREFIXES: readonly string[] = [
+  'TypeScript package type checks and tests',
+  'Rust crate tests',
+  'Rust Clippy and rustfmt',
+  'closure rule check',
+];
+
+/**
+ The numbers of the newest completed scheduled runs of `main`.
+
+ @param gh - the GitHub runner
+
+ @returns the run numbers, newest first, at most the kept count
+
+ @internal
+ */
+async function runIdsOf({ gh, }: { readonly gh: MeasuredTimesGhRunner; },): Promise<readonly number[]> {
+  /**
+   What the run-list request answered.
+   */
+  const answer = await gh({
+    args: [
+      'api',
+      '--method',
+      'GET',
+      `repos/${REPOSITORY}/actions/workflows/${PUSH_CHECKS_WORKFLOW}/runs?branch=main&event=schedule&status=completed&per_page=${String(RUNS_LISTED,)}`,
+    ],
+    stdin: '',
+  },);
+  if (answer.exitCode !== 0) throw new Error(`the list of whole runs of main failed (gh exit status ${String(answer.exitCode,)}): ${answer.stderr.trim()}`,);
+  /**
+   The parsed answer.
+   */
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(answer.stdout,);
+  }
+  catch (error) {
+    throw new Error(`the list of whole runs of main was not JSON: ${String(error,)}`, { cause: error, },);
+  }
+  if (!isRecord(parsed,) || (!Array.isArray(parsed.workflow_runs,))) throw new Error('the list of whole runs of main answered no workflow_runs array',);
+  /**
+   The selected run numbers.
+   */
+  const ids: number[] = [];
+  for (const entry of parsed.workflow_runs) {
+    if (ids.length >= RENEWAL.measurementsKept) break;
+    if (!isRecord(entry,)) continue;
+    if ((typeof entry.id !== 'number')
+      || (!Number.isSafeInteger(entry.id,))
+      || ((entry.conclusion !== 'success') && (entry.conclusion !== 'failure'))
+      || (entry.event !== 'schedule')) continue;
+    ids.push(entry.id,);
+  }
+  return ids;
+}
 
 /**
  Lists the newest completed whole runs of `main` and reads their logs.
@@ -63,108 +130,39 @@ export async function renewMeasuredTimes({
   readonly lines: readonly string[]
 }> {
   /**
-   The request state, parsed runs, logs and log lines.
+   The numbers of the newest completed scheduled runs.
    */
-  const state: {
-    readonly answer: GhResult;
-    parsed?: unknown;
-    readonly logs: string[];
-    readonly lines: string[];
-    taken: number;
-    logAnswer: GhResult;
-  } = {
-    answer: await askGithub({
-      args: [
-        'api',
-        '--method',
-        'GET',
-        `repos/${RENEWAL.repository}/actions/workflows/${RENEWAL.workflowFile}/runs?branch=main&event=schedule&status=completed&per_page=${String(RENEWAL.runsListed,)}`,
-      ],
-      stdin: '',
-    },),
-    logs: [],
-    lines: [],
-    taken: 0,
-    logAnswer: {
-      exitCode: 0,
-      stdout: '',
-      stderr: '',
-    },
-  };
-  if (state.answer
-    .exitCode
-    !== 0) throw new Error(`the list of whole runs of main failed (gh exit status ${String(state.answer
-      .exitCode,)}): ${state.answer
-        .stderr
-        .trim()}`,);
-  try {
-    state.parsed = JSON.parse(state.answer
-      .stdout,);
-  }
-  catch (error) {
-    throw new Error(
-      `the list of whole runs of main was not JSON: ${String(error,)}`,
-      { cause: error, },
-    );
-  }
-  if ((!isRecord(state.parsed,)) || (!Array.isArray(state.parsed
-    .workflow_runs,))) throw new Error('the list of whole runs of main answered no workflow_runs array',);
-  /* oxlint-disable eslint/no-await-in-loop -- reading one run's log archive at a time keeps memory bounded. */
-  for (const entry of state.parsed
-    .workflow_runs
-    .slice(
-    0,
-    RENEWAL.runsListed,
-    )) {
-    if (!isRecord(entry,)) continue;
-    if (((typeof entry.id) !== 'number')
-      || (!Number.isSafeInteger(entry.id,))
-      || ((entry.conclusion !== 'success') && (entry.conclusion !== 'failure'))
-      || (entry.event !== 'schedule')) continue;
-    if (state.taken >= RENEWAL.measurementsKept) break;
-    state.taken += 1;
-    state.logAnswer = await askGithub({
-      args: [
-        'api',
-        `repos/${RENEWAL.repository}/actions/runs/${String(entry.id,)}/logs`,
-      ],
-      stdin: '',
-      binary: true,
-    },);
-    if ((state.logAnswer
-      .exitCode
-      !== 0) && (state.logAnswer
-        .stdoutBytes
-        === undefined)
-      && (state.logAnswer
-        .stdout
-        .trim()
-        === '')) {
-      state.lines
-        .push(`measured times: skipped run ${String(entry.id,)}: ${state.logAnswer
-          .stderr
-          .trim()}`,);
-      continue;
+  const runIds = await runIdsOf({ gh: askGithub, },);
+  /**
+   The job logs read from those runs.
+   */
+  const logs: string[] = [];
+  /**
+   The log lines to print.
+   */
+  const lines: string[] = [];
+  /* oxlint-disable eslint/no-await-in-loop -- one run's logs are read at a time. */
+  for (const runId of runIds) {
+    try {
+      logs.push(await runLogOf({
+        gh: askGithub,
+        runId,
+        jobNamePrefixes: MEASURED_TIME_JOB_PREFIXES,
+      },),);
+      lines.push(`measured times: read run ${String(runId,)}`,);
     }
-    state.logs
-      .push(state.logAnswer
-        .stdoutBytes
-        === undefined
-        ? state.logAnswer
-          .stdout
-        : await logTextOfZip({ archive: state.logAnswer
-          .stdoutBytes, },),);
-    state.lines
-      .push(`measured times: read run ${String(entry.id,)}`,);
+    catch (error) {
+      lines.push(`measured times: skipped run ${String(runId,)}: ${error instanceof Error ? error.message : String(error,)}`,);
+    }
   }
   /* oxlint-enable eslint/no-await-in-loop */
   return {
     files: await renewedMeasuredTimeFiles({
-      logs: state.logs,
+      logs,
       pathExists,
       readText,
     },),
-    lines: state.lines,
+    lines,
   };
 }
 
@@ -180,19 +178,12 @@ async function main(): Promise<void> {
    What the runs say and which files changed.
    */
   const renewal = await renewMeasuredTimes({
-    readText: async function readList(path: string,): Promise<string> { return await readFile(
-      join(
-        cwd,
-        path,
-      ),
-      'utf8',
-    ); },
+    readText: async function readList(path: string,): Promise<string> {
+      return await readFile(join(cwd, path,), 'utf8',);
+    },
     pathExists: async function listExists(path: string,): Promise<boolean> {
       try {
-        await access(join(
-          cwd,
-          path,
-        ),);
+        await access(join(cwd, path,),);
         return true;
       }
       catch (error) {
@@ -200,26 +191,18 @@ async function main(): Promise<void> {
         return false;
       }
     },
-    runGh: async function askGithub(request) { return await runGh({
-      directory: cwd,
-      request,
-    },); },
+    runGh: async function askGithub(request) {
+      return await runGh({
+        directory: cwd,
+        request,
+      },);
+    },
   },);
-  for (const line of renewal.lines) process.stdout
-    .write(`${line}\n`,);
-  await Promise.all(renewal.files
-    .map(async function writeOne(file,) {
-      await writeFile(
-        join(
-          cwd,
-          file.path,
-        ),
-        file.text,
-        'utf8',
-      );
-      process.stdout
-        .write(`measured times: wrote ${file.path}\n`,);
-    },),);
+  for (const line of renewal.lines) process.stdout.write(`${line}\n`,);
+  await Promise.all(renewal.files.map(async function writeOne(file,) {
+    await writeFile(join(cwd, file.path,), file.text, 'utf8',);
+    process.stdout.write(`measured times: wrote ${file.path}\n`,);
+  },),);
 }
 
 if (import.meta.main) await main();
