@@ -41,6 +41,24 @@ fn item_of(
     };
 }
 
+/// One kind's share of the real checkout's finished records on 2026-12-25.
+/// Why:
+///   The first pass after an installation meets the whole folder at once,
+///   and this control counts what that pass costs without timing it.
+const REAL_SHARES: &[(WorkKind, usize)] = &[
+    (WorkKind::Push, 14_383),
+    (WorkKind::Maintenance, 10_343),
+    (WorkKind::Review, 10_180),
+    (WorkKind::Relink, 7_831),
+    (WorkKind::Prewarm, 5_310),
+    (WorkKind::SubvolumeDelete, 3_789),
+    (WorkKind::LandedSweep, 2_625),
+    (WorkKind::Trash, 2_416),
+];
+
+/// A slice of the real folder's size.
+const REAL_SLICE: usize = 4_096;
+
 /// The moment `seconds` after the epoch.
 fn at(seconds: u64) -> SystemTime {
     return UNIX_EPOCH + Duration::from_secs(seconds);
@@ -331,6 +349,58 @@ fn a_record_settled_through_a_claim_carries_the_reading_it_was_settled_by() {
     assert!(
         WorkItem::settled_at_of(text.as_str()).is_some(),
         "a record settled through a claim carries its settlement reading"
+    );
+    remove(root.as_path());
+}
+
+#[test]
+fn the_first_pass_over_the_real_folders_size_counts_its_slices_opens_stats_and_removals() {
+    let root: PathBuf = fixture("finished-sweep-real-size");
+    let git_dir: PathBuf = root.join("git");
+    let work: PathBuf = work_directory(git_dir.as_path());
+    let repository: PathBuf = root.join("worktrees/gone");
+    let old: SystemTime = at(500_000);
+    let mut planted: usize = 0;
+    for (kind, count) in REAL_SHARES {
+        for number in 0..*count {
+            let item: WorkItem = item_of(*kind, repository.as_path(), planted + number);
+            write_done(work.as_path(), &item, item.encode().as_str(), old);
+        }
+        planted += *count;
+    }
+    let now: ClaimTime = reading(this_boot().as_str(), 1_000, 1_000_000);
+    let wall_now: SystemTime = at(1_000_000);
+    let mut sweep: FinishedRecordsSweep =
+        FinishedRecordsSweep::begin(work.as_path()).expect("a done folder to sweep");
+    let mut slices: usize = 0;
+    let mut entries: usize = 0;
+    let mut opens: usize = 0;
+    let mut stats: usize = 0;
+    let mut removals: usize = 0;
+    loop {
+        let slice: FinishedSlice = sweep.slice(REAL_SLICE, &now, wall_now);
+        slices += 1;
+        assert!(slice.entries <= REAL_SLICE, "a slice is bounded");
+        entries += slice.entries;
+        opens += slice.opens;
+        stats += slice.stats;
+        removals += slice.removals;
+        if slice.ended {
+            break;
+        }
+        assert_eq!(
+            slice.entries, REAL_SLICE,
+            "every slice but the last is full"
+        );
+    }
+    assert_eq!(entries, planted, "the pass meets every record once");
+    assert_eq!(opens, planted, "the pass opens each old record once");
+    assert_eq!(stats, planted, "the pass states each record once");
+    assert_eq!(removals, planted, "the pass removes every old record once");
+    assert_eq!(
+        slices,
+        planted.div_ceil(REAL_SLICE),
+        "the pass takes the fewest bounded slices"
     );
     remove(root.as_path());
 }
