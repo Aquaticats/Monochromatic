@@ -385,6 +385,7 @@ fn a_held_commit_whose_change_is_already_on_the_branch_makes_no_empty_commit() {
     let other: String = git_text(&scene.fixture, &scene.repo, &["rev-parse", "HEAD"])
         .trim()
         .to_string();
+    let history: String = git_text(&scene.fixture, &scene.repo, &["log", "--format=%s"]);
     let (resumed, said_now) = command(&scene, &["status"]);
     assert_eq!(resumed, Some(0), "the settlement runs: {said_now}");
     wait_for("the held record to go", || {
@@ -392,7 +393,7 @@ fn a_held_commit_whose_change_is_already_on_the_branch_makes_no_empty_commit() {
     });
     assert_eq!(
         git_text(&scene.fixture, &scene.repo, &["log", "--format=%s"]),
-        "the same change\nbase\n",
+        history,
         "no empty commit with the held message lands"
     );
     assert_eq!(
