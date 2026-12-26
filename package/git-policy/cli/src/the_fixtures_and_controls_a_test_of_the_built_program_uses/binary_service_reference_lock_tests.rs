@@ -446,54 +446,19 @@ fn a_held_commit_lands_on_the_branch_another_session_moved() {
     // Stop the service while another program moves the branch, so the branch moves before the held commit settles:
     //  the branch can move at any instant, and a held commit must carry its change onto it.
     let service_pid: i32 = {
-        let children = service.children.lock().expect("the fixture's services");
-        i32::try_from(children.values().next().expect("the service child").id())
+        let held_service = fixture.service.lock().expect("the fixture's service");
+        let running = held_service
+            .as_ref()
+            .expect("the service the command started");
+        let children = running.children.lock().expect("the fixture's services");
+        let key: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("the repository key");
+        i32::try_from(children.get(&key).expect("the repository's service").id())
             .expect("a process id fits")
     };
     // SAFETY: the signal goes to the fixture service this control holds in `service`.
     assert_eq!(unsafe { libc::kill(service_pid, libc::SIGSTOP) }, 0);
     std::fs::remove_file(&lock).expect("the holder lets go");
     std::fs::write(repo.join("other.txt"), "the other edit\n").expect("another session's file");
-    let index_lock: PathBuf = repo.join(".git/index.lock");
-    if index_lock.exists() {
-        let content: String = std::fs::read_to_string(index_lock.as_path())
-            .unwrap_or_else(|error| return format!("unreadable: {error}"));
-        let children = service.children.lock().expect("children");
-        let mut states: Vec<String> = Vec::new();
-        for child in children.values() {
-            let pid: u32 = child.id();
-            let stat: String = std::fs::read_to_string(format!("/proc/{pid}/stat"))
-                .unwrap_or_else(|error| return format!("missing: {error}"));
-            states.push(format!("{pid}: {stat}"));
-        }
-        let holders: String = std::fs::read_dir("/proc")
-            .map(|entries| {
-                let mut found: Vec<String> = Vec::new();
-                for entry in entries.flatten() {
-                    let name = entry.file_name();
-                    let Some(name) = name.to_str() else {
-                        continue;
-                    };
-                    if !name.bytes().all(|byte| return byte.is_ascii_digit()) {
-                        continue;
-                    }
-                    if let Ok(fds) = std::fs::read_dir(format!("/proc/{name}/fd")) {
-                        for fd in fds.flatten() {
-                            if let Ok(target) = std::fs::read_link(fd.path()) {
-                                if target == index_lock {
-                                    found.push(format!("{name} {target:?}"));
-                                }
-                            }
-                        }
-                    }
-                }
-                return found.join(", ");
-            })
-            .unwrap_or_default();
-        panic!(
-            "index.lock stands before git add: content={content:?} service_pid={service_pid} services={states:#?} holders={holders}"
-        );
-    }
     git(&fixture, &repo, &["add", "--", "other.txt"]);
     git(
         &fixture,
