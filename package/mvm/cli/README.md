@@ -1145,7 +1145,13 @@ and a command whose output is larger than Beam passes on
 (the client's 16-mebibyte gRPC message ceiling) is reported in one sentence naming the command,
 saying to write its output to a file in the guest and bring it back with `mvm pull`
 or `--pull` of `mvm run-commit`,
-quoting what arrived by its beginning and end with the count left out;
+quoting what arrived by its beginning and end with the count left out.
+On `run-commit`,
+where the guest command script writes its exit status to `/root/.mvm/command-status` when the command ends,
+a streamed response over that ceiling is followed by one short exec that reads that file:
+the run still ends with the command's own exit status and still brings back its `--pull` files.
+Without that file the refusal says in words that the exit status was lost and to write the command's output to a guest file brought back with `--pull`.
+A command whose output stays below the ceiling takes the same path with no extra exec;
 `mvm --backend beam shell` is refused because
 it would need SSH,
 which the `--no-ssh` create disables (`beam vm new` without

@@ -249,10 +249,32 @@ says its output was larger than Beam passes on,
 says to write it to a file in the guest and bring that back with `mvm pull`
 or `--pull` of `mvm run-commit`,
 and quotes what arrived by its beginning and end with the count left out.
-The streaming `beam vm exec` path `run-commit` uses is not subject to that
-ceiling:
-`beta9/cli/container.py:112-118` and `:161-165` read each stream as a
-series of chunks and write them out.
+The streaming `beam vm exec` path `run-commit` uses reads each stream as a
+series of chunks (`beta9/cli/container.py:112-118` and `:161-165`),
+but a single response over 16,777,216 bytes still hits the same ceiling.
+Checked on 2026-12-26 with one real streaming invocation on a small Beam
+machine running a command that printed 20 MiB of small lines to standard
+error and ended with status 7:
+
+```text
+# package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md -- stderr of the real streaming probe
+✗ rpc error: code = ResourceExhausted desc = grpc: received message larger than 
+max (20971527 vs. 16777216)
+```
+
+None of that 20 MiB response's lines arrived,
+while 1 MiB printed a second earlier arrived whole before the error.
+The client stopped a command still sleeping after its output;
+a command that exited right after writing left its status file.
+Ten MiB on standard output and ten MiB on standard error together succeeded,
+so the ceiling applies to each stream's response separately.
+The shared `run-commit` guest command script now leaves the command's status
+in `/root/.mvm/command-status`,
+and a streamed refusal is followed by one
+short exec that reads it,
+so a finished command's status and `--pull` files
+survive;
+without that file the refusal says what was lost and how to avoid it.
 mvm keeps the JSON path for `mvm exec`
 because it needs the guest exit code and both captured streams as one answer,
 and a sentence about the limit is simpler than a second streaming capture path.

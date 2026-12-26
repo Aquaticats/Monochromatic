@@ -97,10 +97,28 @@ bytes,
 above 16,777,216,
 so the gRPC receive failed and the client printed the
 `ResourceExhausted` error above and no JSON.
-The streaming path used by `run-commit` is not capped the same way:
-`beta9/cli/container.py:112-118` submits `_copy_output` for both streams,
-and
-`:161-165` writes each chunk as it arrives.
+The streaming path used by `run-commit` reads each stream as a series of
+chunks (`beta9/cli/container.py:112-118` submits `_copy_output` for both streams,
+and `:161-165` writes each chunk as it arrives),
+but a single response over 16,777,216 bytes still fails with the same ceiling.
+A real probe on 2026-12-26 with `beam-client` 0.2.245 on a small Beam machine
+ran a command that printed 20 MiB of small lines to standard error and ended
+with status 7:
+
+```text
+# doc/troubleshooting/beam-vm-exec-json-refuses-output-larger-than-16-mib.md -- stderr of the real streaming probe
+✗ rpc error: code = ResourceExhausted desc = grpc: received message larger than 
+max (20971527 vs. 16777216)
+```
+
+In that probe no line of the 20 MiB response arrived,
+while a first 1 MiB printed a second earlier arrived whole before the same
+error;
+the client stopped a command that was still sleeping after its output,
+and a command that exited right after writing left its status file.
+Ten MiB on standard output and ten MiB on standard error together succeeded,
+so the ceiling applies to each stream's response separately,
+not to both streams summed.
 
 ## Verification
 
@@ -133,10 +151,16 @@ whose output stays below 16 MiB keeps the JSON answer.
   carried by the pull,
   so a failure's status is seen separately.
 - Run the command through `mvm run-commit`,
-  whose streaming `beam vm exec`
-  path reads chunk by chunk and is not limited by this message ceiling.
+  whose shared guest command script leaves the command's exit status in
+  `/root/.mvm/command-status` when it ends.
+  When the streaming client refuses an oversized response,
+  `run-commit` reads that file with one short exec,
+  ends with the command's own status and still brings back its `--pull` files;
+  without the file it says in words what was lost and how to avoid it.
   Tradeoff:
-  `run-commit` needs a pushed commit and a worktree template.
+  the oversized response's lines are still lost,
+  a command the client stopped leaves no status file,
+  and `run-commit` needs a pushed commit and a worktree template.
 - mvm now catches this refusal in `execResultOf` and prints one sentence naming
   the guest command,
   saying its output was larger than Beam passes on and how
