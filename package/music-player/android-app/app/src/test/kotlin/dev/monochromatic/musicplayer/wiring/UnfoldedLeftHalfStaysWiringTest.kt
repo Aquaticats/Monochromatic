@@ -64,6 +64,15 @@ import androidx.compose.ui.geometry.Rect
 // ```
 import androidx.compose.ui.semantics.SemanticsNode
 
+// What:     `import androidx.compose.ui.semantics.SemanticsActions` names the click action key of interactive nodes.
+// Why:      The Settings case compares the left pane's clickable rows, whose boxes do not change with label weight.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { SemanticsActions } from "compose/ui/semantics";
+// ```
+import androidx.compose.ui.semantics.SemanticsActions
+
 // What:     `import androidx.compose.ui.semantics.SemanticsProperties` names the text, description and tag keys.
 // Why:      Each collected node is labeled by those properties so a moved node can be told apart in a failure.
 //
@@ -425,13 +434,17 @@ class UnfoldedLeftHalfStaysWiringTest {
         return "text=$text;description=$description;tag=$tag"
     }
 
+    /** Root semantics node of the window. */
+    private fun windowRoot(): SemanticsNode = composeTestRule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
+
     /** Every placed semantics node wholly in the left half, sorted so equal layouts compare equal. */
-    private fun leftHalfNodes(): List<LeftHalfNode> {
-        /** Root semantics node of the window. */
-        val root: SemanticsNode = composeTestRule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
+    private fun leftHalfNodes(): List<LeftHalfNode> = leftHalfNodesFrom(root = windowRoot(), controlsOnly = false)
+
+    /** Every placed node wholly in the left half of [root], keeping only clickable controls when [controlsOnly]. */
+    private fun leftHalfNodesFrom(root: SemanticsNode, controlsOnly: Boolean): List<LeftHalfNode> {
         /** Half the window width in root pixels, where the two equal panes meet. */
         val halfWidth: Float = root.boundsInRoot.width / 2f
-        /** Nodes still to visit, with the root as the only starting node. */
+        /** Nodes still to visit, with [root] as the only starting node. */
         val pending = ArrayDeque<SemanticsNode>()
         /** Every visited node. */
         val visited = mutableListOf<SemanticsNode>()
@@ -443,6 +456,9 @@ class UnfoldedLeftHalfStaysWiringTest {
             pending.addAll(node.children)
         }
         return visited.mapNotNull { node ->
+            if (controlsOnly && !node.config.contains(SemanticsActions.OnClick)) {
+                return@mapNotNull null
+            }
             /** Placed rectangle of this node in root pixels. */
             val bounds: Rect = node.boundsInRoot
             if (bounds.width <= 0f || bounds.height <= 0f || bounds.right > halfWidth + HALF_SLACK_PX) {
@@ -498,43 +514,6 @@ class UnfoldedLeftHalfStaysWiringTest {
         assertLeftHalfStaysWhenSearchOpens()
     }
 
-    /** Every left-half node collected from [root], sorted so equal layouts compare equal. */
-    private fun leftHalfNodesFrom(root: SemanticsNode): List<LeftHalfNode> {
-        /** Half the window width in root pixels, where the two equal panes meet. */
-        val halfWidth: Float = root.boundsInRoot.width / 2f
-        /** Nodes still to visit, with [root] as the only starting node. */
-        val pending = ArrayDeque<SemanticsNode>()
-        /** Every visited node. */
-        val visited = mutableListOf<SemanticsNode>()
-        pending.add(root)
-        while (pending.isNotEmpty()) {
-            /** Next node to visit. */
-            val node: SemanticsNode = pending.removeLast()
-            visited.add(node)
-            pending.addAll(node.children)
-        }
-        return visited.mapNotNull { node ->
-            /** Placed rectangle of this node in root pixels. */
-            val bounds: Rect = node.boundsInRoot
-            if (bounds.width <= 0f || bounds.height <= 0f || bounds.right > halfWidth + HALF_SLACK_PX) {
-                return@mapNotNull null
-            }
-            LeftHalfNode(
-                label = labelOf(node),
-                left = bounds.left,
-                top = bounds.top,
-                right = bounds.right,
-                bottom = bounds.bottom,
-            )
-        }.sortedWith(
-            compareBy<LeftHalfNode> { node -> node.top }
-                .thenBy { node -> node.left }
-                .thenBy { node -> node.bottom }
-                .thenBy { node -> node.right }
-                .thenBy { node -> node.label },
-        )
-    }
-
     /** The root of the page under a popup or dialog, found from the folder browser node inside it. */
     private fun pageRoot(): SemanticsNode {
         /** The folder browser node of the underlying page. */
@@ -557,12 +536,12 @@ class UnfoldedLeftHalfStaysWiringTest {
         showHost()
         composeTestRule.onNodeWithContentDescription("Settings").performClick()
         composeTestRule.waitForIdle()
-        /** Settings left-half nodes before another row is chosen. */
-        val before: List<LeftHalfNode> = leftHalfNodes()
+        /** Settings left-half rows before another row is chosen. */
+        val before: List<LeftHalfNode> = leftHalfNodesFrom(root = windowRoot(), controlsOnly = true)
         composeTestRule.onNode(hasClickAction() and hasText("Playing track", substring = true)).performClick()
         composeTestRule.waitForIdle()
-        /** Settings left-half nodes after its right half shows the playing-track editor. */
-        val after: List<LeftHalfNode> = leftHalfNodes()
+        /** Settings left-half rows after its right half shows the playing-track editor. */
+        val after: List<LeftHalfNode> = leftHalfNodesFrom(root = windowRoot(), controlsOnly = true)
         assertSameLeftHalf(before, after)
     }
 
@@ -573,15 +552,15 @@ class UnfoldedLeftHalfStaysWiringTest {
         controller.openLibrary(folders())
         showHost()
         /** Left-half nodes of the player page before its menu opens. */
-        val before: List<LeftHalfNode> = leftHalfNodesFrom(pageRoot())
+        val before: List<LeftHalfNode> = leftHalfNodesFrom(root = pageRoot(), controlsOnly = false)
         composeTestRule.onNodeWithText(titleOf(0)).performTouchInput { longClick() }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("File details").performClick()
+        composeTestRule.onNode(hasText("File details", substring = true)).performClick()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodesWithText("Close").fetchSemanticsNodes().isNotEmpty()
         }
         /** Left-half nodes of the player page after the File details dialog opened over it. */
-        val after: List<LeftHalfNode> = leftHalfNodesFrom(pageRoot())
+        val after: List<LeftHalfNode> = leftHalfNodesFrom(root = pageRoot(), controlsOnly = false)
         assertSameLeftHalf(before, after)
     }
 }
