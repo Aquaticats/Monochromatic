@@ -479,9 +479,9 @@ pub fn install_rust_lockfiles(request: &InstallRequest) -> Result<InstallReport,
         for crate_dir in request.crate_dirs {
             let path: String =
                 if crate_dir == crate::constants::CATALOG_ROOT_CRATE_DIR || crate_dir.is_empty() {
-                    LOCKFILE_NAME.to_string()
+                    crate::constants::LOCKFILE_NAME.to_string()
                 } else {
-                    format!("{crate_dir}/{LOCKFILE_NAME}")
+                    format!("{crate_dir}/{}", crate::constants::LOCKFILE_NAME)
                 };
             if !lock_paths.contains(&path) {
                 lock_paths.push(path);
