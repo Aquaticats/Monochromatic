@@ -18,6 +18,7 @@ import {
   ackFrame,
   connectUrl,
   dataFrame,
+  GCLOUD_LOCAL_TEST_TOKEN,
   IAP_TUNNEL_MAX_DATA_FRAME,
   createIapTunnel,
   IapTunnelRefusedError,
@@ -229,7 +230,7 @@ await describe({
       fn: async () => {
         await using server = await startIapTunnelServer({
           neverAnswer: true,
-          token: 'test-token',
+          token: GCLOUD_LOCAL_TEST_TOKEN,
         },);
         const child = spawn(
           process.execPath,

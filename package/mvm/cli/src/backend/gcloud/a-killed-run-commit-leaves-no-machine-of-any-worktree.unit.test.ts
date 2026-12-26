@@ -90,22 +90,22 @@ const OTHER_HOST_RUN = 'wt-other-host';
 /**
  Machine a dead run of another worktree left.
  */
-const DEAD_MACHINE = 'deleted-run-machine';
+const DEAD_MACHINE = 'memory-rented-e0dead';
 
 /**
  Machine a living run holds.
  */
-const LIVE_MACHINE = 'live-run-machine';
+const LIVE_MACHINE = 'memory-rented-e01a2b';
 
 /**
  Machine labelled for another host.
  */
-const OTHER_HOST_MACHINE = 'other-host-machine';
+const OTHER_HOST_MACHINE = 'memory-rented-e0cafe';
 
 /**
  Machine a person made with `mvm create`.
  */
-const CREATED_MACHINE = 'person-machine';
+const CREATED_MACHINE = 'memory-rented-e0123';
 
 /**
  Run name of a lock whose owner stands in another process namespace.
@@ -115,7 +115,7 @@ const FOREIGN_NAMESPACE_RUN = 'wt-foreign-namespace';
 /**
  Machine whose lock owner stands in another process namespace.
  */
-const FOREIGN_NAMESPACE_MACHINE = 'foreign-namespace-machine';
+const FOREIGN_NAMESPACE_MACHINE = 'memory-rented-e0f0e0';
 
 /**
  Process id no live process holds.

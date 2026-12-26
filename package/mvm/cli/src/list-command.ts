@@ -6,6 +6,7 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import type { ReadonlyDeep, } from 'type-fest';
 
 import { createProviderRecordStore, } from './backend/provider-records.ts';
@@ -13,6 +14,7 @@ import type { Backend, } from './backend/types.ts';
 import { IncompleteListingError, } from './incomplete-listing.ts';
 import type { VmInfo, } from './list.ts';
 import { machinesOfRound, } from './machines-of-round.ts';
+import { isAbsentPathError, } from './path-exists.ts';
 
 /**
  Smallest column width for aligned machine names.
@@ -212,13 +214,22 @@ export async function printListing({
    Worktree name each local provider record carries, by machine name.
    */
   const worktrees = new Map<string, string>();
-  for (const record of await createProviderRecordStore()
-    .list()) {
-    if (record.worktree !== undefined)
-      worktrees.set(
-        record.name,
-        record.worktree,
-      );
+  try {
+    for (const record of await createProviderRecordStore()
+      .list()) {
+      if (record.worktree !== undefined)
+        worktrees.set(
+          record.name,
+          record.worktree,
+        );
+    }
+  }
+  catch (error: unknown) {
+    // The annotation is optional and must never hide or replace the listing itself.
+    if (!isAbsentPathError(error)) {
+      process.stderr
+        .write(`mvm: could not read the provider records for the listing: ${caughtValueText(error,)}\n`,);
+    }
   }
   try {
     showRows({
