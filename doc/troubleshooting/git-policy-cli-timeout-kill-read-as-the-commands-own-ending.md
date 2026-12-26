@@ -299,29 +299,27 @@ and the harness relies on the group kill (`Ending::AtTheBound` ends the group th
 Nothing is filed,
 and nothing is added to an upstream thread.
 
-1.  Is it really upstream's fault:
-    no.
-    `timeout` documenting and implementing "send the signal to the command's group,
-    and die by it" is behaviour,
-    and the group kill is the reason the program exists in that shape.
-    The defect is this repository's classification of the ending.
-2.  Can upstream fix it:
-    not applicable,
-    since there is nothing to fix there.
-    The `SIGKILL` cannot be caught,
-    and `send_sig`'s own comment explains why the group signal must be sent.
-3.  Are they supporting this use case:
-    the manual documents the group semantics under `--foreground`,
-    which is the supported way to avoid the group signal.
-4.  Would the repository welcome our contribution:
-    not checked,
-    because constraints 1 to 3 already stop a filing.
-5.  Will they likely fix it:
-    not applicable.
-6.  Have we prototyped a minimal fix compatible with their architecture:
-    not applicable,
-    and the fix for the observed failure is in this repository
-    (`ending_of_an_exit_read_first` in `binary_support_observation_bound.rs`).
+- Is it really upstream's fault:
+  no.
+  `timeout` documenting and implementing "send the signal to the command's group,
+  and die by it" is behaviour,
+  and the group kill is the reason the program exists in that shape.
+  The defect is this repository's classification of the ending.
+- Can upstream fix it:
+  not applicable,
+  since there is nothing to fix there.
+  The `SIGKILL` cannot be caught,
+  and `send_sig`'s own comment explains why the group signal must be sent.
+- Are they supporting this use case:
+  the manual documents the group semantics under `--foreground`,
+  which is the supported way to avoid the group signal.
+- Would the repository welcome our contribution:
+  not checked,
+  because constraints 1 to 3 already stop a filing.
+- Have we prototyped a minimal fix compatible with their architecture:
+  not applicable,
+  and the fix for the observed failure is in this repository
+  (`ending_of_an_exit_read_first` in `binary_support_observation_bound.rs`).
 
 No duplicate search,
 trust-list search or reproduction repository was made,

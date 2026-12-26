@@ -178,23 +178,17 @@ the 7.1 answer matches the checker's own predicate,
 and the observable change is a corrected representative rather than a defect.
 No draft issue or comment is kept.
 
-1.  Really upstream's fault?
-    Not a defect.
-    7.0.2's answer disagreed with the reference-aware predicate;
-    7.1.0-beta agrees with it.
-2.  Can upstream fix it?
-    Not applicable;
-    nothing needs fixing.
-3.  Are they supporting this use case?
-    Yes;
-    the predicate and the tuple reference API are the documented shape of tuple types in the 7.1 API surface.
-4.  Would the repo welcome our contribution?
-    Not evaluated,
-    because nothing is proposed and opening an external issue needs the user's authorization.
-5.  Will they likely fix it?
-    Not applicable;
-    the behavior is intended.
-6.  Have we prototyped a minimal fix compatible with their architecture?
-    Not applicable;
-    consumer code changed instead,
-    in `prefer-readonly-parameter-type`'s fixture expectations.
+- Really upstream's fault?
+  Not a defect.
+  7.0.2's answer disagreed with the reference-aware predicate;
+  7.1.0-beta agrees with it.
+- Are they supporting this use case?
+  Yes;
+  the predicate and the tuple reference API are the documented shape of tuple types in the 7.1 API surface.
+- Would the repo welcome our contribution?
+  Not evaluated,
+  because nothing is proposed and opening an external issue needs the user's authorization.
+- Have we prototyped a minimal fix compatible with their architecture?
+  Not applicable;
+  consumer code changed instead,
+  in `prefer-readonly-parameter-type`'s fixture expectations.

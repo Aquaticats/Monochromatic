@@ -210,27 +210,19 @@ which do not resolve the live profile's store.
 `codex-harness.md`,
 and the other listed exemptions).
 
-1.  Is it really upstream's fault?
-    No.
-    Both behaviors are documented design:
-    the mounting rule is explicit in `@deepseek-ai/dsh-tool-cordis/README.md:28`,
-    and the credential diagnostics state their resolution order.
-    The friction came from our fixture plan assuming inspect tools and shared credentials.
-2.  Can upstream fix it?
-    Not applicable.
-    There is no defect,
-    only documentation we misread.
-3.  Are they supporting this use case?
-    Yes.
-    The plugin-development and composition skills describe fixture and bundle verification,
-    and the READMEs above describe the row requirements.
-4.  Would the repo welcome our contribution?
-    Not applicable while no defect is filed.
-5.  Will they likely fix it?
-    Not applicable.
-6.  Have we prototyped a minimal fix?
-    Not applicable;
-    the consumer-side workaround in section `Upstream filing decision` is the complete fix on our side.
+- Is it really upstream's fault?
+  No.
+  Both behaviors are documented design:
+  the mounting rule is explicit in `@deepseek-ai/dsh-tool-cordis/README.md:28`,
+  and the credential diagnostics state their resolution order.
+  The friction came from our fixture plan assuming inspect tools and shared credentials.
+- Are they supporting this use case?
+  Yes.
+  The plugin-development and composition skills describe fixture and bundle verification,
+  and the READMEs above describe the row requirements.
+- Have we prototyped a minimal fix?
+  Not applicable;
+  the consumer-side workaround in section `Upstream filing decision` is the complete fix on our side.
 
 Outcome:
 do not file.

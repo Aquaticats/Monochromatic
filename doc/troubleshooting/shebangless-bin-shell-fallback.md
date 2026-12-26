@@ -232,32 +232,28 @@ by variant:
 Nothing to file.
 The failure is the composition of three documented,
 by-design behaviors,
-so the six-constraint check fails at the first constraint.
+so the filing check fails at the first constraint.
 
-1.  Is it really upstream's fault?
-    No.
-    Kernel `ENOEXEC`,
-     the shell's documented script fallback,
-     and ImageMagick's `import` name each behave as designed;
-     no component has a bug.
-2.  Can upstream fix it?
-    Not without changing documented semantics
-    (a shell would have to stop re-running `ENOEXEC` files,
-    or ImageMagick would have to rename `import`).
-3.  Are they supporting this use case?
-    The shell fallback exists precisely to run interpreter-less scripts,
-    which is the documented feature `man bash` describes.
-4.  Would the repo welcome our contribution?
-    Not applicable:
-     constraints one through three fail,
-    so there is no upstream change to propose.
-5.  Will they likely fix it?
-    No signal sought,
-     since nothing is broken upstream.
-6.  Have we prototyped a minimal fix compatible with their architecture?
-    Not applicable for the same reason;
-    the fix that solves the cause lives at our artifact boundary
-    (`package/config/rolldown/src/bin-shebang.ts`).
+- Is it really upstream's fault?
+  No.
+  Kernel `ENOEXEC`,
+   the shell's documented script fallback,
+   and ImageMagick's `import` name each behave as designed;
+   no component has a bug.
+- Can upstream fix it?
+  Not without changing documented semantics
+  (a shell would have to stop re-running `ENOEXEC` files,
+  or ImageMagick would have to rename `import`).
+- Are they supporting this use case?
+  The shell fallback exists precisely to run interpreter-less scripts,
+  which is the documented feature `man bash` describes.
+- Will they likely fix it?
+  No signal sought,
+   since nothing is broken upstream.
+- Have we prototyped a minimal fix compatible with their architecture?
+  Not applicable;
+  the fix that solves the cause lives at our artifact boundary
+  (`package/config/rolldown/src/bin-shebang.ts`).
 
 The earlier plan to rename `import` in our own sources
 to dodge the ImageMagick collision is out of scope per issue #139

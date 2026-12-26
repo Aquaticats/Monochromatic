@@ -355,22 +355,18 @@ not by bubblewrap:
 bubblewrap reports a missing bind source accurately,
 and the missing directory was this repository's shared scratch path between `remove_dir_all` and `create_dir_all`.
 
-1.  **Is it really upstream's fault?**
-    No.
-    The sandbox only tried to bind a directory this application had just removed to recreate.
-2.  **Can upstream fix it?**
-    No upstream change is needed;
-    the first and second fixes are in the application's own launch code.
-3.  **Are they supporting this use case?**
-    Not applicable to bubblewrap;
-    binding a prepared private directory is the supported use.
-4.  **Would the repo welcome our contribution?**
-    Not evaluated because no upstream change is proposed.
-5.  **Will they likely fix it?**
-    Not applicable because no upstream defect is established.
-6.  **Have we prototyped a minimal compatible fix?**
-    Yes at the consumer boundary:
-    `empty_in_place` and the per-process scratch directory with lock reaping are implemented and tested in this repository.
+- **Is it really upstream's fault?**
+  No.
+  The sandbox only tried to bind a directory this application had just removed to recreate.
+- **Can upstream fix it?**
+  No upstream change is needed;
+  the first and second fixes are in the application's own launch code.
+- **Are they supporting this use case?**
+  Not applicable to bubblewrap;
+  binding a prepared private directory is the supported use.
+- **Have we prototyped a minimal compatible fix?**
+  Yes at the consumer boundary:
+  `empty_in_place` and the per-process scratch directory with lock reaping are implemented and tested in this repository.
 
 No upstream issue,
 comment,

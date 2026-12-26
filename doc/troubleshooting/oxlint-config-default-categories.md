@@ -245,11 +245,6 @@ Not applicable.
 Nothing is being filed,
 so contribution policy was not consulted.
 
-#### Will they likely fix it?
-
-Not applicable.
-No change is requested.
-
 #### Have we prototyped a minimal fix compatible with their architecture?
 
 Not applicable upstream.

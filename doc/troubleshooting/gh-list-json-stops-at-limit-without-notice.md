@@ -230,36 +230,34 @@ Checked 2026-11-01 against `cli/cli` at `v2.103.3`.
   not run,
   because the decision is not to file.
 
-The six constraints:
+The filing constraints:
 
-1.  **Is it upstream's fault?**
-    No.
-    `--limit` is documented as "Maximum number of issues to fetch",
-    and gh fetched exactly that many.
-    The cut is the requested behavior;
-    the caller chose a limit below the total without checking it.
-    The missing notice under `--json` is consistent with keeping JSON output free of extra text,
-    and the terminal path already shows the total.
-2.  **Can upstream fix it?**
-    Yes,
-    if they wanted to:
-    a line on standard error before `list.go:216` when `len(listResult.Issues) < listResult.TotalCount` would leave the JSON on standard output unchanged.
-3.  **Are they supporting this use case?**
-    Scripting with `--json` and `--jq` is a gh feature;
-    whether a truncation notice is in scope was not checked.
-4.  **Would the repo welcome our contribution?**
-    Issues yes,
-    pull requests only by invitation:
-    `.github/CONTRIBUTING.md:5` says
-    "We accept external pull requests only for issues labelled `help wanted` with explicit Acceptance Criteria.
-    We encourage issues and discussion posts for all other contributions."
-    No policy on AI-assisted reports was searched for.
-5.  **Will they likely fix it?**
-    Not checked.
-6.  **Have we prototyped a fix?**
-    No.
-    Constraint 1 fails,
-    so the auto-prototype rule does not apply.
+- **Is it upstream's fault?**
+  No.
+  `--limit` is documented as "Maximum number of issues to fetch",
+  and gh fetched exactly that many.
+  The cut is the requested behavior;
+  the caller chose a limit below the total without checking it.
+  The missing notice under `--json` is consistent with keeping JSON output free of extra text,
+  and the terminal path already shows the total.
+- **Can upstream fix it?**
+  Yes,
+  if they wanted to:
+  a line on standard error before `list.go:216` when `len(listResult.Issues) < listResult.TotalCount` would leave the JSON on standard output unchanged.
+- **Are they supporting this use case?**
+  Scripting with `--json` and `--jq` is a gh feature;
+  whether a truncation notice is in scope was not checked.
+- **Would the repo welcome our contribution?**
+  Issues yes,
+  pull requests only by invitation:
+  `.github/CONTRIBUTING.md:5` says
+  "We accept external pull requests only for issues labelled `help wanted` with explicit Acceptance Criteria.
+  We encourage issues and discussion posts for all other contributions."
+  No policy on AI-assisted reports was searched for.
+- **Have we prototyped a fix?**
+  No.
+  Constraint 1 fails,
+  so the auto-prototype rule does not apply.
 
 Decision:
 do not file.

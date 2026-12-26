@@ -187,10 +187,6 @@ Nothing to file upstream.
   Not applicable because the workspace script owns the buffer policy.
 - Are they supporting this use case?
   Not needed for an upstream issue because this is a caller-side buffer setting.
-- Would the repo welcome our contribution?
-  Not applicable.
-- Will they likely fix it?
-  Not applicable.
 - Have we prototyped a minimal fix compatible with their architecture?
   Yes,
   the workspace-side fix was applied in `mise.no-env.toml`,

@@ -287,27 +287,19 @@ It fails without the fix (`Read` answered `OwnedVariant(U32(1))` where one wrapp
 ## Upstream filing decision
 
 Nothing is filed.
-The six checks,
+The filing checks,
 walked:
 
-1.  Is it upstream's fault?
-   No.
-   `xdg-desktop-portal` and libadwaita agree with each other,
-   and this repository's portal was the deviation.
-   The gvfs block is gvfs behaving as designed on a bus
-   whose daemons belong to another session.
-2.  Can upstream fix it?
-   Not applicable:
-    there is nothing for upstream to fix.
-3.  Are they supporting this use case?
-   `Read`'s second variant is what both projects ship today,
-   and libadwaita's double unwrap is written for it.
-4.  Would the repo welcome our contribution?
-   Not reached:
-    the defect is ours.
-5.  Will they likely fix it?
-   Not reached.
-6.  Have we prototyped a minimal fix?
-   The fix is landed and tested in this repository.
+- Is it upstream's fault?
+  No.
+  `xdg-desktop-portal` and libadwaita agree with each other,
+  and this repository's portal was the deviation.
+  The gvfs block is gvfs behaving as designed on a bus
+  whose daemons belong to another session.
+- Are they supporting this use case?
+  `Read`'s second variant is what both projects ship today,
+  and libadwaita's double unwrap is written for it.
+- Have we prototyped a minimal fix?
+  The fix is landed and tested in this repository.
 
 No duplicate search or trust-system search was needed because no filing is proposed.
