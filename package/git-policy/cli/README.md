@@ -3631,6 +3631,12 @@ and counts the rest at the end under one line that names `--every-line`:
   Every other unknown and every finding is printed.
 - A recorded slot folder that is gone is told apart by the slot's records.
   A finished removal (`<slot>.retired`) and an add that was cut off (`<slot>.capture` with no clone bound) are counted.
+  A cut-off add whose sweep proved no clone,
+  snapshot,
+  registration,
+  mount or folder was left
+  is a passing check with that proof,
+  its `<slot>.swept` mark standing in place of the records it replaced.
   A folder neither accounts for is printed:
   it can mean lost work.
   A slot that Git still registers,
@@ -3743,7 +3749,9 @@ with the whole reason and the command that removes it.
 A cut-off add record whose clone,
 snapshot,
 registration,
-mount and folder are all gone is removed by itself with one line in the service journal;
+mount and folder are all gone is removed by itself with one line in the service journal,
+leaving its `<slot>.swept` mark in place of the records it took;
+`doctor` then passes that slot with what the sweep proved instead of reporting a missing folder;
 where that sweep cannot settle a record it writes its reason once,
 which `doctor` shows as a line beginning `zfs: cut-off add:`.
 It reads the add's records alone,
@@ -11783,7 +11791,8 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   the format check `format.rust.check`,
   the `test` task of `cli.container-tests`,
   of `cli.e2e` and of `cli.mutation`,
-  and the type check `lint.types`,
+  and the type checks `lint.types`,
+  `cli.fuzz.lint.types` and `cli.bench.lint.types`,
   or any tasks the command line names,
   each in its own capped systemd scope and all at once,
   and prints one line per check.
@@ -12626,10 +12635,11 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   the `test` task of `cli.container-tests`,
   of `cli.e2e` and of `cli.mutation`,
   and `lint.types`,
+  `cli.fuzz.lint.types` and `cli.bench.lint.types`,
   which are the ones a batch gate's launcher starts beside the gate.
   Each is a Pants command of its own,
   because one command over several targets cancels the others as soon as one fails:
-  `test.unit` is such a command over every one of these but `lint.types`,
+  `test.unit` is such a command over every one of these but the type checks,
   so the gate does not start it.
   A rented gate also prints a `check test.unit:` line,
   which carries the first status among those checks that is not zero.
