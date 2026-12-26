@@ -1729,7 +1729,9 @@ await describe({
         it({
           name: 'runs the cargo-shadow test suite only when the plan selects it, after installing its tools, enabling user namespaces, starting a lingering user manager and giving it the io controller',
           fn: async () => {
-            const steps = stepsOf({ job: jobOf({ id: 'cargo-shadow-suite', },), },);
+            const job = jobOf({ id: 'cargo-shadow-suite', },);
+            const steps = stepsOf({ job, },);
+            expect(job.lines.join('\n',),).toContain('needs.plan.outputs.check-cargo-shadow-suite-runs == \'true\'',);
             const heavy = jobOf({ id: 'heavy-linux', },).lines.join('\n',);
             expect(heavy,).not.toContain('cargo-shadow-suite');
             expect(heavy,).not.toContain('Give the cargo-shadow suite');
@@ -1737,7 +1739,6 @@ await describe({
               return (candidate.fields.get('id',) ?? '') === 'cargo-shadow-suite';
             },);
             expect(step,).toBeDefined();
-            expect(step?.fields.get('if',) ?? '',).toContain('needs.plan.outputs.check-cargo-shadow-suite-runs == \'true\'',);
             expect(step?.fields.get('continue-on-error',),).toBe('true',);
             expect(step?.fields.get('run',),).toBe('node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-suite.ts',);
             const toolsAt = steps.findIndex(function isTools(candidate: WorkflowStep,): boolean {

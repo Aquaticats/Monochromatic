@@ -1,6 +1,6 @@
 /**
- Fetching one Cargo package's locked dependencies, which a job does before the step that compiles the package, so a
- registry that cannot be reached reads as that and not as a broken build.
+ Fetching one Cargo package's dependencies, locked or not, which a job does before the step that compiles the package,
+ so a registry that cannot be reached reads as that and not as a broken build.
 
  Imports only `node:` modules and sibling files that do, because the jobs run it with the runner's own Node.
 

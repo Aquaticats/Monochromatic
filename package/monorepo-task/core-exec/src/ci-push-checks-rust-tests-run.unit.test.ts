@@ -313,7 +313,7 @@ await describe({
               fetch: async function fetch({ folder, locked, },) {
                 asked.push(`${folder} ${String(locked,)}`,);
                 return {
-                  status: 101,
+                  status: folder === 'package/a/core-rust' ? 0 : 101,
                   stdout: '',
                   stderr: '',
                 };
