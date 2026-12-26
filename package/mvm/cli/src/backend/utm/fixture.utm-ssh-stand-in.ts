@@ -253,29 +253,6 @@ fs.writeFileSync(args[at + 1], "#!/bin/sh\\nfor last; do :; done\\nmkdir -p \\"$
 `,
     { mode: 0o755, },
   );
-  // swiftc builds the EFI variable store helper stand-in, which writes its output path.
-  await writeFile(
-    join(
-      bin,
-      'swiftc',
-    ),
-    `#!/usr/bin/env node
-const fs = require('node:fs')
-const args = process.argv.slice(2)
-const at = args.indexOf('-o')
-if (at === -1) process.exit(2)
-fs.writeFileSync(args[at + 1], "#!/bin/sh\\nmkdir -p \\"$(dirname \\"$1\\")\\"\\nprintf efi > \\"$1\\"\\n", { mode: 0o755 })
-`,
-    { mode: 0o755, },
-  );
-  await writeFile(
-    join(
-      bin,
-      'codesign',
-    ),
-    '#!/bin/sh\nexit 0\n',
-    { mode: 0o755, },
-  );
   // curl answers Canonical's image and checksum files so the build script runs offline.
   await writeFile(
     join(
@@ -392,7 +369,8 @@ try {
 `,
     { mode: 0o755, },
   );
-  // swiftc writes an executable stand-in helper that runs the helper fixture.
+  // swiftc writes an executable stand-in helper that runs the helper fixture,
+  // or the EFI variable store helper stand-in when its source is efi-store.swift.
   await writeFile(
     join(
       bin,
@@ -405,7 +383,9 @@ const args = process.argv.slice(2)
 const out = args[args.indexOf('-o') + 1]
 fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'swiftc-calls.jsonl'), JSON.stringify(args) + '\\n')
 const newline = String.fromCharCode(10)
-const script = ['#!/bin/sh', 'exec ' + JSON.stringify(process.execPath) + ' ' + JSON.stringify(${JSON.stringify(HELPER_STAND_IN)}) + ' "$@"'].join(newline) + newline
+const script = args.includes('efi-store.swift')
+  ? ['#!/bin/sh', 'mkdir -p "$(dirname "$1")"', 'printf efi > "$1"'].join(newline) + newline
+  : ['#!/bin/sh', 'exec ' + JSON.stringify(process.execPath) + ' ' + JSON.stringify(${JSON.stringify(HELPER_STAND_IN)}) + ' "$@"'].join(newline) + newline
 fs.writeFileSync(out, script, { mode: 0o755 })
 `,
     { mode: 0o755, },
