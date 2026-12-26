@@ -430,7 +430,7 @@ await describe({
     //region Promises of run-commit
 
     it({
-      name: 'a whole run-commit over HTTPS starts aws only for the keys and IAM',
+      name: 'a whole run-commit over HTTPS starts aws only for the keys, IAM and the connection to the machine',
       fn: async () => {
         await using sandbox: Sandbox = await createSandbox({},);
         await using made = await awsRunCommitCase({
@@ -453,9 +453,13 @@ await describe({
         ],);
         expectExit(result,);
         const programs = await made.programs();
-        expect(programs.map(function head(args,) {
-          return args[0];
-        },),).toEqual(['configure', 'iam', 'iam',],);
+        // SSH reaches the machine through `aws ssm start-session`, once for each connection; it changes nothing at Amazon.
+        expect(programs.filter(function changesOrReads(args,) {
+          return (args[0] !== 'ssm') || (args[1] !== 'start-session');
+        },)
+          .map(function head(args,) {
+            return args[0];
+          },),).toEqual(['configure', 'iam', 'iam',],);
         expect(programs.filter(function isEc2OrScheduler(args,) {
           return (args[0] === 'ec2') || (args[0] === 'scheduler');
         },),).toEqual([],);

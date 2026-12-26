@@ -23,6 +23,7 @@ import { createAwsRequestTiming, } from './aws-request-timing.ts';
 import { createCallLine, } from './calls-in-line.ts';
 import { maskAwsText, } from './masking.ts';
 import {
+  type AwsNotSentError,
   AwsSignInError,
   AwsUncertainError,
 } from './failure.ts';
@@ -175,6 +176,27 @@ export async function sendAwsRequest(
     return signal?.aborted === true;
   }
   /**
+   Failure of a request that ended before Amazon answered. It is marked as
+   never sent only when the deadline ended it before any attempt called
+   `fetch`: a caller who stopped the change wants nobody to send it, so the
+   `aws` program must not take it over.
+
+   @returns error to throw
+   */
+  function endedBeforeItsAnswer(): AwsUncertainError | AwsNotSentError {
+    /**
+     Failure naming the deadline.
+     */
+    const failure = deadlineError({
+      deadlineMs,
+      what,
+    },);
+    return (sendState.sent || callerAborted()) ? failure : notSentError({
+      error: failure,
+      what,
+    },);
+  }
+  /**
    Attempts allowed: one for a change without a safe repeat,
    {@link AWS_CALL_ATTEMPTS} for a read or a change that may safely be asked again.
    */
@@ -239,7 +261,8 @@ export async function sendAwsRequest(
     }
     catch (error: unknown) {
       l.debug(`aws ${what}: credentials could not be read: ${maskAwsText(caughtValueText(error,),)}`,);
-      if ((!sendState.sent) && (!(error instanceof AwsSignInError)))
+      if ((!sendState.sent) && (!callerAborted())
+        && (!(error instanceof AwsSignInError)))
         throw notSentError({
           error,
           what,
@@ -250,17 +273,7 @@ export async function sendAwsRequest(
   for (let attempt = 1; ; attempt += 1) {
     if (callerAborted() || (Date.now() >= deadlineAt)) {
       timer.log('deadline',);
-      /**
-       Failure this attempt ended with.
-       */
-      const failure = deadlineError({
-        deadlineMs,
-        what,
-      },);
-      throw sendState.sent ? failure : notSentError({
-        error: failure,
-        what,
-      },);
+      throw endedBeforeItsAnswer();
     }
     timer.attempt(attempt,);
     // One export-credentials call is shared by every request that starts together.
@@ -275,17 +288,7 @@ export async function sendAwsRequest(
     const remainingMs = deadlineAt - Date.now();
     if (callerAborted() || (remainingMs <= 0)) {
       timer.log('deadline',);
-      /**
-       Failure this attempt ended with.
-       */
-      const failure = deadlineError({
-        deadlineMs,
-        what,
-      },);
-      throw sendState.sent ? failure : notSentError({
-        error: failure,
-        what,
-      },);
+      throw endedBeforeItsAnswer();
     }
     /**
      Signal the deadline gives this attempt.
@@ -340,17 +343,7 @@ export async function sendAwsRequest(
     if (fetchOutcome.status === 'rejected') {
       if (timeoutSignal.aborted || callerAborted()) {
         timer.log('deadline',);
-        /**
-         Failure this attempt ended with.
-         */
-        const failure = deadlineError({
-          deadlineMs,
-          what,
-        },);
-        throw sendState.sent ? failure : notSentError({
-          error: failure,
-          what,
-        },);
+        throw endedBeforeItsAnswer();
       }
       /**
        Failure words before masking.

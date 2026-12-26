@@ -473,6 +473,33 @@ await describe({
   concurrency: 1,
   children: [
     it({
+      name: 'a change whose caller has already stopped it reaches neither Amazon nor the aws program',
+      fn: async () => {
+        await withDirectCase({
+          run: async function run({ programs, server, },) {
+            /**
+             Caller that stopped before the change was sent, as Ctrl-C does.
+             */
+            const stopped = new AbortController();
+            stopped.abort();
+            const caught = await thrownBy(async function createFleet() {
+              await writeAws({
+                args: createFleetArgs('lt-1',),
+                region: 'us-east-1',
+                signal: stopped.signal,
+              },);
+            },);
+            expect(changesOf({
+              action: 'CreateFleet',
+              programs: await programs(),
+              server,
+            },),).toBe(0,);
+            expect(Error.isError(caught,) ? caught.name : '',).toBe('AwsUncertainError',);
+          },
+        },);
+      },
+    },),
+    it({
       name: 'a fleet create refused with a 5xx and no code is not handed to the aws program',
       fn: async () => {
         await withDirectCase({
