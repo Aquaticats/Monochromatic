@@ -29,8 +29,6 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
-use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::is_subvolume_root;
-use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::stored_stats;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::subject_failure;
 /// Import the writer of the add's timing record.
 /// What:
@@ -108,6 +106,15 @@ mod copied_worktrees;
 #[path = "worktree_trash_leave_out_walk.rs"]
 mod leave_out_walk;
 
+/// The tracked paths and the nested worktrees the leave-out must protect.
+#[path = "worktree_trash_protected_paths.rs"]
+mod protected_paths;
+
+use protected_paths::{
+    protected_nested_copies,
+    tracked_paths,
+};
+
 use set_aside_entries::{
     Aside,
     inherited_trash_entries,
@@ -124,12 +131,6 @@ const TAG: &str = "worktreeTrash";
 /// so no copy summary appears;
 /// this says what happened instead.
 pub const MAIN_SNAPSHOT_NOTE: &str = "monochromatic-git-policy-cli: made the worktree as a snapshot of the main checkout; nested worktrees, caches, run records and the stage containers of other commands were left out.\n";
-
-/// The mode bits that say an index entry is a directory (a tree) or a gitlink.
-const DIRECTORY_MODES: &[u32] = &[0o040_000, 0o160_000];
-
-/// The mode bits that carry the type of an index entry.
-const TYPE_MASK: u32 = 0o170_000;
 
 /// What the leave-out made and moved,
 /// how many directories it set aside,
@@ -153,51 +154,6 @@ pub struct Pruned {
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::Trash;
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_set_aside::make_trash;
 
-/// What:
-///  The paths of the snapshot that are never left out,
-/// as repository paths:
-/// every directory above a tracked file,
-/// and every tracked entry that is itself a directory (a gitlink).
-/// Why:
-///   Whatever the name of such a path,
-/// it holds or is tracked content.
-/// A gitlink is a directory in the snapshot with no tracked file below it,
-/// so only its own path protects it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const keep = trackedPaths(source); // has 'src', 'src/.cache' and the gitlink 'vendor/lib'
-/// ```
-fn tracked_paths(source: &SnapshotSource) -> Result<HashSet<Vec<u8>>, String> {
-    let Some(entries) = stored_stats(
-        source.clean.index_bytes.as_slice(),
-        source.clean.hash_length,
-    ) else {
-        return Err(String::from("the index entries have no plain layout"));
-    };
-    let mut directories: HashSet<Vec<u8>> = HashSet::new();
-    for entry in entries {
-        if DIRECTORY_MODES.contains(&(entry.mode & TYPE_MASK)) {
-            directories.insert(entry.path.clone());
-        }
-        let mut end: usize = entry.path.len();
-        while let Some(at) = entry.path[..end].iter().rposition(is_slash_byte) {
-            if !directories.insert(entry.path[..at].to_vec()) {
-                break;
-            }
-            end = at;
-        }
-    }
-    return Ok(directories);
-}
-
-/// A tracked path at or below `directory`,
-/// to name in a refusal.
-/// Whether a byte is a slash.
-fn is_slash_byte(byte: &u8) -> bool {
-    return *byte == b'/';
-}
-
 /// Whether the path is a directory itself,
 /// not a link to one;
 /// a path that cannot be examined is not.
@@ -206,24 +162,6 @@ pub(crate) fn is_directory_itself(path: &Path) -> bool {
         Ok(metadata) => metadata.is_dir(),
         Err(_unreadable) => false,
     };
-}
-
-fn tracked_below(
-    source: &SnapshotSource,
-    directory: &[u8],
-) -> Option<String> {
-    let entries = stored_stats(
-        source.clean.index_bytes.as_slice(),
-        source.clean.hash_length,
-    )?;
-    for entry in entries {
-        if entry.path == directory
-            || (entry.path.starts_with(directory) && entry.path.get(directory.len()) == Some(&b'/'))
-        {
-            return Some(String::from_utf8_lossy(entry.path.as_slice()).into_owned());
-        }
-    }
-    return None;
 }
 
 /// What:
@@ -312,29 +250,7 @@ fn prune_snapshot_with(
         Prune::Never
     };
     let tracked: HashSet<Vec<u8>> = tracked_paths(source)?;
-    let mut nested_copies: Vec<PathBuf> = Vec::new();
-    for nested in &source.nested {
-        let Ok(relative) = nested.strip_prefix(source.root.as_path()) else {
-            continue;
-        };
-        if is_subvolume_root(nested.as_path()).unwrap_or(false) {
-            continue;
-        }
-        if !is_directory_itself(stage.join(relative).as_path()) {
-            continue;
-        }
-        if tracked.contains(relative.as_os_str().as_bytes()) {
-            let inside: String = match tracked_below(source, relative.as_os_str().as_bytes()) {
-                Some(found) => found,
-                None => relative.display().to_string(),
-            };
-            return Err(format!(
-                "{} is a registered worktree, but the main checkout tracks {inside} in it, so the snapshot cannot leave it out",
-                relative.display()
-            ));
-        }
-        nested_copies.push(relative.to_path_buf());
-    }
+    let nested_copies: Vec<PathBuf> = protected_nested_copies(source, stage, &tracked)?;
     let root: File = subject_failure(
         open_root(stage),
         &format!("the snapshot {}", stage.display()),

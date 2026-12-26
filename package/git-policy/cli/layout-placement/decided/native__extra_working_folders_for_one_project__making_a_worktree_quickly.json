@@ -52,5 +52,11 @@
     "folder": "making_a_worktree_quickly",
     "file": "worktree_leave_outs_mounted_tree",
     "why": "It lists the mounted clone's folders and gives each folder its ZFS identity for the reconciliation."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_trash_protected_paths.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_trash_protected_paths",
+    "why": "It names the snapshot's tracked paths and refuses a registered nested worktree that holds tracked content before the leave-out moves anything."
   }
 }
