@@ -544,14 +544,12 @@ The first implementation stage should add these packages:
 
 - `package/music-player/truepeak-core`
 - `package/music-player/truepeak-core.bench`
-- `package/music-player/truepeak-core.fuzz`
+
+The proposed `package/music-player/truepeak-core.fuzz` was not made;
+the tests named under `Fuzz sidecar` hold its invariants.
 
 The core crate owns production behavior.
 The bench sidecar owns corpus measurement and parameter search.
-The fuzz sidecar owns adversarial and randomized checks of window placement,
-meter behavior,
-cache serialization,
-and classifier invariants.
 
 Each package should have its own `README.md`,
 `Cargo.toml`,
@@ -1071,17 +1069,46 @@ The planning and verification docs may include full paths because that was expli
 
 ## Fuzz sidecar
 
-`package/music-player/truepeak-core.fuzz` should test invariants that do not need the real library.
+`package/music-player/truepeak-core.fuzz` was not made,
+and no fuzz package exists under `package/music-player`.
+The invariants this sidecar was to check are held today by these tests:
 
-Useful fuzz targets include:
-
-- Catmull-Rom meter never panics for arbitrary channel counts and sample chunks.
-- Zero-channel input is handled as silence or rejected predictably.
-- Window placement never seeks before start or beyond the final legal window.
-- Window placement includes the beginning and the final possible start.
-- Gain is never greater than unity.
-- Cache row serialization and deserialization round-trip policy IDs and decision kinds.
-- Classifier input type cannot carry path strings or full-track truth.
+- Catmull-Rom meter never panics for arbitrary channel counts and sample chunks:
+  `meter_tests.rs` `zero_channels_is_zero_peak`,
+  `zero_channel_meter_ignores_fed_samples_without_panicking`,
+  `same_answer_for_every_block_size`,
+  `per_sample_feeding_matches_whole_buffer` and `channels_are_independent`;
+  `late_gain_change_tests.rs` `degenerate_inputs_do_not_panic`.
+- Zero-channel input is handled as silence or rejected predictably:
+  `meter_tests.rs` `zero_channels_is_zero_peak` and
+  `zero_channel_meter_ignores_fed_samples_without_panicking`;
+  `resolve_tests.rs` `zero_channels_is_unity`.
+- Window placement never seeks before start or beyond the final legal window:
+  `window_tests.rs` `window_frames_floors_and_clamps` and `starts_are_monotonic_and_bounded`.
+- Window placement includes the beginning and the final possible start:
+  `window_tests.rs` `starts_cover_both_ends`,
+  `a_single_window_starts_at_the_final_legal_start`,
+  `the_last_window_starts_at_the_final_legal_start_for_every_count`,
+  `track_shorter_than_window_starts_at_zero` and `placement_plan_bundles_length_and_starts`.
+- Gain is never greater than unity:
+  `gain_tests.rs` `gain_never_exceeds_unity`,
+  `quiet_track_is_not_amplified` and `silence_gives_unity_gain`;
+  `resolve_tests.rs` `silence_yields_unity_gain`.
+- Cache row serialization and deserialization round-trip policy IDs and decision kinds:
+  `cache_privacy_tests.rs` `record_u16_versions_round_trip_and_handle_forgotten`;
+  `appended_records_tests.rs` `roundtrip_writes_reads_and_appends_both_record_kinds_through_one_open_file`;
+  `policy_tests.rs` `policy_id_is_stable` and `policy_id_changes_with_every_parameter`;
+  `facts_of_a_library_tests.rs` `take_over_ignores_level_from_stale_identity`.
+- Classifier input type cannot carry path strings or full-track truth:
+  the shipped policy is classifier-free and `truepeak-core` defines no classifier input type;
+  the production inputs are `TrackProvenance`
+  (a lossless flag,
+  a store-tag flag and a YouTube-tag flag) and
+  `probe_inputs_from_bytes` or `probe_inputs_from_file`;
+  `inputs_tests.rs` `flac_bytes_yield_lossless_with_bones`,
+  `other_bytes_stay_uninformed` and `missing_file_stays_uninformed`,
+  and `resolve_tests.rs` `provenance_picks_bucket_coverage` and
+  `bones_seeds_guide_the_lossless_probe` hold those inputs.
 
 Fuzzing is not a replacement for the corpus verifier.
 It complements it.
@@ -1547,11 +1574,10 @@ not a disguised path list" requirement reviewable.
 
 ### CI wiring
 
-The new core,
-bench,
-and fuzz packages need CI wiring,
+The new core and bench packages need CI wiring,
 not only local tasks,
 so they do not become local-only sidecars.
+The fuzz package was not made and needs none.
 
 ### Revised staging
 
@@ -1579,6 +1605,9 @@ because the service API depends on Turso being viable on Android:
    its run produced the feasible no-classifier finding in the
   `Stage two evidence and the feasible no-classifier finding` section.
   The finer-bin shared-meter `collect` regeneration and exact-window verification remain.
+- Stage two sidecar (dropped):
+   `package/music-player/truepeak-core.fuzz` was not made;
+   the tests named under `Fuzz sidecar` hold its invariants.
 - Stage three (shared surface done):
    full shared service.
    The policy resolver (`resolve_decision`),

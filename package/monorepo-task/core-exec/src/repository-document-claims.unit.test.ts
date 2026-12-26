@@ -676,5 +676,23 @@ await describe({
         expect(record,).not.toContain('`package/music-player/desktop-app/ui/app.slint:460-488` adds one stopped `Timer`',);
       },
     },),
+    it({
+      name: 'the true-peak plan records that the fuzz sidecar was not made and names the tests holding its invariants',
+      fn: async () => {
+        const plan = await repositoryText('doc/planning/music-player-shared-truepeak-core.md',);
+        expect(plan,).toContain('`package/music-player/truepeak-core.fuzz` was not made',);
+        const fuzz = sectionUnder({ text: plan, heading: '## Fuzz sidecar', },);
+        expect(fuzz,).toContain('meter_tests.rs',);
+        expect(fuzz,).toContain('same_answer_for_every_block_size',);
+        expect(fuzz,).toContain('window_tests.rs',);
+        expect(fuzz,).toContain('starts_cover_both_ends',);
+        expect(fuzz,).toContain('gain_never_exceeds_unity',);
+        expect(fuzz,).toContain('roundtrip_writes_reads_and_appends_both_record_kinds_through_one_open_file',);
+        expect(fuzz,).toContain('classifier-free',);
+        const staging = sectionUnder({ text: plan, heading: '### Revised staging', },);
+        expect(staging,).toContain('truepeak-core.fuzz',);
+        expect(staging,).toContain('was not made',);
+      },
+    },),
   ],
 },);
