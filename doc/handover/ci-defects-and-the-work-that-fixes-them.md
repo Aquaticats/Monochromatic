@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T05:12-05:00.
+as of 2026-12-26T05:18-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -245,25 +245,23 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   Run 51706823465 is the first with this evening's new checks,
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
-- **What is red on `main`**,
-  by its run 51922774276 (commit of 2026-12-26T03:37-05:00),
-  54 minutes and 500 machine-minutes,
-  because the CI programs themselves had changed:
-  - `music-player/android-app`:
-    `MediaIndexListingHeapTest` is red about once in four runs,
-    and counts right:
-    a list made on the way stays held after a listing.
-    With its session.
-    The 35 missing descriptions and the long comment line of that run are mended since d074c2721a2.
-  - `mvm/cli`:
-    one test of an interrupted request to Google,
-    red once on GitHub and green on this computer.
-    With its session.
-  Mended since that commit are `duplicate-prose/cli`,
-  `crate-release/cli`,
-  `config/pnpr`,
-  `file-enforcer/core-rust` and `git-policy/cli.container-tests`.
-  Run 51918901939 before it was the first that chose by what a push reaches:
+- **What is red on `main`**:
+  every cause of run 51928558014 (commit of 2026-12-26T04:30-05:00) is mended since,
+  and run 51933087344 is the first with all of it.
+  Two tests are red now and then,
+  each with its session:
+  `MediaIndexListingHeapTest` of `music-player/android-app`,
+  about once in four runs,
+  which counts right:
+  a list made on the way stays held after a listing;
+  and one test of `mvm/cli` of an interrupted request to Google,
+  red once on GitHub and green on this computer.
+  Run 51928558014 took 42 minutes and 392 machine-minutes,
+  with 39 for the TypeScript tests where the run before took 92,
+  the first with the sample for a changed test program.
+  Clippy with 117,
+  the closure rule with 65 and Oxlint with 34 still went over everything.
+  Run 51918901939 is the cheapest so far:
   34 minutes and 242 machine-minutes.
 - **The test of the ZFS request crate builds an image for seven minutes that its tests do not use**
   (run 51904811099).
