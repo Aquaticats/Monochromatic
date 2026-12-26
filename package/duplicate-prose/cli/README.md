@@ -470,6 +470,8 @@ The report tests cover:
   and a dismissal matching no group is named;
 - passages and pairs without a score are counted and the rest is shown;
 - grouping time grows linearly with the number of pairs;
+- a text that stands in several files is printed once,
+  and its other places name the first one;
 - the default `0.72` cut-off and `--from`;
 - equal texts in different files are reported;
 - plain text cuts long non-ASCII text without breaking a character,

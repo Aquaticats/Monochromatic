@@ -23,21 +23,22 @@
 /// // Built in: JSON.stringify(record).
 /// ```
 use serde::Serialize;
-/// Import the set that counts distinct files in the printed groups.
+/// Import the set that counts distinct files and the map that remembers printed texts.
 /// What:
-///     `BTreeSet` keeps unique values in sorted order;
-///     its siblings are `HashSet`,
-/// which is unordered,
-/// and `Vec`,
-/// which keeps duplicates.
+///     `BTreeSet` keeps unique values in sorted order and `BTreeMap` keeps a value for each key;
+///     their siblings `HashSet` and `HashMap` keep no order.
 /// Why:
-///     A file with several passages in the report must count once in the first line.
+///     A file with several passages in the report must count once in the first line,
+///     and a text that stands in several files is printed once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: new Set<string>().
+/// // Built in: new Set<string>() and new Map<string, number>().
 /// ```
-use std::collections::BTreeSet;
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 /// Import the writer trait so tests can pass a memory buffer.
 /// What:
 ///     `Write` is the trait of anything that accepts bytes and reports write failures;
@@ -272,9 +273,21 @@ pub(crate) fn write_report<W: Write>(
     for group in printed_groups {
         let heading: String = format!("group {} score {:.4}", group.id, group.score);
         write_summary_line(output, "report", heading.as_str())?;
+        // One sentence can stand in dozens of files, so its text is printed at its first place only.
+        let mut first_place: BTreeMap<&str, usize> = BTreeMap::new();
         for passage_index in group.passages.iter() {
             let passage: &ReportPassage = &passages[*passage_index];
-            let shown: String = shorten_passage_text(passage.text.as_str());
+            // `get` answers the passage that showed this text already, or `None` for a new text.
+            let shown: String = match first_place.get(passage.text.as_str()) {
+                Some(first) => {
+                    let earlier: &ReportPassage = &passages[*first];
+                    format!("the same text as {}:{}", earlier.path, earlier.start_line)
+                }
+                None => {
+                    first_place.insert(passage.text.as_str(), *passage_index);
+                    shorten_passage_text(passage.text.as_str())
+                }
+            };
             let line: String = format!("  {}:{}: {shown}", passage.path, passage.start_line);
             write_summary_line(output, "report", line.as_str())?;
         }
