@@ -66,7 +66,13 @@ else if (args[0] === 'run') {
    Attempt folder holding the stand-in monitor socket marker.
    */
   const folder = dirname(args[1] ?? '');
-  await writeFile(join(folder, 'monitor.sock',), 'stand-in monitor socket\n',);
+  await writeFile(
+    join(
+      folder,
+      'monitor.sock',
+    ),
+    'stand-in monitor socket\n',
+  );
   process.stdout
     .write('STARTED\n',);
   process.once(

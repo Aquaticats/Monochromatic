@@ -148,7 +148,7 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
    */
   const alias = await utmAliasOf((args.host === undefined ? {} : { host: args.host, }),);
   if (args.network === 'none') {
-    throw new Error('the utm backend cannot make a Linux machine with --network none: the bundle runs on UTM\'s Apple backend (Backend Apple in config.plist) whose empty Network array removes every network device, utmctl exec and utmctl file answer "Operation not supported by the backend." for that backend (measured 2026-12-26), and the bundle\'s Serial port is a PTY only UTM\'s window reads, so nothing here can reach a guest without its network; no machine was made',);
+    throw new Error('the utm backend does not make a Linux machine with --network none: the bundle runs on UTM\'s Apple backend (Backend Apple in config.plist) whose empty Network array removes every network device; utmctl exec and utmctl file push answered "Operation not supported by the backend." for that backend on 2026-12-26, and the bundle\'s Serial port is a PTY only UTM\'s window reads, so nothing here reached a guest without its network; no machine was made',);
   }
   /**
    Identifier known before anything starts.

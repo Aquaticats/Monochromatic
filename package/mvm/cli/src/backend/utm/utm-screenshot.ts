@@ -18,7 +18,10 @@ import {
   macGuestKindOfNote,
   isMacStarterNote,
 } from './mac-guest-note-kind.ts';
-import { utmAliasOf, notedMachine, } from './utm-host-lookup.ts';
+import {
+  utmAliasOf,
+  notedMachine,
+} from './utm-host-lookup.ts';
 import { posixQuote, } from './utmctl.ts';
 import {
   encodePng,
@@ -30,6 +33,16 @@ import {
  Logger root for mvm after removing the package log shim.
  */
 const l = tagged({ tag: 'mvm', },);
+
+/**
+ Characters of QEMU's monitor reply shown in the no-display-output refusal.
+ */
+const NO_OUTPUT_REPLY_CHARS = 200;
+
+/**
+ Characters of QEMU's monitor reply shown in the no-picture refusal.
+ */
+const NO_PICTURE_REPLY_CHARS = 300;
 
 //region Refusals
 
@@ -49,7 +62,7 @@ function macosScreenshotRefusal({
   readonly name: string;
 },): never {
   throw new Error(
-    `the utm backend cannot take a picture of macOS machine ${name} on host ${alias}: its screen exists only in a VZVirtualMachineView window (Virtualization.framework header VZVirtualMachineView.h says it shows the virtual machine framebuffer), the helper opens no window, and the framework has no call that reads pixels a view did not show; the trial's guest screencapture also answered "could not create image from display", so no file was written`,
+    `the utm backend does not take a picture of macOS machine ${name} on host ${alias} yet: mvm's helper opens no window, and Apple's Virtualization framework shows a screen only in a VZVirtualMachineView (Virtualization.framework header VZVirtualMachineView.h says it shows the virtual machine framebuffer), with no call that reads pixels a view did not show; the trial's guest screencapture also answered "could not create image from display", so no file was written`,
   );
 }
 
@@ -69,7 +82,7 @@ function linuxScreenshotRefusal({
   readonly name: string;
 },): never {
   throw new Error(
-    `the utm backend cannot take a picture of Linux machine ${name} on host ${alias}: its bundle's Display array is empty, so UTM's Apple backend gives it no display device (Virtualization.framework header VZMacGraphicsDeviceConfiguration.h says a display is attached to be shown in a VZVirtualMachineView), the bundle holds no QEMU monitor socket, and utmctl has no screenshot subcommand (utmctl --help lists none), so no file was written`,
+    `the utm backend does not take a picture of Linux machine ${name} on host ${alias}: its bundle's Display array is empty, so UTM's Apple backend gives it no display device (Virtualization.framework header VZMacGraphicsDeviceConfiguration.h says a display is attached to be shown in a VZVirtualMachineView), the bundle holds no QEMU monitor socket, and utmctl has no screenshot subcommand (utmctl --help lists none); no file was written`,
   );
 }
 
@@ -188,7 +201,7 @@ async function saveWindowsGuestScreenshot({
   /**
    Word before the newline.
    */
-  const kind = (newline === -1) ? answer.trim() : answer.slice(
+  const kind = (newline === (-1)) ? answer.trim() : answer.slice(
     0,
     newline,
   )
@@ -200,19 +213,19 @@ async function saveWindowsGuestScreenshot({
     /**
      Text QEMU's monitor answered, when the answer carried one.
      */
-    const reply = (newline === -1)
-    ? ''
-    : answer.slice(newline + 1,)
-      .trim();
+    const reply = (newline === (-1))
+      ? ''
+      : answer.slice(newline + 1,)
+        .trim();
     if (reply.includes('not active',) || reply.includes('Display output',)) {
       throw new Error(`machine ${name} on host ${alias} has no display output yet: QEMU's monitor answered "${reply.slice(
         0,
-        200,
+        NO_OUTPUT_REPLY_CHARS,
       )}", so the machine may still be starting or has no display, and no file was written`,);
     }
     throw new Error(`machine ${name} on host ${alias} gave no screen picture: QEMU's monitor answered "${reply.slice(
       0,
-      300,
+      NO_PICTURE_REPLY_CHARS,
     )}"`,);
   }
   /**
