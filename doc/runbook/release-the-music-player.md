@@ -7,6 +7,19 @@ and to rotate or restore the Android signing key.
 The design and its reasons are in `doc/decision/music-player-releases.md`.
 The workflow is `.github/workflows/music-player-release.yml`.
 
+## What only a person can do
+
+- Sign in with `gh auth login`,
+  when `gh auth status` says that this computer is not signed in to GitHub any more.
+- Bring back the age identity file that opens the encrypted backup of the signing keys,
+  when it is missing on this computer.
+
+Everything else is commands.
+Merging a changed version into `main` starts the production run by itself,
+so the owner is told once more before that merge
+(`package/music-player/design/decisions.md`,
+D178).
+
 ## Default release path
 
 Build once in the production workflow.
@@ -399,7 +412,7 @@ and bound the container with `podman run --memory=2g --cpus=2 --rm`.
 
 Check the Windows files of a dry run the same way,
 in a new empty directory.
-The three `.exe` files print their imports in the log of the step "Package (Windows executable)",
+The three plain `.exe` files print their imports in the log of the step "Package (Windows executable and setup)",
 and the step "Check the linker rustc ran (Windows)" prints the linker program:
 `link.exe` for the two MSVC files,
 `x86_64-w64-mingw32-gcc` (GNU ld) for `windows-x64-gnu.exe`.
@@ -730,13 +743,16 @@ Check the Android job's cache notice and the save step separately.
 A changed lock file starts from the previous entry and rebuilds only what changed.
 The entries together are about 4 GB,
 against the repository's 10 GB cap.
-The Alpine and Windows GNU release steps cache no Cargo registry or target directory.
-For those targets,
-every run builds them from a clean registry and target directory
-(14 to 20 minutes for the Alpine jobs in the two dry runs measured,
-which makes them the longest jobs of a release run;
-the Windows GNU time is in `doc/decision/music-player-releases.md`),
-and the repository's cap is not spent on them.
+The Alpine jobs restore and save a cache for their test and debug steps
+(`music-player-alpine-<arch>-<toolchain>-<lock hash>`),
+but their release binary is built in fresh `RUNNER_TEMP/cargo` and `RUNNER_TEMP/target` directories,
+off the restored caches,
+so every shipped Alpine file still comes from a cold build
+(14 to 20 minutes for those jobs in the two dry runs measured,
+which makes them the longest jobs of a release run).
+The Windows GNU job caches no Cargo registry or target directory,
+so every run builds it from a clean registry and target directory
+(its time is in `doc/decision/music-player-releases.md`).
 The Flatpak job caches nothing either.
 Every run installs the freedesktop SDK,
 runtime and two SDK extensions from Flathub
@@ -755,8 +771,9 @@ gh cache list --repo Aquaticats/Monochromatic --key music-player- --limit 50
 gh cache delete <key> --repo Aquaticats/Monochromatic
 ```
 
-To invalidate every entry at once,
-change `v1` in the `key` and `restore-keys` of the cache steps of the workflow.
+To invalidate a cache family at once,
+raise its `v1` (or `v2` for Gradle) in the `key` and `restore-keys` of the workflow's restore and save steps;
+the Alpine key has no version token.
 The log of each build job prints a notice titled `cache` with `exact_hit` and the matched key.
 
 ## Release tool versions
