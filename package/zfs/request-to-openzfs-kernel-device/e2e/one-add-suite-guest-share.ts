@@ -352,7 +352,13 @@ async function attemptGuestShare({
       guest,
     },);
     timings.push(`${share.name} attempt ${attempt} teardown ${String(secondsSince(teardownStart,),)} s`,);
-
+    /**
+     When this guest's destroy started.
+     */
+    const destroyStart = Date.now();
+    destroy(guestOptions,);
+    machineState.mayExist = false;
+    timings.push(`${share.name} attempt ${attempt} destroy ${String(secondsSince(destroyStart,),)} s`,);
     return {
       log: {
         label: share.name,
