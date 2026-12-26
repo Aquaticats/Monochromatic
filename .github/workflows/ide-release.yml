@@ -111,7 +111,7 @@ jobs:
     if: ${{ needs.detect.outputs.should_build == 'true' }}
     runs-on: ubuntu-latest
     # The push checks' rust-tests job has 90 minutes: a leg stops starting crates after 50, and a crate's task may hang
-    # to its own limit. The measured release tests took 20 minutes (run 51800331214, 2026-12-25).
+    # to its own limit. This job took 33 minutes in trial run 51938422124 (2026-12-26).
     timeout-minutes: 90
     permissions:
       contents: read
