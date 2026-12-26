@@ -63,6 +63,7 @@ import {
 
 export { macosAttemptFolder, };
 import { posixQuote, } from './utmctl.ts';
+import { windowsGuestFirmwareCopyScript, } from './mac-guest-firmware-copy.ts';
 import {
   MACOS_MAX_MEMORY_GIB,
   MACOS_MAX_VCPUS,
@@ -306,7 +307,7 @@ export async function createMacMachine({
       const script = `set -e
 folder=${posixQuote(folder,)}
 mkdir -p "$folder"
-if [ -f /Applications/UTM.app/Contents/Resources/qemu/edk2-aarch64-code.fd ]; then cp /Applications/UTM.app/Contents/Resources/qemu/edk2-aarch64-code.fd "$folder/edk2-aarch64-code.fd"; fi
+${(kind === 'windows') ? windowsGuestFirmwareCopyScript() : ''}
 started="$(ps -p $$ -o lstart= | sed 's/^ *//;s/ *$//')"
 if [ -z "$started" ]; then started=UNKNOWN; fi
 printf '%s\\t%s\\n' "$$" "$started" > "$folder/maker-process"
