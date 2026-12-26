@@ -2293,13 +2293,18 @@ A landed worktree is removed provided all of these hold:
    one with such a file stays and the reason names the branch and the files,
    and one whose files cannot be listed stays.
    The reason names the folder that was compared and why it was taken.
-   A file of a ZFS clone that differs keeps nothing when it stands as the add put it there
+   A file that differs keeps nothing when it stands as the add put it there
    and the compared checkout has a file at its path,
    which is what happens when that checkout's file was changed after the add.
-   It stands so when the change time of the file,
-   and of every folder between the worktree and the file,
-   is older than the snapshot the clone was made from,
-   and the pool confirms the clone and that snapshot.
+   For a ZFS clone that moment is the snapshot the clone was made from,
+   confirmed by the pool for the clone and that snapshot;
+   for an ordinary add it is the modification time of the record the add writes after its copy.
+   The file stands so when its own change time is older than that moment,
+   and no folder between the worktree and the file was moved into place after it:
+   a folder whose change time moved after the moment while its modification time stayed before keeps the worktree,
+   while a folder that gained or lost a name after the moment,
+   as a relink or a sibling file does,
+   leaves an untouched file as the add gave it.
    In every other case the worktree stays.
 - no merge,
    rebase,

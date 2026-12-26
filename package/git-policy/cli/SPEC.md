@@ -4597,28 +4597,34 @@ and keeps it as before when any one is not proved.
 - The compared checkout has a file at the same path where the worktree has a file,
   or a link where it has a link.
   Without one the worktree's copy can be the last.
-- The worktree is a clone a ZFS add made.
-  A worktree of the ordinary route has no such proof.
-- The pool answers for the clone under the recorded GUID,
+- The worktree is a ZFS clone a ZFS add made,
+  or an ordinary add whose record beside the registration reads.
+- For a ZFS clone the pool answers for the clone under the recorded GUID,
   the clone names the add's snapshot as its origin,
   and that snapshot answers under its recorded GUID with a creation time.
-- The creation time is neither later than now nor later than the moment the add wrote its record beside the
-  registration.
-- The change time (`ctime`) of the file,
-  and of every folder between the worktree and the file,
-  is before the second of that creation time.
-  ZFS says the creation time in whole seconds,
+  The creation time is neither later than now nor later than the moment the add wrote its record beside the
+  registration,
+  and is the moment the file is dated against in whole seconds,
   so a change within that second counts.
+- For an ordinary add the moment is the modification time of the record the add writes after its ignored-file copy,
+  to the nanosecond;
+  a record that cannot be read dates nothing and keeps the worktree.
+- The change time (`ctime`) of the file is before that moment.
   A write,
   also through `mmap`,
   a rename,
   a change of mode,
   a new hard link and a change of the modification time each move a file's change time,
   and no program can set it back.
+- No folder between the worktree and the file was moved into place after that moment.
   Renaming a folder moves the folder's change time and no change time below it,
-  which is why the folders are asked.
-  A folder also gets a new change time when a name in it is added or removed,
-  so an untouched file in such a folder keeps the worktree;
+  so every folder between the worktree and the file is asked.
+  A folder whose change time is at or after the moment and whose modification time is before it was renamed
+  or had a mode change and no name added or removed,
+  so it keeps the worktree.
+  A folder that gained or lost a name after the moment,
+  as a package relink or a sibling file does,
+  moves both its change and modification times and leaves an untouched file as the add gave it;
   the worktree's own top folder is not asked.
 
 One limit stays:

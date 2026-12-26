@@ -519,6 +519,61 @@ fn a_worktree_holding_an_ignored_file_the_compared_worktree_does_not_hold_stays(
 }
 
 /// What:
+///  An ordinary add's ignored file the compared checkout changed after the add goes,
+///  and a sibling that joined its folder after the add does not keep it.
+/// Why:
+///  The ordinary add dates its copied files by the record it writes after the copy;
+///  a relink or a sibling after it moves the folder's times and leaves the file as the add gave it.
+#[test]
+fn an_ordinary_add_ignored_file_main_changed_after_the_add_goes() {
+    use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::ADDED_RECORD_NAME;
+    let fixture: Fixture =
+        a_repository_with_a_worktree("second-look-ordinary-main-changed", "*.secret\n");
+    let folder: PathBuf = fixture.worktree.join("local");
+    std::fs::create_dir_all(folder.as_path()).expect("the folder");
+    std::fs::write(
+        folder.join("draft.secret").as_path(),
+        b"as the add gave it\n",
+    )
+    .expect("the add's copied file");
+    std::fs::write(
+        fixture.admin().join(ADDED_RECORD_NAME).as_path(),
+        fixture.worktree.to_str().expect("a text path").as_bytes(),
+    )
+    .expect("the add's record");
+    std::fs::write(
+        folder.join("sibling.secret").as_path(),
+        b"a later sibling\n",
+    )
+    .expect("the worktree's sibling");
+    std::fs::create_dir_all(fixture.main.join("local").as_path()).expect("main's folder");
+    std::fs::write(
+        fixture.main.join("local/sibling.secret").as_path(),
+        b"a later sibling\n",
+    )
+    .expect("main's sibling");
+    std::fs::write(
+        fixture.main.join("local/draft.secret").as_path(),
+        b"main's newer bytes\n",
+    )
+    .expect("main's newer file");
+    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+        git_context();
+    let empty: PathBuf = fixture.root.join("proc");
+    std::fs::create_dir(empty.as_path()).expect("an empty process table");
+    let look: SecondLook<'_> = SecondLook {
+        context: &context,
+        common_dir: fixture.common.as_path(),
+        sight: &sight_of_a_fixture_table(empty.as_path()),
+        landed_on: None,
+        source: Some(fixture.main.as_path()),
+    };
+    let why: Option<String> =
+        why_the_worktree_stays(&look, fixture.worktree.as_path(), fixture.admin().as_path());
+    assert!(why.is_none(), "the worktree goes: {why:?}");
+}
+
+/// What:
 ///  A worktree with no worktree the ignored files could be compared with stays,
 ///  and the reason says there is none.
 /// Why:
