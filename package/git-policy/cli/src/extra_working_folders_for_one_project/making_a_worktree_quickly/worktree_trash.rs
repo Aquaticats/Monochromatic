@@ -415,7 +415,8 @@ fn prune_snapshot_with(
             );
             note_the_list_route(&followed);
             match followed.answer {
-                LeaveOutAnswer::FromList(from) => {
+                LeaveOutAnswer::FromList(mut from) => {
+                    from.list.walked_at_seconds = now_seconds;
                     let left_out: Vec<leave_out_walk::LeftOut> = from
                         .left_out
                         .into_iter()
