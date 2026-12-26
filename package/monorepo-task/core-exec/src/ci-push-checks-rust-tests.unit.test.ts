@@ -693,25 +693,33 @@ await describe({
               ],],
             ],);
             /**
-             The crates each change selects, by path.
+             Each path with the crates its change selects.
              */
-            const selectedByPath = new Map(await Promise.all([...expected.keys(),].map(async function selectedOf(path: string,) {
+            const selectedEntries = await Promise.all([...expected.keys(),].map(async function selectedOf(path: string,) {
+              /**
+               What the change selects.
+               */
+              const selection = await selectTestedCrates({
+                changed: {
+                  start: BASE,
+                  paths: new Set([path,],),
+                },
+                redPackages: [],
+                testable: TESTABLE,
+                headCommit: HEAD,
+                textAt: async function noText(): Promise<string> {
+                  return '';
+                },
+              },);
               return [
                 path,
-                (await selectTestedCrates({
-                  changed: {
-                    start: BASE,
-                    paths: new Set([path,],),
-                  },
-                  redPackages: [],
-                  testable: TESTABLE,
-                  headCommit: HEAD,
-                  textAt: async function noText(): Promise<string> {
-                    return '';
-                  },
-                },)).packages,
+                selection.packages,
               ] as const;
-            },),),);
+            },),);
+            /**
+             The crates each change selects, by path.
+             */
+            const selectedByPath = new Map(selectedEntries);
             for (const [path, folders,] of expected) {
               for (const folder of folders) expect(selectedByPath.get(path,),).toContain(folder,);
             }
