@@ -913,24 +913,36 @@ await describe({
                 reason: 'fixture',
               },
             ];
-            expect(startOrderOf({
+            /**
+             The listed times in the order the crates start.
+             */
+            const startedTimes = startOrderOf({
               folders: byTime,
               needs: [],
             },)
               .map(function timeOf(folder,) {
                 return CRATE_TEST_MILLISECONDS[folder];
-              },),).toEqual(Object.values(CRATE_TEST_MILLISECONDS,)
+              },);
+            /**
+             Every listed time, the longest first.
+             */
+            const longestFirst = Object.values(CRATE_TEST_MILLISECONDS,)
               .toSorted(function longerFirst(
                 left,
                 right,
               ) {
                 return right - left;
-              },),);
-            expect(startOrderOf({
+              },);
+            expect(startedTimes,).toEqual(longestFirst,);
+            /**
+             The crate that starts last when the longest one runs alone.
+             */
+            const last = startOrderOf({
               folders: byTime,
               needs,
             },)
-              .at(-1,),).toBe(longest,);
+              .at(-1,);
+            expect(last,).toBe(longest,);
           },
         },),
       ],
