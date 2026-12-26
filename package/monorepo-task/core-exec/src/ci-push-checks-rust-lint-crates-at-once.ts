@@ -78,13 +78,7 @@ export function cratesAtOnceOf({
   const byMemory = Math.floor(
     memoryForCrates / RUST_LINT_MEMORY_PER_CRATE_BYTES,
   );
-  return Math.max(
-    1,
-    Math.min(
-      byProcessors,
-      byMemory,
-    ),
-  );
+  return 1;
 }
 
 /**
