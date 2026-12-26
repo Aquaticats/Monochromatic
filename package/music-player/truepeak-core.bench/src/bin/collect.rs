@@ -111,15 +111,37 @@ fn probe_spec(path: &Path) -> Result<(u32, u16, f64)> {
     let parsed: serde_json::Value = serde_json::from_slice(&output.stdout)?;
     let stream = &parsed["streams"][0];
     // Pull each field, defaulting duration to zero (the decoded frame count is authoritative).
-    let rate: u32 = stream["sample_rate"]
-        .as_str()
-        .and_then(|s| return s.parse().ok())
-        .unwrap_or(0);
+    // What:     `match ... as_str()` reads the optional sample-rate string; the inner
+    //           `match text.parse::<u32>()` parses it or falls back to zero.
+    // Why:      A match replaces the `and_then(...).unwrap_or(...)` closures.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rate: number = Number.parseInt(stream.sample_rate) || 0;
+    // ```
+    let rate: u32 = match stream["sample_rate"].as_str() {
+        Some(text) => match text.parse::<u32>() {
+            Ok(rate) => rate,
+            Err(_) => 0,
+        },
+        None => 0,
+    };
     let channels: u16 = stream["channels"].as_u64().unwrap_or(0) as u16;
-    let duration: f64 = parsed["format"]["duration"]
-        .as_str()
-        .and_then(|s| return s.parse().ok())
-        .unwrap_or(0.0);
+    // What:     `match ... as_str()` reads the optional duration string; the inner
+    //           `match text.parse::<f64>()` parses it or falls back to zero.
+    // Why:      A match replaces the `and_then(...).unwrap_or(...)` closures.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const duration: number = Number.parseFloat(parsed.format.duration) || 0;
+    // ```
+    let duration: f64 = match parsed["format"]["duration"].as_str() {
+        Some(text) => match text.parse::<f64>() {
+            Ok(duration) => duration,
+            Err(_) => 0.0,
+        },
+        None => 0.0,
+    };
     return Ok((rate, channels, duration));
 }
 
@@ -156,12 +178,29 @@ fn decode_and_bin(
         // Convert all complete 4-byte groups to f32, keeping any partial bytes for next read.
         leftover.extend_from_slice(&buf[..read]);
         let complete = leftover.len() / 4 * 4;
-        let samples: Vec<f32> = leftover[..complete]
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|b| return f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
-            .collect();
+        // What:     `Vec::with_capacity(complete / 4)` reserves one float per complete
+        //           4-byte group; `f32` matches the meter's sample type.
+        // Why:      A loop replaces the `.map(...)` closure.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const samples: number[] = [];
+        // ```
+        let mut samples: Vec<f32> = Vec::with_capacity(complete / 4);
+        // What:     `for chunk in leftover[..complete].as_chunks::<4>().0` walks each
+        //           borrowed 4-byte array; `f32::from_le_bytes([..])` decodes little-endian
+        //           samples into floats.
+        // Why:      Turn each complete group into one native sample without a closure.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const b of chunks(leftover.slice(0, complete), 4)) {
+        //   samples.push(fromLittleEndianF32(b));
+        // }
+        // ```
+        for chunk in leftover[..complete].as_chunks::<4>().0 {
+            samples.push(f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]));
+        }
         leftover.drain(..complete);
         total_samples += samples.len() as u64;
         // Feed in bin-aligned chunks; take the meter's peak at each bin boundary.
@@ -187,7 +226,25 @@ fn decode_and_bin(
     if into_bin > 0 {
         bins.push(meter.take_peak());
     }
-    let full_peak = bins.iter().fold(0.0_f32, |peak, &bin| return peak.max(bin));
+    // What:     `let mut full_peak = 0.0_f32` starts the loudest-bin maximum;
+    //           `f32` matches the stored bin peaks.
+    // Why:      A loop replaces the fold closure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let fullPeak = 0;
+    // ```
+    let mut full_peak = 0.0_f32;
+    // What:     `for &bin in &bins` copies each measured bin peak.
+    // Why:      The full peak is the maximum across all bins.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const bin of bins) fullPeak = Math.max(fullPeak, bin);
+    // ```
+    for &bin in &bins {
+        full_peak = full_peak.max(bin);
+    }
     let decoded_frames = if channels == 0 {
         0
     } else {
@@ -243,14 +300,37 @@ fn collect_audio_files(root: &Path) -> Result<Vec<PathBuf>> {
 
 /// Report whether a path has a decodable audio extension and is not an AppleDouble sidecar.
 fn is_audio(path: &Path) -> bool {
-    let name = path
-        .file_name()
-        .and_then(|n| return n.to_str())
-        .unwrap_or("");
+    // What:     `match path.file_name()` reads the optional file name; the inner
+    //           `match name.to_str()` reads its optional UTF-8 text, defaulting to "".
+    // Why:      Matches replace the `and_then(...).unwrap_or(...)` closures.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const name = path.basename(path) ?? "";
+    // ```
+    let name = match path.file_name() {
+        Some(name) => match name.to_str() {
+            Some(text) => text,
+            None => "",
+        },
+        None => "",
+    };
     if name.starts_with("._") {
         return false;
     }
-    match path.extension().and_then(|e| return e.to_str()) {
+    // What:     `match path.extension()` yields the optional extension; the inner
+    //           `to_str()` yields its optional UTF-8 text as `Option<&str>`.
+    // Why:      Match the extension text without a closure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const extension = path.extname(path) || undefined;
+    // ```
+    let extension = match path.extension() {
+        Some(extension) => extension.to_str(),
+        None => None,
+    };
+    match extension {
         Some(ext) => return AUDIO_EXTENSIONS.contains(&ext.to_lowercase().as_str()),
         None => return false,
     }
@@ -262,11 +342,20 @@ fn is_audio(path: &Path) -> bool {
 ///  and write the JSONL corpus.
 fn main() -> Result<()> {
     // Send tracing events (including truepeak-core's) to stderr; the JSONL report is stdout.
+    // What:     `match EnvFilter::try_from_default_env()` keeps the parsed default
+    //           filter or builds the "info" filter when parsing fails.
+    // Why:      A match replaces the `unwrap_or_else` closure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const envFilter = EnvFilter.tryFromDefaultEnv() ?? EnvFilter.new("info");
+    // ```
+    let env_filter = match tracing_subscriber::EnvFilter::try_from_default_env() {
+        Ok(filter) => filter,
+        Err(_) => tracing_subscriber::EnvFilter::new("info"),
+    };
     tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| return tracing_subscriber::EnvFilter::new("info")),
-        )
+        .with_env_filter(env_filter)
         .with_writer(std::io::stderr)
         .init();
     let args: Vec<String> = env::args().collect();
@@ -278,16 +367,32 @@ fn main() -> Result<()> {
         args.get(2)
             .context("usage: collect <root> <out.jsonl> [bin_seconds] [workers]")?,
     );
+    // What:     `match args.get(3)` reads the optional bin-seconds argument; `.context(format!(...))?`
+    //           attaches the parse-error message without a closure and propagates failure.
+    // Why:      A typo must name the bad argument.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const binSeconds = args[3] !== undefined ? parseFloat(args[3], `invalid bin_seconds argument ${args[3]}`) : DEFAULT_BIN_SECONDS;
+    // ```
     let bin_seconds = match args.get(3) {
         Some(raw) => raw
             .parse::<f64>()
-            .with_context(|| return format!("invalid bin_seconds argument {raw:?}"))?,
+            .context(format!("invalid bin_seconds argument {raw:?}"))?,
         None => DEFAULT_BIN_SECONDS,
     };
+    // What:     `match args.get(4)` reads the optional worker count; `.context(format!(...))?`
+    //           attaches the parse-error message without a closure and propagates failure.
+    // Why:      A typo must name the bad argument.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const workers = args[4] !== undefined ? parseInt(args[4], `invalid workers argument ${args[4]}`) : DEFAULT_WORKERS;
+    // ```
     let workers = match args.get(4) {
         Some(raw) => raw
             .parse::<usize>()
-            .with_context(|| return format!("invalid workers argument {raw:?}"))?,
+            .context(format!("invalid workers argument {raw:?}"))?,
         None => DEFAULT_WORKERS,
     };
 
@@ -306,8 +411,19 @@ fn main() -> Result<()> {
             loop {
                 let popped = worker_queue.lock().expect("queue poisoned").pop_front();
                 let Some(path) = popped else { break };
-                let message = measure(&path, bin_seconds)
-                    .map_err(|error| anyhow!("{}: {error}", path.to_string_lossy()));
+                // What:     `match measure(&path, bin_seconds)` keeps the success
+                //           metrics or rewrites the error with the track path;
+                //           `anyhow!` builds the new error value.
+                // Why:      A match replaces the `map_err` closure.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const message = measure(path, binSeconds).catch((error) => new Error(`${path}: ${error}`));
+                // ```
+                let message: Result<TrackMetrics> = match measure(&path, bin_seconds) {
+                    Ok(metrics) => Ok(metrics),
+                    Err(error) => Err(anyhow!("{}: {error}", path.to_string_lossy())),
+                };
                 if worker_sender.send(message).is_err() {
                     break;
                 }
