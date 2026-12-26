@@ -2311,3 +2311,24 @@ all attempts were destroyed and nothing of ours remained under `/Volumes/MacData
   with no pixel readback call;
   the trial's guest `screencapture` also failed;
   the refusal wrote no file.
+
+### Hold left by a dead maker and macOS timing, 2026-12-26
+
+- A cut-off macOS create left `hold.json` on the Mac for pid 281246 of this
+  computer,
+  which was gone.
+  The next Linux `create` (`lhold`) took the hold over
+  without waiting:
+  create 33.1 s,
+  `destroy` 3.2 s,
+  `list` printed `no VMs found`,
+  and `/Volumes/MacData/mvm/hold.json` was gone afterwards.
+  `host-hold.ts`
+  already reclaims a hold whose holder is dead.
+- A macOS create with the default 4 GiB memory took 31.0 s (`mslow`),
+  and its
+  `destroy` took 12.4 s;
+  the kept record of 2026-12-26 00:09:51 was 20 s.
+  The
+  earlier 2 GiB attempt hit the command's own 120 s timeout and was not
+  reproduced at the default size.
