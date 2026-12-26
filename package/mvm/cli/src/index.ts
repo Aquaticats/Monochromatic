@@ -217,7 +217,9 @@ export { runCommitWithPorts, } from './backend/run-commit/run-commit-core.ts';
 export * from './backend/run-owned-machines.ts';
 export * from './backend/create-timeout.ts';
 export {
+  declareThatThisProgramRunsItsOwnWorkers,
   printBackgroundMessages,
+  scriptOfThisProgramsWorkers,
   startDetachedProcess,
   writeBackgroundMessage,
 } from './backend/background-process.ts';

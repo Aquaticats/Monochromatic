@@ -57,8 +57,41 @@ and a failing call that is neither awaited nor caught ends a Node program,
 as any rejected promise does.
 
 Buttons,
-replacing,
-withdrawing and progress are left out.
+replacing and progress are left out.
+
+### Taking a notification away again
+
+A notification about something that ends,
+such as a question that was answered,
+is posted with `postWithdrawableNotification`.
+It takes the same options and gives what withdraws it:
+
+```ts
+// any workspace package
+import { postWithdrawableNotification, } from '@monochromatic-dev/desktop-notification-core/ts';
+
+await using waiting = await postWithdrawableNotification({
+  appName: 'Disk watcher',
+  title: 'Waiting for the disk',
+  stays: true,
+},);
+await disk.ready();
+// The notification goes when the block ends, or with `await waiting.withdraw()`.
+```
+
+- Withdraw each one:
+  the library keeps it,
+  with a connection to the bus,
+  until then.
+- Withdrawing a second time gives the outcome of the first,
+  and one the person closed already is no failure.
+- A withdrawal that fails throws a `DesktopNotificationError`,
+  whose message says "was not withdrawn".
+- Only the process that posted can withdraw.
+  One that ends first leaves the notification to the desktop.
+
+A library file built before withdrawing existed still posts for `postNotification`,
+and answers `postWithdrawableNotification` with `bad-request`.
 
 ## Failures
 
@@ -202,5 +235,5 @@ Unapproved and non-final;
 the owner has not reviewed it.
 
 Built and tested on Linux x86-64 only.
-Nothing was compiled for macOS or Windows,
-and nothing was shown on a real desktop.
+Nothing was compiled for macOS or Windows.
+On 2026-12-25 the owner saw a notification appear on Plasma 6.8.4 and go when the program withdrew it.

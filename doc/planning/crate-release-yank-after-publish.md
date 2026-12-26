@@ -4,10 +4,13 @@ Status:
 the one-time yank finished at 2026-11-05T00:07:16Z;
 every one of our crates on crates.io now has exactly one unyanked version,
 its newest.
-The automatic step in `package/crate-release/cli` is not built,
-and is on hold behind the owner's answer in `doc/planning/crates-io-footprint.md`:
-yanking keeps every version stored on crates.io,
-so it does nothing for the owner's later question "Can we avoid polluting crates.io too much?".
+The automatic step in `package/crate-release/cli` is not built.
+The owner wants it,
+for every crate but the two exceptions
+([answered on 2026-12-25](../decision/owner-answers-of-2026-12-25-on-the-questions-backlog.md#older-crates-are-yanked-after-each-release)).
+Yanking keeps every version stored on crates.io,
+so it does nothing for the owner's question "Can we avoid polluting crates.io too much?",
+which `doc/planning/crates-io-footprint.md` answers.
 
 ## What the owner asked
 

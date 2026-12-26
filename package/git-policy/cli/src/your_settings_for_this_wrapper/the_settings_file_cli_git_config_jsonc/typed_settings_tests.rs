@@ -134,9 +134,9 @@ fn setting_lookup_returns_each_policy_row() {
     config.settings[last].severity = Severity::Warn;
     config.settings[last].explicit = true;
     assert_eq!(
-        config.setting(PolicyId::ForcedPush),
+        config.setting(PolicyId::ShallowFetch),
         PolicySetting {
-            id: PolicyId::ForcedPush,
+            id: PolicyId::ShallowFetch,
             severity: Severity::Warn,
             explicit: true,
         }
@@ -170,8 +170,8 @@ fn setting_lookup_falls_back_to_the_unlisted_severity() {
     }
 }
 
-/// The defaults run the five built-ins,
-///  leave the four optional policies off,
+/// The defaults run the built-ins and `shallow-fetch`,
+///  leave the optional policies off,
 ///  and carry the incumbent tuning and options.
 #[test]
 fn defaults_run_built_ins_only_with_incumbent_tuning() {
@@ -197,6 +197,7 @@ fn defaults_run_built_ins_only_with_incumbent_tuning() {
             PolicyId::BranchWorktreeOnly,
             PolicyId::AddExplicit,
             PolicyId::FinalNewline,
+            PolicyId::ShallowFetch,
         ]
     );
     assert_eq!(defaults.policies, PolicyConfig::defaults());

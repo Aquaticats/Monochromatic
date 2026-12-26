@@ -72,11 +72,12 @@ export async function searchPage({
     .get('q',)
     ?? '';
   /**
-   FTS results and all tags, started together because neither read needs the other.
+   FTS results and, only on the empty-query screen that shows them, all tags, started together because neither read
+   needs the other; a query's results use no quick-pick tags.
    */
   const [results, availableTags,] = await Promise.all([
     search(query,),
-    listTags(),
+    query.length === 0 ? listTags() : Promise.resolve<string[]>([],),
   ]);
 
   /**

@@ -40,5 +40,11 @@
     "file": "built_files_in_conflict_task",
     "folder": "reading_the_checkout_where_a_merge_or_pull_would_write",
     "why": "Runs the one task a conflicting merge rebuilds built files with, under bounds on its time, its process tree's memory and its process count, and answers why a task that did not end cleanly was stopped."
+  },
+  "native/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/merge_isolation_stale_branch_paths.rs": {
+    "crate": "cli",
+    "file": "merge_isolation_stale_branch_paths",
+    "folder": "reading_the_checkout_where_a_merge_or_pull_would_write",
+    "why": "Finds the paths whose bytes equal an earlier commit's content of that path on this branch with nothing of a person in them, so a merge resets them to the branch and takes its own side without markers."
   }
 }

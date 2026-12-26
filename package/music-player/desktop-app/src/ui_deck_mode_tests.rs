@@ -1302,9 +1302,10 @@ fn a_cut_shuffle_name_balances_its_drawn_head_and_tail() {
     );
     let difference = (head_width - tail_width).abs();
     let total = head_width + tail_width;
+    let full = full_label_width(&deck);
     assert!(
         difference <= total * 0.25,
-        "{}: the drawn head {head_width} px and tail {tail_width} px are balanced around the ellipsis",
+        "{}: the drawn head {head_width} px and tail {tail_width} px are balanced around the ellipsis (label {drawn:?}, prefix {prefix:?}, ellipsis {ellipsis:?}, tail {tail:?}, shuffle {shuffle:?}, full {full} px)",
         describe(placement)
     );
     assert!(

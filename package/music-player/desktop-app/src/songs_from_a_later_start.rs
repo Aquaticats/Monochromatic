@@ -1,14 +1,14 @@
 //! Every later start of the player goes to the player that already runs (D171,
 //! D175).
 //!
-//! The first start that finds the application's bus name free takes it and serves later starts.
+//! The first start that finds the application's name free takes it and serves later starts.
 //! A later start with songs or a folder sends them to that holder and ends before it opens a window,
 //! a cache or a sound output;
 //! a later start without songs asks that holder to come forward and ends.
-//! The running player receives the files as `Command::OpenNamedWithSavedSettings`,
+//! The running player receives the files or the empty activation as `Command::OpenNamedWithSavedSettings`,
 //! whose engine reads the player's own saved auto-play setting and playback mode,
 //! and brings its window forward or asks for attention.
-//! It gives the bus name up as the first step of its quit.
+//! It gives the name up as the first step of its quit.
 
 /// Import the owned path type of a start's named songs.
 /// What:
@@ -35,17 +35,15 @@ use std::path::PathBuf;
 /// ```
 use std::sync::Arc;
 
-/// Import the crate that talks to the session bus.
+/// Import the crate that talks to the session bus and the Windows pipe.
 /// What:
-///     `monochromatic_opened_files` is the in-repo crate for the single-instance
-///     `org.freedesktop.Application` hand-over;
+///     `monochromatic_opened_files` is the in-repo crate for the single-instance hand-over;
 ///     `HandedOver`,
 /// `Holding` and `Alone` are what a start became,
-///     `STEP_BOUND` bounds one bus step,
+///     `STEP_BOUND` bounds one step,
 ///     `hand_over_or_serve` is the one entry point.
 /// Why:
-///     The player has no bus code of its own;
-///     the crate answers "no bus" on macOS and Windows.
+///     The player has no bus or pipe code of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -62,7 +60,7 @@ use monochromatic_opened_files::{
 /// Import the engine command a visit becomes.
 /// What:
 ///     `Command` is everything the engine can be asked;
-///     its `OpenNamed` variant carries named songs and the saved settings.
+///     its `OpenNamedWithSavedSettings` variant carries named songs and the start-playing flag.
 /// Why:
 ///     A delivered open becomes `Command::OpenNamedWithSavedSettings` on the running player's engine.
 ///
@@ -75,7 +73,7 @@ use music_player::command::Command;
 /// What:
 ///     `CommandSender` is the cloneable handle to the engine's command queue and worker thread.
 /// Why:
-///     The delivered opens go to the engine from the bus helper thread.
+///     The delivered opens go to the engine from the helper thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,8 +85,7 @@ use music_player::engine::CommandSender;
 /// What:
 ///     `slint::Weak<AppWindow>` is a reference to the window that does not keep it alive.
 /// Why:
-///     The bus callback runs on zbus's helper thread,
-///     and bringing the window forward must happen on the window's own thread.
+///     The helper thread and the delegate method must bring the window forward on its own thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -100,7 +97,7 @@ use slint::Weak;
 ///     `AppWindow` is Slint's generated window handle;
 ///     the sibling `Window` is its platform window wrapper.
 /// Why:
-///     A weak handle to it lets the bus thread queue the bring-to-front on the UI thread.
+///     A weak handle to it lets the helper thread queue the bring-to-front on the UI thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -108,12 +105,12 @@ use slint::Weak;
 /// ```
 use crate::AppWindow;
 
-/// Import the application's bus name.
+/// Import the application's name.
 /// What:
 ///     `identity::app_id()` answers the application id of this run,
 ///     the desktop entry's name without `.desktop`.
 /// Why:
-///     The same name is requested on the bus and called by a later start.
+///     The same name is requested on Linux's bus or Windows's pipe and called by a later start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -137,19 +134,19 @@ pub(crate) enum AtStart {
     /// This start took the name and serves later starts;
     /// it goes on as the player.
     Holding(
-        /// The name on the bus,
+        /// The name on the bus or pipe,
         /// shared with the quit,
         /// which gives it up first.
         Arc<Holder>,
     ),
-    /// There is no bus,
+    /// There is no bus or pipe,
     /// or the holder refused or did not answer;
     /// this start goes on as its own player and serves nobody.
     Alone,
 }
 
 /// What:
-///     `hand_over_at_start` asks the session bus for the application's name,
+///     `hand_over_at_start` asks for the application's name,
 ///     hands `paths` and `start_playing` to a running holder,
 ///     asks it to come forward when `paths` is empty,
 ///     or takes the name itself.
@@ -198,6 +195,7 @@ pub(crate) fn hand_over_at_start(
 /// ```ts
 /// const deliverOpensTo = (holder: Holder, sender: CommandSender): void => {
 ///   holder.deliverTo((opened) => {
+///     frontForALaterStart(app, opened.activationToken);
 ///     if (opened.paths.length === 0) return;
 ///     sender.send({ kind: 'openNamedWithSavedSettings', paths: opened.paths, startPlaying: opened.startPlaying });
 ///   });
@@ -209,7 +207,7 @@ pub(crate) fn deliver_opens_to(
     window: Weak<AppWindow>,
 ) {
     // What:     `holder.deliver_to(move |opened| ...)` stores the callback and calls it for each open.
-    // Why:      The bus helper thread calls the callback later, after this function has returned.
+    // Why:      The helper thread calls the callback later, after this function has returned.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -226,7 +224,7 @@ pub(crate) fn deliver_opens_to(
         // ```
         let token: Option<String> = opened.activation_token.clone();
         // What:     `window.upgrade_in_event_loop(move |app| ...)` queues `front_for_a_later_start` on the window's thread.
-        // Why:      The bus helper thread must not touch the window directly;
+        // Why:      The helper thread must not touch the window directly;
         //           a closed event loop simply ignores the queued call.
         //
         // In TS you'd write (pseudocode):
@@ -264,6 +262,17 @@ pub(crate) fn deliver_opens_to(
                 has_activation_token = opened.activation_token.is_some(),
                 "the running player was asked to come forward"
             );
+            // What:     `activation_command` returns `Command::Play` when the activation asked to play.
+            // Why:      The running player goes on playing its paused deck and does nothing when playing.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const command = activationCommand(opened);
+            // if (command) sender.send(command);
+            // ```
+            if let Some(command) = activation_command(&opened) {
+                sender.send(command);
+            }
             return;
         }
         // What:     `opened.activation_token` is the caller's token, logged for diagnosis.
@@ -294,8 +303,7 @@ pub(crate) fn deliver_opens_to(
 ///     songs and folders a person opens in Finder,
 ///     after Slint has made its event loop and before it runs.
 /// Why:
-///     macOS sends `application:openURLs:` to the running app's delegate instead of starting
-///     a second program;
+///     macOS sends `application:openURLs:` to the running app's delegate instead of starting a second program;
 ///     on Linux and Windows there is nothing to add and this does nothing.
 ///
 /// In TS you'd write (pseudocode):
@@ -316,11 +324,51 @@ pub(crate) fn listen_for_files_opened_in_finder() {
 }
 
 /// What:
+///     `activation_command` gives the command an empty activation sends to the engine.
+/// Why:
+///     A later start with `--start-playing` and no songs asks the running player to go on playing its paused deck;
+///     one without the flag does nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function activationCommand(opened: Opened): Command | undefined {
+///   return opened.start_playing ? { kind: 'play' } : undefined;
+/// }
+/// ```
+pub(crate) fn activation_command(opened: &Opened) -> Option<Command> {
+    // What:     `if opened.start_playing` returns the Play button's command.
+    // Why:      The controller plays a paused loaded track and does nothing when already playing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return opened.startPlaying ? { kind: 'play' } : undefined;
+    // ```
+    if opened.start_playing {
+        // What:     `Some(Command::Play)` asks the engine for explicit play.
+        // Why:      It is the same command the Play button sends.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return { kind: 'play' };
+        // ```
+        return Some(Command::Play);
+    }
+    // What:     `None` leaves the deck alone.
+    // Why:      An activation without --start-playing only brings the window forward.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return undefined;
+    // ```
+    return None;
+}
+
+/// What:
 ///     `visit_command` turns one received open into the player's named visit,
 ///     whose settings the engine reads from the running player's session.
 /// Why:
 ///     The mapping is one place,
-///     so a test checks the visit without a bus.
+///     so a test checks the visit without a bus or pipe.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -331,8 +379,7 @@ pub(crate) fn listen_for_files_opened_in_finder() {
 /// });
 /// ```
 pub(crate) fn visit_command(opened: Opened) -> Command {
-    // What:     `Command::OpenNamedWithSavedSettings` carries the paths and the later start's
-    //           `--start-playing` flag for the engine to open.
+    // What:     `Command::OpenNamedWithSavedSettings` carries the paths and the start-playing flag.
     // Why:      The engine reads the running player's saved settings on its own thread.
     //
     // In TS you'd write (pseudocode):

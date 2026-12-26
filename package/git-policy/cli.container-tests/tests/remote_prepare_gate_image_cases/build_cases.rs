@@ -9,6 +9,7 @@ use crate::support::outcome;
 use crate::support::temp_dir;
 use git_policy_cli_container_tests::container_image_containerfile::TestContainerfileInput;
 use git_policy_cli_container_tests::container_image_containerfile::test_containerfile;
+use git_policy_cli_container_tests::container_image_gate_limits::GATE_BUILD_MEMORY;
 use git_policy_cli_container_tests::crates_read_from_the_manifests::wrapper_crates_of;
 use git_policy_cli_container_tests::remote_prepare_gate_images::{
     BuiltImage,
@@ -204,7 +205,11 @@ fn build_the_test_image_builds_or_fails_and_checks_the_image_id() {
             .contains(&String::from("--http-proxy=false"))
     );
     assert!(build_request.args.contains(&String::from("--pull=never")));
-    assert!(build_request.args.contains(&String::from("--memory=8g")));
+    assert!(
+        build_request
+            .args
+            .contains(&format!("--memory={GATE_BUILD_MEMORY}"))
+    );
     assert!(
         build_request
             .args

@@ -850,3 +850,30 @@ fn a_library_repository(directory: &Path) -> PathBuf {
     git(directory, &["commit", "--quiet", "--message=library"]);
     return directory.to_path_buf();
 }
+
+/// What:
+///  In a shallow repository the removal's sentence names the file that cuts the history and the way back.
+/// Why:
+///  "a layout the reader does not know" sent three sessions looking for five minutes (issue 7298).
+#[test]
+fn a_shallow_repository_is_named_by_the_removals_sentence() {
+    let twins: Twins = the_twins("removals-proof-shallow", &[], |_worktree: &Path| {});
+    let head: String = git_text(twins.repository.as_path(), &["rev-parse", "HEAD"]);
+    std::fs::write(
+        twins.common_dir.join("shallow"),
+        format!("{}\n", head.trim()),
+    )
+    .expect("a shallow boundary");
+    let (stat, content) = the_proof_of(&twins);
+    for refusal in [stat, content] {
+        let sentence: String =
+            the_sentence_of(&refusal.expect_err("a shallow history is not proven"));
+        assert!(sentence.contains(".git/shallow"), "{sentence}");
+        assert!(sentence.contains("git fetch --unshallow"), "{sentence}");
+        assert!(
+            !sentence.contains("layout the reader does not know"),
+            "{sentence}"
+        );
+    }
+    remove(twins.root.as_path());
+}

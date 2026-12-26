@@ -95,6 +95,9 @@ pub(super) struct TheGitRemoval<'a> {
     pub(super) branch: &'a str,
     /// The sentences about kept commits the service reports when it keeps the worktree.
     pub(super) kept_said: &'a [String],
+    /// Whether a `FETCH_HEAD` line from a network remote is no reason to keep this worktree,
+    /// which is so for a worktree whose branch landed.
+    pub(super) remote_fetch_is_no_reason: bool,
 }
 
 /// What:
@@ -121,6 +124,7 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
         pool,
         branch,
         kept_said,
+        remote_fetch_is_no_reason,
     } = work;
     let identity = match read_removal_identity(target, registration.admin.as_path()) {
         Ok(identity) => identity,
@@ -187,6 +191,7 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
                     plan: &plan,
                     common_dir: item.git_dir.as_path(),
                     last_look: None,
+                    remote_fetch_is_no_reason,
                 };
                 match remove_with(&LinuxOperations, &request) {
                     RemoveOutcome::Removed
@@ -239,6 +244,7 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
             item.git_dir.as_path(),
             target,
             registration.admin.as_path(),
+            remote_fetch_is_no_reason,
         )
     {
         return keep_the_worktree(

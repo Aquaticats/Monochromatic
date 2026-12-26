@@ -203,6 +203,89 @@ pub fn decode_pointer(blob: &[u8]) -> Verdict {
     };
 }
 
+/// The words before the object name in a pointer as `git-lfs` writes one (`lfs/pointer.go`,
+/// `Encoded`).
+const PLAIN_HEAD: &[u8] = b"version https://git-lfs.github.com/spec/v1\noid ";
+
+/// The word before the size on the last line of such a pointer.
+const PLAIN_SIZE_HEAD: &[u8] = b"size ";
+
+/// What:
+///  What a pointer in the plain form names:
+///  the content's SHA-256 as 64 hexadecimal digits,
+///  and its length in bytes.
+///  `String` owns its text (`&str` would only lend it from the blob);
+///  `u64` is an unsigned 64-bit number,
+///  which holds any file length (`u32` stops at 4 GiB).
+/// Why:
+///   A file on disk can be compared with both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PlainPointer = { oid: string; size: bigint };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct PlainPointer {
+    /// The content's SHA-256,
+    /// 64 lower-case hexadecimal digits.
+    pub(crate) oid: String,
+    /// The content's length.
+    pub(crate) size: u64,
+}
+
+/// What:
+///  The pointer a blob is when it is exactly the three lines `git-lfs` writes,
+///  each ended by a line feed;
+///  `None` for every other spelling,
+///  extension lines included.
+///  `&[u8]` lends the blob's bytes.
+/// Why:
+///   A caller that leaves a file unwritten because its pointer names it must not guess at what another spelling means.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function plainPointer(blob: Uint8Array): PlainPointer | undefined;
+/// ```
+pub(crate) fn plain_pointer(blob: &[u8]) -> Option<PlainPointer> {
+    // What: `strip_prefix` gives the bytes after the prefix, or `None`; `?` then leaves the function with `None`.
+    // Why:  the first line and the start of the second are fixed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!text.startsWith(PLAIN_HEAD)) return undefined;
+    // ```
+    let rest: &[u8] = blob.strip_prefix(PLAIN_HEAD)?;
+    // What: `position` finds the first byte the named function accepts, the line feed here;
+    //       `&rest[..end]` lends the bytes before it.
+    // Why:  the object name ends its line.
+    let end: usize = rest.iter().position(is_line_feed_byte)?;
+    let oid: String = parse_oid(&rest[..end])?;
+    // What: `strip_suffix(b"\n")` requires the closing line feed and takes it off.
+    // Why:  `git-lfs` ends the size line too.
+    let digits: &[u8] = rest[end + 1..]
+        .strip_prefix(PLAIN_SIZE_HEAD)?
+        .strip_suffix(b"\n")?;
+    // What: `first() == Some(&b'0')` asks whether the digits begin with a zero; `iter().all(..)` asks every byte.
+    // Why:  `git-lfs` writes no leading zero and no sign, and a pointer of size zero is never written.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!/^[1-9][0-9]*$/.test(digits)) return undefined;
+    // ```
+    if digits.first() == Some(&b'0') || !digits.iter().all(u8::is_ascii_digit) {
+        return None;
+    }
+    // What: `std::str::from_utf8` views bytes as text; `.ok()?` turns a failure into `None`; `parse::<u64>` reads it.
+    // Why:  an empty text or a number too large ends here as "not a plain pointer".
+    let size: u64 = std::str::from_utf8(digits).ok()?.parse::<u64>().ok()?;
+    // What: `Some(x)` is a present value; the fields are named after the variables.
+    // Why:  both facts are known.
+    return Some(PlainPointer {
+        oid,
+        size,
+    });
+}
+
 /// The decoding is controlled in the test module.
 #[cfg(test)]
 #[path = "is_a_blob_a_large_file_pointer_tests.rs"]

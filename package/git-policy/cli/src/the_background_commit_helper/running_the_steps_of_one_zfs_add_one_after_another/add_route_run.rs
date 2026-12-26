@@ -72,6 +72,7 @@ use super::add_proof_settle::{
     ResumedSettle,
     resume_a_proof_settle,
 };
+use super::add_proof_set_the_refused_clone_aside::ask_for_the_set_aside_clones;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::TheLiveDevice;
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
 /// Where the landing a run serves writes the step it is inside.
@@ -104,6 +105,7 @@ use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts
 use super::add_route_report::{end_step_with, the_refusal_of_a_slot_left_settling, report_zfs_attempt, served_lines_after_the_claim};
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
@@ -156,7 +158,7 @@ pub fn run_a_zfs_add(
     // Its runtime folder is read here, once, and handed to the check as an input: a variable that names no folder,
     // or a folder that is not a directory, refuses the managed attach in the same words a person already reads.
     let runtime = crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::the_accounts_runtime_folder()?;
-    if !crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::the_managed_attach_may_go_ahead(&runtime) {
+    if !crate::making_and_mounting_a_worktree_clone::the_account_companion_of_the_zfs_add::the_managed_attach_may_go_ahead(&runtime, facts.quiet) {
         return None;
     }
     let context: GitContext = GitContext {
@@ -296,11 +298,9 @@ fn run_the_route(
         overlay,
         quiet: plan.quiet,
         stops: &stops,
-        out: std::cell::RefCell::new(Vec::new()),
+        out: std::cell::RefCell::new(preflight.warnings.clone()),
+        holder_wait: TheWaitForAHolderToLeave::for_an_add(),
     };
-    for warning in preflight.warnings.iter() {
-        steps.out.borrow_mut().push(warning.clone());
-    }
     // What: continue the proof settle a killed add left before any phase check reads the record, ...
     // Why:  the marker names whether the killed command was retrying, falling back, or filling a kept clone,
     //  and a fallback finishes the worktree with Git's own checkout at this same slot.
@@ -314,6 +314,7 @@ fn run_the_route(
         ResumedSettle::Nothing => {}
         ResumedSettle::Filled(trash) => resumed_trash = Some(trash),
         ResumedSettle::FellBack(lines) => {
+            ask_for_the_set_aside_clones(&steps, &record);
             return served_lines_after_the_claim(&mut claim, &steps, lines, route.slot.as_str());
         }
     }
@@ -377,6 +378,7 @@ fn run_the_route(
         None => match run_proof_attempts(&steps, &mut record)? {
             AttemptEnd::Filled(trash) => trash,
             AttemptEnd::FellBack(lines) => {
+                ask_for_the_set_aside_clones(&steps, &record);
                 return served_lines_after_the_claim(
                     &mut claim,
                     &steps,
@@ -390,6 +392,8 @@ fn run_the_route(
         begin_step("zfsFinish"),
         finish_the_add(&steps, trash, &mut record),
     )?;
+    // The worktree stands, so the service may look through what this add set aside without reading the disk beside it.
+    ask_for_the_set_aside_clones(&steps, &record);
     // What: authorize only a new, finished add before releasing its claim.
     // Why: a resumed add could have started under rules that never allowed automatic removal.
     //

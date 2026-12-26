@@ -205,6 +205,7 @@ pub(crate) fn write_the_record_and_look_at_the_index(
         side_ref: None,
         carried: plan.carried.cloned(),
         typed_ref: None,
+        saved_behind_index_lock: false,
         conflict_paths: None,
     };
     // One merge installs in a worktree at a time: the mark is taken before the record is written, so a merge that

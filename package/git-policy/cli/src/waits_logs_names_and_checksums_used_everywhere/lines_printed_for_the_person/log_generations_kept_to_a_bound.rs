@@ -371,6 +371,42 @@ pub fn a_pass_is_running(target: &Path) -> bool {
 }
 
 /// What:
+///  Removes the live log at `target`,
+///  every numbered generation of it,
+///  and every private name a rotation left,
+///  ignoring a name that is already gone.
+/// Why:
+///   A service that ended leaves its log beside the socket file and note a sweep removes,
+///  and nothing removed that log;
+///  the files of a gone instance go together while its address is held against a takeover.
+///  A missing file is the removal another pass did first,
+///  which is the same result.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const piece of await listPieces(target)) await rm(piece.path, { force: true }); await rm(target, { force: true });
+/// ```
+///
+/// # Errors
+/// The system's error when the directory cannot be read or a file cannot be removed for another reason.
+pub(crate) fn remove_a_log_and_its_generations(target: &Path) -> std::io::Result<()> {
+    for piece in list_pieces(target)? {
+        match std::fs::remove_file(&piece.path) {
+            Ok(()) => {}
+            // Another pass removed the piece first, which is the same result.
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+    }
+    return match std::fs::remove_file(target) {
+        Ok(()) => Ok(()),
+        // The log was never there, or another pass removed it first.
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error),
+    };
+}
+
+/// What:
 ///  Removes the second name of any file that has two,
 /// gives a file left at a private name by a killed rotation the next generation number,
 /// and removes the oldest generations until the others fit the log's budget.

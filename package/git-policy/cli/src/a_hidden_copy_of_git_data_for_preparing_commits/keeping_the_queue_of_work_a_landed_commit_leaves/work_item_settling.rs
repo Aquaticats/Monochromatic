@@ -3,7 +3,7 @@
 //! move its claim to `done` or to another state,
 //! start the claim's lease again,
 //! how long the oldest pending item has waited,
-//! keep the last try's answer in a failed relink's record,
+//! keep the last try's answer and time in a failed record,
 //! and who a recovery tells about an item it gives up on.
 //! Why:
 //!  A settlement reaches only the claim it was made for,
@@ -27,6 +27,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
 /// Import the one-rename publisher of a rewritten record.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     CLAIMED,
     FAILED,
@@ -47,6 +48,33 @@ use std::time::{
     Duration,
     SystemTime,
 };
+
+/// What:
+///  The reason a record written into `failed` carries when no handler supplied one.
+/// Why:
+///   Every failed record says why it failed and when,
+///  even when its try ran out and no tool answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const GAVE_UP_REASON = 'the commit service gave up on this record after its last try';
+/// ```
+pub(crate) const GAVE_UP_REASON: &str =
+    "the commit service gave up on this record after its last try";
+
+/// What:
+///  The reason a record the service refused to run carries in `failed`.
+/// Why:
+///   A record whose repository,
+///  Git directory,
+///  reference or commit does not fit this place is failed for good,
+///   and its record says so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const UNACCEPTABLE_REASON = 'the record is not acceptable for this work directory';
+/// ```
+pub(crate) const UNACCEPTABLE_REASON: &str = "the record is not acceptable for this work directory";
 
 /// What:
 ///  Move a claimed item to `done` (or to `failed`),
@@ -72,15 +100,15 @@ pub fn settle(
 }
 
 /// What:
-///  Write `reason` into the failed record of `item` as `lastFailure`,
+///  Write `reason` and the moment into the failed record of `item` as `lastFailure` and `failedAt`,
 ///  replacing the file's bytes in one rename.
 /// Why:
 ///   A failed record is read after the worktree's notice and the reason beside the queue are gone,
-///  so its own bytes must say why the wrapper gave up.
+///  so its own bytes must say why the wrapper gave up and when.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const nameTheLastFailure = (workDir, item, reason) => replaceFileSync(join(workDir, 'failed', item.id()), item.encodeWithLastFailure(reason));
+/// const nameTheLastFailure = (workDir, item, reason) => replaceFileSync(join(workDir, 'failed', item.id()), item.encodeFailed(reason, nowIso()));
 /// ```
 pub(crate) fn name_the_last_failure(
     work_dir: &Path,
@@ -91,10 +119,11 @@ pub(crate) fn name_the_last_failure(
     // Why:  every state directory files a record under the id its name carries.
     // In TS: `const path = join(workDir, FAILED, item.id());`
     let path: PathBuf = state_directory(work_dir, FAILED).join(item.id());
-    // What: the record encoded with the reason in its own field.
-    // Why:  the bytes a reader sees after the move name the last try's answer.
-    // In TS: `const bytes = item.encodeWithLastFailure(reason);`
-    let bytes: String = item.encode_with_last_failure(Some(reason));
+    // What: the record encoded with the reason and the time in its own fields.
+    // Why:  the bytes a reader sees after the move name the last try's answer and how lately it failed.
+    // In TS: `const bytes = item.encodeFailed(reason, nowIso());`
+    let failed_at: String = now_iso();
+    let bytes: String = item.encode_failed(reason, failed_at.as_str());
     // What: whether the rewritten record could be published over the failed one.
     // Why:  a refusal is said by the service and leaves the failed record as it was, still naming no reason.
     // In TS: `const refused = replaceFileSync(path, bytes); if (refused) return refused.message;`
@@ -198,6 +227,35 @@ pub fn settle_named(
         Ok(()) => Ok(()),
         Err(error) => Err(format!("moving {id} to {state} failed: {error}")),
     };
+}
+
+/// What:
+///  Write `reason` into the still-claimed record of `item` as `lastFailure`,
+///  so a record that waits for another try keeps the last words it failed with.
+/// Why:
+///  The recovery rewrites the record when the claim expires,
+///  and it reads the answer from the bytes it took out of `claimed`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nameTheLastFailureInClaim = (workDir, name, item, reason) => replaceFileSync(join(workDir, 'claimed', name), item.encodeWithLastFailure(reason));
+/// ```
+pub(crate) fn name_the_last_failure_in_claim(
+    work_dir: &Path,
+    name: &str,
+    item: &WorkItem,
+    reason: &str,
+) -> Result<(), String> {
+    let path: PathBuf = state_directory(work_dir, CLAIMED).join(name);
+    let bytes: String = item.encode_with_last_failure(Some(reason));
+    if let Err(error) = replace_private_file_unsynced(path.as_path(), bytes.as_bytes()) {
+        return Err(format!(
+            "the reason the record {} failed could not be written into {} ({error})",
+            item.id(),
+            path.display(),
+        ));
+    }
+    return Ok(());
 }
 
 /// What:

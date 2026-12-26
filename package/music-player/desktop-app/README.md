@@ -486,6 +486,9 @@ and `music-player` takes any number of songs and folders there.
   as a first start does.
   The running player takes the files as a visit with its own Auto-play on select setting and playback mode,
   and plays at once when the later start passed `--start-playing`;
+  a later start with `--start-playing` and no songs sends that wish in `Activate`'s platform data,
+  and the running player goes on playing what stands in its deck when paused,
+  and does nothing when it already plays;
   it gives the bus name up as the first step of its quit.
   `--licenses` prints the notices and exits before asking the session bus.
   A holder that refuses the call or does not answer within the bound leaves the later start its own program,
@@ -571,6 +574,26 @@ and `music-player` takes any number of songs and folders there.
   and the privacy question for a song in Downloads,
   Desktop or Documents;
   the steps are in the plan's list under "macOS".
+- On Windows every start goes to the player already running through a local named pipe named for the application,
+  the Windows session and the person's SID,
+  with a DACL that allows only that person
+  ([`opened-files`](../../opened-files/core-rust/README.md),
+  Written by Claude;
+  D171,
+  D175):
+  a later start gives the pipe's owner process the foreground right (`AllowSetForegroundWindow`),
+  sends its paths as exact UTF-16 code units and `--start-playing` or sends nothing,
+  waits for the one-byte answer within the crate's bound and ends,
+  and a hung owner leaves the start its own player.
+  A later start with `--start-playing` and no songs asks the running player to go on playing its paused deck,
+  and the running player does nothing when it already plays.
+  The owner gathers one burst of later starts and its own paths into one sorted list,
+  with a 100 ms quiet window after the last arrival and a 2 s longest window,
+  so Explorer starting one process for each selected song opens one list instead of one visit after another.
+  The running window is restored when minimized,
+  brought forward with `SetForegroundWindow`,
+  or flashed in the taskbar when Windows refuses.
+  No setup and no registry entry are needed for this hand-over.
 
 On a quit the window closes and the sound stops,
 and the session is saved by the engine thread,
@@ -1054,7 +1077,8 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    `is_lost`);
    `open` builds an output stream at a track's native format around the read end of a lock-free ring buffer
   that the controller owns and fills.
-  The controller holds either one as a `SoundOutput` (`src/sound_output.rs`)
+  The controller holds either one as a `SoundOutput` from the sound engine crate,
+  which is `package/sound-engine/core-rust/src/output.rs`,
   and opens it again after a loss (`src/controller_lost_output.rs`).
   Everything outside this boundary is platform-agnostic and only ever touches the ring's producer,
    so adding the cpal backend changed no engine,
@@ -1063,10 +1087,12 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
 - `src/playback.rs`:
    device-free playback helpers,
    kept apart so they are unit-testable:
-   the per-sample gain-and-clamp stage,
-   frame-to-seconds conversion,
-   recursive folder expansion,
+   recursive folder expansion
    and the audio-file test.
+   The per-sample gain-and-clamp stage,
+   frame-to-seconds conversion
+   and the audible playback clock live in `package/sound-engine/core-rust`
+   (`monochromatic_sound_engine`).
   Folder scans enqueue only files whose extension is in the audio allowlist (flac,
    wav/wave,
    mp3,
@@ -1484,6 +1510,57 @@ and pins GNU ld for the GNU target.
 Why,
 and what was measured:
 `doc/decision/music-player-windows-linkers.md`.
+
+### Installing with the setup file
+
+Download `music-player-<version>-windows-x64-setup.exe`,
+or `music-player-<version>-windows-arm64-setup.exe` on an arm64 PC,
+from the release assets and run it once.
+It installs for the current account only and asks no rights question;
+Windows warns that it does not know the publisher,
+so choose **More info** and **Run anyway**.
+No program starts with Windows.
+Afterwards Music Player is in the Start menu,
+under **Open with** and in **Default apps**,
+and Windows' media panel names it.
+The setup file is built from `windows/music-player.iss` with Inno Setup;
+its name,
+version,
+audio file types and the mutex the running player holds are checked against the program by tests.
+The build uses the Inno Setup 6 that GitHub's Windows images carry (6.7.1 on `windows-2025` and `windows-11-arm`
+on 2026-12-25) and pins no Inno Setup version.
+Inno Setup's latest releases on 2026-12-25 were 6.7.4 and 7.1.1;
+its license permits use including commercial projects and requests a commercial license from commercial users.
+Its x64 compiler runs on arm64 Windows 11 through emulation and its scripts can build arm64 installers,
+but one setup file carries one architecture's program:
+the x64,
+x64 GNU and arm64 jobs each build their own setup from the same script.
+
+It stores the program under `%LOCALAPPDATA%\Programs\Music Player`,
+an uninstaller beside it,
+a Start menu shortcut,
+and registry entries under `HKCU\Software\Classes\Monochromatic.MusicPlayer.Song`,
+`HKCU\Software\Classes\.<audio type>\OpenWithProgids`,
+`HKCU\Software\Monochromatic\MusicPlayer` and `HKCU\Software\RegisteredApplications`.
+Windows' own records of the person's chosen default are not removed by the uninstaller.
+The plain program in the release stays available and writes none of this.
+
+Removing Music Player under Windows' **Installed apps** removes the program,
+the shortcut and those registry entries.
+The person's settings and cache stay:
+`%APPDATA%\monochromatic\musicplayer\config` and `%LOCALAPPDATA%\monochromatic\musicplayer\cache`.
+The uninstaller says so when it finishes,
+and its confirmation names what stays.
+
+While the player runs,
+the setup and the uninstaller ask to close it first instead of leaving files behind;
+the running player holds the named mutex `Monochromatic.MusicPlayer.Running` and the script checks it with `AppMutex`.
+A newer setup installed over an older one keeps the settings and the person's chosen defaults.
+An older setup installed over a newer one replaces the program with the older version and also keeps the settings
+and chosen defaults.
+The setup is not signed with a developer identity,
+so SmartScreen warns about it as it does about the plain program;
+the signing decision is in [`doc/decision/desktop-app-code-signing.md`](../../../doc/decision/desktop-app-code-signing.md).
 
 ### MSVC build (`x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc`)
 

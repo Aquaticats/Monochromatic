@@ -142,6 +142,7 @@ fn remove_here_or_hand_over(
         plan: &plan,
         common_dir: place.common_dir,
         last_look: Some(&look),
+        remote_fetch_is_no_reason: true,
     };
     let recorded_deletions: Option<String> = match remove_with(operations, &request) {
         RemoveOutcome::Removed => {

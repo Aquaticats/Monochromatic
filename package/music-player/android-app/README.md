@@ -2128,6 +2128,9 @@ D86 keeps resume always on and not a setting:
 launch restores the folder,
 the track and the position,
 paused.
+After a restart of the phone itself this is untested,
+and no behavior is promised either way
+([D179](../design/decisions.md)).
 When the system restarts `PlaybackService` after killing its process,
 that restore reads the saved session (`SessionStore`) and loads the saved track paused,
 and a Play request that arrives before the library scan has delivered anything

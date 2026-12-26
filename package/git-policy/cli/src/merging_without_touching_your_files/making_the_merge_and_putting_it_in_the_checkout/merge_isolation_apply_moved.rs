@@ -29,7 +29,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 /// The words a carry that could not write now prints,
 /// and the line a step of the merge that stopped prints.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_apply_findings::a_carry_that_stopped;
-use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_apply::carry;
+use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_apply::carry_with_stale_paths;
 /// What Git's own update left at each path the merge changes.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_landed::LandedFile;
 /// The lines a carry prints about the paths it carried,
@@ -111,7 +111,7 @@ pub(crate) fn carry_and_settle(
         };
     };
     let (root, git_dir): (&Path, &Path) = (plan.root, plan.git_dir);
-    let carried: Result<Report, CarryFailure> = carry(
+    let carried: Result<Report, CarryFailure> = carry_with_stale_paths(
         &session.context,
         root,
         git_dir,
@@ -121,6 +121,7 @@ pub(crate) fn carry_and_settle(
         transaction_id,
         LockWait::WhileFinishing,
         &mut std::io::stderr(),
+        plan.kept_stale_paths,
     );
     let report: Report = match carried {
         Ok(found) => found,

@@ -63,6 +63,9 @@ pub(crate) enum Note {
     /// The person's bytes stand whole,
     /// for this reason.
     Kept(&'static str),
+    /// The person's bytes stand whole because they are an earlier commit's content,
+    /// named by its short commit.
+    KeptStale(&'static str, String),
 }
 
 /// The side of the change at one path.
@@ -124,8 +127,40 @@ pub(crate) async fn plan_worktree_awaiting(
     places: (&dyn GitRunner, &GitContext, &Path),
     change: &Change,
     entry: &CapturedPath,
+    stale_short: Option<&str>,
 ) -> Result<(FileWrite, Note, Option<String>), CarryFailure> {
     let (runner, context, root) = places;
+    if let Some(short) = stale_short {
+        let why: &'static str = "it holds the content of an earlier commit";
+        let mode: String = entry
+            .worktree
+            .as_ref()
+            .map(|file| return file.mode.clone())
+            .unwrap_or_else(plain_file_mode);
+        let bits: Option<u32> = if change.exists_after() {
+            None
+        } else {
+            entry.worktree.as_ref().and_then(the_permissions_of)
+        };
+        return match &entry.worktree {
+            Some(file) => Ok((
+                FileWrite::Bytes {
+                    bytes: raw_bytes_awaiting(context, root, file.raw.as_str())
+                        .await
+                        .map_err(CarryFailure::Failed)?,
+                    mode,
+                    the_persons_bits: bits,
+                },
+                Note::KeptStale(why, String::from(short)),
+                Some(file.blob.clone()),
+            )),
+            None => Ok((
+                FileWrite::Remove,
+                Note::KeptStale(why, String::from(short)),
+                None,
+            )),
+        };
+    }
     let layer: Layer = Layer {
         base: side(change, false),
         ours: entry.worktree.as_ref().map(side_of_file),
@@ -261,6 +296,7 @@ pub(crate) async fn plan_index_awaiting(
     runner: &dyn GitRunner,
     change: &Change,
     entry: &CapturedPath,
+    stale: bool,
 ) -> Result<IndexWrite, CarryFailure> {
     let base: Option<Side> = side(change, false);
     let ours: Option<Side> = entry.index.as_ref().map(side_of_index);
@@ -269,6 +305,12 @@ pub(crate) async fn plan_index_awaiting(
         && found.mode == person.mode
     {
         return Ok(IndexWrite::Leave);
+    }
+    if stale {
+        return match &entry.index {
+            Some(staged) => Ok(IndexWrite::Entry(staged.mode.clone(), staged.oid.clone())),
+            None => Ok(IndexWrite::Leave),
+        };
     }
     // Nothing of the person's is in this layer, so the merge's entry is the layer's own.
     if base.is_none() && ours.is_none() {

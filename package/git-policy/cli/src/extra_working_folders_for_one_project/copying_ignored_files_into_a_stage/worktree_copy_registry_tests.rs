@@ -77,12 +77,18 @@ fn main_worktree_is_observed_with_the_main_checkout_selection() {
     assert_eq!(observation.source_root, Some(main.clone()));
     assert_eq!(observation.common_dir, common);
     assert_eq!(observation.selection, CopySelection::MainCheckout);
-    assert_eq!(observation.selection.prune(), Prune::main_checkout());
+    assert!(
+        matches!(
+            observation.selection.prune(),
+            Prune::CopyMainCheckout { .. }
+        ),
+        "a copy from the main checkout leaves out what only a build of its own can use"
+    );
     remove(root.as_path());
 }
 
 /// Linked and bare repositories keep the standard selection,
-/// which leaves nothing out.
+/// which leaves out the Cargo build folders and nothing else.
 #[test]
 fn linked_and_bare_observations_keep_the_standard_selection() {
     let root: PathBuf = fixture("registry-observe-standard");
@@ -108,7 +114,7 @@ fn linked_and_bare_observations_keep_the_standard_selection() {
     .expect("observation")
     .expect("applicable");
     assert_eq!(linked_observation.selection, CopySelection::Ignored);
-    assert_eq!(linked_observation.selection.prune(), Prune::Never);
+    assert_eq!(linked_observation.selection.prune(), Prune::CopyIgnored);
     let bare_root: PathBuf = bare(root.as_path(), "shared.git");
     let bare_observation: WorktreeCopyObservation = observe_copy_source(
         &WorktreeIdentity::BareRepository {
