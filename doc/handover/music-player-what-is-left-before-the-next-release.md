@@ -1,6 +1,6 @@
 # Music player: what is left before the next release
 
-State of 2026-12-25 22:55 (UTC-05:00).
+State of 2026-12-25 23:17 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -16,20 +16,26 @@ a folder read only once at a start,
 the README pictures).
 The fourth is the trial with a million songs on Android:
 
-- Every mend from the first trial is on main since 2026-12-25 22:32.
-- The second trial runs on a rented emulator:
-  first reading,
-  five starts after the program was killed,
-  a look for one new song.
-  It must show that no start runs out of memory (256 MB of heap),
-  how long the whole list takes to appear and how long the window ever stands still.
-- Its figures go into
-  [`plan-a-million-tracks-on-android.md`](../../package/music-player/design/plan-a-million-tracks-on-android.md).
-
-Seen in the second trial and looked at on the same machine afterwards:
-the place in the last song comes back a minute after the start,
-and measuring begins a minute after it was asked for,
-both only with a library of this size.
+- The second trial is done:
+  the app lived through a first start,
+  five restarts and a rescan,
+  held at most 161 of 256 MB,
+  and showed the whole list after 5.2 s to 5.7 s.
+  Figures:
+  [`plan-a-million-tracks-on-android.md`](../../package/music-player/design/plan-a-million-tracks-on-android.md),
+  its last section.
+- It showed faults that are mended before the release (**Written by Claude**):
+  - a tapped song sounded after 4.3 s while songs were measured and the folder was read again;
+    the main thread stood for 1.5 s of it.
+    The trial's machine records such taps now,
+    the cause is not known yet;
+  - the last song comes back a minute after the start:
+    `perf/music-player-android-app-the-last-place-comes-back-before-all-rows-are-taken`;
+  - the page of the list is read again about 75 times a second while songs are measured:
+    `perf/music-player-android-app-only-a-measured-song-on-the-page-reads-the-page-again`.
+- Measuring begins a minute after it was asked for.
+  Also recorded on that machine;
+  the release does not wait for it.
 
 Then the four are tried together,
 the owner is told once more in the session,
@@ -62,13 +68,6 @@ the session reads its whole difference before it lands.
   A newer wish is to end that wait.
   The release takes this along.
 - Flatpak,
-  second start and media keys:
-  `test/music-player-desktop-app-a-second-start-inside-the-flatpak`.
-  Everything tried works,
-  also two hundred songs opened at once.
-  Left:
-  why the portal did not answer.
-- Flatpak,
   the repository of our own at Cloudflare (D181):
   `feat/music-player-the-flatpak-repository-at-cloudflare`.
   Afterwards the session makes the storage,
@@ -77,8 +76,10 @@ the session reads its whole difference before it lands.
   The release does not wait for it.
 - Android's sound worker onto the shared producer of samples:
   `refactor/music-player-android-app-the-sound-worker-uses-the-shared-ring-producer`.
-- The measuring bench without avoidable closures:
-  `refactor/music-player-truepeak-core-bench-without-avoidable-closures`.
+- The Rust format of `package/music-player/desktop-app`:
+  `style/music-player-desktop-app-the-rust-format`,
+  in its check.
+  The open desktop branches format themselves before they merge main.
 
 ## Next
 
@@ -86,8 +87,6 @@ the session reads its whole difference before it lands.
   (Search on the opened Fold in light and dark,
   the opened deck on a phone held sideways in light and dark),
   as soon as the trial gives the machine with a graphics card back.
-- Format `package/music-player/desktop-app` with one command after the open desktop branches landed.
-  The files that would pass the line limit are split already.
 
 ## Waits for the owner's phone
 
@@ -103,6 +102,9 @@ the session reads its whole difference before it lands.
 
 ## Seen and left
 
+- A read that the Flatpak's document portal never answered,
+  once in the running player and not in 800 rounds without it:
+  [the record](../troubleshooting/xdg-document-portal-a-read-that-is-never-answered.md).
 - Windows tests under Wine are with the session that keeps the checks at GitHub.
 - A file that opens in a file manager with `gio open` and several names comes one name a call,
   so only the last song stays:
