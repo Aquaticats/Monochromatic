@@ -4,11 +4,10 @@ use std::f64::consts::PI;
 use std::hint::black_box;
 use std::time::Instant;
 
-const TAPS: usize = 12;
-const PHASES: usize = 4;
+const ITU_TAPS: usize = 12;
 
 // ITU-R BS.1770-5 Annex 2, section 3, the 48 kHz 4-phase FIR interpolation table.
-const ITU: [[f64; TAPS]; PHASES] = [
+const ITU: [[f64; ITU_TAPS]; 4] = [
     [
         0.0017089843750,
         0.0109863281250,
@@ -67,6 +66,9 @@ const ITU: [[f64; TAPS]; PHASES] = [
     ],
 ];
 
+const MAX_PHASES: usize = 8;
+const MAX_TAPS: usize = 64;
+
 fn cubic_peak(samples: &[f32], channels: usize) -> f32 {
     if channels == 0 {
         return 0.0;
@@ -107,84 +109,36 @@ fn cubic_peak(samples: &[f32], channels: usize) -> f32 {
     return peak;
 }
 
-struct FirState {
-    channels: usize,
+struct Filters {
     phases: usize,
     taps: usize,
-    history: Vec<[f32; 64]>,
-    cursor: usize,
-    peak: f32,
-    coefficients: Vec<[f32; 64]>,
+    rows: Vec<[f32; MAX_PHASES]>,
 }
 
-fn fir_new(channels: usize, phases: usize, taps: usize, coefficients: Vec<[f32; 64]>) -> FirState {
-    return FirState {
-        channels,
-        phases,
-        taps,
-        history: vec![[0.0f32; 64]; channels],
-        cursor: 0,
-        peak: 0.0,
-        coefficients,
-    };
-}
-
-fn fir_feed(state: &mut FirState, samples: &[f32]) {
-    if state.channels == 0 {
-        return;
+fn i0(x: f64) -> f64 {
+    let mut sum = 1.0;
+    let mut term = 1.0;
+    for k in 1..40 {
+        term *= (x / 2.0) / k as f64;
+        sum += term * term;
     }
-    for &sample in samples {
-        let channel = state.cursor;
-        let history = &mut state.history[channel];
-        for index in (1..state.taps).rev() {
-            history[index] = history[index - 1];
-        }
-        history[0] = sample;
-        let mut local = sample.abs();
-        for phase in 0..state.phases {
-            let mut sum = 0.0f32;
-            for tap in 0..state.taps {
-                sum += state.coefficients[tap][phase] * history[tap];
-            }
-            local = local.max(sum.abs());
-        }
-        state.peak = state.peak.max(local);
-        state.cursor = (state.cursor + 1) % state.channels;
-    }
+    return sum;
 }
 
-fn coefficients_rows(phases: usize, taps: usize, rows: Vec<[f32; 64]>) -> Vec<[f32; 64]> {
-    return rows;
-}
-
-fn itu_rows() -> Vec<[f32; 64]> {
-    let mut rows = vec![[0.0f32; 64]; TAPS];
-    for tap in 0..TAPS {
-        for phase in 0..PHASES {
-            rows[tap][phase] = ITU[phase][tap] as f32;
-        }
-    }
-    return coefficients_rows(PHASES, TAPS, rows);
-}
-
-fn design_phases(phases: usize, taps: usize, bh: bool) -> Vec<[f32; 64]> {
+fn design_kaiser(phases: usize, taps: usize, beta: f64) -> Filters {
     let length = phases * taps;
     let center = (length as f64 - 1.0) / 2.0;
-    let mut rows = vec![[0.0f32; 64]; taps];
+    let mut rows = vec![[0.0f32; MAX_PHASES]; taps];
     let mut sums = vec![0.0f64; phases];
+    let norm = i0(beta);
     for tap in 0..taps {
         for phase in 0..phases {
             let index = phases * tap + phase;
             let offset = (index as f64 - center) / phases as f64;
             let u = (offset + taps as f64 / 2.0) / taps as f64;
-            let window = if (0.0..=1.0).contains(&u) {
-                if bh {
-                    0.35875 - 0.48829 * (2.0 * PI * u).cos()
-                        + 0.14128 * (4.0 * PI * u).cos()
-                        - 0.01168 * (6.0 * PI * u).cos()
-                } else {
-                    0.5 * (1.0 - (2.0 * PI * u).cos())
-                }
+            let w = if (0.0..=1.0).contains(&u) {
+                let inner = 1.0 - (2.0 * u - 1.0) * (2.0 * u - 1.0);
+                i0(beta * inner.max(0.0).sqrt()) / norm
             } else {
                 0.0
             };
@@ -193,9 +147,8 @@ fn design_phases(phases: usize, taps: usize, bh: bool) -> Vec<[f32; 64]> {
             } else {
                 (PI * offset).sin() / (PI * offset)
             };
-            let value = sinc * window;
-            rows[tap][phase] = value as f32;
-            sums[phase] += value;
+            rows[tap][phase] = (sinc * w) as f32;
+            sums[phase] += sinc * w;
         }
     }
     for tap in 0..taps {
@@ -203,19 +156,59 @@ fn design_phases(phases: usize, taps: usize, bh: bool) -> Vec<[f32; 64]> {
             rows[tap][phase] = (f64::from(rows[tap][phase]) / sums[phase]) as f32;
         }
     }
-    return coefficients_rows(phases, taps, rows);
+    return Filters {
+        phases,
+        taps,
+        rows,
+    };
 }
 
-fn fir_variant_peak(samples: &[f32], channels: usize, phases: usize, taps: usize, bh: bool) -> f32 {
-    let mut state = fir_new(channels, phases, taps, design_phases(phases, taps, bh));
-    fir_feed(&mut state, samples);
-    return state.peak;
+fn itu_filters() -> Filters {
+    let mut rows = vec![[0.0f32; MAX_PHASES]; ITU_TAPS];
+    for tap in 0..ITU_TAPS {
+        for phase in 0..4 {
+            rows[tap][phase] = ITU[phase][tap] as f32;
+        }
+    }
+    return Filters {
+        phases: 4,
+        taps: ITU_TAPS,
+        rows,
+    };
 }
 
-fn itu4_peak(samples: &[f32], channels: usize) -> f32 {
-    let mut state = fir_new(channels, 4, 12, itu_rows());
-    fir_feed(&mut state, samples);
-    return state.peak;
+fn fir_peak(samples: &[f32], channels: usize, filters: &Filters) -> f32 {
+    if channels == 0 {
+        return 0.0;
+    }
+    let taps = filters.taps;
+    let phases = filters.phases;
+    let mut history = vec![[0.0f32; MAX_TAPS]; channels];
+    let mut filled = vec![0usize; channels];
+    let mut cursor = 0usize;
+    let mut peak = 0.0f32;
+    for &sample in samples {
+        let channel = cursor;
+        let window = &mut history[channel];
+        for index in (1..taps).rev() {
+            window[index] = window[index - 1];
+        }
+        window[0] = sample;
+        filled[channel] = (filled[channel] + 1).min(taps);
+        let mut local = sample.abs();
+        if filled[channel] == taps {
+            for phase in 0..phases {
+                let mut sum = 0.0f32;
+                for tap in 0..taps {
+                    sum += filters.rows[tap][phase] * window[tap];
+                }
+                local = local.max(sum.abs());
+            }
+        }
+        peak = peak.max(local);
+        cursor = (cursor + 1) % channels;
+    }
+    return peak;
 }
 
 fn reference_weights(oversampling: usize, half_width: usize) -> Vec<Vec<f64>> {
@@ -255,21 +248,21 @@ fn reference_peak(
     samples: &[f32],
     channels: usize,
     oversampling: usize,
-    half_width: usize,
+    weights: &[Vec<f64>],
 ) -> f64 {
     if channels == 0 {
         return 0.0;
     }
-    let weights = reference_weights(oversampling, half_width);
+    let half_width = (weights[0].len() - 1) / 2;
     let frames = samples.len() / channels;
     let mut peak = 0.0f64;
+    let mut signal = vec![0.0f64; frames + 2 * half_width];
     for channel in 0..channels {
-        let mut signal = vec![0.0f64; frames + 2 * half_width];
+        signal.fill(0.0);
         for frame in 0..frames {
             signal[frame + half_width] = f64::from(samples[frame * channels + channel]);
         }
-        for phase in 0..oversampling {
-            let weight = &weights[phase];
+        for weight in weights {
             for center in 0..frames {
                 let mut sum = 0.0f64;
                 for offset_index in 0..(2 * half_width + 1) {
@@ -369,8 +362,8 @@ struct Case {
 
 fn build_cases() -> Vec<Case> {
     let rates = [44100u32, 48000, 96000, 192000];
-    let fractions = [0.05, 0.10, 0.20, 0.30, 0.40, 0.45];
-    let phases = [0.0, 0.13, 0.27, 0.41, 0.5, 0.63, 0.79, 0.91];
+    let fractions = [0.05, 0.071, 0.137, 0.211, 0.293, 0.367, 0.417, 0.451, 0.477];
+    let phases = [0.0, 0.19, 0.43, 0.71];
     let mut cases = Vec::new();
     let frames = 1024usize;
     for &rate in &rates {
@@ -432,7 +425,7 @@ fn build_cases() -> Vec<Case> {
             }
         }
         let mut extra = 0usize;
-        for &fraction in &[0.10, 0.20, 0.30, 0.40, 0.45] {
+        for &fraction in &[0.10, 0.20, 0.30, 0.40, 0.451] {
             for &phase in &[0.13, 0.5] {
                 for &clip in &[0.6, 0.999] {
                     let channels = match extra % 3 {
@@ -473,14 +466,20 @@ fn build_cases() -> Vec<Case> {
                     channels,
                     samples: signal,
                 });
-                let signal2 =
-                    make_signal(rate, channels, frames, "mastered", 110.0, 0.0, seed, 1.0);
-                cases.push(Case {
-                    label: "mastered".to_string(),
-                    rate,
-                    channels,
-                    samples: signal2,
-                });
+            }
+        }
+        for &frequency in &[110.0, 997.0] {
+            for seed in 1..=2u32 {
+                for channels in [1usize, 2, 6] {
+                    let signal =
+                        make_signal(rate, channels, frames, "mastered", frequency, 0.0, seed, 1.0);
+                    cases.push(Case {
+                        label: "mastered".to_string(),
+                        rate,
+                        channels,
+                        samples: signal,
+                    });
+                }
             }
         }
         for channels in [1usize, 2, 6] {
@@ -514,25 +513,17 @@ fn percentile(sorted: &[f64], fraction: f64) -> f64 {
 struct Candidate {
     name: &'static str,
     kind: usize,
-    phases: usize,
-    taps: usize,
-    bh: bool,
+    filters: Option<Filters>,
 }
 
 fn measure_candidate(case: &Case, candidate: &Candidate) -> f32 {
     if candidate.kind == 0 {
         return cubic_peak(&case.samples, case.channels);
     }
-    if candidate.kind == 1 {
-        return itu4_peak(&case.samples, case.channels);
+    match &candidate.filters {
+        Some(filters) => return fir_peak(&case.samples, case.channels, filters),
+        None => return 0.0,
     }
-    return fir_variant_peak(
-        &case.samples,
-        case.channels,
-        candidate.phases,
-        candidate.taps,
-        candidate.bh,
-    );
 }
 
 fn report(cases: &[Case], reference_peaks: &[f64], candidates: &[Candidate]) {
@@ -546,7 +537,7 @@ fn report(cases: &[Case], reference_peaks: &[f64], candidates: &[Candidate]) {
             let measured = f64::from(measure_candidate(case, candidate));
             let reference = reference_peaks[index];
             let error = 20.0 * (measured / reference).log10();
-            errors.push((error.abs(), case.label.clone(), error));
+            errors.push(error.abs());
             signed_min = signed_min.min(error);
             signed_max = signed_max.max(error);
             if error.abs() > worst_error {
@@ -554,15 +545,14 @@ fn report(cases: &[Case], reference_peaks: &[f64], candidates: &[Candidate]) {
                 worst_label = case.label.clone();
             }
         }
-        let mut absolute: Vec<f64> = errors.iter().map(|entry| entry.0).collect();
-        absolute.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        errors.sort_by(|a, b| a.partial_cmp(b).unwrap());
         println!(
             "ERRORS {} n={} median={:.4} p99={:.4} worst={:.4} under={:.4} over={:.4} worst_kind={}",
             candidate.name,
             cases.len(),
-            percentile(&absolute, 0.5),
-            percentile(&absolute, 0.99),
-            absolute[absolute.len() - 1],
+            percentile(&errors, 0.5),
+            percentile(&errors, 0.99),
+            errors[errors.len() - 1],
             signed_min,
             signed_max,
             worst_label
@@ -600,13 +590,12 @@ fn timing(candidates: &[Candidate]) {
         channels,
         samples: signal,
     };
-    // Two warm-up rounds so each measured round sees the same cache state.
     for candidate in candidates {
         black_box(measure_candidate(&case, candidate));
     }
     for candidate in candidates {
         let mut times = Vec::new();
-        for _round in 0..5 {
+        for _round in 0..3 {
             let start = Instant::now();
             let value = black_box(measure_candidate(&case, candidate));
             let elapsed = start.elapsed().as_secs_f64() * 1000.0;
@@ -627,40 +616,46 @@ fn timing(candidates: &[Candidate]) {
 fn main() {
     let cases = build_cases();
     println!("CASES {}", cases.len());
+    let reference64 = reference_weights(32, 64);
+    let reference128 = reference_weights(32, 128);
     let mut max_diff = 0.0f64;
     for index in 0..cases.len().min(20) {
         let case = &cases[index];
-        let reference64 = reference_peak(&case.samples, case.channels, 32, 64);
-        let reference128 = reference_peak(&case.samples, case.channels, 32, 128);
-        let diff = (20.0 * (reference64 / reference128).log10()).abs();
+        let a = reference_peak(&case.samples, case.channels, 32, &reference64);
+        let b = reference_peak(&case.samples, case.channels, 32, &reference128);
+        let diff = (20.0 * (a / b).log10()).abs();
         max_diff = max_diff.max(diff);
     }
     println!("REFERENCE half64_vs_half128_max_db_first20={max_diff:.5}");
     let mut reference_peaks: Vec<f64> = Vec::with_capacity(cases.len());
     for case in &cases {
-        reference_peaks.push(reference_peak(&case.samples, case.channels, 32, 64));
+        reference_peaks.push(reference_peak(
+            &case.samples,
+            case.channels,
+            32,
+            &reference64,
+        ));
     }
     let candidates = vec![
-        Candidate { name: "cubic", kind: 0, phases: 0, taps: 0, bh: false },
-        Candidate { name: "itu4", kind: 1, phases: 4, taps: 12, bh: false },
-        Candidate { name: "hann4x24", kind: 2, phases: 4, taps: 24, bh: false },
-        Candidate { name: "hann4x32", kind: 2, phases: 4, taps: 32, bh: false },
-        Candidate { name: "hann4x48", kind: 2, phases: 4, taps: 48, bh: false },
-        Candidate { name: "hann4x64", kind: 2, phases: 4, taps: 64, bh: false },
-        Candidate { name: "hann8x16", kind: 2, phases: 8, taps: 16, bh: false },
-        Candidate { name: "hann8x24", kind: 2, phases: 8, taps: 24, bh: false },
-        Candidate { name: "hann8x32", kind: 2, phases: 8, taps: 32, bh: false },
-        Candidate { name: "hann8x48", kind: 2, phases: 8, taps: 48, bh: false },
-        Candidate { name: "hann8x64", kind: 2, phases: 8, taps: 64, bh: false },
+        Candidate { name: "cubic", kind: 0, filters: None },
+        Candidate { name: "itu4x12", kind: 1, filters: Some(itu_filters()) },
+        Candidate { name: "kaiser4x48b4", kind: 1, filters: Some(design_kaiser(4, 48, 4.0)) },
+        Candidate { name: "kaiser4x64b4", kind: 1, filters: Some(design_kaiser(4, 64, 4.0)) },
+        Candidate { name: "hann4x64", kind: 1, filters: Some(design_kaiser(4, 64, 0.0)) },
+        Candidate { name: "kaiser8x24b4", kind: 1, filters: Some(design_kaiser(8, 24, 4.0)) },
+        Candidate { name: "kaiser8x28b4", kind: 1, filters: Some(design_kaiser(8, 28, 4.0)) },
+        Candidate { name: "kaiser8x32b5", kind: 1, filters: Some(design_kaiser(8, 32, 5.0)) },
+        Candidate { name: "kaiser8x40b4", kind: 1, filters: Some(design_kaiser(8, 40, 4.0)) },
+        Candidate { name: "kaiser8x48b4", kind: 1, filters: Some(design_kaiser(8, 48, 4.0)) },
+        Candidate { name: "hann8x64", kind: 1, filters: Some(design_kaiser(8, 64, 0.0)) },
     ];
     report(&cases, &reference_peaks, &candidates);
     let timed = vec![
-        Candidate { name: "cubic", kind: 0, phases: 0, taps: 0, bh: false },
-        Candidate { name: "itu4", kind: 1, phases: 4, taps: 12, bh: false },
-        Candidate { name: "hann4x24", kind: 2, phases: 4, taps: 24, bh: false },
-        Candidate { name: "hann8x16", kind: 2, phases: 8, taps: 16, bh: false },
-        Candidate { name: "hann8x24", kind: 2, phases: 8, taps: 24, bh: false },
-        Candidate { name: "hann8x32", kind: 2, phases: 8, taps: 32, bh: false },
+        Candidate { name: "cubic", kind: 0, filters: None },
+        Candidate { name: "itu4x12", kind: 1, filters: Some(itu_filters()) },
+        Candidate { name: "kaiser8x28b4", kind: 1, filters: Some(design_kaiser(8, 28, 4.0)) },
+        Candidate { name: "kaiser8x32b5", kind: 1, filters: Some(design_kaiser(8, 32, 5.0)) },
+        Candidate { name: "kaiser8x48b4", kind: 1, filters: Some(design_kaiser(8, 48, 4.0)) },
     ];
     timing(&timed);
 }
