@@ -686,15 +686,62 @@ export function checkedSandboxEnvironment({
 }
 
 /**
+ Variables one CLI child receives, its home and XDG folders all inside the sandbox
+ unless the case names its own.
+
+ @param env - extra variables the case names
+
+ @param sandbox - sandbox supplying the home directory and PATH
+
+ @returns the child environment
+
+ @example
+ ```ts
+ const env = cliEnvironment({ env: gcloudEnv({ state }), sandbox });
+ ```
+ */
+export function cliEnvironment({
+  env = {},
+  sandbox,
+}: {
+  readonly env?: Readonly<Record<string, string>>;
+  readonly sandbox: Sandbox;
+},): Readonly<Record<string, string>> {
+  return {
+    MVM_DEV_TOOLS_LOCK_ROOT: sandbox.home,
+    MVM_FAKE_PODMAN_DIR: join(
+      sandbox.home,
+      '.fake-podman',
+    ),
+    MVM_QEMU_IMG_COMMAND: '',
+    MVM_PODMAN_COMMAND: JSON.stringify([
+      process.execPath,
+      join(
+        import.meta.dirname,
+        'fixture.fake-podman.ts',
+      ),
+    ],),
+    MVM_VIRSH_COMMAND: '',
+    PATH: sandbox.bin,
+    ...checkedSandboxEnvironment({
+      env,
+      home: sandbox.home,
+    },),
+  };
+}
+
+/**
  Runs the built `mvm` with a private home and a `PATH` holding only the sandbox's stand-ins.
 
  @param args - Arguments after `mvm`
 
+ @param backendWords - Words that name the backend, prepended to `args`; empty text names none
+
  @param env - Extra variables for the child, such as the fake virsh's
 
- @param sandbox - Sandbox supplying the home directory and `PATH`
+ @param cwd - Folder the child runs in
 
- @param backendWords - Words that name the backend, prepended to `args`; empty text names none
+ @param sandbox - Sandbox supplying the home directory and `PATH`
 
  @returns Exit status and both output streams
 
@@ -718,30 +765,12 @@ export async function runCli({
   readonly sandbox: Sandbox;
 },): Promise<CliResult> {
   /**
-   Variables the child receives, its home and XDG folders all inside the
-   sandbox's disposable home unless the case names its own.
+   Variables the child receives, its home and XDG folders all inside the sandbox's disposable home.
    */
-  const childEnv: Readonly<Record<string, string>> = {
-    MVM_DEV_TOOLS_LOCK_ROOT: sandbox.home,
-    MVM_FAKE_PODMAN_DIR: join(
-      sandbox.home,
-      '.fake-podman',
-    ),
-    MVM_QEMU_IMG_COMMAND: '',
-    MVM_PODMAN_COMMAND: JSON.stringify([
-      process.execPath,
-      join(
-        import.meta.dirname,
-        'fixture.fake-podman.ts',
-      ),
-    ],),
-    MVM_VIRSH_COMMAND: '',
-    PATH: sandbox.bin,
-    ...checkedSandboxEnvironment({
-      env,
-      home: sandbox.home,
-    },),
-  };
+  const childEnv = cliEnvironment({
+    env,
+    sandbox,
+  },);
   try {
     /**
      Completed run with exit status 0.

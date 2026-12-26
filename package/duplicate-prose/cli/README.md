@@ -135,13 +135,16 @@ embedded or scored.
 
 ## Vector database
 
-Everything paid for is kept in one SQLite file at the checkout root:
+Everything paid for is kept in one SQLite file in the main checkout,
+and every worktree of the repository uses that same file:
 
 ```text
-<checkout>/.duplicate-prose.local.dir/index.sqlite
+<main checkout>/.duplicate-prose.local.dir/index.sqlite
 ```
 
-The root is found by walking up from the current folder to the nearest folder holding `.git`.
+The checkout is found by walking up from the current folder to the nearest folder holding `.git`.
+In a linked worktree `.git` is a file that leads to the main checkout.
+A submodule keeps a database of its own.
 The repository's `.gitignore` ignores the folder through the `*.local.*` pattern;
 `git check-ignore -v .duplicate-prose.local.dir/index.sqlite` names `.gitignore` on 2026-12-26.
 SQLite is compiled into the binary,
@@ -326,8 +329,9 @@ Voyage's limits for one `voyage-4-large` request are 1000 texts and 120000 token
 (`https://docs.voyageai.com/docs/embeddings`,
 read on 2026-12-26).
 Requests are batched under both limits,
-and a refusal as too large is sent again in two halves;
-a single refused text stops with an error.
+and a refusal as too large is sent again in two halves.
+A single text that is refused is asked once more in the shortened form,
+and stops the run with its path and line when even that is refused.
 
 Voyage's limits for one rerank request are 1000 documents and 600000 tokens,
 counted as query tokens times documents plus the tokens of all documents,
@@ -417,6 +421,9 @@ The scoring tests cover:
 - a passage without a vector stops with advice to run `duplicate-prose embed`;
 - a version 1 database is upgraded in place and keeps its vectors and cost rows;
 - `--estimate` prints both models' estimates without a key or a schema change;
+- a linked worktree finds the database of its main checkout;
+- a file edited or deleted during the run does not stop it;
+- a passage longer than Voyage reads of a query is shortened and stops nothing;
 - a stored vector takes fewer than twice its width in database bytes;
 - grouping directions into requests grows linearly with the direction count.
 
