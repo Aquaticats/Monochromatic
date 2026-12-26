@@ -28,10 +28,6 @@ import {
   NO_FRAME,
 } from './iap-tunnel-queue.ts';
 import {
-  reconnectUntilWindowEnds,
-  type TunnelReconnectContext,
-} from './iap-tunnel-reconnect.ts';
-import {
   IapTunnelRefusedError,
   type IapTunnel,
   type IapTunnelOptions,
@@ -250,22 +246,7 @@ export function createIapTunnel(options: IapTunnelOptions,): IapTunnel {
       return;
     state.connected = false;
     delete state.socket;
-    /**
-     Reconnect context of this tunnel.
-     */
-    const reconnectContext: TunnelReconnectContext = {
-      ...(options.baseUrl === undefined ? {} : { baseUrl: options.baseUrl, }),
-      ...(options.reconnectInitialDelayMs === undefined ? {} : { reconnectInitialDelayMs: options.reconnectInitialDelayMs, }),
-      ...(options.reconnectWindowMs === undefined ? {} : { reconnectWindowMs: options.reconnectWindowMs, }),
-      failAll,
-      openReconnect,
-      state,
-      zone: options.zone,
-    };
-    void reconnectUntilWindowEnds({
-      context: reconnectContext,
-      firstReason: reason,
-    },);
+    failAll(new Error(`the tunnel connection ended (${reason})`,),);
   }
 
   /**
