@@ -9,7 +9,12 @@ import {
   gainErrors,
   loadTracks,
   quantile
-} from './corpus.mjs';
+} from './corpus.ts';
+import {
+  budgetBinCount,
+  evenIndices,
+  zoomProbe as sharedZoomProbe
+} from './probe.ts';
 
 const SHORT_MAX = 90;
 const CEILING_DB = -1;
@@ -64,100 +69,28 @@ const shortSecs = shorts.reduce(
   0
 );
 
-function makeHeap(bins) {
-  const h = [];
-  function less(
-    a,
-    b
-  ) { return bins[a] < bins[b]; }
-  function push(i) {
-    h.push(i);
-    let c = h.length - 1;
-    while (c > 0) {
-      const p = (c - 1) >> 1;
-      if (less(
-        h[p],
-        h[c]
-      )) {
-        [h[p], h[c]] = [
-          h[c],
-          h[p]
-        ];
-        c = p;
-      } else break;
-    }
-  }
-  function pop() {
-    const t = h[0];
-    const l = h.pop();
-    if (h.length > 0) {
-      h[0] = l;
-      let p = 0;
-      for (;;) {
-        const a = (2 * p) + 1;
-        const b = a + 1;
-        let m = p;
-        if ((a < h.length) && less(
-          h[m],
-          h[a]
-        )) m = a;
-        if ((b < h.length) && less(
-          h[m],
-          h[b]
-        )) m = b;
-        if (m === p) break;
-        [h[p], h[m]] = [
-          h[m],
-          h[p]
-        ];
-        p = m;
-      }
-    }
-    return t;
-  }
-  return {
-    push,
-    pop,
-    size: () => h.length
-  };
-}
-
 function zoom(
   t,
   cTotal
 ) {
   const {bins} = t;
   const n = bins.length;
-  const budgetBins = Math.max(
-    1,
-    Math.floor(cTotal * n)
-  );
-  const count = Math.max(
-    1,
-    Math.round(0.1 * n)
-  );
-  const span = n - 1;
-  const decoded = new Uint8Array(n);
-  const heap = makeHeap(bins);
-  let used = 0;
-  let peak = 0;
-  function decode(i) {
-    decoded[i] = 1;
-    used += 1;
-    if (bins[i] > peak) peak = bins[i];
-    heap.push(i);
-  }
-  for (let k = 0; (k < count) && (used < budgetBins); k += 1) {
-    const i = count <= 1 ? Math.floor(span / 2) : Math.round((k / (count - 1)) * span);
-    if (!decoded[i]) decode(i);
-  }
-  while ((used < budgetBins) && (heap.size() > 0)) {
-    const i = heap.pop();
-    if ((i > 0) && (!decoded[i - 1])
-      && (used < budgetBins)) decode(i - 1);
-    if (((i + 1) < n) && (!decoded[i + 1])
-      && (used < budgetBins)) decode(i + 1);
-  }
+  const budgetBins = budgetBinCount({
+    binCount: n,
+    coverage: cTotal
+  });
+  const {
+    peak,
+    used
+  } = sharedZoomProbe({
+    bins,
+    pass1: evenIndices({
+      binCount: n,
+      coverage: 0.1,
+      unique: false
+    }),
+    budgetBins
+  });
   return {
     peak,
     used

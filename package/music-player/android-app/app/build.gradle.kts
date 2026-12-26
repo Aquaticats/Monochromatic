@@ -1,4 +1,5 @@
 import com.android.build.api.artifact.SingleArtifact
+import groovy.json.JsonSlurper
 import java.util.zip.ZipFile
 import javax.inject.Inject
 import org.gradle.process.ExecOperations
@@ -194,6 +195,8 @@ android {
 // development host. The heap tests count live bytes from the class histogram, which holds no dead room, so the
 // collector may leave some.
 tasks.withType<Test>().configureEach {
+    // Test reports are the evidence that this run ran its tests, so no test task takes them from the cache.
+    outputs.cacheIf { false }
     maxHeapSize = "1g"
     jvmArgs("-XX:+UseSerialGC")
     // Test classes run side by side, each process with a heap of its own. Rented 4-processor, 16 GB machine, in turns
@@ -246,17 +249,123 @@ val syncRobolectricRuntime: TaskProvider<Sync> = tasks.register<Sync>("syncRobol
 val headingNativeDir = rootProject.layout.projectDirectory.dir("rust")
 val headingHostDir = layout.buildDirectory.dir("heading-host")
 
+// What:
+// `repositoryRoot` is the checkout root above the Android Gradle island. A file tree rooted here keeps every input
+// path relative to the checkout, so another checkout folder shares Gradle's build cache entry.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const repositoryRoot = path.resolve(__dirname, '../../../..');
+// ```
+val repositoryRoot: File = rootProject.layout.projectDirectory.dir("../../..").asFile
+
+// What:
+// `cargoMetadata` runs the locked metadata command and returns its JSON; the caller runs it only while a Rust task's
+// inputs are resolved, not while Gradle configures unrelated tasks.
+// Why:
+// Local crates come from Cargo's own resolution instead of a maintained list.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const metadata = JSON.parse(execFileSync('cargo', ['metadata', '--format-version', '1', '--locked', '--manifest-path', manifest], { cwd: dirname(manifest) }).toString());
+// ```
+fun cargoMetadata(manifest: File): String = providers.exec {
+    commandLine("cargo", "metadata", "--format-version", "1", "--locked", "--manifest-path", manifest.absolutePath)
+    workingDir = manifest.parentFile
+}.standardOutput.asText.get()
+
+// What:
+// `crateInputs` returns one file tree rooted at the checkout holding every file below the named crate folders except
+// `target`, plus `.cargo/config.toml`.
+// Why:
+// Every path crate is fingerprinted by checkout relative path, so a new path dependency cannot be forgotten and a
+// changed crate file reruns both Rust tasks.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const tree = fileTree(repositoryRoot, { include: [...directories.map((d) => `${relative(d)}/**`), '.cargo/config.toml'], exclude: ['**/target/**'] });
+// ```
+fun crateInputs(directories: List<File>): FileTree = fileTree(repositoryRoot) {
+    directories.forEach { directory ->
+        // What: `invariantSeparatorsPath` gives the folder as slash-separated text below the checkout root.
+        // In TS: `path.relative(repositoryRoot, directory).replaceAll('\\', '/')`.
+        include("${directory.relativeTo(repositoryRoot).invariantSeparatorsPath}/**")
+    }
+    include(".cargo/config.toml")
+    exclude("**/target/**")
+}
+
+// What:
+// `pathCrateDirectories` reads the local crate folders from `cargo metadata` lazily; `pathCrateInputs` and
+// `kotlinInputs` are the trees both tasks and the Kotlin task take.
+// Why:
+// The generator crate is a separate workspace, so only the Kotlin task includes it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const pathCrateDirectories = provider(() => JSON.parse(cargoMetadata(manifest)).packages.filter((p) => p.source === null).map((p) => dirname(p.manifest_path)));
+// ```
+val rustManifest: File = headingNativeDir.file("Cargo.toml").asFile
+val pathCrateDirectories: Provider<List<File>> = providers.provider {
+    val packages = (JsonSlurper().parseText(cargoMetadata(rustManifest)) as Map<*, *>)["packages"] as List<*>
+    packages
+        .map { pkg -> pkg as Map<*, *> }
+        .filter { pkg -> pkg["source"] == null }
+        .map { pkg -> File(pkg["manifest_path"] as String).parentFile }
+        .distinct()
+}
+val pathCrateInputs: Provider<FileTree> = pathCrateDirectories.map { directories -> crateInputs(directories) }
+val kotlinInputs: Provider<FileTree> = pathCrateDirectories.map { directories ->
+    crateInputs(directories + rootProject.layout.projectDirectory.dir("uniffi-bindgen").asFile)
+}
+
+// What:
+// `rustCompiler` holds the compiler banner plus the active toolchain name; `rustEnvironment` holds the environment
+// variables that change Cargo's output.
+// Why:
+// Both tasks are keyed by these values, so another compiler, toolchain name, flag or wrapper reruns them. The only C
+// compiler in Cargo.lock belongs to opusic-sys for the Android target, which these host tasks do not build, so CC
+// and CFLAGS are left out.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const rustCompiler = `${execFileSync('rustc', ['-vV']).toString().trim()}\n${process.env.RUSTUP_TOOLCHAIN ?? ''}`;
+// const rustEnvironment = { ...envPrefixed('CARGO_BUILD_'), ...envPrefixed('CARGO_PROFILE_'), RUSTFLAGS: ..., CARGO_ENCODED_RUSTFLAGS: ..., RUSTC: ..., RUSTC_WRAPPER: ... };
+// ```
+val rustCompiler: Provider<String> = providers.exec {
+    commandLine("rustc", "-vV")
+}.standardOutput.asText.map { text -> text.trim() + "\n" + (providers.environmentVariable("RUSTUP_TOOLCHAIN").orNull ?: "") }
+val rustEnvironment: Provider<Map<String, String>> = providers.provider {
+    val values = mutableMapOf<String, String>()
+    values.putAll(providers.environmentVariablesPrefixedBy("CARGO_BUILD_").get())
+    values.putAll(providers.environmentVariablesPrefixedBy("CARGO_PROFILE_").get())
+    for (name in listOf("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "RUSTC", "RUSTC_WRAPPER")) {
+        values[name] = providers.environmentVariable(name).orNull ?: ""
+    }
+    values
+}
+
 /**
  * Runs UniFFI's Kotlin JNI generator from the Android Rust crate and writes the generated Kotlin
  * into [outputDir]. Its inputs are the Rust sources and manifests the generator parses; the
  * generated directory is registered as a Kotlin source directory for every variant.
  */
+@CacheableTask
 abstract class GenerateUniffiKotlinTask @Inject constructor(
     private val execOperations: ExecOperations,
 ) : DefaultTask() {
     /** Files and directories the generated Kotlin is derived from. */
     @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val sources: ConfigurableFileCollection
+
+    /** Actual compiler banner and active toolchain name. */
+    @get:Input
+    abstract val rustToolchain: Property<String>
+
+    /** Environment variables that change what Cargo and rustc produce. */
+    @get:Input
+    abstract val cargoEnvironment: MapProperty<String, String>
 
     /** Directory of the Android Rust crate, which the generator's `cargo metadata` call reads. */
     @get:Internal
@@ -272,6 +381,9 @@ abstract class GenerateUniffiKotlinTask @Inject constructor(
         val output = outputDir.get().asFile
         output.deleteRecursively()
         output.mkdirs()
+        // What: `execOperations.exec` runs Cargo with a relative manifest path and the source and output arguments.
+        // Why: The generator parses the locked crate graph and writes Kotlin into the declared output folder.
+        // In TS: `execFileSync('cargo', ['run', '--locked', '--release', '--manifest-path', '../uniffi-bindgen/Cargo.toml', '--', 'bindings', 'src:musicplayer-native', output.absolutePath], { cwd: rustDirectory })`.
         execOperations.exec {
             workingDir = rustDirectory.get().asFile
             commandLine(
@@ -290,33 +402,79 @@ abstract class GenerateUniffiKotlinTask @Inject constructor(
     }
 }
 
+/**
+ * Builds the host cdylib the Robolectric wiring tests load. Gradle restores only [outputLibrary]; Cargo's
+ * [cargoTargetDirectory] is local state, so a cache restore cannot overwrite Cargo's own output while an older
+ * fingerprint still stands.
+ */
+@CacheableTask
+abstract class BuildHeadingHostTask @Inject constructor(
+    private val execOperations: ExecOperations,
+) : DefaultTask() {
+    /** Files and directories the host library is compiled from. */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sources: ConfigurableFileCollection
+
+    /** Actual compiler banner and active toolchain name. */
+    @get:Input
+    abstract val rustToolchain: Property<String>
+
+    /** Environment variables that change what Cargo and rustc produce. */
+    @get:Input
+    abstract val cargoEnvironment: MapProperty<String, String>
+
+    /** Directory of the Android Rust crate, where Cargo runs. */
+    @get:Internal
+    abstract val rustDirectory: DirectoryProperty
+
+    /** Cargo's own target folder, kept local and outside the declared output. */
+    @get:LocalState
+    abstract val cargoTargetDirectory: DirectoryProperty
+
+    /** The host cdylib copied out of Cargo's target folder for the tests to load. */
+    @get:OutputFile
+    abstract val outputLibrary: RegularFileProperty
+
+    /** Compiles the host library and copies it to [outputLibrary]. */
+    @TaskAction
+    fun build() {
+        val targetDirectory = cargoTargetDirectory.get().asFile
+        val library = outputLibrary.get().asFile
+        library.parentFile.mkdirs()
+        library.delete()
+        // What: `execOperations.exec` builds the locked host library into Cargo's local target folder.
+        // Why: The copy below keeps Gradle's cached file separate from Cargo's target folder and fingerprint.
+        // In TS: `execFileSync('cargo', ['build', '--locked', '--lib', '--target-dir', targetDirectory.absolutePath], { cwd: rustDirectory })`.
+        execOperations.exec {
+            workingDir = rustDirectory.get().asFile
+            commandLine("cargo", "build", "--locked", "--lib", "--target-dir", targetDirectory.absolutePath)
+        }
+        // What: `builtLibrary` is Cargo's debug library; `copyTo` writes the declared output.
+        // In TS: `copyFileSync(path.join(targetDirectory, 'debug', System.mapLibraryName('musicplayer_native')), library)`.
+        val builtLibrary = targetDirectory.resolve("debug").resolve(System.mapLibraryName("musicplayer_native"))
+        if (!builtLibrary.isFile) throw GradleException("cargo build produced no host library at $builtLibrary")
+        builtLibrary.copyTo(library, overwrite = true)
+    }
+}
+
 // Generates the shared Search Kotlin bindings from search-core's UniFFI surface. The generated
 // files are never rewritten; the generator's own settings come from search-core/uniffi.toml.
 val generateUniffiKotlin: TaskProvider<GenerateUniffiKotlinTask> = tasks.register<GenerateUniffiKotlinTask>("generateUniffiKotlin") {
     rustDirectory.set(headingNativeDir)
-    sources.from(
-        headingNativeDir.dir("src"),
-        headingNativeDir.file("Cargo.toml"),
-        headingNativeDir.file("Cargo.lock"),
-        headingNativeDir.file("build.rs"),
-        rootProject.layout.projectDirectory.dir("../search-core/src"),
-        rootProject.layout.projectDirectory.file("../search-core/Cargo.toml"),
-        rootProject.layout.projectDirectory.file("../search-core/uniffi.toml"),
-    )
+    sources.from(kotlinInputs)
+    rustToolchain.set(rustCompiler)
+    cargoEnvironment.set(rustEnvironment)
     outputDir.set(layout.buildDirectory.dir("generated/uniffi/kotlin"))
 }
 
-val buildHeadingHost by tasks.registering(Exec::class) {
-    workingDir(headingNativeDir)
-    inputs.files(headingNativeDir.files("Cargo.toml", "Cargo.lock", "build.rs"))
-    inputs.dir(headingNativeDir.dir("src"))
-    inputs.dir(rootProject.layout.projectDirectory.dir("../paired-text/src"))
-    inputs.file(rootProject.layout.projectDirectory.file("../paired-text/Cargo.toml"))
-    inputs.dir(rootProject.layout.projectDirectory.dir("../search-core/src"))
-    inputs.file(rootProject.layout.projectDirectory.file("../search-core/Cargo.toml"))
-    inputs.file(rootProject.layout.projectDirectory.file("../search-core/uniffi.toml"))
-    outputs.file(headingHostDir.map { it.file("debug/" + System.mapLibraryName("musicplayer_native")) })
-    commandLine("cargo", "build", "--locked", "--lib", "--target-dir", headingHostDir.get().asFile)
+val buildHeadingHost: TaskProvider<BuildHeadingHostTask> = tasks.register<BuildHeadingHostTask>("buildHeadingHost") {
+    rustDirectory.set(headingNativeDir)
+    sources.from(pathCrateInputs)
+    rustToolchain.set(rustCompiler)
+    cargoEnvironment.set(rustEnvironment)
+    cargoTargetDirectory.set(layout.buildDirectory.dir("heading-host-cargo"))
+    outputLibrary.set(headingHostDir.map { it.file("debug/" + System.mapLibraryName("musicplayer_native")) })
 }
 
 tasks.withType<Test>().configureEach {

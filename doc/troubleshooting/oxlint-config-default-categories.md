@@ -135,6 +135,7 @@ The `package/ide/app` files in that command were renamed on 2026-10-22 to TypeSc
 `design/wrap-annotation-shots.ts`),
 see issue 1794;
 the command is kept as it was run.
+`package/music-player/truepeak-core.bench/analysis/tags-sweep.mjs` was renamed on 2026-12-26 to `package/music-player/truepeak-core.bench/analysis/tags-sweep.ts`.
 `package/linter/monochromatic-lint/bin/test-container.mjs` was renamed on 2026-10-30 to
 `bin/test-container.ts` (and no longer uses the banned `spawnSync`).
 

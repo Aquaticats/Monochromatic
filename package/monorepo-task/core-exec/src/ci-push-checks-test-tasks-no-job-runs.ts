@@ -1,5 +1,5 @@
 /**
- The list of test tasks no job runs, as the jobs read it: its two shapes and whether a task is on it.
+ The list of test, lint and inspection tasks no job runs, as the jobs read it: its shapes and whether a task is on it.
 
  Imports only `node:` modules and sibling files that do, because the jobs run it with the runner's own Node.
 
@@ -19,10 +19,20 @@ import {
  */
 export const TEST_TASK_LIST_PATH = 'package/monorepo-task/core-exec/src/ci-push-checks-test-tasks-no-job-runs.data.ts';
 
+/**
+ Every data file the list is spread over.
+ */
+export const TEST_TASK_LIST_PATHS: readonly string[] = [
+  TEST_TASK_LIST_PATH,
+  'package/monorepo-task/core-exec/src/ci-push-checks-test-tasks-no-job-runs-groups.data.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-test-tasks-run-as-program.data.ts',
+];
+
 //region Shapes
 
 /**
- Test tasks that one thing keeps out of every job.
+ Test, lint and inspection tasks that one thing keeps out of every job.
  */
 export type TestTasksNoJobRuns = {
   /**
@@ -33,6 +43,10 @@ export type TestTasksNoJobRuns = {
    Pants addresses, as `//package/a/b:test.x`, or globs over them. A `*` does not cross a `/`, and `{a,b}` is either.
    */
   readonly tasks: readonly string[];
+  /**
+   What each member would need to run in a job, by member, for the group whose reason is that no job runs it yet.
+   */
+  readonly needs?: Readonly<Record<string, string>>;
 };
 
 /**
