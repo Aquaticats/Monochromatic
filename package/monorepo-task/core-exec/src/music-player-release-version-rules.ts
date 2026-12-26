@@ -92,15 +92,15 @@ function isDigits(text: string,): boolean {
 const isAlphaVersion = await loadIsAlphaVersion();
 
 /**
- Whether a version is `MAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH-alpha.N`, with the bounds the versionCode needs.
+ Says whether a version is an alpha, by the shape `MAJOR.MINOR.PATCH-alpha.N` and the shared crate release label rule.
 
  @param version - The version text to test
 
- @returns Whether the product may publish under it
+ @returns Whether the shared rule calls it an alpha
 
  @example
  ```ts
- const plain = isProductVersion('0.1.21',); // true
+ const alpha = isAlphaProductVersion('0.2.1-alpha.1',); // true
  ```
  */
 export function isAlphaProductVersion(version: string,): boolean {
