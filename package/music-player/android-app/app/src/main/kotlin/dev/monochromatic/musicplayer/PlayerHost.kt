@@ -764,16 +764,20 @@ fun playerHost(
         )
     }
     /** Rail built from the page names, rebuilt only when a page appears, disappears or is renamed. */
-    val railSections: List<RailSection> = remember(state.pageLabels) { railFor(state.pageLabels) }
+    val railSections: List<RailSection> = remember(SameList(state.pageLabels)) { railFor(state.pageLabels) }
     /** Track rows of the playing folder in list order, built once per folder and not again for each track change. */
-    val playingRowOrder: List<Int> = remember(state.playingPageIndex, state.pageLabels, SameList(state.playingItems)) {
+    val playingRowOrder: List<Int> = remember(
+        state.playingPageIndex,
+        SameList(state.pageLabels),
+        SameList(state.playingItems),
+    ) {
         playingRowOrderOf(
             folderTitle = state.playingPageIndex?.let { index -> state.pageLabels.getOrNull(index) }.orEmpty(),
             playingItems = state.playingItems,
         )
     }
     /** Playing track and its place in its own folder, which the deck reads even when that folder is not on screen. */
-    val playingPlace: PlayingPlace = remember(playingRowOrder, state.playingItems, state.currentIndex) {
+    val playingPlace: PlayingPlace = remember(playingRowOrder, SameList(state.playingItems), state.currentIndex) {
         playingPlaceIn(
             playingItems = state.playingItems,
             rowOrder = playingRowOrder,
@@ -808,12 +812,12 @@ fun playerHost(
         route,
         state.currentIndex,
         state.playingPageIndex,
-        state.playingItems,
+        SameList(state.playingItems),
         state.selectedPage,
-        state.pageItems,
-        state.pageLabels,
+        SameList(state.pageItems),
+        SameList(state.pageLabels),
         pageTracks,
-        controller.urisSnapshot(),
+        SameList(controller.urisSnapshot()),
         visibleTrackIndices.value,
         visibleSearchIndices,
         controller.searchHost?.shownAnswer,

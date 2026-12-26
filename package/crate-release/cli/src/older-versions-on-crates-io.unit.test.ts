@@ -138,6 +138,43 @@ await describe({
             expect(olderOfferedVersions({ versions, released: '0.11.0' })).toEqual(['0.9.0', '0.10.0', '0.11.0-rc.2', '0.11.0-rc.10']);
           },
         }),
+        ...[
+          {
+            what: 'a candidate leaves the newest stable version and yanks older ones and older candidates',
+            offered: ['0.1.0', '0.2.0', '0.3.0-rc.1', '0.3.0-rc.2'],
+            released: '0.3.0-rc.2',
+            yanked: ['0.1.0', '0.3.0-rc.1'],
+          },
+          {
+            what: 'the stable release after it yanks that version and the candidates',
+            offered: ['0.2.0', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0'],
+            released: '0.3.0',
+            yanked: ['0.2.0', '0.3.0-rc.1', '0.3.0-rc.2'],
+          },
+          {
+            what: 'a candidate of an old line leaves nothing of that line, because a newer stable version is on offer',
+            offered: ['0.2.0', '0.3.0', '0.2.1-rc.1'],
+            released: '0.2.1-rc.1',
+            yanked: ['0.2.0'],
+          },
+          {
+            what: 'a first candidate has no stable version to leave',
+            offered: ['0.1.0-rc.1', '0.1.0-rc.2'],
+            released: '0.1.0-rc.2',
+            yanked: ['0.1.0-rc.1'],
+          },
+        ].map(function candidateCase({ what, offered, released, yanked }) {
+          return it({
+            name: what,
+            fn: async () => {
+              const versions = versionsOf(offered.map(function lineOf(version) {
+                return indexLine({ version });
+              })
+                .join('\n'));
+              expect(olderOfferedVersions({ versions, released })).toEqual(yanked);
+            },
+          });
+        }),
         it({
           name: 'leaves a higher version alone when an old line is mended',
           fn: async () => {

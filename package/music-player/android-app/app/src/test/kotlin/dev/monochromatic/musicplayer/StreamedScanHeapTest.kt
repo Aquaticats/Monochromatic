@@ -108,7 +108,7 @@ class StreamedScanHeapTest {
         }
         runBlocking { scanning.await() }.use { outcome ->
             controller.openBuilt(outcome.final!!.built, feedSearch = false)
-            outcome.complete()
+            runBlocking { outcome.complete() }
         }
     }
 

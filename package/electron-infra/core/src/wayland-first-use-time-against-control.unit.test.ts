@@ -5,6 +5,7 @@
  @module
  */
 
+import { existsSync, } from 'node:fs';
 import {
   chmod,
   mkdir,
@@ -47,6 +48,11 @@ const CASE_LIMIT_MS = 60_000;
  Name of the variable that tells the stand-in app where its state file is.
  */
 const STAND_IN_STATE_PATH_VARIABLE = 'STAND_IN_APPLICATION_STATE_PATH';
+
+/**
+ Name of the variable whose value the stand-in app echoes into its state file when it is set.
+ */
+const STAND_IN_ECHO_VARIABLE = 'STAND_IN_APPLICATION_ECHO';
 
 /**
  Writes an executable Node script.
@@ -125,7 +131,7 @@ async function makeStandIns(): Promise<AsyncDisposable & {
     "const { renameSync, writeFileSync } = require('node:fs');",
     "const target = process.argv[process.argv.length - 1];",
     `function showPid() { writeFileSync(${JSON.stringify(`${pidPath}.new`,)}, String(process.pid)); renameSync(${JSON.stringify(`${pidPath}.new`,)}, ${JSON.stringify(pidPath,)}); }`,
-    `function answer() { const statePath = process.env[${JSON.stringify(STAND_IN_STATE_PATH_VARIABLE,)}]; if (statePath !== undefined) { writeFileSync(statePath + '.new', JSON.stringify({ ready: true })); renameSync(statePath + '.new', statePath); } showPid(); }`,
+    `function answer() { const statePath = process.env[${JSON.stringify(STAND_IN_STATE_PATH_VARIABLE,)}]; if (statePath !== undefined) { const echo = process.env[${JSON.stringify(STAND_IN_ECHO_VARIABLE,)}]; writeFileSync(statePath + '.new', JSON.stringify(echo === undefined ? { ready: true } : { ready: true, echo })); renameSync(statePath + '.new', statePath); } showPid(); }`,
     "const isControl = target.endsWith('.cjs');",
     "if (!isControl) { const extra = Number(process.env.STAND_IN_EXTRA_MS ?? 0); if (extra > 0) { const until = Date.now() + extra; while (Date.now() < until) {} } }",
     `setTimeout(isControl ? showPid : answer, ${String(STAND_IN_DELAY_MS,)});`,
@@ -236,6 +242,39 @@ await describe({
       timeout: CASE_LIMIT_MS,
       fn: async () => {
         expect(await timedStandIn({ STAND_IN_ENDS: '1', },),).toContain('ended before it opened a window',);
+      },
+    },),
+    it({
+      name: 'gives the first use and app variables the throwaway fixture place it made',
+      timeout: CASE_LIMIT_MS,
+      fn: async () => {
+        await using standIns = await makeStandIns();
+        /**
+         The fixture place the first-use function was handed.
+         */
+        let seenHomePath = '';
+        await expectFirstUseWithinTimesOfAnEmptyWindow({
+          what: 'the stand-in app',
+          packageRoot: standIns.root,
+          repoRoot: standIns.root,
+          appDir: standIns.appDir,
+          nestedWaylandBinary: standIns.compositor,
+          electron: standIns.app,
+          appEnvironment: async function appEnvironmentOfPlace({ homePath, },) {
+            await writeFile(join(homePath, 'marker.txt',), 'made in the throwaway home\n', 'utf8',);
+            return { [STAND_IN_ECHO_VARIABLE]: homePath, };
+          },
+          statePathEnvironmentVariable: STAND_IN_STATE_PATH_VARIABLE,
+          firstUse: async function firstUseOfPlace({ homePath, },) {
+            seenHomePath = homePath;
+            return { expected: { echo: homePath, ready: true, }, };
+          },
+          mostTimes: MOST_TIMES,
+          rounds: 2,
+        },);
+        expect(seenHomePath,).not.toBe(process.env
+          .HOME,);
+        expect(existsSync(seenHomePath,),).toBe(false,);
       },
     },),
   ],

@@ -391,6 +391,7 @@ pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.way
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.memory-taken
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.link-timing
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:measure.link-timing
+pants --no-pantsd export-codegen //package/browser-selector/desktop-app:measure.link-speed
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:lint
 ```
 
@@ -409,16 +410,24 @@ the remainder is named in the test);
 it needs root,
 active swap and a writable cgroup2 memory controller,
 and fails naming which is missing.
+`test` also runs the link length growth test:
+writing and reading a web page's long link through the request and message format
+must take time that grows no faster than the link's length,
+timed with `package/time-growth-with-input-size/core-rust`.
 `test.wayland` builds the repository's nested compositor and runs both programs inside it,
 headless,
 each test with a home,
 a runtime folder and a cache folder of its own,
 and no service manager.
+Its last step runs the relative link speed test in a hidden KWin.
 It needs what that compositor needs,
 `dbus-daemon`,
 `/usr/bin/ln` as a fixture browser,
 `at-spi2-registryd` for reading a window's text,
-and `strace` for the test that delays one page's `statx` while a web link opens.
+`strace` for the test that delays one page's `statx` while a web link opens,
+`kwin_wayland`,
+`fc-cache`,
+and `slint-viewer` on `PATH` for the control window.
 
 ## The time a link takes
 
@@ -516,6 +525,36 @@ a page fault of a program swapped out,
 and work that runs slower on a busy processor,
 as on a shared core or at a lower clock,
 are not waits for a processor.
+
+### A link against an empty Slint window
+
+`test.wayland` runs a second judged test in the same hidden KWin,
+and `measure.link-speed` runs that test alone and prints its numbers.
+It compares the processor time of the client and the server of a link
+with the processor time of the smallest Slint window,
+shown by `slint-viewer` in the same session,
+taken in turns with the shared comparison of `package/speed-comparison-in-turns/core-rust`.
+Both cases count:
+the first link,
+whose client starts the server,
+and a link to a server already running.
+The control runs against itself and a spread over 1.25 says nothing.
+
+The bounds are 1.5 times the ratio on GitHub's machine,
+where the test runs (run 51885606682):
+0.5115 for the first link (0.341)
+and 0.114 for a link with a running server (0.076).
+Five measurements of the same code on a rented Google Cloud `n4-highcpu-4` (4 vCPUs,
+8 GiB) in `asia-east2-a` on 2026-12-26 were lower:
+0.317 to 0.325 and 0.044 to 0.053.
+The control's two arms stayed within 1.061 of each other over those ten runs.
+The test needs `slint-viewer` and the libraries it links (`libgbm1`,
+`libinput10`);
+it also needs KWin 5 or later,
+because it uses no permission check.
+The processor time leaves out any deliberate sleep;
+the picker's deliberate waits are timed by the tests of
+`package/starting-and-watching-programs/core-rust` and `wayland_boundary.rs`.
 
 ## Uninstall
 

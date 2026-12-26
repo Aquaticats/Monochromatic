@@ -110,7 +110,7 @@ internal fun scanListing(
     runBlocking { scanning.await() }.use { outcome ->
         controller.openBuilt(outcome.final!!.built, feedSearch = false)
         library[0] = outcome.final.built.tracks
-        outcome.complete()
+        runBlocking { outcome.complete() }
     }
     return ListedScan(controller, search, answer[0], library[0])
 }

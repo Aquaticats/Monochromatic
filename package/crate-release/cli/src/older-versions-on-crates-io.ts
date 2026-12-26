@@ -5,7 +5,10 @@
  @module
  */
 
-import { compare, } from 'semver';
+import {
+  compare,
+  prerelease,
+} from 'semver';
 
 import {
   exactPinPrefix,
@@ -220,8 +223,56 @@ export function parseCrateIndex(body: string): Lookup<readonly IndexedVersion[]>
 }
 
 /**
+ Find the stable version a release candidate leaves on offer: the newest one. `cargo install <crate>` takes no candidate
+ by itself, so without it the crate could not be installed by its name until the next stable release, which yanks it (the
+ owner on 2026-12-25).
+
+ @param versions - every version the index lists
+
+ @param released - version just released
+
+ @returns the version, or a miss when the release is stable itself or no stable version is on offer
+
+ @example
+ ```ts
+ stableVersionLeftOnOffer({ versions, released: '0.3.0-rc.1' });
+ ```
+ */
+export function stableVersionLeftOnOffer({
+  versions,
+  released,
+}: {
+  readonly versions: readonly IndexedVersion[];
+  readonly released: string;
+}): Lookup<string> {
+  if (prerelease(released) === null)
+    return missingValue('A stable release leaves no other version on offer.');
+  /**
+   The newest stable version still offered.
+   */
+  const [newest] = versions
+    .filter(function isOfferedAndStable({
+      version,
+      yanked,
+    }) {
+      return (!yanked) && (prerelease(version) === null);
+    })
+    .toSorted(function newestFirst(
+      one,
+      other,
+    ) {
+      return compare(
+        other.version,
+        one.version,
+      );
+    });
+  return newest === undefined ? missingValue('No stable version is on offer.') : foundValue(newest.version);
+}
+
+/**
  List the versions a release leaves behind: those still offered that are older than it, by the order of version numbers.
- A version with a higher number that was published earlier is not older, so a mend of an old line yanks nothing newer.
+ A version with a higher number that was published earlier is not older, so a mend of an old line yanks nothing newer. A
+ release candidate leaves the newest stable version on offer (see `stableVersionLeftOnOffer`).
 
  @param versions - every version the index lists
 
@@ -241,6 +292,13 @@ export function olderOfferedVersions({
   readonly versions: readonly IndexedVersion[];
   readonly released: string;
 }): readonly string[] {
+  /**
+   The stable version a candidate does not touch.
+   */
+  const left = stableVersionLeftOnOffer({
+    versions,
+    released,
+  });
   return versions
     .filter(function isLeftBehind({
       version,
@@ -249,7 +307,8 @@ export function olderOfferedVersions({
       return (!yanked) && (compare(
         version,
         released,
-      ) < 0);
+      ) < 0)
+        && ((!left.found) || (version !== left.value));
     })
     .map(function versionOf({ version }) {
       return version;
