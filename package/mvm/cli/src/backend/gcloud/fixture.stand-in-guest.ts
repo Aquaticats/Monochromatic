@@ -341,6 +341,7 @@ async function answerRequest({
       stderr: answer.stderr,
       stdout: answer.stdout,
     };
+  }
   return await ranCommand({
     command,
     folder,
