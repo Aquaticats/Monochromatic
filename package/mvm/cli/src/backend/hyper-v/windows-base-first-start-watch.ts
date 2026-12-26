@@ -116,12 +116,24 @@ async function reportLook({
     /**
      Whether the failed look printed nothing at all.
      */
-    const silent = look.stdout.trim() === '';
+    const { stdout: stdoutText, } = look;
+    /**
+     Trimmed standard output of the look.
+     */
+    const stdoutTrimmed = stdoutText.trim();
+    /**
+     Whether the look printed nothing at all.
+     */
+    const silent = stdoutTrimmed === '';
     if (silent) {
       /**
-       Standard error text the host printed, trimmed.
+       Standard error text the look printed.
        */
-      const stderrText = look.stderr.trim();
+      const { stderr, } = look;
+      /**
+       Standard error text the look printed, trimmed.
+       */
+      const stderrText = stderr.trim();
       tagged({
         tag: reportLook.name,
         l,
@@ -195,12 +207,12 @@ export async function watchWindowsFirstStart({
    */
   const waitScriptBytes = new TextEncoder()
     .encode(
-      waitWindowsDirectScript({
-        machineId,
-        picturePath: stallPicturePath,
-        stallSeconds: WINDOWS_STALL_SECONDS,
-        waitSeconds: DIRECT_LOOK_MILLISECONDS / MS_PER_SECOND,
-      },),
+    waitWindowsDirectScript({
+      machineId,
+      picturePath: stallPicturePath,
+      stallSeconds: WINDOWS_STALL_SECONDS,
+      waitSeconds: DIRECT_LOOK_MILLISECONDS / MS_PER_SECOND,
+    },),
     );
   await (await import('./create-local-files.ts',)).writeHostBinary({
     alias,
@@ -216,7 +228,9 @@ export async function watchWindowsFirstStart({
    */
   const state = { reported: false, };
   /**
-   Computer name PowerShell Direct answered with.
+   Waits for one bounded look to answer.
+
+   @returns computer name PowerShell Direct answered with
    */
   async function waitForAnswer(): Promise<string> {
     if (Date.now() >= deadlineAt) {

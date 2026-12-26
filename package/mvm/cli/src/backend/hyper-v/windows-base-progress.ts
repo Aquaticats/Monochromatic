@@ -19,25 +19,39 @@ import { hyperVDataDir, } from './local-paths.ts';
 //region Parsing a look
 
 /**
- What one PowerShell Direct look's output says.
-
- @example
- ```ts
- parseWindowsDirectLook('DIRECT_READY MVM-WIN-BASE\n');
- // { computer: 'MVM-WIN-BASE', kind: 'ready' }
- ```
+ Look that PowerShell Direct answered with a computer name.
  */
-export type WindowsDirectLook =
-  | {
-    readonly kind: 'ready';
-    readonly computer: string;
-  }
-  | { readonly kind: 'gone'; }
-  | {
-    readonly kind: 'waiting';
-    readonly seconds: number;
-  }
-  | { readonly kind: 'quiet'; };
+type WindowsReadyLook = {
+  readonly kind: 'ready';
+  readonly computer: string;
+};
+
+/**
+ Look that found the machine gone.
+ */
+type WindowsGoneLook = {
+  readonly kind: 'gone';
+};
+
+/**
+ Look whose wait ended without an answer.
+ */
+type WindowsWaitingLook = {
+  readonly kind: 'waiting';
+  readonly seconds: number;
+};
+
+/**
+ Look that printed none of the markers.
+ */
+type WindowsQuietLook = {
+  readonly kind: 'quiet';
+};
+
+/**
+ What one PowerShell Direct look's output says.
+ */
+export type WindowsDirectLook = WindowsReadyLook | WindowsGoneLook | WindowsWaitingLook | WindowsQuietLook;
 
 /**
  What the look's stall lines say, when any.
@@ -213,12 +227,12 @@ export async function readHostFileBytes({
    */
   const base64 = answer.stdout
     .replaceAll(
-      '\r',
-      '',
+    '\r',
+    '',
     )
     .replaceAll(
-      '\n',
-      '',
+    '\n',
+    '',
     )
     .trim();
   return Buffer.from(

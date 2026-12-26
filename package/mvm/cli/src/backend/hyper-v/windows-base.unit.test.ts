@@ -181,7 +181,7 @@ function envOf({
       SSH_STAND_IN,
     ],),
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
-    ...(extra ?? {}),
+    ...extra,
   };
 }
 

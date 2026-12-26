@@ -8,6 +8,10 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { removeHostFile, } from '../hosts/host-files.ts';
+import {
+  IMAGES,
+  type WindowsImageSpec,
+} from '../../registry.ts';
 import { runOnHost, } from '../hosts/ssh-command-run.ts';
 import { hostPath, } from './base-image-facts.ts';
 import {
@@ -164,6 +168,9 @@ export async function giveBackWindowsAttempt({
     parts: ['mvm-windows-clean.ps1',],
     root: folder,
   },);
+  /**
+   Removal of the cleanup script, run when this function leaves.
+   */
   await using removedCleanupScript = {
     async [Symbol.asyncDispose](): Promise<void> {
       try {
@@ -185,10 +192,10 @@ export async function giveBackWindowsAttempt({
      */
     const cleanScriptBytes = new TextEncoder()
       .encode(
-        cleanWindowsBaseAttemptScript({
-          paths,
-          root: folder,
-        },),
+      cleanWindowsBaseAttemptScript({
+        paths,
+        root: folder,
+      },),
       );
     await (await import('./create-local-files.ts',)).writeHostBinary({
       alias,
@@ -203,8 +210,12 @@ export async function giveBackWindowsAttempt({
       deadlineMs: 300_000,
       path: cleanScriptPath,
     },);
+    /**
+     Standard output the cleanup script printed.
+     */
+    const cleanedStdout = cleaned.stdout;
     if ((cleaned.status !== 0)
-      || (!cleaned.stdout.includes('CLEAN_DONE',))) {
+      || (!cleanedStdout.includes('CLEAN_DONE',))) {
       onLine(`cleaning the Windows base attempt on host ${alias} did not finish with status ${String(cleaned.status,)}: ${cleaned.stderr
         .trim()}`,);
     }
@@ -215,3 +226,36 @@ export async function giveBackWindowsAttempt({
 }
 
 //endregion Giving an attempt back
+
+//region Evaluation image
+
+/**
+ Reads the Windows evaluation image entry from the registry and refuses one
+ mvm cannot verify.
+
+ @returns the Windows evaluation image entry
+
+ @example
+ ```ts
+ const spec = windowsEvaluationImageSpec();
+ ```
+ */
+export function windowsEvaluationImageSpec(): WindowsImageSpec {
+  /**
+   Registry entry of the Windows evaluation image.
+   */
+  const spec = IMAGES.windows;
+  if (spec === undefined)
+    throw new Error('the image registry has no Windows evaluation image entry',);
+  if (spec.osFamily !== 'windows')
+    throw new Error('the image registry has no Windows evaluation image entry',);
+  /**
+   Digest the evaluation image's registry entry records.
+   */
+  const { integrity, } = spec;
+  if (integrity.algorithm !== 'sha256')
+    throw new Error(`the Windows evaluation image uses a digest mvm cannot check: ${integrity.algorithm}`,);
+  return spec;
+}
+
+//endregion Evaluation image

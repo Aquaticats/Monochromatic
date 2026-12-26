@@ -5,7 +5,10 @@
  @module
  */
 
-import { readHostText, removeHostFile, } from '../hosts/host-files.ts';
+import {
+  readHostText,
+  removeHostFile,
+} from '../hosts/host-files.ts';
 import {
   hostPath,
   makingPathOf,
