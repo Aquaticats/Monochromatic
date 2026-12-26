@@ -22604,7 +22604,10 @@ and a relative destination is resolved against the directory after any `-C`.
 A destination that is a symbolic link,
 has a `..` in a part that does not exist yet,
 or is named through a global option or add form this wrapper cannot read is refused as `destination-unreadable` rather than let through.
-A destination outside the place is refused as `outside-the-place`.
+A destination outside the place is refused as `outside-the-place`,
+and an add typed inside a linked worktree whose destination lies inside that linked worktree is refused as `inside-a-linked-worktree`,
+naming where worktrees belong and the command as it would be accepted,
+with `--no-enforce-worktree-place` to skip it.
 
 The refusal is a JSONL finding at `pre-forward` with exit status 1,
 and its message names the refused destination,

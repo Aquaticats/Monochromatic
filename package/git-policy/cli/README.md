@@ -9124,6 +9124,9 @@ and a configuration that does not name a policy behaves exactly as it did before
   Refuses at `pre-forward` a `git worktree add` or `git worktree move` through the wrapper whose destination is outside `place`,
    whatever the add's form and whether or not `--no-worktree-copy` is given,
    and refuses a destination the wrapper cannot read with the reason.
+  It also refuses an add typed inside a linked worktree whose destination lies inside that linked worktree,
+   naming where worktrees belong and the accepted command,
+   with `--no-enforce-worktree-place` as the escape.
   A repository that does not list the policy refuses nothing.
   The refusal names the refused destination,
    the place and its setting,
