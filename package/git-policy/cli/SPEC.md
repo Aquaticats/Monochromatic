@@ -4450,11 +4450,18 @@ Which branches a merge landed depends on which of two branches was made from the
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_branch_which_was_made_from_which.rs`,
 issue 7271).
 A merge run in branch R that newly contains branch M landed M only when M was made from R,
-or when R is the main branch.
+or when R is the main branch,
+and never when the merge was a fast-forward onto a branch other than main:
+the fast-forward moves an older branch onto M's tip,
+so R is catching up and M is still the front of the work.
 It never landed M when M is the main branch,
 or when R was made from M:
 then R was only brought up to date and nothing of M is removed,
 recorded or retried.
+A branch whose history contains M's tip is also asked,
+including one whose own tip has moved past it
+(`branches_that_contain` in
+`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_branch_tips_merged_into_a_destination.rs`).
 The main branch is the one `HEAD` of the common Git directory names,
 which is the main checkout's,
 unless its reflog says it was made from something other than its own copy at a remote;
