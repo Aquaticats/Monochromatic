@@ -55,7 +55,18 @@ impl Controller {
         &mut self,
         spec: AudioSpec,
     ) {
-        let home = self.audio.new_ring(spec);
+        // What:     `spec.rate as usize * spec.channels as usize` is one second of interleaved samples.
+        //           `as usize` widens the counts for the ring's capacity.
+        // Why:      The desktop player sizes its ring to one second of the track's format.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const capacitySamples = spec.rate * spec.channels;
+        // ```
+        let capacity_samples: usize = spec.rate as usize * spec.channels as usize;
+        // What:     `self.audio.new_ring(capacity_samples)` builds the ring and returns its read end's home.
+        // Why:      One helper serves a normal load, a seek and an output attached after a load.
+        let home = self.audio.new_ring(capacity_samples);
         self.keeper.replace_ring(home, spec.rate, spec.channels);
     }
 

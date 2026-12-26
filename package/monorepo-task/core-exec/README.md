@@ -4142,7 +4142,7 @@ The Windows code of these crates compiles and runs in no other job.
   (the last step of the job,
   which only reports what the test step ended as,
   is left out),
-  the job's own lines of `push-checks.yml` (comments aside),
+  the job's own lines of `push-checks.yml` and the settings at its top that reach every job (comments aside),
   or the Rust toolchain or cargo-nextest version of `chromapm.lock.json`.
   A change to the rest of the workflow or of the lock selects nothing.
   `src/ci-push-checks-windows-firewall-job-inputs.ts` holds the list.
@@ -5520,6 +5520,24 @@ What it reads is the union of three things:
   and `rust-lint` reads its own shared inputs (see "The Rust lint check").
   `rust-tests` selects no crate for them
   (see "The Rust tests check").
+
+A change of `.github/workflows/push-checks.yml` is judged per check.
+The check's job comes from the `job` of its `CHECK_CATALOGUE` entry.
+What counts is that job's own lines,
+`needs`,
+`if` and `timeout-minutes` among them,
+and every top-level setting that reaches all jobs.
+Comments,
+another job,
+`name`,
+`on` and `concurrency` select nothing.
+The file is cut by its indentation and not parsed,
+so whatever that cannot follow selects everything:
+a file that cannot be read,
+a missing job,
+an alias,
+or the same keys in another order.
+`src/ci-push-checks-what-a-workflow-change-reaches.ts` holds this.
 
 `src/ci-push-checks-catalogue-coverage.unit.test.ts` holds the catalogue to the repository:
 a pattern written without a wildcard names a tracked file,
