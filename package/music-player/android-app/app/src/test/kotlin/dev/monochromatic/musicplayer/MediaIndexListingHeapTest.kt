@@ -83,9 +83,9 @@ class MediaIndexListingHeapTest {
 
     // What:     `WeakReference(list)` points at a list without keeping it: once nothing else holds the list, a
     //           collection takes it and `.get()` answers `null`.
-    // Why:      on a slow computer the app shows a part of the songs while the rest still come, and how large that part
-    //           is depends on the clock. The scan held the last such part until its answer went, which made the count of
-    //           bytes above swing between 99 and 125 a song. This asks for the part itself, so no clock decides.
+    // Why:      on a slow computer the app shows a part of the songs while the rest still come, and how large that
+    //           part is depends on the clock. The scan held the last such part until its answer went, which made the
+    //           count of bytes a song swing between 99 and 125. This asks for the part itself, so no clock decides.
     //
     // In TS you'd write (pseudocode):
     // ```ts
