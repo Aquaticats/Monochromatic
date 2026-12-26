@@ -6,8 +6,9 @@
 //!  The drain stays short by keeping these answers in one place.
 //!
 //! In TS you'd write (pseudocode):
-//! \`\`\`ts noteClaimsLeftWaiting(workDir, claims, lookAgain);
-//! \`\`\`
+//! ```ts
+//! noteClaimsLeftWaiting(workDir, claims, lookAgain);
+//! ```
 
 use super::service_work_drain_housekeeping_and_upkeep::say_housekeeping_left_for_a_later_round;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::ClaimsOfALook;

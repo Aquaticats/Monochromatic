@@ -259,10 +259,11 @@ pub(crate) fn prove_the_gone_clones_tree(
     };
     let private_slot: String = private_slot_name(request.slot);
     // The sentences name the worktree the add was making. For a clone set aside that is not the name the records are
-    //  filed under. `unwrap_or_else` takes the fallback when the record names no slot.
-    let shown_slot: String = record
-        .slot_name()
-        .unwrap_or_else(|| return String::from(request.slot));
+    //  filed under. `match` takes the fallback when the record names no slot.
+    let shown_slot: String = match record.slot_name() {
+        Some(slot) => slot,
+        None => String::from(request.slot),
+    };
     // What:     `?` hands a refusal to the caller at once; the call answers nothing on success.
     // Why:      A pass that died while the clone was mounted at the private slot left it there,
     //           and the next line refuses a slot folder that shows the clone's files.

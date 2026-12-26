@@ -23,6 +23,10 @@
 //! const record = join(home, `${slot}.binding`);
 //! ```
 
+use super::the_worktrees_folder_under_the_checkout::{
+    WORKTREES_FOLDER,
+    WRAPPER_FOLDER_BELOW_THE_CHECKOUT,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
 use std::ffi::OsString;
 use std::path::{
@@ -65,8 +69,8 @@ pub(crate) fn clear_swept_mark(
         return Ok(());
     };
     let worktrees_parent: PathBuf = main_checkout
-        .join(crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_gate::WRAPPER_FOLDER_BELOW_THE_CHECKOUT)
-        .join(crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_gate::WORKTREES_FOLDER);
+        .join(WRAPPER_FOLDER_BELOW_THE_CHECKOUT)
+        .join(WORKTREES_FOLDER);
     if destination.parent() != Some(worktrees_parent.as_path()) {
         return Ok(());
     }

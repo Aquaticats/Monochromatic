@@ -59,10 +59,8 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 /// ```
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_leave_out_counts::WalkWork;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::KeptList;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_follow_a_list::{
-    Followed,
-    follow_an_earlier_list,
-};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_follow_a_list::Followed;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_follow_a_list_route::follow_an_earlier_list;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_notes::{
     ZfsLeaveOutRoute,
     note_the_list_route,

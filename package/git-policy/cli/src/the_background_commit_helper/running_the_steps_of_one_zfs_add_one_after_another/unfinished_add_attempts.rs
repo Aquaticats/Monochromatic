@@ -194,6 +194,30 @@ const HOLD_A_TRY_STEP: &str = "unfinished-attempt";
 const UNFINISHED_ADD_PASS_CLAIM: &str = "unfinished-add-pass.claim";
 
 /// What:
+///  Ask the clone's writer to nudge a sweep of the unfinished add at `clone`.
+/// Why:
+///  A cut-off add whose process is gone nudges a sweep without opening a pool device.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nudgeUnfinishedAdd(clone: string): Result<void, string>;
+/// ```
+fn nudge_unfinished_add(clone: &str) -> Result<(), String> {
+    let nonce: RequestNonce = match RequestNonce::fresh() {
+        Ok(nonce) => nonce,
+        Err(refusal) => return Err(refusal.message()),
+    };
+    let writer: CloneIntentWriter = match CloneIntentWriter::open(&LiveGate, clone) {
+        Ok(writer) => writer,
+        Err(refusal) => return Err(refusal.message()),
+    };
+    return match writer.nudge(&nonce) {
+        Ok(()) => Ok(()),
+        Err(refusal) => Err(refusal.message()),
+    };
+}
+
+/// What:
 ///  Make the one try for each unfinished add of a repository that has none standing,
 ///  and answer the lines the service writes in its log.
 ///  A try runs on the thread that calls this,
@@ -210,20 +234,7 @@ pub(crate) fn settle_the_unfinished_adds_no_command_waits_for(
     common_dir: &Path,
     real_git: &Path,
 ) -> Vec<String> {
-    let mut nudge = |clone: &str| -> Result<(), String> {
-        let nonce: RequestNonce = match RequestNonce::fresh() {
-            Ok(nonce) => nonce,
-            Err(refusal) => return Err(refusal.message()),
-        };
-        let writer: CloneIntentWriter = match CloneIntentWriter::open(&LiveGate, clone) {
-            Ok(writer) => writer,
-            Err(refusal) => return Err(refusal.message()),
-        };
-        return match writer.nudge(&nonce) {
-            Ok(()) => Ok(()),
-            Err(refusal) => Err(refusal.message()),
-        };
-    };
+    let mut nudge = nudge_unfinished_add;
     return settle_the_unfinished_adds_with_nudge(common_dir, real_git, &mut nudge);
 }
 

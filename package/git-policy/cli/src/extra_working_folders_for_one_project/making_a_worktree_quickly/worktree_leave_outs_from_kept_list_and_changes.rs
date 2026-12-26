@@ -51,9 +51,7 @@ fn any_at_or_below(
     path: &[u8],
     ancestors: &[Vec<u8>],
 ) -> bool {
-    return ancestors
-        .iter()
-        .any(|ancestor| return is_at_or_below(path, ancestor.as_slice()));
+    return any_below(path, ancestors) || touched_by(path, ancestors);
 }
 
 /// Whether `path` lies strictly below one of `ancestors`.

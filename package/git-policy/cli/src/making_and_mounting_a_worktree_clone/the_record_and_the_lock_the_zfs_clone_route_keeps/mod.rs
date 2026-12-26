@@ -102,6 +102,9 @@
 //!   reading one binding's bytes,
 //!   field by field and in order.
 //!
+//! - `the_worktrees_folder_under_the_checkout.rs`:
+//!   the names of the wrapper's worktrees folder below the checkout.
+//!
 //! - `registration_home.rs`:
 //!   the folder,
 //!   the four name forms and the plan folder.
@@ -241,6 +244,8 @@ pub mod whether_the_recorded_worktree_is_gone;
 pub mod record_refusal;
 
 pub mod registration_finder;
+
+pub mod the_worktrees_folder_under_the_checkout;
 
 pub mod registration_home;
 

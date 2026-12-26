@@ -7,9 +7,9 @@
 //!  It is one step of the round and keeps the main drain short.
 //!
 //! In TS you'd write (pseudocode):
-//! \`\`\`ts
+//! ```ts
 //! held = await freeSpaceAwaiting(held, workDir, handlers, deletions, sweeps, trashes, host, slice, housekeepingStarted, left);
-//! \`\`\`
+//! ```
 
 use super::service_work_drain_deletes_subvolumes::delete_subvolumes_and_run_sweeps_awaiting;
 use super::service_work_drain_housekeeping_may_start::may_start_now;
