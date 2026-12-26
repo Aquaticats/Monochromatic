@@ -27,7 +27,7 @@ export type TunnelState = {
   connected: boolean;
   closed: boolean;
   reconnecting: boolean;
-  onFailure?: (error: unknown,) => void;
+  failure?: (error: unknown,) => void;
 };
 
 /**
@@ -113,7 +113,7 @@ export type IapTunnel = {
    */
   readonly close: () => void;
   /**
-   Sets the receiver called when the tunnel fails after it opened.
+   Resolves with the error when the tunnel fails after it opened.
    */
-  readonly onFailure: (receiver: (error: unknown,) => void,) => void;
+  readonly whenFailed: () => Promise<unknown>;
 };

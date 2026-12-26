@@ -8,18 +8,83 @@
  @module
  */
 
-import type { IncomingMessage, } from 'node:http';
-import { createServer, } from 'node:http';
+import {
+  createServer,
+  type IncomingMessage,
+} from 'node:http';
 import type { Duplex, } from 'node:stream';
 
-import { WebSocketServer, } from 'ws';
+import {
+  WebSocketServer,
+  type WebSocket,
+} from 'ws';
+
+//region Constants
+
+/**
+ Tag of the connect answer holding the session id.
+ */
+const TAG_SID = 0x00_01;
+
+/**
+ Tag of the reconnect answer holding the confirmed byte count.
+ */
+const TAG_RECONNECT_ACK = 0x00_02;
+
+/**
+ Tag of a DATA frame.
+ */
+const TAG_DATA = 0x00_04;
+
+/**
+ Tag of an ack frame holding the cumulative received byte count.
+ */
+const TAG_ACK = 0x00_07;
+
+/**
+ Bytes of a frame tag.
+ */
+const TAG_BYTES = 2;
+
+/**
+ Bytes of a length or count field.
+ */
+const FIELD_BYTES = 4;
+
+/**
+ Bytes of a 64-bit count field.
+ */
+const COUNT_BYTES = 8;
+
+/**
+ Bytes before a payload: tag and length.
+ */
+const PAYLOAD_HEADER_BYTES = TAG_BYTES + FIELD_BYTES;
+
+/**
+ Bytes before a count: tag and count.
+ */
+const COUNT_HEADER_BYTES = TAG_BYTES + COUNT_BYTES;
+
+//endregion Constants
+
+//region Shapes
 
 /**
  Options one stand-in server runs with.
  */
 export type IapTunnelServerOptions = {
+  /**
+   Bearer token the server accepts.
+   */
   readonly token?: string;
+  /**
+   Whether the server never answers the connect.
+   */
   readonly neverAnswer?: boolean;
+  /**
+   Number of DATA frames before the server cuts the connection.
+   */
   readonly cutAfterDataFrames?: number;
 };
 
@@ -27,46 +92,85 @@ export type IapTunnelServerOptions = {
  A running stand-in tunnel server.
  */
 export type RunningIapTunnelServer = AsyncDisposable & {
+  /**
+   Base WebSocket URL of the server.
+   */
   readonly url: string;
+  /**
+   Number of connections accepted so far.
+   */
   readonly connections: () => number;
+  /**
+   Authorization headers received.
+   */
   readonly tokens: readonly string[];
+  /**
+   DATA payloads received.
+   */
   readonly sent: readonly Uint8Array[];
 };
 
 /**
- The `ws` server the stand-in upgrades connections through.
+ Session state kept for reconnect.
  */
-function makeServer(): WebSocketServer {
-  return new WebSocketServer({ noServer: true, },);
-}
+type Session = {
+  received: number;
+  sent: Uint8Array[];
+};
 
 /**
- Builds a server DATA frame carrying bytes.
+ Counters of one stand-in server.
+ */
+type ServerState = {
+  connections: number;
+  readonly sessions: Map<string, Session>;
+  readonly sockets: Set<Duplex>;
+  readonly tokens: string[];
+  readonly sent: Uint8Array[];
+};
 
- @param data - payload bytes
+//endregion Shapes
+
+//region Frames
+
+/**
+ Builds one protocol frame with a length-prefixed payload.
+
+ @param tag - frame tag
+
+ @param payload - payload bytes
 
  @returns frame bytes
  */
-function serverDataFrame(data: Uint8Array,): Buffer {
-  const payload = Buffer.alloc(6 + data.length,);
-  payload.writeUInt16BE(
-    0x00_04,
+function payloadFrame({
+  payload,
+  tag,
+}: {
+  readonly payload: Uint8Array;
+  readonly tag: number;
+},): Buffer {
+  /**
+   Whole frame.
+   */
+  const frame = Buffer.alloc(PAYLOAD_HEADER_BYTES + payload.length,);
+  frame.writeUInt16BE(
+    tag,
     0,
   );
-  payload.writeUInt32BE(
-    data.length,
-    2,
+  frame.writeUInt32BE(
+    payload.length,
+    TAG_BYTES,
   );
-  Buffer.from(data,)
+  Buffer.from(payload,)
     .copy(
-      payload,
-      6,
+    frame,
+    PAYLOAD_HEADER_BYTES,
     );
-  return payload;
+  return frame;
 }
 
 /**
- Builds one server frame with a 64-bit count.
+ Builds one protocol frame with a 64-bit count.
 
  @param tag - frame tag
 
@@ -81,58 +185,97 @@ function countFrame({
   readonly bytes: number;
   readonly tag: number;
 },): Buffer {
-  const payload = Buffer.alloc(10,);
-  payload.writeUInt16BE(
+  /**
+   Whole frame.
+   */
+  const frame = Buffer.alloc(COUNT_HEADER_BYTES,);
+  frame.writeUInt16BE(
     tag,
     0,
   );
-  payload.writeBigUInt64BE(
+  frame.writeBigUInt64BE(
     BigInt(bytes,),
-    2,
+    TAG_BYTES,
   );
-  return payload;
+  return frame;
 }
 
-/**
- Builds the connect answer carrying the session id.
+//endregion Frames
 
- @param sid - session id bytes
-
- @returns frame bytes
- */
-function sidFrame(sid: Uint8Array,): Buffer {
-  const payload = Buffer.alloc(6 + sid.length,);
-  payload.writeUInt16BE(
-    0x00_01,
-    0,
-  );
-  payload.writeUInt32BE(
-    sid.length,
-    2,
-  );
-  Buffer.from(sid,)
-    .copy(
-      payload,
-      6,
-    );
-  return payload;
-}
+//region Session
 
 /**
- Sends one binary protocol message through a WebSocket.
+ Reads DATA payloads from one socket and echoes them back.
 
  @param socket - open WebSocket
 
- @param message - frame payload
+ @param options - behaviour switches
 
- @returns nothing once queued
+ @param state - server counters and sessions
+
+ @param session - session state of this socket
  */
-function sendFrame(
-  socket: { send: (data: Buffer,) => void },
-  message: Buffer,
-): void {
-  socket.send(message,);
+function handleData({
+  options,
+  session,
+  socket,
+  state,
+}: {
+  readonly options: IapTunnelServerOptions;
+  readonly session: Session;
+  readonly socket: WebSocket;
+  readonly state: ServerState;
+},): void {
+  /**
+   Number of DATA frames received on this socket.
+   */
+  const frames = { count: 0, };
+  socket.on(
+    'message',
+    function message(
+      data: Buffer,
+      isBinary: boolean,
+    ): void {
+      if (!isBinary)
+        return;
+      if (data.readUInt16BE(0,) !== TAG_DATA)
+        return;
+      /**
+       Payload length the frame names.
+       */
+      const length = data.readUInt32BE(TAG_BYTES,);
+      /**
+       Payload bytes of the frame.
+       */
+      const payload = data.subarray(
+        PAYLOAD_HEADER_BYTES,
+        PAYLOAD_HEADER_BYTES + length,
+      );
+      session.received += payload.length;
+      session.sent
+        .push(Buffer.from(payload,),);
+      state.sent
+        .push(Buffer.from(payload,),);
+      frames.count += 1;
+      if ((options.cutAfterDataFrames !== undefined) && (frames.count >= options.cutAfterDataFrames)) {
+        socket.terminate();
+        return;
+      }
+      socket.send(countFrame({
+        bytes: session.received,
+        tag: TAG_ACK,
+      },),);
+      socket.send(payloadFrame({
+        payload,
+        tag: TAG_DATA,
+      },),);
+    },
+  );
 }
+
+//endregion Session
+
+//region Server
 
 /**
  Starts a stand-in tunnel server on 127.0.0.1 and stops it when the scope ends.
@@ -148,140 +291,115 @@ function sendFrame(
  */
 export async function startIapTunnelServer(options: IapTunnelServerOptions = {},): Promise<RunningIapTunnelServer> {
   /**
-   Sessions kept for reconnect, keyed by their id text.
+   Counters and sessions of this server.
    */
-  const sessions = new Map<string, {
-    received: number;
-    sent: Uint8Array[]
-  }>();
+  const state: ServerState = {
+    connections: 0,
+    sent: [],
+    sessions: new Map(),
+    sockets: new Set(),
+    tokens: [],
+  };
   /**
-   Authorization headers received.
+   The HTTP server that upgrades WebSockets.
    */
-  const tokens: string[] = [];
-  /**
-   Data payloads the server received.
-   */
-  const sent: Uint8Array[] = [];
-  /**
-   Upgrade sockets the server holds, so disposal ends them.
-   */
-  const sockets = new Set<Duplex>();
-  /**
-   Connections accepted.
-   */
-  const state = { connections: 0, };
-  const wss = makeServer();
   const server = createServer();
+  /**
+   WebSocket server upgrading connections.
+   */
+  const wss = new WebSocketServer({ noServer: true, },);
   wss.on(
     'connection',
     function connected(
-      socket,
+      socket: WebSocket,
       request: IncomingMessage,
-    ) {
+    ): void {
+      /**
+       Request URL with path and query.
+       */
       const url = new URL(
         request.url ?? '/',
         'http://127.0.0.1',
       );
       if (options.neverAnswer === true)
         return;
-      let dataFrames = 0;
       if (url.pathname
-        .endsWith('/reconnect')) {
-        const session = sessions.get(url.searchParams
-          .get('sid')
-          ?? '',);
+        .endsWith('/reconnect',)) {
+        /**
+         Session the reconnect names.
+         */
+        const session = state.sessions
+          .get(url.searchParams
+            .get('sid')
+            ?? '',);
         if (session === undefined) {
           socket.close();
           return;
         }
-        sendFrame(
+        socket.send(countFrame({
+          bytes: session.received,
+          tag: TAG_RECONNECT_ACK,
+        },),);
+        handleData({
+          options,
+          session,
           socket,
-          countFrame({
-            bytes: session.received,
-            tag: 0x00_02,
-          },),
-        );
+          state,
+        },);
+        return;
       }
-      else {
-        const sid = Buffer.from(`stand-in-session-${String(state.connections,)}`,);
-        sessions.set(
-          sid.toString('utf8',),
-          {
-          received: 0,
-          sent: [],
-        },
+      /**
+       New session id text.
+       */
+      const sidText = `stand-in-session-${String(state.connections,)}`;
+      /**
+       New session state.
+       */
+      const created: Session = {
+        received: 0,
+        sent: [],
+      };
+      state.sessions
+        .set(
+        sidText,
+        created,
         );
-        sendFrame(
-          socket,
-          sidFrame(sid,),
-        );
-      }
-      socket.on(
-        'message',
-        function message(
-          data: Buffer,
-          isBinary: boolean,
-        ) {
-          if (!isBinary)
-            return;
-          const tag = data.readUInt16BE(0,);
-          if (tag !== 0x00_04)
-            return;
-          const length = data.readUInt32BE(2,);
-          const payload = data.subarray(
-            6,
-            6 + length,
-          );
-          const session = sessions.get(url.pathname
-            .endsWith('/reconnect')
-            ? (url.searchParams
-              .get('sid')
-              ?? '')
-            : `stand-in-session-${String(state.connections,)}`,);
-          if (session === undefined)
-            return;
-          session.received += payload.length;
-          session.sent
-            .push(Buffer.from(payload,),);
-          sent.push(Buffer.from(payload,),);
-          dataFrames += 1;
-          if ((options.cutAfterDataFrames !== undefined) && (dataFrames >= options.cutAfterDataFrames)) {
-            socket.terminate();
-            return;
-          }
-          sendFrame(
-            socket,
-            countFrame({
-              bytes: session.received,
-              tag: 0x00_07,
-            },),
-          );
-          sendFrame(
-            socket,
-            serverDataFrame(payload,),
-          );
-        },
-      );
+      socket.send(payloadFrame({
+        payload: new TextEncoder().encode(sidText,),
+        tag: TAG_SID,
+      },),);
+      handleData({
+        options,
+        session: created,
+        socket,
+        state,
+      },);
     },
   );
   server.on(
     'upgrade',
     function upgraded(
-      request,
-      socket,
-    ) {
-      sockets.add(socket,);
+      request: IncomingMessage,
+      socket: Duplex,
+    ): void {
+      state.sockets
+        .add(socket,);
       socket.on(
         'close',
-        function gone() {
-          sockets.delete(socket,);
+        function gone(): void {
+          state.sockets
+            .delete(socket,);
         },
       );
       state.connections += 1;
+      /**
+       Authorization header of the request.
+       */
       const auth = request.headers
         .authorization
         ?? '';
-      tokens.push(auth,);
+      state.tokens
+        .push(auth,);
       if (auth !== `Bearer ${options.token ?? 'test-token'}`) {
         socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n',);
         socket.destroy();
@@ -291,7 +409,7 @@ export async function startIapTunnelServer(options: IapTunnelServerOptions = {},
         request,
         socket,
         Buffer.alloc(0,),
-        function accepted(webSocket,) {
+        function accepted(webSocket: WebSocket,): void {
           wss.emit(
             'connection',
             webSocket,
@@ -301,34 +419,50 @@ export async function startIapTunnelServer(options: IapTunnelServerOptions = {},
       );
     },
   );
-  await new Promise<void>(function listening(resolve,) {
-    server.listen(
-      0,
-      '127.0.0.1',
-      () => {
-        resolve();
-      },
-    );
-  },);
+  /**
+   Settles when the server listens.
+   */
+  const listening = Promise.withResolvers<undefined>();
+  server.listen(
+    0,
+    '127.0.0.1',
+    function listeningNow(): void {
+      listening.resolve(undefined,);
+    },
+  );
+  await listening.promise;
+  /**
+   Address the server listens on.
+   */
   const address = server.address();
+  /**
+   Port number, or 0 when the address is not a TCP one.
+   */
   const port = ((address !== null) && ((typeof address) === 'object')) ? address.port : 0;
   return {
-    connections: () => state.connections,
-    sent,
-    tokens,
+    connections: function connections(): number {
+      return state.connections;
+    },
+    sent: state.sent,
+    tokens: state.tokens,
     url: `ws://127.0.0.1:${String(port,)}/v4`,
     async [Symbol.asyncDispose](): Promise<void> {
-      for (const socket of sockets)
+      for (const socket of state.sockets)
         socket.destroy();
       for (const client of wss.clients)
         client.terminate();
       wss.close();
       server.closeAllConnections();
-      await new Promise<void>(function closed(resolve,) {
-        server.close(() => {
-          resolve();
-        },);
+      /**
+       Settles when the server closed.
+       */
+      const closed = Promise.withResolvers<undefined>();
+      server.close(function closedNow(): void {
+        closed.resolve(undefined,);
       },);
+      await closed.promise;
     },
   };
 }
+
+//endregion Server

@@ -176,7 +176,7 @@ await describe({
           tokenOf: () => Promise.resolve('test-token',),
           zone: 'z',
         },);
-        await expect(tunnel.open(),).rejects.toThrow(/no tunnel answer/u,);
+        await expect(tunnel.open(),).rejects.toThrow('no tunnel answer',);
       },
     },),
     it({
@@ -260,7 +260,7 @@ await describe({
           );
         },);
         expect(child.kill('SIGKILL',),).toBe(true,);
-        const result = await new Promise<{ code: number | null; signal: string | null }>((resolve,) => {
+        const result = await new Promise<{ code: unknown; signal: unknown }>((resolve,) => {
           child.once('close', (code, signal,) => {
             resolve({
               code,

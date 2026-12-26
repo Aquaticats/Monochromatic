@@ -43,12 +43,6 @@ import {
   type IapWebSocket,
 } from './iap-tunnel-websocket.ts';
 
-export {
-  IapTunnelRefusedError,
-  type IapTunnel,
-  type IapTunnelOptions,
-} from './iap-tunnel-types.ts';
-
 //region Constants
 
 /**
@@ -145,7 +139,7 @@ export function createIapTunnel(options: IapTunnelOptions,): IapTunnel {
       ?.close();
     delete state.socket;
     state.connected = false;
-    state.onFailure?.(error,);
+    state.failure?.(error,);
   }
 
   /**
@@ -415,8 +409,13 @@ export function createIapTunnel(options: IapTunnelOptions,): IapTunnel {
         throw error;
       }
     },
-    onFailure(receiver: (error: unknown,) => void,): void {
-      state.onFailure = receiver;
+    whenFailed(): Promise<unknown> {
+      /**
+       Settles when this tunnel fails after opening.
+       */
+      const failure = Promise.withResolvers<unknown>();
+      state.failure = failure.resolve;
+      return failure.promise;
     },
     send(data: Uint8Array,): void {
       if (state.closed)

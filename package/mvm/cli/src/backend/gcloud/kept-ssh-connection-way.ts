@@ -109,6 +109,9 @@ async function tunnelOptions({
    is named, each word quoted for the shell OpenSSH runs it with.
    */
   const script = await scriptOfTheMvmCommand();
+  /**
+   Command line OpenSSH runs as its ProxyCommand.
+   */
   const quoted = shellLineFromWords({
     osFamily: 'linux',
     words: gcloudIsStandIn || (script === '')

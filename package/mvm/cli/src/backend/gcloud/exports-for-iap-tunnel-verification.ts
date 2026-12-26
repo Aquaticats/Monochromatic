@@ -19,12 +19,14 @@ export {
 } from './iap-tunnel-protocol.ts';
 export {
   createIapTunnel,
+} from './iap-tunnel.ts';
+export {
   type IapTunnel,
   type IapTunnelOptions,
   IapTunnelRefusedError,
-} from './iap-tunnel.ts';
+} from './iap-tunnel-types.ts';
 export {
   GCLOUD_IAP_TUNNEL_URL_ENV,
-  parseIapTunnelProcessRequest,
+  isLocalIapTunnelUrl,
   runIapTunnelProcess,
 } from './iap-tunnel-process.ts';
