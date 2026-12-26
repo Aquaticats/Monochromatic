@@ -102,18 +102,22 @@ fn output_path(args: &[String]) -> Result<&str> {
             break;
         }
     }
-    // What:     `let Some(position) = position else { ... }` is Rust's let-else:
-    //           it binds the present value and returns early in the absent case.
-    // Why:      A missing flag means the usage error; no index is needed then.
+    // What:     `let Some(flag_index) = position else { ... }` is Rust's let-else:
+    //           it binds the present value under a new name and returns early in
+    //           the absent case. The sibling type `usize` is the native index width
+    //           (`u32`/`u64` would need casts for `args.get`).
+    // Why:      A missing flag means the usage error; a new name keeps the Option
+    //           binding from being shadowed.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // if (position === undefined) return Err(USAGE);
+    // const flagIndex = position;
     // ```
-    let Some(position) = position else {
+    let Some(flag_index) = position else {
         return Err(anyhow!(USAGE));
     };
-    let Some(value) = args.get(position + 1) else {
+    let Some(value) = args.get(flag_index + 1) else {
         return Err(anyhow!(USAGE));
     };
     if value.starts_with('-') {

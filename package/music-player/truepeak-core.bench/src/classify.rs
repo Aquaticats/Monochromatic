@@ -126,24 +126,18 @@ impl fmt::Display for FullScanRule {
     }
 }
 
-/// Print,
-///  for a candidate,
-///  how violators and non-violators distribute across the probe features,
-///  so the classifier can be designed from evidence rather than guessed.
-///
 /// What:
-///  separates long tracks by the harness violator label and prints min/median/max of the loudest-window level,
-///  the under-read against the true peak,
-///  and duration.
-///  Why:
-///  a feature only helps if the two groups separate on it.
-/// What:
-///     `fn percentile(values: &mut Vec<f64>, fraction: f64) -> f64` sorts the
-///     values ascending and returns the element at the fractional position.
+///     `fn percentile(values: &mut [f64], fraction: f64) -> f64` sorts the
+///     borrowed slice of values ascending and returns the element at the fractional
+///     position.
+///     `&mut [f64]` is a borrowed mutable slice;
+///     `Vec<f64>` owns the
+///     storage and coerces to it.
 /// Why:
 ///     The feature report prints min,
-///  median and max from one shared sort
-///     instead of a closure.
+///     median and max from one shared sort
+///     instead of a closure,
+///     and the function only reorders its input.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -153,7 +147,7 @@ impl fmt::Display for FullScanRule {
 /// }
 /// ```
 fn percentile(
-    values: &mut Vec<f64>,
+    values: &mut [f64],
     fraction: f64,
 ) -> f64 {
     // What:     `.sort_by(f64::total_cmp)` orders the floats with the named total
@@ -439,14 +433,14 @@ pub fn write_long_features(
     // ```ts
     // if (parent !== undefined && parent !== '') createDir(parent, `create the feature dump directory ${parent} for ${outPath}`);
     // ```
-    if let Some(parent) = parent_option {
-        if !parent.as_os_str().is_empty() {
-            std::fs::create_dir_all(parent).context(format!(
-                "create the feature dump directory {} for {}",
-                parent.display(),
-                out_path.display(),
-            ))?;
-        }
+    if let Some(parent) = parent_option
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent).context(format!(
+            "create the feature dump directory {} for {}",
+            parent.display(),
+            out_path.display(),
+        ))?;
     }
     let mut writer = BufWriter::new(
         // What:     `.context(format!(...))?` attaches the open-error message without a
