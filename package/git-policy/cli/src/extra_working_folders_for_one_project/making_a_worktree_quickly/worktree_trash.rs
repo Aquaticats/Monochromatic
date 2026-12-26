@@ -234,9 +234,6 @@ pub(crate) fn walk_and_list_for_a_zfs_add(
         .iter()
         .map(|left| return (left.relative.clone(), left.checkout))
         .collect();
-    for left in &found.left_out {
-        let _identity = tree.identity_of(left.relative.as_slice())?;
-    }
     let list: Option<KeptList> = list_from_whole_walk(
         route,
         pairs.as_slice(),

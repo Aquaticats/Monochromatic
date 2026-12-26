@@ -353,6 +353,13 @@ pub(crate) fn follow_an_earlier_list(
             );
             continue;
         }
+        if list.tracked_dirs_digest != add_digest {
+            last_reason = format!(
+                "the kept list in {} was made with a different set of tracked folders",
+                candidate.path.display()
+            );
+            continue;
+        }
         if tried >= LISTS_TRIED_AT_MOST {
             last_reason = format!(
                 "the first {tried} kept leave-out lists could not serve this add: {last_reason}"
