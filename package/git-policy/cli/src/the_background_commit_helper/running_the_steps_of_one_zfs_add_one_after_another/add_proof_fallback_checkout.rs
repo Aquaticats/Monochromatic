@@ -88,8 +88,7 @@ pub(super) enum TheClonesFate {
 ///  and the add's clone is not mounted there.
 /// Why:
 ///  Git writes the index at the end of a checkout,
-///  and a second add at such a slot must keep whatever a person did there
-///  rather than run the checkout over it.
+///  and a second add at such a slot must keep whatever a person did there rather than run the checkout over it.
 ///  The index alone does not say that:
 ///  the add's fill publishes one while its clone is still mounted at the slot,
 ///  and once that clone is gone the folder holds the pointer and no file,
