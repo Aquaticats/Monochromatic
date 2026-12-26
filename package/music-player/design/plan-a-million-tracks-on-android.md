@@ -1633,7 +1633,10 @@ so the figures say nothing about a phone's storage or decoding.
   (before,
   the app died of memory after 184 s and 171 s).
 - The window is drawn after 0.73 s to 0.84 s.
-- The whole list stands 5.2 s to 5.7 s after the start (it was 44 s).
+- The app holds all million rows in memory 5.2 s to 5.7 s after the start (it was 44 s).
+  That is no figure of what a person sees:
+  a screen shows a few dozen rows,
+  and only songs further down cannot be scrolled to or found until then.
   The first restart took 15.6 s and does not count:
   the trial's own diagnostics stopped every thread twice a second.
 - The longest standstill of a restart is 31 to 39 frames;
@@ -1695,13 +1698,19 @@ with a release build of `main` that holds the mends its list of "not good yet" l
 The app was killed with `kill -9` before each start.
 Nothing ran out of memory and nothing crashed.
 
-- The window is drawn after 0.80 s to 0.96 s,
-  the first songs stand after 0.3 s to 1.4 s,
-  the whole list after 4.3 s to 5.2 s.
+- What a person sees:
+  the window is drawn after 0.80 s to 0.96 s,
+  and the first songs are handed to it after 0.3 s to 1.4 s
+  (the log's `library published`,
+  not a picture of the screen).
+- What the app holds:
+  all million rows are in memory after 4.3 s to 5.2 s
+  (the log's `first list of the folder`).
+  Only songs further down cannot be scrolled to or found until then.
 - The last song and its place come back 23.7 s to 25.9 s after the start
   (60 s to 61 s before).
   On a Pixel 6 with an ordinary library it is about 0.85 s.
-  Why it still comes long after the whole list is not known.
+  Why it still comes long after the app holds all rows is not known.
 - The folder is read to its end after 242 s to 248 s,
   the measuring service is asked for about 9 s after that (38 s before)
   and begins about 5.5 s later (61 s before).
