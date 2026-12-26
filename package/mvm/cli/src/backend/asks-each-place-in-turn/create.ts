@@ -184,11 +184,15 @@ export async function createOverChain({
     if (onHost.kind === 'made')
       return onHost.made;
     /**
+     Refusals the host places gave for this special job.
+     */
+    const hostRefusals = onHost.refusals;
+    /**
      Why no host took this special job.
      */
-    const why = (onHost.refusals.length === 0)
+    const why = (hostRefusals.length === 0)
       ? 'no host place in the hosts file offers it'
-      : onHost.refusals
+      : hostRefusals
         .join('; ',);
     throw new Error(`creating ${name} failed: no host could take this job, which only a host offers: ${why}`,);
   }
