@@ -432,15 +432,14 @@ with the reason:
 - Fat LTO and GNU ld:
   recorded product and linker decisions.
 - The second suite:
-  tests are not taken out.
-  **Question for the owner**,
-  below.
+  it stays whole,
+  as "The MinGW suite stays whole" says.
 
 ## The dry run: not dispatched
 
 The task allowed at most two dry runs of `.github/workflows/music-player-release.yml` on this branch,
 with `platforms=windows-x64,windows-x64-gnu`,
-and the owner's instruction of that day said to change the
+and the session that gave the task asked to change the
 concurrency group on the branch first and to leave the Mac out of every dry run because GitHub was short of
 Mac runners (run 51931393706's Mac leg never started and was dropped after 15 minutes).
 
@@ -452,7 +451,7 @@ every file under `.github/actions/`,
 and everything under
 `package/monorepo-task/`.
 `decide` selects `EVERY_PLATFORM` when a branch changed any of them.
-This branch changes the workflow (the concurrency group the owner asked for) and the Windows test action
+This branch changes the workflow (the concurrency group) and the Windows test action
 (the merged debug build),
 and there is no branch-side edit that narrows the selection,
 because an edit to
@@ -481,37 +480,25 @@ hit (28.4 minus 0.62 and 1.7);
 the suite figure is the log-duration simulation above,
 not a nextest run.
 
-## Question for the owner: the dry run and the Mac
+## No dry run for these mends
 
-How should a branch dry run be measured when the branch changes a shared input?
-Options:
-
-- Run all ten platforms once when Mac runners are free,
-  and read the Windows job from it.
-- Teach the selection that a change only to the workflow's concurrency block reaches no platform
-  (`music-player-release-selection.ts`),
-  which is its own decision record.
-- Keep the mends to the desktop app,
-  which is not a shared input,
-  and lose the action-side mend.
-
-## Question for the owner: the MinGW suite
-
-The MinGW suite is 9.15 minutes of the 34.1-minute step and repeats 2433 tests the MSVC suite ran
-minutes before on the same machine;
-no outcome differs.
-If the owner decides the MinGW run needs only the paths whose code or runtime differs,
-the tests to keep
-are the Opus decoders (`decode::*`,
-`opus` error test,
-under 5 s) and the tests that launch or inspect an
-external program (about 20 modules).
 **Written by Claude**:
-by the log's durations those tests sum to
-well under a minute of work,
-so a MinGW-only subset would take about 1 to 2 minutes wall on 4 vCPUs
-instead of 9.15:
-about 7 to 8 minutes off the step.
-The other option is to keep all 2433 under MinGW;
-the suite then stays at about 9 minutes,
-or about 7.5 with the new nextest priorities.
+a dry run that changes the workflow or an action builds all ten platforms,
+the Mac included,
+about 200 machine minutes for two small mends.
+The project keeps no routine full dry runs
+([release layout](../decision/music-player-releases.md)),
+so the next release that is not an alpha measures them.
+Compare its two suites and its debug builds with the figures under "Before".
+
+## The MinGW suite stays whole
+
+**Written by Claude**:
+the MinGW suite repeats the 2433 tests the MSVC suite ran minutes before on the same machine,
+and no outcome differed in the three runs.
+Only the C code that gcc builds (libopus) and the C runtime differ,
+so a subset (the Opus decoders and the tests that start another program)
+would take 1 to 2 minutes instead of 9.15.
+It is not taken:
+the suite is the only check of the second Windows file before people get it,
+which is worth 7 to 8 minutes of a release that waits for other things too.
