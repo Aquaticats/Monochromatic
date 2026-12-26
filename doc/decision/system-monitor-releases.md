@@ -73,10 +73,10 @@ whose reasons hold here too:
   with the program,
   its menu entry,
   its licenses and install notes.
-- Published only after its own tests passed,
-  in the job that builds the Intel/AMD archive,
-  before the build
-  ([why](#the-tests-run-inside-the-release)).
+- Published only after its own tests passed in the same run
+  ([why](#the-tests-run-inside-the-release)),
+  and after the built files were checked on a real computer
+  ([why](#one-run-publishes-the-files-that-were-checked)).
 - No crates.io:
   the crates it is built from are not there.
 
@@ -92,7 +92,7 @@ It differs from the IDE's in these points:
   because the program has no About screen.
 - `0.1.0` was on `main` before the workflow was,
   so no push releases it.
-  A push that raises the version in `package/system-monitor/app/Cargo.toml` releases that version for real.
+  A push that raises the version in `package/system-monitor/app/Cargo.toml` starts the release of that version.
 
 ## The tests run inside the release
 
@@ -111,15 +111,51 @@ while the whole Intel/AMD build took under 8.
 how it is built now:
 
 - The Intel/AMD leg of the `build` job runs the tests of every crate whose code is in the program,
-  the window test included,
-  with the step program of the push checks.
-- They run before the build,
-  so a failed test costs no build.
-- They share the machine,
-  the checkout and the toolchain of the build,
-  so nothing is set up twice.
+  the window test included.
+- The program's tests are built with the settings of the release,
+  so each library is compiled once for both,
+  and the window test starts the very program that is published.
+  In trial run 51926643607 they still had the settings of development:
+  compiling them took 6 minutes,
+  for tests that run in under 5 seconds.
+- The crate that asks ZFS is tested through `test.debug`,
+  its Rust tests alone.
+  Its `test` task also builds a container image for the checks of its own test machine.
+  That took 3 minutes there and failed,
+  because the Podman of Ubuntu 24.04 does not know `pull --policy`.
 - The ARM leg runs no tests,
   as before.
+
+## One run publishes the files that were checked
+
+The owner also wrote that day,
+about the rule `1GO` in `AGENTS.md`:
+
+> And it should also prohibit running one part before running the whole anyway.
+
+Until then a release was a dry run,
+a check of its files on a real computer,
+and a second run that tested and built everything again.
+What was published was not what had been checked.
+
+**Written by Claude**,
+how it is built now:
+
+- A real release tests and builds,
+  then stops at the job `checked`.
+- Its environment,
+  `system-monitor-release`,
+  asks for an approval.
+  Whoever checked the files of that run gives it,
+  a Claude session included:
+  it says that the files were checked,
+  not that the owner agreed to publish.
+- After it,
+  exactly those files are attested and published.
+  A rejection ends the run and publishes nothing.
+- A push that raises the version stops there too.
+- A dry run needs no approval.
+  It is for changes of the workflow itself.
 
 ## What was checked before the release
 
