@@ -74,6 +74,7 @@ button:hover { background: var(--surface); }
 <h1>File details: what the dialog could show</h1>
 <p><strong>Purpose.</strong> The owner asked whether the app shows too little in the File details dialog. Today both apps show the same rows: file name, folder, file size, duration, sample rate, channels and true peak. This page shows five built versions of the dialog over the player window, so the owner can compare them before anything is decided. Nothing changes in either app yet.</p>
 <p><strong>What you are looking at.</strong> Every picture is a real drawing of the dialog design in the app's own look, over a sample player window. The names, folder paths, dates and numbers are all invented. The same invented file appears in every main picture so the versions are easy to compare. Each version is shown in light and dark, in an ordinary desktop window (1280 by 800), and at the folded phone outer screen size (443 by 994), which both apps follow. Each also appears once at 200 percent dialog text on the folded screen. The 200 percent pictures enlarge the dialog text to test fit; the sample player behind it stays at normal size.</p>
+<p><strong>Project requirements.</strong> The project's design record makes the Pixel 9 Pro Fold the visual source for every platform, so the folded outer screen is 443 by 994 for both apps (decision D49), and keeps every text size in the recorded type scale (decision D161). The project also requires minimum spacing and no clipped text at any supported text size. These pictures follow those rules.</p>
 <p><strong>How to respond.</strong> Pick one answer per question if you have one, add any notes in the free text box, and press Prepare answers. Every question can stay unanswered. Nothing is sent or saved by this page.</p>
 <p class="note"><strong>Facts the choices rest on.</strong> At 100 percent text every version fits a 443 by 994 window without scrolling. At 200 percent dialog text every version shown still fits its rows in the folded screen without scrolling. Only fields the file actually has are shown in the tag groups, and a file with no tags gets no tag rows at all. The playback level is the amount the player turns a track down to stay under its peak ceiling; the app never turns a track up for this.</p>
 </header>
@@ -160,7 +161,7 @@ button:hover { background: var(--surface); }
 </article>
 
 <article class="option recommended" aria-labelledby="option-e">
-<h3 id="option-e">E. Name, main tags, sound, then extra tags <span class="badge">Recommended, written by Claude</span></h3>
+<h3 id="option-e">E. Name, main tags, sound, then extra tags <span class="badge">Recommended, Written by Claude</span></h3>
 <p class="how">File name and folder, then Title, Artist and Album directly when the file has them, with no heading. A divider follows, then the same nine sound rows as B, then a small More tags heading with Year and Track number when the file has them.</p>
 <div class="shots desktop-shots">
 <figure><img src="render/file-details-shows-more/name-sound-extra-tags-desktop-light.png" width="1280" height="800" alt="Recommended option E on an ordinary desktop window in light mode"><figcaption>Ordinary desktop window, light</figcaption></figure>
@@ -194,7 +195,7 @@ button:hover { background: var(--surface); }
 
 <fieldset>
 <legend>1. Which version should the dialog show?</legend>
-<label class="choice"><input type="radio" name="version" value="E"><span><strong>E. Name, main tags, sound, then extra tags (Recommended, written by Claude)</strong></span><small>Title, artist and album right under the file name; sound facts next; year and track number last.</small></label>
+<label class="choice"><input type="radio" name="version" value="E"><span><strong>E. Name, main tags, sound, then extra tags (Recommended, Written by Claude)</strong></span><small>Title, artist and album right under the file name; sound facts next; year and track number last.</small></label>
 <label class="choice"><input type="radio" name="version" value="D"><span><strong>D. Tags first</strong></span><small>All five tags under a Tags heading right under the file name, then the sound facts.</small></label>
 <label class="choice"><input type="radio" name="version" value="C"><span><strong>C. Sound, then tags</strong></span><small>Sound facts first, then all five tags under a Tags heading below them.</small></label>
 <label class="choice"><input type="radio" name="version" value="B"><span><strong>B. More about the sound</strong></span><small>Sound facts only, with no tag rows.</small></label>
@@ -203,14 +204,14 @@ button:hover { background: var(--surface); }
 
 <fieldset>
 <legend>2. If the file has a year or track number, where should those two rows sit?</legend>
-<label class="choice"><input type="radio" name="tagsPlace" value="last"><span><strong>At the bottom under More tags (Recommended, written by Claude)</strong></span><small>Keeps title, artist and album close to the file name and leaves sound facts higher, as in E.</small></label>
+<label class="choice"><input type="radio" name="tagsPlace" value="last"><span><strong>At the bottom under More tags (Recommended, Written by Claude)</strong></span><small>Keeps title, artist and album close to the file name and leaves sound facts higher, as in E.</small></label>
 <label class="choice"><input type="radio" name="tagsPlace" value="withIdentity"><span><strong>With title, artist and album above the sound facts</strong></span><small>One tag group in one place, as in D, at the cost of pushing sound facts down.</small></label>
 <label class="choice"><input type="radio" name="tagsPlace" value="belowSound"><span><strong>With all tags below the sound facts</strong></span><small>Keeps sound facts first, as in C, but farther from the file name.</small></label>
 </fieldset>
 
 <fieldset>
 <legend>3. Should the Modified date stay in the new versions?</legend>
-<label class="choice"><input type="radio" name="modified" value="keep"><span><strong>Keep it (Recommended, written by Claude)</strong></span><small>It tells when the file last changed and costs one row.</small></label>
+<label class="choice"><input type="radio" name="modified" value="keep"><span><strong>Keep it (Recommended, Written by Claude)</strong></span><small>It tells when the file last changed and costs one row.</small></label>
 <label class="choice"><input type="radio" name="modified" value="remove"><span><strong>Remove it</strong></span><small>Shortens the dialog and keeps only sound facts and tags.</small></label>
 <label class="choice"><input type="radio" name="modified" value="unsure"><span><strong>Not sure yet</strong></span><small>Leave this open for a later round.</small></label>
 </fieldset>
