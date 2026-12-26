@@ -116,6 +116,22 @@ fn index_in(name: &str) -> (PathBuf, PathBuf) {
     return (root, index);
 }
 
+/// A rename that the filesystem refuses because it has no rename that never replaces.
+fn rename_refused_here(
+    _: &Path,
+    _: &Path,
+) -> std::io::Result<()> {
+    return Err(std::io::Error::from_raw_os_error(libc::EINVAL));
+}
+
+/// A hard link that the filesystem refuses.
+fn link_refused_here(
+    _: &Path,
+    _: &Path,
+) -> std::io::Result<()> {
+    return Err(std::io::Error::from_raw_os_error(libc::EPERM));
+}
+
 /// A scan that looked at every process and found no holder.
 fn complete_and_empty(
     _lock: &Path,
@@ -1451,6 +1467,53 @@ fn a_third_gits_lock_is_not_written_over_when_the_moved_lock_cannot_be_put_back(
     );
     remove(root.as_path());
 }
+/// A filesystem without a rename that never replaces sets the judged lock aside by a hard link and an unlink.
+#[test]
+fn a_filesystem_without_rename_noreplace_sets_the_lock_aside_by_hard_link() {
+    let (root, index) = index_in("unowned-link-fallback");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty lock");
+    let platform: Platform = Platform {
+        rename: &rename_refused_here,
+        ..SYSTEM
+    };
+    let outcome: Unheld = remove_if_unowned(&platform, &index, &complete_and_empty);
+    let Unheld::Removed(proof) = outcome else {
+        panic!("the lock is set aside by a hard link: {outcome:?}")
+    };
+    assert!(!lock.exists(), "the judged lock name is gone");
+    assert_eq!(proof.set_aside.len(), 1, "one file is set aside");
+    assert!(proof.set_aside[0].exists(), "the set-aside file stays");
+    remove(root.as_path());
+}
+
+/// A filesystem that refuses both ways leaves the lock where it is and no empty set-aside folder.
+#[test]
+fn a_filesystem_that_refuses_both_leaves_no_empty_set_aside_folder() {
+    let (root, index) = index_in("unowned-link-refused");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty lock");
+    let platform: Platform = Platform {
+        rename: &rename_refused_here,
+        link: &link_refused_here,
+        ..SYSTEM
+    };
+    let outcome: Unheld = remove_if_unowned(&platform, &index, &complete_and_empty);
+    assert_eq!(outcome, Unheld::Kept, "the lock is not removed");
+    assert!(lock.exists(), "the lock stays where it is");
+    let discarded: PathBuf = root.join("monochromatic-git-policy-cli/discarded");
+    let left: Vec<PathBuf> = match std::fs::read_dir(discarded.as_path()) {
+        Ok(entries) => entries.flatten().map(|entry| return entry.path()).collect(),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        Err(error) => panic!("the discarded store is readable: {error}"),
+    };
+    assert!(
+        left.is_empty(),
+        "no empty set-aside folder stays: {left:?}"
+    );
+    remove(root.as_path());
+}
+
 /// A PID file that names nobody (empty or damaged) says nothing about this lock,
 /// so the other proofs decide and it is set aside together with the lock.
 #[test]

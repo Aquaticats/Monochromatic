@@ -65,6 +65,7 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_of_file;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::Platform;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::rename_that_never_replaces::rename_unsupported;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::removing_a_stale_index_lock::{
     open_to_judge,
     same_file,
@@ -209,6 +210,19 @@ enum Walk<'a> {
     /// The platform's own scan,
     /// recorded in the waiter's slot.
     Recording(&'a std::cell::RefCell<Option<HoldersWalk>>),
+}
+
+/// What:
+///  Removes the set-aside folder when nothing was moved into it.
+/// Why:
+///  A removal that failed before a file was set aside must leave no empty folder in the discarded store.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// removeEmptyFolder(folder) // rmdir(folder), ignore failure
+/// ```
+fn remove_empty_set_aside_folder(folder: &Path) {
+    let _removed = std::fs::remove_dir(folder);
 }
 
 /// What:
@@ -416,8 +430,71 @@ fn remove_when(
     warn(format!("{}", journal_words(&proof)).as_str());
     match (platform.rename)(lock.as_path(), lock_aside.as_path()) {
         Ok(()) => {}
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Unheld::Changed,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            remove_empty_set_aside_folder(folder.as_path());
+            return Unheld::Changed;
+        }
+        Err(error) if rename_unsupported(&error) => {
+            // The filesystem has no rename that never replaces; a hard link is exclusive too, and the name is
+            //  unlinked only after the same check that it still names the judged file.
+            match (platform.link)(lock.as_path(), lock_aside.as_path()) {
+                Ok(()) => {
+                    let on_path: std::fs::Metadata = match std::fs::symlink_metadata(lock.as_path()) {
+                        Ok(found) => found,
+                        Err(metadata_error) if metadata_error.kind() == std::io::ErrorKind::NotFound => {
+                            let _removed = std::fs::remove_file(lock_aside.as_path());
+                            remove_empty_set_aside_folder(folder.as_path());
+                            return Unheld::Changed;
+                        }
+                        Err(_) => {
+                            let _removed = std::fs::remove_file(lock_aside.as_path());
+                            remove_empty_set_aside_folder(folder.as_path());
+                            return Unheld::Kept;
+                        }
+                    };
+                    if !still_the_judged_file_on(&on_path, &opened) {
+                        let _removed = std::fs::remove_file(lock_aside.as_path());
+                        remove_empty_set_aside_folder(folder.as_path());
+                        return Unheld::Kept;
+                    }
+                    match (platform.unlink)(lock.as_path()) {
+                        Ok(()) => {}
+                        Err(unlink_error) if unlink_error.kind() == std::io::ErrorKind::NotFound => {
+                            let _removed = std::fs::remove_file(lock_aside.as_path());
+                            remove_empty_set_aside_folder(folder.as_path());
+                            return Unheld::Changed;
+                        }
+                        Err(unlink_error) => {
+                            let _removed = std::fs::remove_file(lock_aside.as_path());
+                            remove_empty_set_aside_folder(folder.as_path());
+                            service_error_line(format!(
+                                "the index lock {} that no process holds could not be unlinked after a hard link ({unlink_error}); remove it by hand, and clear its immutable attribute or fix the directory's permissions first if that is why it stays",
+                                lock.display()
+                            ).as_str());
+                            return Unheld::Kept;
+                        }
+                    }
+                }
+                Err(link_error) if link_error.kind() == std::io::ErrorKind::NotFound => {
+                    remove_empty_set_aside_folder(folder.as_path());
+                    return Unheld::Changed;
+                }
+                Err(link_error) if link_error.kind() == std::io::ErrorKind::AlreadyExists => {
+                    remove_empty_set_aside_folder(folder.as_path());
+                    return Unheld::Kept;
+                }
+                Err(link_error) => {
+                    remove_empty_set_aside_folder(folder.as_path());
+                    service_error_line(format!(
+                        "the index lock {} that no process holds could not be set aside (renaming without replacing failed ({error}) and hard links failed ({link_error})); remove it by hand, and clear its immutable attribute or fix the directory's permissions first if that is why it stays",
+                        lock.display()
+                    ).as_str());
+                    return Unheld::Kept;
+                }
+            }
+        }
         Err(error) => {
+            remove_empty_set_aside_folder(folder.as_path());
             service_error_line(format!(
                 "the index lock {} that no process holds could not be set aside ({error}); remove it by hand, and clear its immutable attribute or fix the directory's permissions first if that is why it stays",
                 lock.display()
@@ -426,6 +503,7 @@ fn remove_when(
         }
     }
     let Ok(moved) = std::fs::symlink_metadata(lock_aside.as_path()) else {
+        remove_empty_set_aside_folder(folder.as_path());
         return Unheld::Kept;
     };
     if !still_the_judged_file_after_a_rename_on(&moved, &opened) {
@@ -434,6 +512,7 @@ fn remove_when(
         match (platform.link)(lock_aside.as_path(), lock.as_path()) {
             Ok(()) => {
                 let _removed = std::fs::remove_file(lock_aside.as_path());
+                remove_empty_set_aside_folder(folder.as_path());
                 warn(format!(
                     "{} was taken again after it was judged; the new lock was put back",
                     lock.display()
