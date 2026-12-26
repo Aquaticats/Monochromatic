@@ -2217,7 +2217,23 @@ so which of the two branches was made from the other decides what landed:
    and that branch's own worktree is never removed;
 - a branch merged into the branch it was made from,
    directly or through branches made from one another,
-   has landed there;
+   has landed there,
+   whether Git writes a merge commit or only moves that branch forward;
+- a branch whose tip another working branch contains,
+   and which is neither the branch that received the merge nor collected by the same merge,
+   is still built on:
+   its worktree stays and the reason names that other branch;
+   a branch that holds only an earlier commit of it does not count,
+   nor does a branch whose work already landed on main or on the receiving branch,
+   nor any branch once main holds the tip,
+   since every branch made from main then contains it,
+   nor a branch the receiving branch was itself made from,
+   nor a branch that contains the merge commit of the landing as well,
+   since the work went on into both that way,
+   nor a branch merely made at the tip that no branch moved onto,
+   nor a branch created at the tip that moved on from it;
+   a branch moved onto the same tip keeps the worktree,
+   because Git records no owner of a commit;
 - the other way round,
    `git merge <base>` in a branch made from `<base>` only brings the branch up to date,
    so the base's worktree and branches made from the base beside it stay;
@@ -2256,6 +2272,9 @@ A landed worktree is removed provided all of these hold:
    because Git records no owner of a commit,
    and a landed worktree whose tip another branch's history passed through stays the same way,
    with the notice saying so;
+   a branch whose history contains the tip,
+   including one whose own tip has moved on past it,
+   keeps the worktree unless its work landed on main or on the receiving branch;
 - no commit only its own records name is left named by nothing,
    except that the lines of `FETCH_HEAD` proven to come from a network remote
    (`https://`,
@@ -2293,13 +2312,18 @@ A landed worktree is removed provided all of these hold:
    one with such a file stays and the reason names the branch and the files,
    and one whose files cannot be listed stays.
    The reason names the folder that was compared and why it was taken.
-   A file of a ZFS clone that differs keeps nothing when it stands as the add put it there
+   A file that differs keeps nothing when it stands as the add put it there
    and the compared checkout has a file at its path,
    which is what happens when that checkout's file was changed after the add.
-   It stands so when the change time of the file,
-   and of every folder between the worktree and the file,
-   is older than the snapshot the clone was made from,
-   and the pool confirms the clone and that snapshot.
+   For a ZFS clone that moment is the snapshot the clone was made from,
+   confirmed by the pool for the clone and that snapshot;
+   for an ordinary add it is the modification time of the record the add writes after its copy.
+   The file stands so when its own change time is older than that moment,
+   and no folder between the worktree and the file was moved into place after it:
+   a folder whose change time moved after the moment while its modification time stayed before keeps the worktree,
+   while a folder that gained or lost a name after the moment,
+   as a relink or a sibling file does,
+   leaves an untouched file as the add gave it.
    In every other case the worktree stays.
 - no merge,
    rebase,
@@ -2398,11 +2422,10 @@ the worktree it ran in and the registrations that stood when it began,
 wakes the commit service of the repository's common Git directory,
 and returns.
 The service runs the sweep by itself,
-examining each candidate worktree and handing its removal either to the fast destroy or to a worktree-removal record.
-A service that cannot see every program of the computer,
-such as one in a container,
-runs no such sweep
-(see [A commit service that cannot see every program removes nothing][cannot-see]).
+examining each candidate worktree and handing its removal either to the fast destroy or to a worktree-removal record,
+in a container or sandbox as outside one:
+only evidence that a program uses the folder keeps it
+(see [What the commit service's own removal keeps][cannot-see]).
 When no service can be reached the merge prints one line saying the sweep is recorded and not woken,
 and the worktrees stay until a later command wakes a service.
 On your next command the repository names once,
@@ -2932,28 +2955,27 @@ or in a name a clear of it wrote,
 is treated as the wrapper's own,
 and nothing else in that Git directory is.
 
-## A commit service that cannot see every program removes nothing
+## What the commit service's own removal keeps
 
 The commit service removes a worktree or a leftover folder by itself
-only where it can tell whether any program of this computer works in it.
-It cannot when it runs in a user namespace or a process namespace of its own,
-which a sandbox or a container gives it,
-or when it cannot read the list of running programs.
-It then removes nothing and keeps the work queued,
-without using up its tries,
-and your next `git` command says once what waits and why.
+when it asks who works in the folder with the process table it can read.
+It asks that in a container or sandbox as outside one:
+a visible process working there keeps the folder,
+and is named in the reason;
+what it cannot see keeps nothing.
+A table it cannot read keeps the folder for a later pass.
 
-To let the work go on,
-make a commit in the repository from a terminal outside the sandbox or container,
-so the service there takes it.
-Or remove the worktree yourself with `git worktree remove`,
-or delete the leftover folder,
-when nothing there is yours.
+Everything else that protects work is asked in a container as outside:
+tracked changes,
+untracked and ignored files nothing proves are the wrapper's,
+a lock,
+a worktree registered inside,
+and the second look right before the removal.
 
 A `git worktree remove` you type inside a container works as it does anywhere else:
 you asked for it.
 
-[cannot-see]: #a-commit-service-that-cannot-see-every-program-removes-nothing
+[cannot-see]: #what-the-commit-services-own-removal-keeps
 
 ## Folders without the write bit, and what cannot be deleted
 
@@ -3633,6 +3655,14 @@ A record counts as lately while it is younger than the time a finished record is
 `A_FINISHED_RECORD_IS_READ`.
 The exit status never depends on it.
 
+The commit service also removes finished work records from the queue's `done` folder
+once no reader of their kind still needs them:
+each kind's age is named with its reason in
+`src/the_background_commit_helper/after_commit_work_of_the_service/finished_work_records_that_go_in_time.rs`,
+a slice of a few thousand records at a time with a lowered disk priority,
+and a record settled in this boot is aged on the monotonic clock reading it carries,
+so a wall clock that steps forward removes nothing a command still waits for.
+
 The doctor also reports each push this worktree queued and no service has claimed,
 with the same words a command prints for it,
 read from the queue and its claims without waking a service,
@@ -3657,6 +3687,12 @@ The doctor also names each unfinished ZFS add that the commit service tried and 
 one line each on standard error,
 beginning `zfs: unfinished add:`,
 with the whole reason and the command that removes it.
+A cut-off add record whose clone,
+snapshot,
+registration,
+mount and folder are all gone is removed by itself with one line in the service journal;
+where that sweep cannot settle a record it writes its reason once,
+which `doctor` shows as a line beginning `zfs: cut-off add:`.
 It reads the add's records alone,
 changes nothing,
 and the exit status never depends on it.
@@ -7092,9 +7128,9 @@ the worktree the merge ran in,
 and the registrations that stood when it began,
 and wakes the commit service;
 the merge returns as soon as the merge is complete.
-The service runs that sweep by itself
-(one that cannot see every program of the computer runs none:
-see [A commit service that cannot see every program removes nothing][cannot-see]):
+The service runs that sweep by itself,
+in a container or sandbox as outside one
+(see [What the commit service's own removal keeps][cannot-see]):
 every linked worktree whose checked-out branch that merge brought in is examined when
 it is recorded as one this program made,
 its branch holds a commit of its own,

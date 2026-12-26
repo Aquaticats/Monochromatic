@@ -151,7 +151,7 @@ pub(crate) fn settle(
         Indexed::Installed => {
             // The index was installed and recorded, so nothing is owed: a kill between that installation and the landing's own
             //  settling leaves the record behind, and this is where it goes.
-            crate::the_background_commit_helper::landing_commits::owed_index_update::settle(
+            crate::what_a_landed_commit_owes_the_index::owed_index_update::settle(
                 intent.git_dir.as_path(),
                 intent.seq,
             );
@@ -221,7 +221,7 @@ it owes is kept at {}, and the next commit in the worktree sets those entries to
 so `git status` shows the commit's paths against the index until then",
                 intent.seq,
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository),
-                crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::path_of(
+                crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::path_of(
                     intent.git_dir.as_path(),
                     intent.seq
                 )

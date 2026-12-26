@@ -54,7 +54,14 @@ slint-build = { workspace = true }
 monochromatic-nested-wayland-session-starting-a-program-in-a-test = { path = "../../nested-wayland-session/starting-a-program-in-a-test-rust", version = "=0.1.0-alpha.1" }
 # The test of a link's time runs the programs in a hidden KWin (tests/link_to_window_in_a_hidden_kwin).
 monochromatic-hidden-kwin-session-starting-a-program-in-a-test = { path = "../../hidden-kwin-session/starting-a-program-in-a-test-rust", version = "=0.1.0-alpha.1" }
+# The speed test takes turns of the picker and the smallest Slint window, and judges their ratio.
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
 tempfile = { workspace = true }
+
+# The thread's processor clock for `tests/time_grows_with_link_length.rs`, which reads
+# `package/time-growth-with-input-size/core-rust/src/lib.rs` with `#[path]` (that package's README says why).
+[target.'cfg(unix)'.dev-dependencies]
+rustix = { workspace = true, features = ["time"] }
 
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }

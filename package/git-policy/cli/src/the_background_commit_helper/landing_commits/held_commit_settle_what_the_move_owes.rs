@@ -159,7 +159,7 @@ fn install_entries(
         ),
     };
     if installed {
-        crate::the_background_commit_helper::landing_commits::owed_index_update::settle(
+        crate::what_a_landed_commit_owes_the_index::owed_index_update::settle(
             intent.git_dir.as_path(),
             intent.seq,
         );
@@ -207,7 +207,7 @@ pub(crate) fn finish(
                 let _marked =
                     crate::the_background_commit_helper::landing_commits::service_journal::mark_done(held.journal.as_path(), intent.seq);
             }
-            crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::path_of(
+            crate::what_a_landed_commit_owes_the_index::the_record_of_an_owed_index_update::path_of(
                 held.git_dir.as_path(),
                 held.seq,
             )

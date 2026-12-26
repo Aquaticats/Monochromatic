@@ -77,8 +77,10 @@ use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_fold
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git as fixture_git;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::an_empty_process_table;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
+    an_empty_process_table,
+    remove,
+};
 use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
@@ -4167,77 +4169,49 @@ fn an_ordinary_removal_and_a_new_work_item_each_log_the_same_unchanged_entries()
     remove(linked.root.as_path());
 }
 
-/// What:
-///  A handed-over removal stays queued,
-///  with the worktree standing and no kept notice,
-///  wherever this service cannot see every program.
-/// Why:
-///  A container's table holds only the container's programs,
-///  so it showed nobody in the worktree.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// expect(deleteSubvolumeOfWith(git, item, containerTable).kind).toBe('leftForAServiceThatSees');
-/// ```
-fn assert_the_removal_waits(
-    linked: &Linked,
-    verdict: &Verdict,
-) {
-    assert!(
-        matches!(verdict, Verdict::LeftForAServiceThatSees(_)),
-        "the record stays for a service that can see: {verdict:?}"
-    );
-    assert!(linked.worktree.exists(), "the worktree stands");
-    assert!(
-        kept_notice_texts(linked.common.as_path()).is_empty(),
-        "nothing was judged, so nothing is named kept"
-    );
-}
-
 #[test]
-fn a_service_in_another_user_namespace_leaves_a_handed_over_worktree_queued() {
+fn a_service_in_another_user_namespace_removes_a_handed_over_worktree() {
     let linked: Linked = a_repository_with_a_linked_worktree("hand-over-another-namespace");
     let item: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
-    let table: PathBuf = linked.root.join("container-proc");
-    std::fs::create_dir_all(table.join("self").join("ns")).expect("the namespace folder");
-    std::os::unix::fs::symlink(
-        "user:[4026532392]",
-        table.join("self").join("ns").join("user"),
-    )
-    .expect("the link of another namespace");
+    let table: PathBuf = an_empty_process_table(linked.root.as_path());
     let verdict: Verdict = delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
-    assert_the_removal_waits(&linked, &verdict);
+    assert_eq!(verdict, Verdict::Done, "{verdict:?}");
+    assert!(!linked.worktree.exists(), "the clean worktree is gone");
     remove(linked.root.as_path());
 }
 
 #[test]
-fn a_service_in_another_user_namespace_does_not_take_a_missing_folder_for_removed() {
+fn a_service_in_another_user_namespace_settles_a_folder_it_does_not_see_as_gone() {
     let linked: Linked = a_repository_with_a_linked_worktree("hand-over-unseen-folder");
     let mut item: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
-    // A folder a container does not mount reads as gone.
+    // A folder a container does not mount reads as gone, and nothing is removed under a path it does not see.
     item.parent = linked.root.join("not-mounted-here").display().to_string();
-    let table: PathBuf = linked.root.join("container-proc");
+    let table: PathBuf = an_empty_process_table(linked.root.as_path());
     let verdict: Verdict = delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
-    assert!(
-        matches!(verdict, Verdict::LeftForAServiceThatSees(_)),
-        "{verdict:?}"
-    );
+    assert_eq!(verdict, Verdict::Done, "{verdict:?}");
+    assert!(linked.worktree.exists(), "the worktree stands");
     remove(linked.root.as_path());
 }
 
 #[test]
-fn a_table_lost_during_the_second_look_leaves_a_handed_over_worktree_queued() {
+fn a_table_lost_during_the_second_look_keeps_a_handed_over_worktree() {
     let linked: Linked = a_repository_with_a_linked_worktree("hand-over-table-lost");
     let item: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
-    let sight = crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::sight_of_a_fixture_table(table.as_path());
     std::fs::remove_dir_all(table.as_path()).expect("the table goes after the question");
     let verdict: Verdict = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_service_removal::remove_the_worktree_of(
         Some(&git_context()),
         &item,
-        &sight,
+        table.as_path(),
     );
-    assert_the_removal_waits(&linked, &verdict);
+    assert!(
+        matches!(&verdict, Verdict::Failed(why) if why.contains("could not be listed")),
+        "{verdict:?}"
+    );
+    assert!(linked.worktree.exists(), "the worktree stands");
+    let notices: Vec<String> = kept_notice_texts(linked.common.as_path());
+    assert_eq!(notices.len(), 1, "{notices:?}");
+    assert!(notices[0].contains("could not be listed"), "{notices:?}");
     remove(linked.root.as_path());
 }
 
@@ -4280,12 +4254,11 @@ fn a_queued_landing_is_compared_with_the_checkout_of_its_branch_and_not_the_writ
     )
     .expect("the landing record");
     let item: WorkItem = handed_over(&linked, Some(written.as_path()));
-    let table: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::an_empty_process_table(linked.root.as_path());
-    let sight = crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::sight_of_a_fixture_table(table.as_path());
+    let table: PathBuf = an_empty_process_table(linked.root.as_path());
     let verdict: Verdict = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_service_removal::remove_the_worktree_of(
         Some(&git_context()),
         &item,
-        &sight,
+        table.as_path(),
     );
     assert!(linked.worktree.is_dir(), "the worktree stays: {verdict:?}");
     let said: String = kept_notice_texts(linked.common.as_path()).join("\n");

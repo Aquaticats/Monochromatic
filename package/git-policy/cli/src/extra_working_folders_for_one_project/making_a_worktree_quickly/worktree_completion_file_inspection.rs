@@ -1,6 +1,5 @@
 //! What:
 //!  The descriptor-bound look at one added path's worktree copy:
-//! its identity,
 //! whether it still holds the original bytes,
 //! the landed bytes or something else,
 //!  whether it is still the copy that was read,
@@ -10,6 +9,7 @@
 //! so every replacement starts from an inspection that reads through an open descriptor and never follows a link,
 //!  and the check before the replacement compares the copy's identity,
 //!  because its bytes were read a moment earlier.
+//!  The file identity it compares comes from the shared file-identity folder.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -19,37 +19,12 @@
 
 use std::io::Read;
 use std::path::Path;
-
-/// What:
-///  The identity of an unchanged original worktree file.
-/// Why:
-///   The replacement is installed only while the file still has exactly this identity.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type WorktreeFileIdentity = { device; inode; modified; changed; size; mode; uid; gid };
-/// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct WorktreeFileIdentity {
-    /// Device number.
-    pub device: u64,
-    /// Inode number.
-    pub inode: u64,
-    /// Modification time in nanoseconds.
-    pub modified: i128,
-    /// Status change time in nanoseconds.
-    pub changed: i128,
-    /// Size in bytes.
-    pub size: u64,
-    /// Permission bits,
-    ///  the set-user-id,
-    ///  set-group-id and sticky bits included.
-    pub mode: u32,
-    /// The owner's account number.
-    pub(crate) uid: u32,
-    /// The file's group number.
-    pub(crate) gid: u32,
-}
+/// The identity of an unchanged original worktree file,
+/// and its reading from metadata.
+use crate::waits_logs_names_and_checksums_used_everywhere::the_identity_of_a_file_on_disk::file_identity::{
+    WorktreeFileIdentity,
+    identity_of,
+};
 
 /// What:
 ///  The exact post-commit state of one worktree copy.
@@ -121,60 +96,6 @@ pub fn is_conflict_error(error: &std::io::Error) -> bool {
     #[cfg(not(unix))]
     {
         return false;
-    }
-}
-
-/// What:
-///  The identity fields of metadata.
-/// Why:
-///   Compared before and after the read,
-///  and again before the replacement.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// { device: m.dev, inode: m.ino, modified: m.mtimeNs, changed: m.ctimeNs, size: m.size, mode: m.mode & 0o7777, uid: m.uid, gid: m.gid }
-/// ```
-pub fn identity_of(metadata: &std::fs::Metadata) -> WorktreeFileIdentity {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        return WorktreeFileIdentity {
-            device: metadata.dev(),
-            inode: metadata.ino(),
-            modified: i128::from(metadata.mtime()) * 1_000_000_000
-                + i128::from(metadata.mtime_nsec()),
-            changed: i128::from(metadata.ctime()) * 1_000_000_000
-                + i128::from(metadata.ctime_nsec()),
-            size: metadata.size(),
-            mode: metadata.mode() & 0o7777,
-            uid: metadata.uid(),
-            gid: metadata.gid(),
-        };
-    }
-    // UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).
-    #[cfg(not(unix))]
-    {
-        let modified: i128 = match metadata.modified() {
-            Ok(time) => match time.duration_since(std::time::UNIX_EPOCH) {
-                Ok(elapsed) => i128::try_from(elapsed.as_nanos()).unwrap_or(i128::MAX),
-                Err(_) => 0,
-            },
-            Err(_) => 0,
-        };
-        return WorktreeFileIdentity {
-            device: 0,
-            inode: 0,
-            modified,
-            changed: modified,
-            size: metadata.len(),
-            mode: if metadata.permissions().readonly() {
-                0o444
-            } else {
-                0o666
-            },
-            uid: 0,
-            gid: 0,
-        };
     }
 }
 

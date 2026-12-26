@@ -625,7 +625,9 @@ class PeakSweepService : Service() {
             if (folder != null && place == MusicFolderPlace.ASKING) {
                 // What stands in the folder is not known yet, so whether there is work is asked again then.
                 MusicFolderProcessOwner.followRememberedFolder(context)
-                MusicFolderProcessOwner.of(context).known.atFirstAnswer(folder) { startIfNeeded(context, uris) }
+                MusicFolderProcessOwner.of(context).known.atFirstAnswer(folder, AtFirstAnswer.START_MEASURING) {
+                    startIfNeeded(context, uris)
+                }
                 return
             }
             /** Whether the folder's file is the place for levels. */
