@@ -854,7 +854,7 @@ await describe({
               /**
                The sample count as a number.
                */
-              const sampleAdded = Number.parseInt(sampleAddedText, 10,);
+              const sampleAdded = Math.trunc(Number(sampleAddedText.split(' ',)[0] ?? '',),);
               expect(Number.isNaN(sampleAdded,),).toBe(false,);
               expect(sampleAddedText.endsWith(' package(s)',),).toBe(true,);
             }
@@ -1590,7 +1590,7 @@ await describe({
             /**
              The sample count as a number.
              */
-            const sampleAdded = Number.parseInt(sampleAddedText, 10,);
+            const sampleAdded = Math.trunc(Number(sampleAddedText.split(' ',)[0] ?? '',),);
             expect(Number.isNaN(sampleAdded,),).toBe(false,);
             expect(sampleAddedText.endsWith(' package(s)',),).toBe(true,);
             /**

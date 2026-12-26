@@ -136,16 +136,10 @@ export async function selectTestedPackages({
   /**
    The changed files the job itself runs, ordered.
    */
-  const changedJobFiles = testable.jobFiles
+  const changedJobFiles = orderedFoldersOf(testable.jobFiles
     .filter(function isChanged(path: string,): boolean {
       return paths.includes(path,);
-    },)
-    .toSorted(function byPath(
-      left: string,
-      right: string,
-    ): number {
-      return left.localeCompare(right,);
-    },);
+    },),);
   /**
    A reason with the job program note added when one changed.
 
