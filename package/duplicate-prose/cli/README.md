@@ -133,6 +133,9 @@ It holds two arrays and each entry carries a comment with its reason:
   pairs of tracked Markdown paths that later comparison steps must never compare with each other.
   The first pair is `AGENTS.md` with `doc/philosophy/agents.md`,
   because the second explains the first.
+  A name that ends in `/` stands for every tracked Markdown file below that folder,
+  as for the languages of the website,
+  where each page says the same as its translation on purpose.
 
 The commands read and check this file:
 a malformed settings file,
