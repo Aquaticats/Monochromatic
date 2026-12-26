@@ -211,11 +211,9 @@ pub(crate) fn place_recorded_beside_socket(
         let Some(rest) = line.strip_prefix(FILESYSTEM_LINE_PREFIX) else {
             continue;
         };
-        let Some((device, mount)) = rest.split_once(':') else {
-            return None;
-        };
-        let device: u64 = device.parse().ok()?;
-        let mount: u64 = mount.parse().ok()?;
+        let (device_text, mount_text) = rest.split_once(':')?;
+        let device: u64 = device_text.parse().ok()?;
+        let mount: u64 = mount_text.parse().ok()?;
         return Some(FilesystemInstance {
             device,
             mount,

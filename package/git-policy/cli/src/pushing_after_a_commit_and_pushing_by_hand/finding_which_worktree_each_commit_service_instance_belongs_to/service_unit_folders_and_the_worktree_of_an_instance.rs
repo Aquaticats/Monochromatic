@@ -124,9 +124,9 @@ pub(crate) fn worktree_is_gone_with_place(
     // A linked worktree's place is the common Git directory, whose presence is enough. A main checkout's place is the folder
     //  that held `.git`, which may be the mount point of a drive that is not mounted, so it has to hold something.
     let linked: bool = parent.file_name() == Some(std::ffi::OsStr::new("worktrees"));
-    if let Some(place) = anchor
-        && place.is_dir()
-        && (linked || holds_an_entry(place))
+    if let Some(folder) = anchor
+        && folder.is_dir()
+        && (linked || holds_an_entry(folder))
     {
         return true;
     }

@@ -37,16 +37,36 @@ use std::time::Duration;
 /// ```
 pub fn own_worktree_gone_now(
     settings: &ServeSettings,
+    until_idle: Duration,
+) -> bool {
+    return own_worktree_gone_now_with_place(settings, None, until_idle);
+}
+
+/// What:
+///  The same question with the filesystem instance the service saw when it started.
+/// Why:
+///   The service remembers the device and mount number at its start,
+///  so a repository deleted from an empty folder on
+///  that same filesystem instance is proven gone,
+///  while an unmounted drive or remounted filesystem keeps waiting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// ownWorktreeGoneNowWithPlace(settings, placeAtStart, untilIdle);
+/// ```
+pub(crate) fn own_worktree_gone_now_with_place(
+    settings: &ServeSettings,
     place: Option<&FilesystemInstance>,
     until_idle: Duration,
 ) -> bool {
     if settings.own_git_dir.is_none() || until_idle <= settings.own_worktree_check {
         return false;
     }
-    return settings.own_git_dir.as_deref().is_some_and(|git_dir| {
-        crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone_with_place(
-            git_dir,
-            place,
-        )
-    });
+    let Some(git_dir) = settings.own_git_dir.as_deref() else {
+        return false;
+    };
+    return crate::pushing_after_a_commit_and_pushing_by_hand::finding_which_worktree_each_commit_service_instance_belongs_to::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone_with_place(
+        git_dir,
+        place,
+    );
 }

@@ -55,15 +55,13 @@ use crate::what_happens_when_you_type_a_command::running_the_background_commit_s
     TheGroupLanding,
     land_the_group,
 };
-use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_own_worktree_question::own_worktree_gone_now;
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_leaving_with_one_line::leave;
+use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_own_worktree_question::own_worktree_gone_now_with_place;
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_server_queue_types_and_send::Job;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_serve_settings::ServeSettings;
 #[cfg(test)]
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_binding::ensure_socket_passed_in;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::{
-    ExitReason,
-    exit_line,
-};
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::ExitReason;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 /// How a Git step is run:
 /// the real Git,
@@ -150,7 +148,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
             settings.instance.as_deref(),
         )
         .map(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_pid_note_of_an_instance::kept_until_the_service_ends);
-    let own_git_dir_place: Option<crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::FilesystemInstance> = settings.own_git_dir.as_deref().and_then(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::FilesystemInstance::of);
+    let own_place: Option<crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::FilesystemInstance> = settings.own_git_dir.as_deref().and_then(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::unreachable_git_dir_proven_gone::FilesystemInstance::of);
     let serving_since: Instant = Instant::now();
     let idle: Duration = settings.idle;
     // The identities of the requests their clients withdrew; a request with one of these is never landed.
@@ -370,7 +368,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
             //       repository deleted hours before). Nothing can be delivered to a directory that is gone, so nothing waits for
             //       the work to finish first.
             Received::Timeout
-                if own_worktree_gone_now(settings, own_git_dir_place.as_ref(), until_idle) =>
+                if own_worktree_gone_now_with_place(settings, own_place.as_ref(), until_idle) =>
             {
                 let instance: &str = settings.instance.as_deref().unwrap_or_default();
                 let _asked = (settings.own_units_stop)(instance, in_the_landing.journal.as_path());
@@ -457,33 +455,6 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     }
     // Leaving: every way out says its one line here, and none of them waits for the syncs of the landings it answered.
     leave(ExitReason::Retire, serving_since);
-}
-
-/// What:
-///  Ends the serving loop with the one line that says why the service goes,
-///  and without waiting for the syncs of the landings it already answered.
-/// Why:
-///   A batch of those syncs takes the disk's time,
-///  which on a volume other sessions write to is not this landing's work at all;
-///  the client that asked this service to retire waits `START_WAIT` for it to go
-///  (`service_client_listen_and_ask_to_retire.rs`,
-///  `ask_to_retire`),
-///  and a service that has answered nothing else must not spend that wait on another session's disk.
-/// What is still queued reaches the disk with the operating system's write-back,
-///  which a power cut loses as it loses any write the page cache held
-///  (`waiting_your_turn_to_change_git_files/deciding_whether_a_commit_waits_for_the_disk/service_durable.rs`,
-///  the owner's "Force at leaving,
-///  else background").
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function leave(reason: ExitReason, servingSince: Instant) { log(exitLine(reason, servingSince.elapsed())); }
-/// ```
-fn leave(
-    reason: ExitReason,
-    serving_since: Instant,
-) {
-    log(exit_line(reason, serving_since.elapsed()).as_str());
 }
 
 /// Socket controls stay out of the release executable.
