@@ -2041,6 +2041,20 @@ three starts one after another,
 so it followed how busy the computer was;
 no idle computer was measured.
 
+Measured against Amazon on 2026-12-26,
+five turns each with cold kept files,
+run from source with `node`,
+median wall time,
+programs started and peak control-group memory:
+`list` went from 8.7 s,
+24 programs and 544 MiB
+to 2.9 s,
+one program and 105 MiB;
+`sizes` went from 49.9 s,
+94 programs and 660 MiB
+to 35.8 s,
+one program and 332 MiB.
+
 Amazon answers `ThrottlingException` when the price lists of all regions are asked at once
 and the CLI gives up after its three attempts,
 so `mvm` sets `AWS_MAX_ATTEMPTS` to 10 for its calls,

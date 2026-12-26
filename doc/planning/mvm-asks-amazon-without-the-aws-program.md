@@ -830,6 +830,21 @@ unapproved and non-final.
 - **One program per cold `sizes` and `list`**:
   the single `aws configure export-credentials` call for the keys;
   a test counts the programs started.
+- **Measured against Amazon on 2026-12-26**,
+  reads only,
+  five turns each with cold kept files in a scratch data folder,
+  run from source with `node`,
+  medians:
+  `list` went from 8.7 s,
+  24 programs and 544 MiB
+  to 2.9 s,
+  one program and 105 MiB;
+  `sizes` went from 49.9 s,
+  94 programs and 660 MiB
+  to 35.8 s,
+  one program and 332 MiB.
+  The direct `sizes` still took longer than the 2026-12-26 trial's 6.4 s;
+  a throttling retry pause or host load was not separated.
 - **Not done here**:
   no machine was made at Amazon,
   and the writes of steps 4 and 5 were not moved.

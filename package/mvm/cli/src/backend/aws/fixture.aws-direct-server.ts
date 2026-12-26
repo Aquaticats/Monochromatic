@@ -19,6 +19,8 @@ import {
 } from 'node:http';
 import { join, } from 'node:path';
 
+import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
+
 import {
   MADE_UP_ACCESS_KEY,
   MADE_UP_SECRET_KEY,
@@ -57,11 +59,36 @@ export type DirectServerAnswer = {
 };
 
 /**
+ Sentinel an override returns for a request the world answers.
+ */
+export const NO_ANSWER_OVERRIDE: unique symbol = Symbol('the world answers this request');
+
+/**
+ Sentinel a parsed price list filter returns when the entry is not a filter.
+ */
+const NO_PRODUCT_FILTER: unique symbol = Symbol('the entry is not a price list filter');
+
+/**
+ A per-request answer for the server, or the sentinel to let the world answer.
+ */
+export type DirectServerOverride = (
+  request: DirectServerRequest,
+) => DirectServerAnswer | typeof NO_ANSWER_OVERRIDE;
+
+/**
  A running local Amazon server.
  */
 export type DirectServer = AsyncDisposable & {
   readonly apiUrl: string;
   readonly requests: readonly DirectServerRequest[];
+};
+
+/**
+ The program's failure text and status when the credential call must fail.
+ */
+export type CredentialsFailure = {
+  readonly said: string;
+  readonly status: number;
 };
 
 //endregion Types
@@ -106,14 +133,10 @@ function regionsXml(world: AwsWorld,): string {
    */
   const items = Object.keys(world.regions,)
     .map(function item(region,) {
-      return '<item>' + `<regionName>${region}</regionName>`
-        + `<optInStatus>opt-in-not-required</optInStatus>` + '</item>';
+      return `<item><regionName>${region}</regionName><optInStatus>opt-in-not-required</optInStatus></item>`;
     },)
     .join('',);
-  return '<?xml version="1.0" encoding="UTF-8"?>'
-    + '<DescribeRegionsResponse xmlns="http://ec2.amazonaws.com/doc/2016-11-15/">'
-    + `<regionInfo>${items}</regionInfo>`
-    + '</DescribeRegionsResponse>';
+  return `<?xml version="1.0" encoding="UTF-8"?><DescribeRegionsResponse xmlns="http://ec2.amazonaws.com/doc/2016-11-15/"><regionInfo>${items}</regionInfo></DescribeRegionsResponse>`;
 }
 
 /**
@@ -155,41 +178,26 @@ function instanceTypesXml(world: AwsWorld,): string {
           return `<item>${name}</item>`;
         },)
         .join('',);
-      return '<item>'
-        + `<instanceType>${type.name}</instanceType>`
-        + `<burstablePerformanceSupported>${String(type.burstable === true,)}</burstablePerformanceSupported>`
-        + `<supportedUsageClasses>${usageClasses}</supportedUsageClasses>`
-        + `<supportedVirtualizationTypes>${virtualization}</supportedVirtualizationTypes>`
-        + `<processorInfo><supportedArchitectures>${architectures}</supportedArchitectures></processorInfo>`
-        + `<vCpuInfo><defaultVCpus>${String(type.vcpus,)}</defaultVCpus></vCpuInfo>`
-        + `<memoryInfo><sizeInMiB>${String(type.memoryMiB,)}</sizeInMiB></memoryInfo>`
-        + '</item>';
+      return `<item><instanceType>${type.name}</instanceType><burstablePerformanceSupported>${String(type.burstable === true,)}</burstablePerformanceSupported><supportedUsageClasses>${usageClasses}</supportedUsageClasses><supportedVirtualizationTypes>${virtualization}</supportedVirtualizationTypes><processorInfo><supportedArchitectures>${architectures}</supportedArchitectures></processorInfo><vCpuInfo><defaultVCpus>${String(type.vcpus,)}</defaultVCpus></vCpuInfo><memoryInfo><sizeInMiB>${String(type.memoryMiB,)}</sizeInMiB></memoryInfo></item>`;
     },)
     .join('',);
-  return '<?xml version="1.0" encoding="UTF-8"?>'
-    + '<DescribeInstanceTypesResponse xmlns="http://ec2.amazonaws.com/doc/2016-11-15/">'
-    + `<instanceTypeSet>${items}</instanceTypeSet>`
-    + '</DescribeInstanceTypesResponse>';
+  return `<?xml version="1.0" encoding="UTF-8"?><DescribeInstanceTypesResponse xmlns="http://ec2.amazonaws.com/doc/2016-11-15/"><instanceTypeSet>${items}</instanceTypeSet></DescribeInstanceTypesResponse>`;
 }
 
 /**
  XML of `ec2 describe-spot-price-history` for the types asked.
 
- @param region - region asked
+ @param asked - instance types the request names
 
  @param said - what the case says of that region
-
- @param asked - instance types the request names
 
  @returns the answer body
  */
 function spotPricesXml({
   asked,
-  region,
   said,
 }: {
   readonly asked: readonly string[];
-  readonly region: string;
   readonly said: WorldRegion;
 },): string {
   /**
@@ -199,19 +207,31 @@ function spotPricesXml({
     return (asked.length === 0) || asked.includes(price.type,);
   },)
     .map(function item(price,) {
-      return '<item>'
-        + `<availabilityZone>${price.zone}</availabilityZone>`
-        + `<instanceType>${price.type}</instanceType>`
-        + '<productDescription>Linux/UNIX</productDescription>'
-        + `<spotPrice>${price.usd}</spotPrice>`
-        + `<timestamp>${price.since ?? '2026-12-25T05:00:00+00:00'}</timestamp>`
-        + '</item>';
+      return `<item><availabilityZone>${price.zone}</availabilityZone><instanceType>${price.type}</instanceType><productDescription>Linux/UNIX</productDescription><spotPrice>${price.usd}</spotPrice><timestamp>${price.since ?? '2026-12-25T05:00:00+00:00'}</timestamp></item>`;
     },)
     .join('',);
-  return '<?xml version="1.0" encoding="UTF-8"?>'
-    + `<DescribeSpotPriceHistoryResponse xmlns="http://ec2.amazonaws.com/doc/2016-11-15/" data-region="${region}">`
-    + `<spotPriceHistorySet>${items}</spotPriceHistorySet>`
-    + '</DescribeSpotPriceHistoryResponse>';
+  return `<?xml version="1.0" encoding="UTF-8"?><DescribeSpotPriceHistoryResponse xmlns="http://ec2.amazonaws.com/doc/2016-11-15/"><spotPriceHistorySet>${items}</spotPriceHistorySet></DescribeSpotPriceHistoryResponse>`;
+}
+
+/**
+ One filter of a `pricing get-products` request body, when it is one.
+
+ @param value - parsed entry of the body's `Filters` list
+
+ @returns the field and value, or `undefined` when the entry is not a filter
+ */
+function productFilterOf(value: unknown,): {
+  readonly field: string;
+  readonly value: string;
+} | typeof NO_PRODUCT_FILTER {
+  if (!isRecord(value,))
+    return NO_PRODUCT_FILTER;
+  if (((typeof value.Field) !== 'string') || ((typeof value.Value) !== 'string'))
+    return NO_PRODUCT_FILTER;
+  return {
+    field: value.Field,
+    value: value.Value,
+  };
 }
 
 /**
@@ -231,28 +251,22 @@ function productsAnswer({
   readonly world: AwsWorld;
 },): DirectServerAnswer {
   /**
-   Region filter of the request.
+   Filters the body names, when it names any.
    */
-  const filters = ((typeof body) === 'object') && (body !== null) && Array.isArray((body as {
-    readonly Filters?: unknown;
-  }).Filters,)
-    ? ((body as {
-      readonly Filters: readonly {
-        readonly Field?: unknown;
-        readonly Value?: unknown;
-      }[];
-    }).Filters)
-    : [];
+  const rawFilters = (isRecord(body,) && Array.isArray(body.Filters,)) ? body.Filters : [];
   /**
    Filter naming the region.
    */
-  const regionFilter = filters.find(function isRegion(filter,) {
-    return filter.Field === 'regionCode';
-  },);
+  const regionFilter = rawFilters.map(productFilterOf,)
+    .find(function isRegion(filter,) {
+      return (filter !== NO_PRODUCT_FILTER) && (filter.field === 'regionCode');
+    },);
   /**
    Region priced.
    */
-  const region = ((typeof regionFilter?.Value) === 'string') ? regionFilter.Value : '';
+  const region = ((regionFilter === undefined) || (regionFilter === NO_PRODUCT_FILTER))
+    ? ''
+    : regionFilter.value;
   /**
    On-demand prices the case gives the region.
    */
@@ -341,17 +355,13 @@ function worldAnswer({
       return {
         body: spotPricesXml({
           asked,
-          region: request.region,
           said,
         },),
         headers: { 'content-type': 'text/xml', },
       };
     }
     return {
-      body: '<?xml version="1.0" encoding="UTF-8"?>'
-        + '<DescribeInstancesResponse xmlns="http://ec2.amazonaws.com/doc/2016-11-15/">'
-        + '<reservationSet/>'
-        + '</DescribeInstancesResponse>',
+      body: '<?xml version="1.0" encoding="UTF-8"?><DescribeInstancesResponse xmlns="http://ec2.amazonaws.com/doc/2016-11-15/"><reservationSet/></DescribeInstancesResponse>',
       headers: { 'content-type': 'text/xml', },
     };
   }
@@ -359,17 +369,17 @@ function worldAnswer({
    Parsed JSON body of the request.
    */
   const parsed: unknown = JSON.parse(request.body,);
+  /**
+   Quota code asked.
+   */
+  const code = (isRecord(parsed,) && ((typeof parsed.QuotaCode) === 'string'))
+    ? parsed.QuotaCode
+    : undefined;
   if (request.action === 'ListServiceQuotas') {
-    /**
-     Quota code asked.
-     */
-    const code = ((typeof parsed) === 'object') && (parsed !== null)
-      ? (parsed as { readonly QuotaCode?: unknown }).QuotaCode
-      : undefined;
     /**
      Value the case gives the code, when it gives one.
      */
-    const value = ((typeof code) === 'string') ? said.quotas?.[code] : undefined;
+    const value = (code === undefined) ? undefined : said.quotas?.[code];
     return {
       body: JSON.stringify({ Quotas: (value === undefined)
         ? []
@@ -381,16 +391,10 @@ function worldAnswer({
     };
   }
   if (request.action === 'GetAWSDefaultServiceQuota') {
-    /**
-     Quota code asked.
-     */
-    const code = ((typeof parsed) === 'object') && (parsed !== null)
-      ? (parsed as { readonly QuotaCode?: unknown }).QuotaCode
-      : undefined;
     return {
       body: JSON.stringify({ Quota: {
         QuotaCode: code,
-        Value: ((typeof code) === 'string') ? said.defaultQuotas?.[code] : undefined,
+        Value: (code === undefined) ? undefined : said.defaultQuotas?.[code],
       }, },),
       headers: { 'content-type': 'application/x-amz-json-1.1', },
     };
@@ -406,9 +410,93 @@ function worldAnswer({
 //region Server
 
 /**
+ Records one request and writes its answer.
+
+ @param request - incoming request
+
+ @param response - outgoing response
+
+ @param options - the recorded list, the world and the optional override
+ */
+async function serve({
+  options,
+  request,
+  response,
+}: {
+  readonly options: {
+    readonly override?: DirectServerOverride;
+    readonly requests: DirectServerRequest[];
+    readonly world: AwsWorld;
+  };
+  readonly request: IncomingMessage;
+  readonly response: ServerResponse;
+},): Promise<void> {
+  /**
+   Chunks of the body.
+   */
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) {
+    chunks.push(Buffer.isBuffer(chunk,)
+      ? chunk
+      : Buffer.from(String(chunk,),),);
+  }
+  /**
+   Body text.
+   */
+  const body = Buffer.concat(chunks,)
+    .toString('utf8',);
+  /**
+   Path parts: service and region.
+   */
+  const parts = (request.url ?? '/').split('/',)
+    .filter(function notEmpty(part,) {
+      return part !== '';
+    },);
+  /**
+   Target header of a JSON protocol call.
+   */
+  const target = String(request.headers['x-amz-target'] ?? '',);
+  /**
+   Recorded request.
+   */
+  const recorded: DirectServerRequest = {
+    action: (target === '')
+      ? new URLSearchParams(body,).get('Action',) ?? ''
+      : target.slice(target.lastIndexOf('.',) + 1,),
+    body,
+    region: parts[1] ?? '',
+    service: parts[0] ?? '',
+    target,
+  };
+  options.requests.push(recorded,);
+  /**
+   Answer the override chose, when it chose one.
+   */
+  const chosen = (options.override === undefined)
+    ? NO_ANSWER_OVERRIDE
+    : options.override(recorded,);
+  /**
+   Answer of this request.
+   */
+  const answer = (chosen === NO_ANSWER_OVERRIDE)
+    ? worldAnswer({
+      request: recorded,
+      world: options.world,
+    },)
+    : chosen;
+  response.writeHead(
+    answer.status ?? 200,
+    answer.headers ?? { 'content-type': 'text/plain', },
+  );
+  response.end(answer.body,);
+}
+
+/**
  Starts a local HTTP server answering one world.
 
- @param options - the case's world and an optional per-request override
+ @param override - optional per-request answer; absent answers from the world
+
+ @param world - the case's world
 
  @returns the server, its address and recorded requests
 
@@ -421,7 +509,7 @@ export async function startAwsDirectServer({
   override,
   world,
 }: {
-  readonly override?: (request: DirectServerRequest,) => DirectServerAnswer | undefined;
+  readonly override?: DirectServerOverride;
   readonly world: AwsWorld;
 },): Promise<DirectServer> {
   /**
@@ -429,70 +517,13 @@ export async function startAwsDirectServer({
    */
   const requests: DirectServerRequest[] = [];
   /**
-   Serves one request and writes its answer.
-
-   @param request - incoming request
-
-   @param response - outgoing response
-
-   @returns nothing once the answer is written
+   Options every served request shares.
    */
-  async function serve(
-    request: IncomingMessage,
-    response: ServerResponse,
-  ): Promise<void> {
-    /**
-     Chunks of the body.
-     */
-    const chunks: Buffer[] = [];
-    for await (const chunk of request) {
-      chunks.push(Buffer.isBuffer(chunk,)
-        ? chunk
-        : Buffer.from(String(chunk,),),);
-    }
-    /**
-     Body text.
-     */
-    const body = Buffer.concat(chunks,)
-      .toString('utf8',);
-    /**
-     Path parts: service and region.
-     */
-    const parts = (request.url ?? '/').split('/',)
-      .filter(function notEmpty(part,) {
-        return part !== '';
-      },);
-    /**
-     Action asked: the Query action or the JSON target's operation.
-     */
-    const target = String(request.headers['x-amz-target'] ?? '',);
-    /**
-     Recorded request.
-     */
-    const recorded: DirectServerRequest = {
-      action: (target === '')
-        ? new URLSearchParams(body,).get('Action',) ?? ''
-        : target.slice(target.lastIndexOf('.',) + 1,),
-      body,
-      region: parts[1] ?? '',
-      service: parts[0] ?? '',
-      target,
-    };
-    requests.push(recorded,);
-    /**
-     Answer of this request.
-     */
-    const answer = override?.(recorded,)
-      ?? worldAnswer({
-        request: recorded,
-        world,
-      },);
-    response.writeHead(
-      answer.status ?? 200,
-      answer.headers ?? { 'content-type': 'text/plain', },
-    );
-    response.end(answer.body,);
-  }
+  const options = {
+    ...((override === undefined) ? {} : { override, }),
+    requests,
+    world,
+  };
   /**
    HTTP server under test.
    */
@@ -502,10 +533,11 @@ export async function startAwsDirectServer({
   ) {
     void (async function answerRequest(): Promise<void> {
       try {
-        await serve(
+        await serve({
+          options,
           request,
           response,
-        );
+        },);
       }
       catch (error: unknown) {
         response.destroy();
@@ -513,6 +545,7 @@ export async function startAwsDirectServer({
       }
     })();
   },);
+  // oxlint-disable-next-line promise/avoid-new -- server.listen reports readiness through a callback
   await new Promise<void>(function listen(resolve,) {
     server.listen(
       0,
@@ -530,6 +563,7 @@ export async function startAwsDirectServer({
     apiUrl: `http://127.0.0.1:${String(address.port,)}`,
     requests,
     async [Symbol.asyncDispose](): Promise<void> {
+      // oxlint-disable-next-line promise/avoid-new -- server.close reports its end through a callback
       await new Promise<void>(function end(resolve,) {
         server.close(function closed() {
           resolve();
@@ -549,20 +583,16 @@ export async function startAwsDirectServer({
 const CREDENTIALS_LIFETIME_MS = 3_600_000;
 
 /**
- The program's failure text and status when the credential call must fail.
- */
-export type CredentialsFailure = {
-  readonly said: string;
-  readonly status: number;
-};
-
-/**
  Writes an `aws` executable in the sandbox's bin folder that records every
  program it stands in for: it answers `configure export-credentials` from made-up
  values (or fails as the case says), and answers every other call through
  `fixture.aws-cli-stand-in.ts`.
 
- @param options - the sandbox, the stand-in state folder and an optional failure
+ @param credentialsFailure - failure of the credential call, when it must fail
+
+ @param sandbox - the case's sandbox
+
+ @param state - the stand-in state folder
 
  @returns the recorded programs, oldest first
 
@@ -606,6 +636,12 @@ export async function writeAwsDirectCommand({
     Version: 1,
   },);
   /**
+   What the credential branch does.
+   */
+  const credentialWords = (credentialsFailure === undefined)
+    ? `  process.stdout.write(${JSON.stringify(credentials,)});`
+    : `  process.stderr.write(${JSON.stringify(`${credentialsFailure.said}\n`,)}); process.exitCode = ${String(credentialsFailure.status,)};`;
+  /**
    The executable's body: record, answer the credential call or delegate.
    */
   const body = [
@@ -614,9 +650,7 @@ export async function writeAwsDirectCommand({
     `const args = process.argv.slice(2);`,
     `appendFileSync(${JSON.stringify(programsFile,)}, JSON.stringify(args) + '\\n');`,
     `if (args[0] === 'configure' && args[1] === 'export-credentials') {`,
-    (credentialsFailure === undefined)
-      ? `  process.stdout.write(${JSON.stringify(credentials,)});`
-      : `  process.stderr.write(${JSON.stringify(`${credentialsFailure.said}\n`,)}); process.exitCode = ${String(credentialsFailure.status,)};`,
+    credentialWords,
     `} else {`,
     `  const run = spawnSync(process.execPath, [${JSON.stringify(standIn,)}, ...args], { stdio: 'inherit' });`,
     `  process.exitCode = run.status ?? 1;`,
