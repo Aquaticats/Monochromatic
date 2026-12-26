@@ -167,21 +167,6 @@ use std::time::Duration;
 use std::time::Instant;
 
 /// What:
-///      `use ringbuf::traits::Producer;`.
-///  This is a TRAIT (an interface):
-///  importing it brings its methods into scope.
-///  `Producer` gives `.push_slice(...)` (write samples into the WRITE end).
-///           In Rust a trait's methods are callable only when the trait is in scope.
-/// Why:
-///       This thread pushes the decoded samples into the ring.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // no equivalent: importing an interface just to unlock .pushSlice()
-/// ```
-use ringbuf::traits::Producer;
-
-/// What:
 ///      `use crate::engine::{Command, Control};`.
 ///  From this crate's `engine` module:
 ///  `Command` is the worker's input enum (`Load`/`Seek`/`SetNormalizationGain`/`Quit`);
