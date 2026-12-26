@@ -545,8 +545,14 @@ and when it turns to the private cache its clear list is deleted.
 A refused write leaves a `MusicFolderHeldList` warning in the log;
 the last place stands in the folder's own listening-state file,
 not in this list.
+A start reads that list once and shares the read between the opening and the service;
+a list already held in memory answers without reading the file again.
+The start compares the walked rows with the kept list in one pass without a second list,
+and a song gone from the folder stays gone after a restart.
 `MusicFolderHeldListTest`,
-`MusicFolderHeldListPiecesTest` and `FolderStartHeapTest` pin these rules.
+`MusicFolderHeldListPiecesTest`,
+`KeptListReadOnceTest`,
+`RestartFromKeptListHeapTest` and `FolderStartHeapTest` pin these rules.
 
 ## The chosen folder's library in the running app
 
