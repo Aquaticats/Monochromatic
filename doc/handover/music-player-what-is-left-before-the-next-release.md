@@ -1,6 +1,6 @@
 # Music player: what is left before the next release
 
-State of 2026-12-25 22:40 (UTC-05:00).
+State of 2026-12-25 22:55 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -26,6 +26,11 @@ The fourth is the trial with a million songs on Android:
 - Its figures go into
   [`plan-a-million-tracks-on-android.md`](../../package/music-player/design/plan-a-million-tracks-on-android.md).
 
+Seen in the second trial and looked at on the same machine afterwards:
+the place in the last song comes back a minute after the start,
+and measuring begins a minute after it was asked for,
+both only with a library of this size.
+
 Then the four are tried together,
 the owner is told once more in the session,
 and the release starts (version 0.2.0 in `desktop-app/Cargo.toml` and `android-app/rust/Cargo.toml`).
@@ -47,11 +52,22 @@ the session reads its whole difference before it lands.
   suite and Clippy on Windows.
 - Windows notifications that are clicked:
   `test/music-player-desktop-app-notifications-clicked-in-a-windows-guest`.
+- A song that never answers:
+  `fix/music-player-desktop-app-a-song-that-never-answers-does-not-hold-the-player`.
+  Seen in the Flatpak:
+  the file system of the document portal never answered a read,
+  the engine waited for that song's first piece without an end,
+  and no button worked any more.
+  A network share that hangs does the same.
+  A newer wish is to end that wait.
+  The release takes this along.
 - Flatpak,
   second start and media keys:
   `test/music-player-desktop-app-a-second-start-inside-the-flatpak`.
-  Twenty songs in one call arrive and nothing plays;
-  the cause is looked for.
+  Everything tried works,
+  also two hundred songs opened at once.
+  Left:
+  why the portal did not answer.
 - Flatpak,
   the repository of our own at Cloudflare (D181):
   `feat/music-player-the-flatpak-repository-at-cloudflare`.
