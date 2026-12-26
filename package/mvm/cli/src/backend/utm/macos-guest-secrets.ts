@@ -69,8 +69,13 @@ const SECRET_FOLDER_MODE = 0o700;
 
 /**
  Folder on this computer holding the macOS base's own key and password.
- *
+ 
  @returns folder path
+
+ @example
+ ```ts
+ const result = macosBaseSecretDir();
+ ```
  */
 export function macosBaseSecretDir(): string {
   return join(
@@ -81,13 +86,16 @@ export function macosBaseSecretDir(): string {
 
 /**
  Folder of the base's access files on the Mac.
- *
+ 
  @param baseBundle - path of the kept macOS base bundle on the Mac
- *
+ 
  @returns folder path on the Mac
  */
 function baseAccessFolderOnMac(baseBundle: string,): string {
-  return `${baseBundle.slice(0, baseBundle.lastIndexOf('/',),)}/${BASE_ACCESS_FOLDER}`;
+  return `${baseBundle.slice(
+    0,
+    baseBundle.lastIndexOf('/',),
+  )}/${BASE_ACCESS_FOLDER}`;
 }
 
 //endregion Paths
@@ -98,16 +106,16 @@ function baseAccessFolderOnMac(baseBundle: string,): string {
  Copies one access file of the base from the Mac into mvm's own folder on this
  computer, readable by the account alone, when it is not there yet. The content
  stays in memory only and is never printed.
- *
- * @param alias - SSH alias of the Mac
- *
- * @param baseBundle - path of the base bundle on the Mac
- *
- * @param fileName - name of the access file
- *
- * @returns path of the local file
- *
- * @throws Error when the Mac cannot read the file or it cannot be written
+ 
+ @param alias - SSH alias of the Mac
+ 
+ @param baseBundle - path of the base bundle on the Mac
+ 
+ @param fileName - name of the access file
+ 
+ @returns path of the local file
+ 
+ @throws Error when the Mac cannot read the file or it cannot be written
  */
 async function ensureBaseSecret({
   alias,
@@ -149,7 +157,8 @@ async function ensureBaseSecret({
       return true;
     }
     catch (error: unknown) {
-      void error;
+      if (!Error.isError(error,))
+        throw error;
       return false;
     }
   })();
@@ -180,7 +189,8 @@ async function ensureBaseSecret({
   }
   await writeFile(
     localPath,
-    answer.stdout.endsWith('\n')
+    answer.stdout
+      .endsWith('\n')
       ? answer.stdout
       : `${answer.stdout}\n`,
     { mode: SECRET_FILE_MODE, },
@@ -195,12 +205,17 @@ async function ensureBaseSecret({
 /**
  Reads the macOS base's private key from the Mac into mvm's own folder on this
  computer, readable by the account alone.
- *
- * @param alias - SSH alias of the Mac
- *
- * @param baseBundle - path of the kept macOS base bundle on the Mac
- *
- * @returns path of the private key on this computer
+ 
+ @param alias - SSH alias of the Mac
+ 
+ @param baseBundle - path of the kept macOS base bundle on the Mac
+ 
+ @returns path of the private key on this computer
+
+ @example
+ ```ts
+ const result = await ensureMacosBaseKey();
+ ```
  */
 export async function ensureMacosBaseKey({
   alias,
@@ -220,12 +235,17 @@ export async function ensureMacosBaseKey({
  Reads the macOS base's guest password from the Mac into mvm's own folder on
  this computer, readable by the account alone, for the shutdown inside the
  guest.
- *
- * @param alias - SSH alias of the Mac
- *
- * @param baseBundle - path of the kept macOS base bundle on the Mac
- *
- * @returns path of the password file on this computer
+ 
+ @param alias - SSH alias of the Mac
+ 
+ @param baseBundle - path of the kept macOS base bundle on the Mac
+ 
+ @returns path of the password file on this computer
+
+ @example
+ ```ts
+ const result = await ensureMacosBasePassword();
+ ```
  */
 export async function ensureMacosBasePassword({
   alias,
@@ -244,10 +264,15 @@ export async function ensureMacosBasePassword({
 /**
  Makes an ed25519 keypair of the machine's own on this computer, readable by the
  account alone, in the folder the other providers keep keys in.
- *
- * @param uuid - machine UTM identifier
- *
- * @returns private key path and public key line
+ 
+ @param uuid - machine UTM identifier
+ 
+ @returns private key path and public key line
+
+ @example
+ ```ts
+ const result = await ensureMacosMachineKey();
+ ```
  */
 export async function ensureMacosMachineKey({ uuid, }: { readonly uuid: string; },): Promise<{
   readonly privateKeyPath: string;
@@ -280,10 +305,15 @@ export async function ensureMacosMachineKey({ uuid, }: { readonly uuid: string; 
 
 /**
  Path of a macOS machine's own private key on this computer.
- *
- * @param uuid - machine UTM identifier
- *
- * @returns private key path
+ 
+ @param uuid - machine UTM identifier
+ 
+ @returns private key path
+
+ @example
+ ```ts
+ const result = macosMachineKeyPath();
+ ```
  */
 export function macosMachineKeyPath({ uuid, }: { readonly uuid: string; },): string {
   return join(

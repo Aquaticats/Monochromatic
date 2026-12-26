@@ -74,6 +74,17 @@ const DEFAULT_MACOS_VCPUS = 2;
 const DEFAULT_MACOS_MEMORY_GIB = 4;
 
 /**
+ Mebibytes in one gibibyte, turning the caller's memory size into the MiB
+ UTM's plist holds.
+ */
+const MEBIBYTES_PER_GIBIBYTE = 1_024;
+
+/**
+ Milliseconds in one second, turning deadline seconds into a date.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
  Milliseconds the DHCP lease and SSH may take to answer.
  */
 const GUEST_WAIT_MS = 120_000;
@@ -85,10 +96,15 @@ const GUEST_WAIT_MS = 120_000;
 /**
  Folder chosen for one macOS attempt, below mvm's folder on the external drive,
  marked with `macos-` so a note tells a macOS machine from a Linux one.
- *
- * @param name - machine name
- *
- * @returns attempt folder path
+ 
+ @param name - machine name
+
+ @returns attempt folder path
+
+ @example
+ ```ts
+ const folder = macosAttemptFolder({ name: 'mac-1' });
+ ```
  */
 export function macosAttemptFolder({ name, }: { readonly name: string; },): string {
   return `${utmBaseFolder()}/macos-${name}-${randomUUID()}`;
@@ -110,7 +126,10 @@ export function isMacosNote(note: { readonly folder: string; },): boolean {
   /**
    Last path part of the attempt folder.
    */
-  const base = note.folder.slice(note.folder.lastIndexOf('/',) + 1,);
+  const base = note.folder
+    .slice(note.folder
+      .lastIndexOf('/',)
+      + 1,);
   return base.startsWith('macos-',);
 }
 
@@ -121,14 +140,19 @@ export function isMacosNote(note: { readonly folder: string; },): boolean {
 /**
  Checks a create's size against the Mac's limits: at most four processors and
  six gibibytes, and no more than the base image's minimum.
- *
- * @param vcpus - processors asked, or absent
- *
- * @param memoryGiB - memory asked, or absent
- *
- * @returns the size to make
- *
- * @throws Error when the size is over the limit
+ 
+ @param vcpus - processors asked, or absent
+ 
+ @param memoryGiB - memory asked, or absent
+ 
+ @returns the size to make
+ 
+ @throws Error when the size is over the limit
+
+ @example
+ ```ts
+ const size = macosMachineSize({ memoryGiB: 4, vcpus: 2 });
+ ```
  */
 export function macosMachineSize({
   memoryGiB,
@@ -136,7 +160,10 @@ export function macosMachineSize({
 }: {
   readonly memoryGiB?: number;
   readonly vcpus?: number;
-},): { readonly memoryGiB: number; readonly vcpus: number; } {
+},): {
+  readonly memoryGiB: number;
+  readonly vcpus: number
+} {
   /**
    Memory the machine would take.
    */
@@ -160,11 +187,26 @@ export function macosMachineSize({
 /**
  Makes one macOS machine on the Mac and answers what it made.
 
- @param args - host alias, machine name, size, network and delete-after
+ @param deleteAfter - duration after which the helper stops the machine, or absent
+
+ @param host - SSH alias of the Mac, or absent when only one offers `utm`
+
+ @param memoryGiB - memory wanted, or absent for the default
+
+ @param name - machine name without mvm's prefix
+
+ @param network - network mode asked, or absent
+
+ @param vcpus - processors wanted, or absent for the default
 
  @returns what the machine was made with
 
  @throws Error when the base or drive is missing, the size is over the limit, or a build step fails
+
+ @example
+ ```ts
+ const made = await createMacosMachine({ name: 'mac-1' });
+ ```
  */
 export async function createMacosMachine({
   deleteAfter,
@@ -211,7 +253,7 @@ export async function createMacosMachine({
   /**
    Alias of the Mac this create works on.
    */
-  const alias = firstHost.alias;
+  const {alias} = firstHost;
   /**
    Whether the base bundle stands on the Mac.
    */
@@ -223,7 +265,9 @@ export async function createMacosMachine({
       posixQuote(`if [ -d ${posixQuote(baseBundle,)} ]; then printf YES; else printf NO; fi`,),
     ],
   },);
-  if ((baseCheck.status !== 0) || (baseCheck.stdout.trim() !== 'YES')) {
+  if ((baseCheck.status !== 0) || (baseCheck.stdout
+    .trim()
+    !== 'YES')) {
     throw new Error(`the kept macOS base bundle ${baseBundle} is not on host ${alias}; nothing is made`,);
   }
   /**
@@ -293,7 +337,7 @@ started="$(ps -p $$ -o lstart= | sed 's/^ *//;s/ *$//')"
 if [ -z "$started" ]; then started=UNKNOWN; fi
 printf '%s\\t%s\\n' "$$" "$started" > "$folder/maker-process"
 cp -c -R ${posixQuote(baseBundle,)} ${posixQuote(bundle,)}
-${posixQuote(helper,)} reid ${posixQuote(bundle,)} ${posixQuote(uuid,)} ${posixQuote(displayName,)} ${posixQuote(macAddress,)} ${String(size.vcpus,)} ${String(size.memoryGiB * 1_024,)} > "$folder/identity"
+${posixQuote(helper,)} reid ${posixQuote(bundle,)} ${posixQuote(uuid,)} ${posixQuote(displayName,)} ${posixQuote(macAddress,)} ${String(size.vcpus,)} ${String(size.memoryGiB * MEBIBYTES_PER_GIBIBYTE,)} > "$folder/identity"
 nohup ${posixQuote(helper,)} run ${posixQuote(bundle,)}${deadlineEpoch === undefined ? '' : ` ${String(deadlineEpoch,)}`} > "$folder/helper.log" 2>&1 < /dev/null &
 hpid=$!
 hstarted="$(ps -p "$hpid" -o lstart= | sed 's/^ *//;s/ *$//')"
@@ -322,7 +366,11 @@ exit 1`;
         ],
       },);
       if (madeAnswer.status !== 0) {
-        throw new Error(`making the macOS bundle of ${name} on host ${alias} failed with status ${String(madeAnswer.status,)}: ${(madeAnswer.stderr.trim() || madeAnswer.stdout.trim() || 'no output')}`,);
+        throw new Error(`making the macOS bundle of ${name} on host ${alias} failed with status ${String(madeAnswer.status,)}: ${(madeAnswer.stderr
+          .trim()
+          || madeAnswer.stdout
+            .trim()
+          || 'no output')}`,);
       }
       /**
        Address the Mac's lease file names for this machine's hardware address.
@@ -372,7 +420,7 @@ exit 1`;
       tag: createMacosMachine.name,
       l,
     },)
-      .info(`the helper runs macOS machine ${uuid} with a deadline; at ${new Date((deadlineEpoch ?? 0) * 1_000).toISOString()} it stops the guest and removes its folder after ${deleteAfter}`,);
+      .info(`the helper runs macOS machine ${uuid} with a deadline; at ${new Date((deadlineEpoch ?? 0) * MILLISECONDS_PER_SECOND).toISOString()} it stops the guest and removes its folder after ${deleteAfter}`,);
   }
   return made.created;
 }

@@ -23,16 +23,16 @@ import {
 
 /**
  Address and key path of a macOS machine named by a ready note.
- *
- * @param alias - SSH alias of the Mac
- *
- * @param note - note of the machine
- *
- * @param what - action name for the refusal
- *
- * @returns guest address and local key path
- *
- * @throws Error when the note has no identifier or no address is known
+ 
+ @param alias - SSH alias of the Mac
+ 
+ @param note - note of the machine
+ 
+ @param what - action name for the refusal
+ 
+ @returns guest address and local key path
+ 
+ @throws Error when the note has no identifier or no address is known
  */
 async function reachOf({
   alias,
@@ -42,7 +42,10 @@ async function reachOf({
   readonly alias: string;
   readonly note: HostNote;
   readonly what: string;
-},): Promise<{ readonly address: string; readonly keyPath: string; }> {
+},): Promise<{
+  readonly address: string;
+  readonly keyPath: string
+}> {
   if (note.machineId === undefined) {
     throw new Error(`machine ${note.name} has no UTM identifier in its note, so nothing is ${what}`,);
   }
@@ -68,16 +71,21 @@ async function reachOf({
 
 /**
  Runs a command in a macOS machine named by a note.
- *
- * @param alias - Mac alias
- *
- * @param note - note of the machine
- *
- * @param standardInput - whether input is forwarded
- *
- * @param words - words to run
- *
- * @returns captured streams and exit code
+ 
+ @param alias - Mac alias
+ 
+ @param note - note of the machine
+ 
+ @param standardInput - whether input is forwarded
+ 
+ @param words - words to run
+ 
+ @returns captured streams and exit code
+
+ @example
+ ```ts
+ const result = await execMacosNote();
+ ```
  */
 export async function execMacosNote({
   alias,
@@ -109,16 +117,21 @@ export async function execMacosNote({
 
 /**
  Pushes a local file into a macOS machine named by a note.
- *
- * @param alias - Mac alias
- *
- * @param guestPath - guest destination path
- *
- * @param hostPath - host source path
- *
- * @param note - note of the machine
- *
- * @returns the guest path
+ 
+ @param alias - Mac alias
+ 
+ @param guestPath - guest destination path
+ 
+ @param hostPath - host source path
+ 
+ @param note - note of the machine
+ 
+ @returns the guest path
+
+ @example
+ ```ts
+ const result = await pushMacosNote();
+ ```
  */
 export async function pushMacosNote({
   alias,
@@ -154,14 +167,19 @@ export async function pushMacosNote({
 
 /**
  Pulls a file out of a macOS machine named by a note.
- *
- * @param alias - Mac alias
- *
- * @param guestPath - guest source path
- *
- * @param note - note of the machine
- *
- * @returns its bytes
+ 
+ @param alias - Mac alias
+ 
+ @param guestPath - guest source path
+ 
+ @param note - note of the machine
+ 
+ @returns its bytes
+
+ @example
+ ```ts
+ const result = await pullMacosNote();
+ ```
  */
 export async function pullMacosNote({
   alias,

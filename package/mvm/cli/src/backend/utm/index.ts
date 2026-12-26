@@ -23,17 +23,19 @@ export {
 } from './config.ts';
 export {
   assertUtmDeleteAfterFitsCalendar,
-  deleteAgentLabel,
   parseMacCalendarFields,
   readMacCalendar,
   readMacClockSeconds,
   scheduleUtmDeleteAfter,
-  stopAgentLabel,
-  utmAgentPlist,
-  utmDeleteAfterLine,
   utmDeleteTimes,
   type UtmCalendarTime,
 } from './utm-delete-after.ts';
+export {
+  deleteAgentLabel,
+  stopAgentLabel,
+  utmAgentPlist,
+  utmDeleteAfterLine,
+} from './utm-delete-after-agent.ts';
 export {
   basePrepareCommand,
   NETPLAN_HARDWARE_ADDRESS_SED_ARGS,
@@ -62,10 +64,12 @@ export {
   ensureMacosBasePassword,
   ensureMacosMachineKey,
   MACOS_GUEST_USER,
-  MACOS_LEASES_PATH_ENV,
-  macosGuestAddressFromLease,
   macosMachineKeyPath,
 } from './macos-guest-secrets.ts';
+export {
+  MACOS_LEASES_PATH_ENV,
+  macosGuestAddressFromLease,
+} from './macos-guest-address.ts';
 export {
   installMacosMachineKey,
   macosGuestExec,

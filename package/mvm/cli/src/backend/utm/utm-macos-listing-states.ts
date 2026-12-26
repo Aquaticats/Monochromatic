@@ -13,9 +13,14 @@ import {
   removeHostNote,
   type HostMachineStateAnswer,
   type HostNote,
+  type MakerProcess,
 } from '../hosts/index.ts';
 import { readMacosHelperProcess, } from './macos-helper-process.ts';
-import { endMacosMachine, folderStands, recordedProcessAlive, } from './utm-macos-end.ts';
+import {
+  endMacosMachine,
+  folderStands,
+  recordedProcessAlive,
+} from './utm-macos-end.ts';
 import { isMacosNote, } from './utm-macos-machine.ts';
 import { utmList, } from './utm-list.ts';
 
@@ -25,12 +30,17 @@ import { utmList, } from './utm-list.ts';
  Asks UTM once for its list and reads macOS machines' states from their helper's
  process and attempt folder, so machines our helper runs and UTM never lists are
  reported truthfully.
- *
- * @param alias - Mac alias
- *
- * @param notes - every note standing on the host
- *
- * @returns one answer per noted machine
+ 
+ @param alias - Mac alias
+ 
+ @param notes - every note standing on the host
+ 
+ @returns one answer per noted machine
+
+ @example
+ ```ts
+ const result = await askUtmAndMacosMachineStates();
+ ```
  */
 export async function askUtmAndMacosMachineStates({
   alias,
@@ -71,10 +81,12 @@ export async function askUtmAndMacosMachineStates({
   const answers: HostMachineStateAnswer[] = [];
   for (const note of notes) {
     if (note.state === 'making') {
-      // oxlint-disable-next-line no-continue -- a making note shows as making
       continue;
     }
     if (macos.has(note.attempt,)) {
+      /**
+       Whether the attempt folder stands.
+       */
       // oxlint-disable-next-line no-await-in-loop -- one folder check at a time
       const there = await folderStands({
         alias,
@@ -85,9 +97,11 @@ export async function askUtmAndMacosMachineStates({
           attempt: note.attempt,
           state: 'ended',
         },);
-        // oxlint-disable-next-line no-continue -- next note
         continue;
       }
+      /**
+       Helper process record the folder holds.
+       */
       // oxlint-disable-next-line no-await-in-loop -- one process record read at a time
       const helper = await readMacosHelperProcess({
         alias,
@@ -98,9 +112,11 @@ export async function askUtmAndMacosMachineStates({
           attempt: note.attempt,
           state: 'stopped',
         },);
-        // oxlint-disable-next-line no-continue -- next note
         continue;
       }
+      /**
+       Whether the helper process is alive.
+       */
       // oxlint-disable-next-line no-await-in-loop -- one process check at a time
       const alive = await recordedProcessAlive({
         alias,
@@ -111,7 +127,6 @@ export async function askUtmAndMacosMachineStates({
         attempt: note.attempt,
         state: alive ? 'running' : 'stopped',
       },);
-      // oxlint-disable-next-line no-continue -- next note
       continue;
     }
     /**
@@ -139,13 +154,13 @@ export async function askUtmAndMacosMachineStates({
  only until the next `mvm list`, which ends the machine and removes the note.
 
  @param alias - Mac alias
- *
- * @param notes - notes read from the host
- *
- * @example
- * ```ts
- * await clearGoneMacosNotes({ alias: 'm1', notes });
- * ```
+ 
+ @param notes - notes read from the host
+ 
+ @example
+ ```ts
+ await clearGoneMacosNotes({ alias: 'm1', notes });
+ ```
  */
 export async function clearGoneMacosNotes({
   alias,
@@ -159,18 +174,25 @@ export async function clearGoneMacosNotes({
       continue;
     if (!isMacosNote(note,))
       continue;
+    /**
+     Whether the attempt folder stands.
+     */
     // oxlint-disable-next-line no-await-in-loop -- one machine at a time
     const there = await folderStands({
       alias,
       folder: note.folder,
     },);
-    // oxlint-disable-next-line no-await-in-loop -- one process record read at a time
-    const helper = there
-      ? await readMacosHelperProcess({
+    /**
+     Helper process record the folder holds, or none when the folder is gone.
+     */
+    let helper: MakerProcess | typeof NO_MAKER_PROCESS = NO_MAKER_PROCESS;
+    if (there) {
+      // oxlint-disable-next-line no-await-in-loop -- one process record read at a time
+      helper = await readMacosHelperProcess({
         alias,
         folder: note.folder,
-      },)
-      : NO_MAKER_PROCESS;
+      },);
+    }
     /**
      Whether the helper process stands alive, when its record exists.
      */

@@ -192,7 +192,8 @@ async function readCalls({
       .filter(Boolean,);
   }
   catch (error: unknown) {
-    void error;
+    if (!Error.isError(error,))
+      throw error;
     return [];
   }
 }
@@ -206,7 +207,8 @@ async function pathStands(path: string,): Promise<boolean> {
     return true;
   }
   catch (error: unknown) {
-    void error;
+    if (!Error.isError(error,))
+      throw error;
     return false;
   }
 }
@@ -235,7 +237,7 @@ await describe({
           expect(MACOS_GUEST_HELPER_ENTITLEMENTS,).toContain('com.apple.security.virtualization',);
           await ensureMacosGuestHelper({ alias: world.alias, },);
           expect(await readCalls({ file: 'swiftc-calls.jsonl', state: world.state, },),).toHaveLength(1,);
-          const old = new Date(2020, 0, 1,);
+          const old = new Date(2_020, 0, 1,);
           await utimes(first, old, old,);
           const sourcePath = join(macosHelperFolder(), 'macos-guest-helper.swift',);
           const sourceStat = await stat(sourcePath,);

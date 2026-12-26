@@ -69,7 +69,10 @@ async function leftoversOnOneMac(entry: HostEntry,): Promise<readonly Leftover[]
   const noted = new Set(notes.flatMap(function names(note,) {
     return [
       note.name,
-      note.folder.slice(note.folder.lastIndexOf('/',) + 1,),
+      note.folder
+        .slice(note.folder
+          .lastIndexOf('/',)
+          + 1,),
     ];
   },),);
   /**
@@ -162,7 +165,6 @@ async function listOneMac(entry: HostEntry,): Promise<readonly VmInfo[]> {
   },);
   for (const note of notes) {
     if (isMacosNote(note,)) {
-      // oxlint-disable-next-line no-continue -- macOS notes were cleared above
       continue;
     }
     if ((note.state !== 'ready') || (note.machineId === undefined)

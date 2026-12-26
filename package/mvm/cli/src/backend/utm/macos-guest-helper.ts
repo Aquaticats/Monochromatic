@@ -190,9 +190,14 @@ fi`;
     ],
   },);
   if (answer.status !== 0) {
-    throw new Error(`building the macOS guest helper on host ${alias} failed with status ${String(answer.status,)}: ${(answer.stderr.trim() || answer.stdout.trim() || 'no output')}`,);
+    throw new Error(`building the macOS guest helper on host ${alias} failed with status ${String(answer.status,)}: ${(answer.stderr
+      .trim()
+      || answer.stdout
+        .trim()
+      || 'no output')}`,);
   }
-  if (answer.stdout.includes('BUILT',)) {
+  if (answer.stdout
+    .includes('BUILT',)) {
     tagged({
       tag: ensureMacosGuestHelper.name,
       l,

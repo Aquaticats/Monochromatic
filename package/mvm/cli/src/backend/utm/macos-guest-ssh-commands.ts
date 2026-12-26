@@ -37,16 +37,16 @@ const SSH_PROBE_PAUSE_MS = 1_000;
 /**
  Builds ssh's arguments for one command in a macOS guest through the Mac's
  alias, quiet on success so no address is printed.
- *
- * @param alias - SSH alias of the Mac
- *
- * @param address - guest address
- *
- * @param keyPath - machine's private key
- *
- * @param command - line the guest shell reads
- *
- * @returns arguments after ssh's own
+ 
+ @param alias - SSH alias of the Mac
+ 
+ @param address - guest address
+ 
+ @param keyPath - machine's private key
+ 
+ @param command - line the guest shell reads
+ 
+ @returns arguments after ssh's own
  */
 function macosGuestSshArgs({
   address,
@@ -84,20 +84,25 @@ function macosGuestSshArgs({
 /**
  Runs a command in a macOS guest by SSH with the given key, its words becoming
  the line the guest shell reads, and an optional input text on standard input.
- *
- * @param alias - SSH alias of the Mac
- *
- * @param address - guest address
- *
- * @param keyPath - machine's or base's private key
- *
- * @param input - text handed to standard input, absent for none
- *
- * @param standardInput - `end` gives an input already at its end, `forward` hands this process's own in
- *
- * @param words - words the caller gave
- *
- * @returns captured stdout, stderr and exit code
+ 
+ @param alias - SSH alias of the Mac
+ 
+ @param address - guest address
+ 
+ @param keyPath - machine's or base's private key
+ 
+ @param input - text handed to standard input, absent for none
+ 
+ @param standardInput - `end` gives an input already at its end, `forward` hands this process's own in
+ 
+ @param words - words the caller gave
+ 
+ @returns captured stdout, stderr and exit code
+
+ @example
+ ```ts
+ const result = await macosGuestExec();
+ ```
  */
 export async function macosGuestExec({
   address,
@@ -172,16 +177,21 @@ export async function macosGuestExec({
  Installs the machine's own public key in the guest's authorized keys through
  SSH with the base key, so every machine reaches its guest with a key of its
  own.
- *
- * @param alias - SSH alias of the Mac
- *
- * @param address - guest address read from the Mac's leases
- *
- * @param baseKeyPath - the base key on this computer
- *
- * @param publicKey - the machine's own public key line
- *
- * @returns the public key line once installed
+ 
+ @param alias - SSH alias of the Mac
+ 
+ @param address - guest address read from the Mac's leases
+ 
+ @param baseKeyPath - the base key on this computer
+ 
+ @param publicKey - the machine's own public key line
+ 
+ @returns the public key line once installed
+
+ @example
+ ```ts
+ const result = await installMacosMachineKey();
+ ```
  */
 export async function installMacosMachineKey({
   address,
@@ -215,7 +225,8 @@ export async function installMacosMachineKey({
       command,
     ],
   },);
-  if ((result.exitCode !== 0) || (!result.stdout.includes('KEY_INSTALLED',))) {
+  if ((result.exitCode !== 0) || (!result.stdout
+    .includes('KEY_INSTALLED',))) {
     throw new Error(`installing the machine's key in its macOS guest on host ${alias} failed with status ${String(result.exitCode,)}`,);
   }
   return publicKey;
@@ -224,14 +235,19 @@ export async function installMacosMachineKey({
 /**
  Waits until SSH with a key answers inside a freshly booted macOS guest,
  bounded.
- *
- * @param alias - SSH alias of the Mac
- *
- * @param address - guest address
- *
- * @param keyPath - key to reach the guest
- *
- * @param deadlineMs - longest the wait may last
+ 
+ @param alias - SSH alias of the Mac
+ 
+ @param address - guest address
+ 
+ @param keyPath - key to reach the guest
+ 
+ @param deadlineMs - longest the wait may last
+
+ @example
+ ```ts
+ const result = await waitForMacosGuestSsh();
+ ```
  */
 export async function waitForMacosGuestSsh({
   address,
@@ -249,6 +265,9 @@ export async function waitForMacosGuestSsh({
    */
   const startedAt = Date.now();
   while ((Date.now() - startedAt) < deadlineMs) {
+    /**
+     Answer of one SSH probe.
+     */
     // oxlint-disable-next-line no-await-in-loop -- one probe at a time, ending at the deadline
     const probe = await macosGuestExec({
       address,
@@ -266,18 +285,23 @@ export async function waitForMacosGuestSsh({
 
 /**
  Pushes bytes into a macOS guest file with the given key.
- *
- * @param alias - SSH alias of the Mac
- *
- * @param address - guest address
- *
- * @param keyPath - key to reach the guest
- *
- * @param guestPath - file to write in the guest
- *
- * @param content - bytes to write
- *
- * @returns the guest path
+ 
+ @param alias - SSH alias of the Mac
+ 
+ @param address - guest address
+ 
+ @param keyPath - key to reach the guest
+ 
+ @param guestPath - file to write in the guest
+ 
+ @param content - bytes to write
+ 
+ @returns the guest path
+
+ @example
+ ```ts
+ const result = await macosGuestPushFile();
+ ```
  */
 export async function macosGuestPushFile({
   address,
@@ -303,16 +327,21 @@ export async function macosGuestPushFile({
 
 /**
  Pulls a macOS guest file out with the given key.
- *
- * @param alias - SSH alias of the Mac
- *
- * @param address - guest address
- *
- * @param keyPath - key to reach the guest
- *
- * @param guestPath - file to read in the guest
- *
- * @returns its bytes
+ 
+ @param alias - SSH alias of the Mac
+ 
+ @param address - guest address
+ 
+ @param keyPath - key to reach the guest
+ 
+ @param guestPath - file to read in the guest
+ 
+ @returns its bytes
+
+ @example
+ ```ts
+ const result = await macosGuestPullFile();
+ ```
  */
 export async function macosGuestPullFile({
   address,
@@ -337,14 +366,19 @@ export async function macosGuestPullFile({
  Asks the macOS guest to shut down through SSH with its key and the base's
  password, as the trial did with `sudo shutdown -h now`. The password is handed
  on standard input and never printed.
- *
- * @param alias - SSH alias of the Mac
- *
- * @param address - guest address
- *
- * @param keyPath - key to reach the guest
- *
- * @param passwordPath - file holding the base's password on this computer
+ 
+ @param alias - SSH alias of the Mac
+ 
+ @param address - guest address
+ 
+ @param keyPath - key to reach the guest
+ 
+ @param passwordPath - file holding the base's password on this computer
+
+ @example
+ ```ts
+ const result = await shutdownMacosGuest();
+ ```
  */
 export async function shutdownMacosGuest({
   address,

@@ -10,6 +10,7 @@
  */
 
 import { readFile, } from 'node:fs/promises';
+import { setTimeout as delay, } from 'node:timers/promises';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
@@ -43,6 +44,21 @@ import { posixQuote, } from './utmctl.ts';
  */
 const l = tagged({ tag: 'mvm', },);
 
+//region Constants
+
+/**
+ Extra milliseconds a recorded process gets to answer after TERM, beyond its
+ tenths-of-a-second wait.
+ */
+const PROCESS_END_GRACE_MS = 30_000;
+
+/**
+ Milliseconds between two process checks while a guest shuts down.
+ */
+const PROCESS_POLL_PAUSE_MS = 1_000;
+
+//endregion Constants
+
 //region Process records
 
 /**
@@ -50,12 +66,17 @@ const l = tagged({ tag: 'mvm', },);
  time on the Mac, fenced with `\x1f` because the start time holds spaces.
 
  @param alias - SSH alias of the Mac
- *
- * @param pid - process number
- *
- * @param startedAt - start time as `ps -o lstart=` printed it
- *
- * @returns whether it is alive
+ 
+ @param pid - process number
+ 
+ @param startedAt - start time as `ps -o lstart=` printed it
+ 
+ @returns whether it is alive
+
+ @example
+ ```ts
+ const result = await recordedProcessAlive();
+ ```
  */
 export async function recordedProcessAlive({
   alias,
@@ -82,22 +103,29 @@ if kill -0 ${String(pid,)} 2>/dev/null && [ "$current" = ${posixQuote(startedAt,
       posixQuote(script,),
     ],
   },);
-  return (answer.status === 0) && (answer.stdout.trim() === 'ALIVE');
+  return (answer.status === 0) && (answer.stdout
+    .trim()
+    === 'ALIVE');
 }
 
 /**
  Ends one recorded process: TERM, wait bounded, then KILL, and answers whether
  it is gone.
- *
- * @param alias - SSH alias of the Mac
- *
- * @param pid - process number
- *
- * @param startedAt - start time as `ps -o lstart=` printed it
- *
- * @param waitTicks - tenths of a second to wait after TERM before KILL
- *
- * @returns whether it is gone
+ 
+ @param alias - SSH alias of the Mac
+ 
+ @param pid - process number
+ 
+ @param startedAt - start time as `ps -o lstart=` printed it
+ 
+ @param waitTicks - tenths of a second to wait after TERM before KILL
+ 
+ @returns whether it is gone
+
+ @example
+ ```ts
+ const result = await endRecordedProcess();
+ ```
  */
 export async function endRecordedProcess({
   alias,
@@ -127,24 +155,31 @@ if kill -0 "$pid" 2>/dev/null; then printf LEFT; else printf GONE; fi`;
    */
   const answer = await runOnHost({
     alias,
-    deadlineMs: (waitTicks * 100) + 30_000,
+    deadlineMs: (waitTicks * 100) + PROCESS_END_GRACE_MS,
     words: [
       'sh',
       '-c',
       posixQuote(script,),
     ],
   },);
-  return (answer.status === 0) && (answer.stdout.trim() === 'GONE');
+  return (answer.status === 0) && (answer.stdout
+    .trim()
+    === 'GONE');
 }
 
 /**
  Whether an attempt folder still stands on the Mac.
 
  @param alias - SSH alias of the Mac
- *
- * @param folder - attempt folder
- *
- * @returns whether it exists
+ 
+ @param folder - attempt folder
+ 
+ @returns whether it exists
+
+ @example
+ ```ts
+ const result = await folderStands();
+ ```
  */
 export async function folderStands({
   alias,
@@ -164,7 +199,9 @@ export async function folderStands({
       posixQuote(`if [ -e ${posixQuote(folder,)} ]; then printf YES; else printf NO; fi`,),
     ],
   },);
-  return (answer.status === 0) && (answer.stdout.trim() === 'YES');
+  return (answer.status === 0) && (answer.stdout
+    .trim()
+    === 'YES');
 }
 
 //endregion Process records
@@ -174,10 +211,10 @@ export async function folderStands({
 /**
  Tries a shutdown inside the guest through SSH with the machine's own key and
  the base's password.
- *
- * @param alias - SSH alias of the Mac
- *
- * @param note - note of the machine
+ 
+ @param alias - SSH alias of the Mac
+ 
+ @param note - note of the machine
  */
 async function tryGuestShutdown({
   alias,
@@ -248,14 +285,17 @@ async function tryGuestShutdown({
  Ends a macOS machine a note names: the maker's process, the guest by shutdown
  the helper's stop sequence, the helper process, and the attempt folder, and
  proves process and folder are gone.
- *
- * @param alias - Mac alias
- *
- * @param note - the note
- *
- * @param os - host operating system
- *
- * @returns proof nothing remains, or what is left
+ 
+ @param alias - Mac alias
+ 
+ @param note - the note
+
+ @returns proof nothing remains, or what is left
+
+ @example
+ ```ts
+ const result = await endMacosMachine();
+ ```
  */
 export async function endMacosMachine({
   alias,
@@ -329,7 +369,9 @@ export async function endMacosMachine({
       /**
        Milliseconds to wait for the guest shutdown before asking the helper to stop.
        */
-      const shutdownWaitMs = Number((process.env.MVM_UTM_MACOS_SHUTDOWN_WAIT_MS ?? '').trim() || '20000',);
+      const shutdownWaitMs = Number((process.env
+        .MVM_UTM_MACOS_SHUTDOWN_WAIT_MS
+        ?? '').trim() || '20000',);
       /**
        When the wait for the helper to exit started.
        */
@@ -343,12 +385,7 @@ export async function endMacosMachine({
         },);
         if (!stopped) {
           // oxlint-disable-next-line no-await-in-loop -- wait between process checks
-          await new Promise(function pause(resolve,) {
-            setTimeout(
-              resolve,
-              1_000,
-            );
-          },);
+          await delay(PROCESS_POLL_PAUSE_MS,);
         }
       }
       if (!stopped) {

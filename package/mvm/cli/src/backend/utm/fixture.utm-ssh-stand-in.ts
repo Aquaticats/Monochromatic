@@ -233,13 +233,19 @@ fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'launchctl-calls.jso
   );
   // vm_stat prints a Mac's page counters with plenty of memory programs could have.
   await writeFile(
-    join(bin, 'vm_stat',),
+    join(
+      bin,
+      'vm_stat',
+    ),
     "#!/bin/sh\nprintf 'Mach Virtual Memory Statistics: (page size of 16384 bytes)\\nPages free: 1000000.\\nPages inactive: 1000000.\\nPages speculative: 100000.\\nPages wired down: 1000.\\n'\n",
     { mode: 0o755, },
   );
   // cp drops macOS's -c flag and copies the rest with the system cp.
   await writeFile(
-    join(bin, 'cp',),
+    join(
+      bin,
+      'cp',
+    ),
     `#!/usr/bin/env node
 const { spawnSync } = require('node:child_process')
 const args = process.argv.slice(2).filter((arg) => arg !== '-c')
@@ -250,7 +256,10 @@ process.exitCode = result.status ?? 1
   );
   // swiftc writes an executable stand-in helper that runs the helper fixture.
   await writeFile(
-    join(bin, 'swiftc',),
+    join(
+      bin,
+      'swiftc',
+    ),
     `#!/usr/bin/env node
 const fs = require('node:fs')
 const path = require('node:path')
@@ -258,14 +267,17 @@ const args = process.argv.slice(2)
 const out = args[args.indexOf('-o') + 1]
 fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'swiftc-calls.jsonl'), JSON.stringify(args) + '\\n')
 const newline = String.fromCharCode(10)
-const script = ['#!/bin/sh', 'exec ' + JSON.stringify(process.execPath) + ' ' + JSON.stringify(${JSON.stringify(HELPER_STAND_IN)}) + ' \"$@\"'].join(newline) + newline
+const script = ['#!/bin/sh', 'exec ' + JSON.stringify(process.execPath) + ' ' + JSON.stringify(${JSON.stringify(HELPER_STAND_IN)}) + ' "$@"'].join(newline) + newline
 fs.writeFileSync(out, script, { mode: 0o755 })
 `,
     { mode: 0o755, },
   );
   // codesign logs its call and checks the virtualization entitlement was named.
   await writeFile(
-    join(bin, 'codesign',),
+    join(
+      bin,
+      'codesign',
+    ),
     `#!/usr/bin/env node
 const fs = require('node:fs')
 const path = require('node:path')

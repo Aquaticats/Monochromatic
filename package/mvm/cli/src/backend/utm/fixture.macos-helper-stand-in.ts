@@ -18,12 +18,15 @@ import { setTimeout as delay, } from 'node:timers/promises';
 /**
  State directory the stand-in reads its world from.
  */
-const state = process.env.MVM_FAKE_SSH_STATE ?? '';
+const state = process.env
+  .MVM_FAKE_SSH_STATE
+  ?? '';
 
 /**
  Arguments after the helper path.
  */
-const args = process.argv.slice(2,);
+const args = process.argv
+  .slice(2,);
 
 await appendFile(
   join(
@@ -66,7 +69,11 @@ if (args[0] === 'reid') {
       /**
        Octet without leading zeroes.
        */
-      return Number.parseInt(octet, 16,).toString(16,);
+      return Number.parseInt(
+        octet,
+        16,
+      )
+        .toString(16,);
     },)
     .join(':',);
   await appendFile(
@@ -76,19 +83,25 @@ if (args[0] === 'reid') {
     ),
     `{\n\tname=${name}\n\tip_address=192.0.2.20\n\thw_address=1,${shortMac}\n\tidentifier=1,${shortMac}\n\tlease=0x1\n}\n`,
   );
-  process.stdout.write(`UUID ${uuid}\n`,);
+  process.stdout
+    .write(`UUID ${uuid}\n`,);
 }
 else if (args[0] === 'run') {
-  process.stdout.write('STARTED\n',);
-  process.once('SIGTERM', function stop() {
-    process.stdout.write('STOPPED\n',);
-    // oxlint-disable-next-line unicorn/no-process-exit -- the stand-in helper ends at once on TERM
-    process.exit(0);
-  },);
+  process.stdout
+    .write('STARTED\n',);
+  process.once(
+    'SIGTERM',
+    function stop() {
+      process.stdout
+        .write('STOPPED\n',);
+      process.exit(0);
+    },
+  );
   await delay(20_000,);
   process.exitCode = 0;
 }
 else {
-  process.stderr.write('unknown helper subcommand\n',);
+  process.stderr
+    .write('unknown helper subcommand\n',);
   process.exitCode = 1;
 }

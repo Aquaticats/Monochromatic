@@ -36,12 +36,17 @@ const LEASE_POLL_PAUSE_MS = 1_000;
 /**
  Finds the address of a guest in macOS's DHCP lease file by its hardware address.
  The file is read on the Mac; nothing here prints an address.
- *
- * @param alias - SSH alias of the Mac
- *
- * @param macAddress - hardware address the machine's bundle carries
- *
- * @returns the address, or empty text when the lease has not been written yet
+ 
+ @param alias - SSH alias of the Mac
+ 
+ @param macAddress - hardware address the machine's bundle carries
+ 
+ @returns the address, or empty text when the lease has not been written yet
+
+ @example
+ ```ts
+ const result = await macosGuestAddressFromLease();
+ ```
  */
 export async function macosGuestAddressFromLease({
   alias,
@@ -59,7 +64,11 @@ export async function macosGuestAddressFromLease({
       /**
        Octet without its leading zero.
        */
-      return Number.parseInt(octet, 16,).toString(16,);
+      return Number.parseInt(
+        octet,
+        16,
+      )
+        .toString(16,);
     },)
     .join(':',);
   /**
@@ -97,24 +106,30 @@ awk -v mac=${posixQuote(shortMac,)} '
   },);
   if (answer.status !== 0)
     return '';
-  return answer.stdout.trim();
+  return answer.stdout
+    .trim();
 }
 
 /**
  Waits until the Mac's lease file names an address for this machine's hardware
  address, bounded.
- *
- * @param alias - SSH alias of the Mac
- *
- * @param macAddress - hardware address of the machine
- *
- * @param deadlineMs - longest the wait may last
- *
- * @param name - machine name for the refusal
- *
- * @returns the address
- *
- * @throws Error when no address appears before the deadline
+ 
+ @param alias - SSH alias of the Mac
+ 
+ @param macAddress - hardware address of the machine
+ 
+ @param deadlineMs - longest the wait may last
+ 
+ @param name - machine name for the refusal
+ 
+ @returns the address
+ 
+ @throws Error when no address appears before the deadline
+
+ @example
+ ```ts
+ const result = await waitForMacosGuestAddress();
+ ```
  */
 export async function waitForMacosGuestAddress({
   alias,
@@ -132,10 +147,10 @@ export async function waitForMacosGuestAddress({
    */
   const startedAt = Date.now();
   while ((Date.now() - startedAt) < deadlineMs) {
-    // oxlint-disable-next-line no-await-in-loop -- one lease read at a time, ending at the deadline
     /**
      Address the lease file names.
      */
+    // oxlint-disable-next-line no-await-in-loop -- one lease read at a time, ending at the deadline
     const address = await macosGuestAddressFromLease({
       alias,
       macAddress,
