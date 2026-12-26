@@ -688,7 +688,15 @@ fn measure_the_split_pull_against_native_git() {
 /// ```
 #[test]
 fn a_pull_waits_behind_a_held_commit_and_lands_after_it() {
-    let fixture: Fixture = fixture("pull-behind-held-commit");
+    for round in 0..10 {
+        a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round);
+    }
+}
+
+/// One round of the pull-behind-a-held-commit control.
+fn a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round: usize) {
+    let fixture: Fixture = fixture(format!("pull-behind-held-commit-{round}").as_str());
+    super::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
     let repo: PathBuf = diverged_with_remote(&fixture);
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
@@ -723,6 +731,7 @@ fn a_pull_waits_behind_a_held_commit_and_lands_after_it() {
         format!("merge-intent:pause:{}", markers.display()),
     );
     command
+        .env("MONOCHROMATIC_VERBOSE", "true")
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
@@ -742,19 +751,23 @@ fn a_pull_waits_behind_a_held_commit_and_lands_after_it() {
     assert_eq!(
         output.status.code(),
         Some(0),
-        "the pull waits behind the held commit: {pull_said}"
+        "the pull waits behind the held commit: {pull_said}\n{}",
+        evidence(&fixture, repo.as_path())
     );
     assert!(
         pull_said.contains("earlier held commit")
             && pull_said.contains("saved on refs/cli-git/kept/"),
         "the pull names the held commit and saves its merge: {pull_said}"
     );
-    let status = super::commit::run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let mut status_command: std::process::Command = wrapped_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    status_command.env("MONOCHROMATIC_VERBOSE", "true");
+    let status: Observed = observe(&mut status_command, b"");
     let status_said: String = String::from_utf8_lossy(&status.stderr).into_owned();
     assert_eq!(
         status.code,
         Some(0),
-        "the one command after the lock goes runs: {status_said}"
+        "the one command after the lock goes runs: {status_said}\n{}",
+        evidence(&fixture, repo.as_path())
     );
     let subjects: String = git_text(&fixture, repo.as_path(), &["log", "--format=%s"]);
     assert_eq!(
@@ -778,6 +791,54 @@ fn a_pull_waits_behind_a_held_commit_and_lands_after_it() {
         "the merged file holds the feature change"
     );
     remove_settled(&fixture);
+}
+
+/// What:
+///  The records,
+///  journal,
+///  service log and process numbers of one pull-behind-held round,
+///  for a failure message.
+/// Why:
+///  A race between two writers of one merge record is told by which process held which record.
+fn evidence(
+    fixture: &Fixture,
+    repo: &Path,
+) -> String {
+    let mut out: String = String::new();
+    out.push_str("\n-- merge records --\n");
+    if let Ok(entries) = std::fs::read_dir(repo.join(".git/monochromatic-git-policy-cli-merges")) {
+        let mut names: Vec<PathBuf> = entries.flatten().map(|entry| return entry.path()).collect();
+        names.sort();
+        for path in names {
+            out.push_str(&format!("{}: {}\n", path.display(), std::fs::read_to_string(path.as_path()).unwrap_or_default()));
+        }
+    }
+    out.push_str("\n-- service journal --\n");
+    if let Ok(entries) = std::fs::read_dir(fixture.root.join("journal")) {
+        let mut names: Vec<PathBuf> = entries.flatten().map(|entry| return entry.path()).collect();
+        names.sort();
+        for path in names {
+            let name: String = path.file_name().and_then(|name| return name.to_str()).unwrap_or("").to_owned();
+            if name.ends_with(".open") || name.ends_with(".indexed") {
+                out.push_str(&format!("{}: {}\n", path.display(), std::fs::read_to_string(path.as_path()).unwrap_or_default()));
+            }
+        }
+    }
+    out.push_str("\n-- services --\n");
+    if let Ok(service) = fixture.service.lock()
+        && let Some(started) = service.as_ref()
+    {
+        for (key, child) in started.children.lock().expect("children").iter() {
+            out.push_str(&format!("service {} pid {}\n", key.display(), child.id()));
+        }
+    }
+    out.push_str("\n-- service log --\n");
+    out.push_str(&std::fs::read_to_string(fixture.root.join("service.log")).unwrap_or_default());
+    out.push_str("\n-- history --\n");
+    out.push_str(&git_text(fixture, repo, &["log", "--all", "--oneline", "--decorate", "-12"]));
+    out.push_str("\n-- reflog --\n");
+    out.push_str(&git_text(fixture, repo, &["reflog", "-12"]));
+    return out;
 }
 
 /// The same pull behind an empty `index.lock` that nothing holds removes it and takes the working tree along,
