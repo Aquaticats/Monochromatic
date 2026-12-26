@@ -47,7 +47,7 @@ fn printed_allow_command(doctor: &str) -> String {
     let Some(end) = rest.find('`') else {
         panic!("doctor's grant command has no closing backtick: {doctor}");
     };
-    return String::from(rest[..end]);
+    return String::from(&rest[..end]);
 }
 
 /// Run one printed `zfs allow` command as root.
