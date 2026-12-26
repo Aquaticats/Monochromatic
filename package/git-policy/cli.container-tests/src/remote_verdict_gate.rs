@@ -26,6 +26,8 @@ use crate::guest_options_bounds::FOLDER_MODE;
 use crate::guest_options_guest_facts::GuestFacts;
 /// Import the running build of the gate's program.
 use crate::remote_ready_program_thread::RunningProgramBuild;
+/// Import the machines a destroy call selects.
+use crate::remote_machine_destroy::DestroyChoice;
 /// Import the words and records of a checks call beside a gate.
 use crate::remote_verdict_checks_machine::{
     checks_machine_name_of,
@@ -162,7 +164,12 @@ pub fn remote_gate_main<Machine: RemoteGateMachineOperations + ?Sized>(
     };
     make_log_folder(&call.log_dir)?;
     if options.step == RentedGateStep::Destroy {
-        return machine.destroy_the_machines_of_the_round(&chosen, &backend);
+        let choice: DestroyChoice = if options.all {
+            DestroyChoice::AllOfPrefix(options.prefix.clone())
+        } else {
+            DestroyChoice::Named(options.name.clone())
+        };
+        return machine.destroy_the_machines_of_the_round(&chosen, &backend, &choice);
     }
     // A checks call beside a gate is the only step that runs beside one,
     // on the machine named after the gate's.

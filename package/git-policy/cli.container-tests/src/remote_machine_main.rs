@@ -31,8 +31,11 @@ use crate::remote_machine_create::{
     RemoteMachineCreateFailure,
     make_the_machine_when_none_is_listed,
 };
-/// Import the destroy step that ends every machine of the round's prefix.
-use crate::remote_machine_destroy::destroy_the_machines_of_the_round;
+/// Import the destroy step and the machines it selects.
+use crate::remote_machine_destroy::{
+    DestroyChoice,
+    destroy_the_machines_of_the_round,
+};
 /// Import the failure type this call answers with and the rented machine refusal it wraps.
 use crate::remote_machine_error::{
     RemoteMachineFailure,
@@ -237,7 +240,17 @@ pub fn main<R: RemoteMachineProgramRunner, H: RemoteMachineHooks>(
     let chosen: GuestFacts = chosen_facts(&options, log_dir);
     make_log_folder(chosen.log_dir.as_str())?;
     if options.step == RentedStep::Destroy {
-        return destroy_the_machines_of_the_round(runner, &chosen, &backend, report)
+        let choice: DestroyChoice = if options.all {
+            DestroyChoice::AllOfPrefix(
+                options
+                    .prefix
+                    .clone()
+                    .expect("destroy --all always parses its prefix"),
+            )
+        } else {
+            DestroyChoice::Named(options.name.clone())
+        };
+        return destroy_the_machines_of_the_round(runner, &chosen, &backend, &choice, report)
             .map_err(RemoteMachineFailure::Refusal);
     }
     let source: RentedCommitSource = match commit_source {

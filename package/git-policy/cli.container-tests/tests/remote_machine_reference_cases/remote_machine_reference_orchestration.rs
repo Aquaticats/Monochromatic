@@ -25,6 +25,7 @@ use git_policy_cli_container_tests::remote_machine_create::{
     make_the_machine_when_none_is_listed,
 };
 use git_policy_cli_container_tests::remote_machine_destroy::{
+    DestroyChoice,
     MachineDestroyOutcome,
     destroy_one_machine,
     destroy_the_machines_of_the_round,
@@ -39,9 +40,11 @@ use git_policy_cli_container_tests::remote_machine_listing::{
 use git_policy_cli_container_tests::remote_machine_machines_of_a_round::{
     line_of_a_machine_that_failed_to_end,
     line_of_ending_a_machine,
+    line_of_ending_every_machine_of_the_prefix,
     line_of_machines_still_standing,
     line_of_nothing_left_after_a_step_that_failed,
     line_of_nothing_of_the_prefix_left,
+    prefix_of_the_machines_name,
 };
 use git_policy_cli_container_tests::remote_machine_main::{
     RemoteMachineHooks,
@@ -267,7 +270,11 @@ fn replay_destroy(
     let failures: &Value = input.get("failures").unwrap_or(&Value::Null);
     let mut runner: ScriptedRunner = ScriptedRunner::from_input(input, failures);
     let mut report = |_line: &str| {};
-    let result = destroy_the_machines_of_the_round(&mut runner, &chosen, &backend, &mut report);
+    let prefix: String = prefix_of_the_machines_name(chosen.name.as_str())
+        .expect("fixture names a round's machine");
+    let choice: DestroyChoice = DestroyChoice::AllOfPrefix(prefix);
+    let result =
+        destroy_the_machines_of_the_round(&mut runner, &chosen, &backend, &choice, &mut report);
     let outcome: Value = match result {
         Ok(status) => object_value(vec![
             ("kind", Value::String(String::from("ok"))),
@@ -520,8 +527,11 @@ fn create_and_destroy_report_lines_name_the_backend_and_standing_machines() {
             lines.push(line.to_owned());
         };
         // `status` is the destroy call's returned status.
+        let prefix: String = prefix_of_the_machines_name(chosen.name.as_str())
+            .expect("fixture names a round's machine");
+        let choice: DestroyChoice = DestroyChoice::AllOfPrefix(prefix);
         let status: i32 =
-            destroy_the_machines_of_the_round(&mut runner, &chosen, &backend, &mut report)
+            destroy_the_machines_of_the_round(&mut runner, &chosen, &backend, &choice, &mut report)
                 .expect("destroy returns");
         return (status, lines, backend, runner);
     };
@@ -531,6 +541,11 @@ fn create_and_destroy_report_lines_name_the_backend_and_standing_machines() {
     assert_eq!(
         ends_lines,
         vec![
+            line_of_ending_every_machine_of_the_prefix(
+                "zh-",
+                &[String::from("zh-r2"), String::from("zh-r3")],
+                "ovh",
+            ),
             line_of_ending_a_machine("zh-r2", "zh-", "ovh"),
             line_of_ending_a_machine("zh-r3", "zh-", "ovh"),
             line_of_nothing_of_the_prefix_left("zh-", 2, "ovh"),
@@ -549,6 +564,11 @@ fn create_and_destroy_report_lines_name_the_backend_and_standing_machines() {
     assert_eq!(
         standing_lines,
         vec![
+            line_of_ending_every_machine_of_the_prefix(
+                "zh-",
+                &[String::from("zh-r1"), String::from("zh-r2")],
+                "ovh",
+            ),
             line_of_ending_a_machine("zh-r1", "zh-", "ovh"),
             line_of_ending_a_machine("zh-r2", "zh-", "ovh"),
             line_of_a_machine_that_failed_to_end("zh-r2", failure_reason, "ovh"),
@@ -582,6 +602,11 @@ fn create_and_destroy_report_lines_name_the_backend_and_standing_machines() {
     assert_eq!(
         both_lines,
         vec![
+            line_of_ending_every_machine_of_the_prefix(
+                "zh-",
+                &[String::from("zh-r1"), String::from("zh-r2")],
+                "ovh",
+            ),
             line_of_ending_a_machine("zh-r1", "zh-", "ovh"),
             line_of_a_machine_that_failed_to_end("zh-r1", failure_reason, "ovh"),
             line_of_ending_a_machine("zh-r2", "zh-", "ovh"),
@@ -604,6 +629,11 @@ fn create_and_destroy_report_lines_name_the_backend_and_standing_machines() {
     assert_eq!(
         failed_lines,
         vec![
+            line_of_ending_every_machine_of_the_prefix(
+                "zh-",
+                &[String::from("zh-r1"), String::from("zh-r2")],
+                "ovh",
+            ),
             line_of_ending_a_machine("zh-r1", "zh-", "ovh"),
             line_of_a_machine_that_failed_to_end("zh-r1", failure_reason, "ovh"),
             line_of_ending_a_machine("zh-r2", "zh-", "ovh"),
@@ -633,6 +663,11 @@ fn create_and_destroy_report_lines_name_the_backend_and_standing_machines() {
     assert_eq!(
         virtual_lines,
         vec![
+            line_of_ending_every_machine_of_the_prefix(
+                "zh-",
+                &[String::from("zh-r1"), String::from("zh-r2")],
+                "auto",
+            ),
             line_of_ending_a_machine("zh-r1", "zh-", "auto"),
             line_of_ending_a_machine("zh-r2", "zh-", "auto"),
             line_of_nothing_of_the_prefix_left("zh-", 2, "auto"),

@@ -6,6 +6,8 @@ use crate::guest_options_backend::GuestBackend;
 use crate::remote_machine_error::RentedMachineError;
 /// Import the account name a machine's commands are wrapped to run as.
 use crate::remote_machine_layout::RENTED_MACHINE_ACCOUNT;
+/// Import the reader that validates a round's prefix word.
+use crate::remote_machine_machines_of_a_round::prefix_of_the_round_word;
 /// Import the borrowed path type the default log folder is built from.
 use std::path::Path;
 
@@ -82,11 +84,18 @@ pub const ACTION_TIMEOUT_MS: i64 = 2_400_000;
 pub struct RentedOptions {
     /// Which step the command line asks for.
     pub step: RentedStep,
-    /// The machine name the command line names.
+    /// The machine name the command line names,
+    /// empty when destroy takes `--all`.
     pub name: String,
     /// The words after the machine name that filter the tests,
     /// empty for steps that take none.
     pub filter_words: Vec<String>,
+    /// Whether destroy takes every machine of the prefix instead of a named one.
+    pub all: bool,
+    /// The round's prefix,
+    /// with its hyphen,
+    /// when `--prefix` named one.
+    pub prefix: Option<String>,
 }
 
 /// The host log folder a call writes to.
@@ -131,6 +140,28 @@ fn without_the_backend_word(words: &[String]) -> Vec<String> {
     return kept;
 }
 
+/// Take one flag and the value after it from the words.
+fn take_flag_value(
+    words: &mut Vec<String>,
+    flag: &str,
+) -> Result<Option<String>, RentedMachineError> {
+    let Some(at) = words.iter().position(|word| return word == flag) else {
+        return Ok(None);
+    };
+    let Some(value) = words.get(at.saturating_add(1)).cloned() else {
+        return Err(RentedMachineError::new(format!(
+            "{flag} needs a value after it"
+        )));
+    };
+    let _removed: std::vec::Drain<'_, String> = words.drain(at..at.saturating_add(2));
+    if words.iter().any(|word| return word == flag) {
+        return Err(RentedMachineError::new(format!(
+            "{flag} was given twice, and one call names one prefix"
+        )));
+    }
+    return Ok(Some(value));
+}
+
 /// Read one command line into the action,
 /// machine name and filter words.
 pub fn rented_options_of(argv: &[String]) -> Result<RentedOptions, RentedMachineError> {
@@ -141,9 +172,53 @@ pub fn rented_options_of(argv: &[String]) -> Result<RentedOptions, RentedMachine
         )));
     };
     let after_step: &[String] = if argv.is_empty() { &[] } else { &argv[1..] };
-    let positionals: Vec<String> = without_the_backend_word(after_step);
+    let mut positionals: Vec<String> = without_the_backend_word(after_step);
+    let mut all: bool = false;
+    let mut prefix: Option<String> = None;
+    if step == RentedStep::Destroy {
+        all = positionals.iter().any(|word| return word == "--all");
+        positionals.retain(|word| return word != "--all");
+        let given_prefix: Option<String> = take_flag_value(&mut positionals, "--prefix")?;
+        if let Some(word) = given_prefix {
+            prefix = Some(prefix_of_the_round_word(word.as_str())?);
+        }
+        if all {
+            if !positionals.is_empty() {
+                let quoted: Vec<String> = positionals
+                    .iter()
+                    .map(|word| return format!("'{word}'"))
+                    .collect();
+                return Err(RentedMachineError::new(format!(
+                    "destroy --all takes no machine's name, and this call gave {}",
+                    quoted.join(", ")
+                )));
+            }
+            let Some(_named_prefix) = prefix.as_deref() else {
+                return Err(RentedMachineError::new(String::from(
+                    "destroy --all needs the round's prefix: give '--prefix <the round's two letters>' so it ends every machine of that prefix"
+                )));
+            };
+            return Ok(RentedOptions {
+                step,
+                name: String::new(),
+                filter_words: Vec::new(),
+                all,
+                prefix,
+            });
+        }
+        if prefix.is_some() {
+            return Err(RentedMachineError::new(String::from(
+                "destroy with a machine's name reads the round's prefix from that name, so it takes no --prefix: give the machine's name alone, or give --all with --prefix to end every machine of a prefix"
+            )));
+        }
+    }
     let name: String = positionals.first().cloned().unwrap_or_default();
     if name.is_empty() {
+        if step == RentedStep::Destroy {
+            return Err(RentedMachineError::new(String::from(
+                "no machine named: give the machine after destroy, as 'native:rented:destroy -- <machine>' does, or give --all with --prefix to end every machine of a prefix"
+            )));
+        }
         return Err(RentedMachineError::new(format!(
             "no machine named: give the machine after the action, as 'native:rented:{} -- <machine>' does",
             step.as_str()
@@ -169,6 +244,8 @@ pub fn rented_options_of(argv: &[String]) -> Result<RentedOptions, RentedMachine
         step,
         name,
         filter_words: after_name,
+        all,
+        prefix,
     });
 }
 

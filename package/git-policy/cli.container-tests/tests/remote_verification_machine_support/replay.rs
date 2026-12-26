@@ -9,6 +9,8 @@ use git_policy_cli_container_tests::guest_options_backend::{
     kind_of,
 };
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
+use git_policy_cli_container_tests::remote_machine_destroy::DestroyChoice;
+use git_policy_cli_container_tests::remote_machine_machines_of_a_round::prefix_of_the_machines_name;
 use git_policy_cli_container_tests::remote_machine_program_runner::CliRemoteMachineProgramRunner;
 use git_policy_cli_container_tests::remote_prepare_gate_prepare_script::gate_preparation_script_of;
 use git_policy_cli_container_tests::remote_prepare_machine_pins::repository_rented_machine_pins;
@@ -216,7 +218,16 @@ fn run_local(
         }
         "destroyTheMachinesOfTheRound" => {
             let (machine, captured) = machine_with_outputs(paths);
-            let result = machine.destroy_the_machines_of_the_round(&chosen, &backend);
+            let prefix: String = input
+                .get("allPrefix")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+                .unwrap_or_else(|| {
+                    return prefix_of_the_machines_name(chosen.name.as_str())
+                        .expect("captured round name carries a prefix");
+                });
+            let choice: DestroyChoice = DestroyChoice::AllOfPrefix(prefix);
+            let result = machine.destroy_the_machines_of_the_round(&chosen, &backend, &choice);
             let (stdout, stderr) = captured.text();
             return Observation {
                 result: result
