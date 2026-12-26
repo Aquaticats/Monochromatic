@@ -14,7 +14,7 @@ import {
 } from './ci-push-checks-browser-tests-kinds.ts';
 import { buildTargetNamesOf, } from './ci-push-checks-browser-tests-suite-needs.ts';
 import { targetsIn, } from './ci-push-checks-build-targets.ts';
-import { oxlintTaskNamesOf, } from './ci-push-checks-test-tasks.ts';
+import { oxlintTaskNamesOf, } from './ci-push-checks-task-programs.ts';
 import { CLOSURE_RUST_CHECK_ID, } from './ci-push-checks-closure-record-state.ts';
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
 import { RUST_LINT_CHECK_ID, } from './ci-push-checks-rust-lint-check.ts';

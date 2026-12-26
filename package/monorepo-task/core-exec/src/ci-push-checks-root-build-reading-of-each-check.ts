@@ -22,18 +22,11 @@ import {
   PACKAGE_TESTS_CHECK_ID,
   type CommitTextReader,
 } from './ci-push-checks-package-tests-check.ts';
-import {
-  actionFilesUsedBy,
-  importClosureOf,
-  JOB_WORKFLOW_PATH,
-  jobTextOf,
-  programsStartedBy,
-} from './ci-push-checks-package-tests-job-files.ts';
+import { ownTextsOf, } from './ci-push-checks-job-own-texts.ts';
 import { stepsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import { PACKAGE_TEST_RUNNER_NEEDS, } from './ci-push-checks-tested-package-runner-needs.data.ts';
-import { TEST_TASK_LIST_PATHS, } from './ci-push-checks-test-tasks-no-job-runs.ts';
-import { oxlintTaskNamesOf, } from './ci-push-checks-test-tasks.ts';
+import { oxlintTaskNamesOf, } from './ci-push-checks-task-programs.ts';
 import { pantsTargetAddressOf, } from './pants-task-invocation.ts';
 import {
   NOTHING_FOUND,
@@ -48,19 +41,6 @@ import {
 } from './ci-push-checks-what-a-root-build-change-reaches.ts';
 
 //region What each job runs
-
-/**
- The settings Pants reads, which name targets of the root by their environments.
- */
-const PANTS_SETTINGS_PATH = 'pants.toml';
-
-/**
- What a job's lines say when it puts Pants on the runner or runs it. A job that says neither runs no target.
- */
-const RUNS_PANTS_MARKS: readonly string[] = [
-  '/actions/pants-setup',
-  'run: pants ',
-];
 
 /**
  The targets every check that builds a package runs of its folder, whether or not the folder declares them.
@@ -194,80 +174,6 @@ function lintStartsOf({
  */
 function noTargets(): readonly string[] {
   return [];
-}
-
-/**
- The texts that name what one job itself runs: its lines, its composite actions, the programs those start with everything
- they import, and the settings Pants reads. None for a job that runs no Pants.
-
- @param job - the job's id in the workflow
-
- @param textsOf - reads files of the commit under test, leaving out what it does not hold
-
- @param folderOfName - the folder of each workspace package by name
-
- @returns the texts
-
- @example
- ```ts
- await ownTextsOf({ job: 'oxlint-packages', textsOf, folderOfName });
- ```
- */
-async function ownTextsOf({
-  job,
-  textsOf,
-  folderOfName,
-}: {
-  readonly job: string;
-  readonly textsOf: (paths: readonly string[],) => Promise<ReadonlyMap<string, string>>;
-  readonly folderOfName: ReadonlyMap<string, string>;
-},): Promise<readonly string[]> {
-  /**
-   The workflow that holds the job.
-   */
-  const workflowText = (await textsOf([JOB_WORKFLOW_PATH,],)).get(JOB_WORKFLOW_PATH,) ?? '';
-  if (workflowText === '') return [];
-  /**
-   The job's own lines.
-   */
-  const jobText = jobTextOf({
-    workflowText,
-    job,
-  },);
-  if (!RUNS_PANTS_MARKS.some(function says(mark: string,): boolean {
-    return jobText.includes(mark,);
-  },)) return [];
-  /**
-   The composite actions the job uses.
-   */
-  const actions = await textsOf(actionFilesUsedBy(jobText,),);
-  /**
-   The job's lines and its actions'.
-   */
-  const steps = [
-    jobText,
-    ...actions.values(),
-  ];
-  /**
-   The programs the steps start and what they import.
-   */
-  const programs = await importClosureOf({
-    entries: steps.flatMap(function programsOfStep(text: string,): readonly string[] {
-      return programsStartedBy(text,);
-    },),
-    textsOf,
-    folderOfName,
-  },);
-  return [
-    ...steps,
-    ...(await textsOf([
-      ...programs.filter(function isFile(path: string,): boolean {
-        // The list of tasks no job runs is imported, and what it names is what the job does not run.
-        return (!path.endsWith('/',)) && (!TEST_TASK_LIST_PATHS.includes(path,));
-      },),
-      PANTS_SETTINGS_PATH,
-    ],)).values(),
-  ];
 }
 
 //endregion What each job runs

@@ -29,7 +29,7 @@ import {
   leftOutAddressesOf,
   packageTasksOf,
 } from './ci-push-checks-package-tests-targets.ts';
-import { oxlintTaskNamesOf, } from './ci-push-checks-test-tasks.ts';
+import { oxlintTaskNamesOf, } from './ci-push-checks-task-programs.ts';
 import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
 import { OTHER_CHECKS_TASKS, } from './ci-push-checks-plan-package-inputs.ts';
 import { isRustLintCrateFolder, } from './ci-push-checks-rust-lint-check.ts';

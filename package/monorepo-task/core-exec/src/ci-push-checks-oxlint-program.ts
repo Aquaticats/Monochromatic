@@ -41,7 +41,7 @@ import {
   pathWithPackageBins,
 } from './ci-push-checks-oxlint-program-helpers.ts';
 import { targetsIn, } from './ci-push-checks-build-targets.ts';
-import { oxlintTaskNamesOf, } from './ci-push-checks-test-tasks.ts';
+import { oxlintTaskNamesOf, } from './ci-push-checks-task-programs.ts';
 
 //region The task declarations and answer shapes
 

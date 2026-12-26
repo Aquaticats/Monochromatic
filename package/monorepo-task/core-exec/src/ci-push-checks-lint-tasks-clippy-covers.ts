@@ -101,8 +101,14 @@ function cargoCommandsOf(body: BuildTarget,): readonly string[] {
    */
   const call = 'runCargo([';
   for (const script of given.scripts) {
+    /**
+     Where this call stands in the script.
+     */
     let at = script.indexOf(call,);
     while (at !== (-1)) {
+      /**
+       Where the subcommand argument begins after the call.
+       */
       let start = at + call.length;
       while ((script[start] === ' ') || (script[start] === '\n')) start += 1;
       /**
@@ -117,7 +123,12 @@ function cargoCommandsOf(body: BuildTarget,): readonly string[] {
           quote,
           start + 1,
         );
-        if ((end !== (-1)) && (script.slice(start + 1, end,) !== '')) commands.push(script.slice(start + 1, end,),);
+        if ((end !== (-1)) && (script.slice(start + 1, end,) !== '')) {
+          commands.push(script.slice(
+            start + 1,
+            end,
+          ),);
+        }
       }
       at = script.indexOf(
         call,
@@ -165,11 +176,12 @@ function isCoveredBody({
   const cargoCommands = cargoCommandsOf(body,);
   if (
     (cargoCommands.length > 0)
-    && cargoCommands.every(function isCoveredCommand(command: string,): boolean {
-      return COMMANDS_CLIPPY_COVERS.has(command,);
-    },)
+      && cargoCommands.every(function isCoveredCommand(command: string,): boolean {
+        return COMMANDS_CLIPPY_COVERS.has(command,);
+      },)
   ) return true;
-  return (body.invokes.length > 0) && body.invokes
+  if (body.invokes.length === 0) return false;
+  return body.invokes
     .every(function isRunAlready(address: string,): boolean {
       /**
        The started task as a folder and a name.
@@ -223,7 +235,7 @@ export function lintTasksClippyCovers({
       from: '',
       address,
     },);
-    if (at.name.split('.',)[0] !== LINT_FAMILY) continue;
+    if ((at.name !== LINT_FAMILY) && (!at.name.startsWith(`${LINT_FAMILY}.`,))) continue;
     /**
      The folder's targets.
      */
@@ -272,14 +284,14 @@ export function lintTasksClippyCovers({
         },);
         if (
           (bodies.length > 0)
-          && bodies.every(function isCovered(body: BuildTarget,): boolean {
-            return isCoveredBody({
-              body,
-              folder,
-              isRun,
-              runSignatures,
-            },);
-          },)
+            && bodies.every(function isCovered(body: BuildTarget,): boolean {
+              return isCoveredBody({
+                body,
+                folder,
+                isRun,
+                runSignatures,
+              },);
+            },)
         ) covered.add(`//${folder}:${name}`,);
       }
     }

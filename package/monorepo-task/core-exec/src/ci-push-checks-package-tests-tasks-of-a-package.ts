@@ -14,13 +14,15 @@ import { isOnTheList, } from './ci-push-checks-test-tasks-no-job-runs.ts';
 import {
   isPackageJobTaskName,
   lintAndInspectTaskNamesOf,
+  testTaskNamesOf,
+} from './ci-push-checks-test-tasks.ts';
+import {
   ownTargetsRunBy,
   runsNode,
   runsOxlint,
   runsRepositoryLinter,
   runsRust,
-  testTaskNamesOf,
-} from './ci-push-checks-test-tasks.ts';
+} from './ci-push-checks-task-programs.ts';
 
 //region Constants
 
@@ -255,36 +257,36 @@ export function packageTasksOf({
       },);
       if (
         (name === declaredTypeCheck)
-        || (name === UNIT_TEST_TARGET)
-        || (name === WINDOW_TEST_TARGET)
-        || (name === WHOLE_SUITE_TARGET)
-        || runByCrateSuite.has(name,)
-        || runByOtherSelected.has(name,)
-        || name.split('.',)
-          .includes('container',)
-        || [...reached,]
-          .some(function needsPodman(reachedName: string,): boolean {
-            return targets.get(reachedName,)
-              ?.programs
-              .includes('//:podman',)
-              ?? false;
+          || (name === UNIT_TEST_TARGET)
+          || (name === WINDOW_TEST_TARGET)
+          || (name === WHOLE_SUITE_TARGET)
+          || runByCrateSuite.has(name,)
+          || runByOtherSelected.has(name,)
+          || name.split('.',)
+            .includes('container',)
+          || [...reached,]
+            .some(function needsPodman(reachedName: string,): boolean {
+              return targets.get(reachedName,)
+                ?.programs
+                .includes('//:podman',)
+                ?? false;
+            },)
+          || runsRust({
+            targets,
+            name,
           },)
-        || runsRust({
-          targets,
-          name,
-        },)
-        || runsOxlint({
-          targets,
-          name,
-        },)
-        || runsRepositoryLinter({
-          targets,
-          name,
-        },)
-        || (!runsNode({
-          targets,
-          name,
-        },))
+          || runsOxlint({
+            targets,
+            name,
+          },)
+          || runsRepositoryLinter({
+            targets,
+            name,
+          },)
+          || (!runsNode({
+            targets,
+            name,
+          },))
       ) return false;
       return (!otherSelectedNames.some(function isAlsoSelected(selected: string,): boolean {
         return reached.has(selected,);
