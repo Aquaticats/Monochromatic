@@ -100,6 +100,16 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests wrap a caption document with monochromatic-lint',
   },
   {
+    folder: 'package/plasma/systemtray-two-rows',
+    needs: [
+      'apt:qml-qt6',
+      'apt:qml6-module-qtqml-workerscript',
+      'apt:qml6-module-qtquick',
+      'apt:qml6-module-qtquick-window',
+    ],
+    reason: 'its speed test loads the helper QML in an offscreen Qt QML runtime with stand-in Plasma modules',
+  },
+  {
     folder: 'package/pi-shared/subagent-driver',
     needs: [
       'user-manager',

@@ -48,12 +48,12 @@ fn assert_starts_at_its_level(
     assert_eq!(controller.queue.current_path().map(PathBuf::as_path), Some(pressed));
     let level: f32 = level_in_the_folder_file(root, pressed);
     assert_eq!(
-        controller.gain_change.current_gain().to_bits(),
+        controller.audio.current_gain().to_bits(),
         level.to_bits(),
         "the first sound of {} has its level",
         pressed.display()
     );
-    assert_eq!(controller.gain_change.target_gain().to_bits(), level.to_bits());
+    assert_eq!(controller.audio.target_gain().to_bits(), level.to_bits());
     assert!(controller.pending_peak.is_none(), "nothing is measured again for {}", pressed.display());
 }
 

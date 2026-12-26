@@ -25,6 +25,8 @@
 //!   the rule that keeps a round from claiming such a record before they arrive,
 //!   the memory of the values each push in flight still has,
 //!   and the sentence a command says about one.
+//! - `landed_sweep_one_per_repository.rs`:
+//!   the right of one landed sweep to run for a repository while its thread is alive.
 //! - `work_item_claim_taking.rs`:
 //!   the steps that take one pending record out of the queue,
 //!   and the stamp that keeps a claim's lease readable.
@@ -45,8 +47,6 @@
 //! - `landed_sweep_progress.rs`:
 //!   the worktrees one landed sweep has already looked at,
 //!   so its next try goes on with the worktrees that are left.
-//! - `landed_sweep_one_per_repository.rs`:
-//!   the right of one landed sweep to run for a repository while its thread is alive.
 //! - `work_item_recovery.rs`:
 //!   returning claims whose lease ran out to `pending` or `failed`,
 //!   and removing a recovery's stray temporary files.

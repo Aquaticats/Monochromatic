@@ -99,7 +99,7 @@ fn climb_reads_the_hilltop() {
         bones_hot_bins: None,
     };
     let peak = zoom_probe(&mut source, 1, &plan).expect("probe runs");
-    // The hilltop bin holds 0.8; Catmull-Rom overshoot at value steps stays small.
+    // The hilltop bin holds 0.8; the measured peak must reach at least that value.
     assert!(peak >= 0.8, "climb must reach the hilltop, got {peak}");
     // The budget is a fifth of 100 bins; every seek is one measured bin.
     assert!(

@@ -371,6 +371,16 @@ class PlayerController(private val engine: AudioEngine) {
      */
     private var isLoading: Boolean = true
 
+    // What:     `Boolean` is true or false.
+    // Why:      a list installed while the load still streams is a part of the list still arriving, not the whole list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // get loadingList(): boolean { return this.isLoading; }
+    // ```
+    /** Whether the library load is still streaming, so an installed list is only a part of it. */
+    internal val loadingList: Boolean get() = isLoading
+
     // What:     `private var libraryUnavailable: Boolean = false` records that the last read failed.
     // Why:      The message without tracks must not call a failed device-library query a device with no audio.
     /** True when the last device-library read failed, so an empty library is not proof of no music. */
@@ -1133,6 +1143,8 @@ class PlayerController(private val engine: AudioEngine) {
         // ```
         /** Name the loaded track goes by now, or null when none is loaded or nothing names it. */
         val loadedName: String? = loadedUri?.let { uri -> trackAt(indexOfUri(uri))?.displayPath } ?: detachedDisplayPath
+        // Before the list, so the owner knows this is the whole list and not a part still arriving.
+        isLoading = false
         installParts(built)
         // What:     `pendingSavedSelection = null` drops a saved track that waited for an earlier folder's walk.
         // Why:      opening another library clears the selection, and no later walk restores the old folder's track.
@@ -1147,7 +1159,6 @@ class PlayerController(private val engine: AudioEngine) {
             searchHost?.libraryReplaced(built.displayPaths, built.uris)
         }
         keepLoadedTrack(loadedName)
-        isLoading = false
         refresh(followCurrent = true)
     }
 
@@ -1406,12 +1417,13 @@ class PlayerController(private val engine: AudioEngine) {
     // ```
     /** Adopts [built] as the library and puts the session's saved track back without playing it. */
     private fun restoreSelectedTrack(built: BuiltLibrary, session: Session, feedSearch: Boolean) {
+        // Before the list, so the owner knows this is the whole list and not a part still arriving.
+        isLoading = false
         installParts(built)
         if (feedSearch) {
             searchHost?.libraryReplaced(built.displayPaths, built.uris)
         }
         forgetLoadedTrack()
-        isLoading = false
         /** Load-order index of the saved track in the full library, or -1. */
         val savedIndex: Int = session.selected?.let { uris.indexOf(it) } ?: -1
         if (savedIndex >= 0) {

@@ -39,6 +39,25 @@ internal enum class MusicFolderPlace {
     GONE,
 }
 
+/**
+ * What can be left to run at a folder's first answer.
+ *
+ * The keeper of the list and the measuring both wait for that answer. A large folder answers so late that both
+ * are waiting at once, so each has a place of its own.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * type AtFirstAnswer = 'keepTheList' | 'startMeasuring';
+ * ```
+ */
+internal enum class AtFirstAnswer {
+    /** The folder's list is written down for the next start. */
+    KEEP_THE_LIST,
+
+    /** Measuring asks again whether there is work. */
+    START_MEASURING,
+}
+
 // What:     `internal class KnownTrack(...)` declares a class. Its parameters may be null (`?`) and
 //           are not fields themselves: the two `private val ...Held` lines store them as plain
 //           numbers, `Float` (32-bit) and `Double` (64-bit), with `NaN` standing for none. A
@@ -222,6 +241,16 @@ internal class MusicFolderKnownLevels(
     /** Whether the newest [adopt] asked to let the list go. */
     private var releaseOffered: Boolean = false
 
+    // What:     `Boolean` is true or false.
+    // Why:      the opening compares with the whole list the app shows, never with a part of a list still arriving.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let adoptedWhole = false;
+    // ```
+    /** Whether [adopted] is the whole list the app shows, not a part of a list still arriving. */
+    private var adoptedWhole: Boolean = false
+
     /** Whether a thread is taking up lists, so that only one does. */
     private var carrying: Boolean = false
 
@@ -237,8 +266,8 @@ internal class MusicFolderKnownLevels(
     /** Callers of [await] still waiting. */
     private val waiters: MutableList<Waiter> = ArrayList()
 
-    /** Actions to run at the first answer, one for each folder. */
-    private val atAnswer: MutableMap<String, () -> Unit> = HashMap()
+    /** Actions to run at the first answer, one for each folder and purpose. */
+    private val atAnswer: MutableMap<Pair<String, AtFirstAnswer>, () -> Unit> = HashMap()
 
     /** Told the folder whose levels now belong in the private cache. */
     var becamePrivate: (String) -> Unit = {}
@@ -263,6 +292,15 @@ internal class MusicFolderKnownLevels(
             null
         } else {
             adopted ?: current?.list
+        }
+    }
+
+    /** The whole list the app shows, or null while only a part of a list still arriving stands or none does. */
+    fun listHeldWhole(): PackedTracks? = synchronized(lock) {
+        if (listReleased || !adoptedWhole) {
+            null
+        } else {
+            adopted
         }
     }
 
@@ -293,6 +331,7 @@ internal class MusicFolderKnownLevels(
                 offered = null
                 releaseOffered = false
                 adopted = null
+                adoptedWhole = false
                 listReleased = false
             } else {
                 current?.list?.forgetAllKnown()
@@ -300,7 +339,7 @@ internal class MusicFolderKnownLevels(
             local.clear()
             askedEarly.clear()
             if (previous != null) {
-                atAnswer.remove(previous)
+                takeWaiting(previous)
                 // `filter` and `forEach` are TS's array methods; `it` is the one argument.
                 waiters.filter { it.folder == previous }.forEach { it.answer.complete(MusicFolderPlace.GONE) }
                 waiters.removeAll { it.folder == previous }
@@ -562,6 +601,11 @@ internal class MusicFolderKnownLevels(
         }
     }
 
+    /** Takes out every action that waits for [asked]'s answer. Called with [lock] held. */
+    private fun takeWaiting(asked: String): List<() -> Unit> =
+        // `entries` lists the purposes in order; `mapNotNull` is TS's `map` that leaves out what is null.
+        AtFirstAnswer.entries.mapNotNull { what -> atAnswer.remove(asked to what) }
+
     /** Completes every waiter and action whose answer is there. Called with [lock] held. */
     private fun wake() {
         /** Folder held now. */
@@ -571,7 +615,7 @@ internal class MusicFolderKnownLevels(
             waiters.remove(waiter)
         }
         if (ready(null)) {
-            atAnswer.remove(current)?.let { action -> later(action) }
+            takeWaiting(current).forEach { action -> later(action) }
         }
     }
 
@@ -640,16 +684,25 @@ internal class MusicFolderKnownLevels(
     }
 
     /**
-     * Takes [list] as the app's list, whose columns are to hold what is known of its tracks from now on, or with
-     * null lets the list go and keeps what it held. Returns at once; the work runs through [later].
+     * What:     takes [list] as the app's list, whose columns are to hold what is known of its tracks from now on, or
+     *           with null lets the list go and keeps what it held. Returns at once; the work runs through [later].
+     * Why:      [whole] says whether the list is the whole list the app shows or a part of a list still arriving.
      *
      * Call it with the list the app holds, and with no other: the list given stays in memory until the next one.
      */
-    fun adopt(list: PackedTracks?) {
+    fun adopt(list: PackedTracks?, whole: Boolean = true) {
         synchronized(lock) {
             offered = list
             // The list is the app's from now on, so an asker needs neither the file nor the columns' index.
             adopted = list
+            // What:     `list != null && whole` says the adopted list is whole, and false when null let it go.
+            // Why:      the opening asks for the whole list the app shows and ignores a part that arrived before it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // adoptedWhole = list !== null && whole;
+            // ```
+            adoptedWhole = list != null && whole
             listReleased = list == null
             releaseOffered = list == null
             if (carrying) {
@@ -661,28 +714,27 @@ internal class MusicFolderKnownLevels(
     }
 
     /**
-     * What:     takes [list] as the list whose columns hold levels from now on, when no list holds them yet.
-     * Why:      the opened folder's levels then stand in the rows of the list in memory instead of a map by address.
+     * What:     makes [list] the list whose columns hold levels from now on.
+     * Why:      the opened folder's levels then stand in the rows of the list the app shows instead of a map by
+     *           address.
      *
      * In TS you'd write (pseudocode):
      * ```ts
-     * takeColumns(opened: string, list: PackedTracks, ticket: number) {
+     * appointColumns(opened: string, list: PackedTracks) {
      *   const levels = list.byAddress;
-     *   if (wanted(opened, ticket) && this.current === null && this.former === null) this.current = levels;
+     *   if (this.folder === opened) this.current = levels;
      * }
      * ```
      */
-    fun takeColumns(opened: String, list: PackedTracks, ticket: Int) {
+    fun appointColumns(opened: String, list: PackedTracks) {
         // Built outside the lock: the index reads every row.
         /** [list] with its index of addresses. */
         val levels: LevelsOfPackedList = list.byAddress
         synchronized(lock) {
-            if (!wanted(opened, ticket)) {
+            if (opened != folder) {
                 return
             }
-            if (current == null && former == null) {
-                current = levels
-            }
+            current = levels
         }
     }
 
@@ -893,13 +945,13 @@ internal class MusicFolderKnownLevels(
         }
     }
 
-    /** Runs [action] once [asked]'s looks are answered; a later call for the same folder replaces it. */
-    fun atFirstAnswer(asked: String, action: () -> Unit) {
+    /** Runs [action] once [asked]'s looks are answered; a later call for the same [what] and folder replaces it. */
+    fun atFirstAnswer(asked: String, what: AtFirstAnswer, action: () -> Unit) {
         synchronized(lock) {
             if (asked == folder && ready(null)) {
                 later(action)
             } else {
-                atAnswer[asked] = action
+                atAnswer[asked to what] = action
             }
         }
     }

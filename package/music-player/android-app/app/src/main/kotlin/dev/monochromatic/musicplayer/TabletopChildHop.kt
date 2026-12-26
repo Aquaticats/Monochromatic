@@ -22,11 +22,12 @@ package dev.monochromatic.musicplayer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
@@ -54,7 +55,19 @@ import kotlin.math.roundToInt
 /** Where one container's children laid their text out, and the strip they need at the hinge band. */
 internal class TabletopChildHop {
     /** Window bounds of each child's text with the strip already taken out, keyed by the child's index. */
-    private val plainBounds: SnapshotStateMap<Int, Rect> = mutableStateMapOf()
+    private val plainBounds: HashMap<Int, Rect> = HashMap()
+
+    // What:     `boundsState` is snapshot state holding [plainBounds], with a policy that treats every write as a
+    //           change. `neverEqualPolicy()` is Compose's policy for state that is replaced in place like this.
+    // Why:      a snapshot map compared its whole persistent copy on every child's bounds, which took longer with
+    //           each child; the plain map is changed in place and one write announces it without comparing entries.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const boundsState = signal(plainBounds, { equals: () => false });
+    // ```
+    /** The bounds as snapshot state, written after each change of [plainBounds]. */
+    private val boundsState: MutableState<Map<Int, Rect>> = mutableStateOf(plainBounds, neverEqualPolicy())
 
     // What:     `fun record(child, bounds, hop)` keeps one child's window bounds without the strip it was drawn under.
     // Why:      The shift the child was drawn with is the one the drawing pass used, not whatever the last
@@ -77,12 +90,18 @@ internal class TabletopChildHop {
     fun record(child: Int, bounds: Rect, drawnUnder: TabletopRowHop) {
         /** Distance the child was drawn below its own place by the strip this pass opened. */
         val shiftPx: Int = drawnUnder.shiftOf(child = child)
-        plainBounds[child] = Rect(
+        /** Bounds of this child's text without the strip it was drawn under. */
+        val next: Rect = Rect(
             left = bounds.left,
             top = bounds.top - shiftPx,
             right = bounds.right,
             bottom = bounds.bottom - shiftPx,
         )
+        /** The bounds this child had before, or null for a new child. */
+        val before: Rect? = plainBounds.put(child, next)
+        if (before != next) {
+            boundsState.value = plainBounds
+        }
     }
 
     // What:     `fun retain(children)` drops the bounds of children a container no longer draws.
@@ -104,9 +123,13 @@ internal class TabletopChildHop {
     fun retain(children: Set<Int>) {
         /** The recorded children the container no longer draws, in the order they were recorded. */
         val gone: List<Int> = plainBounds.keys.filter { child -> child !in children }
+        if (gone.isEmpty()) {
+            return
+        }
         for (child in gone) {
             plainBounds.remove(child)
         }
+        boundsState.value = plainBounds
     }
 
     // What:     `fun hop(band)` answers the strip this container needs.
@@ -128,8 +151,10 @@ internal class TabletopChildHop {
         if (band == null) {
             return TabletopRowHop.ABSENT
         }
+        /** The recorded bounds, read through snapshot state so a change announces a new answer. */
+        val held: Map<Int, Rect> = boundsState.value
         /** Every recorded child, as the rule's text blocks, in window pixels. */
-        val blocks: List<TabletopTextBlock> = plainBounds.entries.map { (child, bounds) ->
+        val blocks: List<TabletopTextBlock> = held.entries.map { (child, bounds) ->
             TabletopTextBlock(
                 child = child,
                 topPx = bounds.top.roundToInt(),

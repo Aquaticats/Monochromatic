@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/gradle-switch-library-sites",
   "description": "A Gradle script that switches a build between Maven Central and Google's copy of it when one of the two does not serve a download.",
   "type": "module",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "exports": {
     "./switch-library-sites.gradle.kts": "./switch-library-sites.gradle.kts",

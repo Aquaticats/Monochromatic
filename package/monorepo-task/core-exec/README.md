@@ -1012,6 +1012,42 @@ and each unread answer is said rather than guessed:
   or one where the units were never installed,
   is told what could not be read and is not called faulty.
 
+### task-take-plugin-bundles
+
+Takes the committed bundle files a red `plugin-bundles` run built into the checkout.
+`pants --no-pantsd run //package/monorepo-task/core-exec:take.plugin.bundles` runs it;
+the package bin is `task-take-plugin-bundles`.
+Given a run number it reads that run;
+given none it asks GitHub for the newest failed `push-checks` run of the branch checked out.
+It refuses a run of another commit unless `--allow-another-commit` is given.
+It takes only a run that a push,
+a schedule or a manual start began,
+never one of a pull request:
+anybody can open one from a branch of any name,
+and these files run on the computer that takes them.
+It downloads the run's `plugin-bundles-built` artifact into a temporary folder under `${HOME}/temp/agent`,
+refuses the whole write when any artifact path leaves the checkout's committed bundle folders,
+writes only those files at their repository-relative paths,
+prints `Wrote <path>` for each,
+and commits nothing.
+A run without the artifact,
+or a branch with no failed run,
+is refused with its reason.
+The run number reaches `gh` as one argument,
+never through a shell.
+Its logic is in `src/take-plugin-bundles-logic.ts`,
+`src/take-plugin-bundles-command-line.ts`,
+`src/take-plugin-bundles-run.ts`,
+`src/take-plugin-bundles-programs.ts`,
+`src/take-plugin-bundles-failed-run.ts`,
+`src/plugin-bundles-built-artifact.ts` and `src/plugin-bundles-artifact-files.ts`;
+the controls are in `src/started-take-plugin-bundles.unit.test.ts`.
+
+```sh
+pants --no-pantsd run //package/monorepo-task/core-exec:take.plugin.bundles -- 123456
+pants --no-pantsd run //package/monorepo-task/core-exec:take.plugin.bundles
+```
+
 ### task-oxlint
 
 Wrapper for `oxlint` that augments diagnostics with extra guidance from `oxlint-augment.ts`.
@@ -2505,15 +2541,34 @@ and a push without a usable record select every package and therefore start four
 `ci-push-checks-oxlint-package-selection.ts` decides which packages a push lints:
 the packages changed since the check's record commit,
 every package whose lint reads a changed package through the workspace dependency graph,
-every package when a shared input of the plan,
-the shared configuration package,
-a rule plugin
-or a TypeScript configuration package changed,
+every package when a path in `ci-push-checks-oxlint-inputs.data.ts` changed,
 and every package the record says was red.
+The list holds only what the job and its tools open:
+the job's workflow and setup actions,
+its Pants settings and workspace install files,
+`file-enforcer`'s configuration and output inputs,
+the root `oxlint.config.ts` and `.eslintignore`,
+the shared Oxlint configuration package and its rolldown build configuration,
+the plugin packages and the workspace packages their sources import,
+the TypeScript configuration packages,
+and the task folder whose job files `ci-push-checks-job-files-as-shared-inputs.ts` finds.
+The two lock files and every changed `package.json` are read by their content:
+a change of `pnpm-lock.yaml` selects the packages whose resolved dependencies changed and their dependents,
+a change of `chromapm.lock.json` selects every package only when a row that runs the lint changed,
+and a changed `package.json` whose two texts differ only in their top-level `version` value selects nothing,
+as neither a shared input nor its own package and dependents.
+Any other difference in a manifest,
+a new or removed manifest,
+and one that cannot be parsed stay changes.
+The `version` read of the `prefer-readonly-parameter-type` plugin is only its installed-package identity gate,
+which workspace packages never pass because the lock links them as `link:` rather than as a `name@version` key;
+no Oxlint rule,
+shared configuration or plugin reads a workspace package's version for a lint answer.
 The root `BUILD`,
 a shared input of the plan,
 is read by its content instead,
 as "A change of the root `BUILD`" says.
+The daily run lints every package whatever changed.
 Of the changed packages and their dependents,
 only those whose `BUILD` file declares a `lint.oxlint` task are listed.
 A red package that no longer declares it stays listed and stays red;
@@ -2731,12 +2786,18 @@ A crate's window test runs in the Rust tests check instead.
   that another check now runs or that an exemption names is let go.
 - Every testable package when a change reaches them all:
   a file the job itself runs,
+  `BUILD` and `pants.toml`,
+  which Pants reads for every target it runs,
   the compiler options of `package/config/typescript/`,
   which some packages take without declaring the dependency,
-  the root files `sandbox_root_inputs` names,
+  the packages `package/pnpm-override/` puts in place of others in every sandbox,
+  `.browserslistrc` and `browserslist-data.lock.json`,
+  which `file-enforcer write` resolves into the file every build reads its targets from,
   a change of `node`,
   `pnpm` or `pants` in `chromapm.lock.json`,
   and a change of `pnpm-lock.yaml` that reaches them all.
+  The list is `src/ci-push-checks-package-tests-inputs.data.ts`,
+  and each path there names the line or tool that reads it.
 
 The files the job itself runs are read from the commit under test by
 `ci-push-checks-package-tests-job-files.ts`,
@@ -2748,12 +2809,23 @@ with the source folder of each workspace package they import by name.
 The rest of the package that holds most of them,
 `package/monorepo-task/core-exec`,
 is tested like any other package.
-This check does not use the plan's other shared inputs:
-a change to one selects the packages that depend on it or declare they read it.
+This check does not use the plan's other shared inputs,
+nor the root files `sandbox_root_inputs` gives every test as cache inputs:
+a change to a root file the check's programs and tools do not open selects no package,
+or only a package whose own tasks declare that file.
+So `.gitignore`,
+`oxlint.config.ts` and `chromapm.plan.jsonc` are not shared inputs of this check,
+and `speed_test_entries.json` is read by the package test kinds check alone
+(`src/package-test-kinds-check.ts`),
+not by this one.
+Every one of them is still checked by the daily run,
+which starts this check over the whole tree whatever changed
+(`src/ci-push-checks-per-package-decision.ts`,
+the `schedule` branch).
 
 The root `BUILD` is read by its content,
 as "A change of the root `BUILD`" says.
-Two other inputs that change many times a day are read more closely:
+The inputs that change many times a day are read more closely:
 
 - `.github/workflows/` and `.github/actions/` select only the packages that declare they read them,
   by the project's choice:
@@ -2768,6 +2840,23 @@ Two other inputs that change many times a day are read more closely:
   15 reached every package and the rest a median of one.
   `ci-push-checks-per-package-lock-layout.ts` reads pnpm's layout line by line;
   a test compares its reading of the repository's lock with a YAML parser's.
+- `pnpm-workspace.yaml` is read by its content:
+  a change of one `catalog` entry selects the packages whose manifest declares that tool from the catalog and their
+  dependents,
+  and any other change of the file selects every package
+  (`src/ci-push-checks-package-tests-per-entry-inputs.ts`).
+- `sandbox-deps.json` is read by its content:
+  it holds one entry for each package and `package/monorepo-task/pants-build/src/sandbox-setup.ts` reads it for every
+  target that runs in a sandbox,
+  so an entry's change selects that package and its dependents,
+  and a change of the root entry selects every package.
+- `unit_test_exempt_packages.json` is read by its content:
+  it holds one entry for each package and `src/root-unit-test-discovery.ts` reads it for every package's `test.unit`,
+  so an entry's change selects that package alone.
+
+An input that cannot be read selects every package,
+and the browser tests check keeps its own selection over the package tests check's shared patterns
+and the root files the root `BUILD` gives every test.
 
 The declared inputs are not complete:
 they were written by a generator that was removed and are kept by hand since.
@@ -3750,6 +3839,48 @@ and the packages that were red at the last run that looked at them and still hol
 a leg whose list names no package fails and records nothing;
 `src/ci-push-checks-closure-check-decision.ts` turns that selection into the plan's answer,
 and the plan writes the package list and shard matrix into the plan job's outputs.
+
+#### What a push selects
+
+`src/ci-push-checks-closure-rust-inputs.data.ts` names the paths whose change selects every Rust package:
+the workflow that defines the job and the two composite actions it uses,
+the task folder whose job programs `src/ci-push-checks-job-files-as-shared-inputs.ts` reads from the commit,
+`.cargo/config.toml`,
+`.gitignore` and `monochromatic-lint.config.jsonc`,
+the rule library's manifest,
+lock,
+toolchain file,
+Cargo configuration and the source files compiled into its cdylib,
+and the root `BUILD` only as the fallback a plan without its content reader keeps.
+A change to another workflow or action,
+to a root file no step reads (`pnpm-lock.yaml`,
+`sandbox-deps.json`,
+`speed_test_entries.json`,
+`rust-catalog.toml`),
+to a README or `package.json`,
+or to a program of the task folder the job does not run selects nothing.
+The daily run checks every Rust package whatever changed,
+in `src/ci-push-checks-closure-check-decision.ts`,
+where `kind === 'schedule'` returns the whole tree.
+
+The tool lock is read by its rows (`src/ci-push-checks-closure-tool-lock.ts`):
+a change to the Rust toolchain,
+Zig,
+`cargo-dylint`,
+`dylint-link`,
+`monochromatic-lint` or `cargo-binstall` row selects
+every Rust package,
+a change to another tool's row selects none,
+and a lock whose rows cannot be read selects every package.
+The rule library is read for every package with its compiled sources,
+manifest,
+lock,
+toolchain file and Cargo
+configuration;
+its `BUILD`,
+README,
+bin script and `#[cfg(test)]` test modules are read by no step of the closure job.
+
 `src/ci-push-checks-closure-shards.ts` sizes the shards from the measured time of each package,
 which `src/ci-push-checks-closure-package-times.ts` holds with where it comes from.
 The packages of one folder below `package/`,
@@ -4681,10 +4812,32 @@ and a package added later is found the same way.
 For each package the program runs its own `build` task through Pants,
 then asks `git status --porcelain=v1 -z` what the build changed under that built folder.
 A red line names the plugin,
-the file and `pants --no-pantsd export-codegen //<package>:build`.
+the file,
+`pants --no-pantsd export-codegen //<package>:build` and the command that takes what GitHub built,
+`pants --no-pantsd run //package/monorepo-task/core-exec:take.plugin.bundles`.
 Finding no committed build at all is red too:
 a moved build folder would otherwise end green having built nothing.
-A build failure prints the task's output and names the plugin and the same command.
+A build failure prints the task's output and names the plugin and the bundle build command.
+
+When a bundle differs,
+the check copies only that bundle's changed files into `target/plugin-bundles-built/` at their
+repository-relative paths.
+The workflow keeps that folder as the artifact `plugin-bundles-built` for seven days only when the check step's
+outcome is `failure`.
+A green run removes the folder and uploads nothing;
+a bundle whose build failed is named in the log and none of its files is kept.
+The command `pants --no-pantsd run //package/monorepo-task/core-exec:take.plugin.bundles` takes that artifact,
+with a run number or the newest failed `push-checks` run of the checked out branch,
+writes only paths under the checkout's committed bundle folders,
+refuses another commit's run unless `--allow-another-commit` is given,
+takes no run of a pull request,
+says each path it wrote,
+and commits nothing.
+Its bin is `task-take-plugin-bundles` (`src/take-plugin-bundles.ts`).
+After the daily update moves the dependency locks,
+it would need to call the same `take.plugin.bundles` target with the run that turned red,
+or the per-bundle build commands on a rented machine,
+and commit the written files with the lock.
 
 The build is deterministic across folders and machines:
 the committed files built byte for byte the same in a second checkout at another path,
@@ -4720,7 +4873,10 @@ the range's no-build decision,
 the plugin,
 file and command in a red line,
 the environment launcher's committed bundle,
-and the workflow's step order and record.
+the keep of built files for a stale bundle and nothing for a fresh or failed one,
+the refusal of a path that would leave its bundle folder,
+and the workflow's step order,
+record and artifact step.
 
 ### The package test kinds check
 
@@ -5349,13 +5505,16 @@ What it reads is the union of three things:
   A check whose job costs too much to start on every one of those names its own patterns in their place
   (`sharedInputs`),
   which the two checks of the job `music-player-android-app`,
+  `closure-rust`,
   `rust-lint` and `windows-firewall-tests` do
   (see "The Android app check",
   "The Kotlin linter's tests",
+  "The closure rule check",
   "The Rust lint check" and "The Windows firewall tests check").
   The checks that look at packages one by one apply them in their own selection,
   because they never read `reads`:
-  `oxlint-packages` and `closure-rust` look at every package on such a change,
+  `oxlint-packages` looks at every package on such a change,
+  `closure-rust` reads its own shared inputs,
   `package-tests` reads the workflows,
   the actions and the two lock files more closely (see "The package tests check"),
   and `rust-lint` reads its own shared inputs (see "The Rust lint check").
