@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T21:45-05:00.
+as of 2026-12-25T21:59-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -58,16 +58,12 @@ Being worked on:
   where each chose everything.
   The first whole run of `main` with them is to show what that saves;
   the runs before spent 91 of 309 machine-minutes on the first two.
-- `feat/monorepo-task-core-exec-the-bundles-github-built-are-taken-with-one-command`:
-  a red check of the committed plugin bundles throws away the right files it built.
-  A run keeps them now and a command takes them,
-  at its last check on GitHub (run 51885300566);
-  it takes no run of a pull request,
-  which anybody can open from a branch named `main`.
-  The daily update moves the bundler and builds nothing on the owner's computer,
-  so it left nine bundles behind on 2026-12-25;
-  it is to call that command itself,
-  and a writer for that starts when the command is on `main`.
+- `feat/monorepo-task-core-exec-the-daily-update-takes-the-bundles-github-built`:
+  the daily update moves the bundler and builds nothing on the owner's computer,
+  so it left nine committed plugin bundles behind on 2026-12-25.
+  Since 21:57 that day a red check of the bundles keeps the files it built and `task-take-plugin-bundles` takes them,
+  only from runs a writer of this repository started.
+  A writer lets the update call it.
 - `perf/push-checks-the-test-files-of-a-large-package-run-on-several-machines`:
   the tests of `mvm/cli` take 15 to 20 minutes and went over their limit of 1,200 seconds.
   A writer divides the files of such a package over machines by their measured times,
