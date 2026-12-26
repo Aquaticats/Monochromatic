@@ -30,6 +30,14 @@ const state = process.env
   ?? '';
 
 /**
+ Stand-in for the built macOS guest helper, run by the swiftc stand-in's output.
+ */
+const HELPER_STAND_IN = join(
+  import.meta.dirname,
+  'fixture.macos-helper-stand-in.ts',
+);
+
+/**
  Milliseconds a silent host never answers.
  */
 const SILENT_HOLD_MS = 86_400_000;
@@ -181,8 +189,7 @@ process.exitCode = result.status ?? 1
 `,
     { mode: 0o755, },
   );
-  // swiftc writes an executable stand-in helper that logs its calls, reids a
-  // bundle and appends a lease for the machine's hardware address.
+  // swiftc writes an executable stand-in helper that runs the helper fixture.
   await writeFile(
     join(bin, 'swiftc',),
     `#!/usr/bin/env node
@@ -191,33 +198,8 @@ const path = require('node:path')
 const args = process.argv.slice(2)
 const out = args[args.indexOf('-o') + 1]
 fs.appendFileSync(path.join(process.env.MVM_FAKE_SSH_STATE, 'swiftc-calls.jsonl'), JSON.stringify(args) + '\\n')
-const helper = \`#!/bin/sh
-state="$MVM_FAKE_SSH_STATE"
-printf '%s\\\\n' "$*" >> "$state/helper-calls.jsonl"
-case "$1" in
-  reid)
-    echo "UUID $3"
-    printf 'reid\\n' >> "$2/config.plist"
-    mac="$5"
-    short=""
-    oldIFS=$IFS
-    IFS=:
-    for o in $mac; do v=$((0x$o)); short="$short$(printf '%x' "$v"):"; done
-    IFS=$oldIFS
-    short=\\${short%:}
-    printf '{\\\\n\\\\tname=%s\\\\n\\\\tip_address=192.0.2.20\\\\n\\\\thw_address=1,%s\\\\n\\\\tidentifier=1,%s\\\\n\\\\tlease=0x1\\\\n}\\\\n' "$4" "$short" "$short" >> "$state/leases"
-    ;;
-  run)
-    echo STARTED
-    trap 'echo STOPPED; exit 0' TERM
-    i=0
-    while [ "$i" -lt 200 ]; do sleep 0.1; i=$((i + 1)); done
-    exit 0
-    ;;
-  *) echo unknown >&2; exit 1;;
-esac
-\`
-fs.writeFileSync(out, helper, { mode: 0o755 })
+const script = '#!/bin/sh\nexec ' + JSON.stringify(process.execPath) + ' ' + JSON.stringify(${JSON.stringify(HELPER_STAND_IN)}) + ' \"$@\"\\n'
+fs.writeFileSync(out, script, { mode: 0o755 })
 `,
     { mode: 0o755, },
   );

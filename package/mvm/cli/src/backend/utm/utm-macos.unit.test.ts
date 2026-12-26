@@ -262,8 +262,8 @@ await describe({
           expect(made.sizeLine,).toContain('2 processors, 4 GiB',);
           expect(await readFile(world.baseConfig, 'utf8'),).toBe('BASE-CONFIG\n',);
           expect(await readFile(world.baseDisk, 'utf8'),).toBe('BASE-DISK\n',);
-          expect((await stat(world.baseConfig,),).mtimeMs,).toBe(baseBefore.mtimeMs,);
-          expect((await stat(world.baseDisk,),).mtimeMs,).toBe(baseDiskBefore.mtimeMs,);
+          expect((await stat(world.baseConfig,)).mtimeMs,).toBe(baseBefore.mtimeMs,);
+          expect((await stat(world.baseDisk,)).mtimeMs,).toBe(baseDiskBefore.mtimeMs,);
           const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
           expect(notes,).toHaveLength(1,);
           expect(notes[0]?.state,).toBe('ready',);
