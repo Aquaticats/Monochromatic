@@ -15,18 +15,17 @@ import type {
   FindCallingConversationOptions,
   FoundCallingConversation,
 } from './calling-conversation-types.ts';
-import { boundSearchNotesText, } from './find-script-call-conversation.ts';
+import {
+  boundSearchNotesText,
+  findScriptCallingConversation,
+} from './find-script-call-conversation.ts';
 import { foundCallingConversationResult, } from './found-calling-conversation-result.ts';
 import { diagnosticLogger, } from './diagnostic-logger.ts';
 import {
   CALLING_CONVERSATION_POLL_INTERVAL_MS,
   CALLING_CONVERSATION_WAIT_LIMIT_MS,
 } from './finding-call-record.ts';
-import {
-  activeCandidateOf,
-  waitForCallRecord,
-  waitForStartedCallRecord,
-} from './waiting-for-call-record.ts';
+import { waitForCallRecord, } from './waiting-for-call-record.ts';
 import {
   discoverSessionRootCandidates,
   homeFolderOfOption,
@@ -288,33 +287,18 @@ async function findCallingConversation(
   if (resolved
     .toolUseId
     .startsWith(SCRIPT_CALL_ID_PREFIX,)) {
-    /**
-     Active root session file for a script call: the candidate written last.
-     */
-    const active = activeCandidateOf({ candidates, },);
-    /**
-     Wait outcome for the newest started call's assistant record.
-     */
-    const outcome = await waitForStartedCallRecord({
-      candidate: active,
-      sessionId: resolved.sessionId,
-      reader,
-      waitLimitMs: resolved.waitLimitMs,
-      pollIntervalMs: resolved.pollIntervalMs,
-      logger,
-    },);
-    if (outcome.kind === 'found') {
-      return await foundCallingConversationResult({
-        location: outcome.location,
-        logger,
-      },);
-    }
-    throw new CallingConversationFinderError({
-      kind: 'started-call-not-found',
-      message: `While waiting ${String(resolved.waitLimitMs,)} ms for the script call ${resolved.toolUseId} in ${active.rootPath}, no call-started record with a tool-call id appeared. Candidate session files were ${candidatesText}.`,
+    return await findScriptCallingConversation({
+      candidates,
+      toolUseId: resolved.toolUseId,
       sessionId: resolved.sessionId,
       projectFolder: resolved.projectFolder,
-      toolUseId: resolved.toolUseId,
+      ...(resolved.question === undefined ? {} : { question: resolved.question, }),
+      waitLimitMs: resolved.waitLimitMs,
+      pollIntervalMs: resolved.pollIntervalMs,
+      reader,
+      logger,
+      candidatesText,
+      searchLimitBytes: CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES,
     },);
   }
   /**
