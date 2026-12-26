@@ -2911,3 +2911,11 @@ and `XDG_RUNTIME_DIR` a short path of the run's own.
   a plain `list` failed with `reading the notes on host x13-win failed with status 1`;
   pointing `XDG_RUNTIME_DIR` at a short disposable path let `list` answer
   `no VMs found` and the create commands run.
+- `run-commit --prefix hyper-v-run-commit -- 'sleep 300'` interrupted by `SIGINT`
+  20 s after it started (on the machine of its own):
+  the create was still waiting for SSH when the signal arrived at 16.2 s;
+  it recorded `received SIGINT while making Hyper-V machine ..., cleaning up...`,
+  waited for SSH at 25.3 s,
+  destroyed the machine at 28.3 s and ended with status 130.
+  No machine,
+  note or deadline task of that name remained.
