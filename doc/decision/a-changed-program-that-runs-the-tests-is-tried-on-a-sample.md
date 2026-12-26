@@ -2,8 +2,8 @@
 
 Decided by the owner on 2026-12-26 at 00:50 (-05:00),
 by choosing "A sample (Recommended)" in the question tool.
-Built once the two branches it stands on are on `main`;
-until then such a push tests every package.
+Built on 2026-12-26 at 02:15 (-05:00),
+once the two branches it stands on were on `main`.
 
 ## The question
 
