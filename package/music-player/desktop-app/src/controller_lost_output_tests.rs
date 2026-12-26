@@ -282,7 +282,7 @@ impl Rig {
     /// Play,
     /// and decode until the ring holds sound.
     fn play(&mut self) {
-        if !self.controller.playing {
+        if !self.controller.audio.is_playing() {
             self.controller.handle_command(Command::Play);
         }
         let deadline = Instant::now() + Duration::from_secs(10);
@@ -513,7 +513,7 @@ fn a_stream_that_waits_while_paused_is_told_only_once_play_is_pressed() {
     rig.told.lock().expect("the sink is not poisoned").clear();
     rig.stands(Flow::Waiting);
     rig.answered(start + TELL_AFTER * 4);
-    assert_eq!(rig.told(), Vec::<&str>::new(), "nothing is to play, {}", rig.controller.playing);
+    assert_eq!(rig.told(), Vec::<&str>::new(), "nothing is to play, {}", rig.controller.audio.is_playing());
     rig.controller.handle_command(Command::Play);
     rig.answered(Instant::now() + TELL_AFTER * 2);
     assert_eq!(rig.told(), ["lost", "answer"]);
@@ -621,11 +621,11 @@ fn a_pulled_plug_pauses_and_play_goes_on_with_the_next_sample() {
         }
         let pulled_at = start + Duration::from_secs(60);
         rig.controller.tend_sound_output(pulled_at);
-        assert!(!rig.controller.playing, "paused");
+        assert!(!rig.controller.audio.is_playing(), "paused");
         assert_eq!(rig.told(), Vec::<&str>::new(), "no line and no message");
         assert_eq!(rig.controller.audible_secs(), position, "the place stays");
         rig.answered(pulled_at + SETTLE_AFTER_LOSS);
-        assert!(!rig.controller.playing, "an output that is there again does not start the music");
+        assert!(!rig.controller.audio.is_playing(), "an output that is there again does not start the music");
         rig.play();
         heard.extend(rig.hear(HEARD_AFTER));
         assert!(heard == whole, "not a sample is skipped or heard twice");
@@ -641,6 +641,6 @@ fn a_paused_player_stays_paused_when_the_plug_is_pulled() {
     rig.room.lock().expect("the room is not poisoned").pulled = true;
     rig.unplug(true);
     rig.controller.tend_sound_output(start + Duration::from_secs(60));
-    assert!(!rig.controller.playing);
+    assert!(!rig.controller.audio.is_playing());
     assert_eq!(rig.told(), Vec::<&str>::new());
 }

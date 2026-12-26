@@ -1,5 +1,18 @@
 //! One-drop helper for the drop target tests.
 
+/// Imports what the tests of the drop target import.
+/// What:
+///     `super::*` is every name the parent file knows:
+///     the drop target under test,
+///     its fake data object and the COM types of its `Drop` call.
+/// Why:
+///     This helper was cut out of that file and builds the same call,
+///     so it needs the same names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as dropTargetTests from './drop_target_tests';
+/// ```
 use super::*;
 
 /// What:

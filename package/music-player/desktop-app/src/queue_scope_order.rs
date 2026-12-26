@@ -445,4 +445,16 @@ impl Queue {
             self.sequential_start = 0;
         }
     }
+
+    /// Restores a relocated selected track without replacing the displayed-page scope.
+    pub fn restore_index_preserving_page(
+        &mut self,
+        track: usize,
+    ) -> Option<usize> {
+        if track >= self.tracks.len() {
+            return None;
+        }
+        self.rebuild_scope_order(Some(track));
+        return Some(track);
+    }
 }

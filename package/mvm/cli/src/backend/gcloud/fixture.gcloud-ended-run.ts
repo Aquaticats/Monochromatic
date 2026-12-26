@@ -20,18 +20,12 @@ import {
 import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
-import spawn from 'nano-spawn';
-
-import {
-  fixtureGitEnvironment,
-  standingGitProgram,
-} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
-
 import {
   checkedSandboxEnvironment,
   CLI_PATH,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
+import { copyGitRepository, } from '../../fixture.git-repository.ts';
 import {
   gcloudCalls,
   gcloudEnv,
@@ -162,20 +156,6 @@ export async function prepareEndedRun({
     'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMVMstandinkey mvm-stand-in\n',
   );
   /**
-   Bare remote and checkout.
-   */
-  const bare = join(
-    sandbox.home,
-    'bare.git',
-  );
-  /**
-   Checkout the run starts in.
-   */
-  const work = join(
-    sandbox.home,
-    'work',
-  );
-  /**
    Git settings that read nothing of this computer's.
    */
   const gitEnv = {
@@ -184,103 +164,9 @@ export async function prepareEndedRun({
     HOME: sandbox.home,
   };
   /**
-   Runs Git commands, one after another.
-
-   @param commands - words after `git` of each
+   Checkout the run starts in, copied from the process's shared pushed repository.
    */
-  async function git(commands: readonly (readonly string[])[],): Promise<void> {
-    for (const args of commands) {
-      // oxlint-disable-next-line no-await-in-loop -- each command builds on the one before
-      await spawn(
-        standingGitProgram,
-        args,
-        {
-          env: {
-            ...fixtureGitEnvironment(),
-            ...gitEnv,
-          },
-        },
-      );
-    }
-  }
-  /**
-   HTTPS-shaped remote, rewritten to the bare repository.
-   */
-  const remote = 'https://example.invalid/owner/repo.git';
-  await git([
-    [
-      'init',
-      '--bare',
-      '--quiet',
-      bare,
-    ],
-    [
-      'init',
-      '--quiet',
-      '--initial-branch=main',
-      work,
-    ],
-    [
-      '-C',
-      work,
-      'config',
-      'user.email',
-      'test@example.invalid',
-    ],
-    [
-      '-C',
-      work,
-      'config',
-      'user.name',
-      'Test',
-    ],
-    [
-      '-C',
-      work,
-      'remote',
-      'add',
-      'origin',
-      remote,
-    ],
-    [
-      '-C',
-      work,
-      'config',
-      `url.${bare}.insteadOf`,
-      remote,
-    ],
-  ],);
-  await writeFile(
-    join(
-      work,
-      'file.txt',
-    ),
-    'one\n',
-  );
-  await git([
-    [
-      '-C',
-      work,
-      'add',
-      'file.txt',
-    ],
-    [
-      '-C',
-      work,
-      'commit',
-      '--quiet',
-      '--message',
-      'first',
-    ],
-    [
-      '-C',
-      work,
-      'push',
-      '--quiet',
-      'origin',
-      'main',
-    ],
-  ],);
+  const { work, } = await copyGitRepository({ root: sandbox.home, },);
   return {
     env: {
       ...gcloudEnv({ state, }),

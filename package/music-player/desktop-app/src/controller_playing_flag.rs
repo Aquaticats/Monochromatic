@@ -59,8 +59,8 @@ impl Controller {
         // ```ts
         // this.playing = on;
         // ```
-        let was_playing: bool = self.playing;
-        self.playing = on;
+        let was_playing: bool = self.audio.is_playing();
+        self.audio.set_playing(on);
         // Nothing is waited for when playback stops.
         if !on {
             self.heard_until_sound = None;

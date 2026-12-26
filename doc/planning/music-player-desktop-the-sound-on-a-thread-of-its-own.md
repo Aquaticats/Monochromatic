@@ -983,6 +983,189 @@ and until the clock,
 gain boundary and reopen state move into the crate,
 Android keeps its own engine.
 
+### The ring's producer
+
+Written by Claude for round 4.
+Before round 4 the parts that write samples into the ring lived in `Controller`
+(`package/music-player/desktop-app/src/controller.rs`,
+`controller_audio_playback.rs`,
+`controller_audio_track_end.rs`,
+`controller_audio_source_installation.rs`,
+`controller_lost_output.rs`,
+`controller_flow.rs`,
+`controller_playing_flag.rs`).
+All of them ran on the engine thread.
+
+Needs (what the part takes from the player,
+each with its line):
+- the format of the loaded track:
+  `install_source_silently` (`controller_audio_source_installation.rs:506`),
+  `stage_next_track` (`controller_audio_track_end.rs:367`) and `new_ring` (`controller_lost_output.rs:72` to `:80`,
+  called from `configure_output` at `:85` to `:94` and `find_sound_output` at `:59` to `:64`);
+- the play or pause choice:
+  `set_playing` (`controller_playing_flag.rs:63`),
+  the direct resets in `controller_music_folder_install.rs:164`,
+  `:183`,
+  `:232`,
+  `controller_restore.rs:326`,
+  `controller_restore_cached.rs:143`,
+  `controller_restore_finish.rs:453`,
+  `controller_install_a_kept_open_list.rs:100`;
+- the decoded chunk and the player's gate before it:
+  `pump_audio` checks play (`controller_audio_playback.rs:479`),
+  the folder walk gate,
+  the drain (`:490`),
+  and the decoder's readiness (`:600` to `:625`),
+  then decodes at `:627`;
+- the starting and measured gains:
+  `prepare_peak_for_path` (`controller.rs:829` and `:849`),
+  `apply_peak_result` (`controller.rs:914`),
+  and the re-lookup in `find_the_audible_tracks_gain_again`
+  (`controller_audio_track_end.rs:537` to `:538`);
+- the staged next song's ticket,
+  format and the audible track's saved level:
+  `stage_next_track` (`controller_audio_track_end.rs:364` to `:378`);
+- the discards:
+  a seek clearing the carryover (`controller_audio_playback.rs:434` to `:435`),
+  a load clearing staging and carryover (`controller_audio_source_installation.rs:460`,
+  `:523` to `:524`),
+  unloading (`controller_flow.rs:181` to `:188`),
+  and the keeper's `RingProducerGone` (`controller_lost_output.rs:147`).
+
+Tells (what the part gives back,
+plain values on the same thread,
+each with its line):
+- the ring read end's home from `new_ring`,
+  for `keeper.replace_ring` (`controller_lost_output.rs:79` to `:80`);
+- pushed sample count and whether the ring is full,
+  for `record_pushed` (`controller_audio_playback.rs:560`,
+  `:706`) and clearing `heard_until_sound` (`:546`,
+  `:712`);
+- queued frames and waiting frames,
+  for the clock,
+  the audible position and the seek rewind
+  (`controller_audio_track_end.rs:150`,
+  `:178`,
+  `:202`,
+  `:240`);
+- the loaded format,
+  the audible format,
+  whether a song is staged,
+  and the staged record at the boundary or the seek return
+  (`controller_audio_track_end.rs:319`,
+  `:322`,
+  `:402`,
+  `:566`,
+  `controller_audio_playback.rs:230`,
+  `:294`,
+  `controller_drive_leaving.rs:251`,
+  `:255`);
+- the running and target gains,
+  for the table comparison (`controller_audio_track_end.rs:537`) and tests;
+- whether the player is playing,
+  for the keeper calls and the drain tick (`controller_lost_output.rs:93`,
+  `:103`,
+  `:118`,
+  `controller_audio_track_end.rs:664`).
+
+Smallest interface:
+`RingProducer` in the crate owns the ring's write end,
+the format (`AudioSpec`),
+the carryover (`pending`,
+`pending_pos`),
+the play gate,
+the staged next song as an opaque `u64` ticket,
+and the `LateGainChange` of `truepeak-core`.
+`AudioSpec` moved too:
+desktop `decode.rs` now re-exports `truepeak_core::AudioSpec` through the crate's `audio_spec.rs`,
+so player and crate share one format type;
+no file,
+list or song is named by it.
+Methods,
+all on the same thread:
+`new`,
+`is_playing` and `set_playing`,
+`spec` and `set_spec` and `clear_track`,
+`new_ring` returning `RingHome`,
+`set_producer` and `drop_producer` and `has_producer`,
+`queued_frames`,
+`pending_unpushed_frames`,
+`unheard_frames`,
+`record_pushed`,
+`has_pending`,
+`push_pending` and `push_chunk` returning `RingPush { pushed_samples, ring_is_full }`,
+`start_track`,
+`set_measured_gain`,
+`set_target`,
+`process`,
+`current_gain` and `target_gain`,
+`rewind_frames`,
+`clone_gain_change`,
+`stage_next` and `has_staged`,
+`audible_spec`,
+`take_staged_crossing` returning `AudibleNext { song, spec }`,
+`return_to_previous`.
+No trait one type implements and no event system:
+the player decodes from its own `Source`,
+hands the chunk to `push_chunk`,
+and records the pushed frames in its own `PlaybackClock`.
+
+Moved in round 4:
+the ring's write end,
+the format,
+the carryover,
+the play gate,
+the staged next song and the late gain state are in the crate's `ring_producer.rs`;
+the plain records are in `ring_producer_records.rs`;
+the gain and clamp of every pushed chunk,
+the carryover push and the staged return moved with them;
+`AudioSpec` is in the crate's `audio_spec.rs` and desktop `decode.rs` re-exports it.
+What stayed in desktop is the player's part:
+the decoder (`source`),
+the clock and its boundary,
+the queue and the paths,
+the staged song's path (`staged_path`),
+the peak measurements and their generations,
+the output keeper and its notices,
+and `Update` messages.
+`pump_audio` decodes and asks the part to write;
+`begin_track_end`,
+`stage_next_track`,
+`cross_track_boundary`,
+`install_audible_after_staging`,
+`seek` and `tick_playback` keep their orchestration and call the part.
+The desktop lost-output and gain tests that only needed the crate's own state moved to the crate's tests where they fit without a player.
+
+Android,
+read again and not changed (`package/music-player/android-app/rust/src/engine_worker*.rs`):
+- Fits as it is:
+  `engine_worker.rs:1223` to `:1310` (`pump`'s carryover push and clear) maps to `has_pending` and `push_pending`;
+  `engine_worker.rs:1467` to `:1487` (stashing the tail) maps to `push_chunk`;
+  `engine_worker_state.rs:218` to `:253` (`prod`,
+  `pending`,
+  `pending_pos`) map to `RingProducer`'s fields;
+  `engine_worker_new_ring.rs:111` to `:176` (ring split) maps to `new_ring` with its `MIN_RING` floor still Android's own size;
+  `engine_worker_load_output.rs:255` to `:263` and
+  `engine_worker.rs:899` to `:908` (clearing the carryover on load and seek) map to `clear_track` and a seek clear;
+  `engine_worker_late_gain.rs:574` to `:701` (the `LateGainChange` start,
+  target and process) maps to `start_track`,
+  `set_measured_gain` and `push_chunk`'s gain stage.
+- Stands against:
+  Android applies its late gain on the callback side in `CallbackGain`
+  (`engine_worker_late_gain.rs:448` to `:463`),
+  with the shared atoms in `Control`,
+  while this part applies the gain on the producer side in `push_chunk`;
+  that difference is the existing design split and not a shape of this interface.
+  Android's `pump` returns `bool` work done from two sources (carryover and a fresh chunk) where `push_pending` and `push_chunk` each return `RingPush`;
+  the bool is `pushed_samples > 0`.
+  Android's `new_ring` also closes its stream
+  (`engine_worker_new_ring.rs:125`),
+  which stays Android's adapter,
+  and its ring has an `8192` sample floor where desktop sizes one second;
+  `new_ring` should take a capacity in samples (or a floor) added by the Android piece.
+- No song is staged in Android's worker files read,
+  so `stage_next` and its ticket are unused there until the clock and boundary move over.
+
 ## Pieces in order
 
 Each piece is meant to be small enough for a single session of under an hour.

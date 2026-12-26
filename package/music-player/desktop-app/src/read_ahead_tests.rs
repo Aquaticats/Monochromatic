@@ -279,10 +279,10 @@ fn asked_in_one_turn(
     for _ in 0..queued {
         producer.try_push(0.0).expect("room in the ring");
     }
-    controller.producer = Some(producer);
-    controller.spec = Some(AudioSpec { rate: 48_000, channels: 2, duration_secs: 1.0 });
+    controller.audio.set_producer(Some(producer));
+    controller.audio.set_spec(AudioSpec { rate: 48_000, channels: 2, duration_secs: 1.0 });
     controller.source = Some(Box::new(Saying { readiness, asked: Arc::clone(&asked) }));
-    controller.playing = true;
+    controller.audio.set_playing(true);
     let _pumped = controller.pump_audio();
     return asked.load(Ordering::Relaxed);
 }
@@ -365,9 +365,9 @@ fn a_track_on_repeat_is_staged_over_the_held_bytes_and_is_ready_at_once() {
     assert!(controller.load_current());
     let (_, playing) = controller.read_ahead.held()[0].clone().expect("the track is held");
     until(&mut || return playing.is_whole());
-    let spec = controller.spec.expect("a loaded track");
+    let spec = controller.audio.spec().expect("a loaded track");
     let (producer, _consumer) = HeapRb::<f32>::new(spec.rate as usize * usize::from(spec.channels)).split();
-    controller.producer = Some(producer);
+    controller.audio.set_producer(Some(producer));
     assert!(controller.stage_next_track(), "the track follows itself in the same stream");
     let staged = controller.source.as_ref().expect("the staged decoder");
     assert_eq!(staged.readiness(), Readiness::Ready, "nothing is waited for at the seam");
@@ -616,9 +616,9 @@ fn the_track_that_next_reaches_is_held_while_one_repeats() {
     let (next_path, next) = controller.read_ahead.held()[1].clone().expect("the track that Next reaches is held");
     assert_ne!(next_path, playing_path);
     until(&mut || return next.is_whole());
-    let spec = controller.spec.expect("a loaded track");
+    let spec = controller.audio.spec().expect("a loaded track");
     let (producer, _consumer) = HeapRb::<f32>::new(spec.rate as usize * usize::from(spec.channels)).split();
-    controller.producer = Some(producer);
+    controller.audio.set_producer(Some(producer));
     assert!(controller.stage_next_track(), "the track follows itself in the same stream");
     assert!(controller.read_ahead.holds_whole(&next_path), "the repeat leaves it held");
 }
