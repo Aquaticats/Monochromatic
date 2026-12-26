@@ -8,6 +8,13 @@
 //!  A desktop compositor hands focus back to the window underneath when the dialog closes;
 //!  without this module the app would keep no keyboard focus.
 
+/// Sending a toplevel's configure before its keyboard focus.
+#[path = "focus_configure_before_focus.rs"]
+mod configure_before_focus;
+
+/// Send a new toplevel's first configure and then give it keyboard focus.
+pub use configure_before_focus::configure_then_focus;
+
 /// Smithay compositor types.
 use smithay::{
     reexports::{
@@ -480,34 +487,6 @@ fn on_initial_focus_timer(
         focus_surface(state, surface);
     }
     return TimeoutAction::Drop;
-}
-
-/// Send a new toplevel's first configure and then give it keyboard focus.
-///
-/// What:
-///      `pub fn configure_then_focus<C, F>(send_configure: C, give_focus: F)`.
-///  Calls `send_configure`,
-///  then `give_focus`,
-///  so the client receives its configured state before `wl_keyboard.enter`.
-///  `C` and `F` are closure types that each run once.
-/// Why:
-///       GTK 4 drops a focus-in event delivered before the surface's initial configure,
-///  which leaves the window active with no focused widget;
-///  passing both steps here keeps them in that order and lets a unit test check it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function configureThenFocus(sendConfigure: () => void, giveFocus: () => void): void { sendConfigure(); giveFocus(); }
-/// ```
-pub fn configure_then_focus<C, F>(
-    send_configure: C,
-    give_focus: F,
-) where
-    C: FnOnce(),
-    F: FnOnce(),
-{
-    send_configure();
-    give_focus();
 }
 
 /// Handle a toplevel that was destroyed or whose client disconnected.
