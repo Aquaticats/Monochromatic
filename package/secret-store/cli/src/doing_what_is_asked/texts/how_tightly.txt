@@ -1,0 +1,24 @@
+Some keys you could simply get again, such as an API key from a website.
+secret locks those to this computer, so that a stolen disk or a copy of your
+backup is useless to a thief. How tightly?
+
+  1  This computer
+     Does not stop somebody who has the whole computer and starts it with a
+     system of their own, such as from a USB stick.
+     Needs a command from you: before a BIOS update.
+
+  2  This computer, with its startup check as it is now (recommended)
+     The check (Secure Boot) lets only approved systems start. This also stops
+     somebody who turns the check off to start a system of their own.
+     Needs a command from you: before a BIOS update, and before the startup
+     check is changed or its lists are updated.
+
+  3  This computer, with its startup check and its BIOS as they are now
+     Also stops somebody who replaces the BIOS with a manipulated one.
+     Needs a command from you: the same as 2, but forgetting it before a BIOS
+     update always closes these keys, not only sometimes.
+
+The command is: secret before-bios-update
+If you forget it, secret tells you, and you may have to get these keys again.
+Keys that you could not get again are kept differently, with a copy that you
+store yourself. No BIOS update can touch those.

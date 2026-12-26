@@ -188,7 +188,7 @@ fn put_in_secrets_now(
         rules.for_site(&site.name),
         &held.stand_ins,
         &held.secrets,
-        &held.key,
+        &held.keys,
     );
     let result: Result<Option<Bytes>, SwapProblem> =
         replace_everywhere(&mut swap, &mut parts, text.as_deref(), kind);

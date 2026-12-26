@@ -4,7 +4,7 @@
 // What:  runs the recipe's own create step against the stand-in `mvm` once with a home standing in for the account's own
 //        and once with the home `the-home-a-check-writes-under.ts` hands it, then runs every check the package's
 //        `test:tooling` task runs as a child, each with a home of its own, and reads the machine store `mvm` keeps under
-//        each home.
+//        each home. It also reads the `test:gate-image` chain to hold the gate image build out of `test:tooling`.
 // Why:   issue 6716 is six `stand-in-…` folders under the account's real `~/.local/share/mvm/vms`, each holding one empty
 //        `shared` folder, which is the folder `mvm create` and `mvm push` make under `homedir()` (`mkdir(vmDir)` and
 //        `mkdir(sharedDir)` in `package/mvm/cli/src/create.ts`, `mkdir(sharedDir)` in `file-transfer.ts`). A check that
@@ -163,23 +163,40 @@ async function storeUnder({ home, }: { readonly home: string },): Promise<readon
 }
 
 /**
- The names of the checks the package's `test:tooling` task runs, read from the target dependency chain in its `BUILD`.
+ The checks one task of the package runs and whether that task reaches the gate image build, read from its `BUILD`.
+ */
+type TaskChain = {
+  /**
+   Every check the task runs, in the order its dependency chain runs them, as a path from this folder.
+   */
+  readonly checks: readonly string[];
+  /**
+   Whether the task's chain runs `_dependency_build.gate-image`.
+   */
+  readonly reachesGateImageBuild: boolean;
+};
+
+/**
+ The checks one task of the package runs and whether its chain builds the gate image, read from its `BUILD` target chain.
 
  A check added to the task is therefore one this file holds, without this file naming it, and a check this file does not
  find in the task is one nothing here covers.
 
- @param taskFile - the package's `BUILD`, whose `test:tooling` target chain holds the checks
+ @param taskFile - the package's `BUILD`, whose target chain holds the checks
 
- @returns each check the task runs, as a path from this folder
+ @param task - the task whose chain is read, such as `test.tooling`
+
+ @returns each check the task runs and whether its chain reaches the gate image build
 
  @example
  ```ts
- checksTheTaskRuns({ taskFile: '/a/package/BUILD' }); // ['e2e/create-the-machine-step.check.ts']
+ checksTheTaskRuns({ taskFile: '/a/package/BUILD', task: 'test.tooling' }); // { checks: ['e2e/create-the-machine-step.check.ts'], reachesGateImageBuild: false }
  ```
  */
-async function checksTheTaskRuns({ taskFile, }: {
+async function checksTheTaskRuns({ taskFile, task, }: {
   readonly taskFile: string;
-},): Promise<readonly string[]> {
+  readonly task: string;
+},): Promise<TaskChain> {
   /**
    The task file's text, read once.
    The formatter puts each item of a long list on its own line, so each list is put back on one.
@@ -277,16 +294,22 @@ async function checksTheTaskRuns({ taskFile, }: {
   /**
    Targets still to visit, starting from the task itself.
    */
-  const pending: string[] = ['test.tooling',];
+  const pending: string[] = [task,];
   /**
    Targets already visited.
    */
   const visited = new Set<string>();
+  /**
+   Whether the chain reached the gate image build.
+   */
+  let reachesGateImageBuild = false;
   while (pending.length > 0) {
     const targetName = pending.pop();
     if (targetName === undefined || visited.has(targetName))
       continue;
     visited.add(targetName);
+    if (targetName === '_dependency_build.gate-image')
+      reachesGateImageBuild = true;
     const target = targets.get(targetName,);
     if (target === undefined)
       continue;
@@ -298,7 +321,10 @@ async function checksTheTaskRuns({ taskFile, }: {
         pending.push(dependency.slice(1,));
     }
   }
-  return checks.reverse();
+  return {
+    checks: checks.reverse(),
+    reachesGateImageBuild,
+  };
 }
 
 //endregion Reading the store under a home
@@ -416,21 +442,60 @@ const THIS_CHECK = join(
 );
 
 /**
- Every check the package's `test:tooling` task runs, which is every check this folder has.
+ The package's `BUILD`, whose target chains say which check and build each task runs.
  */
-const THE_CHECKS_THE_TASK_RUNS = await checksTheTaskRuns({
-  taskFile: join(
-    import.meta.dirname,
-    '..',
-    'BUILD',
-  ),
-},);
+const THE_TASK_FILE = join(
+  import.meta.dirname,
+  '..',
+  'BUILD',
+);
+
+/**
+ Every check the package's `test:tooling` task runs and whether it reaches the gate image build.
+ */
+const THE_TOOLING_TASK_CHAIN = await checksTheTaskRuns({
+  taskFile: THE_TASK_FILE,
+  task: 'test.tooling',
+});
+
+/**
+ Every check the package's `test:gate-image` task runs and whether it reaches the gate image build.
+ */
+const THE_GATE_IMAGE_TASK_CHAIN = await checksTheTaskRuns({
+  taskFile: THE_TASK_FILE,
+  task: 'test.gate-image',
+});
 
 hold({
   claim: 'the package\'s task runs the checks this file reads from it, and this file is one of them',
-  holds: (THE_CHECKS_THE_TASK_RUNS.length > 1)
-    && THE_CHECKS_THE_TASK_RUNS.includes(THIS_CHECK,),
+  holds: (THE_TOOLING_TASK_CHAIN.checks.length > 1)
+    && THE_TOOLING_TASK_CHAIN.checks.includes(THIS_CHECK,),
+  subject: 'the package\'s BUILD task chain',
 },);
+hold({
+  claim: 'the package\'s `test:tooling` task builds no gate image',
+  holds: !THE_TOOLING_TASK_CHAIN.reachesGateImageBuild,
+  subject: 'the package\'s BUILD task chain',
+},);
+hold({
+  claim: 'the package\'s `test:gate-image` task builds the gate image and runs the check that starts it',
+  holds: THE_GATE_IMAGE_TASK_CHAIN.reachesGateImageBuild
+    && THE_GATE_IMAGE_TASK_CHAIN.checks.includes('e2e/the-gate-image-serves-an-offline-check.check.ts',),
+  subject: 'the package\'s BUILD task chain',
+},);
+hold({
+  claim: 'the package\'s `test:tooling` task runs no check of its `test:gate-image` task',
+  holds: THE_GATE_IMAGE_TASK_CHAIN.checks
+    .every(function isNotAlsoInTooling(check: string,): boolean {
+      return !THE_TOOLING_TASK_CHAIN.checks.includes(check,);
+    },),
+  subject: 'the package\'s BUILD task chain',
+},);
+
+/**
+ Every check the package's `test:tooling` task runs, which is every check this folder has but the gate image's.
+ */
+const THE_CHECKS_THE_TASK_RUNS = THE_TOOLING_TASK_CHAIN.checks;
 
 /**
  What one check the task runs answered when this file started it with a home of its own.

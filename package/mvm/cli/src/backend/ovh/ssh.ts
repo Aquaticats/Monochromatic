@@ -34,6 +34,7 @@ import {
   isMissingExecutable,
 } from '../../spawn-errors.ts';
 import { spawn, } from '../../spawn.ts';
+import { runCommandKeepingItsOutput, } from '../running-a-command-keeping-its-output.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import {
   OPENSSH_REMEDY,
@@ -103,57 +104,6 @@ const PROBE_COMMAND = 'true';
 //region Exec
 
 /**
- Converts a nano-spawn error into an {@link ExecResult}, preserving the remote
- command's captured output and exit code.
- 
- @param error - thrown value from nano-spawn
- 
- @returns exec result reconstructed from the error
- 
- @throws the original value when it is not a subprocess error
- 
- @throws {@link ExecutableNotFoundError} when `ssh` itself does not exist
- 
- @example
- ```ts
- try { await nanoSpawn('ssh', args); } catch (error) { return execResultFromError(error); }
- ```
- */
-function execResultFromError(error: unknown,): ExecResult {
-  if (isMissingExecutable(error,)) {
-    throw new ExecutableNotFoundError({
-      cause: error,
-      executable: 'ssh',
-      remedy: OPENSSH_REMEDY,
-    },);
-  }
-  if ((error !== null) && ((typeof error) === 'object')
-    && ('stdout' in error)
-    && ('stderr' in error)) {
-    /**
-     Captured stdout if the error carries a string one, else empty.
-     */
-    const stdout = ((typeof error.stdout) === 'string') ? error.stdout : '';
-    /**
-     Captured stderr if the error carries a string one, else empty.
-     */
-    const stderr = ((typeof error.stderr) === 'string') ? error.stderr : '';
-    /**
-     Remote or ssh exit code, defaulting to the connection-failure code.
-     */
-    const exitCode = (('exitCode' in error) && ((typeof error.exitCode) === 'number'))
-      ? error.exitCode
-      : SSH_CONNECTION_FAILURE;
-    return {
-      exitCode,
-      stderr,
-      stdout,
-    };
-  }
-  throw error;
-}
-
-/**
  Runs a command on an instance over SSH and captures its output and exit code.
 
  The caller's words become the line the remote login shell reads: one word is the
@@ -203,14 +153,10 @@ export async function sshExec({
   const [executable, ...leading] = sshCommand();
   try {
     /**
-     Successful run captures both streams; exit code is zero by definition here.
+     What ssh answered, with both streams kept byte for byte.
      */
-    const {
-      stderr,
-      stdout,
-    } = await nanoSpawn(
-      executable,
-      [
+    const answer = await runCommandKeepingItsOutput({
+      args: [
         ...leading,
         ...ovhSshExecArgs({
           command,
@@ -218,16 +164,24 @@ export async function sshExec({
           user,
         },),
       ],
-      { stdin: standardInput === 'forward' ? 'inherit' : 'ignore', },
-    );
+      executable,
+      forwardStdin: standardInput === 'forward',
+    },);
     return {
-      exitCode: 0,
-      stderr,
-      stdout,
+      exitCode: answer.status ?? SSH_CONNECTION_FAILURE,
+      stderr: answer.stderr,
+      stdout: answer.stdout,
     };
   }
   catch (error: unknown) {
-    return execResultFromError(error,);
+    if (isMissingExecutable(error,)) {
+      throw new ExecutableNotFoundError({
+        cause: error,
+        executable,
+        remedy: OPENSSH_REMEDY,
+      },);
+    }
+    throw error;
   }
 }
 

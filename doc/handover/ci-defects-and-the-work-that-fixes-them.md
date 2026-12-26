@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T03:06-05:00.
+as of 2026-12-26T07:55-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -51,6 +51,83 @@ their logs are `gate-<name>.log` and `queue-<number>.log` in the evidence folder
 
 Being worked on:
 
+- **The long checks people wait for move to Namespace machines.**
+  The owner,
+  on 2026-12-26:
+  "I just bought Namespace.so "Business" plan and logged in to nsc.
+  Run everything that can save >=12min per run AND people/agents may wait for on nsc instead of gh."
+  and
+  "And namespace has better caching capabilities.
+  Use them well."
+  Branch `ci/try-one-job-on-a-namespace-machine` holds the trials and never lands.
+  What they show so far:
+  - A Linux machine comes in about ten seconds and a Mac in 29 (run 51940339228),
+    where a job on GitHub waited over 15 minutes for its first machine that morning (run 51943912178).
+  - The plan holds 160 Linux processors at once and 250,000 unit minutes a month,
+    one for each processor with 2 GB and minute,
+    ten times that on a Mac and seven times on Apple machines with Linux.
+    161 push-check runs of one day used 4,339 machine-minutes on GitHub's machines of four processors,
+    43% of them for Clippy,
+    the Rust tests and the closure rule.
+    Moved as they are they would use the month's units within two weeks,
+    so a check moves when it needs less for each run.
+  - With a full cache the closure rule over all packages takes 8 minutes 20 seconds on one machine,
+    15 minutes 29 with an empty one,
+    and the Rust tests take 18 and 14 minutes on two
+    (runs 51938695857 and 51942160373).
+    The machines of 32 processors were 14% and 19% busy,
+    because our programs take one crate after another.
+  - Clippy over all 91 crates takes 6 minutes 16 seconds on one machine of 16 processors
+    with six crates at once and a full cache,
+    12 minutes with an empty one
+    (runs 51948528397 and 51946926452),
+    where it held six of GitHub's machines for 117 machine-minutes.
+    Pants gives Cargo only `PATH`,
+    `HOME`,
+    `CARGO_HOME` and `RUSTUP_HOME`,
+    so a build folder set in the job's environment does not reach Clippy;
+    a `.cargo/config.toml` one folder above the checkout does.
+    A writer makes the job take several crates at once
+    (`perf/monorepo-task-core-exec-clippy-looks-at-several-crates-at-once`).
+  - A checkout that stays on the cache volume makes the plan 10 to 12 seconds long where it took 85
+    (runs 51949702422 and 51948310189).
+    A volume reaches the next job about a minute after the one that wrote it;
+    a job before that starts with an empty one.
+    The plan and the last job of a run move with
+    `ci/push-checks-the-plan-runs-on-a-namespace-machine-that-keeps-its-checkout`,
+    whose check on GitHub runs.
+  - The machine runs a job in a container.
+    Without `container.privileged=true` neither `bwrap` nor a container build works in it
+    (run 51946432103);
+    with it all but two of the crates' tests pass there that failed without:
+    `orca_firefox_browser` of `nested-wayland-session/cli` and `du_total` of `search-shadow/cli`
+    (run 51947658861).
+    A writer makes one action that prepares such a machine
+    (`ci/one-action-prepares-a-namespace-machine-for-the-rust-jobs`).
+    It has no `XDG_RUNTIME_DIR`,
+    no `pwsh`,
+    no Podman and no systemd.
+    The image `ubuntu-24.04-systemd` has a user manager
+    (run 51938253248);
+    only `cargo-shadow/cli` and `pi-shared/subagent-driver` ask for one.
+  - A cache volume is saved only when the job ends green,
+    so a red crate must not end the job that fills it.
+  - `namespacelabs/nscloud-cache-action` is not among the actions the repository allows.
+    Bind mounts of folders below `/cache` do the same.
+  - A job on such a machine gets a token for the owner's Namespace account.
+    A runner profile limits what it may do
+    (`access_level`,
+    set with `nsc github profile update --spec_file`),
+    a label cannot.
+  - [An unknown feature name is ignored](../troubleshooting/namespace-features-in-github-jobs-have-other-names-than-in-nsc-and-an-unknown-one-is-ignored.md),
+    so a job checks for what it asked for.
+  Decided here,
+  open to the owner's veto:
+  a run of somebody else's fork stays on GitHub's machines,
+  and a release reads no cache a branch can write.
+  `music-player-release.yml` is with the music player's session;
+  the owner chose Namespace for the Mac file of every release of the player
+  (D186 in `package/music-player/design/decisions.md`).
 - **The closure rule,
   Oxlint and the TypeScript tests have narrow lists of what they read** since 2026-12-25T21:41-05:00.
   For the range of run 51848198654 they choose 4 of 75 crates,
@@ -61,55 +138,6 @@ Being worked on:
   3 packages for Oxlint and 7 for the tests.
   It took 37 minutes all the same,
   because one leg of the Rust tests took 33.5 (the next item).
-- **The lists of measured times go stale**,
-  and nothing renews them.
-  The one of the Rust tests gave the music player 84 seconds where it takes 830,
-  from a run in which it was red and stopped early,
-  so the longest crate shared its leg with two more and that leg took 33.5 minutes.
-  It holds the times of 2026-12-25 since 2026-12-26T00:45-05:00.
-  A writer lets the daily update renew all of them.
-- `perf/push-checks-the-parts-of-a-divided-package-take-about-the-same-time`:
-  since 2026-12-26T00:25-05:00 the test files of a large package are divided over machines,
-  every file in exactly one part,
-  and the package is red when one part is.
-  `mvm/cli` took 15 to 20 minutes in one go
-  and takes 1.5 to 5 minutes in four parts (run 51901013856).
-  The reckoning counts files with a known time in another unit than those without one,
-  so the parts are uneven.
-  A writer mends that.
-- **A changed program that runs the tests is tried on a sample**,
-  as the owner chose on 2026-12-26
-  ([the decision](../decision/a-changed-program-that-runs-the-tests-is-tried-on-a-sample.md)).
-  With a writer.
-- **Oxlint,
-  the closure rule,
-  the browser tests and the Rust checks go over everything when one of their own programs changes**,
-  as run 51912606032 does for changes of the program that selects.
-  The owner's rule of least waste decides it
-  ([the same page](../decision/a-changed-program-that-runs-the-tests-is-tried-on-a-sample.md)):
-  they get the sample too,
-  as soon as the one for the TypeScript tests is on `main`,
-  because it is the same code.
-- **Pull requests used 1,822 machine-minutes in 23 hours**
-  (2026-12-25T03:53-05:00 to 2026-12-26T02:47-05:00),
-  because the fixed checks read a changed file whole:
-  - the pull request that only raises versions starts 37 of 48 checks,
-    102 to 104 machine-minutes each time,
-    44 of them in the three heavy Linux jobs and 30 in Oxlint.
-    With a writer:
-    `perf/push-checks-a-pull-request-that-only-raises-versions-starts-no-check`.
-  - two new packages started 39 of 48 checks,
-    342 to 445 machine-minutes in each of four runs,
-    because their entries stand in lists that nearly every check names.
-    With a writer:
-    `perf/push-checks-a-new-entry-in-a-package-list-starts-only-its-own-checks`,
-    which also takes `rust-ubuntu-packages.ts`:
-    two lines for one crate there sent Clippy over every crate in run 51912606032,
-    139 machine-minutes,
-    and were one of three reasons for the 61 of the closure rule.
-  - the run of an older commit went on beside the newer ones.
-    Mended on `ci/push-checks-a-newer-commit-of-a-pull-request-ends-the-older-run`,
-    which lands with the next change of the CI programs.
 - **Runs started by hand that a newer commit overtook used 669 machine-minutes in the same time**,
   twelve of them.
   Some prove a planted fault beside the mended state and are wanted,
@@ -118,14 +146,57 @@ Being worked on:
 - **Changes of the CI programs land together**,
   because each landing of one sends the next run of `main` over every package,
   235 to 350 machine-minutes.
-- `perf/push-checks-the-test-compositor-is-built-once-for-each-version-of-its-source`:
-  every machine with window tests builds the nested compositor,
-  2 to 3.5 minutes each and four times in run 51897793452.
-  With a writer.
-- `perf/ide-app-its-tests-and-its-window-test-build-the-program-once`:
-  25 minutes build the source navigator twice for 73 seconds of tests,
-  in the longest job of a run over every crate.
-  With a writer.
+- **Four crates declare no format check**,
+  so nothing sees that their code is not formatted;
+  the music player's three have one since 2026-12-26T07:30-05:00.
+  `browser-selector/desktop-app`,
+  `nested-wayland-session/cli` and `mutation-test/cli-cargo-mutants` get it from a writer
+  (`style/three-crates-get-the-format-check-their-siblings-have`);
+  the fourth is a test fixture.
+  After that the Rust lint check turns red for a crate without one.
+
+Since 2026-12-26T07:42-05:00 every job of the push checks prints its measured times in one form,
+and the daily update renews five lists of them from the three newest nightly runs.
+No night has done it yet.
+
+Since 2026-12-26T07:20-05:00 a changed program of the Oxlint,
+browser,
+closure,
+Clippy or Rust test check is tried on one package for each way the check treats packages,
+as the TypeScript tests have it
+([the decision](../decision/a-changed-program-that-runs-the-tests-is-tried-on-a-sample.md)).
+
+Since 2026-12-26T07:24-05:00 the growth test of the browser picker stays inside the processor's cache.
+It was red on GitHub and on Namespace because copying memory alone takes 9 to 12 times as long at 16 MiB as at 4.
+
+Since 2026-12-26T06:32-05:00 the source navigator is built once for its tests and its window test:
+773 seconds on GitHub where the two took 1,768
+(run 51933942151).
+
+Since 2026-12-26T05:07-05:00 a pull request that only raises versions starts the checks that always run and one that compares versions
+(it started 37 of 48,
+102 to 104 machine-minutes each time),
+and a new entry in a package list starts only what runs that package
+(two new packages started 39 of 48,
+342 to 445 machine-minutes in each of four runs).
+Before 2026-12-26T02:47-05:00 pull requests had used 1,822 machine-minutes in 23 hours.
+No pull request has run with it yet.
+
+Since 2026-12-26T04:10-05:00 a changed program that runs the TypeScript tests calls for the packages the push reaches
+and ten packages at most,
+one for each way the tests run:
+four of five recorded pushes that tested about 230 packages test 19 to 60 with it.
+The limit for a crawling download can be turned off for a connection that is always slow
+(`--field no-enforce-download-speed=true`,
+or the repository variable `NO_ENFORCE_DOWNLOAD_SPEED`).
+
+Since 2026-12-26T03:33-05:00 window tests take the nested compositor from GitHub's cache,
+where each job built it for 2 to 3.5 minutes:
+one job took 138 seconds with it and 377 without.
+
+Since 2026-12-26T03:16-05:00 `mvm/cli` runs its tests in parts of about 165 seconds each,
+where they took 97 to 191 before,
+and a test file no run has measured counts as the average of its package.
 
 Since 2026-12-26T02:16-05:00 the daily update reports a package only while the newest push run still has it red,
 and closes its own open reports once a run passes the package,
@@ -249,25 +320,33 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   Run 51706823465 is the first with this evening's new checks,
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
-- **What is red on `main`**,
-  by its run 51912606032 (commit of 2026-12-26T02:00-05:00),
-  which took 59 minutes from its first job to its last and 458 machine-minutes:
-  - `git-policy/cli`,
-    three tests of 3,359,
-    and `mvm/cli`,
-    one finding of Oxlint:
-    mended since 02:56.
-  - `system-monitor/core-rust`,
-    the test that one look at everything is quick:
-    500 ms on GitHub's machine where 100 are allowed.
-    Some of GitHub's machines have a drive of Amazon
-    that answers its temperature only once each 500 ms after two or three reads.
-    Mended since 94ad95fed06:
-    each sensor is read on a thread of its own,
-    a look waits at most 50 ms for all of them,
-    and the limit of the test stays
-    ([cause](../troubleshooting/amazon-local-disks-answer-one-temperature-read-every-half-second.md)).
-    A pass on a machine with such a drive is still to come.
+- **What is red on `main`**:
+  every cause of run 51928558014 (commit of 2026-12-26T04:30-05:00) is mended since,
+  and run 51933087344 is the first with all of it.
+  Two tests are red now and then,
+  each with its session:
+  `MediaIndexListingHeapTest` of `music-player/android-app`,
+  about once in four runs,
+  which counts right:
+  a list made on the way stays held after a listing;
+  and one test of `mvm/cli` of an interrupted request to Google,
+  red once on GitHub and green on this computer.
+  Run 51928558014 took 42 minutes and 392 machine-minutes,
+  with 39 for the TypeScript tests where the run before took 92,
+  the first with the sample for a changed test program.
+  Clippy with 117,
+  the closure rule with 65 and Oxlint with 34 still went over everything.
+  Run 51918901939 is the cheapest so far:
+  34 minutes and 242 machine-minutes.
+- **Two container tests have no measured time**:
+  `test.gate-image` of the ZFS request crate,
+  a target of its own since 301ba7642c1 (2026-12-26T06:22-05:00),
+  and its `test.tooling`,
+  which holds the time from before.
+  The first run on GitHub that has them gives both
+  (`ci-push-checks-container-tests-times.data.ts`).
+  The crate's own tests no longer build that image,
+  which took about seven minutes.
 - **A crawling download holds a machine for minutes**.
   Run 51904811099 took 74 minutes from its first job to its last,
   589 minutes of machine time,
@@ -284,7 +363,14 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   run 51915183329 shows it with a limit no connection can meet.
   The four jobs that ask for their files only after the fetch have no limit,
   because the action tries that part only once.
-  In its check together with the even parts of divided packages (run 51917259896).
+  In run 51928558014 that part crawled for 654 seconds in the quick checks.
+  So the plan and the quick checks,
+  which take every file that way,
+  get a first try with the limit and a second one without it:
+  run 51931179259 shows the second one finish after a first one that could not
+  (on `main` since 2026-12-26T05:09-05:00).
+  The other two take a few folders only.
+  On `main` since 2026-12-26T03:16-05:00.
   The same double build in the browser picker was measured and left as it is
   ([why](../planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md)).
 - **A whole push run of `main` takes 25 to 39 minutes** from its first job to its last
@@ -516,8 +602,8 @@ Found by a review on 2026-12-24 and confirmed at the source.
   `git-policy-cli` 0.6.1-alpha.143,
   published from its own release branch).
   No crate has gone to crates.io from such a branch yet.
-- **The two product releases publish only after the push checks passed their suites**
-  ([the decision](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
+- **The two product releases run their own tests before publishing**
+  ([the decision](../decision/a-product-release-runs-its-own-tests.md)).
   Still open:
   nobody runs the IDE's tests that need a graphics card or the `gui` feature,
   or its `bin/` tests,
@@ -525,11 +611,7 @@ Found by a review on 2026-12-24 and confirmed at the source.
   `test.release` and Android device tests,
   or any test on ARM64 Linux with glibc,
   though both releases ship ARM64 Linux files.
-  When no run has tested the commit,
-  the release has it tested.
-  Dry runs of both showed it,
-  one proven and one refused;
-  no real release has passed the gate yet.
+  No real release has passed the new tests job yet.
 - **No single dry run of the music player has passed on every platform at one commit.**
   The test that failed on macOS is mended:
   a dry run of macOS alone passed all 2,374 tests on 2026-12-25 (run 51770634398);

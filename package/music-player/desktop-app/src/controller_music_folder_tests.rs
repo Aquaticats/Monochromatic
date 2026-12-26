@@ -706,7 +706,7 @@ fn two_starts_of_an_unchanged_library_write_nothing_and_open_no_music_file() {
 #[test]
 fn the_watcher_ignores_the_hidden_cache_folder_and_its_files() {
     let tree = TempTree::new("mf-hidden-watch");
-    let patience = std::time::Duration::from_secs(10);
+    let patience = crate::time_limits_for_tests::A_HANG;
     let (sender, changes) =
         std::sync::mpsc::channel::<monochromatic_debounced_folder_watch::Change>();
     let mut watcher = monochromatic_debounced_folder_watch::FolderWatcher::new(

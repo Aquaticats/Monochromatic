@@ -2163,19 +2163,31 @@
     "package/dependency-catalog/cli-cube": {
       "@deck.gl/core": {
         "kind": "store",
-        "version": "9.4.3"
+        "version": "10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12))"
       },
       "@deck.gl/layers": {
         "kind": "store",
-        "version": "9.4.3(@deck.gl/core@9.4.3)(@loaders.gl/core@4.5.5)(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))"
+        "version": "10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12)))(@loaders.gl/core@5.0.11(sharp@0.35.6(@types/node@26.6.12)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))"
       },
       "@deck.gl/mesh-layers": {
         "kind": "store",
-        "version": "9.4.3(@deck.gl/core@9.4.3)(@loaders.gl/core@4.5.5)(@luma.gl/core@9.4.3)(@luma.gl/engine@9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3)))"
+        "version": "10.0.0(@deck.gl/core@10.0.0(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12)))(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/engine@10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)(sharp@0.35.6(@types/node@26.6.12))"
+      },
+      "@loaders.gl/core": {
+        "kind": "store",
+        "version": "5.0.11(sharp@0.35.6(@types/node@26.6.12))"
+      },
+      "@luma.gl/core": {
+        "kind": "store",
+        "version": "10.0.7(apache-arrow@21.2.0)"
       },
       "@luma.gl/engine": {
         "kind": "store",
-        "version": "9.4.2(@luma.gl/core@9.4.3)(@luma.gl/shadertools@9.4.2(@luma.gl/core@9.4.3))"
+        "version": "10.0.7(@luma.gl/core@10.0.7(apache-arrow@21.2.0))(@luma.gl/shaders@10.0.7(apache-arrow@21.2.0))(apache-arrow@21.2.0)"
+      },
+      "@luma.gl/shaders": {
+        "kind": "store",
+        "version": "10.0.7(apache-arrow@21.2.0)"
       },
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",
@@ -4309,13 +4321,9 @@
         "kind": "store",
         "version": "7.3.3"
       },
-      "yuku-ast": {
+      "yuku": {
         "kind": "store",
-        "version": "0.19.0"
-      },
-      "yuku-parser": {
-        "kind": "store",
-        "version": "0.19.0"
+        "version": "0.30.2"
       }
     },
     "package/mutation-test/cli-cargo-mutants": {
@@ -4385,9 +4393,9 @@
         "kind": "store",
         "version": "3.0.0-2"
       },
-      "yuku-analyzer": {
+      "yuku": {
         "kind": "store",
-        "version": "0.19.0"
+        "version": "0.30.2"
       }
     },
     "package/mutation-test/cli.fixture": {
@@ -7434,6 +7442,32 @@
       "sinon": {
         "kind": "store",
         "version": "22.1.0"
+      }
+    },
+    "package/third-party-notices/core": {
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@monochromatic-dev/test-harness-core-expect": {
+        "kind": "workspace",
+        "path": "package/test-harness/core-expect"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
       }
     },
     "package/throws/core": {

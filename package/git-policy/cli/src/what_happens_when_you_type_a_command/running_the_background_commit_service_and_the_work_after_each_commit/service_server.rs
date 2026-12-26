@@ -40,10 +40,7 @@ use crate::the_background_commit_helper::landing_commits::service_journal_record
     landed_commits,
     prune_done,
 };
-use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_queue_received_on_the_runtime::{
-    Received,
-    receive_for_at_most,
-};
+use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_queue_received_on_the_runtime::Received;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_accept_connections_as_tasks::start_acceptor_or_exit;
 use crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_server_after_commit_work_start::start_the_after_commit_work_or_exit;
 use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_server_batch_and_idle_limits::MAX_BATCH;
@@ -241,7 +238,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
         listener,
         ConnectionShared {
             queue: acceptor_queue,
-            work: work_sender,
+            work: work_sender.clone(),
             drawn: Arc::clone(&drawn),
             board: Arc::clone(&board),
             release: settings.release.clone(),
@@ -281,7 +278,6 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     let watched: Vec<PathBuf> = started_watch.directories();
     crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::requeue_landed_sweeps_at_start(
         watched.as_slice(),
-        std::path::Path::new("/proc"),
     );
     start_the_after_commit_work_or_exit(
         work_receiver,
@@ -290,10 +286,18 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
         started_retries,
         started_watch,
     );
-    let _reports = settle_open_batches(
+    let reports = settle_open_batches(
         &in_the_landing,
         settings.instance.as_deref(),
         settings.own_git_dir.as_deref(),
+    );
+    let mut held = crate::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::held_commit_service_tasks::HeldTasks::start(
+        &in_the_landing,
+        settings.instance.as_deref(),
+        settings.own_git_dir.as_deref(),
+        &work_sender,
+        &busy,
+        reports.as_slice(),
     );
     // The memory of landed requests is bounded: a finished record goes only when no client of it may still read it,
     //  and only past the newest `DONE_RETAINED` of the journal, before the rest are read into that memory.
@@ -355,7 +359,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
         } else {
             idle
         };
-        let first: Job = match receive_for_at_most(&mut receiver, Some(wait)) {
+        let first: Job = match held.receive(&mut receiver, wait) {
             Received::Item(job) => job,
             // Work: The worktree whose units are this service's may have been removed while the service runs, and that
             //       question is answered before any other answer to a timeout.
@@ -429,6 +433,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
                 break;
             }
         }
+        held.look();
         // A lock this thread could not settle names this process: the restart reclaims it once this process is gone.
         if unsettled_locks() > 0 {
             error(

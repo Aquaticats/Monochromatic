@@ -136,6 +136,11 @@ pub(crate) fn take_index_lock(
             return Ok(lock);
         }
         Err(failure) => {
+            // An index lock whose owner nothing proves gone is held, not lost: the intent and the side reference stay for the
+            //  held-commit record the caller publishes, and the commit lands by itself once the lock is gone.
+            if failure.code == FailureCode::IndexInUse {
+                return Err(failure.code);
+            }
             // Nothing moved: forget the intent, so a restart of the service cannot land the batch later (owner, 2026-11-03: "No,
             //  keep it for a retry"), keep the built commit on a side ref the message names, and let go of the reference the batch
             //  held it on. The commit is on no branch whatever refused the lock, so the lock's own code decides nothing about it:

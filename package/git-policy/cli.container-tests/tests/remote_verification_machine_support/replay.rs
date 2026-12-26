@@ -9,6 +9,8 @@ use git_policy_cli_container_tests::guest_options_backend::{
     kind_of,
 };
 use git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts;
+use git_policy_cli_container_tests::remote_machine_destroy::DestroyChoice;
+use git_policy_cli_container_tests::remote_machine_machines_of_a_round::prefix_of_the_machines_name;
 use git_policy_cli_container_tests::remote_machine_program_runner::CliRemoteMachineProgramRunner;
 use git_policy_cli_container_tests::remote_prepare_gate_prepare_script::gate_preparation_script_of;
 use git_policy_cli_container_tests::remote_prepare_machine_pins::repository_rented_machine_pins;
@@ -216,7 +218,16 @@ fn run_local(
         }
         "destroyTheMachinesOfTheRound" => {
             let (machine, captured) = machine_with_outputs(paths);
-            let result = machine.destroy_the_machines_of_the_round(&chosen, &backend);
+            let prefix: String = input
+                .get("allPrefix")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+                .unwrap_or_else(|| {
+                    return prefix_of_the_machines_name(chosen.name.as_str())
+                        .expect("captured round name carries a prefix");
+                });
+            let choice: DestroyChoice = DestroyChoice::AllOfPrefix(prefix);
+            let result = machine.destroy_the_machines_of_the_round(&chosen, &backend, &choice);
             let (stdout, stderr) = captured.text();
             return Observation {
                 result: result
@@ -265,7 +276,7 @@ pub fn replay_case(case: &Value) {
             repository_rented_machine_pins().expect("the repository's lock file is readable");
         recorded["value"] = Value::String(gate_preparation_script_of(&pins));
     }
-    let expected: Value = recording_as_read_in_this_checkout(
+    let recorded_here: Value = recording_as_read_in_this_checkout(
         &recorded,
         crate::corpus::repository_root().to_string_lossy().as_ref(),
         "<root>",
@@ -289,23 +300,23 @@ pub fn replay_case(case: &Value) {
     let normalizer = Normalizer::new(paths.root.path(), snapshot.path(), token.as_deref());
     // The expected side takes the same placeholder masking as the observation,
     // so a script built from the lock's pins compares equal while a wrong pin stays visible.
-    let expected: Value = normalizer.value(&expected);
-    match (expected["kind"].as_str(), observation.result) {
+    let masked_expected: Value = normalizer.value(&recorded_here);
+    match (masked_expected["kind"].as_str(), observation.result) {
         (Some("ok"), Ok(value)) => {
             assert_eq!(
                 normalizer.value(&value),
-                expected["value"],
+                masked_expected["value"],
                 "case {id} value"
             );
         }
         (Some("error"), Err((name, message))) => {
             assert_eq!(
-                expected["name"].as_str(),
+                masked_expected["name"].as_str(),
                 Some(name.as_str()),
                 "case {id} error name"
             );
             assert_eq!(
-                expected["message"].as_str(),
+                masked_expected["message"].as_str(),
                 Some(normalizer.text(message.as_str()).as_str()),
                 "case {id} error message"
             );
@@ -314,16 +325,16 @@ pub fn replay_case(case: &Value) {
     }
     assert_eq!(
         normalizer.text(observation.stdout.as_str()),
-        expected["stdout"].as_str().unwrap_or_default(),
+        masked_expected["stdout"].as_str().unwrap_or_default(),
         "case {id} stdout"
     );
     assert_eq!(
         normalizer.text(observation.stderr.as_str()),
-        expected["stderr"].as_str().unwrap_or_default(),
+        masked_expected["stderr"].as_str().unwrap_or_default(),
         "case {id} stderr"
     );
     let calls: Value = read_calls(paths.root.path(), &normalizer);
-    assert_eq!(calls, expected["calls"], "case {id} calls");
+    assert_eq!(calls, masked_expected["calls"], "case {id} calls");
     let files: Value = read_files(paths.logs.as_path(), &normalizer);
-    assert_eq!(files, expected["files"], "case {id} files");
+    assert_eq!(files, masked_expected["files"], "case {id} files");
 }

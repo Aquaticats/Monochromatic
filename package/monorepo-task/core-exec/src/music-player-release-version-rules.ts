@@ -2,9 +2,8 @@
  The version rules of the "Detect version bump" step of `.github/workflows/music-player-release.yml`: reading the product
  version out of a Cargo manifest, computing its Android versionCode, and refusing the versions a release cannot publish.
 
- One version for the product: plain `MAJOR.MINOR.PATCH` with minor and patch at most 99, so the Android versionCode
- (`major * 10000 + minor * 100 + patch`) is unique and never decreases, the two manifests agree, and a version never goes
- down.
+ One version for the product: `MAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH-alpha.N`, with minor and patch at most 99 and the
+ alpha number at most 98. An alpha is below its version and above the version before it in the Android versionCode.
 
  @module
  */
@@ -13,6 +12,19 @@ import {
   say,
   StepExitError,
 } from './github-actions-step-support.ts';
+import {
+  MAXIMUM_ALPHA_NUMBER,
+  readProductVersionParts,
+  VERSION_CORE_PART_COUNT,
+  versionCode,
+  windowsNumericVersion,
+} from './music-player-release-version-formats.ts';
+
+export {
+  readProductVersionParts,
+  versionCode,
+  windowsNumericVersion,
+} from './music-player-release-version-formats.ts';
 
 //region Constants and pure rules
 
@@ -27,35 +39,24 @@ export const DESKTOP_MANIFEST = 'package/music-player/desktop-app/Cargo.toml';
 export const ANDROID_MANIFEST = 'package/music-player/android-app/rust/Cargo.toml';
 
 /**
- The number of dot-separated parts a plain version has.
- */
-const VERSION_PART_COUNT = 3;
-
-/**
- The weight a major version carries in the Android versionCode.
+ The weight a major version carries in the Android versionCode before the suffix is added.
  */
 const VERSION_CODE_MAJOR_WEIGHT = 10_000;
 
 /**
- The weight a minor version carries in the Android versionCode.
+ The weight a minor version carries in the Android versionCode before the suffix is added.
  */
 const VERSION_CODE_MINOR_WEIGHT = 100;
 
 /**
- Whether a character is an ASCII digit.
-
- @param character - The single character to test
-
- @returns Whether it is `0` to `9`
-
- @example
- ```ts
- const digit = isAsciiDigit('7',); // true
- ```
+ The largest minor version the versionCode's minor weight can hold.
  */
-function isAsciiDigit(character: string,): boolean {
-  return (character >= '0') && (character <= '9');
-}
+const MAX_MINOR_VERSION = (VERSION_CODE_MAJOR_WEIGHT / VERSION_CODE_MINOR_WEIGHT) - 1;
+
+/**
+ The largest patch version the versionCode's patch weight can hold.
+ */
+const MAX_PATCH_VERSION = VERSION_CODE_MINOR_WEIGHT - 1;
 
 /**
  Whether text is one or more ASCII digits.
@@ -73,30 +74,34 @@ function isDigits(text: string,): boolean {
   if (text === '')
     return false;
   for (const character of text) {
-    if (!isAsciiDigit(character,))
+    if ((character < '0') || (character > '9'))
       return false;
   }
   return true;
 }
 
 /**
- Whether text is a plain decimal number without a leading zero, which `MAJOR`, `MINOR` and `PATCH` must be.
+ Says whether a version is an alpha, by the one reading of `MAJOR.MINOR.PATCH-alpha.N` that validates a product version.
 
- @param text - The text to test
+ @param version - The version text to test
 
- @returns Whether it is digits with no leading zero unless it is `0`
+ @returns Whether the text is an alpha product version
 
  @example
  ```ts
- const plain = isPlainDecimal('12',); // true
+ const alpha = isAlphaProductVersion('0.2.1-alpha.1',); // true
  ```
  */
-function isPlainDecimal(text: string,): boolean {
-  return isDigits(text,) && ((text === '0') || (!text.startsWith('0')));
+export function isAlphaProductVersion(version: string,): boolean {
+  /**
+   The version's alpha number, or undefined for another shape and null for a plain version.
+   */
+  const parts = readProductVersionParts(version,);
+  return parts.matches && (parts.alphaNumber !== undefined);
 }
 
 /**
- Whether a version is plain `MAJOR.MINOR.PATCH` with minor and patch at most 99.
+ Whether a version is `MAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH-alpha.N`, with the bounds the versionCode needs.
 
  @param version - The version text to test
 
@@ -109,39 +114,27 @@ function isPlainDecimal(text: string,): boolean {
  */
 function isProductVersion(version: string,): boolean {
   /**
-   The version's dot-separated parts.
+   The version's numbers.
    */
-  const parts = version.split('.',);
-  if (parts.length !== VERSION_PART_COUNT)
+  const parts = readProductVersionParts(version,);
+  if (!parts.matches)
     return false;
-  /**
-   The major, minor and patch texts, any of which is absent when the split left fewer parts.
-   */
-  const [major, minor, patch,] = parts;
-  if ((major === undefined) || (minor === undefined)
-    || (patch === undefined))
+  if ((parts.minor > MAX_MINOR_VERSION) || (parts.patch > MAX_PATCH_VERSION))
     return false;
-  /**
-   The largest minor version the versionCode's minor weight can hold.
-   */
-  const maxMinor = (VERSION_CODE_MAJOR_WEIGHT / VERSION_CODE_MINOR_WEIGHT) - 1;
-  /**
-   The largest patch version the versionCode's minor weight can hold.
-   */
-  const maxPatch = VERSION_CODE_MINOR_WEIGHT - 1;
-  return isPlainDecimal(major,)
-    && isPlainDecimal(minor,)
-    && isPlainDecimal(patch,)
-    && (Number(minor,) <= maxMinor)
-    && (Number(patch,) <= maxPatch);
+  if (parts.alphaNumber === undefined)
+    return true;
+  // Whether the text is an alpha is the shared label rule's decision; a form that rule does not name is refused.
+  if (!isAlphaProductVersion(version,))
+    return false;
+  return parts.alphaNumber <= MAXIMUM_ALPHA_NUMBER;
 }
 
 /**
- Whether a version has three numeric parts, which an earlier version only has to do to compare.
+ Whether a version has the numeric core an earlier version only has to have to compare.
 
  @param version - The version text to test
 
- @returns Whether it has three dot-separated runs of digits
+ @returns Whether it is three dot-separated runs of digits, optionally with an `-alpha.N` ending
 
  @example
  ```ts
@@ -150,10 +143,16 @@ function isProductVersion(version: string,): boolean {
  */
 function isEarlierVersion(version: string,): boolean {
   /**
-   The version's dot-separated parts.
+   The version read by today's rule, which most earlier versions already follow.
+   */
+  const parsed = readProductVersionParts(version,);
+  if (parsed.matches)
+    return true;
+  /**
+   The old version's dot-separated parts, which allow leading zeros.
    */
   const parts = version.split('.',);
-  return (parts.length === VERSION_PART_COUNT) && parts.every(isDigits,);
+  return (parts.length === VERSION_CORE_PART_COUNT) && parts.every(isDigits,);
 }
 
 /**
@@ -212,28 +211,6 @@ export function packageVersion(manifest: string,): string {
 }
 
 /**
- Computes the Android versionCode of a version: major times 10000, minor times 100, plus patch.
-
- @param version - The version text
-
- @returns The versionCode number
-
- @example
- ```ts
- const code = versionCode('0.1.15',); // 115
- ```
- */
-export function versionCode(version: string,): number {
-  /**
-   The version's three dot-separated numbers.
-   */
-  const [major = 0, minor = 0, patch = 0,] = version.split('.',)
-    .map(Number,);
-  return (major * VERSION_CODE_MAJOR_WEIGHT) + (minor * VERSION_CODE_MINOR_WEIGHT)
-    + patch;
-}
-
-/**
  Says whether text holds a character other than ASCII whitespace, as `grep --quiet '[^[:space:]]'` asks of a file.
 
  @param text - The file's whole text
@@ -262,11 +239,13 @@ export function hasNonWhitespace(text: string,): boolean {
 
  @param before - Product version the commit before a push held, empty when there was none
 
+ @param beforeTagExists - Whether the tag of the earlier version already stands in the repository
+
  @throws {@link StepExitError} With status 1 and the error line naming the input and the repair
 
  @example
  ```ts
- checkVersionRules({ after: '0.1.15', android: '0.1.15', before: '0.1.14', },);
+ checkVersionRules({ after: '0.1.15', android: '0.1.15', before: '0.1.14', beforeTagExists: false, },);
  ```
  */
 export function checkVersionRules(
@@ -274,17 +253,17 @@ export function checkVersionRules(
     after,
     android,
     before,
+    beforeTagExists,
   }: {
     readonly after: string;
     readonly android: string;
     readonly before: string;
+    readonly beforeTagExists: boolean;
   },
 ): void {
-  // One version for the product: it must be plain MAJOR.MINOR.PATCH so the Android versionCode
-  // (major*10000 + minor*100 + patch) is unique and never decreases.
   if (!isProductVersion(after,)) {
     say(
-      `::error::Version '${after}' in ${DESKTOP_MANIFEST} must be MAJOR.MINOR.PATCH with minor and patch at most 99.`,
+      `::error::Version '${after}' in ${DESKTOP_MANIFEST} must be MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-alpha.N with minor and patch at most 99 and N at most 98.`,
     );
     throw new StepExitError(1,);
   }
@@ -300,12 +279,32 @@ export function checkVersionRules(
   const code = versionCode(after,);
   if ((before !== '') && (before !== after)
     && isEarlierVersion(before,)
-    && (versionCode(before,) >= code))
-    {
-    say(
-      `::error::Version went from '${before}' to '${after}'; it must increase, or the Android versionCode would not.`,
-    );
-    throw new StepExitError(1,);
+    && (versionCode(before,) >= code)) {
+    /**
+     The earlier and later versions' numbers.
+     */
+    const beforeParts = readProductVersionParts(before,);
+    /**
+     The later version's numbers.
+     */
+    const afterParts = readProductVersionParts(after,);
+    /**
+     Whether the change is the one allowed decrease: a plain version with no tag to an alpha of that same version.
+     */
+    const firstAlphaOfUntaggedVersion = beforeParts.matches
+      && afterParts.matches
+      && (beforeParts.alphaNumber === undefined)
+      && (afterParts.alphaNumber !== undefined)
+      && (beforeParts.major === afterParts.major)
+      && (beforeParts.minor === afterParts.minor)
+      && (beforeParts.patch === afterParts.patch)
+      && (!beforeTagExists);
+    if (!firstAlphaOfUntaggedVersion) {
+      say(
+        `::error::Version went from '${before}' to '${after}'; it must increase, or the Android versionCode would not.`,
+      );
+      throw new StepExitError(1,);
+    }
   }
 }
 

@@ -1468,6 +1468,34 @@ mod test_scratch;
 mod folder_rights_and_links_for_tests;
 
 /// What:
+/// `mod pump_sound_for_tests;` feeds the sound loop in a test and waits for the thread that reads the songs
+/// (`src/pump_sound_for_tests.rs`).
+/// Why:
+/// three test files drive the same loop,
+/// and each has to wait in the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pumpSoundForTests from "./pump_sound_for_tests";
+/// ```
+#[cfg(test)]
+mod pump_sound_for_tests;
+
+/// What:
+/// `mod time_limits_for_tests;` holds the time a test took to a limit where a time means something
+/// (`src/time_limits_for_tests.rs`).
+/// Why:
+/// several test files take times,
+/// and none of them may fail because the machine was busy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as timeLimitsForTests from "./time_limits_for_tests";
+/// ```
+#[cfg(test)]
+mod time_limits_for_tests;
+
+/// What:
 /// `mod wine_for_tests;` asks whether the test process runs under Wine (`src/wine_for_tests.rs`).
 /// Why:
 /// a few tests need a Windows answer Wine's Z:
@@ -1558,3 +1586,14 @@ pub mod folder_write_notification_logic;
 /// export * as folderWriteNotification from "./folder_write_notification";
 /// ```
 pub mod folder_write_notification;
+
+/// What:
+/// `pub mod windows_version_resource;` holds the numeric Windows file version rule (`src/windows_version_resource.rs`).
+/// Why:
+/// the build script and its tests share the suffix rule that keeps an alpha below its plain version.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as windowsVersionResource from "./windows_version_resource";
+/// ```
+pub mod windows_version_resource;

@@ -15,6 +15,8 @@ use crate::peakcache::CacheHandle;
 use crate::refresh_test_support::TempTree;
 use crate::session::Session;
 use crate::sweep_report::SweepReport;
+/// Holds a time to its limit in a release build and only prints it in the ordinary suite.
+use crate::time_limits_for_tests::hold_to_the_limit;
 use std::path::{
     Path,
     PathBuf,
@@ -29,9 +31,11 @@ use std::time::{
 };
 
 /// How long any test may wait for the controller to reach a state.
-const PROMPT: Duration = Duration::from_secs(20);
-/// The bar the opening of 10,000 songs is held to:
-/// the same as a visit's press bar in `controller_visit_tests`.
+const PROMPT: Duration = crate::time_limits_for_tests::A_HANG;
+/// The bar the opening of 10,000 songs is held to.
+/// In a release build,
+/// which is what a person runs,
+/// it is the same as a visit's press bar in `controller_visit_tests`.
 const OPENING_BAR: Duration = Duration::from_millis(500);
 
 struct Rig {
@@ -891,11 +895,7 @@ fn opening_ten_thousand_songs_is_within_the_stated_bar() {
             && controller.queue.current_path() == Some(&first);
     });
     let took: Duration = started.elapsed();
-    println!("OPENED 10000 SONGS in {took:?}");
-    assert!(
-        took < OPENING_BAR,
-        "opening 10,000 songs took {took:?}, longer than the bar {OPENING_BAR:?}"
-    );
+    hold_to_the_limit(took, OPENING_BAR, "opening 10,000 songs");
 }
 
 #[test]

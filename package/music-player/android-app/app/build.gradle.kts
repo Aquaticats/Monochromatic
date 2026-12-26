@@ -13,28 +13,32 @@ plugins {
 // One version for the whole product. The desktop crate's Cargo.toml is the single source of truth, so the Android
 // versionName is read from it and the Android versionCode is derived from it, and neither can be edited here to
 // disagree. The release workflow (.github/workflows/music-player-release.yml) reads the same file.
-// versionCode = major * 10000 + minor * 100 + patch, which never decreases while the version never decreases, and
-// stays unique because the workflow rejects any version that is not plain MAJOR.MINOR.PATCH with minor and patch
-// at most 99. Layout assumption: package/music-player/{android-app,desktop-app}, which the repository extraction
-// plan keeps.
+// versionCode = (major * 10000 + minor * 100 + patch) * 100 + suffix, where suffix is 99 for a plain version and N
+// for MAJOR.MINOR.PATCH-alpha.N. So an alpha is below its version, and the next patch or alpha is above both. The
+// workflow rejects any other version, with minor and patch at most 99 and the alpha number at most 98.
+// Layout assumption: package/music-player/{android-app,desktop-app}, which the repository extraction plan keeps.
 val productVersionManifest: File = rootDir.resolve("../desktop-app/Cargo.toml")
-val productVersionParts: List<Int> = run {
+val productVersionMatch: MatchResult = run {
     if (!productVersionManifest.isFile) {
         throw GradleException("Product version source not found: $productVersionManifest")
     }
     val packageSection = productVersionManifest.readText().substringAfter("[package]").substringBefore("\n[")
-    val match = Regex("""(?m)^version\s*=\s*"(\d+)\.(\d+)\.(\d+)"\s*$""").find(packageSection)
+    Regex("""(?m)^version\s*=\s*"(\d+)\.(\d+)\.(\d+)(?:-alpha\.(\d+))?"\s*$""").find(packageSection)
         ?: throw GradleException(
-            "No plain MAJOR.MINOR.PATCH version in the [package] table of $productVersionManifest",
+            "No MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-alpha.N version in the [package] table of $productVersionManifest",
         )
-    val parts = match.groupValues.drop(1).map { it.toInt() }
-    if (parts[1] > 99 || parts[2] > 99) {
-        throw GradleException("Minor and patch must be at most 99 for the derived versionCode: ${parts.joinToString(".")}")
-    }
-    parts
 }
-val productVersionName: String = productVersionParts.joinToString(".")
-val productVersionCode: Int = productVersionParts[0] * 10000 + productVersionParts[1] * 100 + productVersionParts[2]
+val productVersionParts: List<Int> = productVersionMatch.groupValues.drop(1).take(3).map { it.toInt() }
+val productAlphaNumber: Int? = productVersionMatch.groupValues[4].takeIf { it.isNotEmpty() }?.toInt()
+if (productVersionParts[1] > 99 || productVersionParts[2] > 99) {
+    throw GradleException("Minor and patch must be at most 99 for the derived versionCode: ${productVersionParts.joinToString(".")}")
+}
+if (productAlphaNumber != null && productAlphaNumber > 98) {
+    throw GradleException("The alpha number must be at most 98 for the derived versionCode: $productAlphaNumber")
+}
+val productVersionCore: String = productVersionParts.joinToString(".")
+val productVersionName: String = if (productAlphaNumber == null) productVersionCore else "$productVersionCore-alpha.$productAlphaNumber"
+val productVersionCode: Int = (productVersionParts[0] * 10000 + productVersionParts[1] * 100 + productVersionParts[2]) * 100 + (productAlphaNumber ?: 99)
 
 // Release signing comes from the environment (or a Gradle property of the same name), so a local build without the
 // secrets keeps producing the debug-signed release APK it always did. The release workflow sets all four values and
@@ -193,10 +197,12 @@ tasks.withType<Test>().configureEach {
     // run that share was 10 MB: a walk's answer read as 186 bytes a song where it holds 87, and a queue as 61 bytes a
     // track where it holds 4 (2026-12-24, FolderWalkPackedListTest and QueueNumbersTest).
     jvmArgs("-XX:+UseSerialGC", "-XX:MarkSweepDeadRatio=0")
-    // Test classes run side by side, each process with a heap of its own. Rented machines, 2026-12-25: with 8
-    // processors the suite took 304 s in 1 process, 195 s in 2 and 165 s in 4; with 4 processors 185 s in 2 and 191 s
-    // in 4. More than 4 were never measured to the end, so 4 is the most.
-    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
+    // Test classes run side by side, each process with a heap of its own. Rented machines, 8 processors, in turns on
+    // one machine (2026-12-26): the suite took 419 s and 306 s with 4 processes, and 299 s and 260 s with 8, with
+    // 20 GB of 32 free at the lowest. On 4 processors 2 processes were best (185 s against 191 s with 4, 2026-12-25).
+    // So 8 processes from 8 processors on, and half the processors below that.
+    val processors: Int = Runtime.getRuntime().availableProcessors()
+    maxParallelForks = if (processors >= 8) 8 else (processors / 2).coerceAtLeast(1)
 }
 
 // Robolectric runs each wiring test on a real Android framework jar for API 36. By default it downloads that jar

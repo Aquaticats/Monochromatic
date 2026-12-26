@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-26 02:56 (UTC-05:00).
+State of 2026-12-26 04:59 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -8,20 +8,13 @@ The decisions are in [`decisions.md`](../../package/music-player/design/decision
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
-## Release 0.2.0 is on its way
+## Release 0.2.0 is running
 
-The owner was told and the release branch merged on 2026-12-26 at 02:53;
-the run is [51918166737](https://github.com/Aquaticats/Monochromatic/actions/runs/51918166737).
-Do not start a second one:
-a failed job is started again in that run
-([the runbook](../runbook/release-the-music-player.md)).
-Everything D178 names,
-and the song that never answers,
-is on main and tried;
-the last records are
-[a drive that gives no answer in the running player](../audit/music-player-desktop-app-a-song-that-never-answers-in-the-running-player-2026-12-26.md)
-and the third trial in
-[the plan for a million songs](../../package/music-player/design/plan-a-million-tracks-on-android.md).
+Run [51951776237](https://github.com/Aquaticats/Monochromatic/actions/runs/51951776237),
+started from main at 08:05 on 2026-12-26 (**Written by Claude**).
+The runs before it published nothing;
+what stopped them is in [the release runbook](../runbook/release-the-music-player.md),
+"Failure modes a previous run met".
 
 When the run has ended:
 
@@ -36,21 +29,53 @@ When the run has ended:
 
 ## Running
 
-Each is one branch;
-the session reads its whole difference before it lands.
+The session reads the whole difference of a branch before it lands.
 
-- Windows notifications that are clicked:
-  `test/music-player-desktop-app-notifications-clicked-in-a-windows-guest`,
-  its last round.
-  The release does not wait for it.
-- The last song among a million on Android,
-  `perf/music-player-android-app-the-last-song-sooner-among-a-million-songs`:
-  it comes back 24 s to 26 s after a restart,
-  long after the first songs stand there.
-  Lands after 0.2.0.
-- The single Flatpak file updates itself too,
-  `feat/music-player-desktop-app-the-single-flatpak-file-updates-itself`.
-  Lands after 0.2.0.
+Finished and on main since 05:30,
+so they come with 0.2.0:
+
+- Windows notifications that are clicked.
+- The last song among a million on Android.
+- The single Flatpak file updates itself too.
+- The release tries its own public files
+  (job `verify-published`),
+  and the player's time limits are a job of the release
+  ([D184](../../package/music-player/design/decisions.md)).
+- The place in the song when a stick comes back under another letter,
+  and the USB stick cases that nobody had tried.
+- The two Windows builds of a release take less time
+  ([measured](../planning/music-player-windows-second-build-measured-2026-12-26.md));
+  the next release that is not an alpha shows how much.
+- Alphas of the player come out of the release workflow
+  ([D185](../../package/music-player/design/decisions.md),
+  [the runbook's section](../runbook/release-the-music-player.md#an-alpha-release));
+  no alpha has tried it yet.
+
+Still being worked on,
+each on its own branch,
+for the release after 0.2.0:
+
+- Windows refuses a first ejection while songs are measured:
+  the mend is proven (10 of 10 against 4 of 10),
+  a gap beside it is being closed,
+  `test/music-player-desktop-app-why-windows-refuses-to-eject-a-stick-being-measured`.
+- macOS asks for the keychain password at the first start after an update,
+  because every release has another signature,
+  `fix/music-player-desktop-app-an-update-on-the-mac-asks-for-no-keychain-password`.
+- The player's Windows and Mac tests for a branch,
+  so that no test meets Windows first in a release,
+  `ci/music-player-its-windows-and-mac-tests-run-for-a-branch-on-namespace`.
+- The release times the new version against the last one,
+  `test/music-player-desktop-app-a-test-that-times-two-players-in-turns`:
+  it lands once 0.2.0 is published,
+  so that 0.2.0 is what it compares with.
+
+For the owner to decide:
+
+- Whether the Windows files of a release may come from a Namespace machine:
+  a release gets 7 minutes shorter,
+  and they are built on Windows Server 2022 instead of 2025
+  ([measured](../planning/music-player-release-builds-on-namespace-measured-2026-12-26.md)).
 
 ## On the owner's phone
 

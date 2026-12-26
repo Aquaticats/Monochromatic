@@ -13,16 +13,20 @@ export {
 } from './ci-push-checks-catalogue.ts';
 export { manifestGraphOf, } from './ci-push-checks-manifests.ts';
 export { publishRedState, } from './ci-push-checks-per-package-step.ts';
+export { decideRustTestsCheck, } from './ci-push-checks-rust-tests-decision.ts';
 export {
-  decideRustTestsCheck,
   RUST_TESTS_CHECK_ID,
   selectTestedCrates,
 } from './ci-push-checks-rust-tests-check.ts';
 export { CRATE_TEST_EXEMPTIONS, } from './ci-push-checks-rust-tests-exemptions.data.ts';
-export { crateLegNeedsOf, } from './ci-push-checks-rust-tests-leg-needs.ts';
+export {
+  crateLegNeedsOf,
+  prerequisiteTasksOf,
+} from './ci-push-checks-rust-tests-leg-needs.ts';
 export { testCrates, } from './ci-push-checks-rust-tests-run.ts';
 export { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
 export { stepsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';
+export { rustTestsSampleOf, } from './ci-push-checks-rust-sample.ts';
 export {
   rustTestsShardFoldersOf,
   rustTestsShardMatrixOf,
@@ -47,7 +51,16 @@ export {
   crateWindowTaskIn,
   testCrateWindows,
 } from './ci-push-checks-rust-tests-window.ts';
-export { WINDOW_COMPOSITOR_BUILD_TASK, } from './ci-push-checks-rust-tests-window-compositor.ts';
+export {
+  cachedCompositorVerdictOf,
+  compositorFailureOf,
+  drawingLinesOf,
+  WINDOW_COMPOSITOR_BINARY_PATH,
+  WINDOW_COMPOSITOR_BUILD_TASK,
+  WINDOW_COMPOSITOR_CACHE_VERIFIED_MARKER,
+  type CachedCompositorVerdict,
+  type CompositorPreparation,
+} from './ci-push-checks-rust-tests-window-compositor.ts';
 export {
   clearTestEvidence,
   keepWindowEvidence,

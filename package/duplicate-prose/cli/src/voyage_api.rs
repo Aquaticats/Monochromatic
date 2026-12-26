@@ -1,0 +1,746 @@
+//! What:
+//!     The shared Voyage contract duplicate-prose uses:
+//!     the model name,
+//!     the request limits,
+//!     the HTTP transport with retries,
+//!     and the validation helpers both the embed and score commands read.
+//! Why:
+//!     Embeddings and rerankers send their requests the same way,
+//!     so a changed limit or answer is fixed in one place for both.
+//!     The prices stand in `voyage_prices.rs` and are handed on from here.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // voyageApi.ts
+//! export const VOYAGE_MODEL = 'voyage-4-large';
+//! export class VoyageClient { sendWithRetries(body, key, parse): T }
+//! ```
+
+/// Import the deserialize and serialize derives used by the two API modules.
+/// What:
+///     `Deserialize` reads JSON into a struct;
+///     its sibling `Serialize` writes a struct as JSON.
+/// Why:
+///     The shared token-usage field is read from both embedding and rerank answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: JSON.parse(text) as TokenUsage.
+/// ```
+use serde::Deserialize;
+/// Import the JSON macro used to parse an error body only for its message.
+/// What:
+///     `serde_json::from_str` reads a JSON text into a generic `Value` when the fields are not known;
+///     its sibling `serde_json::from_str::<Typed>` reads into a fixed type.
+/// Why:
+///     Error bodies vary by provider and status,
+/// so one generic value reads a field when one exists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: JSON.parse(body).
+/// ```
+/// Import the thread sleep that performs a retry wait.
+/// What:
+///     `thread::sleep(duration)` stops the current thread for that span.
+/// Why:
+///     A 429,
+/// 5xx or lost connection must wait before the same request is tried again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // await new Promise((resolve) => setTimeout(resolve, milliseconds))
+/// ```
+use std::thread::sleep;
+/// Import `Duration` for the retry waits.
+/// What:
+///     `Duration` is a length of time;
+///     its sibling `Instant` is a point on the monotonic clock and `SystemTime` is the wall clock.
+/// Why:
+///     A retry wait and the request timeout are both spans of time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: number of milliseconds.
+/// ```
+use std::time::Duration;
+/// Import the ureq agent type that sends the request.
+/// What:
+///     `ureq::Agent` keeps connection settings and a connection pool;
+///     its siblings are `ureq::Request` (one request) and `ureq::Response` (one answer).
+/// Why:
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: fetch(url, { method: 'POST', headers, body }).
+/// ```
+use ureq::Agent;
+/// Import the TLS root setting that makes `ureq` use the platform certificate verifier.
+/// What:
+///     `RootCerts::PlatformVerifier` tells `rustls` to check certificates through the operating system's verifier,
+///     which reads `SSL_CERT_FILE` on Linux;
+///     the sibling `RootCerts::WebPki` uses a fixed bundled root list instead.
+/// Why:
+///     `secret run` sets `SSL_CERT_FILE` to its own certificate,
+///     and that certificate is trusted only through the platform verifier.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // tls: { rejectUnauthorized: true, ca: process.env.SSL_CERT_FILE }
+/// ```
+use ureq::tls::RootCerts;
+/// Import the TLS config builder that receives the platform verifier choice.
+/// What:
+///     `TlsConfig::builder()` builds the certificate and provider settings of an agent;
+///     the sibling `ureq::tls::TlsProvider` chooses native TLS or rustls.
+/// Why:
+///     The agent must explicitly ask for the platform verifier,
+/// because `ureq` defaults to `WebPki`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // // Node's fetch uses the platform store by default.
+/// ```
+use ureq::tls::TlsConfig;
+
+/// What:
+///     The single embedding model this version asks for.
+/// Why:
+///     The model is stored with every vector and in every request row,
+///     and the plan names this one model.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const VOYAGE_MODEL = 'voyage-4-large';
+/// ```
+pub const VOYAGE_MODEL: &str = "voyage-4-large";
+
+/// What:
+///     The number of numbers in one `voyage-4-large` embedding at its default width.
+/// Why:
+///     Every answer is checked against this width before it is quantized to bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const VOYAGE_VECTOR_WIDTH = 1024;
+/// ```
+pub const VOYAGE_VECTOR_WIDTH: usize = 1024;
+
+/// What:
+///     The default Voyage embeddings address this tool posts to.
+/// Why:
+///     The embed command's default endpoint is fixed here,
+///     and tests override it only through its endpoint variable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const VOYAGE_EMBEDDINGS_URL = 'https://api.voyageai.com/v1/embeddings';
+/// ```
+pub const VOYAGE_EMBEDDINGS_URL: &str = "https://api.voyageai.com/v1/embeddings";
+
+/// What:
+///     The environment variable that carries the Voyage key as a stand-in when started through `secret run`.
+/// Why:
+///     The key name and the start command are the owner's interface,
+///     so the error that reports a missing key names this exact variable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const VOYAGE_API_KEY_ENV = 'DUPLICATE_PROSE_VOYAGE_API_KEY';
+/// ```
+pub const VOYAGE_API_KEY_ENV: &str = "DUPLICATE_PROSE_VOYAGE_API_KEY";
+
+/// What:
+///     The environment variable that overrides the embeddings address for tests and a stand-in server.
+/// Why:
+///     Tests must reach a server on 127.0.0.1 without changing the shipped default address.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const VOYAGE_ENDPOINT_ENV = 'DUPLICATE_PROSE_VOYAGE_ENDPOINT';
+/// ```
+pub const VOYAGE_ENDPOINT_ENV: &str = "DUPLICATE_PROSE_VOYAGE_ENDPOINT";
+
+/// What:
+///     The most texts one request may hold for `voyage-4-large`.
+/// Why:
+///     Voyage's embeddings guide lists a maximum list length of 1000 texts
+///     (<https://docs.voyageai.com/docs/embeddings>,
+///     read on 2026-12-26);
+///     batching under it avoids a refusal before the request is sent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MAX_TEXTS_PER_REQUEST = 1000;
+/// ```
+pub const MAX_TEXTS_PER_REQUEST: usize = 1000;
+
+/// What:
+///     The most estimated tokens one request may hold for `voyage-4-large`.
+/// Why:
+///     The same guide lists at most 120000 tokens for `voyage-4-large`,
+///     and a server refusal still splits a batch whose real count was higher.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MAX_TOKENS_PER_REQUEST = 120_000;
+/// ```
+pub const MAX_TOKENS_PER_REQUEST: usize = 120_000;
+
+/// What:
+///     The rough number of characters one Voyage token covers in this estimate.
+/// Why:
+///     Voyage publishes no local tokenizer for this tool,
+///     so four characters per token is a simple estimate whose only job is planning and batching;
+///     the actual token count comes from each answer's `usage.total_tokens`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ESTIMATED_CHARS_PER_TOKEN = 4;
+/// ```
+pub const ESTIMATED_CHARS_PER_TOKEN: usize = 4;
+
+/// What:
+///     How long the tool waits before its first retry after a 429,
+///     5xx or lost connection.
+///     Later waits double.
+/// Why:
+///     Chosen by Claude for this build:
+///     long enough to let a brief rate limit clear and to be measurable in the retry test,
+///     short enough that one retry does not stall the command;
+///     no Voyage measurement sets it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const VOYAGE_FIRST_RETRY_WAIT = 200; // milliseconds
+/// ```
+pub const VOYAGE_FIRST_RETRY_WAIT: Duration = Duration::from_millis(200);
+
+/// What:
+///     The most times one request is tried after 5xx or transport failures,
+///     counting the first try.
+///     A rate limit has a bound of its own,
+///     `RATE_LIMIT_PATIENCE`.
+/// Why:
+///     A bound stops a permanent outage from waiting forever;
+///     chosen by Claude for this build with no provider measurement.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const VOYAGE_MAX_ATTEMPTS = 5;
+/// ```
+pub const VOYAGE_MAX_ATTEMPTS: usize = 5;
+
+/// What:
+///     How long one HTTP request may take before it counts as failed,
+///     in seconds.
+/// Why:
+///     Chosen as a ceiling for one batch over an ordinary link;
+///     no request time was measured for this build,
+///     and the repository's no-wait-forever rule requires a bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const VOYAGE_REQUEST_TIMEOUT_SECONDS = 120;
+/// ```
+const VOYAGE_REQUEST_TIMEOUT_SECONDS: u64 = 120;
+
+/// What:
+///     The largest response body the tool will read,
+///     in bytes.
+/// Why:
+///     A full request has at most 1000 embeddings of 1024 numbers,
+///     roughly 20 MB of JSON at ten characters a number plus punctuation;
+///     64 MiB is a ceiling above that estimate,
+///     not a measurement.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MAX_RESPONSE_BODY_BYTES = 64 * 1024 * 1024;
+/// ```
+const MAX_RESPONSE_BODY_BYTES: u64 = 64 * 1024 * 1024;
+
+/// Hand on the prices from their own file.
+/// What:
+///     `price_for` finds a model's `ModelPrice`,
+///     and `cost_us_dollars` turns the tokens of an answer into dollars.
+///     `pub use` imports a name and exports it again.
+/// Why:
+///     Whoever sends a request also writes down its cost,
+///     so both come from this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { costUsDollars, priceFor, type ModelPrice } from './voyage_prices.ts';
+/// ```
+pub(crate) use crate::voyage_prices::cost_us_dollars;
+/// Hand on the price lookup to the library's callers too.
+/// What:
+///     `ModelPrice` is one row of the price table and `price_for` finds it by the model's name.
+/// Why:
+///     The integration tests compute expected costs from the same table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { priceFor, type ModelPrice } from './voyage_prices.ts';
+/// ```
+pub use crate::voyage_prices::{
+    ModelPrice,
+    price_for,
+};
+/// Import the refusal and retry helpers from their own file.
+/// What:
+///     `is_too_large_refusal`,
+///     `provider_message` and `retry_wait_after`
+///     classify refusals and compute busy-provider waits.
+/// Why:
+///     The transport calls them and the tests read the same rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isTooLargeRefusal, providerMessage, retryWaitAfter } from './voyageRefusals.ts';
+/// ```
+use crate::voyage_refusals::{
+    is_too_large_refusal,
+    provider_message,
+    retry_wait_after,
+    wait_after_rate_limit,
+};
+
+/// What:
+///     Estimates the Voyage tokens of one passage text.
+/// Why:
+///     The estimate prints before the first paid request and sizes each batch under the token limit;
+///     the answer's `usage.total_tokens` still supplies the real count for the cost row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function estimatedTokensForText(text: string): number {
+///   return Math.max(1, Math.ceil([...text].length / ESTIMATED_CHARS_PER_TOKEN));
+/// }
+/// ```
+pub(crate) fn estimated_tokens_for_text(text: &str) -> usize {
+    // `chars().count()` counts Unicode characters rather than bytes, so a multi-byte letter counts once.
+    let characters: usize = text.chars().count();
+    // `div_ceil` rounds a positive division up without a hand-written formula.
+    let tokens: usize = characters.div_ceil(ESTIMATED_CHARS_PER_TOKEN);
+    // `max(1)` gives even a tiny text one estimated token.
+    return tokens.max(1);
+}
+
+/// What:
+///     The token usage section of a Voyage answer.
+/// Why:
+///     The answer is the only authority for the real token count that the cost row stores.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TokenUsage = { total_tokens: number };
+/// ```
+#[derive(Deserialize)]
+pub(crate) struct TokenUsage {
+    /// Total tokens Voyage counted for one request.
+    pub(crate) total_tokens: u64,
+}
+
+/// What:
+///     One attempt's outcome from the HTTP layer.
+/// Why:
+///     The retry loop needs to tell a successful answer,
+///     a too-large refusal,
+///     a retryable status and a final stop apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PostOutcome = { kind: 'answer'; body: string } | { kind: 'too-large' } | { kind: 'retryable'; reason: string; advice: string } | { kind: 'stop'; message: string };
+/// ```
+enum PostOutcome {
+    /// A 2xx answer whose body still needs JSON validation.
+    Answer {
+        /// The raw JSON answer body to validate.
+        body: String,
+    },
+    /// A refusal that says the batch was too large,
+    /// to be split in halves.
+    TooLarge,
+    /// A 429:
+    /// Voyage counts too many tokens or requests in this minute.
+    RateLimited {
+        /// The wait the answer asks for in its `retry-after` header,
+        /// when it has one.
+        asked_wait: Option<Duration>,
+        /// Voyage's own words,
+        /// or nothing when they would repeat the key.
+        message: String,
+    },
+    /// A 5xx or transport failure that may be tried again after a wait;
+    /// the reason names the failure and the advice says what to check.
+    Retryable {
+        /// What failed,
+        /// such as the HTTP status or the connection error.
+        reason: String,
+        /// What the reader should check once all attempts failed.
+        advice: String,
+    },
+    /// A refusal or transport failure that stops the run.
+    Stop {
+        /// The complete diagnostic naming the failure and the action.
+        message: String,
+    },
+}
+
+/// What:
+///     The two failures the caller distinguishes after one batch.
+/// Why:
+///     Too large means split the texts and send again;
+///     stop means report the message and end the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type VoyageFailure = { kind: 'too-large' } | { kind: 'stop'; message: string };
+/// ```
+pub(crate) enum VoyageFailure {
+    /// The provider refused this batch as too large.
+    TooLarge,
+    /// The run stops with this message naming the status and action.
+    Stop {
+        /// The complete diagnostic naming the failure and the action.
+        message: String,
+    },
+}
+
+/// What:
+///     Builds and uses the one HTTP client for Voyage requests.
+/// Why:
+///     One agent keeps the TLS choice,
+///     the platform certificate verifier and the proxy from the environment,
+///     and one retry loop serves embeddings and rerankers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class VoyageClient { /* methods below */ }
+/// ```
+pub(crate) struct VoyageClient {
+    /// The URL every request is posted to.
+    pub(crate) endpoint: String,
+    /// The HTTP agent that holds TLS settings,
+    /// proxy settings and the request timeout.
+    agent: Agent,
+    /// The command name printed in diagnostics,
+    /// `embed` or `score`.
+    pub(crate) command: &'static str,
+}
+
+/// What:
+///     Sends requests and classifies status and transport failures.
+/// Why:
+///     The embed and score commands share this one implementation of TLS,
+///     key forwarding,
+///     retry waits and refusal messages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class VoyageClient { /* methods below */ }
+/// ```
+impl VoyageClient {
+    /// What:
+    ///     Creates the client for one endpoint and one command diagnostic name.
+    /// Why:
+    ///     The default endpoint is the real Voyage address and tests pass a loopback stand-in address;
+    ///     both still use the platform verifier and the environment's `HTTPS_PROXY`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static new(endpoint: string, command: string): VoyageClient
+    /// ```
+    pub(crate) fn new(
+        endpoint: String,
+        command: &'static str,
+    ) -> VoyageClient {
+        // `.root_certs(RootCerts::PlatformVerifier)` makes rustls trust the platform store and `SSL_CERT_FILE`.
+        let tls_config = TlsConfig::builder()
+            .root_certs(RootCerts::PlatformVerifier)
+            .build();
+        // `Agent::config_builder()` starts from ureq's defaults, including `Proxy::try_from_env()` for `HTTPS_PROXY`.
+        let agent: Agent = Agent::config_builder()
+            .tls_config(tls_config)
+            .http_status_as_error(false)
+            .timeout_global(Some(Duration::from_secs(VOYAGE_REQUEST_TIMEOUT_SECONDS)))
+            .build()
+            .into();
+        return VoyageClient {
+            endpoint,
+            agent,
+            command,
+        };
+    }
+
+    /// What:
+    ///     Sends one encoded request body,
+    ///     retrying 429,
+    ///     5xx and transport failures with growing waits up to the attempt bound,
+    ///     then parses the answer with the caller's parser.
+    /// Why:
+    ///     A transient refusal,
+    ///     server error or lost connection should not stop a paid run,
+    ///     while a permanent refusal must end with the status and what to do.
+    ///
+    /// # Errors
+    ///
+    /// Returns `VoyageFailure::TooLarge` when the provider refuses the batch as too large.
+    /// Returns `VoyageFailure::Stop` with a message for any other failure.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// sendWithRetries<T>(body: string, key: string, operation: string, parse: (body: string) => T): T
+    /// ```
+    pub(crate) fn send_with_retries<T, Parse>(
+        &self,
+        body: &str,
+        key: &str,
+        operation: &str,
+        parse: Parse,
+    ) -> Result<T, VoyageFailure>
+    where
+        // What:     `Parse: Fn(&str) -> Result<T, String>` is a callback that turns one answer body into `T`;
+        //           `Fn` lets the retry loop call the same parser again after a retry.
+        // Why:      Each command validates its own answer shape without this shared loop knowing the fields.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // type Parse<T> = (body: string) => T;
+        // ```
+        Parse: Fn(&str) -> Result<T, String>,
+    {
+        // `retries_done` counts how many retry waits have already happened.
+        let mut retries_done: usize = 0;
+        // Rate limits are counted apart, because waiting is all they need and they last up to a minute.
+        let mut rate_limits: usize = 0;
+        let mut waited_for_rate_limits: Duration = Duration::ZERO;
+        loop {
+            // `post_once` sends one HTTP request and returns its classified outcome.
+            let outcome: PostOutcome = self.post_once(body, key, operation);
+            match outcome {
+                PostOutcome::Answer {
+                    body: answer_body,
+                } => {
+                    // The caller's parser checks the fields before anything is stored.
+                    return parse(answer_body.as_str()).map_err(|message| {
+                        return VoyageFailure::Stop {
+                            message,
+                        };
+                    });
+                }
+                PostOutcome::TooLarge => {
+                    return Err(VoyageFailure::TooLarge);
+                }
+                PostOutcome::Stop {
+                    message,
+                } => {
+                    return Err(VoyageFailure::Stop {
+                        message,
+                    });
+                }
+                PostOutcome::RateLimited {
+                    asked_wait,
+                    message,
+                } => {
+                    // `None` says that the patience is used up.
+                    let Some(wait) =
+                        wait_after_rate_limit(rate_limits, asked_wait, waited_for_rate_limits)
+                    else {
+                        return Err(VoyageFailure::Stop {
+                            message: format!(
+                                "Voyage API still answers HTTP 429 after {} seconds of waiting: {message}; everything already stored stays, so wait until the rate limit clears or pass a lower --requests-at-once, then run duplicate-prose {} again",
+                                waited_for_rate_limits.as_secs(),
+                                self.command
+                            ),
+                        });
+                    };
+                    sleep(wait);
+                    waited_for_rate_limits += wait;
+                    rate_limits += 1;
+                }
+                PostOutcome::Retryable {
+                    reason,
+                    advice,
+                } => {
+                    // The first attempt counts as one try, so `retries_done + 1` attempts have been made.
+                    if retries_done + 1 >= VOYAGE_MAX_ATTEMPTS {
+                        return Err(VoyageFailure::Stop {
+                            message: format!(
+                                "{reason} after {VOYAGE_MAX_ATTEMPTS} attempts; {advice}, then run duplicate-prose {} again",
+                                self.command
+                            ),
+                        });
+                    }
+                    // `retry_wait_after` gives the doubling wait for this retry.
+                    let wait: Duration = retry_wait_after(retries_done);
+                    sleep(wait);
+                    retries_done += 1;
+                }
+            }
+        }
+    }
+
+    /// What:
+    ///     Sends one request body and classifies the response without waiting.
+    /// Why:
+    ///     Separating the single attempt from the retry loop keeps the status,
+    ///     transport and body rules readable.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// postOnce(body: string, key: string, operation: string): PostOutcome
+    /// ```
+    fn post_once(
+        &self,
+        body: &str,
+        key: &str,
+        operation: &str,
+    ) -> PostOutcome {
+        // `.header("authorization", ...)` sends the key unchanged as `Bearer <value>`.
+        let response_result = self
+            .agent
+            .post(self.endpoint.as_str())
+            .header("authorization", format!("Bearer {key}"))
+            .header("content-type", "application/json")
+            .send(body);
+        let mut response = match response_result {
+            Ok(answer) => answer,
+            Err(error) => {
+                // A refused, reset or timed-out connection is tried again like a 5xx.
+                return PostOutcome::Retryable {
+                    reason: format!(
+                        "{}: cannot send the Voyage {operation} request: {error}",
+                        self.endpoint
+                    ),
+                    advice: "check the network connection and HTTPS_PROXY".to_string(),
+                };
+            }
+        };
+        let status: u16 = response.status().as_u16();
+        if (200..300).contains(&status) {
+            // Read the successful body with a size ceiling before parsing it.
+            let text: String = match response
+                .body_mut()
+                .with_config()
+                .limit(MAX_RESPONSE_BODY_BYTES)
+                .read_to_string()
+            {
+                Ok(text) => text,
+                Err(error) => {
+                    // A connection cut during the answer is retried too.
+                    return PostOutcome::Retryable {
+                        reason: format!(
+                            "{}: cannot read the Voyage {operation} answer: {error}",
+                            self.endpoint
+                        ),
+                        advice: "check the network connection".to_string(),
+                    };
+                }
+            };
+            return PostOutcome::Answer {
+                body: text,
+            };
+        }
+        if status == 401 {
+            // The body is deliberately left out because Voyage's refusal may repeat the key.
+            return PostOutcome::Stop {
+                message: format!(
+                    "Voyage API answered HTTP 401; either {VOYAGE_API_KEY_ENV} is not a valid Voyage key, or the stand-in stopped working because the terminal this tool was started from was closed; start the tool again from an open terminal with `duplicate-prose {}` or `secret run -- duplicate-prose {}`, then run it again. Everything already stored stays, so nothing is paid for twice",
+                    self.command, self.command
+                ),
+            };
+        }
+        if status == 403 {
+            // The body is deliberately left out because Voyage's refusal may repeat the key.
+            return PostOutcome::Stop {
+                message: format!(
+                    "Voyage API answered HTTP 403; check that {VOYAGE_API_KEY_ENV} may call Voyage from this address, then run duplicate-prose {} again",
+                    self.command
+                ),
+            };
+        }
+        if status == 429 {
+            // Each step answers `None` when the header is missing, is no text or is no whole number of seconds.
+            let asked_wait: Option<Duration> = response
+                .headers()
+                .get("retry-after")
+                .and_then(|value| return value.to_str().ok())
+                .and_then(|text| return text.trim().parse::<u64>().ok())
+                .map(Duration::from_secs);
+            // `unwrap_or_default` makes an unreadable body an empty text, because the status says enough.
+            let refusal: String = response
+                .body_mut()
+                .with_config()
+                .limit(MAX_RESPONSE_BODY_BYTES)
+                .read_to_string()
+                .unwrap_or_default();
+            let words: String = provider_message(refusal.as_str());
+            return PostOutcome::RateLimited {
+                asked_wait,
+                message: if words.is_empty() || words.contains(key) {
+                    "no reason given".to_string()
+                } else {
+                    words
+                },
+            };
+        }
+        if (500..=599).contains(&status) {
+            return PostOutcome::Retryable {
+                reason: format!("Voyage API answered HTTP {status}"),
+                advice: "wait for the outage to clear".to_string(),
+            };
+        }
+        // For every other refusal, read a bounded body to detect and explain the refusal.
+        let error_body: String = match response
+            .body_mut()
+            .with_config()
+            .limit(MAX_RESPONSE_BODY_BYTES)
+            .read_to_string()
+        {
+            Ok(text) => text,
+            Err(error) => {
+                return PostOutcome::Stop {
+                    message: format!(
+                        "Voyage API answered HTTP {status} and its answer could not be read: {error}; check the request and run duplicate-prose {} again",
+                        self.command
+                    ),
+                };
+            }
+        };
+        if is_too_large_refusal(status, error_body.as_str()) {
+            return PostOutcome::TooLarge;
+        }
+        let message: String = provider_message(error_body.as_str());
+        if message.is_empty() {
+            return PostOutcome::Stop {
+                message: format!(
+                    "Voyage API answered HTTP {status}; check the request and run duplicate-prose {} again",
+                    self.command
+                ),
+            };
+        }
+        return PostOutcome::Stop {
+            message: format!(
+                "Voyage API answered HTTP {status}: {message}; check the request and run duplicate-prose {} again",
+                self.command
+            ),
+        };
+    }
+}
+
+/// What:
+///     The unit controls of response validation,
+///     price lookup and retry waits.
+/// Why:
+///     They check the pure rules without a server or a database.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // voyage_api.test.ts
+/// ```
+#[cfg(test)]
+#[path = "voyage_api_tests.rs"]
+mod tests;

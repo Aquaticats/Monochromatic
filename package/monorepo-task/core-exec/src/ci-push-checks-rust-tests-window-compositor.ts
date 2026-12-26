@@ -1,23 +1,39 @@
 /**
  The nested compositor (`package/nested-wayland-session/cli`) that every window test of the Rust tests check starts: its
- build, once a leg, and what it draws with on the runner.
+ build, taken from the GitHub cache when its source has not changed, once a leg, and what it draws with on the runner.
+
+ A build restored from the cache is checked before a test uses it: its `--version` must end with status 0. A missing,
+ unreachable or unusable cached build makes the leg build the compositor as it did before, and says so. A leg that tests
+ the compositor crate itself always builds it fresh.
 
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's own Node.
 
  @module
  */
 
-import { join, } from 'node:path';
+import {
+  mkdir,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 import {
   redReasonOf,
 } from './ci-push-checks-package-tests-task.ts';
 import { WINDOW_COMPOSITOR_CRATE, } from './ci-push-checks-rust-tests-other-checks.ts';
-import type {
-  CrateFetcher,
-  NeededStepRunner,
-} from './ci-push-checks-rust-tests-run.ts';
-import { runProgram, } from './github-actions-step-support.ts';
+import type { NeededStepRunner, } from './ci-push-checks-needed-steps-met-once.ts';
+import type { CrateFetcher, } from './ci-push-checks-rust-tests-run.ts';
+import {
+  runProgram,
+  say,
+  type ProgramRequest,
+  type ProgramResult,
+} from './github-actions-step-support.ts';
 
 //region Constants
 
@@ -27,13 +43,136 @@ import { runProgram, } from './github-actions-step-support.ts';
 export const WINDOW_COMPOSITOR_BUILD_TASK: string = `//${WINDOW_COMPOSITOR_CRATE}:build`;
 
 /**
- Where the built compositor lies under the checkout.
+ The release binary the workflow restores from the GitHub cache.
  */
-const COMPOSITOR_PROGRAM = `${WINDOW_COMPOSITOR_CRATE}/target/release/monochromatic-nested-wayland-session`;
+export const WINDOW_COMPOSITOR_BINARY_PATH: string =
+  `${WINDOW_COMPOSITOR_CRATE}/target/release/monochromatic-nested-wayland-session`;
+
+/**
+ The marker the compositor check writes beside a verified cached binary.
+ */
+export const WINDOW_COMPOSITOR_CACHE_VERIFIED_MARKER: string =
+  `${WINDOW_COMPOSITOR_CRATE}/target/release/.from-the-github-cache-verified`;
 
 //endregion Constants
 
-//region Building it and asking what it draws with
+//region Checking and building it
+
+/**
+ What a check of a cached compositor build found.
+ */
+export type CachedCompositorVerdict = {
+  /**
+   Whether the build starts and its `--version` ends with status 0.
+   */
+  readonly usable: boolean;
+  /**
+   Whether nothing was restored at the program's path at all.
+   */
+  readonly missing: boolean;
+  /**
+   What it printed or why the build is unusable.
+   */
+  readonly detail: string;
+};
+
+/**
+ What became of the compositor before a leg's window tests ran.
+ */
+export type CompositorPreparation = {
+  /**
+   Why no window test can run, or an empty string.
+   */
+  readonly reason: string;
+  /**
+   Whether this leg built a fresh compositor.
+   */
+  readonly built: boolean;
+  /**
+   Whether a cached compositor passed the check and was taken.
+   */
+  readonly fromCache: boolean;
+};
+
+/**
+ Checks a build restored from the cache: it must be there, start, and its `--version` must end with status 0.
+
+ @param cwd - The checkout root
+
+ @param run - Runs a program, replaced by tests
+
+ @returns Whether the build is usable, with what it printed or why it is not
+
+ @example
+ ```ts
+ await cachedCompositorVerdictOf({ cwd: process.cwd() });
+ ```
+ */
+export async function cachedCompositorVerdictOf({
+  cwd,
+  run = runProgram,
+}: {
+  readonly cwd: string;
+  readonly run?: (request: ProgramRequest,) => Promise<ProgramResult>;
+},): Promise<CachedCompositorVerdict> {
+  /**
+   The path the cache restores to.
+   */
+  const program = join(
+    cwd,
+    WINDOW_COMPOSITOR_BINARY_PATH,
+  );
+  try {
+    await stat(program,);
+  }
+  catch (error) {
+    return {
+      usable: false,
+      missing: true,
+      detail: `no cached build is there (${String(error,)})`,
+    };
+  }
+  /**
+   What the restored program answered to `--version`.
+   */
+  const answer = await run({
+    file: program,
+    args: ['--version',],
+    cwd,
+    captureStdout: true,
+    captureStderr: true,
+    reportStartFailure: false,
+  },);
+  if (answer.startErrorCode !== undefined) {
+    return {
+      usable: false,
+      missing: false,
+      detail: `it could not be started (${answer.startErrorCode})`,
+    };
+  }
+  if (answer.status !== 0) {
+    return {
+      usable: false,
+      missing: false,
+      detail: `its --version ended with status ${String(answer.status,)}`,
+    };
+  }
+  /**
+   What it printed.
+   */
+  const { stdout, } = answer;
+  /**
+   That output without its trailing line break, or a fallback when empty.
+   */
+  const printed = stdout.trim() === ''
+    ? 'its --version ended with status 0'
+    : stdout.trim();
+  return {
+    usable: true,
+    missing: false,
+    detail: printed,
+  };
+}
 
 /**
  Says which driver the window tests draw with, in the compositor's own words.
@@ -54,7 +193,7 @@ export async function drawingLinesOf({ cwd, }: { readonly cwd: string; },): Prom
   const listed = await runProgram({
     file: join(
       cwd,
-      COMPOSITOR_PROGRAM,
+      WINDOW_COMPOSITOR_BINARY_PATH,
     ),
     args: ['--list-gpus',],
     cwd,
@@ -72,16 +211,22 @@ export async function drawingLinesOf({ cwd, }: { readonly cwd: string; },): Prom
 }
 
 /**
- Why the compositor cannot be used, or an empty string when it is built. Its locked dependencies are fetched first, as
- each crate's are.
+ Takes the nested compositor from the cache when its checked build is usable, or builds it as before, and says which
+ happened.
 
  @param cwd - the checkout root
 
- @param fetch - fetches one crate's dependencies
+ @param fetch - fetches the compositor's locked dependencies before a build
 
- @param runNeeded - meets one step
+ @param runNeeded - meets the build task
 
- @returns the reason, or an empty string
+ @param freshBuild - whether this leg tests the compositor crate itself, so it builds it fresh
+
+ @param verify - checks a cached build, replaced by tests
+
+ @param print - where the step's lines go
+
+ @returns why no window test can run, and whether a fresh build or a cached one is there
 
  @example
  ```ts
@@ -92,11 +237,74 @@ export async function compositorFailureOf({
   cwd,
   fetch,
   runNeeded,
+  freshBuild = false,
+  verify = cachedCompositorVerdictOf,
+  print = say,
 }: {
   readonly cwd: string;
   readonly fetch: CrateFetcher;
   readonly runNeeded: NeededStepRunner;
-},): Promise<string> {
+  readonly freshBuild?: boolean;
+  readonly verify?: (request: { readonly cwd: string; },) => Promise<CachedCompositorVerdict>;
+  readonly print?: (line: string,) => void;
+},): Promise<CompositorPreparation> {
+  /**
+   What the cache check found, skipped when the leg builds a fresh compositor.
+   */
+  const verdict = freshBuild
+    ? {
+      usable: false,
+      missing: true,
+      detail: 'the leg tests the nested compositor crate itself',
+    }
+    : await verify({ cwd, },);
+  if ((!freshBuild) && verdict.usable) {
+    print(`The nested compositor build comes from the GitHub cache: ${verdict.detail}`,);
+    await mkdir(
+      dirname(join(
+        cwd,
+        WINDOW_COMPOSITOR_CACHE_VERIFIED_MARKER,
+      ),),
+      { recursive: true, },
+    );
+    await writeFile(
+      join(
+        cwd,
+        WINDOW_COMPOSITOR_CACHE_VERIFIED_MARKER,
+      ),
+      `${verdict.detail}\n`,
+      'utf8',
+    );
+    return {
+      reason: '',
+      built: false,
+      fromCache: true,
+    };
+  }
+  if (freshBuild) {
+    print('This leg tests the nested compositor crate itself, so its compositor is built fresh here, not taken from the GitHub cache',);
+  }
+  else if (verdict.missing) {
+    print('No nested compositor build came from the GitHub cache (no matching entry, or the cache could not be reached); building it as before',);
+  }
+  else {
+    print(`The nested compositor build in the GitHub cache cannot be used (${verdict.detail}); removing it and building it as before`,);
+  }
+  // A restored program must not survive an unusable check or stand in the way of a fresh build.
+  await rm(
+    join(
+      cwd,
+      WINDOW_COMPOSITOR_BINARY_PATH,
+    ),
+    { force: true, },
+  );
+  await rm(
+    join(
+      cwd,
+      WINDOW_COMPOSITOR_CACHE_VERIFIED_MARKER,
+    ),
+    { force: true, },
+  );
   /**
    What fetching the compositor's locked dependencies left.
    */
@@ -105,7 +313,11 @@ export async function compositorFailureOf({
     cwd,
   },);
   if (fetched.status !== 0) {
-    return `the locked dependencies of the nested compositor could not be fetched: cargo ended with exit status ${String(fetched.status,)}`;
+    return {
+      reason: `the locked dependencies of the nested compositor could not be fetched: cargo ended with exit status ${String(fetched.status,)}`,
+      built: false,
+      fromCache: false,
+    };
   }
   /**
    What building it left.
@@ -121,7 +333,18 @@ export async function compositorFailureOf({
    Why the build is red, or an empty string.
    */
   const reason = redReasonOf({ run: built, },);
-  return reason === '' ? '' : `the nested compositor could not be built: ${reason}`;
+  if (reason === '') {
+    return {
+      reason: '',
+      built: true,
+      fromCache: false,
+    };
+  }
+  return {
+    reason: `the nested compositor could not be built: ${reason}`,
+    built: false,
+    fromCache: false,
+  };
 }
 
-//endregion Building it and asking what it draws with
+//endregion Checking and building it

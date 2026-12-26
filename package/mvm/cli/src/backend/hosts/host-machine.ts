@@ -31,9 +31,11 @@ import {
   readHostNotes,
   removeHostNote,
   writeHostNoteBeforeMachine,
-  type HostNote,
-  type HostNoteMaking,
 } from './host-note.ts';
+import type {
+  HostNote,
+  HostNoteMaking,
+} from './host-note-json.ts';
 import { withHostHold, } from './host-hold.ts';
 
 /**
@@ -220,6 +222,7 @@ export type HostAskMachineStates = (args: {
  ```
  */
 export async function beginHostMachine({
+  askStates,
   backend,
   endMachine,
   folder,
@@ -229,6 +232,7 @@ export async function beginHostMachine({
   memoryGiB = DEFAULT_FLOOR_MEMORY_GIB,
   name,
 }: {
+  readonly askStates?: HostAskMachineStates;
   readonly backend: HostBackendKind;
   readonly host?: string;
   readonly name: string;
@@ -297,9 +301,28 @@ export async function beginHostMachine({
       },);
       if (previous !== undefined) {
         if (previous.state === 'ready') {
-          throw new Error(`machine ${name} is already recorded ready on host ${entry.alias} (machine ${previous.machineId}, process ${String(previous.pid,)} on ${previous.computer} since ${previous.createdAt}), so this create refuses because the name is in use`,);
+          /**
+           Whether the host still lists the machine the ready note names.
+           */
+          let gone = false;
+          if (askStates !== undefined) {
+            /**
+             States the backend answered for this note.
+             */
+            const states = await askStates({
+              alias: entry.alias,
+              notes: [previous,],
+              os,
+            },);
+            gone = states.some(function ended(answer,) {
+              return (answer.attempt === previous.attempt) && (answer.state === 'ended');
+            },);
+          }
+          if (!gone) {
+            throw new Error(`machine ${name} is already recorded ready on host ${entry.alias} (machine ${previous.machineId}, process ${String(previous.pid,)} on ${previous.computer} since ${previous.createdAt}), so this create refuses because the name is in use`,);
+          }
         }
-        rl.info(`ending what the note left by an unfinished create of ${name} names on host ${entry.alias}`,);
+        rl.info(`ending what the note of ${name} left on host ${entry.alias}`,);
         /**
          What the backend's clean-up proved.
          */
@@ -327,7 +350,6 @@ export async function beginHostMachine({
           alias: entry.alias,
           attempt: previous.attempt,
           name,
-          notes,
           os,
         },);
       }

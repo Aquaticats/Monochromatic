@@ -138,13 +138,14 @@ has many built in logics too to deal with a single embedding model's unreliabili
     so only changed text costs again.
 3.  Take each passage's five nearest neighbours.
 4.  Score those pairs with `rerank-3-lite`,
-    and score what is left from 0.55 up again with `rerank-2.5` and the instruction.
+    and score what is left from 0.65 up again with `rerank-2.5` and the instruction.
 5.  Report in two ways,
     as slopo does.
-    A report on everything shows only pairs from 0.8 up.
-    A check of a change shows pairs from 0.65 up,
+    A report on everything shows pairs from 0.72 up.
+    A check of a change shows pairs from 0.62 up,
     but only for passages the change touches,
     where a few false alarms cost little.
+    "Which score decides" has the measurements behind both numbers.
 6.  Taken over from slopo as ideas:
     pairs that share a passage become one group,
     copies that lie far apart rank higher,
@@ -233,6 +234,113 @@ so common tools can open and search the file.
   It suits a finished set of vectors:
   adding one changes the header,
   and it has nowhere to look up a text.
+
+### Which score decides
+
+**Written by Claude**,
+measured on 2026-12-26 with the 108 judged pairs.
+The averaged score of `rerank-2.5`,
+asked with the instruction,
+decides what is shown.
+The score of `rerank-3-lite` only picks what the second model reads.
+
+- The report on everything shows pairs from 0.72 up.
+  Of the 84 judged pairs that come from the repository it shows 18,
+  15 of them real,
+  and finds 15 of the 22 real ones.
+  Of the twelve hand-made rewordings it finds eight.
+  With `rerank-3-lite` from 0.8 up it would be 14 of 16,
+  14 of 22,
+  and one of twelve.
+- The check of a change shows pairs from 0.62 up:
+  29 pairs,
+  20 of them real,
+  and eleven of the twelve rewordings.
+
+The judged pairs were drawn in equal numbers from each band of scores,
+and low bands hold far more pairs,
+so the share of false pairs in real use will be higher than this near the cut-off.
+Claude judged one of these pairs differently on two readings,
+which shows how firm the labels are.
+
+### Which pairs the second model reads
+
+The owner chose on 2026-12-26 that `rerank-2.5` reads the pairs `rerank-3-lite` gives 0.65 or more.
+The first value was 0.55.
+In the test with 5000 passages under 5 percent of the pairs passed it;
+in the whole repository 42 percent did,
+measured on the first 39 percent of the pairs,
+because nearest neighbours lie much closer among 95000 passages.
+That made the first full run dearer than the 3 US dollars the owner had been told.
+
+- From 0.65 up 23 percent of the pairs pass.
+- All 26 judged pairs the report shows pass it,
+  and 28 of the 31 real ones the check of a change shows.
+  The check looks at few passages,
+  so it can use the lower value.
+
+### First real run
+
+On 2026-12-26 `duplicate-prose embed` gave all 95065 different texts of the repository a vector:
+98 requests,
+6879783 tokens,
+0.83 US dollars at list price,
+533 seconds.
+The file took 446 MB,
+because the table was declared `WITHOUT ROWID` and each row spilled into a page of its own.
+An ordinary table with an index takes 136 MB,
+measured with rows of the same size;
+the next schema version changes to it.
+
+### First full scoring and report
+
+Finished 2026-12-26T06:28:00-05:00,
+over 95000 passages and 398223 pairs.
+
+- All requests so far cost 5.80 US dollars at list price,
+  and the tests before them 0.25.
+- The run that finished the work took 19 minutes:
+  five for comparing vectors,
+  the rest for Voyage.
+  The most memory seen,
+  looking every 15 seconds,
+  was 219 MB.
+- `report` takes 8.3 seconds and 81 MB.
+- Three faults showed only in real use and are fixed with tests:
+  a paragraph longer than the rerankers read ended the run,
+  so did a rate limit that lasted longer than three seconds,
+  and so did a paragraph another session changed between `embed` and `score`.
+- Every worktree uses the database of the main checkout.
+
+The report has 8991 groups with 17005 passages in 2174 files.
+Claude read 50 random ones,
+ten from each band of scores,
+alone and once:
+38 say the same thing.
+Near the cut-off,
+from 0.72 to 0.76,
+it was eight of ten,
+so the cut-off is not too low.
+
+What the groups are,
+sorted by the folders their files stand in:
+
+- 4383 hold only records:
+  decisions,
+  troubleshooting notes,
+  plans,
+  handovers and dated files.
+  Many of them quote the same words of the owner,
+  or fill in the same template.
+- 2182 hold one living document and records.
+- 2240 hold two or more living documents.
+  Of these,
+  1046 score 0.8 or more.
+- 164 are translations of the website's pages.
+- 22 are licence texts.
+
+The two files that repeat each other most are the `README.md` and the `SPEC.md` of `package/git-policy/cli`,
+in 297 groups.
 
 ## Open
 

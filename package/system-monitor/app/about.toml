@@ -1,0 +1,62 @@
+# cargo-about configuration for the third-party license notices of the system monitor.
+# The `notices` target (BUILD) runs bin/third-party-notices.ts, which calls package/third-party-notices/core and writes
+# target/THIRD-PARTY-LICENSES.txt through the same code that writes the music player's notices.
+# Decision: ../../../doc/decision/system-monitor-releases.md.
+
+# Licenses the crates may be used under, in order of preference: for a crate offered under `A OR B`, the first listed
+# one is chosen. The program is LGPL-3.0-or-later and uses Slint under its Royalty-free Desktop, Mobile, and Web
+# Applications License 2.0 (doc/decision/system-monitor-releases.md), so every other entry must be compatible with the
+# GNU LGPL version 3:
+# - MIT, ISC, BSD-2-Clause, BSD-3-Clause, Zlib, Unicode-3.0, BSL-1.0, CC0-1.0, Unlicense: permissive licenses the
+#   Free Software Foundation lists as GPL-compatible, and so compatible with the LGPL version 3; most ask only that the
+#   notice travels with the binary.
+# - Apache-2.0: compatible with the GPL version 3 and so with the LGPL version 3; it asks for the license text and any
+#   NOTICE file.
+# - MPL-2.0: file-level copyleft that lets the larger work carry other terms; the source of MPL files stays available
+#   on crates.io.
+# - LGPL-2.1-or-later: btf-rs, which the ZFS request crate uses to read kernel type information; the "or later"
+#   option lets it be used under the LGPL version 3 the program is under.
+# - LGPL-3.0-or-later: this repository's own ZFS request crate, which its manifest allows to be published and so
+#   cargo-about does not treat as a private crate.
+# - LicenseRef-Slint-Royalty-free-2.0: the Slint crates, which offer it among three licenses (GPL-3.0-only, this one and
+#   LicenseRef-Slint-Software-3.0). It is not an SPDX-listed license, so cargo-about finds no text for it: the shared
+#   generator adds the text from the vendored copy after checking that every Slint crate ships an identical file
+#   (troubleshooting: doc/troubleshooting/cargo-about-licenseref-text-is-dropped.md).
+# GPL-3.0-only is not accepted: taking Slint under it would make the program a GPL-3.0 combined work.
+# MIT comes first because the crates' own MIT files carry the copyright lines that license asks to reproduce.
+# A dependency under any other license, or one whose license cannot be determined, stops the task and so the release,
+# until someone reviews it and either adds the license here (with its LGPL-3.0 compatibility) or drops the crate.
+# GPL-2.0-only, the SSPL, and licenses with field-of-use or non-commercial limits can never be added.
+accepted = [
+  "MIT",
+  "Apache-2.0",
+  "ISC",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "Zlib",
+  "Unicode-3.0",
+  "BSL-1.0",
+  "MPL-2.0",
+  "CC0-1.0",
+  "Unlicense",
+  "LGPL-2.1-or-later",
+  "LGPL-3.0-or-later",
+  "LicenseRef-Slint-Royalty-free-2.0",
+]
+
+# Every target a release builds (`doc/decision/system-monitor-releases.md`): x86_64 and aarch64 Linux on glibc.
+# The notice is one file for both targets, so a binary's notice also names crates that only the other architecture
+# compiles in; the reverse (a crate missing) cannot happen.
+targets = [
+  "x86_64-unknown-linux-gnu",
+  "aarch64-unknown-linux-gnu",
+]
+
+# Build scripts and tests run while building; they are not part of the binary.
+# Procedural-macro crates follow normal edges, so cargo-about keeps them and their dependencies.
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+
+# The unpublished crates of this repository (the system monitor crates) carry the project's own license, which the
+# notice prints first from the repository's LICENSE and LICENSES/ files.
+private = { ignore = true }

@@ -20,6 +20,25 @@ so the owner is told once more before that merge
 (`package/music-player/design/decisions.md`,
 D178).
 
+## An alpha release
+
+An alpha has a version ending `-alpha.N` in both manifests,
+with N at most 98,
+and a short text in `package/music-player/changelog/<version>.md`.
+Add both in a commit on `main` or on a branch;
+a dispatch with `dry-run=false` from `main` also starts it.
+The first alpha of a plain version whose tag does not exist yet may be lower than that plain version.
+An alpha runs no `tests` and no `android-checks` job,
+no speed check,
+no test or smoke test step,
+no Flatpak repository publish and no public release check;
+its builds,
+signing,
+checksums,
+attestations and GitHub pre-release stay as for any version.
+It leaves no Flatpak repository update,
+and an existing tag still skips it without failing.
+
 ## Default release path
 
 Build once in the production workflow.
@@ -53,7 +72,24 @@ The workflow supplies the signing material.
 
 Confirm the intended commit,
 version and full platform set.
-Verify the public downloads and their [attestations](#verifying-attestations).
+The workflow's last job,
+`verify-published`,
+runs by itself after the release is public and its Flatpak repository is published.
+It downloads every public release file from its anonymous address,
+compares `SHA256SUMS`,
+checks each file's [attestation](#verifying-attestations),
+starts the Linux x64 program with `--version`,
+installs the Flatpak from the player's own repository into a throwaway installation,
+compares its version and signing key and starts it with `--version` and once on a headless compositor,
+and asks that the help page the app opens and the package's READMEs and changelog at that tag answer.
+A dry run skips this job because nothing is public.
+Its last lines say in plain words what is wrong and what to do;
+the release cannot be taken back,
+so a bad release entry is corrected by releasing the next patch version,
+as the section "A published entry with missing or wrong files" says.
+What is still done by hand after that job is the phone:
+install the Android APK on a physical phone and use it,
+and use the desktop build on a real desktop when a change needs that check.
 Confirm that the [Music Player README](../../package/music-player/README.md) points to the verified tag
 and shows the shipped interface.
 A successful workflow can also mean an existing tag caused publication to be skipped.
@@ -85,10 +121,10 @@ One release holds one file per platform and a checksum file:
   musl)
 - `dev.monochromatic.musicplayer.flatpak` (x86_64 only;
   the one release file without the version in its name;
-  an unsigned single file built in the freedesktop SDK,
+  a single file built in the freedesktop SDK that carries the repository's address,
+  runtime repository and public signing key,
   with the desktop notices inside,
-  that runs on the Flathub runtime and brings no updates;
-  the repository named after this list does)
+  that runs on the Flathub runtime and updates itself from the repository named after this list)
 - `music-player-<version>-android-arm64-v8a.apk` and `music-player-<version>-android-x86_64.apk`
   (one APK per ABI,
   no universal APK;
@@ -110,9 +146,31 @@ at `https://music-player-flatpak.aquaticat.workers.dev`,
 so a client installs and updates from there.
 The GitHub environment `music-player-flatpak` holds the secrets
 `MUSIC_PLAYER_FLATPAK_WRITE_TOKEN` and `MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY`.
+The job `build-flatpak` also uses that environment to sign the single file's commit and embed the committed
+public key,
+and `publish-flatpak` checks the secret's public halves against that key file before any upload.
 [The Flatpak repository runbook](music-player-flatpak-repository.md) makes,
 restores or rotates them.
 A failure in that job never fails the run or touches the GitHub release.
+
+After a real release is public and `publish-flatpak` has ended,
+also when that failed,
+the workflow's last job `verify-published` tries those public files as a stranger would:
+every release file downloaded from its public address,
+`SHA256SUMS` compared,
+every attestation verified,
+the Linux x64 program started with `--version`,
+the Flatpak installed with the documented command from the player's own repository,
+its version and signing key compared and its program started with `--version` and on a headless compositor,
+and the help page the app opens and the READMEs and changelog at the tag asked for.
+Nothing else in the workflow does these checks on the published files;
+a dry run skips this job.
+The job runs on `ubuntu-24.04` with read-only rights to contents and attestations,
+and its last lines name what is wrong and what to do.
+
+What is still done by hand is the phone:
+installing and using the Android app on a physical phone,
+as the platform tests do not replace that.
 
 The workflow takes this list from `releaseFiles` in
 `package/monorepo-task/core-exec/src/music-player-release-platforms.ts`.
@@ -127,6 +185,42 @@ After a release is published,
 its tag and its files can never be replaced or added to,
 so a bad release is fixed only by releasing a higher version.
 This is why the first real release of a new version is a deliberate act and not an experiment.
+
+## Speed checks
+
+The `speed` job of the release workflow calls the reusable `.github/workflows/music-player-speed.yml`
+beside the builds,
+and the `release` job needs it,
+so a slower build is not published (D184).
+A real release and a dry run both run it.
+Its `limits` job builds the desktop player's tests in a release build on `ubuntu-24.04`,
+without fat LTO,
+and runs only the tests that call `hold_to_the_limit`,
+one at a time with `--no-capture`,
+so the log shows each `TIME` line and a passed limit fails the job.
+The nextest profile `limits` in the desktop app's `.config/nextest.toml` selects those tests;
+`hold_to_the_limit` checks every test's `NEXTEST_TEST_NAME` against that filter in every build,
+so a caller missing from it fails the ordinary suite.
+A second job,
+`turns`,
+will compare the last release against this build taking turns and is not written yet.
+
+Run the limits by hand from `package/music-player/desktop-app`:
+
+```bash
+# package/music-player/desktop-app
+CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
+  SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types \
+  cargo nextest run --profile limits --release --locked --no-capture
+```
+
+Or dispatch the workflow on a branch,
+once the workflow file exists on `main`:
+
+```bash
+# Repository root
+gh workflow run music-player-speed.yml --ref <branch>
+```
 
 ## The version
 
@@ -229,32 +323,25 @@ and fails loudly on:
     `gh run list --workflow music-player-release.yml` and
     `gh run watch <run id> --interval 60`
     ([why a minute](../troubleshooting/gh-run-watch-asks-for-every-job-and-rate-limit-shows-another-count.md)).
-    The `proof` job beside the builds makes sure the push checks passed the product's tests at this commit,
-    starts them itself when no run has or will,
-    and only then lets the Android app be built and signed,
-    and the files be attested and published
-    ([why](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
-    Its log and the run's summary name the runs that passed them.
-    If it refuses because a test is red,
-    its error names the suite,
-    the failing tests,
-    the run and the commit that run tested.
-    Read that run:
-    when the failure is not the commit's,
-    run its failed jobs again with `gh run rerun <that run's id> --failed`,
-    which GitHub takes also for a run a release started,
-    whose branch is gone,
-    and then re-run the failed jobs of this release.
-    Otherwise release a commit that passes.
-    If it gave up waiting,
-    run `gh run rerun <run id> --failed` once the run it waits for has ended.
-    A proof can hold the workflow's release group for hours,
-    and GitHub keeps one waiting run per group,
-    so a further release run takes the place of the one that waits.
+    The `tests` job beside the builds runs the Rust tests of the crates the player is built from,
+    through `.github/actions/release-rust-tests`,
+    and `build-android`,
+    the checksums job and the release job need it
+    ([why](../decision/a-product-release-runs-its-own-tests.md)).
+    The `android-checks` job runs the Android host checks (`music-player-android-app`) in two legs,
+    and `build-android` and the checksums job need it too,
+    so no APK is signed with the release key before both passed.
+    The release starts no other run and waits for none.
+    Nothing is attested,
+    tagged or published before the `tests` and `android-checks` jobs succeeded;
+    a red test fails its job and its log names the test.
     Check the platform plan in the `detect` summary and confirm the release job actually ran.
     In the layout after 0.1.16 the same job prepares the desktop notices once.
     Five desktop runners cover both Linux and Windows architectures and Apple silicon.
     Each Linux runner builds glibc and Alpine.
+    The Apple silicon runner is a Namespace machine (`nscloud-macos-sequoia-arm64-6x14`),
+    not a GitHub one
+    ([D186](../../package/music-player/design/decisions.md)).
     The Flatpak has a job of its own on `ubuntu-24.04`,
     which builds the file,
     runs the desktop tests on the Flatpak runtime,
@@ -519,7 +606,7 @@ Read the message:
   section 2(b)).
   Reread the badge's file name and license in `logo/README.md` of the Slint repository,
   and move the commit in the image URL to the current Slint `master` head.
-  Then replace `desktop-app/notices/slint-royalty-free-2.0.md` and the SHA-256 in `bin/third-party-notices.mjs`.
+  Then replace `desktop-app/notices/slint-royalty-free-2.0.md` and the SHA-256 in `package/third-party-notices/core/src/slint-license.ts`.
   A new license identifier (a version other than `LicenseRef-Slint-Royalty-free-2.0`) fails the gate first;
   see `doc/troubleshooting/cargo-about-licenseref-text-is-dropped.md` for why the script supplies the text.
   A rewrap by this repository is the other cause,
@@ -538,7 +625,7 @@ Read the message:
   `package/music-player/android-app/app/build.gradle.kts`.
   Only Apache-2.0 is allowed,
   because the notices script carries only its text;
-  another license needs its text added to `desktop-app/bin/third-party-notices.mjs` as well.
+  another license needs its text added to the `licenseTexts` table of `desktop-app/bin/third-party-notices.ts` as well.
 - A desktop build failing in `build.rs` with `MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES is true`,
   or the Android build failing in `thirdPartyLicensesAsset`,
   means the notices file did not reach the build.
@@ -589,6 +676,19 @@ Look at `gh release list --repo Aquaticats/Monochromatic`:
   Release the next patch version instead,
   and state in that release's notes that the previous version is broken.
 
+### When Namespace has no Mac
+
+The Mac file of a release is built on a Namespace machine (`nscloud-macos-sequoia-arm64-6x14`,
+macOS 15 Sequoia;
+[D186](../../package/music-player/design/decisions.md)).
+When Namespace has no Mac for the job,
+the job is started again there:
+cancel the run with `gh run cancel <run id>` and start it again by the procedure above,
+or rerun its failed jobs with `gh run rerun <run id> --failed` once it has ended.
+Never change the runner of the macOS platform back to `macos-15` in
+`package/monorepo-task/core-exec/src/music-player-release-platforms.ts`:
+no release of the music player waits for a Mac of GitHub's any more.
+
 ### Failure modes a previous run met
 
 The 0.1.14 runs met these failures that no job name explains:
@@ -624,6 +724,99 @@ The 0.1.15 release run 47446746918 met one more on its first attempt:
   What that gives up:
   a PipeWire output whose first report underruns now passes the scenario,
   which still requires the stream to be linked to the null sink.
+
+The first run for 0.2.0,
+51918166737 of 2026-12-26,
+published nothing.
+Its Flatpak,
+Alpine and Windows for ARM jobs run in a release and in dry runs only,
+and the last whole dry run was a day old (51770634398),
+so what had changed since then showed there first
+(**Written by Claude**):
+
+- Six tests of the sound loop,
+  on Windows for ARM,
+  and one of them also on Alpine and in the push checks,
+  emptied the ring a thousand times before the thread that reads the next song had run once.
+  They wait for it now (`package/music-player/desktop-app/src/pump_sound_for_tests.rs`).
+- The bar for opening ten thousand songs had no figure for the unoptimized build the tests run in.
+  Windows needs 600 to 667 ms there,
+  alone and beside other tests,
+  so starting the job again would not have helped.
+- A test that starts a `dbus-daemon` used the system's own configuration file,
+  which the Flatpak runtime does not have.
+  It brings its own now.
+- The Alpine container that builds the nested compositor saw only that crate's folder,
+  and the crate had begun to name another one by path.
+  It sees the whole `package/` folder now,
+  as the containers of the desktop app do,
+  and `music-player-alpine-action.unit.test.ts` looks at every container.
+
+The second run,
+51922051945 of 2026-12-26,
+published nothing either
+(**Written by Claude**):
+
+- The push checks at the released commit and the Mac met three more tests that fail when a busy machine delays one thread:
+  the search beside a merge,
+  the folders asked while a song file is open,
+  and a second start while the first one still ends.
+  Each is proven red with a late thread and green with its mend,
+  but for the last,
+  which could not be made red again;
+  its failure now says which place and which levels are there.
+  To find what was left of this kind,
+  the whole suite ran with eight tests at once on two processors:
+  two of 2,521 failed,
+  both by giving up too early.
+- Both Android jobs of the push checks were red as well,
+  and nobody had read them:
+  a comment of 127 characters,
+  and `MediaIndexListingHeapTest`,
+  red in about one run of four.
+  That test was right.
+  The last list shown while the songs still came stayed held beside the whole one,
+  and how large it was depended on the clock;
+  `LibraryIngest` lets it go now.
+  Read every red job of the push checks before another run is started:
+  `gh run view <id> --json jobs --jq '.jobs[]|select(.conclusion=="failure")|.name'`.
+- Times decide nothing in the ordinary suite any more
+  ([D184](../../package/music-player/design/decisions.md)).
+- The trial start on Alpine waited for the log line of a list that comes as one piece.
+  Started with one song,
+  the player puts the list together from batches and writes another line.
+- The license notices had moved into `package/third-party-notices/core`,
+  and the Flatpak build takes only the folders it knows.
+  A folder that the player's tests read and no `Cargo.toml` names belongs into `sourceFolders`
+  in `bin/build-flatpak-from-the-commit.ts`.
+
+The third run,
+51931393706 of 2026-12-26,
+published nothing:
+every job was green but the Mac's,
+for which GitHub had no machine in three tries.
+The Mac file is built on a Namespace machine since
+([D186](../../package/music-player/design/decisions.md)).
+
+Before the fourth run the push checks of main were red for faults that no release job shows
+(a file over the line limit,
+a package's unexplained dependency,
+a program without the shared retry flags),
+and the job `proof` would have stopped the run after its builds.
+Look at the last push run of main first,
+by the command named with the second run
+(**Written by Claude**).
+
+The fourth run,
+51948335447 of 2026-12-26,
+published nothing
+(**Written by Claude**):
+
+- Three tests of a pulled drive rename a folder,
+  which Windows refuses while the folder watcher still holds it.
+  They had come to main two hours before and never run on Windows.
+  They wait until it is let go now (`rename_once_it_is_let_go`).
+  A change to the desktop player's tests runs on Windows before it lands.
 
 ### Music Player 0.1.16 rehearsal (2026-12-16T20:50:52-05:00)
 

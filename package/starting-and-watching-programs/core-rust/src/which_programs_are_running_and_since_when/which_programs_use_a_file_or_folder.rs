@@ -26,6 +26,7 @@ use crate::which_programs_are_running_and_since_when::descriptor_of_a_process_th
 use crate::which_programs_are_running_and_since_when::process_use_targets_and_answers::PROC_ROOT;
 use crate::which_programs_are_running_and_since_when::process_use_targets_and_answers::PROCESS_SCAN_CEILING;
 use crate::which_programs_are_running_and_since_when::process_use_targets_and_answers::ProcessUser;
+use crate::which_programs_are_running_and_since_when::process_use_targets_and_answers::WhoCountsAsHolder;
 use crate::which_programs_are_running_and_since_when::process_use_targets_and_answers::Unread;
 use crate::which_programs_are_running_and_since_when::process_use_targets_and_answers::UseScan;
 use crate::which_programs_are_running_and_since_when::process_use_targets_and_answers::UseTarget;
@@ -136,6 +137,10 @@ enum Prepared<'a> {
         device: u64,
         /// The file's inode on that device.
         inode: u64,
+        /// What counts as holding it open:
+        /// any descriptor for a file,
+        /// only a writer for a Git lock.
+        who: WhoCountsAsHolder,
     },
     /// A file's mount number and inode.
     Mounted {
@@ -253,12 +258,13 @@ fn scan_process(
             Prepared::File {
                 device,
                 inode,
+                who,
             } => {
                 let name: std::ffi::OsString = item.file_name();
                 named_unread(
                     pid,
                     name.as_os_str(),
-                    descriptor_is_file(process.as_path(), name.as_os_str(), *device, *inode),
+                    descriptor_is_file(process.as_path(), name.as_os_str(), *device, *inode, *who),
                 )
             }
             Prepared::Mounted {
@@ -342,9 +348,11 @@ pub fn processes_using_until(
         UseTarget::File {
             device,
             inode,
+            who,
         } => Prepared::File {
             device: *device,
             inode: *inode,
+            who: *who,
         },
         UseTarget::Mounted {
             mount,

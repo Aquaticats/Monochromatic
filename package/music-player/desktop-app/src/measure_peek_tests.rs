@@ -104,15 +104,14 @@ fn cached_exact_decision_supplies_the_peak_and_its_length() {
         duration_secs: 3.5,
     };
     cache.upsert_path(&track, decision);
-    let mut stored = false;
-    for _ in 0..100 {
-        if cache.get_path(&track).is_some() {
-            stored = true;
-            break;
-        }
+    let hang = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    while cache.get_path(&track).is_none() {
+        assert!(
+            std::time::Instant::now() < hang,
+            "the upsert never reached the cache"
+        );
         std::thread::sleep(Duration::from_millis(20));
     }
-    assert!(stored, "the upsert never reached the cache");
     let measure = peek_measure(&track, &cache);
     assert!(measure.peak_exact);
     assert_eq!(measure.duration_secs, Some(3.5));

@@ -1,6 +1,7 @@
 /**
  The files the package tests job itself runs: the programs its steps and its checks start, and everything they import. A
- change to one selects every package; the rest of the package that holds most of them is tested like any package.
+ change to one selects `package/monorepo-task/core-exec`, what the push reaches, and the sample of test ways; the rest
+ of the package that holds most of them is tested like any package.
 
  They are read from the commit under test, so no list of files is kept: the programs the job's steps and its composite
  actions start, the programs the `BUILD` targets the job runs start, the program the link on the job's search path
@@ -328,9 +329,13 @@ export async function jobProgramFilesOf({
     jobText,
   },);
   /**
+   Each composite action the job's judging steps use.
+   */
+  const actionFiles = actionFilesUsedBy(judgedText,);
+  /**
    The text of every composite action the job's judging steps use.
    */
-  const actions = await textsOf(actionFilesUsedBy(judgedText,),);
+  const actions = await textsOf(actionFiles,);
   /**
    Each `BUILD` file's targets, read once.
    */
@@ -341,6 +346,7 @@ export async function jobProgramFilesOf({
   const linkTarget = (await textsOf([PANTS_LINK_PATH,],)).get(PANTS_LINK_PATH,);
   return await importClosureOf({
     entries: [
+      ...actionFiles,
       ...(linkTarget === undefined
         ? []
         : [

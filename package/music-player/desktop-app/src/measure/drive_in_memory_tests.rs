@@ -40,7 +40,7 @@ const PIECES: usize = 20;
 /// Bytes of one piece.
 const PIECE: usize = 1_000;
 /// Longest a test waits for a sweep.
-const PATIENCE: Duration = Duration::from_secs(30);
+const PATIENCE: Duration = crate::time_limits_for_tests::A_HANG;
 /// How long a reader has to be silent before the test of a file that does not answer counts it as stalled.
 /// It has to be longer than any pause of a reader that does answer.
 /// Sweep threads run at the lowest priority,

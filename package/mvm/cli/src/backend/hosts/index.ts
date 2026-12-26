@@ -6,9 +6,6 @@
  @module
  */
 
-import type { Backend, } from '../types.ts';
-import { hostBackend, } from './host-backend.ts';
-
 export {
   HOSTS_FILE_ENV,
   HOST_BACKEND_KINDS,
@@ -59,6 +56,7 @@ export {
 export {
   createHostFileExclusively,
   HOST_ROOT_FOLDER_ENV,
+  hostFolderChildPath,
   hostHoldPath,
   hostNotesPath,
   hostRootFolder,
@@ -69,6 +67,12 @@ export {
   removeHostFileIfMatches,
   writeHostText,
 } from './host-files.ts';
+export {
+  hostNotePath,
+  hostNotesFolderPath,
+  readHostNoteFiles,
+  writeHostFileWhole,
+} from './host-note-files.ts';
 export {
   describeGiB,
   hostAvailableMemoryBytes,
@@ -85,21 +89,28 @@ export {
 } from './host-maker-process.ts';
 export {
   markHostNoteReady,
-  parseHostNotes,
   readHostNotes,
   removeHostNote,
   writeHostNoteBeforeMachine,
+} from './host-note.ts';
+export {
+  parseHostNotes,
   type HostNote,
   type HostNoteBase,
   type HostNoteMaking,
   type HostNoteReady,
-} from './host-note.ts';
+} from './host-note-json.ts';
 export {
   acquireHostHold,
   HOST_HOLD_WAIT_ENV,
+  holdWaitMs,
   releaseHostHold,
   withHostHold,
 } from './host-hold.ts';
+export {
+  holderIsAliveHere,
+  processStartOf,
+} from './host-hold-holder.ts';
 export {
   askEveryHost,
   leftoversOnHosts,
@@ -127,18 +138,10 @@ export {
 /**
  The Hyper-V host backend.
  */
-/**
- The Hyper-V host backend.
- */
-/**
- The Hyper-V host backend.
- */
-export const hyperVBackend: Backend = hostBackend({ backend: 'hyper-v', },);
-/**
- The Windows Sandbox host backend.
- */
-/**
- The Windows Sandbox host backend.
- */
-export const windowsSandboxBackend: Backend = hostBackend({ backend: 'windows-sandbox', },);
+export { hyperVBackend, } from '../hyper-v/operations.ts';
 export { parser, } from '../../index-parsers.ts';
+export * from '../hyper-v/index.ts';
+export {
+  windowsSandboxBackend,
+} from '../windows-sandbox/index.ts';
+export * from '../windows-sandbox/index.ts';

@@ -680,6 +680,7 @@ adhoc_tool(
         "../../parallel-work-within-a-budget/core-rust/src/**",
         "../../disposable-test-folders/core-rust/src/**",
         "../../../.github/workflows/music-player-release.yml",
+        "../../monorepo-task/core-exec/src/music-player-flatpak-repository-files.ts",
     ],
     extra_env_vars=[
         "PATH",
@@ -687,6 +688,8 @@ adhoc_tool(
         "CARGO_HOME",
         "RUSTUP_HOME",
         "FLATPAK_USER_DIR",
+        "FLATPAK_GPG_PRIVATE_KEY",
+        "FLATPAK_REPOSITORY_URL",
         "XDG_RUNTIME_DIR",
     ],
     timeout=3600,
@@ -1082,6 +1085,46 @@ adhoc_tool(
     log_output=True,
 )
 
+# task //package/music-player/desktop-app:format:rust
+# The script is the one definition of both targets, so what this writes the check accepts.
+# Workspace: formats or generates files in the checkout, so it is never cached or replayed
+adhoc_tool(
+    name="format.rust",
+    runnable="//:node",
+    args=[
+        "package/monorepo-task/core-exec/src/cargo-fmt-of-the-locked-toolchain.ts",
+        "package/music-player/desktop-app",
+    ],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir="/",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
+# task //package/music-player/desktop-app:format:rust:check
+# Workspace: Cargo reads the package in the checkout; it changes no file
+adhoc_tool(
+    name="format.rust.check",
+    runnable="//:node",
+    args=[
+        "package/monorepo-task/core-exec/src/cargo-fmt-of-the-locked-toolchain.ts",
+        "package/music-player/desktop-app",
+        "--check",
+    ],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir="/",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
 # task //package/music-player/desktop-app:test
 # Workspace: runs host programs or toolchains from the workspace
 run_shell_command(
@@ -1455,7 +1498,7 @@ adhoc_tool(
     name="notices",
     runnable="//:node",
     args=[
-        "bin/third-party-notices.mjs",
+        "bin/third-party-notices.ts",
         "--product",
         "desktop",
         "--features",
@@ -1469,6 +1512,12 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
+        "../../third-party-notices/core/package.json",
+        "../../third-party-notices/core/rolldown.browser.config.ts",
+        "../../third-party-notices/core/src/**",
+        "../../third-party-notices/core/tsconfig.json",
+        "../../../LICENSE",
+        "../../../LICENSES/**",
         "CONTEXT.md",
         "Cargo.lock",
         "Cargo.toml",
@@ -4358,9 +4407,7 @@ adhoc_tool(
     name="bundle.macos",
     runnable="//:node",
     args=[
-        "--input-type=module-typescript",
-        "-e",
-        "\nconst { existsSync, rmSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, chmodSync } = await import('node:fs')\nconst bin = process.env.MP_MACOS_BINARY ?? 'dist/music-player'\nif (!existsSync(bin)) { throw new Error(`macOS binary not found at ${bin}. Build on the Mac then copy target/release/music-player to ${bin}. Build task: //package/music-player/desktop-app:build`) }\nconst versionLine = readFileSync('Cargo.toml', 'utf8').split('\\n').find((line) => line.trimStart().startsWith('version'))\nconst ver = versionLine.slice(versionLine.indexOf('\"') + 1, versionLine.lastIndexOf('\"'))\nconst app = 'dist/Music Player.app'\nrmSync(app, { recursive: true, force: true })\nmkdirSync(`${app}/Contents/MacOS`, { recursive: true })\nmkdirSync(`${app}/Contents/Resources`, { recursive: true })\ncopyFileSync(bin, `${app}/Contents/MacOS/music-player`)\nchmodSync(`${app}/Contents/MacOS/music-player`, 0o755)\nconst plist = readFileSync('macos/Info.plist', 'utf8').split('__MP_VERSION__').join(ver)\nwriteFileSync(`${app}/Contents/Info.plist`, plist)\ncopyFileSync('asset/music-player.icns', `${app}/Contents/Resources/music-player.icns`)\nconsole.log(`assembled ${app} version ${ver}`)",
+        "bin/assemble-macos-bundle.ts",
     ],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",

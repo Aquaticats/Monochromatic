@@ -78,7 +78,7 @@ use crate::places_on_this_computer::where_everything_is::COMMAND;
 /// and which line puts it right.
 /// Nothing comes back when the order is good.
 /// Why:
-/// `secret check` shows it.
+/// `secret doctor` shows it.
 /// fish has a command for this,
 /// and other shells set the variable.
 ///

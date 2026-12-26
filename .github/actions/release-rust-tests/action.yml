@@ -1,0 +1,76 @@
+name: Run a product's Rust tests
+description: >
+  Tests the Rust crates of one released product on an ubuntu-latest runner, with the steps of the `rust-tests` job of
+  `.github/workflows/push-checks.yml` in the same order. The caller checks the repository out first. It saves no cache
+  and writes no record step; a red test ends the step and the job.
+inputs:
+  product:
+    description: >
+      The released product's id in `package/monorepo-task/core-exec/src/product-release-products.data.ts`: `ide` or
+      `music-player`.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Set up node, pnpm and the task CLI
+      uses: ./.github/actions/pants-setup
+
+    # The product names the crates it is built from, read from the checked-out commit. The steps below pass the list
+    # as PACKAGES, as the push checks' rust-tests job does.
+    - name: Name the product's crates
+      id: packages
+      shell: bash
+      env:
+        RELEASED_PRODUCT: ${{ inputs.product }}
+      run: node package/monorepo-task/core-exec/src/product-release-tests-packages.ts
+
+    - name: Say what this leg's crates need of the runner
+      id: needs
+      shell: bash
+      env:
+        PACKAGES: ${{ steps.packages.outputs.packages }}
+      run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-prepare-runner.ts
+
+    - name: Install the system libraries this leg's crates need
+      shell: bash
+      env:
+        LIBRARIES: ${{ steps.needs.outputs.libraries }}
+      run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
+
+    - name: Install the pinned Rust toolchain and the components the crate tests read
+      uses: ./.github/actions/rust-toolchain-setup
+      with:
+        components: rust-src clippy rustfmt rustc-dev llvm-tools
+
+    - name: Install the repository tools this leg's tests run
+      uses: ./.github/actions/repo-tools-setup
+      with:
+        tools: ${{ steps.needs.outputs.tools }}
+
+    # The entry the push checks save on main (its key and why it is safe: push-checks.yml, the step of the same name). A
+    # miss, or a cache that cannot be reached, leaves the build of the compositor to the test step. This action saves no
+    # cache; the release runs on main too and the push checks own the entries.
+    - name: Restore the nested compositor build
+      continue-on-error: true
+      uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+      with:
+        path: package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session
+        key: nested-compositor-v1-${{ runner.os }}-${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}
+
+    - name: Test the crates this release ships
+      id: rust-tests
+      shell: bash
+      env:
+        PACKAGES: ${{ steps.packages.outputs.packages }}
+        START_LIMIT_MINUTES: '50'
+      run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-changed.ts
+
+    # The logs and the picture a failed window test leaves in Cargo's folder for tests.
+    - name: Keep what a red window test left
+      if: ${{ !cancelled() && steps.rust-tests.outcome == 'failure' }}
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: window-test-evidence
+        path: target/window-test-evidence/
+        if-no-files-found: ignore
+        retention-days: 7
