@@ -149,9 +149,8 @@ export const HEAVY_LINUX_JOBS: readonly string[] = [
  The workflow was deleted on 2026-12-06, when `.github/workflows/push-checks.yml` replaced it; its two steps are the order
  this list keeps.
 
- The plan selects among these twelve tasks and no others (owner, 2026-12-06: "Later proposal (Recommended)", extended
- with the wrapper package's TypeScript unit tests), so each one is its own check with its own record: a red build of one
- package must not hold back the unit test of another.
+ The plan selects among these tasks and no others (owner, 2026-12-06: "Later proposal (Recommended)"), so each one is
+ its own check with its own record: a red build of one package must not hold back the unit test of another.
  */
 type FastSubsetTask = {
   /**

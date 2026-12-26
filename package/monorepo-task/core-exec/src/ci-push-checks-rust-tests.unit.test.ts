@@ -692,23 +692,28 @@ await describe({
                 'package/git-policy/cli.mutation',
               ],],
             ],);
+            /**
+             The crates each change selects, by path.
+             */
+            const selectedByPath = new Map(await Promise.all([...expected.keys(),].map(async function selectedOf(path: string,) {
+              return [
+                path,
+                (await selectTestedCrates({
+                  changed: {
+                    start: BASE,
+                    paths: new Set([path,],),
+                  },
+                  redPackages: [],
+                  testable: TESTABLE,
+                  headCommit: HEAD,
+                  textAt: async function noText(): Promise<string> {
+                    return '';
+                  },
+                },)).packages,
+              ] as const;
+            },),),);
             for (const [path, folders,] of expected) {
-              /**
-               The crates the change selects.
-               */
-              const selected = (await selectTestedCrates({
-                changed: {
-                  start: BASE,
-                  paths: new Set([path,],),
-                },
-                redPackages: [],
-                testable: TESTABLE,
-                headCommit: HEAD,
-                textAt: async function noText(): Promise<string> {
-                  return '';
-                },
-              },)).packages;
-              for (const folder of folders) expect(selected,).toContain(folder,);
+              for (const folder of folders) expect(selectedByPath.get(path,),).toContain(folder,);
             }
           },
         },),
