@@ -22,7 +22,10 @@ import {
   join,
 } from 'node:path';
 
-import { isAbsentPathError, pathExists, } from '../path-exists.ts';
+import {
+  isAbsentPathError,
+  pathExists,
+} from '../path-exists.ts';
 
 //region Constants
 
