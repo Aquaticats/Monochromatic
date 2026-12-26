@@ -234,6 +234,18 @@ A machine whose Windows never answers PowerShell Direct before the bound
 names what was waited for and keeps the thumbnail the host saved,
 and a cut-off create is cleaned by the next create of the same name.
 Without `--image windows` the Linux path changes in no way.
+A person needs the Windows base made first on the same host,
+a host entry offering the `hyper-v` backend,
+and a short `XDG_RUNTIME_DIR` path so the kept SSH socket fits;
+then `mvm --backend hyper-v create <name> --image windows --vcpus 2 --memory 4`
+makes a child machine in about 34 s,
+`exec` runs PowerShell or `cmd` with both streams and the exit status,
+`push` and `pull` compare content by SHA-256,
+and `destroy` leaves no machine,
+disk or note behind.
+If a create is cut off,
+the next create of the same name ends what the unfinished note names
+before making the machine.
 The stand-in tests are in `src/backend/hyper-v/windows-base.unit.test.ts`
 and `src/backend/hyper-v/windows-machine.unit.test.ts`;
 the latest real-computer state is in

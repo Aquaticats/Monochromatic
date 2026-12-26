@@ -2528,3 +2528,134 @@ the real runs used a short
 `XDG_RUNTIME_DIR` under the run's scratch folder,
 as the
 troubleshooting page records.
+
+## Windows machines under Hyper-V on the real computer, 2026-12-26
+
+**Written by Claude**,
+unapproved and non-final.
+Branch `feat/mvm-cli-a-windows-machine-from-the-hyper-v-base`.
+The Windows computer is named by its SSH alias only;
+no address,
+host name or account name is written here.
+One `mvm-*` machine stood at a time;
+none,
+no disk and no note of mvm were left,
+and the kept base disk's SHA-256 stayed `d29c4cc2a76ae5a56a2a4182224a4be7d1f4c43c758c7a8f9fe17b37e863d06a`
+(the same hash as its record)
+with its read-only attribute set before and after.
+
+### What the real computer showed
+
+The first create failed after 208.3 s:
+Windows names the computer in capitals
+(`MVM-WIN-REAL-1`),
+and the wait for the renamed computer compared it with `mvm-win-real-1`
+case-sensitively.
+Repair:
+the comparison is case-insensitive.
+The stand-in now prints the computer name in capitals too,
+and its unit test is red without the repair
+(`expected 'MVM-WIN-1' to equal 'mvm-win-1'` in the wait's name match).
+
+The first command printed a PowerShell progress banner on standard error:
+`#< CLIXML <Objs ... Preparing modules for first use ...`.
+Repair:
+`$ProgressPreference = 'SilentlyContinue'` is sent before the first statement
+of the host script,
+the guest script and the command body.
+The stand-in adds the banner to standard error when the first line does not
+silence progress,
+so the test that expects empty standard error is red without the repair.
+
+A 2 MiB push did not finish in its 300 s bound,
+and a host PowerShell process stayed running after the client ended.
+Cause:
+the push sent the file base64 in 24000-character chunks over individual
+`Invoke-Command` round trips,
+one call per chunk (about 175 round trips for 2 MiB),
+and the pull read it back the same way.
+Repair:
+the push uploads the file to the machine's folder on the host once
+and copies it into the guest with `Copy-Item -ToSession` in one call;
+the pull copies the guest file to the host with `Copy-Item -FromSession`
+in one call and then prints it base64 in host-side slices.
+Both uploaded and downloaded host files are removed by an `await using`
+cleanup.
+The stand-in's fake guest scripts read and write the same host-file paths;
+a missing guest file still prints `GUEST_MISSING`,
+and the test now requires that the error text carries no progress banner.
+
+### Steps measured on the real computer
+
+All commands ran through
+`node package/mvm/cli/src/cli.ts --backend hyper-v ...`
+with a short `XDG_RUNTIME_DIR`:
+the AppArmor rule on this computer still refuses `ssh -E` a log in
+`/run/user/1000/mvm-host-ssh`.
+
+- `create win-real-1 --image windows --vcpus 2 --memory 4`:
+  34.4 s from an existing base
+  (PowerShell Direct answered `MVM-WIN-BASE` at 15.6 s,
+  the renamed computer `MVM-WIN-REAL-1` at 31.7 s).
+- `exec win-real-1 -- "Write-Output 'real-out'; exit 0"`:
+  8.5 s,
+  status 0,
+  stdout `real-out`,
+  empty stderr.
+- `exec win-real-1 -- "Write-Output 'before-fail'; [Console]::Error.WriteLine('real-err'); exit 7"`:
+  6.1 s,
+  status 7,
+  stdout `before-fail`,
+  stderr `real-err`.
+- `exec win-real-1 -- "cmd /c echo cmd-out"`:
+  6.1 s,
+  status 0,
+  stdout `cmd-out`,
+  empty stderr.
+- `push win-real-1 <2 MiB file> C:\ProgramData\mvm\transfer.bin`:
+  8.3 s;
+  `pull win-real-1 C:\ProgramData\mvm\transfer.bin <local>`:
+  6.8 s;
+  both files' SHA-256 was the same,
+  `5a2fcd3833048142fff94158316f14a16dca0396683b2165a58f1f673910201f`,
+  2,097,152 bytes.
+- `list`:
+  1.3 s,
+  named `win-real-1 running hyper-v on its host`.
+- `create win-real-2 --image windows --vcpus 2 --memory 4`:
+  39.2 s beside the first;
+  `exec` asking `$env:COMPUTERNAME` answered `MVM-WIN-REAL-1` (7.9 s)
+  and `MVM-WIN-REAL-2` (10.4 s);
+  `list` named both (1.5 s).
+- `destroy win-real-1`:
+  56.6 s;
+  `destroy win-real-2`:
+  3.8 s;
+  `list` then printed `no VMs found` (0.4 s).
+  The host then held only the owner's own machine,
+  the base folder,
+  `notes`,
+  and the other author's `winapp` folder;
+  no `mvm-*` scheduled task stood.
+- Cut-off create:
+  `create win-cut` was ended with SIGTERM after 8.0 s
+  while the maker was running (a host PowerShell process and a making note
+  were left,
+  machine `mvm-win-cut` Off);
+  the next `create win-cut` took 55.6 s,
+  first ending what the note left (`beginHostMachine` logged it at 5.6 s),
+  and left one ready note and `mvm-win-cut Running`.
+  `destroy win-cut` took 3.8 s and `list` printed `no VMs found`.
+
+### Controls added to the stand-in
+
+- The stand-in reports the guest computer name in capitals,
+  as Windows does.
+- The stand-in puts the PowerShell progress banner on standard error when
+  the host script,
+  guest script or command body does not set
+  `$ProgressPreference = 'SilentlyContinue'` before its first statement.
+- The stand-in's push and pull scripts read and write the host-file paths the
+  new scripts name;
+  the test requires `Copy-Item -ToSession` and `-FromSession`
+  and the absence of the chunk round-trip loop.

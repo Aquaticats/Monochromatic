@@ -7,7 +7,10 @@
  @module
  */
 
-import { createHash, randomUUID, } from 'node:crypto';
+import {
+  createHash,
+  randomUUID,
+} from 'node:crypto';
 import { readFile, } from 'node:fs/promises';
 
 import type { ExecResult, } from '../../exec.ts';
@@ -278,6 +281,9 @@ export async function windowsMachinePushFile({
     bytes,
     path: uploadedPath,
   },);
+  /**
+   Cleanup removing the uploaded file when the push ends.
+   */
   await using _uploadedCleanup = cleanWindowsMachineHostFile({
     alias,
     path: uploadedPath,
@@ -359,6 +365,9 @@ export async function windowsMachinePullFile({
     file: `mvm-machine-pull-${randomUUID()}.bin`,
     folder: note.folder,
   },);
+  /**
+   Cleanup removing the downloaded file when the pull ends.
+   */
   await using _downloadedCleanup = cleanWindowsMachineHostFile({
     alias,
     path: downloadedPath,

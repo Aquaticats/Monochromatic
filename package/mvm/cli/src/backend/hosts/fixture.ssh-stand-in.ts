@@ -1769,7 +1769,8 @@ async function runWindowsGuestInner({
     return {
       status: 0,
       stderr: '',
-      stdout: `DIRECT_READY ${vm.computerName.toUpperCase()}\n`,
+      stdout: `DIRECT_READY ${vm.computerName
+        .toUpperCase()}\n`,
     };
   }
   if (inner.includes('# mvm-windows-machine-rename')) {

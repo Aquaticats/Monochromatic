@@ -41,7 +41,7 @@ export function cleanWindowsMachineHostFile({
 }: {
   readonly alias: string;
   readonly path: string;
-},): { [Symbol.asyncDispose](): Promise<void>; } {
+},): { readonly [Symbol.asyncDispose]: () => Promise<void>; } {
   return {
     async [Symbol.asyncDispose](): Promise<void> {
       try {
@@ -120,11 +120,11 @@ export async function runWindowsMachineHostScript({
     alias,
     bytes: new TextEncoder()
       .encode(
-        [
-          '$ProgressPreference = \'SilentlyContinue\'',
-          script,
-        ]
-          .join('\n',),
+      [
+        '$ProgressPreference = \'SilentlyContinue\'',
+        script,
+      ]
+        .join('\n',),
       ),
     path: scriptPath,
   },);
