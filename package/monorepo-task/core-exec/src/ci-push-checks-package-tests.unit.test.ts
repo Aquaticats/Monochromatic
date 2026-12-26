@@ -840,13 +840,17 @@ await describe({
               expect(selection.packages,).toContain(CORE_EXEC_PACKAGE_FOLDER,);
               for (const folder of sample.sample) expect(selection.packages,).toContain(folder,);
               expect(selection.packages.length,).toBeLessThan(TESTABLE.tested.size,);
-              expect(selection.note,).toContain('a program that runs the tests changed',);
-              expect(selection.note,).toContain(path,);
-              expect(selection.note,).toContain('; the sample adds ',);
+              /**
+               The plan's reason note, or an empty string when it has none.
+               */
+              const note = selection.note ?? '';
+              expect(note,).toContain('a program that runs the tests changed',);
+              expect(note,).toContain(path,);
+              expect(note,).toContain('; the sample adds ',);
               /**
                The text after the sample count label.
                */
-              const sampleAddedText = selection.note.split('; the sample adds ')[1] ?? '';
+              const sampleAddedText = note.split('; the sample adds ')[1] ?? '';
               /**
                The sample count as a number.
                */
