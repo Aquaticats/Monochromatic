@@ -51,3 +51,33 @@ and a maintainer who dislikes that can hold it against the account.
 Not chosen:
 not posting them.
 The reproduction repositories they link are public since then.
+
+## pnpm with its fix, Slint and json-five: posted
+
+Asked in one sitting that ended on 2026-12-26 about 00:14 -05:00,
+one question for each,
+each with the whole text.
+The same questions had closed without an answer earlier that night.
+
+- pnpm,
+  "Post it (Recommended)":
+  [pnpm/pnpm#19361](https://github.com/pnpm/pnpm/issues/19361),
+  for issue [557](https://github.com/Aquaticats/Monochromatic/issues/557).
+- The fix for pnpm,
+  "Open it too (Recommended)":
+  [pnpm/pnpm#19362](https://github.com/pnpm/pnpm/pull/19362).
+  The question said that pnpm wants the contributor to understand the change,
+  so a question about the code may come to the owner.
+- Slint,
+  "Post it (Recommended)":
+  [slint-ui/slint#15766](https://github.com/slint-ui/slint/issues/15766),
+  for issue [606](https://github.com/Aquaticats/Monochromatic/issues/606).
+- json-five,
+  "Post it (Recommended)":
+  [spyoungtech/json-five-rs#28](https://github.com/spyoungtech/json-five-rs/issues/28),
+  for issue [548](https://github.com/Aquaticats/Monochromatic/issues/548).
+
+All were posted word for word as shown,
+with the number of the issue in place of `ISSUE` in the pull request and its release note.
+pnpm released 12.31.0 between the writing and the posting;
+that version had been run the evening before and has the fault as well.

@@ -14,6 +14,11 @@ import type {
 } from '../dist/final/node/testing.mjs';
 
 /**
+ The answer of a scripted `gh api` callback that leaves the call to the fixture's own answer.
+ */
+export const NOT_SCRIPTED_ANSWER: unique symbol = Symbol('the test did not script this gh api answer');
+
+/**
  One push run of `push-checks.yml` as the stand-in `gh` answers it.
  */
 export type FixtureRun = {
@@ -103,6 +108,10 @@ export type FixtureWorld = {
    Texts of tracked files at past commits: commit id, then repository-relative path.
    */
   readonly history: Map<string, ReadonlyMap<string, string>>;
+  /**
+   The commit the repository is at.
+   */
+  head: string;
 };
 
 /**
@@ -120,7 +129,21 @@ export type FixtureOptions = {
   /**
    Answers of the stand-in `gh` to calls other than `gh api`; the default answers like a repository with no open issues.
    */
-  readonly gh?: (request: GhRequest,) => GhResult;
+  readonly gh?: (
+    request: GhRequest,
+    world?: FixtureWorld,
+  ) => GhResult | Promise<GhResult>;
+  /**
+   Scripted answers to `gh api` calls, by request; the default answers the push-check store from `runs`.
+   */
+  readonly api?: (
+    request: GhRequest,
+    world: FixtureWorld,
+  ) => GhResult | typeof NOT_SCRIPTED_ANSWER;
+  /**
+   Folder the temporary artifact download is extracted into.
+   */
+  readonly temporaryRoot?: string;
   /**
    Push runs the stand-in `gh api` answers, newest first; none when absent.
    */

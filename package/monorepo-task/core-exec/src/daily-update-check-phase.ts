@@ -23,6 +23,7 @@ import { fetchChangedCargoLocks, } from './daily-update-fetch-changed-cargo-lock
 import { retryPendingIssues, } from './daily-update-check-pending-issues.ts';
 import { reportFailedSteps, } from './daily-update-failed-step-issue.ts';
 import { reportHeldTools, } from './daily-update-held-tool-issue.ts';
+import { takePluginBundlesForUpdate, } from './daily-update-plugin-bundles.ts';
 import type {
   Attempt,
   CheckEffects,
@@ -122,12 +123,17 @@ export async function runUpdateWithChecks({
   effects,
   checkEffects,
   groups,
+  pluginBundlesWait,
   releaseRunLock,
   updateImages,
 }: {
   readonly effects: DailyUpdateEffects;
   readonly checkEffects: CheckEffects;
   readonly groups: readonly UpdateGroup[];
+  readonly pluginBundlesWait?: {
+    readonly looks: number;
+    readonly pauseMs: number
+  };
   readonly releaseRunLock?: () => Promise<void>;
   readonly updateImages?: (request: {
     readonly effects: DailyUpdateEffects;
@@ -237,6 +243,23 @@ export async function runUpdateWithChecks({
       },);
     },
   },);
+  /**
+   The plugin bundle commit this run made, empty when it made none.
+   */
+  const pluginBundles = await attemptStep({
+    effects,
+    problems,
+    name: 'Taking the plugin bundles GitHub built',
+    run: function pluginBundlesStep() {
+      return takePluginBundlesForUpdate({
+        effects,
+        checkEffects,
+        reports,
+        problems,
+        ...(pluginBundlesWait === undefined ? {} : { wait: pluginBundlesWait, }),
+      },);
+    },
+  },);
   await cargoFetch;
   if (updateImages !== undefined) {
     await attemptStep({
@@ -257,13 +280,26 @@ export async function runUpdateWithChecks({
   /**
    Commits that landed on the branch during the run, not made by the update.
    */
+  /**
+   Every commit this run made, the plugin bundle commit among them.
+   */
+  const updateCommits = [
+    ...reports.map(function commitOf(report,) {
+      return report.commit;
+    },),
+    ...(pluginBundles.failed ? [] : [pluginBundles.value
+      .commit,]),
+  ].filter(function isCommit(commit,) {
+    return commit !== '';
+  },);
+  /**
+   The commits of this run that landed on the branch.
+   */
   const { landedCommits: landed, } = await historyForReport({
     effects,
     problems,
     startHead,
-    updateCommits: reports.map(function commitOf(report,) {
-      return report.commit;
-    },),
+    updateCommits,
   },);
   /**
    Lines naming those commits, empty when none landed.
