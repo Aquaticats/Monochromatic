@@ -33,6 +33,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     tracked_dirs_digest,
     write_kept_list_atomically,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_changes::{
     DifferenceRefusal,
@@ -53,7 +54,6 @@ use std::path::{
     PathBuf,
 };
 
-
 /// Write this add's list beside its slot's record,
 /// keyed by the origin snapshot's GUID and creation transaction group.
 pub(crate) fn write_this_adds_list(
@@ -64,6 +64,27 @@ pub(crate) fn write_this_adds_list(
 ) -> Result<(), String> {
     let path: PathBuf = home.join(leave_out_list_file_name(slot, origin_identity));
     return write_kept_list_atomically(path.as_path(), list);
+}
+
+/// Write the walked list when the route has one,
+/// and log why when it cannot be written.
+pub(crate) fn note_the_walked_list(
+    route: Option<&ZfsLeaveOutRoute<'_>>,
+    list: Option<&KeptList>,
+) {
+    let (Some(route), Some(list)) = (route, list) else {
+        return;
+    };
+    if let Err(error) = write_this_adds_list(route.home, route.slot, route.origin_identity, list) {
+        debug(
+            "worktreeLeaveOutsFollowAList",
+            format!(
+                "the leave-out list for {} cannot be written ({error})",
+                route.slot
+            )
+            .as_str(),
+        );
+    }
 }
 
 /// What one ZFS add gives the leave-out to follow an earlier kept list.
@@ -92,8 +113,14 @@ pub(crate) fn note_the_list_route(followed: &Followed) {
     if let Some(age) = followed.list_age_ms {
         note("leaveOutListAgeMs", &age.to_string());
     }
-    note("leaveOutPoolRequests", &followed.pool_work.pool_requests.to_string());
-    note("leaveOutPoolObjectsAsked", &followed.pool_work.objects_asked.to_string());
+    note(
+        "leaveOutPoolRequests",
+        &followed.pool_work.pool_requests.to_string(),
+    );
+    note(
+        "leaveOutPoolObjectsAsked",
+        &followed.pool_work.objects_asked.to_string(),
+    );
     note("leaveOutAskingMs", &followed.asking_ms.to_string());
     if let Some(note_text) = followed.note.as_deref() {
         note("leaveOutPoolAskNote", note_text);
@@ -160,12 +187,20 @@ struct Candidate {
 /// The list files in `home`,
 /// newest snapshot first.
 fn candidate_lists(home: &Path) -> Result<Vec<Candidate>, String> {
-    let listing = std::fs::read_dir(home)
-        .map_err(|error| format!("the record folder {} cannot be listed ({error})", home.display()))?;
+    let listing = std::fs::read_dir(home).map_err(|error| {
+        format!(
+            "the record folder {} cannot be listed ({error})",
+            home.display()
+        )
+    })?;
     let mut candidates: Vec<Candidate> = Vec::new();
     for item in listing {
-        let entry = item
-            .map_err(|error| format!("the record folder {} cannot be listed ({error})", home.display()))?;
+        let entry = item.map_err(|error| {
+            format!(
+                "the record folder {} cannot be listed ({error})",
+                home.display()
+            )
+        })?;
         let Some(name) = entry.file_name().to_str().map(String::from) else {
             continue;
         };
@@ -216,17 +251,23 @@ pub(crate) fn follow_an_earlier_list(
         }
     };
     let mut tried: usize = 0;
-    let mut last_reason: String = String::from("no kept leave-out list stands in the record folder");
+    let mut last_reason: String =
+        String::from("no kept leave-out list stands in the record folder");
     for candidate in candidates {
         if tried >= LISTS_TRIED_AT_MOST {
-            last_reason = format!("the first {tried} kept leave-out lists could not serve this add: {last_reason}");
+            last_reason = format!(
+                "the first {tried} kept leave-out lists could not serve this add: {last_reason}"
+            );
             break;
         }
         tried += 1;
         let list: KeptList = match read_kept_list(candidate.path.as_path()) {
             Ok(read) => read,
             Err(reason) => {
-                last_reason = format!("the kept list in {} cannot be read ({reason})", candidate.path.display());
+                last_reason = format!(
+                    "the kept list in {} cannot be read ({reason})",
+                    candidate.path.display()
+                );
                 continue;
             }
         };
@@ -248,7 +289,9 @@ pub(crate) fn follow_an_earlier_list(
             );
             continue;
         }
-        let earlier_name: String = match pool.snapshot_that_stands(candidate.slot.as_str(), list.snapshot) {
+        let earlier_name: String = match pool
+            .snapshot_that_stands(candidate.slot.as_str(), list.snapshot)
+        {
             Ok(Some(name)) => name,
             Ok(None) => {
                 last_reason = format!(
@@ -260,11 +303,16 @@ pub(crate) fn follow_an_earlier_list(
                 continue;
             }
             Err(reason) => {
-                last_reason = format!("the snapshot of the kept list in {} cannot be checked ({reason})", candidate.path.display());
+                last_reason = format!(
+                    "the snapshot of the kept list in {} cannot be checked ({reason})",
+                    candidate.path.display()
+                );
                 continue;
             }
         };
-        let age_ms: u64 = now_seconds.saturating_sub(list.walked_at_seconds).saturating_mul(1_000);
+        let age_ms: u64 = now_seconds
+            .saturating_sub(list.walked_at_seconds)
+            .saturating_mul(1_000);
         let allowed_ms: u64 = asking_budget_ms(list.walk_ms);
         if elapsed_ms() >= allowed_ms {
             return Followed {
@@ -280,41 +328,42 @@ pub(crate) fn follow_an_earlier_list(
                 note: None,
             };
         }
-        let (records, work): (Vec<DiffRecord>, DifferenceWork) =
-            match pool.difference_records(earlier_name.as_str(), to_name) {
-                Ok(found) => found,
-                Err(DifferenceRefusal::PermissionDenied(said)) => {
-                    return Followed {
-                        answer: LeaveOutAnswer::Walk(format!(
-                            "the account may not ask the pool for the difference between the snapshots ({said})"
-                        )),
-                        way: "walk",
-                        list_slot: Some(candidate.slot),
-                        list_age_ms: Some(age_ms),
-                        pool_work: DifferenceWork::default(),
-                        asking_ms: elapsed_ms(),
-                        note: Some(format!(
-                            "the account may not ask the pool for the difference (Operation not permitted), so the walk ran; grant it with `zfs allow -l -u <account> diff <the checkout's dataset>`"
-                        )),
-                    };
-                }
-                Err(DifferenceRefusal::Other(said)) => {
-                    return Followed {
-                        answer: LeaveOutAnswer::Walk(format!(
-                            "the pool could not answer the difference for the kept list in {} ({said})",
-                            candidate.path.display()
-                        )),
-                        way: "walk",
-                        list_slot: Some(candidate.slot),
-                        list_age_ms: Some(age_ms),
-                        pool_work: DifferenceWork::default(),
-                        asking_ms: elapsed_ms(),
-                        note: Some(format!(
-                            "the pool could not answer the difference ({said}), so the walk ran"
-                        )),
-                    };
-                }
-            };
+        let (records, work): (Vec<DiffRecord>, DifferenceWork) = match pool
+            .difference_records(earlier_name.as_str(), to_name)
+        {
+            Ok(found) => found,
+            Err(DifferenceRefusal::PermissionDenied(said)) => {
+                return Followed {
+                    answer: LeaveOutAnswer::Walk(format!(
+                        "the account may not ask the pool for the difference between the snapshots ({said})"
+                    )),
+                    way: "walk",
+                    list_slot: Some(candidate.slot),
+                    list_age_ms: Some(age_ms),
+                    pool_work: DifferenceWork::default(),
+                    asking_ms: elapsed_ms(),
+                    note: Some(format!(
+                        "the account may not ask the pool for the difference (Operation not permitted), so the walk ran; grant it with `zfs allow -l -u <account> diff <the checkout's dataset>`"
+                    )),
+                };
+            }
+            Err(DifferenceRefusal::Other(said)) => {
+                return Followed {
+                    answer: LeaveOutAnswer::Walk(format!(
+                        "the pool could not answer the difference for the kept list in {} ({said})",
+                        candidate.path.display()
+                    )),
+                    way: "walk",
+                    list_slot: Some(candidate.slot),
+                    list_age_ms: Some(age_ms),
+                    pool_work: DifferenceWork::default(),
+                    asking_ms: elapsed_ms(),
+                    note: Some(format!(
+                        "the pool could not answer the difference ({said}), so the walk ran"
+                    )),
+                };
+            }
+        };
         let difference: PoolDifference = changes_from_pool_records_until(
             records.as_slice(),
             work,
@@ -342,7 +391,8 @@ pub(crate) fn follow_an_earlier_list(
                 snapshot: difference,
             } => {
                 let pool_work: DifferenceWork = difference.work;
-                let tracked_changed: bool = tracked_dirs_digest(tracked) != list.tracked_dirs_digest;
+                let tracked_changed: bool =
+                    tracked_dirs_digest(tracked) != list.tracked_dirs_digest;
                 let answer: LeaveOutAnswer = leave_outs_from_kept_list_and_changes(
                     &list,
                     list.snapshot,

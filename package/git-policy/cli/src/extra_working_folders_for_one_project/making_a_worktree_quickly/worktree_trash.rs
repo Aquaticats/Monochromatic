@@ -69,7 +69,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     ZfsLeaveOutRoute,
     follow_an_earlier_list,
     note_the_list_route,
-    write_this_adds_list,
+    note_the_walked_list,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_from_kept_list_and_changes::{
     LeaveOutAnswer,
@@ -310,96 +310,88 @@ fn prune_snapshot_with(
     // ```ts
     // const walkBegan = performance.now();
     // ```
-    let (left_out_found, walked, walk_ms, list_to_save): (Vec<leave_out_walk::LeftOut>, WalkWork, u64, Option<KeptList>) =
-        if let Some(route_ref) = route.as_mut() {
-            let route: &mut ZfsLeaveOutRoute<'_> = &mut **route_ref;
-            let mut tree = MountedSnapshotTree::new(stage, route.origin_snapshot);
-            let now_seconds: u64 = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_secs();
-            let followed: Followed = follow_an_earlier_list(
-                route.home,
-                route.origin_identity,
-                route.origin_snapshot,
-                &tracked,
-                prune,
-                &mut tree,
-                route.pool,
-                route.clock,
-                now_seconds,
-            );
-            note_the_list_route(&followed);
-            match followed.answer {
-                LeaveOutAnswer::FromList(mut from) => {
-                    from.list.walked_at_seconds = now_seconds;
-                    let left_out: Vec<leave_out_walk::LeftOut> = from
-                        .left_out
-                        .into_iter()
-                        .map(|entry| return leave_out_walk::LeftOut {
+    let (left_out_found, walked, walk_ms, list_to_save): (
+        Vec<leave_out_walk::LeftOut>,
+        WalkWork,
+        u64,
+        Option<KeptList>,
+    ) = if let Some(route_ref) = route.as_mut() {
+        let route: &mut ZfsLeaveOutRoute<'_> = &mut **route_ref;
+        let mut tree = MountedSnapshotTree::new(stage, route.origin_snapshot);
+        let now_seconds: u64 = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        let followed: Followed = follow_an_earlier_list(
+            route.home,
+            route.origin_identity,
+            route.origin_snapshot,
+            &tracked,
+            prune,
+            &mut tree,
+            route.pool,
+            route.clock,
+            now_seconds,
+        );
+        note_the_list_route(&followed);
+        match followed.answer {
+            LeaveOutAnswer::FromList(mut from) => {
+                from.list.walked_at_seconds = now_seconds;
+                let left_out: Vec<leave_out_walk::LeftOut> = from
+                    .left_out
+                    .into_iter()
+                    .map(|entry| {
+                        return leave_out_walk::LeftOut {
                             relative: entry.relative,
                             checkout: entry.checkout,
-                        })
-                        .collect();
-                    let walked: WalkWork = WalkWork {
-                        folders_listed: from.work.folders_listed,
-                        entries_listed: from.work.entries_listed,
-                        entry_lookups: from.work.identity_lookups,
-                    };
-                    (left_out, walked, 0, Some(from.list))
-                }
-                LeaveOutAnswer::Walk(reason) => {
-                    note("leaveOutListWalkReason", &reason);
-                    let walk_began: std::time::Instant = std::time::Instant::now();
-                    let found = leave_out_walk::walk_for_left_out(stage, &tracked, prune)?;
-                    let walk_ms: u64 = walk_began.elapsed().as_millis() as u64;
-                    let mut entries: Vec<KeptLeftOut> = Vec::with_capacity(found.left_out.len());
-                    for left in &found.left_out {
-                        let identity = tree.identity_of(left.relative.as_slice())?;
-                        entries.push(KeptLeftOut {
-                            relative: left.relative.clone(),
-                            checkout: left.checkout,
-                            identity,
-                        });
-                    }
-                    let list: KeptList = KeptList {
-                        snapshot: route.origin_identity,
-                        rules_version: LEAVE_OUT_RULES_VERSION,
-                        folders_walked: found.work.folders_listed as u64,
-                        walk_ms,
-                        walked_at_seconds: now_seconds,
-                        tracked_dirs_digest: tracked_dirs_digest(&tracked),
-                        entries,
-                    };
-                    (found.left_out, found.work, walk_ms, Some(list))
-                }
+                        };
+                    })
+                    .collect();
+                let walked: WalkWork = WalkWork {
+                    folders_listed: from.work.folders_listed,
+                    entries_listed: from.work.entries_listed,
+                    entry_lookups: from.work.identity_lookups,
+                };
+                (left_out, walked, 0, Some(from.list))
             }
-        } else {
-            let walk_began: std::time::Instant = std::time::Instant::now();
-            let found = leave_out_walk::walk_for_left_out(stage, &tracked, prune)?;
-            (found.left_out, found.work, walk_began.elapsed().as_millis() as u64, None)
-        };
-    if let (Some(route_ref), Some(list)) = (route.as_deref(), list_to_save.as_ref())
-        && let Err(error) = write_this_adds_list(
-            route_ref.home,
-            route_ref.slot,
-            route_ref.origin_identity,
-            list,
+            LeaveOutAnswer::Walk(reason) => {
+                note("leaveOutListWalkReason", &reason);
+                let walk_began: std::time::Instant = std::time::Instant::now();
+                let found = leave_out_walk::walk_for_left_out(stage, &tracked, prune)?;
+                let walk_ms: u64 = walk_began.elapsed().as_millis() as u64;
+                let mut entries: Vec<KeptLeftOut> = Vec::with_capacity(found.left_out.len());
+                for left in &found.left_out {
+                    let identity = tree.identity_of(left.relative.as_slice())?;
+                    entries.push(KeptLeftOut {
+                        relative: left.relative.clone(),
+                        checkout: left.checkout,
+                        identity,
+                    });
+                }
+                let list: KeptList = KeptList {
+                    snapshot: route.origin_identity,
+                    rules_version: LEAVE_OUT_RULES_VERSION,
+                    folders_walked: found.work.folders_listed as u64,
+                    walk_ms,
+                    walked_at_seconds: now_seconds,
+                    tracked_dirs_digest: tracked_dirs_digest(&tracked),
+                    entries,
+                };
+                (found.left_out, found.work, walk_ms, Some(list))
+            }
+        }
+    } else {
+        let walk_began: std::time::Instant = std::time::Instant::now();
+        let found = leave_out_walk::walk_for_left_out(stage, &tracked, prune)?;
+        (
+            found.left_out,
+            found.work,
+            walk_began.elapsed().as_millis() as u64,
+            None,
         )
-    {
-        debug(
-            TAG,
-            format!(
-                "the leave-out list for {} cannot be written ({error})",
-                route_ref.slot
-            )
-            .as_str(),
-        );
-    }
-    note(
-        "leaveOutWalkMs",
-        &walk_ms.to_string(),
-    );
+    };
+    note_the_walked_list(route.as_deref(), list_to_save.as_ref());
+    note("leaveOutWalkMs", &walk_ms.to_string());
     note("leaveOutFoldersListed", &walked.folders_listed.to_string());
     note("leaveOutEntriesListed", &walked.entries_listed.to_string());
     note("leaveOutEntryLookups", &walked.entry_lookups.to_string());

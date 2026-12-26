@@ -125,12 +125,15 @@ impl EarlierListPool for FakePool {
         if let Some(refusal) = self.refusal.take() {
             return Err(refusal);
         }
-        return Ok((self.records.clone(), DifferenceWork {
-            pool_requests: 1,
-            bytes_read: 0,
-            path_bytes_read: 0,
-            objects_asked: 0,
-        }));
+        return Ok((
+            self.records.clone(),
+            DifferenceWork {
+                pool_requests: 1,
+                bytes_read: 0,
+                path_bytes_read: 0,
+                objects_asked: 0,
+            },
+        ));
     }
 }
 
@@ -208,7 +211,10 @@ fn a_list_is_written_beside_its_slot_record_keyed_by_its_snapshot() {
     write_this_adds_list(home.as_path(), "topic", identity, &list).expect("the list writes");
     let path: PathBuf = home.join(leave_out_list_file_name("topic", identity));
     assert!(path.is_file(), "{} is the list's file", path.display());
-    assert_eq!(read_kept_list(path.as_path()).expect("the list reads"), list);
+    assert_eq!(
+        read_kept_list(path.as_path()).expect("the list reads"),
+        list
+    );
     assert_eq!(
         list_file_owner(path.file_name().expect("a name").to_str().expect("utf8")),
         Some((String::from("topic"), identity))
@@ -265,7 +271,8 @@ fn the_newest_usable_list_is_followed_and_the_next_newest_when_it_cannot_serve()
     assert_eq!(followed.list_age_ms, Some(100_000));
     let damaged: SnapshotIdentity = snapshot(3, 30);
     std::fs::write(
-        home.join(leave_out_list_file_name("damaged", damaged)).as_path(),
+        home.join(leave_out_list_file_name("damaged", damaged))
+            .as_path(),
         b"not a kept list",
     )
     .expect("damaged newest");
@@ -304,7 +311,8 @@ fn the_newest_usable_list_is_followed_and_the_next_newest_when_it_cannot_serve()
     let mut foreign_list: KeptList = list_of(other_rules, 500, 100, &tracked);
     foreign_list.rules_version = LEAVE_OUT_RULES_VERSION + 1;
     write_kept_list_atomically(
-        home.join(leave_out_list_file_name("other", other_rules)).as_path(),
+        home.join(leave_out_list_file_name("other", other_rules))
+            .as_path(),
         &foreign_list,
     )
     .expect("other rules");
@@ -320,7 +328,8 @@ fn the_newest_usable_list_is_followed_and_the_next_newest_when_it_cannot_serve()
         &mut clock,
         200,
     );
-    assert_eq!(followed.list_slot.as_deref(), Some("mid"));
+    assert_eq!(followed.list_slot.as_deref(), None);
+    assert_eq!(followed.way, "walk");
     remove(root.as_path());
 }
 
@@ -339,7 +348,8 @@ fn a_foreign_list_is_skipped_for_the_next_newest() {
     )
     .expect("good list");
     write_kept_list_atomically(
-        home.join(leave_out_list_file_name("foreign", foreign)).as_path(),
+        home.join(leave_out_list_file_name("foreign", foreign))
+            .as_path(),
         &list_of(snapshot(99, 99), 500, 100, &tracked),
     )
     .expect("foreign list");
@@ -377,7 +387,8 @@ fn asking_past_its_share_of_the_walk_time_answers_walk() {
     let tracked: std::collections::HashSet<Vec<u8>> = std::collections::HashSet::new();
     let earlier: SnapshotIdentity = snapshot(1, 10);
     write_kept_list_atomically(
-        home.join(leave_out_list_file_name("topic", earlier)).as_path(),
+        home.join(leave_out_list_file_name("topic", earlier))
+            .as_path(),
         &list_of(earlier, 40, 100, &tracked),
     )
     .expect("list");
@@ -427,7 +438,8 @@ fn a_refused_diff_permission_walks_with_one_note() {
     let tracked: std::collections::HashSet<Vec<u8>> = std::collections::HashSet::new();
     let earlier: SnapshotIdentity = snapshot(1, 10);
     write_kept_list_atomically(
-        home.join(leave_out_list_file_name("topic", earlier)).as_path(),
+        home.join(leave_out_list_file_name("topic", earlier))
+            .as_path(),
         &list_of(earlier, 500, 100, &tracked),
     )
     .expect("list");
