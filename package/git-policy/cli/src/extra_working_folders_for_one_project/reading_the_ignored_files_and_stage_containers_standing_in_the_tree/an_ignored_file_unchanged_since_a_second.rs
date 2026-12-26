@@ -339,7 +339,7 @@ pub(crate) fn unchanged_since(
             }
             continue;
         }
-        if changed {
+        if changed && !proved {
             return false;
         }
     }

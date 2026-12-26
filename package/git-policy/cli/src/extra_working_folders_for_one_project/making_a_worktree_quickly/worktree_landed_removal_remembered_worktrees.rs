@@ -261,13 +261,15 @@ pub(super) fn retry_remembered(
             forget_kept(place.common_dir, remembered.worktree.as_path());
             continue;
         }
-        let finished_entry: Result<HashSet<String>, String> = finished_branches(
-            place.context,
-            place.common_dir,
-            lineage,
-            remembered.destination.as_str(),
-        );
-        let finished_entry = &finished_entry;
+        let finished_entry = match finished_by_destination.entry(remembered.destination.clone()) {
+            std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+            std::collections::hash_map::Entry::Vacant(slot) => slot.insert(finished_branches(
+                place.context,
+                place.common_dir,
+                lineage,
+                remembered.destination.as_str(),
+            )),
+        };
         let finished: &HashSet<String> = match finished_entry {
             Ok(found) => found,
             Err(reason) => {
