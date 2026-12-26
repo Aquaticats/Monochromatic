@@ -17,7 +17,6 @@ use std::sync::{
     Arc,
     Mutex,
 };
-use std::time::Instant;
 
 /// What:
 /// `Records` is a log output that keeps every field of every event as text.
@@ -270,7 +269,6 @@ fn a_path_named_twice_is_one_path_and_keeps_the_stronger_meaning() {
 
 #[test]
 fn a_storm_of_a_hundred_thousand_events_on_few_paths_stays_a_small_set() {
-    let started = Instant::now();
     let mut gathered = Change::Paths(DirtyPaths::default());
     for number in 0..100_000_usize {
         let event = Event::new(EventKind::Modify(ModifyKind::Data(DataChange::Any)))
@@ -281,10 +279,6 @@ fn a_storm_of_a_hundred_thousand_events_on_few_paths_stays_a_small_set() {
         Change::Paths(set) => assert_eq!(set.len(), 100, "duplicates collapse"),
         Change::Everything => panic!("a hundred paths are not everything"),
     }
-    println!(
-        "REFRESH storm: 100,000 events merged in {:.0} ms",
-        started.elapsed().as_secs_f64() * 1000.0
-    );
 }
 
 #[test]

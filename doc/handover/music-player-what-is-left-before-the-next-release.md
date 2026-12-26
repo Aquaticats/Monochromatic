@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-26 14:32 (UTC-05:00).
+State of 2026-12-26 14:55 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -74,13 +74,16 @@ and 4 lost their mend in a later change.
   the priority of the sound thread on Windows (issue 6263),
   the window's code,
   the checks that drive the window,
-  the documents and the design pages' checks.
-- Being mended,
-  each on its own branch:
+  the documents and the design pages' checks,
   the Android app
-  (it asks for the position only while it is visible),
-  its tests,
+  (it asks for the position only while it is visible,
+  drops songs with a blank name,
+  and closes the third opener of files when it ends)
+  and its tests.
+- Being mended on its own branch:
   the desktop app.
+  Its tests pass on Windows and on the Mac;
+  the whole Linux check runs.
 - The unit tests of the Android app take 12 to 14 minutes at GitHub.
   Two branches shorten that:
   four test processes with a smaller heap,

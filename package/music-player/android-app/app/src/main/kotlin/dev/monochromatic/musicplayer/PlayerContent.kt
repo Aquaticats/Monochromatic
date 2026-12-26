@@ -140,16 +140,17 @@ import dev.monochromatic.musicplayer.core.leftPaneClearance
 import dev.monochromatic.musicplayer.core.rightPaneClearance
 import dev.monochromatic.musicplayer.core.tabletopDodgeBand
 
-// What:     `private const val COVER_LAYOUT_MAX_WIDTH_DP: Float = 600f` is the width below which the
+// What:     `internal const val COVER_LAYOUT_MAX_WIDTH_DP: Float = 600f` is the width below which the
 //           cover layout draws.
 // Why:      A width under 600dp is a folded or phone-width screen, and 600dp and wider uses the unfolded panes.
+//           Its test reads the threshold from this one owner instead of spelling it again.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const COVER_LAYOUT_MAX_WIDTH_DP = 600;
+// export const COVER_LAYOUT_MAX_WIDTH_DP = 600;
 // ```
 /** Width in density-independent pixels below which the folded cover layout is drawn. */
-private const val COVER_LAYOUT_MAX_WIDTH_DP: Float = 600f
+internal const val COVER_LAYOUT_MAX_WIDTH_DP: Float = 600f
 
 // What:     `private val SEAM_THICKNESS: Dp = 1.dp` is the hairline thickness between the content and the deck.
 // Why:      One density-independent pixel is the hairline the reference captures show at the seams.

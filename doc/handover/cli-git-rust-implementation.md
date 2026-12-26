@@ -223,9 +223,9 @@ the others that of 2026-12-25 13:20.
   A constant moved on 2026-12-25 had broken `cli.fuzz`,
   and alpha.147 passed the gate all the same.
 - **State of the parts of the next release,
-  2026-12-26 at 14:25.**
+  2026-12-26 at 15:22.**
   All parts but one are joined into `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills`
-  (`1e8a66d4a95`),
+  (`30332986b5a`),
   each after its own whole suite.
   Missing:
   a repeated add takes its claim from the service (task 282,
@@ -240,8 +240,11 @@ the others that of 2026-12-25 13:20.
   a removal left the kept leave-out list behind (mended at `f451259244b`).
   A Claude Sonnet reader found on 2026-12-26 at 13:42 four rare interruptions
   in which it writes over a person's work or never records a finished worktree.
-  All four are mended at `b2f19055bca`;
-  their controls and both suites are still to come.
+  All four are mended (branch head `179f2554713`);
+  the whole suite and the ZFS suite run on it since 15:16,
+  and its author shows the remaining controls red.
+  A rehearsal of the gate runs on the joined branch since 15:13 (`rk-git-wrapper-rehearsal-148`),
+  so faults of the gate itself show before the last part joins.
   The leave-out list (task 254) needs `zfs allow -d` on the dataset of the main checkout,
   shown on a real pool;
   `-l` grants nothing,
@@ -267,14 +270,17 @@ the others that of 2026-12-25 13:20.
   most of them because a merge now owes a push where no remote exists (`26466eafb48`),
   and the pull behind a held commit was red in 17 of 30 rounds.
   Back with its author since 14:49.
-- **A landing answered with "unavailable"** (task 291) in five whole suites of 2026-12-26 since 12:53,
-  after 257 and 275 landings where the log says it;
+- **A landing answered with "unavailable"** (task 291),
+  five whole suites of 2026-12-26 since 12:53,
   never in real use between 06:55 and 13:21.
-  The cause is open.
-  A queue of open files in the background sync was suspected,
-  but at the end of the service only one batch of 1 to 6 records waited.
-  `fix/git-policy-cli-a-landing-is-answered-unavailable` bounds that queue and writes the system's words to the log;
-  it is not joined until a run has shown the cause.
+  Cause shown by a run at 14:38:
+  every record that waits for the background sync holds an open file,
+  so a stalled disk uses up the service's 1,024 open files after about 144 landings.
+  The waiting records are now bounded to an eighth of that limit,
+  and the log carries the system's words
+  (`fix/git-policy-cli-a-landing-is-answered-unavailable` at `da943212002`;
+  last check since 15:17,
+  then it joins the next release).
 - **A removal gives up while the pool still writes** (task 294),
   met by two removals of another session on 2026-12-26 between 14:29 and 14:31;
   nothing was lost and both went through at 14:35.
@@ -290,9 +296,9 @@ the others that of 2026-12-25 13:20.
   (`doctor` names it as `blocked-removal`);
   its branch is on `main`.
   Remove it with `git worktree remove` after the install of the next release and record what happens (tasks 223 and 262).
-- **Two services of one worktree started 6 ms apart** (task 293) in two whole suites of 2026-12-26 (13:11 and 13:57),
-  and the index did not catch up with a held commit.
-  `fix/git-policy-cli-one-service-starts-for-one-worktree` looks whether a person can meet it.
+- **A Beam run loses its exit status when its command prints more than Beam's client accepts** (task 296),
+  met twice on 2026-12-26 with whole test suites;
+  `fix/mvm-cli-a-long-output-at-beam-keeps-its-result`.
 - **The linter's findings of the next release** (task 285):
   those in files nobody changes are cleared on `style/git-policy-cli-the-next-release-has-no-linter-finding`,
   the others by the author of each file.
@@ -498,8 +504,10 @@ the others that of 2026-12-25 13:20.
   The keys,
   the signed request and seven readers are built;
   seven real reads equal the program's answers field for field (2026-12-26 14:12).
-  They land once every check is clean,
-  then the callers are switched,
+  Every check is clean since 15:15 and the landing runs;
+  compared again with the program after the rework,
+  equal but for one machine type for which Amazon itself answers two ways.
+  Then the callers are switched,
   then the changes.
 - **Reach and change Google's machines without `gcloud`** (task 247).
   On `main`,

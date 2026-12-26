@@ -44,7 +44,7 @@ fn until(done: &mut dyn FnMut() -> bool) {
 
 /// A committed fixture.
 fn fixture(name: &str) -> PathBuf {
-    return Path::new("fixture").join(name);
+    return crate::test_fixture::fixture(name);
 }
 
 /// A copy of a fixture that a test may replace or remove.
@@ -114,7 +114,7 @@ fn drain(source: &mut Box<dyn Source>) -> (Vec<f32>, Option<String>) {
 #[test]
 fn every_fixture_sounds_the_same_from_memory_as_from_the_file() {
     let mut compared = 0;
-    for name in files_in(Path::new("fixture")) {
+    for name in files_in(&crate::test_fixture::fixture_folder()) {
         // A copy, so that no other test's held file is joined.
         let own = copy(&name, "same");
         let from_file = open(&own);

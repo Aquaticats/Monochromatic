@@ -47,16 +47,6 @@ internal const val UNNAMED_FOLDER_NAME: String = "Selected folder"
 /** Separator between the volume id and the path inside a tree document id. */
 private const val VOLUME_SEPARATOR: Char = ':'
 
-// What:     `private const val FOLDER_PATH_SEPARATOR: Char = '/'` splits the segments of the path.
-// Why:      The folder name is the last segment of the path, so the separator is named once.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const FOLDER_PATH_SEPARATOR = "/";
-// ```
-/** Separator between the segments of the path inside a tree document id. */
-private const val FOLDER_PATH_SEPARATOR: Char = '/'
-
 // What:     `fun folderNameFromDocumentId(documentId: String): String` names a held folder from its tree document id.
 // Why:      The name is the last path segment, the volume names the storage root, and the fallback keeps the name
 //           non-blank, because the first-run copy throws on a blank name.
@@ -75,9 +65,9 @@ private const val FOLDER_PATH_SEPARATOR: Char = '/'
  */
 fun folderNameFromDocumentId(documentId: String): String {
     /** Path inside the volume with surrounding separators removed, empty for the volume root. */
-    val path: String = documentId.substringAfter(VOLUME_SEPARATOR, "").trim(FOLDER_PATH_SEPARATOR)
+    val path: String = documentId.substringAfter(VOLUME_SEPARATOR, "").trim(PATH_SEPARATOR_CHAR)
     /** Last segment of the path, or an empty text when the path has no segment. */
-    val lastSegment: String = path.substringAfterLast(FOLDER_PATH_SEPARATOR).trim()
+    val lastSegment: String = path.substringAfterLast(PATH_SEPARATOR_CHAR).trim()
     if (lastSegment.isNotEmpty()) {
         return lastSegment
     }

@@ -436,17 +436,6 @@ import kotlinx.coroutines.withContext
 // ```
 import androidx.compose.runtime.getValue
 
-// What:     `import androidx.compose.runtime.mutableDoubleStateOf` imports
-//           `mutableDoubleStateOf(x)`, a `Double`-specialized observable state holder (a
-//           `mutableStateOf` variant that avoids boxing the number).
-// Why:      `playerScreen` holds `position`/`duration` (both `Double`) in it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { mutableDoubleStateOf } from "androidx/compose/runtime";
-// ```
-import androidx.compose.runtime.mutableDoubleStateOf
-
 // What:     `import androidx.compose.runtime.mutableStateOf` imports `mutableStateOf(x)`,
 //           the general observable state holder.
 // Why:      `boundController` and the held folder name use it.
@@ -456,17 +445,6 @@ import androidx.compose.runtime.mutableDoubleStateOf
 // import { mutableStateOf } from "androidx/compose/runtime";
 // ```
 import androidx.compose.runtime.mutableStateOf
-
-// What:     `import androidx.compose.runtime.remember` imports `remember { ... }`, the
-//           composable that COMPUTES a value once and keeps it across recompositions
-//           (until its keys change).
-// Why:      State holders are wrapped in `remember { ... }` so they survive recomposition.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { remember } from "androidx/compose/runtime";
-// ```
-import androidx.compose.runtime.remember
 
 // What:     `rememberSaveable` retains simple Compose state through activity recreation.
 // Why:      Portrait expansion survives device rotation during one running app.
@@ -582,17 +560,6 @@ import dev.monochromatic.musicplayer.core.PlaybackMode
 // ```
 import dev.monochromatic.musicplayer.core.rowDisplay
 
-// What:     `import kotlinx.coroutines.delay` imports `delay(ms)`, a `suspend` function
-//           that pauses the coroutine for the given milliseconds without blocking a
-//           thread.
-// Why:      `playerScreen`'s polling loop uses `delay(POSITION_POLL_MS)`.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { delay } from "kotlinx/coroutines"; // await delay(ms) ~ await sleep(ms)
-// ```
-import kotlinx.coroutines.delay
-
 // What:     `const val LOG_TAG = "MusicPlayer"` declares a top-level PUBLIC (Kotlin
 //           default) compile-time constant. `const` = compile-time + inlined; `val` =
 //           never reassigned. No explicit type; Kotlin INFERS `String` from the literal.
@@ -608,23 +575,6 @@ import kotlinx.coroutines.delay
  * and use.
  */
 const val LOG_TAG = "MusicPlayer"
-
-// What:     `private const val POSITION_POLL_MS: Long = 200L` declares a private
-//           compile-time `Long` constant (64-bit; the `L` suffix forces `Long`, a bare
-//           `200` would be `Int`).
-// Why:      Position-poll cadence for the seek bar, in milliseconds (the desktop emits
-//           every 0.1s); `Long` because `delay(...)` takes a `Long` millisecond count.
-// Gotcha:   The `L` makes it a `Long` to match `delay(timeMillis: Long)`.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const POSITION_POLL_MS = 200;
-// ```
-/**
- * Defines position poll ms value for this music-player component; the TypeScript-oriented notes above explain
- * its source and use.
- */
-private const val POSITION_POLL_MS: Long = 200L
 
 // What:     `class MainActivity : ComponentActivity() { ... }` declares the activity class
 //           that EXTENDS `ComponentActivity` (the `: Super()` is the implicit `super()`
@@ -1755,42 +1705,6 @@ private fun appRoot(
         libraryName = libraryDisplayName(folderName),
         folderOpen = folderName != null,
     )
-}
-
-/** Holds live seek position and duration sampled from current controller. */
-internal data class PlaybackProgress(
-    /** Stores elapsed playback seconds. */
-    val position: Double,
-    /** Stores current track duration seconds. */
-    val duration: Double,
-)
-
-/**
- * Returns Compose-observable playback progress retargeted when controller changes.
- *
- * The time belongs to a track, so it goes with the track: while none is selected both values are zero from the very
- * composition that shows the selection gone, not from the next poll of the engine.
- */
-@Composable
-internal fun rememberPlaybackProgress(controller: PlayerController): PlaybackProgress {
-    /** True while a track is selected, which is the only time there is a time to show. */
-    val hasTrack: Boolean = controller.uiState.currentIndex != null
-    /** Holds live playback position, read at once when a track appears or goes. */
-    var position: Double by remember(controller, hasTrack) {
-        mutableDoubleStateOf(if (hasTrack) controller.positionSec() else 0.0)
-    }
-    /** Holds live track duration, read at once when a track appears or goes. */
-    var duration: Double by remember(controller, hasTrack) {
-        mutableDoubleStateOf(if (hasTrack) controller.durationSec() else 0.0)
-    }
-    LaunchedEffect(controller, hasTrack) {
-        while (hasTrack) {
-            position = controller.positionSec()
-            duration = controller.durationSec()
-            delay(POSITION_POLL_MS)
-        }
-    }
-    return PlaybackProgress(position = position, duration = duration)
 }
 
 // What:     `@Composable fun playerScreen(controller: PlayerController, onChooseFolder: () -> Unit)` hosts the
