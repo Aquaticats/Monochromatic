@@ -121,8 +121,8 @@ runs:
       shell: bash
       run: rm -rf -- package/music-player/desktop-app/target
 
-    # Registry downloads and compiled dependencies. The key names the runner, target, machine label, toolchain and
-    # lock file; the restore key drops the lock file hash, so a changed lock file starts from the previous dependencies
+    # Registry downloads and compiled dependencies. The key names the runner, target, toolchain and lock file;
+    # the restore key drops the lock file hash, so a changed lock file starts from the previous dependencies
     # and cargo rebuilds only the crates whose version changed (cargo-publish.yml's exact-key cache rebuilds all).
     # A macOS key also names the machine's runner label: a cached build script's CMakeCache names tools of the machine
     # that built it (`/opt/homebrew/bin/ninja` on GitHub's Mac, absent on Namespace's), so an entry of one kind of

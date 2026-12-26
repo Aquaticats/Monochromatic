@@ -47,7 +47,7 @@ export const BROWSER_TESTS_SETUP_MILLISECONDS: number = 110_000;
  browserSuiteMillisecondsOf('package/a/core');
  ```
  */
-function browserSuiteMillisecondsOf(folder: string,): number {
+export function browserSuiteMillisecondsOf(folder: string,): number {
   return BROWSER_SUITE_MILLISECONDS.get(folder,) ?? DEFAULT_BROWSER_SUITE_MILLISECONDS;
 }
 

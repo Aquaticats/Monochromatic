@@ -23,13 +23,6 @@ runs:
         NEXTEST_SHA256: ${{ fromJSON(inputs.platform).nextest-sha256 }}
       shell: bash
       run: node package/monorepo-task/core-exec/src/music-player-windows-tests-action.ts install-nextest
-    # The machine label keeps an entry built by one kind of machine (a GitHub runner or a Namespace machine, of one
-    # shape) from reaching another: build scripts record the tools of the machine that built them.
-    - name: Name the machine in the cache key
-      id: cache-machine
-      shell: bash
-      run: echo "suffix=-${{ fromJSON(inputs.platform).runner }}" >> "$GITHUB_OUTPUT"
-
     - name: Restore the cargo and target cache
       id: cargo-cache
       uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
@@ -39,9 +32,9 @@ runs:
           ~/.cargo/registry/cache
           ~/.cargo/git/db
           package/music-player/desktop-app/target
-        key: mp-win-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).name }}-${{ fromJSON(inputs.platform).target }}${{ steps.cache-machine.outputs.suffix }}-${{ inputs.rust }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock', 'package/music-player/search-core/Cargo.lock', 'package/music-player/truepeak-core/Cargo.lock') }}
+        key: mp-win-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).name }}-${{ fromJSON(inputs.platform).target }}-${{ inputs.rust }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock', 'package/music-player/search-core/Cargo.lock', 'package/music-player/truepeak-core/Cargo.lock') }}
         restore-keys: |
-          mp-win-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).name }}-${{ fromJSON(inputs.platform).target }}${{ steps.cache-machine.outputs.suffix }}-${{ inputs.rust }}-
+          mp-win-v1-${{ runner.os }}-${{ runner.arch }}-${{ fromJSON(inputs.platform).name }}-${{ fromJSON(inputs.platform).target }}-${{ inputs.rust }}-
 
     - name: Report the cache restore
       env:
