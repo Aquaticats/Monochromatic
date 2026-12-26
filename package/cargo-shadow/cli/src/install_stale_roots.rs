@@ -600,6 +600,8 @@ pub(crate) fn update_stale_roots(
     // Typed binding: `warnings: Vec<String>`.
     let mut warnings: Vec<String> = outcome.warnings;
     warnings.extend(notes);
+    let mut problems: Vec<String> = problems;
+    crate::policy::add_local_set_aside_failure_note(&mut problems);
     let keep: bool = problems.is_empty() && !request.dry_run;
     return Ok(InstallReport {
         crate_dirs: request.crate_dirs.to_vec(),

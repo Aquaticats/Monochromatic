@@ -151,37 +151,68 @@ pub fn release_age_problems(
 }
 
 /// What:
-/// `pub(crate) fn way_back_to_an_older_release() -> &'static str` is the one text that says how to go back to an older release by moving the trust base.
+/// `pub(crate) fn way_back_lines(lock_path: &str) -> String` is the two-line way back to an older release with one real lock path.
 /// Why:
-/// The release-age finding is shared by frozen and local commands,
-/// and only a local command can set a release aside.
-/// The frozen install and the indirect `--precise` refusal add this text where a local command can act on it.
+/// A refusal prints the way back once after all findings and in the indirect `--precise` refusal,
+/// in the same words and with the path the reader can copy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const wayBackToAnOlderRelease = (): string => 'If the release-age rule refuses ...';
+/// const wayBackLines = (lockPath: string): string => `To go back ...: ${lockPath} ...`;
 /// ```
-pub(crate) fn way_back_to_an_older_release() -> &'static str {
-    return "If the release-age rule refuses the locked release and an older release fits the manifests, set CARGO_SHADOW_TRUST_BASE to a commit whose Cargo.lock does not hold it (a commit in this repository where the crate root's Cargo.lock has no entry for that version; find one before the commit that added it with `git log -- <path-to-Cargo.lock>` and inspect `git show <commit>:<path-to-Cargo.lock>`), then run a non-frozen cargo command such as `cargo check` (or `cargo-shadow install` without `--frozen-lockfile`, outside CI): the local install sets it aside for the newest older release that passes and fits. It works only when a local command may change the lockfile and an older release fits; if another requirement needs the young release or no older release fits, the refusal stands.";
+pub(crate) fn way_back_lines(lock_path: &str) -> String {
+    return format!(
+        "To go back to an older release instead: CARGO_SHADOW_TRUST_BASE=<commit> cargo check\n<commit>: any commit whose {lock_path} does not hold it yet; \"git log -- {lock_path}\" lists them."
+    );
 }
 
 /// What:
-/// `pub(crate) fn add_way_back_to_release_age_findings(problems: &mut [String])` appends `way_back_to_an_older_release` to every release-age finding.
+/// `pub(crate) fn add_way_back_to_release_age_findings(problems: &mut Vec<String>, lock_paths: &[String])` appends the two-line way back once after all findings when any is a release-age finding.
 /// Why:
-/// A frozen refusal prints only the finding text `release_age_problems` wrote,
-/// so the advice has to be added there and nowhere the shared function is used for candidate checks.
+/// Five young crates must print the advice once,
+/// not five times,
+/// and only where a local command can act on it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const addWayBackToReleaseAgeFindings = (problems: string[]): void => {
-///   for (const problem of problems) if (problem.includes('passes minimumReleaseAge')) problem += ' ' + wayBackToAnOlderRelease();
-/// };
+/// const addWayBackToReleaseAgeFindings = (problems, lockPaths): void => { if (problems.some(isAge)) problems.push(lockPaths.map(wayBackLines).join('\n')); };
 /// ```
-pub(crate) fn add_way_back_to_release_age_findings(problems: &mut [String]) {
-    for problem in problems {
+pub(crate) fn add_way_back_to_release_age_findings(
+    problems: &mut Vec<String>,
+    lock_paths: &[String],
+) {
+    let mut has_age: bool = false;
+    for problem in problems.iter() {
         if problem.contains("passes minimumReleaseAge") {
-            problem.push_str(". ");
-            problem.push_str(way_back_to_an_older_release());
+            has_age = true;
+            break;
+        }
+    }
+    if !has_age || lock_paths.is_empty() {
+        return;
+    }
+    let mut lines: Vec<String> = Vec::new();
+    for path in lock_paths {
+        lines.push(way_back_lines(path));
+    }
+    problems.push(lines.join("\n"));
+}
+
+/// What:
+/// `pub(crate) fn add_local_set_aside_failure_note(problems: &mut Vec<String>)` names why a local refusal could not go back when a release-age finding stands.
+/// Why:
+/// The short way-back lines are for findings a local command can fix;
+/// the run that already tried and failed carries the limit instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const addLocalSetAsideFailureNote = (problems: string[]): void => { if (problems.some(isAge)) problems.push('This local install could not set the young release aside: another requirement may need it, or no older release fits the manifests.'); };
+/// ```
+pub(crate) fn add_local_set_aside_failure_note(problems: &mut Vec<String>) {
+    for problem in problems.iter() {
+        if problem.contains("passes minimumReleaseAge") {
+            problems.push("This local install could not set the young release aside: another requirement may need it, or no older release fits the manifests.".to_string());
+            return;
         }
     }
 }

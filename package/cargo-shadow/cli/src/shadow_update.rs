@@ -522,9 +522,15 @@ fn check_direct(
         if !direct.contains(name) {
             // `Err(...)`: builds the success or the failure variant of a `Result`.
             // Macro `format!`: builds or prints text (or a list) from a template.
+            let lock_path: String =
+                if crate_dir == crate::constants::CATALOG_ROOT_CRATE_DIR || crate_dir.is_empty() {
+                    LOCKFILE_NAME.to_string()
+                } else {
+                    format!("{crate_dir}/{LOCKFILE_NAME}")
+                };
             return Err(format!(
-                "{name} is not a direct dependency of {crate_dir}, so --precise cannot pin it (pnpm: ERR_PNPM_UPDATE_VERSION_ON_INDIRECT_DEP, which names overrides for indirect dependencies; use [patch] or a direct requirement in Cargo.toml). {}",
-                crate::policy::way_back_to_an_older_release()
+                "{name} is not a direct dependency of {crate_dir}, so --precise cannot pin it (pnpm: ERR_PNPM_UPDATE_VERSION_ON_INDIRECT_DEP; use [patch] or a direct requirement in Cargo.toml).\n{}",
+                crate::policy::way_back_lines(&lock_path)
             ));
         }
     }

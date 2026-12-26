@@ -10,6 +10,7 @@ use monochromatic_dependency_catalog::{
 
 use crate::policy::{
     VersionRecord,
+    add_way_back_to_release_age_findings,
     release_age_problems,
     trust_level,
     trust_problems,
@@ -77,6 +78,23 @@ fn a_mature_version_passes_and_a_young_one_fails_with_the_time_it_matures() {
 
     assert_eq!(young.len(), 1);
     assert!(young[0].contains("2026-10-30T10:00:00.000Z"));
+}
+
+#[test]
+fn the_way_back_stands_once_after_several_release_age_findings() {
+    let mut problems: Vec<String> = vec![
+        release_age_problems("a", "1.0.1", "2026-10-29T10:00:00Z", &settings(), now()).remove(0),
+        release_age_problems("b", "2.0.1", "2026-10-29T10:00:00Z", &settings(), now()).remove(0),
+    ];
+    add_way_back_to_release_age_findings(&mut problems, &["package/x/y/Cargo.lock".to_string()]);
+    assert_eq!(problems.len(), 3);
+    assert_eq!(
+        problems[2]
+            .matches("To go back to an older release instead")
+            .count(),
+        1
+    );
+    assert!(problems[2].contains("package/x/y/Cargo.lock"));
 }
 
 #[test]

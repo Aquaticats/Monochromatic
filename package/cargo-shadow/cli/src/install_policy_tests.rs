@@ -717,18 +717,29 @@ fn a_frozen_refusal_names_the_trust_base_way_back_and_a_local_install_takes_it()
     let frozen: InstallReport =
         install_against_base(root.path(), &dirs, &base, true, &frozen_runner, &registry)
             .expect("reports");
-    assert_eq!(frozen.problems.len(), 1, "{:?}", frozen.problems);
-    let text: &String = &frozen.problems[0];
-    assert!(text.contains("CARGO_SHADOW_TRUST_BASE"), "{text}");
+    assert_eq!(frozen.problems.len(), 2, "{:?}", frozen.problems);
+    let finding: &String = &frozen.problems[0];
     assert!(
-        text.contains("commit whose Cargo.lock does not hold it"),
-        "{text}"
+        finding.contains(
+            "wait until then or add \"dep\" to minimumReleaseAgeExclude in rust-catalog.toml"
+        ),
+        "{finding}"
     );
+    assert!(!finding.contains("CARGO_SHADOW_TRUST_BASE"), "{finding}");
+    let advice: &String = &frozen.problems[1];
     assert!(
-        text.contains("wait until then or add \"dep\" to minimumReleaseAgeExclude"),
-        "the older ways left the text: {text}"
+        advice.contains("CARGO_SHADOW_TRUST_BASE=<commit> cargo check"),
+        "{advice}"
     );
-    assert!(!text.contains("cargo update --package"), "{text}");
+    assert!(advice.contains("package/p/one/Cargo.lock"), "{advice}");
+    assert_eq!(
+        advice
+            .matches("To go back to an older release instead")
+            .count(),
+        1,
+        "{advice}"
+    );
+    assert!(!advice.contains("cargo update --package"), "{advice}");
 
     let local_runner: FakeCargo = cargo(&old, false);
     let local: InstallReport =
