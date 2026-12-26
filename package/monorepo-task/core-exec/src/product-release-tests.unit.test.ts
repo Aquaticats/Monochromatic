@@ -367,7 +367,7 @@ await describe({
                   string,
                   Job
                 ],): boolean {
-                  return ((typeof job.permissions) === 'object') && (job.permissions?.['actions',] === 'write');
+                  return ((typeof job.permissions) === 'object') && (job.permissions.actions === 'write');
                 },)
                 .map(function idOf([id,]: readonly [
                   string,
@@ -380,14 +380,14 @@ await describe({
                   string,
                   Job
                 ],): boolean {
-                  return ((typeof job.permissions) === 'object') && (job.permissions?.['contents',] === 'write');
+                  return ((typeof job.permissions) === 'object') && (job.permissions.contents === 'write');
                 },)
                 .map(function idOf([id,]: readonly [
                   string,
                   Job
                 ],): string {
                   return id;
-                },),).toStrictEqual(['release',],);
+                },),).toStrictEqual(['release'],);
               const tests = jobs.tests ?? {};
               expect(needsOf(tests,),).toContain('detect',);
               expect(tests.if,).toContain("needs.detect.outputs.should_build == 'true'",);
@@ -421,8 +421,10 @@ await describe({
             expect(needsOf(tests,),).not.toContain('build',);
             expect(needsOf(build,),).toContain('detect',);
             expect(needsOf(build,),).not.toContain('tests',);
-            expect(needsOf(checksums,),).toEqual(expect.arrayContaining(['detect', 'tests', 'build',],),);
-            expect(needsOf(release,),).toEqual(expect.arrayContaining(['detect', 'tests', 'build', 'checksums',],),);
+            for (const needed of ['detect', 'tests', 'build',])
+              expect(needsOf(checksums,),).toContain(needed,);
+            for (const needed of ['detect', 'tests', 'build', 'checksums',])
+              expect(needsOf(release,),).toContain(needed,);
             expect(checksums.if,).toContain("needs.detect.outputs.should_build == 'true'",);
             expect(release.if,).toContain("needs.detect.outputs.should_build == 'true'",);
           },
@@ -441,26 +443,29 @@ await describe({
             const checksums = jobs.checksums ?? {};
             const release = jobs.release ?? {};
             expect(needsOf(tests,),).toContain('detect',);
-            expect(needsOf(buildAndroid,),).toEqual(expect.arrayContaining(['detect', 'tests',],),);
+            for (const needed of ['detect', 'tests',])
+              expect(needsOf(buildAndroid,),).toContain(needed,);
             expect(buildAndroid.if,).toContain("needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_android == 'true'",);
-            expect(needsOf(checksums,),).toEqual(expect.arrayContaining([
+            for (const needed of [
               'detect',
               'tests',
               'build-desktop',
               'build-flatpak',
               'build-android',
               'android-fresh-runner',
-            ],),);
+            ])
+              expect(needsOf(checksums,),).toContain(needed,);
             expect(checksums.if,).toContain('!cancelled()',);
             expect(checksums.if,).toContain("needs.detect.outputs.should_build == 'true'",);
             expect(checksums.if,).toContain("needs.tests.result == 'success'",);
-            expect(needsOf(release,),).toEqual(expect.arrayContaining([
+            for (const needed of [
               'detect',
               'tests',
               'checksums',
               'build-desktop',
               'build-flatpak',
-            ],),);
+            ])
+              expect(needsOf(release,),).toContain(needed,);
             expect(release.if,).toContain('!cancelled() && !failure()',);
             expect(release.if,).toContain("needs.detect.outputs.should_build == 'true'",);
             expect(release.if,).toContain("needs.checksums.result == 'success'",);
@@ -507,7 +512,7 @@ await describe({
               expect(stepsOf(job,)[checks]?.env?.SHARD,).toBeUndefined();
             }
             for (const id of ['build-android', 'android-fresh-runner',]) {
-              expect(jobs[id]?.['timeout-minutes',],)
+              expect(jobs[id]?.['timeout-minutes'],)
                 .toBeGreaterThanOrEqual(APK_BUILD_MINUTES_WITHOUT_CHECKS + MEASURED_ANDROID_CHECKS_MINUTES,);
             }
           },
@@ -556,9 +561,10 @@ await describe({
                 .includes(TESTS_PROGRAM,);
             },);
             const evidence = steps.findIndex(function uploads(step: Step,): boolean {
+              const path = step.with?.path;
               return ((step.uses ?? '')
                 .startsWith('actions/upload-artifact@',))
-                && ((step.with?.path as string | undefined) === 'target/window-test-evidence/');
+                && ((typeof path) === 'string') && (path === 'target/window-test-evidence/');
             },);
             expect([selection, prepare, libraries, toolchain, tools, cache, tests, evidence,],)
               .not
