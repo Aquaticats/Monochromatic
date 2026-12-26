@@ -241,6 +241,16 @@ internal class MusicFolderKnownLevels(
     /** Whether the newest [adopt] asked to let the list go. */
     private var releaseOffered: Boolean = false
 
+    // What:     `Boolean` is true or false.
+    // Why:      the opening compares with the whole list the app shows, never with a part of a list still arriving.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let adoptedWhole = false;
+    // ```
+    /** Whether [adopted] is the whole list the app shows, not a part of a list still arriving. */
+    private var adoptedWhole: Boolean = false
+
     /** Whether a thread is taking up lists, so that only one does. */
     private var carrying: Boolean = false
 
@@ -285,6 +295,15 @@ internal class MusicFolderKnownLevels(
         }
     }
 
+    /** The whole list the app shows, or null while only a part of a list still arriving stands or none does. */
+    fun listHeldWhole(): PackedTracks? = synchronized(lock) {
+        if (listReleased || !adoptedWhole) {
+            null
+        } else {
+            adopted
+        }
+    }
+
     /** Forgets everything about the earlier folder; [next] is null without a chosen folder. */
     fun switched(next: String?) {
         synchronized(lock) {
@@ -312,6 +331,7 @@ internal class MusicFolderKnownLevels(
                 offered = null
                 releaseOffered = false
                 adopted = null
+                adoptedWhole = false
                 listReleased = false
             } else {
                 current?.list?.forgetAllKnown()
@@ -664,16 +684,25 @@ internal class MusicFolderKnownLevels(
     }
 
     /**
-     * Takes [list] as the app's list, whose columns are to hold what is known of its tracks from now on, or with
-     * null lets the list go and keeps what it held. Returns at once; the work runs through [later].
+     * What:     takes [list] as the app's list, whose columns are to hold what is known of its tracks from now on, or
+     *           with null lets the list go and keeps what it held. Returns at once; the work runs through [later].
+     * Why:      [whole] says whether the list is the whole list the app shows or a part of a list still arriving.
      *
      * Call it with the list the app holds, and with no other: the list given stays in memory until the next one.
      */
-    fun adopt(list: PackedTracks?) {
+    fun adopt(list: PackedTracks?, whole: Boolean = true) {
         synchronized(lock) {
             offered = list
             // The list is the app's from now on, so an asker needs neither the file nor the columns' index.
             adopted = list
+            // What:     `list != null && whole` says the adopted list is whole, and false when null let it go.
+            // Why:      the opening asks for the whole list the app shows and ignores a part that arrived before it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // adoptedWhole = list !== null && whole;
+            // ```
+            adoptedWhole = list != null && whole
             listReleased = list == null
             releaseOffered = list == null
             if (carrying) {
@@ -685,28 +714,27 @@ internal class MusicFolderKnownLevels(
     }
 
     /**
-     * What:     takes [list] as the list whose columns hold levels from now on, when no list holds them yet.
-     * Why:      the opened folder's levels then stand in the rows of the list in memory instead of a map by address.
+     * What:     makes [list] the list whose columns hold levels from now on.
+     * Why:      the opened folder's levels then stand in the rows of the list the app shows instead of a map by
+     *           address.
      *
      * In TS you'd write (pseudocode):
      * ```ts
-     * takeColumns(opened: string, list: PackedTracks, ticket: number) {
+     * appointColumns(opened: string, list: PackedTracks) {
      *   const levels = list.byAddress;
-     *   if (wanted(opened, ticket) && this.current === null && this.former === null) this.current = levels;
+     *   if (this.folder === opened) this.current = levels;
      * }
      * ```
      */
-    fun takeColumns(opened: String, list: PackedTracks, ticket: Int) {
+    fun appointColumns(opened: String, list: PackedTracks) {
         // Built outside the lock: the index reads every row.
         /** [list] with its index of addresses. */
         val levels: LevelsOfPackedList = list.byAddress
         synchronized(lock) {
-            if (!wanted(opened, ticket)) {
+            if (opened != folder) {
                 return
             }
-            if (current == null && former == null) {
-                current = levels
-            }
+            current = levels
         }
     }
 
