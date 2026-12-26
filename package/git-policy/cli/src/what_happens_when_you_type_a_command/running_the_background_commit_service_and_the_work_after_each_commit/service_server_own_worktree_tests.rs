@@ -222,6 +222,58 @@ fn a_service_with_a_push_plan_pending_ends_when_its_repository_is_deleted() {
     remove(world.root.as_path());
 }
 
+/// A held commit keeps its service from ending at the idle exit,
+/// and the worktree's removal still ends it.
+#[test]
+fn a_service_with_a_held_commit_does_not_end_at_its_idle_exit() {
+    let world: World = world("held-idle");
+    let held: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::Held {
+            seq: 1,
+            journal: world.journal.join("other-journal"),
+            repository: world.root.join("checkout"),
+            common_dir: world.git_dir.clone(),
+            git_dir: world.git_dir.clone(),
+            reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+            old: String::from("1"),
+            new: String::from("2"),
+            commits: vec![String::from("2")],
+            index: world.git_dir.join("index"),
+            reflog: Vec::new(),
+            locks: Vec::new(),
+            created: String::from("2026-01-01T00:00:00.000Z"),
+        };
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::write(
+        world.git_dir.as_path(),
+        &held,
+    )
+    .expect("the held record");
+    let listener: UnixListener = UnixListener::bind(&world.socket).expect("bind");
+    let context: LandContext = LandContext {
+        git: crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context(),
+        journal: world.journal.clone(),
+        on_objects_written: None,
+        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
+    };
+    let mut settings: ServeSettings = world.settings();
+    settings.idle = Duration::from_millis(40);
+    settings.own_worktree_check = Duration::from_millis(5);
+    let thread: std::thread::JoinHandle<()> = std::thread::spawn(move || {
+        serve(listener, &context, &settings);
+    });
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(
+        !thread.is_finished(),
+        "a held commit keeps the service from its idle exit"
+    );
+    std::fs::remove_dir_all(world.git_dir.as_path()).expect("the worktree's Git directory is gone");
+    assert!(
+        ended_within(thread),
+        "the removed worktree ends the service"
+    );
+    remove(world.root.as_path());
+}
+
 /// A worktree that is still there keeps the service serving:
 /// every check finds it and nothing is stopped.
 #[test]

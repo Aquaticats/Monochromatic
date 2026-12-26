@@ -12,6 +12,7 @@ use crate::the_background_commit_helper::landing_commits::service_journal::{
 };
 use crate::the_background_commit_helper::landing_commits::service_land_start::witness_of;
 use crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::kept_reference;
+use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::Clearing;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
@@ -181,8 +182,26 @@ fn a_changed_lock_tries_the_settlement_again_and_several_records_land_in_order()
     let (root, repo, context) = world("held-service-order");
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     std::fs::write(lock.as_path(), "").expect("the lock");
-    let _first: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
+    let first: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
     let _second: Held = hold_a_commit(&context, repo.as_path(), 2, SECOND, HELD_TWO, "held two");
+    let work_dir: PathBuf = work_directory(first.git_dir.as_path());
+    let push: WorkItem = WorkItem {
+        kind: WorkKind::Push,
+        repository: repo.clone(),
+        git_dir: first.git_dir.clone(),
+        branch_ref: String::from("refs/heads/main"),
+        oid: first.new.clone(),
+        parent: first.old.clone(),
+        created: String::new(),
+        tries: 0,
+        transport: false,
+    };
+    crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_holding::hold(
+        work_dir.as_path(),
+        &push,
+        "",
+    )
+    .expect("the held push record");
     let base: String = head_of(repo.as_path());
     let mut service: HeldService = HeldService::at_start(&[]);
     let (held, _receiver) = look(&mut service, &context, repo.as_path());
@@ -193,9 +212,18 @@ fn a_changed_lock_tries_the_settlement_again_and_several_records_land_in_order()
     assert!(still.has_held);
     assert_eq!(head_of(repo.as_path()), base);
     std::fs::remove_file(lock.as_path()).expect("the lock goes");
-    let (settled, _receiver) = look(&mut service, &context, repo.as_path());
+    let (settled, mut receiver) = look(&mut service, &context, repo.as_path());
     assert!(!settled.has_held, "nothing is held once both landed");
     assert_eq!(subjects(repo.as_path()), "base\nheld one\nheld two\n");
+    let queued: crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::Wake =
+        receiver.try_recv().expect("the service is woken for the landed commit's push");
+    assert_eq!(queued.0, first.git_dir);
+    let promoted: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory(
+        work_dir.as_path(),
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::PENDING,
+    )
+    .join(push.id());
+    assert!(promoted.exists(), "the landed commit's push goes out as after any landing");
     remove(root.as_path());
 }
 
@@ -279,5 +307,34 @@ fn a_service_without_a_held_record_looks_at_nothing() {
     assert_eq!(entries.len(), 0, "nothing is said: {entries:?}");
     assert_eq!(busy.load(Ordering::SeqCst), 0, "nothing counts the service busy");
     assert!(receiver.try_recv().is_err(), "no wake is sent");
+    remove(root.as_path());
+}
+
+#[test]
+fn two_settlements_of_one_record_at_once_land_it_once() {
+    let (root, repo, context) = world("held-service-at-once");
+    let _held: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
+    let barrier: std::sync::Barrier = std::sync::Barrier::new(2);
+    std::thread::scope(|scope| {
+        let service_side = scope.spawn(|| {
+            let mut service: HeldService = HeldService::at_start(&[]);
+            barrier.wait();
+            let _ = look(&mut service, &context, repo.as_path());
+        });
+        let command_side = scope.spawn(|| {
+            barrier.wait();
+            let (records, _) = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path());
+            for held in records {
+                let _ = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::one(
+                    &context.git,
+                    &held,
+                    Clearing::Proved,
+                );
+            }
+        });
+        service_side.join().expect("the service side");
+        command_side.join().expect("the command side");
+    });
+    assert_eq!(subjects(repo.as_path()), "base\nheld one\n");
     remove(root.as_path());
 }

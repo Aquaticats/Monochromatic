@@ -447,3 +447,65 @@ fn a_foreign_lock_that_outlasts_the_service_ceiling_holds_the_commit_and_it_land
     });
     remove_settled(&fixture);
 }
+
+/// Two services of the worktree settle the held record when the lock goes:
+/// the commit lands once.
+#[test]
+fn two_services_settle_a_held_commit_once() {
+    let fixture: Fixture = fixture("withdraw-two-services");
+    let repo: PathBuf = base_repository(&fixture);
+    let first_name: String = format!("wd-two-a-{}", std::process::id());
+    let second_name: String = format!("wd-two-b-{}", std::process::id());
+    let service: Held = service_with_arguments(
+        &fixture,
+        first_name.as_str(),
+        QUIET_NOTICE_SECONDS,
+        &["--lock-ceiling-millis", SERVICE_CEILING_MILLIS],
+    );
+    let base: String = git_text(&fixture, &repo, &["rev-parse", "HEAD"])
+        .trim()
+        .to_string();
+    let (holder, release): (Child, PathBuf) = foreign_commit_until_released(&fixture, &repo, 0);
+    let request: CommitRequest = request_for(&fixture, &repo, "twice", "a.txt", "once\n");
+    let (answered, notices) = submit_on_a_thread(
+        config_for(&fixture, first_name.as_str(), SERVICE_ANSWER_PATIENCE),
+        request,
+    )
+    .join()
+    .expect("client");
+    assert!(
+        matches!(answered, Ok(Submitted::Held { .. })),
+        "the commit is held: {answered:?} {notices}"
+    );
+    drop(service);
+    let _one: Held = service_with_arguments(
+        &fixture,
+        first_name.as_str(),
+        QUIET_NOTICE_SECONDS,
+        &[],
+    );
+    let _two: Held = service_with_arguments(
+        &fixture,
+        second_name.as_str(),
+        QUIET_NOTICE_SECONDS,
+        &[],
+    );
+    std::thread::sleep(CLIENT_CEILING);
+    std::fs::write(&release, b"").expect("the foreign commit is told to let go");
+    let held: Output = output_within_patience(holder);
+    assert!(
+        held.status.success(),
+        "{}",
+        String::from_utf8_lossy(&held.stderr)
+    );
+    wait_for("the held commit to land once by two services", || {
+        return subjects_since(&fixture, &repo, base.as_str()) == "foreign\nmessage of twice\n";
+    });
+    std::thread::sleep(CLIENT_CEILING);
+    assert_eq!(
+        subjects_since(&fixture, &repo, base.as_str()),
+        "foreign\nmessage of twice\n",
+        "the commit landed once"
+    );
+    remove_settled(&fixture);
+}

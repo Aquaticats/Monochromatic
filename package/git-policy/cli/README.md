@@ -8381,8 +8381,14 @@ hold until lock goes (Recommended)":
 the commit is written and kept on a side ref,
 the command exits `0`,
 says the branch has not moved yet and names the lock,
-and the next command that finds the lock gone moves the branch.
+and the branch moves once the lock is gone:
+while the worktree's service runs it settles the held record by itself,
+watching the lock and the branch,
+and a command in that worktree settles it otherwise.
 This is the answer to "Commits should never fail."
+The service makes no watch and looks at no lock while no held record stands,
+keeps itself alive while one stands,
+and retries a conflict or a state it cannot move only when the branch or a lock changed.
 No reference lock is removed,
 by this or by anything else,
 because no proof ties one to a Git that has ended.
@@ -8539,12 +8545,10 @@ because a command that resumes a commit cannot do what a command that makes one 
   which would have to be signed again by a program that may ask for a key,
   and no command starts a wait like that on its own.
 
-Nothing released such a commit's push:
-the command that made it had already ended,
-so no post-commit gate ran,
-and the line says so.
-The next commit or push from that branch carries the commit,
-and the held push notice says which commit waits for that.
+The service's settlement promotes the push record the landed commit owes and wakes the service's after-commit work,
+so the push goes out as after any landing.
+The command that made the commit had already ended when it was held,
+so no post-commit gate ran for it.
 
 One state still ends such a commit with `1`:
 the record of the hold cannot be written,

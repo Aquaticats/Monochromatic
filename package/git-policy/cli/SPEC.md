@@ -13856,7 +13856,7 @@ hold until lock goes (Recommended)":
 the commit is written and kept on a side ref,
 the command exits `0`,
 says the branch has not moved yet and names the lock,
-and the next command that finds the lock gone moves the branch
+and the worktree's service or a command in that worktree moves the branch once the lock is gone
 (see "A commit held behind a reference lock").
 
 The acceptance bar for the merge the auto-push makes to reconcile a rejected push,
@@ -20412,7 +20412,7 @@ and the commit is on the side reference.
 The service's line about the hold says what the answer says:
 the commit is kept,
 the branch moves when the lock is gone,
-on this command or on the next one in that worktree,
+by the worktree's service while it runs or by a command in that worktree,
 and the line names the repository the batch belongs to as every line about a batch does.
 A line a landing writes at the moment it is held says the branch has not moved yet,
 because that landing had just read the branch;
@@ -20441,6 +20441,30 @@ A command whose output a program reads prints nothing and settles the same.
 The first command that finds the locks gone settles them,
 and so does the service before its next batch and at its start
 (`src/the_background_commit_helper/the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives/held_commit_settle.rs`).
+While a held record of its worktree stands,
+the service settles it by itself:
+at its start,
+after each landing that ends in `Held`,
+and again until nothing is held,
+with the same settlement and `Clearing::Proved`,
+so no second way to land exists
+(`src/what_happens_when_you_type_a_command/running_the_background_commit_service_and_the_work_after_each_commit/held_commit_service_settling.rs`).
+Several held commits stay in batch order.
+The service watches the locks that can refuse the write and the branch with inotify
+(`held_commit_lock_watch.rs`);
+where no watch can be set it looks again after a growing pause from `HELD_LOCK_POLL_FIRST` to `HELD_LOCK_POLL_LARGEST`.
+It makes no watch and looks at no lock while no held record stands.
+A conflict or a state the settlement cannot move stays held,
+is said once in the journal,
+and is tried again only when the branch or a lock changed.
+A service that has a held record counts itself busy and does not end at its idle exit;
+its successor picks the record up at its start if the service is stopped or retired.
+Two services,
+a command settling at the same moment,
+or a kill in the middle land the commit once,
+by the settlement's own compare-and-swap and lock.
+The push record a landed held commit owes is made runnable and the service's after-commit work is woken,
+so the push goes out as after any landing.
 
 A settlement asks about the locks that can refuse its own branch write and no others:
 the branch it moves,
@@ -20486,11 +20510,10 @@ because a command that resumes a commit runs no policy,
 no hook and no signing program,
 and no command starts a wait for a key on its own.
 
-Nothing released the commit's push:
-the command that made it had ended,
-so no post-commit gate ran.
-The next commit or push from the branch carries the commit,
-which the held push notice says.
+The service's settlement promotes the held push record of a landed commit and wakes the service's after-commit work,
+so the push the commit owes goes out as after any landing.
+The command that made the commit had ended when it was held,
+so no post-commit gate ran for it.
 
 Tests,
 red first:
