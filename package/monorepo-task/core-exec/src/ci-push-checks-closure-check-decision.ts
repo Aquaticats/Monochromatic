@@ -254,7 +254,10 @@ export async function decideClosureRustCheck({
       id: CLOSURE_RUST_CHECK_ID,
       run: true,
       start: requestChanged.start,
-      reason: `checks ${String(packageCount,)} Rust package(s) the request changed`,
+      reason: selection.all
+        ? selection.reason
+          ?? 'the request changes what every Rust package\'s closure check reads'
+        : `checks ${String(packageCount,)} Rust package(s) the request changed`,
       record: 'never',
       packages: packageList,
       fail: false,

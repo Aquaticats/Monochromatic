@@ -217,17 +217,21 @@ export async function jobChangeOf({
       textAt,
     },);
     /**
-     What the lock change did to the rows the job installs.
+     Whether the versions of the two tools the job installs changed, which is what selects every crate.
      */
-    const change: ToolLockChange = toolLockChangesOf({
-      before,
-      after,
-      names: [
-        'rust',
-        'cargo-nextest',
-      ],
-    },);
-    if ((!change.readable) || (change.rows.length > 0)) {
+    const moved = (jobToolsOf(before,) === '') || (jobToolsOf(before,) !== jobToolsOf(after,));
+    if (moved) {
+      /**
+       What the lock change did to the rows the job installs.
+       */
+      const change: ToolLockChange = toolLockChangesOf({
+        before,
+        after,
+        names: [
+          'rust',
+          'cargo-nextest',
+        ],
+      },);
       return present(change.readable
         ? `${TOOL_LOCK_PATH} changed the row(s) ${namedListOf(change.rows)} the job installs`
         : `${TOOL_LOCK_PATH} could not be read as a tool lock`,);
