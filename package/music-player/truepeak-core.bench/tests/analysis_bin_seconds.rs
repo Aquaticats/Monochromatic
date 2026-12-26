@@ -134,8 +134,7 @@ fn write_anatomy_corpus(
         bin_seconds,
         vec![QUIET_BIN; BIN_COUNT],
     );
-    fs::write(out.join("tracks-fine.jsonl"), line + "\n")
-        .expect("write the corpus fixture");
+    fs::write(out.join("tracks-fine.jsonl"), line + "\n").expect("write the corpus fixture");
 }
 
 /// Run `node analysis/<script>` inside `directory`.
@@ -168,10 +167,7 @@ fn saved_seconds(stdout: &str) -> u64 {
         .split_once("saved ")
         .expect("the saved-seconds field")
         .1;
-    let number = tail
-        .split_once('s')
-        .expect("the seconds unit")
-        .0;
+    let number = tail.split_once('s').expect("the seconds unit").0;
     return number.parse().expect("saved seconds is an integer");
 }
 

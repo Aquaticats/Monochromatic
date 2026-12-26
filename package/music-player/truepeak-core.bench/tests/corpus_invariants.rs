@@ -72,7 +72,10 @@ fn assert_rejected_with_path(
     field: &str,
 ) {
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
-    assert!(!output.status.success(), "the invalid corpus must fail: {stderr}");
+    assert!(
+        !output.status.success(),
+        "the invalid corpus must fail: {stderr}"
+    );
     let path_text = corpus_path.to_str().expect("corpus path is UTF-8");
     assert!(
         stderr.contains(path_text),

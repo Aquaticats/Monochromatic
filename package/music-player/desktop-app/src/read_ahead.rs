@@ -8,20 +8,28 @@
 //! and lets a background measurement find the bytes of a file that is already held.
 //! Choosing and keeping the playing and next held file lives in `read_ahead_files.rs`.
 
-/// Import symphonia's interface for a stream of bytes.
+/// Import the shared held file.
 /// What:
-///     `MediaSource` is what symphonia demands of anything it decodes from:
-///     reading,
-/// seeking,
-/// and saying how long it is.
+///     The held file,
+/// its reader,
+/// its non-owning pointer,
+/// the stamp and the piece sizes.
 /// Why:
-///     A held file has to be decodable like a file.
+///     This module only arranges them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { MediaSource } from "symphonia/io";
+/// import { HeldFile, HeldReader, WeakHeldFile } from "file-read-ahead";
 /// ```
-use symphonia::core::io::MediaSource;
+use monochromatic_file_read_ahead::{
+    Drive,
+    FEWEST_PIECES,
+    HeldFile,
+    HeldReader,
+    PIECE_BYTES,
+    Stamp,
+    WeakHeldFile,
+};
 /// Import the standard library's reading and seeking interfaces.
 /// What:
 ///     `Read`,
@@ -69,28 +77,20 @@ use std::sync::{
     Mutex,
     PoisonError,
 };
-/// Import the shared held file.
+/// Import symphonia's interface for a stream of bytes.
 /// What:
-///     The held file,
-/// its reader,
-/// its non-owning pointer,
-/// the stamp and the piece sizes.
+///     `MediaSource` is what symphonia demands of anything it decodes from:
+///     reading,
+/// seeking,
+/// and saying how long it is.
 /// Why:
-///     This module only arranges them.
+///     A held file has to be decodable like a file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { HeldFile, HeldReader, WeakHeldFile } from "file-read-ahead";
+/// import type { MediaSource } from "symphonia/io";
 /// ```
-use monochromatic_file_read_ahead::{
-    Drive,
-    FEWEST_PIECES,
-    HeldFile,
-    HeldReader,
-    PIECE_BYTES,
-    Stamp,
-    WeakHeldFile,
-};
+use symphonia::core::io::MediaSource;
 
 /// What:
 ///     `static` is one value for the whole program.
@@ -112,14 +112,18 @@ static CHOSEN_MEGABYTES: Mutex<Option<Option<usize>>> = Mutex::new(None);
 /// Takes note of a newly chosen memory setting.
 pub(crate) fn note_memory_setting(chosen: Option<usize>) {
     // `*guard = value` writes through the lock; `Some(chosen)` marks the setting as known.
-    *CHOSEN_MEGABYTES.lock().unwrap_or_else(PoisonError::into_inner) = Some(chosen);
+    *CHOSEN_MEGABYTES
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner) = Some(chosen);
 }
 
 /// The bytes the held files may take:
 /// the same rule that bounds the passing memory of the level cache,
 /// the larger of a quarter of the chosen limit and a quarter of the memory that is free now.
 fn room_bytes() -> usize {
-    let mut known = CHOSEN_MEGABYTES.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut known = CHOSEN_MEGABYTES
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
     // `get_or_insert_with` fills the empty slot by calling the function, once.
     let chosen = *known.get_or_insert_with(crate::session::Session::load_memory_limit);
     return truepeak_core::cache_budget::transient_for_cap(crate::memory_limit::cap_bytes(chosen));

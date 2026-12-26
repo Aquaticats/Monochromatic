@@ -231,11 +231,11 @@
     "package/advisor/core": {
       "@earendil-works/pi-ai": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(ws@8.23.4)(zod@4.6.7)"
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/advisor-evidence-size": {
         "kind": "workspace",
@@ -429,7 +429,7 @@
       },
       "@earendil-works/pi-ai": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/advisor-core": {
         "kind": "workspace",
@@ -501,11 +501,11 @@
     "package/advisor/pi-plugin": {
       "@earendil-works/pi-ai": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(ws@8.23.4)(zod@4.6.7)"
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@earendil-works/pi-tui": {
         "kind": "store",
@@ -865,7 +865,7 @@
     "package/agent-harness-shared/truncate": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -2629,7 +2629,7 @@
       },
       "@deepseek-ai/dsh-llm-pi-ai": {
         "kind": "store",
-        "version": "0.3.0-rc.4(@deepseek-ai/cordis-plugin-loader@1.2.1)(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))(@deepseek-ai/dsh-fs@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))(@deepseek-ai/dsh-sandbox@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))(@deepseek-ai/dsh-llm@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)))(@deepseek-ai/dsh-session@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-llm@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))))))(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+        "version": "0.3.0-rc.4(@deepseek-ai/cordis-plugin-loader@1.2.1)(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))(@deepseek-ai/dsh-fs@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))(@deepseek-ai/dsh-sandbox@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))(@deepseek-ai/dsh-llm@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)))(@deepseek-ai/dsh-session@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-llm@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))))))(@smithy/signature-v4@5.7.6)(undici@8.14.1)(ws@8.23.4)(zod@4.6.7)"
       },
       "@deepseek-ai/dsh-settings": {
         "kind": "store",
@@ -2675,7 +2675,7 @@
       },
       "@deepseek-ai/dsh-llm-pi-ai": {
         "kind": "store",
-        "version": "0.3.0-rc.4(@deepseek-ai/cordis-plugin-loader@1.2.1)(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))(@deepseek-ai/dsh-fs@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))(@deepseek-ai/dsh-sandbox@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))(@deepseek-ai/dsh-llm@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)))(@deepseek-ai/dsh-session@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-llm@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))))))(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+        "version": "0.3.0-rc.4(@deepseek-ai/cordis-plugin-loader@1.2.1)(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))(@deepseek-ai/dsh-fs@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))(@deepseek-ai/dsh-sandbox@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))(@deepseek-ai/dsh-llm@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)))(@deepseek-ai/dsh-session@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-llm@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))))))(@smithy/signature-v4@5.7.6)(undici@8.14.1)(ws@8.23.4)(zod@4.6.7)"
       },
       "@deepseek-ai/dsh-settings": {
         "kind": "store",
@@ -4501,6 +4501,10 @@
         "kind": "store",
         "version": "26.6.12"
       },
+      "@types/ws": {
+        "kind": "store",
+        "version": "8.18.2"
+      },
       "nano-spawn": {
         "kind": "store",
         "version": "3.0.0"
@@ -4508,6 +4512,10 @@
       "type-fest": {
         "kind": "store",
         "version": "6.0.3"
+      },
+      "ws": {
+        "kind": "store",
+        "version": "8.23.4"
       }
     },
     "package/mvm/guest-name": {
@@ -5075,7 +5083,7 @@
     "package/pi-plugin/agent-settled-notification": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/async-time-core": {
         "kind": "workspace",
@@ -5121,7 +5129,7 @@
     "package/pi-plugin/ask-user-question": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@earendil-works/pi-tui": {
         "kind": "store",
@@ -5179,7 +5187,7 @@
     "package/pi-plugin/auto-mode": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/agent-harness-shared-shell-command-analyzer": {
         "kind": "workspace",
@@ -5213,11 +5221,11 @@
     "package/pi-plugin/bash-poke": {
       "@earendil-works/pi-ai": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(ws@8.23.4)(zod@4.6.7)"
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@earendil-works/pi-tui": {
         "kind": "store",
@@ -5283,7 +5291,7 @@
     "package/pi-plugin/cost-dismissal": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/claude-code-plugin-source": {
         "kind": "workspace",
@@ -5325,7 +5333,7 @@
     "package/pi-plugin/current-time-context": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/agent-harness-shared-current-time-context": {
         "kind": "workspace",
@@ -5359,11 +5367,11 @@
     "package/pi-plugin/goal": {
       "@earendil-works/pi-ai": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(ws@8.23.4)(zod@4.6.7)"
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@earendil-works/pi-tui": {
         "kind": "store",
@@ -5417,11 +5425,11 @@
     "package/pi-plugin/guardrail": {
       "@earendil-works/pi-ai": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(ws@8.23.4)(zod@4.6.7)"
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/agent-harness-shared-config-file": {
         "kind": "workspace",
@@ -5491,11 +5499,11 @@
     "package/pi-plugin/model-retirement": {
       "@earendil-works/pi-ai": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(ws@8.23.4)(zod@4.6.7)"
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",
@@ -5541,11 +5549,11 @@
     "package/pi-plugin/neuralwatt": {
       "@earendil-works/pi-ai": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(ws@8.23.4)(zod@4.6.7)"
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/agent-harness-shared-neuralwatt-listing": {
         "kind": "workspace",
@@ -5595,11 +5603,11 @@
     "package/pi-plugin/openai-fast": {
       "@earendil-works/pi-ai": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(ws@8.23.4)(zod@4.6.7)"
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -5637,11 +5645,11 @@
     "package/pi-plugin/openference": {
       "@earendil-works/pi-ai": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(ws@8.23.4)(zod@4.6.7)"
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -5683,11 +5691,11 @@
     "package/pi-plugin/qwen-token-plan-individual": {
       "@earendil-works/pi-ai": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(ws@8.23.4)(zod@4.6.7)"
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/agent-harness-shared-qwen-token-plan-individual-listing": {
         "kind": "workspace",
@@ -5729,11 +5737,11 @@
     "package/pi-plugin/rate-limit-fallback": {
       "@earendil-works/pi-ai": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(ws@8.23.4)(zod@4.6.7)"
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -5789,7 +5797,7 @@
     "package/pi-plugin/spawn": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/agent-harness-shared-agent-spawn": {
         "kind": "workspace",
@@ -5851,7 +5859,7 @@
     "package/pi-plugin/statusline": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/agent-harness-shared-usage-projection": {
         "kind": "workspace",
@@ -5897,7 +5905,7 @@
     "package/pi-plugin/terminal-title": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/agent-harness-shared-terminal-title": {
         "kind": "workspace",
@@ -5931,7 +5939,7 @@
     "package/pi-plugin/thinking-default": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/agent-harness-shared-model-selection": {
         "kind": "workspace",
@@ -5965,11 +5973,11 @@
     "package/pi-plugin/vercel-token-pass": {
       "@earendil-works/pi-ai": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(ws@8.23.4)(zod@4.6.7)"
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -6003,11 +6011,11 @@
     "package/pi-shared/extension-verification": {
       "@earendil-works/pi-ai": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(ws@8.23.4)(zod@4.6.7)"
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -6047,7 +6055,7 @@
     "package/pi-shared/model-review": {
       "@earendil-works/pi-ai": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",
@@ -6085,7 +6093,7 @@
     "package/pi-shared/subagent-driver": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/agent-harness-shared-shell-command-analyzer": {
         "kind": "workspace",
@@ -6665,11 +6673,11 @@
     "package/search-fetch/pi-plugin": {
       "@earendil-works/pi-ai": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(ws@8.23.4)(zod@4.6.7)"
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "version": "1.12.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+        "version": "1.12.0(@smithy/signature-v4@5.7.6)(ws@8.23.4)(zod@4.6.7)"
       },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -7576,10 +7584,6 @@
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
-      },
-      "@sindresorhus/is": {
-        "kind": "store",
-        "version": "8.1.0"
       },
       "@types/node": {
         "kind": "store",

@@ -23,20 +23,16 @@ import {
   vcpusArgument,
   type SizeRequest,
 } from './backend/size-request.ts';
-import { runDestroy, } from './destroy-command.ts';
 import {
   parser,
   splitGlobalFlags,
 } from './index-parsers.ts';
 import {
-  pullFromVm,
-  pushToVm,
-} from './host-guest-file-transfer.ts';
-import {
   isCommandAboutWhatABackendKeeps,
   runACommandAboutWhatABackendKeeps,
 } from './commands-about-what-a-backend-keeps.ts';
-import { leftoverLine, } from './leftover-removal.ts';
+import { forwardBackendResult, } from './forward-backend-result.ts';
+import { keepLogLinesOffStandardOutput, } from './keep-log-lines-off-standard-output.ts';
 import { printListing, } from './list-command.ts';
 import {
   refuseNetworkNoneOnAClone,
@@ -47,14 +43,7 @@ import {
   runInternalSweepCommand,
   sweepMachinesOfEndedRuns,
 } from './background-sweeps-for-a-command.ts';
-import { runCommitInAMachine, } from './run-commit-command.ts';
-import {
-  forwardBackendResult,
-  keepLogLinesOffStandardOutput,
-  runOneShotInAMachine,
-} from './run-command.ts';
-import { REFUSAL_EXIT_STATUS, } from './branch-scan.ts';
-import { runWindowsDevToolsBakeFromEnvironment, } from './windows-dev-tools-template-background-bake.ts';
+import { REFUSAL_EXIT_STATUS, } from './branch-scan-exit-status.ts';
 
 
 
@@ -176,6 +165,10 @@ async function dispatch(): Promise<void> {
     return;
   }
   if (args.cmd === 'bakeWindowsDevTools') {
+    /**
+     Module running the hidden Windows dev-tools bake, loaded only when the command line names it.
+     */
+    const { runWindowsDevToolsBakeFromEnvironment, } = await import('./windows-dev-tools-template-background-bake.ts');
     await runWindowsDevToolsBakeFromEnvironment();
     return;
   }
@@ -306,6 +299,10 @@ async function dispatch(): Promise<void> {
       === 0)
       console.log('no folder stands under the vms directory without a machine behind it',);
     else {
+      /**
+       Module naming one leftover, loaded only when a leftover is printed.
+       */
+      const { leftoverLine, } = await import('./leftover-removal.ts');
       for (const leftover of leftovers)
         console.log(leftoverLine(leftover,),);
       console.log('nothing here was removed',);
@@ -321,11 +318,16 @@ async function dispatch(): Promise<void> {
     === 'update')
     await backend.update({ onlyWhatChanged: args.onlyWhatChanged, },);
   else if (args.cmd
-    === 'destroy')
+    === 'destroy') {
+    /**
+     Module running a destroy, loaded only when the command line names one.
+     */
+    const { runDestroy, } = await import('./destroy-command.ts');
     await runDestroy({
       args,
       backend,
     },);
+  }
   else if (args.cmd
     === 'exec') {
     /**
@@ -339,13 +341,22 @@ async function dispatch(): Promise<void> {
     forwardBackendResult(result,);
   }
   else if (args.cmd
-    === 'runCommit')
+    === 'runCommit') {
+    /**
+     Module running a commit on a fresh machine, loaded only when the command line names it.
+     */
+    const { runCommitInAMachine, } = await import('./run-commit-command.ts');
     await runCommitInAMachine({
       args,
       backend,
     },);
+  }
   else if (args.cmd
     === 'push') {
+    /**
+     Module pushing and pulling files, loaded only when the command line names one.
+     */
+    const { pushToVm, } = await import('./host-guest-file-transfer.ts');
     /**
      Transfer result whose guest path is the one the backend reports for the file.
      */
@@ -359,6 +370,10 @@ async function dispatch(): Promise<void> {
   }
   else if (args.cmd
     === 'pull') {
+    /**
+     Module pushing and pulling files, loaded only when the command line names one.
+     */
+    const { pullFromVm, } = await import('./host-guest-file-transfer.ts');
     /**
      Transfer result whose content was already written to the host path.
      */
@@ -382,11 +397,16 @@ async function dispatch(): Promise<void> {
       name: args.name,
     },)}`,);
   }
-  else
+  else {
+    /**
+     Module running a one-shot machine command, loaded only when the command line names one.
+     */
+    const { runOneShotInAMachine, } = await import('./run-command.ts');
     await runOneShotInAMachine({
       args,
       backend,
     },);
+  }
 }
 
 //endregion Dispatch

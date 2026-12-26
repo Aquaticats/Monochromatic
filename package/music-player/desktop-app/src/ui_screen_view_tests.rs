@@ -242,9 +242,16 @@ fn loose_tracks_sit_in_virtual_letter_folders_in_natural_order() {
     ]);
     // The rail is built from the page labels, as the picker builds it.
     let pages = state.current_pages();
-    let labels: Vec<&str> = pages.pages().map(|page| return page.label.as_str()).collect();
+    let labels: Vec<&str> = pages
+        .pages()
+        .map(|page| return page.label.as_str())
+        .collect();
     let rail = crate::ui_screen_rows::picker(&music_player::folder_rail::rail_for(&labels), "");
-    let cells: Vec<&str> = rail.cells.iter().map(|cell| return cell.label.as_str()).collect();
+    let cells: Vec<&str> = rail
+        .cells
+        .iter()
+        .map(|cell| return cell.label.as_str())
+        .collect();
     assert_eq!(
         cells,
         vec!["A", "L", "R"],
@@ -300,12 +307,23 @@ fn the_opened_folder_name_arriving_later_does_not_change_the_pages_or_the_select
 /// ```ts
 /// function onePageState(names: string[], paths: string[]): ScreenState { /* one page named Opened songs */ }
 /// ```
-fn one_page_state(names: &[&str], paths: &[&str]) -> ScreenState {
+fn one_page_state(
+    names: &[&str],
+    paths: &[&str],
+) -> ScreenState {
     let mut state = ScreenState {
-        paths: std::sync::Arc::new(paths.iter().map(|path| return std::path::PathBuf::from(path)).collect()),
+        paths: std::sync::Arc::new(
+            paths
+                .iter()
+                .map(|path| return std::path::PathBuf::from(path))
+                .collect(),
+        ),
         ..ScreenState::default()
     };
-    let shown: Vec<String> = names.iter().map(|name| return (*name).to_string()).collect();
+    let shown: Vec<String> = names
+        .iter()
+        .map(|name| return (*name).to_string())
+        .collect();
     state.set_opened_songs(true);
     state.set_names(shown);
     state.page_index = std::sync::Arc::new(music_player::page_index::PageIndex::one_page(
@@ -367,8 +385,13 @@ fn a_repeated_name_whose_folder_has_no_name_invents_none() {
 
 #[test]
 fn a_template_that_shows_the_folder_gains_no_second_folder() {
-    let state = one_page_state(&["same.flac", "same.flac"], &["/a/same.flac", "/b/same.flac"]);
-    let line = music_player::track_supporting_line::supporting_line_from_template("$mi(folder)$ / $mi(file)$");
+    let state = one_page_state(
+        &["same.flac", "same.flac"],
+        &["/a/same.flac", "/b/same.flac"],
+    );
+    let line = music_player::track_supporting_line::supporting_line_from_template(
+        "$mi(folder)$ / $mi(file)$",
+    );
     let shown = view(&state, &line);
     assert_eq!(
         supporting_lines(&shown),

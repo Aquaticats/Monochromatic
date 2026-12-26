@@ -12,11 +12,15 @@
 
 /// The next message of a D-Bus signal stream.
 use futures_util::StreamExt;
-/// The bus connection,
-/// its match rules and its messages.
-use zbus::{Connection, MatchRule, MessageStream};
 /// A D-Bus value of any type.
 use zbus::OwnedVariant;
+/// The bus connection,
+/// its match rules and its messages.
+use zbus::{
+    Connection,
+    MatchRule,
+    MessageStream,
+};
 
 /// The portal's bus name.
 const PORTAL: &str = "org.freedesktop.portal.Desktop";
@@ -54,7 +58,13 @@ pub(crate) async fn listen(
         .build()?;
     let mut changes = MessageStream::for_match_rule(rule, connection, None).await?;
     let reply = connection
-        .call_method(Some(PORTAL), PATH, Some(SETTINGS), "ReadOne", &(APPEARANCE, KEY))
+        .call_method(
+            Some(PORTAL),
+            PATH,
+            Some(SETTINGS),
+            "ReadOne",
+            &(APPEARANCE, KEY),
+        )
         .await?;
     let now: OwnedVariant = reply.body().deserialize()?;
     tell(asks_for_less(&now));

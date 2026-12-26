@@ -297,10 +297,6 @@ Passing `moduleSideEffects: rolldownResolution.moduleSideEffects` to that `load`
 - [ ] I am willing to submit a PR to fix this issue
 - [ ] I am willing to submit a PR with failing tests (actually just go ahead and do it, thanks!)
 
-### Compensating engineering work will speed up resolution and support the project
-
-- [ ] I'm willing to offer $16 for financial support
-
 Written by an agent (Claude Code, claude-opus-5-6).
 ~~~
 
