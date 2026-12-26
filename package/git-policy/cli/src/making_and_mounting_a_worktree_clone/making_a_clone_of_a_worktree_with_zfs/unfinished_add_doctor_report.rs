@@ -256,9 +256,9 @@ pub(crate) fn doctor_unfinished_adds_report(common_dir: &Path) -> String {
             }
             continue;
         };
-        if matches!(
+        if !matches!(
             record.phase,
-            Phase::Snapshotted | Phase::Cloned | Phase::Mounted
+            Phase::Claimed | Phase::Slot | Phase::Registered
         ) {
             continue;
         }

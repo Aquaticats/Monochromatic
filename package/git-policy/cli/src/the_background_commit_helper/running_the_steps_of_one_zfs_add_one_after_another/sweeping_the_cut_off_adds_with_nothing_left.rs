@@ -207,8 +207,8 @@ fn slots_to_look_at(home: &Path) -> Result<BTreeSet<String>, String> {
         }
     };
     let mut slots: BTreeSet<String> = BTreeSet::new();
-    for entry in listing {
-        let entry: std::fs::DirEntry = match entry {
+    for listed in listing {
+        let entry: std::fs::DirEntry = match listed {
             Ok(found) => found,
             Err(error) => {
                 return Err(format!(
