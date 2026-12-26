@@ -655,7 +655,7 @@ fn clone_facts(
     common: &Path,
     slot_path: &Path,
     cache: &Path,
-) -> super::route_checks::CloneFacts {
+) -> super::route_checks_facts::CloneFacts {
     let readings: SlotReadings = readings_of(common, slot_path);
     let clone: String = record_of(&readings).clone_dataset.clone();
     let clone_createtxg: u64 = record_of(&readings).clone_createtxg.unwrap_or(0);
@@ -666,7 +666,7 @@ fn clone_facts(
         readings: readings.clone(),
         staging_binds: staging_rows(cache),
     };
-    return super::route_checks::CloneFacts {
+    return super::route_checks_facts::CloneFacts {
         state,
         registration: registration_of(&readings, slot_path),
         lock: lock_of(common, slot_path),
@@ -712,11 +712,11 @@ fn zfs_doctor_removal_lines_guest() {
     let clone: String = built.clone();
     write_a_complete_registration(&slot_path, &built.registration());
     writes_the_adds_lock(&built);
-    let healthy: super::route_checks::CloneFacts =
+    let healthy: super::route_checks_facts::CloneFacts =
         clone_facts(common.as_path(), slot_path.as_path(), cache.as_path());
     assert_passes(&healthy);
     println!("DOCTOR-GUEST-REMOVAL healthy-lines-pass");
-    let unlocked: super::route_checks::CloneFacts = loses_the_lock(
+    let unlocked: super::route_checks_facts::CloneFacts = loses_the_lock(
         &built,
         common.as_path(),
         slot_path.as_path(),
@@ -724,7 +724,7 @@ fn zfs_doctor_removal_lines_guest() {
     );
     assert_the_lost_lock(&unlocked);
     println!("DOCTOR-GUEST-REMOVAL lost-lock-is-a-finding");
-    let restored: super::route_checks::CloneFacts = writes_the_lock_again(
+    let restored: super::route_checks_facts::CloneFacts = writes_the_lock_again(
         &built,
         common.as_path(),
         slot_path.as_path(),
@@ -732,7 +732,7 @@ fn zfs_doctor_removal_lines_guest() {
     );
     assert_the_written_lock(&restored, &built);
     println!("DOCTOR-GUEST-REMOVAL written-lock-passes-and-the-line-wrote-nothing");
-    let foreign: super::route_checks::CloneFacts = a_person_locks_the_slot(
+    let foreign: super::route_checks_facts::CloneFacts = a_person_locks_the_slot(
         &built,
         common.as_path(),
         slot_path.as_path(),
@@ -740,14 +740,14 @@ fn zfs_doctor_removal_lines_guest() {
     );
     assert_the_foreign_lock(&foreign);
     println!("DOCTOR-GUEST-REMOVAL foreign-lock-is-a-finding");
-    let interrupt: super::route_checks::CloneFacts = publishes_a_plan(&built, &cache);
+    let interrupt: super::route_checks_facts::CloneFacts = publishes_a_plan(&built, &cache);
     assert_interrupted(&interrupt);
     println!("DOCTOR-GUEST-REMOVAL interrupt-state-is-a-finding");
-    let held: super::route_checks::CloneFacts = mounts_the_clone(&built, &cache, &slot_path);
+    let held: super::route_checks_facts::CloneFacts = mounts_the_clone(&built, &cache, &slot_path);
     assert_held(&held);
     println!("DOCTOR-GUEST-REMOVAL blocked-removal-names-the-holder");
     unstages(&built, &clone, cache.as_path());
-    let lost: super::route_checks::CloneFacts = destroys_the_recorded_snapshot(
+    let lost: super::route_checks_facts::CloneFacts = destroys_the_recorded_snapshot(
         &built,
         common.as_path(),
         slot_path.as_path(),
@@ -755,7 +755,7 @@ fn zfs_doctor_removal_lines_guest() {
     );
     assert_lost(&lost);
     println!("DOCTOR-GUEST-REMOVAL lost-snapshot-is-a-finding");
-    let marked: super::route_checks::CloneFacts = marks_the_origin(
+    let marked: super::route_checks_facts::CloneFacts = marks_the_origin(
         &built,
         common.as_path(),
         slot_path.as_path(),
@@ -763,7 +763,7 @@ fn zfs_doctor_removal_lines_guest() {
     );
     assert_marked(&marked);
     println!("DOCTOR-GUEST-REMOVAL origin-mark-is-a-finding");
-    let pruned: super::route_checks::CloneFacts = prunes_the_registration(
+    let pruned: super::route_checks_facts::CloneFacts = prunes_the_registration(
         &built,
         common.as_path(),
         slot_path.as_path(),
@@ -771,7 +771,7 @@ fn zfs_doctor_removal_lines_guest() {
     );
     assert_pruned(&pruned);
     println!("DOCTOR-GUEST-REMOVAL pruned-registration-is-a-finding");
-    let retained: super::route_checks::CloneFacts =
+    let retained: super::route_checks_facts::CloneFacts =
         clone_facts(common.as_path(), slot_path.as_path(), cache.as_path());
     assert_retained(&retained);
     println!("DOCTOR-GUEST-REMOVAL retention-names-its-fields");
@@ -781,7 +781,7 @@ fn zfs_doctor_removal_lines_guest() {
 /// The healthy clone passes the seven lines,
 /// the managed lock's line among them,
 /// and the scan finds no holder.
-fn assert_passes(facts: &super::route_checks::CloneFacts) {
+fn assert_passes(facts: &super::route_checks_facts::CloneFacts) {
     let state: CheckOutcome = check_clone_state(&facts.state);
     let CheckOutcome::Pass {
         detail,
@@ -858,14 +858,14 @@ fn loses_the_lock(
     common: &Path,
     slot_path: &Path,
     cache: &Path,
-) -> super::route_checks::CloneFacts {
+) -> super::route_checks_facts::CloneFacts {
     std::fs::remove_file(lock_file_path(built.registration().as_path())).expect("the lock goes");
     return clone_facts(common, slot_path, cache);
 }
 
 /// The lost lock's line names the nonce and the command that writes it again,
 /// and never passes.
-fn assert_the_lost_lock(facts: &super::route_checks::CloneFacts) {
+fn assert_the_lost_lock(facts: &super::route_checks_facts::CloneFacts) {
     let answer: CheckOutcome = check_managed_lock(&facts.lock);
     let CheckOutcome::Finding {
         field,
@@ -891,7 +891,7 @@ fn writes_the_lock_again(
     common: &Path,
     slot_path: &Path,
     cache: &Path,
-) -> super::route_checks::CloneFacts {
+) -> super::route_checks_facts::CloneFacts {
     writes_the_adds_lock(built);
     return clone_facts(common, slot_path, cache);
 }
@@ -899,7 +899,7 @@ fn writes_the_lock_again(
 /// The line passes the installed lock and writes nothing at its name:
 /// the file's bytes are the whole bound before the answer and after two of them.
 fn assert_the_written_lock(
-    facts: &super::route_checks::CloneFacts,
+    facts: &super::route_checks_facts::CloneFacts,
     built: &LivePoolFixture,
 ) {
     let path: PathBuf = lock_file_path(built.registration().as_path());
@@ -927,7 +927,7 @@ fn a_person_locks_the_slot(
     common: &Path,
     slot_path: &Path,
     cache: &Path,
-) -> super::route_checks::CloneFacts {
+) -> super::route_checks_facts::CloneFacts {
     let path: PathBuf = lock_file_path(built.registration().as_path());
     std::fs::remove_file(path.as_path()).expect("the installed lock goes");
     std::fs::write(path.as_path(), b"initializing\n").expect("a person's lock is written");
@@ -936,7 +936,7 @@ fn a_person_locks_the_slot(
 
 /// The line names the words it found and the command that unlocks the slot,
 /// and says the wrapper will not release it.
-fn assert_the_foreign_lock(facts: &super::route_checks::CloneFacts) {
+fn assert_the_foreign_lock(facts: &super::route_checks_facts::CloneFacts) {
     let answer: CheckOutcome = check_managed_lock(&facts.lock);
     let CheckOutcome::Finding {
         field,
@@ -958,7 +958,7 @@ fn assert_the_foreign_lock(facts: &super::route_checks::CloneFacts) {
 fn publishes_a_plan(
     built: &LivePoolFixture,
     cache: &Path,
-) -> super::route_checks::CloneFacts {
+) -> super::route_checks_facts::CloneFacts {
     let common: PathBuf = built.common();
     let slot_path: PathBuf = built.slot_path();
     let record = built.recorded();
@@ -1025,7 +1025,7 @@ fn publishes_a_plan(
 
 /// The plan's line names the head and every name,
 /// and the state line names the removal in flight.
-fn assert_interrupted(facts: &super::route_checks::CloneFacts) {
+fn assert_interrupted(facts: &super::route_checks_facts::CloneFacts) {
     let state: CheckOutcome = check_clone_state(&facts.state);
     let CheckOutcome::Finding {
         field,
@@ -1057,7 +1057,7 @@ fn mounts_the_clone(
     built: &LivePoolFixture,
     cache: &Path,
     slot_path: &Path,
-) -> super::route_checks::CloneFacts {
+) -> super::route_checks_facts::CloneFacts {
     let clone: String = built.clone();
     let guid: DatasetGuid =
         DatasetGuid::parse(built.identity(clone.as_str()).0.to_string().as_str())
@@ -1083,7 +1083,7 @@ fn mounts_the_clone(
 /// The holder is named by its namespace and task,
 /// the blocked line names the loss and the caller's own session,
 /// and the state line names the staged clone.
-fn assert_held(facts: &super::route_checks::CloneFacts) {
+fn assert_held(facts: &super::route_checks_facts::CloneFacts) {
     let holders: CheckOutcome = check_holders(&facts.holders);
     let CheckOutcome::Finding {
         field,
@@ -1153,7 +1153,7 @@ fn destroys_the_recorded_snapshot(
     common: &Path,
     slot_path: &Path,
     cache: &Path,
-) -> super::route_checks::CloneFacts {
+) -> super::route_checks_facts::CloneFacts {
     built.run(
         "zfs",
         &[
@@ -1166,7 +1166,7 @@ fn destroys_the_recorded_snapshot(
 
 /// The snapshot line names the lost name,
 /// and its GUID.
-fn assert_lost(facts: &super::route_checks::CloneFacts) {
+fn assert_lost(facts: &super::route_checks_facts::CloneFacts) {
     let answer: CheckOutcome = check_clone_snapshots(&facts.snapshots);
     let CheckOutcome::Finding {
         field,
@@ -1186,7 +1186,7 @@ fn marks_the_origin(
     common: &Path,
     slot_path: &Path,
     cache: &Path,
-) -> super::route_checks::CloneFacts {
+) -> super::route_checks_facts::CloneFacts {
     built.run("zfs", &["destroy", "-d", built.origin().as_str()]);
     return clone_facts(common, slot_path, cache);
 }
@@ -1194,7 +1194,7 @@ fn marks_the_origin(
 /// The mark reads on,
 /// the two counts are named,
 /// and the line says what a person can do.
-fn assert_marked(facts: &super::route_checks::CloneFacts) {
+fn assert_marked(facts: &super::route_checks_facts::CloneFacts) {
     let answer: CheckOutcome = check_clone_origin(&facts.origin);
     let CheckOutcome::Finding {
         field,
@@ -1215,14 +1215,14 @@ fn prunes_the_registration(
     common: &Path,
     slot_path: &Path,
     cache: &Path,
-) -> super::route_checks::CloneFacts {
+) -> super::route_checks_facts::CloneFacts {
     std::fs::remove_dir_all(built.registration().as_path()).expect("the registration goes");
     return clone_facts(common, slot_path, cache);
 }
 
 /// The registration line names the path and the prune,
 /// and never passes.
-fn assert_pruned(facts: &super::route_checks::CloneFacts) {
+fn assert_pruned(facts: &super::route_checks_facts::CloneFacts) {
     let answer: CheckOutcome = check_registration(&facts.registration);
     let CheckOutcome::Finding {
         field,
@@ -1238,7 +1238,7 @@ fn assert_pruned(facts: &super::route_checks::CloneFacts) {
 
 /// The retention line prints the named fields the pool reports,
 /// one object's own at a time.
-fn assert_retained(facts: &super::route_checks::CloneFacts) {
+fn assert_retained(facts: &super::route_checks_facts::CloneFacts) {
     let answer: CheckOutcome = check_clone_retention(&facts.retention);
     let CheckOutcome::Pass {
         detail,

@@ -39,7 +39,7 @@ use super::removal_plan_checks::{
     PlanFileReading,
     RemovalPlanFacts,
 };
-use super::route_checks::CloneFacts;
+use super::route_checks_facts::CloneFacts;
 use super::route_test_facts_names::{
     ACCOUNT,
     CHECKOUT,
