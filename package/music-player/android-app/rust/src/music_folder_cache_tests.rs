@@ -1379,6 +1379,41 @@ fn closing_writes_what_waits() {
     assert_eq!(answer.levels.len(), 1);
 }
 
+/// A flush asked inside the half-minute wait writes the waiting levels at once.
+#[test]
+fn a_flush_writes_levels_that_wait_inside_the_half_minute_wait() {
+    let ops = StandIn::new(7);
+    let time: i128 = 1_766_500_123_000_000_000;
+    let worker = start_worker(&ops, Vec::new());
+    opened(&worker);
+    worker.send_look(look(vec![observed(b"A/1.flac", 10, time)]), 10);
+    assert!(report(&worker).problem.is_none());
+    worker.record_measured(measured("A/1.flac", 10, time, 0.4));
+    worker.send_flush();
+    let flushed = report(&worker);
+    assert_eq!(flushed.written, 1, "the flush writes at once");
+    close_and_finish(worker);
+    assert_eq!(open_library(&ops).1.levels.len(), 1);
+}
+
+/// Closing the folder inside the half-minute wait writes its waiting levels at once.
+#[test]
+fn closing_writes_levels_that_wait_inside_the_half_minute_wait() {
+    let ops = StandIn::new(7);
+    let time: i128 = 1_766_500_123_000_000_000;
+    let worker = start_worker(&ops, Vec::new());
+    opened(&worker);
+    worker.send_look(look(vec![observed(b"A/1.flac", 10, time)]), 10);
+    assert!(report(&worker).problem.is_none());
+    worker.record_measured(measured("A/1.flac", 10, time, 0.4));
+    close_and_finish(worker);
+    assert_eq!(
+        open_library(&ops).1.levels.len(),
+        1,
+        "the close writes what waited inside the half minute"
+    );
+}
+
 /// The app applies an answer as changes.
 /// An answer about the last track and position carries no row,
 /// so it costs nothing and takes no level away.

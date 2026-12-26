@@ -154,6 +154,22 @@ internal class MusicFolderProviderStore(
     /** Document id of the existing hidden cache folder, or null before the first write creates it. */
     var cacheDocumentId: String? = null
 
+    /**
+     * Document ids of cache files this store found or made, by file name.
+     *
+     * What:
+     * `fileDocumentIds` maps each cache file name to the document id last found or made for it.
+     * Why:
+     * one write checks, opens and closes the same file through several calls, and one child lookup per name is
+     * enough until the folder changes or a provider call shows the remembered id is gone.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * const fileDocumentIds = new Map<string, string>();
+     * ```
+     */
+    private val fileDocumentIds: MutableMap<String, String> = mutableMapOf()
+
     /** Host-test descriptor wrappers kept alive when the framework shim cannot detach them. */
     private val fallbackDescriptors: MutableList<ParcelFileDescriptor> = mutableListOf()
 
@@ -175,6 +191,8 @@ internal class MusicFolderProviderStore(
      * @param resolved chosen base tree URI, base document id and hidden cache id or null
      */
     fun setResolved(resolved: ResolvedCacheBase) {
+        // Another folder can give a file name another document id, so no remembered id carries over.
+        fileDocumentIds.clear()
         baseTreeUri = resolved.treeUri
         baseDocumentId = resolved.baseDocumentId
         cacheDocumentId = resolved.cacheDocumentId
@@ -399,7 +417,12 @@ internal class MusicFolderProviderStore(
             return
         }
         try {
-            cacheDocumentId = findChildLenient(baseTreeUri, baseDocumentId, CACHE_FOLDER_NAME, directoryOnly = true)
+            /** Document id of a cache folder found after resolving, or null when none exists. */
+            val found: String? = findChildLenient(baseTreeUri, baseDocumentId, CACHE_FOLDER_NAME, directoryOnly = true)
+            if (found != null) {
+                fileDocumentIds.clear()
+            }
+            cacheDocumentId = found
         } catch (failure: IllegalArgumentException) {
             // A provider that leaves the name columns out cannot be searched; the folder counts as absent.
             logMusicFolderFailure("noticeCacheFolder", MUSIC_FOLDER_ERROR_IO, failure)
@@ -514,7 +537,7 @@ internal class MusicFolderProviderStore(
      * What:
      * `openRead` resolves the named file and opens its descriptor in mode `r`.
      * Why:
-     * the shared library reads the device's own files through one short-lived descriptor per call.
+     * the shared library reads the device's own files through one opened handle per read.
      *
      * In TS you'd write (pseudocode):
      * ```ts
@@ -555,19 +578,62 @@ internal class MusicFolderProviderStore(
      * read and append share the lookup and missing-file error mapping while differing only in mode.
      */
     private fun openExistingFile(name: String, mode: String): Long {
-        /** Existing hidden cache folder id, or null when no cache exists yet. */
-        val cacheId: String = cacheDocumentId
-            ?: return -MUSIC_FOLDER_ERROR_MISSING_FILE.toLong()
-        /** Outcome of looking up the named file in the hidden cache folder. */
-        val lookup: ChildLookup =
-            findChild(baseTreeUri, cacheId, name, directoryOnly = false)
+        /** Outcome of looking up the named file, remembered or asked of the provider once. */
+        val lookup: ChildLookup = findFileId(name)
         if (lookup.errorCode != MUSIC_FOLDER_ERROR_NONE) {
             return -lookup.errorCode.toLong()
         }
         /** Document id of the named file, or null when absent. */
         val childId: String = lookup.documentId
             ?: return -MUSIC_FOLDER_ERROR_MISSING_FILE.toLong()
-        return openDescriptor(childId, mode)
+        /** Descriptor answer for the opened document, negative on failure. */
+        val opened: Long = openDescriptor(childId, mode)
+        if (opened < 0L) {
+            // A remembered id may name a file the provider removed; forget it so the next call looks again.
+            fileDocumentIds.remove(name)
+        }
+        return opened
+    }
+
+    /**
+     * Finds one cache file's document id, answering a remembered id without a provider query.
+     *
+     * What:
+     * `findFileId` returns the remembered id of [name] or queries the hidden folder's children once.
+     * Why:
+     * a write checks and opens its file more than once, and one child lookup per file name is enough.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * function findFileId(name: string): ChildLookup {
+     *   const remembered = fileDocumentIds.get(name);
+     *   if (remembered !== undefined) return { errorCode: 0, documentId: remembered };
+     *   const cacheId = cacheDocumentId;
+     *   if (cacheId === null) return { errorCode: MUSIC_FOLDER_ERROR_MISSING_FILE, documentId: null };
+     *   const lookup = findChild(baseTreeUri, cacheId, name, false);
+     *   if (lookup.errorCode === 0 && lookup.documentId !== null) fileDocumentIds.set(name, lookup.documentId);
+     *   return lookup;
+     * }
+     * ```
+     *
+     * @param name file name inside the hidden cache folder
+     */
+    private fun findFileId(name: String): ChildLookup {
+        /** Remembered document id of this file name, or null when none was kept. */
+        val remembered: String? = fileDocumentIds[name]
+        if (remembered != null) {
+            return ChildLookup(MUSIC_FOLDER_ERROR_NONE, remembered)
+        }
+        /** Existing hidden cache folder id, or null when no cache exists yet. */
+        val cacheId: String = cacheDocumentId
+            ?: return ChildLookup(MUSIC_FOLDER_ERROR_MISSING_FILE, null)
+        /** Outcome of looking up the named file in the hidden cache folder. */
+        val lookup: ChildLookup =
+            findChild(baseTreeUri, cacheId, name, directoryOnly = false)
+        if (lookup.errorCode == MUSIC_FOLDER_ERROR_NONE && lookup.documentId != null) {
+            fileDocumentIds[name] = lookup.documentId
+        }
+        return lookup
     }
 
     /**
@@ -671,6 +737,7 @@ internal class MusicFolderProviderStore(
             deleteDocumentQuietly(created)
             return MUSIC_FOLDER_ERROR_RENAMED_FILE
         }
+        fileDocumentIds.clear()
         cacheDocumentId = createdId
         return MUSIC_FOLDER_ERROR_NONE
     }
@@ -741,6 +808,8 @@ internal class MusicFolderProviderStore(
         val opened: Long = openDescriptor(createdId, "rw")
         if (opened < 0L) {
             deleteDocumentQuietly(created)
+        } else {
+            fileDocumentIds[name] = createdId
         }
         return opened
     }
@@ -762,12 +831,11 @@ internal class MusicFolderProviderStore(
      * @param toName unused target file name
      */
     fun renameFile(fromName: String, toName: String): Int {
-        /** Existing hidden cache folder id, or null when no cache exists yet. */
-        val cacheId: String = cacheDocumentId
-            ?: return MUSIC_FOLDER_ERROR_MISSING_FILE
+        if (cacheDocumentId == null) {
+            return MUSIC_FOLDER_ERROR_MISSING_FILE
+        }
         /** Outcome of looking up the source file. */
-        val fromLookup: ChildLookup =
-            findChild(baseTreeUri, cacheId, fromName, directoryOnly = false)
+        val fromLookup: ChildLookup = findFileId(fromName)
         if (fromLookup.errorCode != MUSIC_FOLDER_ERROR_NONE) {
             return fromLookup.errorCode
         }
@@ -775,8 +843,7 @@ internal class MusicFolderProviderStore(
         val fromId: String = fromLookup.documentId
             ?: return MUSIC_FOLDER_ERROR_MISSING_FILE
         /** Outcome of looking up the target name. */
-        val toLookup: ChildLookup =
-            findChild(baseTreeUri, cacheId, toName, directoryOnly = false)
+        val toLookup: ChildLookup = findFileId(toName)
         if (toLookup.errorCode != MUSIC_FOLDER_ERROR_NONE) {
             return toLookup.errorCode
         }
@@ -796,6 +863,8 @@ internal class MusicFolderProviderStore(
         /** URI the provider returned for the renamed file, or null when it refused. */
         val renamed: Uri = renameAttempt.value
             ?: return MUSIC_FOLDER_ERROR_REFUSED_WRITE
+        // The source name no longer names the file after a successful rename.
+        fileDocumentIds.remove(fromName)
         /** Document id of the renamed file. */
         val renamedId: String = DocumentsContract.getDocumentId(renamed)
         /** Row of the renamed file whose name is checked. */
@@ -807,6 +876,7 @@ internal class MusicFolderProviderStore(
             deleteDocumentQuietly(renamed)
             return MUSIC_FOLDER_ERROR_RENAMED_FILE
         }
+        fileDocumentIds[toName] = renamedId
         return MUSIC_FOLDER_ERROR_NONE
     }
 
@@ -826,12 +896,8 @@ internal class MusicFolderProviderStore(
      * @param name file name inside the hidden cache folder
      */
     fun deleteFile(name: String): Int {
-        /** Existing hidden cache folder id, or null when no cache exists yet. */
-        val cacheId: String = cacheDocumentId
-            ?: return MUSIC_FOLDER_ERROR_MISSING_FILE
-        /** Outcome of looking up the named file. */
-        val lookup: ChildLookup =
-            findChild(baseTreeUri, cacheId, name, directoryOnly = false)
+        /** Outcome of looking up the named file, remembered or asked of the provider once. */
+        val lookup: ChildLookup = findFileId(name)
         if (lookup.errorCode != MUSIC_FOLDER_ERROR_NONE) {
             return lookup.errorCode
         }
@@ -845,6 +911,8 @@ internal class MusicFolderProviderStore(
         val deleteAttempt: ProviderAttempt<Boolean> = attemptProvider("deleteFile", query = false) {
             DocumentsContract.deleteDocument(resolver, uri)
         }
+        // Whatever the delete answered, ask the provider for this name again next time.
+        fileDocumentIds.remove(name)
         if (deleteAttempt.errorCode != MUSIC_FOLDER_ERROR_NONE) {
             return deleteAttempt.errorCode
         }
