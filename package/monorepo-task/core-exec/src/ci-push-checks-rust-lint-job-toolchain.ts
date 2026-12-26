@@ -27,6 +27,7 @@ import {
 } from './ci-push-checks-rust-lint-job-targets.ts';
 import { rustLintShardFoldersOf, } from './ci-push-checks-rust-lint-shards.ts';
 import {
+  appendToRunnerFile,
   requiredEnvironment,
   runProgramOrEnd,
   runStep,
@@ -118,6 +119,12 @@ await runStep(async function readyRustLintToolchain(): Promise<void> {
         .HOME
         ?? '',
     },),
+  },);
+  // Fontconfig's sys crate makes Cargo watch the system library folder, whose mtime every job's package install changes;
+  // loading the library at run time keeps its build script from watching that folder.
+  await appendToRunnerFile({
+    variable: 'GITHUB_ENV',
+    text: 'RUST_FONTCONFIG_DLOPEN=1\n',
   },);
   say(`The Pants tasks of this leg run ${toolchain}${compilerTargets.length === 0 ? '' : ` with ${compilerTargets.join(' ',)}`}`,);
 },);
