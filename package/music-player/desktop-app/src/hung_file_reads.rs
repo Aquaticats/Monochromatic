@@ -94,6 +94,8 @@ pub(crate) struct State {
     bell: Condvar,
     /// How many reads reached the drive.
     arrivals: Mutex<usize>,
+    /// How many reads wait in the drive now.
+    waiting: Mutex<usize>,
     /// Offset from which reads hang.
     hang_from: u64,
 }
@@ -145,6 +147,11 @@ impl HungFileRead {
     pub(crate) fn arrivals(&self) -> usize {
         return *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.state.arrivals);
     }
+
+    /// How many reads the drive still holds closed.
+    pub(crate) fn waiting(&self) -> usize {
+        return *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.state.waiting);
+    }
 }
 
 /// A test that ends releases its reads.
@@ -171,10 +178,13 @@ impl State {
     /// Count one arrival and wait until the test releases the file.
     fn wait_for_the_read(&self) {
         *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.arrivals) += 1;
+        *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.waiting) += 1;
         let released = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.released);
         let _waited = self
             .bell
             .wait_timeout_while(released, LONGEST_HANG, |done| return !*done);
+        drop(released);
+        *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.waiting) -= 1;
     }
 }
 
