@@ -16,7 +16,6 @@ import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import { gcloudGuestAccountOf, } from './cachyos-guest.ts';
 import { maskGcloudText, } from './masking.ts';
-import { runOnGcloudMachine, } from './kept-ssh-connection.ts';
 import { runGcloud, } from './runner.ts';
 import {
   resolveGcloudTarget,
@@ -168,6 +167,20 @@ export async function waitForGcloudRunCommitSsh({
    */
   const deadline = Date.now() + timeoutMs;
   /**
+   Direct kept-connection SSH call, loaded here so this module stays a leaf of the kept-connection imports.
+   */
+  const { runOnGcloudMachine, } = await import('./kept-ssh-connection.ts',);
+  /**
+   Words after the destination that make the probe run `true` on the machine.
+   */
+  function probeOperands(destination: string,): readonly string[] {
+    return [
+      destination,
+      '--',
+      'true',
+    ];
+  }
+  /**
    Last transient failure's masked words.
    */
   const state: {
@@ -199,6 +212,7 @@ export async function waitForGcloudRunCommitSsh({
     /**
      How the direct SSH probe of this machine stands, or that only gcloud can make the connection.
      */
+    // oxlint-disable-next-line no-await-in-loop -- one bounded readiness probe at a time
     const direct = await runOnGcloudMachine({
       deadlineMs: Math.min(
         READY_PROBE_TIMEOUT_MS,
@@ -209,16 +223,13 @@ export async function waitForGcloudRunCommitSsh({
       ),
       forwardStdin: false,
       name,
-      operands: (destination,) => [
-        destination,
-        '--',
-        'true',
-      ],
+      operands: probeOperands,
       program: 'ssh',
     },);
     /**
      What one `ssh -- true` probe answered, through the kept connection when one can stand, else through gcloud.
      */
+    // oxlint-disable-next-line no-await-in-loop -- one bounded readiness probe at a time
     // oxlint-disable-next-line no-await-in-loop -- one bounded readiness probe at a time
     const answer = (direct.kind === 'answer')
       ? direct.answer

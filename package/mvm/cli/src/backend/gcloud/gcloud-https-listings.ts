@@ -217,16 +217,22 @@ export async function readAggregatedRouters({
         kind: 'stop',
       };
     }
-    if (isRecord(outcome.value.items,)) {
-      for (const scope of Object.values(outcome.value.items,)) {
-        if (isRecord(scope) && Array.isArray(scope.routers))
-          items.push(...scope.routers,);
+    const pageItems = outcome.value.items;
+    if (isRecord(pageItems,)) {
+      const scopes = Object.values(pageItems,);
+      for (const scope of scopes) {
+        if (isRecord(scope) && Array.isArray(scope.routers)) {
+          const routers: readonly unknown[] = scope.routers;
+          for (const router of routers)
+            items.push(router,);
+        }
       }
     }
     /**
      Token of the next page, empty when this was the last.
      */
-    const next = ((typeof outcome.value.nextPageToken) === 'string') ? outcome.value.nextPageToken : '';
+    const token = outcome.value.nextPageToken;
+    const next = ((typeof token) === 'string') ? token : '';
     if ((next === '') || seenTokens.has(next,))
       return { items, };
     seenTokens.add(next,);

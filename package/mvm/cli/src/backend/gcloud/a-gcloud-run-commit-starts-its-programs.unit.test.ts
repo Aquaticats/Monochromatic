@@ -403,7 +403,7 @@ function startedProgramOf({
     && (script !== CLI_PATH)
     && (!script.endsWith('/package/mvm/cli/src/cli.ts',)))
     throw new Error(`unlisted absolute program start ${script} with ${raw.args.slice(1,).join(' ',)}`,);
-  if (script.endsWith('/package/mvm/cli/src/cli.ts',) || script === CLI_PATH) {
+  if ((script === CLI_PATH) || script.endsWith('/package/mvm/cli/src/cli.ts',)) {
     if (raw.args.includes('--internal-iap-tunnel',)) {
       /**
        Reason the hidden tunnel process is needed.
@@ -909,7 +909,7 @@ async function runWhole({
                 status: disk.status,
                 type: resourceUrl({
                   kind: 'diskTypes',
-                  name: (typeof disk.type === 'string')
+                  name: ((typeof disk.type) === 'string')
                     ? (disk.type.split('/')
                       .at(-1,) ?? 'hyperdisk-balanced')
                     : 'hyperdisk-balanced',
@@ -945,7 +945,7 @@ async function runWhole({
               disks: Array.isArray(instance.disks) ? instance.disks : [],
               id: INSTANCE_ID,
               labels: instance.labels,
-              machineType: (typeof instance.machineType === 'string')
+              machineType: ((typeof instance.machineType) === 'string')
                 ? instance.machineType
                 : resourceUrl({
                   kind: 'machineTypes',
@@ -996,8 +996,9 @@ async function runWhole({
     /**
      Name a body carries, narrow when it is text.
      */
-    const bodyName = ((typeof bodyValue === 'object') && (bodyValue !== null)
-      && ('name' in bodyValue) && ((typeof bodyValue.name) === 'string'))
+    const isBodyObject = ((typeof bodyValue) === 'object') && (bodyValue !== null);
+    const bodyName = (isBodyObject && ('name' in bodyValue)
+      && ((typeof bodyValue.name) === 'string'))
       ? bodyValue.name
       : '';
     if ((method === 'POST') && path.endsWith('/instances',)

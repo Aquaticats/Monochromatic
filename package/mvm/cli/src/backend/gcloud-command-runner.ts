@@ -96,14 +96,8 @@ const HTTPS_READ_VERBS: ReadonlyMap<string, readonly string[]> = new Map([
       'list',
     ]
   ],
-  [
-    'regions',
-    ['describe',]
-  ],
-  [
-    'routers',
-    ['list',]
-  ],
+  ['regions', ['describe',]],
+  ['routers', ['list',]],
   [
     'zones',
     [

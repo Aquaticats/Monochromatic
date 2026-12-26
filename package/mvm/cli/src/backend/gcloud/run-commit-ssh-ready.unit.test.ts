@@ -84,30 +84,14 @@ await describe({
             home: sandbox.home,
           },),
         };
-        /**
-         Values of the variables before this case changed them.
-         */
-        const saved = new Map<string, string | undefined>();
-        for (const [key, value,] of Object.entries(env,)) {
-          saved.set(key, process.env[key],);
-          process.env[key] = value;
-        }
-        try {
-          await waitForGcloudRunCommitSsh({
-            name: MACHINE_NAME,
-            pollMs: 1,
-            rl: { info(): void {}, },
-            timeoutMs: 10_000,
-          },);
-        }
-        finally {
-          for (const [key, value,] of saved) {
-            if (value === undefined)
-              delete process.env[key];
-            else
-              process.env[key] = value;
-          }
-        }
+        // This file runs one case in its own process, so the variables need no restore.
+        Object.assign(process.env, env,);
+        await waitForGcloudRunCommitSsh({
+          name: MACHINE_NAME,
+          pollMs: 1,
+          rl: { info(): void {}, },
+          timeoutMs: 10_000,
+        },);
         /**
          What the stand-in gcloud was asked, one joined line per call.
          */
