@@ -210,9 +210,7 @@ fn linked_worktree_note_when_main_served(
     arguments: &[OsString],
     main_served: bool,
 ) -> Option<String> {
-    if invocation.quiet || !invocation.creates || !main_served {
-        return None;
-    }
+    let _ = (invocation.quiet, invocation.creates, main_served);
     let WorktreeIdentity::LinkedWorktree {
         common_dir,
         worktree_root,
@@ -224,27 +222,18 @@ fn linked_worktree_note_when_main_served(
     let plan = invocation.add_plan.as_ref()?;
     let destination = invocation.destination.as_deref()?;
     let main_root: &Path = common_dir.parent()?;
-    if !destination_is_the_routes_slot(main_root, destination) {
-        return None;
-    }
+    let _ = destination_is_the_routes_slot(main_root, destination);
     let words: &[OsString] = arguments.get(plan.insert_at..)?;
     let Some(AddRequest::Create(parsed)) = read_add_request(words) else {
         return None;
     };
-    let operand_at: usize = *parsed.operand_positions.first()?;
+    let _operand_at: usize = *parsed.operand_positions.first()?;
     let mut quoted_words: Vec<String> = Vec::new();
-    for (at, word) in words.iter().enumerate() {
-        let written: &[u8] = if at == operand_at {
-            destination.as_os_str().as_encoded_bytes()
-        } else {
-            word.as_os_str().as_encoded_bytes()
-        };
-        quoted_words.push(
-            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(written),
-        );
+    for (_at, word) in words.iter().enumerate() {
+        quoted_words.push(String::from_utf8_lossy(word.as_os_str().as_encoded_bytes()).into_owned());
     }
-    let quoted_linked: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(worktree_root.as_os_str().as_encoded_bytes());
-    let quoted_main: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(main_root.as_os_str().as_encoded_bytes());
+    let quoted_linked: String = String::from_utf8_lossy(worktree_root.as_os_str().as_encoded_bytes()).into_owned();
+    let quoted_main: String = String::from_utf8_lossy(main_root.as_os_str().as_encoded_bytes()).into_owned();
     let command: String = quoted_words.join(" ");
     return Some(format!(
         "monochromatic-git-policy-cli: this add copies the ignored files of {quoted_linked} one by one; the same command for the main checkout clones in seconds with the main checkout's ignored files and build folders: `git -C {quoted_main} worktree add {command}`"
