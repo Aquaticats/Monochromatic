@@ -30,7 +30,8 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::{
     PROVISIONAL_MOUNT_REQUEST_DEADLINE,
-    wait_for_recorded_answer,
+    TheRequestsLiveness,
+    wait_for_recorded_answer_while_alive,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::the_request_a_clone_receipt_answers::MountRequest;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_during_a_wait::RecordedWait;
@@ -184,11 +185,12 @@ impl LiveRemovalUnmount {
         };
         // The wait is the route's own bounded poll, so it runs on the process's runtime and not on a worker a command
         // holds.
-        let receipt: CloneMountReceipt = match run_on_runtime(wait_for_recorded_answer(
+        let receipt: CloneMountReceipt = match run_on_runtime(wait_for_recorded_answer_while_alive(
             &folder,
             &request,
             self.deadline,
             pending,
+            &TheRequestsLiveness::live(),
         )) {
             Ok(Ok(found)) => found,
             Ok(Err(refusal)) => {

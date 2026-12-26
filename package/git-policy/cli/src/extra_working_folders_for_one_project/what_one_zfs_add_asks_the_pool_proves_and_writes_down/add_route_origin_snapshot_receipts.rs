@@ -8,6 +8,13 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::i
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::POLL_INTERVAL;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_wait;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::{
+    A_FEW_SECONDS,
+    LivenessRead,
+    TheRequestsLiveness,
+    read_the_requests_liveness,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::CloneMountReceipt;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder_refusals::ReceiptsRefusal;
@@ -161,8 +168,10 @@ pub(super) fn wait_for_the_receipt(
 ) -> ReceiptLook {
     let bound: std::time::Duration = the_mount_wait();
     let started: Instant = Instant::now();
+    let liveness: TheRequestsLiveness<'static> = TheRequestsLiveness::live();
+    let mut told_why: bool = false;
     let mut last: ReceiptLook = ReceiptLook::None;
-    while started.elapsed() < bound {
+    loop {
         last = fresh_answer(
             look_at_the_receipt(clone_guid, nonce, operation),
             previous_text,
@@ -171,11 +180,37 @@ pub(super) fn wait_for_the_receipt(
             return last;
         }
         let elapsed: std::time::Duration = started.elapsed();
-        if elapsed < bound {
-            let pause: std::time::Duration = POLL_INTERVAL.min(bound.saturating_sub(elapsed));
-            let _paused: Result<(), _> =
-                run_on_runtime(async move { tokio::time::sleep(pause).await });
+        if elapsed >= A_FEW_SECONDS && !told_why {
+            if let LivenessRead::Alive {
+                why,
+            } = read_the_requests_liveness(&liveness)
+            {
+                told_why = true;
+                warn(
+                    "originSnapshotReceiptWait",
+                    format!(
+                        "the wait for the {} receipt goes on after {} s: {why}; it ends when the receipt is filed or the pool's round and root's pass are over",
+                        operation.word(),
+                        elapsed.as_secs()
+                    )
+                    .as_str(),
+                );
+            }
         }
+        let left: std::time::Duration = if elapsed < bound {
+            bound.saturating_sub(elapsed)
+        } else {
+            match read_the_requests_liveness(&liveness) {
+                LivenessRead::Alive {
+                    ..
+                } => POLL_INTERVAL,
+                LivenessRead::NotAlive {
+                    ..
+                } => return last,
+            }
+        };
+        let pause: std::time::Duration = POLL_INTERVAL.min(left);
+        let _paused: Result<(), _> =
+            run_on_runtime(async move { tokio::time::sleep(pause).await });
     }
-    return last;
 }

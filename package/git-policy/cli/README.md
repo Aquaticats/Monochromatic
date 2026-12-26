@@ -2939,6 +2939,9 @@ but also the processes of this account in this command's own mount namespace sho
 such as a working directory or an open file under it,
 with each process's program,
 number and start time.
+A scan whose own namespace or own mounts are empty is still read against this process's `/proc/self/ns/mnt`
+and `/proc/self/mountinfo`,
+so a process that holds only an open folder below the clone is named too.
 
 **Seeing what the snapshots hold.**
 The commands that answer this on this repository's filesystem,
@@ -5290,6 +5293,17 @@ checkout provider startup,
 boot reconciliation or a manual sweep.
 A deadline does not cancel a durable request.
 Check the mounted state and receipt before asking for a different operation.
+A wait for an unmount receipt,
+its reversal's mount receipt or an add's origin snapshot receipt
+goes on past its 30 second deadline while the pool's open write round has run at least 0.5 seconds
+(its `/proc/spl/kstat/zfs/<pool>/txgs` file,
+readable with no privilege)
+or while a root process runs the installed root half.
+The wait ends on the matching receipt.
+A dead root half with no open round still ends the wait at that deadline in words that say so.
+A pool record that cannot be read is named in the report and keeps no wait alive.
+A wait past 5 seconds prints one warning naming the pool's open round and its seconds,
+or the root half still running its pass.
 
 Run `git monochromatic-git-policy-cli doctor` from the original checkout.
 The `zfs: unresolved-requests:` line checks the clone's dataset ID,

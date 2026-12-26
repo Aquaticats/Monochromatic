@@ -23,10 +23,12 @@ use super::{
     PROVISIONAL_MOUNT_REQUEST_DEADLINE,
     ReceiptStanding,
     StaleReason,
+    TheRequestsLiveness,
     WaitRefusal,
     reads_taken,
     standing_of,
     wait_for_answer,
+    wait_for_recorded_answer_while_alive,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
@@ -471,6 +473,158 @@ fn an_answer_filed_after_the_wait_started_ends_it() {
             "the second poll read the answer"
         );
     });
+}
+
+/// What:
+///  A stand-in `/proc` and kstat folder for one liveness probe,
+///  with `uptime` at `uptime_seconds` and one pool's open round born at `round_age_seconds` before it.
+/// Why:
+///  The controls hold the round open by a stand-in for the txgs file and never by load.
+fn a_liveness_probe(
+    name: &str,
+    uptime_seconds: f64,
+    round_age_seconds: Option<f64>,
+) -> PathBuf {
+    let root: PathBuf = fixture(name);
+    let proc_root: PathBuf = root.join("proc");
+    let kstat_root: PathBuf = root.join("kstat");
+    std::fs::create_dir_all(proc_root.as_path()).expect("the stand-in /proc is made");
+    std::fs::create_dir_all(kstat_root.join("one").as_path()).expect("the stand-in pool is made");
+    std::fs::write(
+        proc_root.join("uptime").as_path(),
+        format!("{uptime_seconds:.2} {uptime_seconds:.2}\n"),
+    )
+    .expect("the stand-in uptime is written");
+    let birth_nanos: i128 = ((uptime_seconds - round_age_seconds.unwrap_or(0.0)) * 1_000_000_000.0) as i128;
+    let txgs: String = format!(
+        "txg birth state\n1 {birth_nanos} O 0 0 0 0 0 0 0 0 0\n"
+    );
+    std::fs::write(kstat_root.join("one").join("txgs").as_path(), txgs.as_bytes())
+        .expect("the stand-in txgs file is written");
+    return root;
+}
+
+/// What:
+///  A receipt filed after the old bound is accepted while the pool's round is still open.
+/// Why:
+///  The owner's report of 2026-12-26 is the failure this prevents:
+///  a removal gave up at 30 s while the pool's write round ran 30.2 s and root's pass answered later.
+#[test]
+fn a_receipt_after_the_old_bound_is_accepted_while_the_round_is_open() {
+    let stand_in: PathBuf = a_liveness_probe("wait-alive-round", 100.0, Some(20.0));
+    let proc_root: PathBuf = stand_in.join("proc");
+    let kstat_root: PathBuf = stand_in.join("kstat");
+    let probe: TheRequestsLiveness<'_> = TheRequestsLiveness {
+        kstat_root: kstat_root.as_path(),
+        proc_root: proc_root.as_path(),
+        root_half_program: "/nonexistent-root-half",
+    };
+    let folder: ReceiptsFolder = folder("wait-alive-round-results");
+    let answer: CloneMountReceipt = receipt(NONCE, MountOperation::Unmount);
+    let publisher: CloneMountReceipt = answer.clone();
+    let publishing_folder: ReceiptsFolder = folder.clone();
+    let publish = async move {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        publishing_folder
+            .publish(&publisher)
+            .expect("the late receipt is filed");
+    };
+    runtime().block_on(async {
+        let request: MountRequest = request();
+        let waited = wait_for_recorded_answer_while_alive(
+            &folder,
+            &request,
+            Duration::from_millis(100),
+            None,
+            &probe,
+        );
+        let (found, ()) = tokio::join!(waited, publish);
+        assert_eq!(
+            found.expect("a receipt after the deadline ends the wait while the round is open"),
+            answer,
+        );
+    });
+}
+
+/// What:
+///  A root half that never answers ends the wait in the time it takes today,
+///  in words that say the root half is not running.
+/// Why:
+///  A dead root half is the state the old deadline still ends.
+#[test]
+fn a_dead_root_half_ends_the_wait_with_words_that_say_so() {
+    let stand_in: PathBuf = a_liveness_probe("wait-dead-root", 100.0, Some(0.1));
+    let proc_root: PathBuf = stand_in.join("proc");
+    let kstat_root: PathBuf = stand_in.join("kstat");
+    let probe: TheRequestsLiveness<'_> = TheRequestsLiveness {
+        kstat_root: kstat_root.as_path(),
+        proc_root: proc_root.as_path(),
+        root_half_program: "/nonexistent-root-half",
+    };
+    let folder: ReceiptsFolder = folder("wait-dead-root-results");
+    let deadline: Duration = Duration::from_millis(120);
+    let started: std::time::Instant = std::time::Instant::now();
+    let refusal: WaitRefusal = runtime()
+        .block_on(wait_for_recorded_answer_while_alive(
+            &folder,
+            &request(),
+            deadline,
+            None,
+            &probe,
+        ))
+        .expect_err("a dead root half files no receipt");
+    let elapsed: Duration = started.elapsed();
+    assert!(
+        elapsed < Duration::from_secs(2),
+        "a dead root half ends the wait in the time it takes today: {elapsed:?}"
+    );
+    let message: String = refusal.message();
+    assert!(
+        message.contains("the root half is not running"),
+        "the report names the dead root half: {message}"
+    );
+    assert!(
+        message.contains("The pool's write round is not open"),
+        "the report names the closed round: {message}"
+    );
+}
+
+/// What:
+///  A pool whose txgs file cannot be read ends the wait and says it was not read.
+/// Why:
+///  Reading txgs needs no privilege on an ordinary machine,
+///  and where it cannot be read the words say so.
+#[test]
+fn an_unreadable_pool_record_ends_the_wait_and_says_so() {
+    let stand_in: PathBuf = fixture("wait-unreadable-txgs");
+    let proc_root: PathBuf = stand_in.join("proc");
+    std::fs::create_dir_all(proc_root.as_path()).expect("the stand-in /proc is made");
+    std::fs::write(
+        proc_root.join("uptime").as_path(),
+        "100.00 100.00\n",
+    )
+    .expect("the stand-in uptime is written");
+    let kstat_root: PathBuf = stand_in.join("no-such-kstat");
+    let probe: TheRequestsLiveness<'_> = TheRequestsLiveness {
+        kstat_root: kstat_root.as_path(),
+        proc_root: proc_root.as_path(),
+        root_half_program: "/nonexistent-root-half",
+    };
+    let folder: ReceiptsFolder = folder("wait-unreadable-txgs-results");
+    let refusal: WaitRefusal = runtime()
+        .block_on(wait_for_recorded_answer_while_alive(
+            &folder,
+            &request(),
+            Duration::from_millis(80),
+            None,
+            &probe,
+        ))
+        .expect_err("an unreadable round files no receipt");
+    let message: String = refusal.message();
+    assert!(
+        message.contains("The pool's write round could not be read"),
+        "the report says the pool's round was not read: {message}"
+    );
 }
 
 /// Real private records around the existing receipt reader.

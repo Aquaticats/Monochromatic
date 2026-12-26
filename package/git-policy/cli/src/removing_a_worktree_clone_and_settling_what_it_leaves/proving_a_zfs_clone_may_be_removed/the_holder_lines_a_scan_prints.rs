@@ -190,7 +190,17 @@ pub(super) fn add_own_namespace_path_holders(
     scan: &HolderScan,
     records_root: &Path,
 ) {
-    let Some(namespace) = scan.own_namespace.as_deref() else {
+    // What: the scan's own namespace and mounts, or this process's own read of them when the scan lacked either.
+    // Why:  a handler whose `/proc/self/ns/mnt` read was refused files a scan with no own namespace,
+    //  and a holder that only has an open folder below the clone was then named by no line,
+    //  leaving the person with only "a holder in another session".
+    let own_namespace: Option<String> = match scan.own_namespace.clone() {
+        Some(namespace) if !namespace.is_empty() => Some(namespace),
+        _ => std::fs::read_link(records_root.join("self").join("ns").join("mnt"))
+            .ok()
+            .map(|target| target.to_string_lossy().into_owned()),
+    };
+    let Some(namespace) = own_namespace else {
         return;
     };
     let mut mount_points: Vec<PathBuf> = Vec::new();
@@ -198,11 +208,14 @@ pub(super) fn add_own_namespace_path_holders(
         mount_points.push(mount.mount_point.clone());
     }
     if mount_points.is_empty() {
+        mount_points = the_own_mount_points_of(records_root, scan.source.as_str());
+    }
+    if mount_points.is_empty() {
         return;
     }
     let seen = the_path_holders_the_commands_namespace_has(&TheCommandsOwnNamespace {
         records_root,
-        namespace,
+        namespace: namespace.as_str(),
         mount_points: mount_points.as_slice(),
     });
     for holder in &seen.holders {
@@ -216,4 +229,38 @@ pub(super) fn add_own_namespace_path_holders(
             escape_path(&holder.mount_point)
         ));
     }
+}
+
+/// What:
+///  The mount points this process's own namespace lists for a dataset's exact source.
+/// Why:
+///  The path-holder pass compares every path a process holds with the clone's mount points,
+///  and a scan file whose own mounts are empty still leaves the clone mounted in this namespace.
+fn the_own_mount_points_of(
+    records_root: &Path,
+    source: &str,
+) -> Vec<PathBuf> {
+    let table: String = match std::fs::read_to_string(
+        records_root.join("self").join("mountinfo").as_path(),
+    ) {
+        Ok(text) => text,
+        Err(_) => return Vec::new(),
+    };
+    let mut mount_points: Vec<PathBuf> = Vec::new();
+    for line in table.lines() {
+        let fields: Vec<&str> = line.split(' ').collect();
+        let Some(separator) = fields.iter().position(|one| *one == "-") else {
+            continue;
+        };
+        if fields.len() <= separator + 3 || fields[separator + 1] != "zfs" {
+            continue;
+        }
+        if fields[separator + 2] != source {
+            continue;
+        }
+        if let Some(point) = fields.get(4) {
+            mount_points.push(PathBuf::from(point.replace("\\040", " ")));
+        }
+    }
+    return mount_points;
 }

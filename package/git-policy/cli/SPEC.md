@@ -12933,6 +12933,25 @@ step 22 sizes it from the acceptance workload and replaces the value.
 The wait polls once every 50 milliseconds,
 which is a bounded interval and not a measured latency.
 
+A wait for an unmount receipt,
+its reversal's mount receipt and an add's origin snapshot receipt
+goes on past the 30 second deadline while the request is alive:
+while the pool's open write round has run at least 0.5 seconds in its `/proc/spl/kstat/zfs/<pool>/txgs` file,
+the normal bound the owner reported on 2026-12-26,
+or while a root process runs the installed root half,
+whose pass still answers the request.
+The wait ends on the matching receipt as before.
+A dead root half with no open round still ends the wait at the deadline,
+and the report says that the root half is not running.
+Where the `txgs` file cannot be read the report says so,
+and that reading keeps no wait alive on its own.
+Reading `txgs` needs no privilege.
+A wait past 5 seconds prints one warning line naming the pool's open round and its seconds,
+or the root half still running its pass.
+The add's wait for the clone to appear in its own mount view and the receipt wait that the mounted command,
+not the origin snapshot receipt,
+makes are not covered by this extension.
+
 #### The folder of unanswered requests
 
 A wait files one entry for its clone before it writes the durable intent,
@@ -13647,6 +13666,14 @@ Which of those threads a scan's rights reach is therefore settled by the capabil
 and not by the kind of task.
 
 #### What the scan cannot show
+
+A scan whose own namespace or own mounts could not be recorded is still read for a process of the handler's own
+namespace:
+its own `/proc/self/ns/mnt` and `/proc/self/mountinfo` name the namespace and the clone's mount points.
+So a process that holds only an open folder below the clone,
+such as `du`,
+is named with its program and process
+number rather than left as "a holder in another session".
 
 A clear result is never proof that nothing holds the clone.
 The scan sees what a live thread's namespace file names:

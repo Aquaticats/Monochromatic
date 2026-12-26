@@ -128,19 +128,50 @@ fn scan_with_the_handlers_own_holders(
 ) -> HolderScan {
     let mut added: Vec<NamespaceHolder> =
         the_processes_standing_in_other_copies(scan, records_root);
-    if let Some(namespace) = scan.own_namespace.as_deref()
-        && !scan.own_mounts.is_empty()
-    {
+    // What: the handler's own namespace and clone mount points, read from its own process records when the scan
+    //  lacked either.
+    // Why:  a scan whose `/proc/self/ns/mnt` read was refused named no own-namespace holder,
+    //  so a process holding only an open folder below the clone stayed unnamed.
+    let own_namespace: Option<String> = match scan.own_namespace.clone() {
+        Some(namespace) if !namespace.is_empty() => Some(namespace),
+        _ => std::fs::read_link(records_root.join("self").join("ns").join("mnt"))
+            .ok()
+            .map(|target| target.to_string_lossy().into_owned()),
+    };
+    if let Some(namespace) = own_namespace.as_deref() {
         let mut mount_points: Vec<PathBuf> = Vec::with_capacity(scan.own_mounts.len());
         for mount in &scan.own_mounts {
             mount_points.push(mount.mount_point.clone());
         }
-        added.extend(the_handlers_own_path_holders(
-            namespace,
-            records_root,
-            mount_points.as_slice(),
-            scan,
-        ));
+        if mount_points.is_empty()
+            && let Ok(table) = std::fs::read_to_string(
+                records_root.join("self").join("mountinfo").as_path(),
+            )
+        {
+            for line in table.lines() {
+                let fields: Vec<&str> = line.split(' ').collect();
+                let Some(separator) = fields.iter().position(|one| *one == "-") else {
+                    continue;
+                };
+                if fields.len() <= separator + 3 || fields[separator + 1] != "zfs" {
+                    continue;
+                }
+                if fields[separator + 2] != scan.source.as_str() {
+                    continue;
+                }
+                if let Some(point) = fields.get(4) {
+                    mount_points.push(PathBuf::from(point.replace("\\040", " ")));
+                }
+            }
+        }
+        if !mount_points.is_empty() {
+            added.extend(the_handlers_own_path_holders(
+                namespace,
+                records_root,
+                mount_points.as_slice(),
+                scan,
+            ));
+        }
     }
     if added.is_empty() {
         return scan.clone();

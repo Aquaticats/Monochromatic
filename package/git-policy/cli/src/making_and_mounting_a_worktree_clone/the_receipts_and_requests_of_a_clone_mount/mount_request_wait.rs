@@ -42,7 +42,11 @@ use super::the_request_a_clone_receipt_answers::{
     standing_of,
 };
 use super::unanswered_requests_during_a_wait::RecordedWait;
-use std::path::PathBuf;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::time::Duration;
 
 /// What:
@@ -65,6 +69,303 @@ use std::time::Duration;
 ///  and no round has yet exercised a product handler that attaches a mount,
 ///  which step 8 adds.
 pub const PROVISIONAL_MOUNT_REQUEST_DEADLINE: Duration = Duration::from_millis(30_000);
+
+/// What:
+///  How long a pool's write round runs before the wait reads it as still writing.
+/// Why:
+///  The owner's report of 2026-12-26 measured normal rounds under 0.5 s on the real pool,
+///  and three rounds of 18.7,
+///  30.2 and 15.0 s while a removal waited.
+///  Reading the pool's own `/proc/spl/kstat/zfs/<pool>/txgs` needs no privilege,
+///  and a round past this normal bound keeps the wait alive.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_ROUND_IS_LONG = 500n;
+/// ```
+pub const A_ROUND_IS_LONG: Duration = Duration::from_millis(500);
+
+/// What:
+///  How long a wait runs before it tells the person once why it is still waiting.
+/// Why:
+///  The owner asked that while waiting longer than a few seconds the person read once why,
+///  with the seconds of the open write round.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_FEW_SECONDS = 5000n;
+/// ```
+pub const A_FEW_SECONDS: Duration = Duration::from_secs(5);
+
+/// The folder the pool keeps its kstat files under.
+pub const POOL_KSTAT_ROOT: &str = "/proc/spl/kstat/zfs";
+
+/// The tree this process reads mount namespaces and uptime from.
+pub const PROC_ROOT: &str = "/proc";
+
+/// The program root's installed copy runs at.
+/// Why:
+///  Copied from `attaching_a_zfs_clone_folder`'s `ROOT_COPY_PATH`,
+///  which the root modes and the add name,
+///  so a root pass that is running is recognised by the program it runs.
+pub const ROOT_HALF_PROGRAM: &str =
+    "/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets";
+
+/// What:
+///  Where the wait reads whether its request is still alive.
+/// Why:
+///  A control hands in a stand-in `/proc` and kstat folder,
+///  and the release reads this machine's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Liveness = { kstatRoot: string; procRoot: string; rootHalfProgram: string };
+/// ```
+pub struct TheRequestsLiveness<'a> {
+    /// The folder holding each pool's `txgs` file.
+    pub kstat_root: &'a Path,
+    /// The process tree and `uptime` file.
+    pub proc_root: &'a Path,
+    /// The program root's installed copy runs at.
+    pub root_half_program: &'a str,
+}
+
+impl TheRequestsLiveness<'static> {
+    /// What:
+    ///  The release's own reads:
+    ///  this machine's `/proc` and kstat folder.
+    /// Why:
+    ///  Reading the pool's write round needs no privilege.
+    pub const fn live() -> TheRequestsLiveness<'static> {
+        return TheRequestsLiveness {
+            kstat_root: Path::new(POOL_KSTAT_ROOT),
+            proc_root: Path::new(PROC_ROOT),
+            root_half_program: ROOT_HALF_PROGRAM,
+        };
+    }
+
+    /// What:
+    ///  A probe that never finds the request alive,
+    ///  so a bounded wait keeps its exact deadline.
+    /// Why:
+    ///  Controls of the old deadline need a wait that does not read the host they run on.
+    pub const fn dead() -> TheRequestsLiveness<'static> {
+        return TheRequestsLiveness {
+            kstat_root: Path::new("/nonexistent-kstat-root"),
+            proc_root: Path::new("/nonexistent-proc-root"),
+            root_half_program: ROOT_HALF_PROGRAM,
+        };
+    }
+}
+
+/// What:
+///  What one liveness read answered.
+/// Why:
+///  The wait either goes on with the reason a person reads once,
+///  or ends with the words that say why it ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LivenessRead = { alive: true; why: string } | { alive: false; why: string };
+/// ```
+pub enum LivenessRead {
+    /// The pool's round is still open or root's pass still runs.
+    Alive {
+        /// The reason a person reads.
+        why: String,
+    },
+    /// Neither is true,
+    /// or neither could be read.
+    NotAlive {
+        /// The words the timeout report carries.
+        why: String,
+    },
+}
+
+/// What:
+///  What one read of the pool's `txgs` file came to.
+/// Why:
+///  An unreadable file is its own answer,
+///  so a report says it was not read rather than that no round was open.
+enum RoundRead {
+    /// The open write round has run at least `A_ROUND_IS_LONG`.
+    OpenFor(Duration),
+    /// No write round is open long.
+    Quiet,
+    /// The pool's round could not be read.
+    Unread(String),
+}
+
+/// What:
+///  Read the pool's open write round from its own kstat file.
+/// Why:
+///  `/proc/spl/kstat/zfs/<pool>/txgs` prints the open transaction group with state `O`
+///  and its birth in nanoseconds on the boot clock,
+///  and reading it needs no privilege.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const round = readTheOpenRound('/proc/spl/kstat/zfs', '/proc');
+/// ```
+fn read_the_open_round(
+    kstat_root: &Path,
+    proc_root: &Path,
+) -> RoundRead {
+    let uptime_path: PathBuf = proc_root.join("uptime");
+    let uptime_text: String = match std::fs::read_to_string(uptime_path.as_path()) {
+        Ok(text) => text,
+        Err(error) => {
+            return RoundRead::Unread(format!(
+                "{} could not be read ({error})",
+                uptime_path.display()
+            ));
+        }
+    };
+    let Some(seconds) = uptime_text
+        .split_whitespace()
+        .next()
+        .and_then(|one| one.parse::<f64>().ok())
+    else {
+        return RoundRead::Unread(format!(
+            "{} held no seconds figure",
+            uptime_path.display()
+        ));
+    };
+    let uptime_nanos: i128 = (seconds * 1_000_000_000.0) as i128;
+    let pools = match std::fs::read_dir(kstat_root) {
+        Ok(listed) => listed,
+        Err(error) => {
+            return RoundRead::Unread(format!(
+                "{} could not be listed ({error})",
+                kstat_root.display()
+            ));
+        }
+    };
+    let mut longest: Option<Duration> = None;
+    let mut unread: Option<String> = None;
+    for pool in pools {
+        let Ok(entry) = pool else {
+            continue;
+        };
+        let txgs_path: PathBuf = entry.path().join("txgs");
+        let text: String = match std::fs::read_to_string(txgs_path.as_path()) {
+            Ok(text) => text,
+            Err(error) => {
+                unread = Some(format!("{} could not be read ({error})", txgs_path.display()));
+                continue;
+            }
+        };
+        for line in text.lines().skip(1) {
+            let mut fields = line.split_whitespace();
+            let _txg = fields.next();
+            let Some(birth) = fields.next().and_then(|one| one.parse::<i128>().ok()) else {
+                continue;
+            };
+            let Some(state) = fields.next() else {
+                continue;
+            };
+            if state != "O" {
+                continue;
+            }
+            let age_nanos: i128 = uptime_nanos.saturating_sub(birth).max(0);
+            let age: Duration = Duration::from_nanos(u64::try_from(age_nanos).unwrap_or(u64::MAX));
+            if longest.is_none_or(|held| age > held) {
+                longest = Some(age);
+            }
+        }
+    }
+    if let Some(age) = longest
+        && age >= A_ROUND_IS_LONG
+    {
+        return RoundRead::OpenFor(age);
+    }
+    if let Some(said) = unread {
+        return RoundRead::Unread(said);
+    }
+    return RoundRead::Quiet;
+}
+
+/// What:
+///  Whether root's pass still runs,
+///  read from the process table.
+/// Why:
+///  Root's handler is a short-lived process that runs one pass,
+///  so a live process running that program is a pass still running,
+///  and a process tree with none is a dead root half.
+fn the_root_half_runs(
+    proc_root: &Path,
+    program: &str,
+) -> Result<bool, String> {
+    let listing = match std::fs::read_dir(proc_root) {
+        Ok(listed) => listed,
+        Err(error) => return Err(format!("{} could not be listed ({error})", proc_root.display())),
+    };
+    for entry in listing {
+        let Ok(entry) = entry else {
+            continue;
+        };
+        let name: String = entry.file_name().to_string_lossy().into_owned();
+        if !name.chars().all(|character| character.is_ascii_digit()) {
+            continue;
+        }
+        let cmdline: PathBuf = entry.path().join("cmdline");
+        let Ok(bytes) = std::fs::read(cmdline.as_path()) else {
+            continue;
+        };
+        let first: &[u8] = bytes.split(|byte| *byte == 0).next().unwrap_or(&[]);
+        if first == program.as_bytes() {
+            return Ok(true);
+        }
+    }
+    return Ok(false);
+}
+
+/// What:
+///  Whether the request this wait answers is still alive,
+///  and the words that say so.
+/// Why:
+///  The wait goes on while the pool's round is open or root's pass runs,
+///  and a dead root half with no open round ends it as before.
+///  Where the pool's round cannot be read the report says so,
+///  and the root half alone decides.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const read = readTheRequestsLiveness(liveness);
+/// ```
+pub fn read_the_requests_liveness(liveness: &TheRequestsLiveness<'_>) -> LivenessRead {
+    let round: RoundRead = read_the_open_round(liveness.kstat_root, liveness.proc_root);
+    let root_half = the_root_half_runs(liveness.proc_root, liveness.root_half_program);
+    let pool_writing: Option<Duration> = match &round {
+        RoundRead::OpenFor(age) => Some(*age),
+        RoundRead::Quiet | RoundRead::Unread(_) => None,
+    };
+    let root_running: bool = matches!(root_half, Ok(true));
+    if pool_writing.is_some() || root_running {
+        let mut parts: Vec<String> = Vec::new();
+        if let Some(age) = pool_writing {
+            parts.push(format!("the pool is still writing (its open write round has run {} s)", age.as_secs()));
+        }
+        if root_running {
+            parts.push(String::from("the root half is still running its pass"));
+        }
+        return LivenessRead::Alive {
+            why: parts.join(", and "),
+        };
+    }
+    let pool_word: String = match &round {
+        RoundRead::Unread(said) => format!("The pool's write round could not be read ({said}), so it did not keep the wait going"),
+        RoundRead::Quiet | RoundRead::OpenFor(_) => String::from("The pool's write round is not open"),
+    };
+    let root_word: String = match root_half {
+        Ok(true) => String::from("the root half is still running its pass"),
+        Ok(false) => String::from("the root half is not running"),
+        Err(said) => format!("the root half could not be checked ({said})"),
+    };
+    return LivenessRead::NotAlive {
+        why: format!("{pool_word}, and {root_word}"),
+    };
+}
 
 /// What:
 ///  How long one poll waits between reads of the receipts directory.
@@ -163,6 +464,9 @@ pub enum WaitRefusal {
         /// The deadline,
         /// in milliseconds.
         deadline_millis: u128,
+        /// Why the wait ended with no matching receipt,
+        /// the pool's round and the root half's state.
+        why_the_wait_ended: String,
     },
     /// The receipts directory or a file could not be used.
     Receipts(ReceiptsRefusal),
@@ -189,6 +493,7 @@ impl WaitRefusal {
                 request,
                 last,
                 deadline_millis,
+                why_the_wait_ended,
             } => {
                 let operation: &str = request.operation.word();
                 let observed: String = match last {
@@ -196,7 +501,7 @@ impl WaitRefusal {
                     None => String::from("No receipt was on the file at the deadline."),
                 };
                 format!(
-                    "no result for this request was filed within {deadline_millis} milliseconds, so the {operation} was not confirmed in the caller's view. The request is operation `{operation}` under nonce {} for dataset GUID {} in boot {}. {observed} A deadline is not cancellation: the durable request stays on the clone and a later sweep may still act on it, so inspect before writing another request.{NEXT_RETRY_AFTER_A_DEADLINE} Ways forward: read the receipt files under {RESULTS_DIRECTORY}, one per clone dataset and named for that dataset's GUID, and check the slot's mount state before resuming the command that requested this {operation}. {MOUNT_EVENT_JOURNAL} {NO_DOCTOR_LINE_AND_NO_INSTALLED_UNIT}; do not retry a conflicting request until the clone's intent and mount state have been verified.",
+                    "no result for this request was filed within {deadline_millis} milliseconds, so the {operation} was not confirmed in the caller's view. The request is operation `{operation}` under nonce {} for dataset GUID {} in boot {}. {observed} {why_the_wait_ended}. A deadline is not cancellation: the durable request stays on the clone and a later sweep may still act on it, so inspect before writing another request.{NEXT_RETRY_AFTER_A_DEADLINE} Ways forward: read the receipt files under {RESULTS_DIRECTORY}, one per clone dataset and named for that dataset's GUID, and check the slot's mount state before resuming the command that requested this {operation}. {MOUNT_EVENT_JOURNAL} {NO_DOCTOR_LINE_AND_NO_INSTALLED_UNIT}; do not retry a conflicting request until the clone's intent and mount state have been verified.",
                     request.nonce.as_str(),
                     request.dataset.file_name(),
                     request.boot
@@ -227,7 +532,31 @@ pub async fn wait_for_answer(
     request: &MountRequest,
     deadline: Duration,
 ) -> Result<CloneMountReceipt, WaitRefusal> {
-    return wait_for_recorded_answer(folder, request, deadline, None).await;
+    return wait_for_bounded_answer(folder, request, deadline, None, &TheRequestsLiveness::dead()).await;
+}
+
+/// What:
+///  Wait for the receipt that answers `request`,
+///  going on past `deadline` while the request is alive,
+///  which means the pool's write round is still open or root's pass still runs.
+/// Why:
+///  A removal gave up at 30 s while the pool's write rounds ran 18.7,
+///  30.2 and 15.0 s
+///  and root's pass had started at 14:30:43 and got past its start check at 14:31:25
+///  (owner's report of 2026-12-26).
+///  A dead root half with no open round still ends the wait at the deadline with words that say so.
+///
+/// # Errors
+/// The receipts directory or a file could not be used,
+/// the read could not be given to the blocking pool,
+/// or the wait ended with no matching receipt.
+pub async fn wait_for_answer_while_alive(
+    folder: &ReceiptsFolder,
+    request: &MountRequest,
+    deadline: Duration,
+) -> Result<CloneMountReceipt, WaitRefusal> {
+    return wait_for_recorded_answer_while_alive(folder, request, deadline, None, &TheRequestsLiveness::live())
+        .await;
 }
 
 /// What:
@@ -244,23 +573,95 @@ pub(crate) async fn wait_for_recorded_answer(
     folder: &ReceiptsFolder,
     request: &MountRequest,
     deadline: Duration,
+    pending: Option<RecordedWait>,
+) -> Result<CloneMountReceipt, WaitRefusal> {
+    return wait_for_bounded_answer(folder, request, deadline, pending, &TheRequestsLiveness::dead()).await;
+}
+
+/// What:
+///  The recorded-answer wait that goes on while the request is alive,
+///  for the removal and its reversal.
+/// Why:
+///  A request whose pool is writing or whose root pass runs is still answered later,
+///  so the wait ends on its receipt and not on a clock alone.
+///
+/// # Errors
+/// The receipts directory or a file could not be used,
+/// the read could not be given to the blocking pool,
+/// or the wait ended with no matching receipt.
+pub(crate) async fn wait_for_recorded_answer_while_alive(
+    folder: &ReceiptsFolder,
+    request: &MountRequest,
+    deadline: Duration,
+    pending: Option<RecordedWait>,
+    liveness: &TheRequestsLiveness<'_>,
+) -> Result<CloneMountReceipt, WaitRefusal> {
+    return wait_for_bounded_answer(folder, request, deadline, pending, liveness).await;
+}
+
+/// What:
+///  The one poll loop,
+///  bounded by `deadline` alone or extended while the request is alive.
+/// Why:
+///  One loop keeps the receipt reading,
+///  the stale observation and the warning line the same for every caller.
+async fn wait_for_bounded_answer(
+    folder: &ReceiptsFolder,
+    request: &MountRequest,
+    deadline: Duration,
     mut pending: Option<RecordedWait>,
+    liveness: &TheRequestsLiveness<'_>,
 ) -> Result<CloneMountReceipt, WaitRefusal> {
     let started: tokio::time::Instant = tokio::time::Instant::now();
     let mut last: Option<LastObservation> = None;
+    let mut told_why: bool = false;
     loop {
         // The read is raced against what is left of the deadline, so a read the filesystem holds past its time answers the
         // report rather than the wait: a job of the blocking pool cannot be cancelled, so dropping its handle only stops this
         // wait from hearing it, which is what a deadline asks for.
         let read = read_the_receipt(folder, request, pending.take(), started, deadline);
         let observation = match remaining(started.elapsed(), deadline) {
-            None => read.await?,
+            None => {
+                let ended: LivenessRead = read_the_requests_liveness(liveness);
+                match ended {
+                    LivenessRead::Alive {
+                        why,
+                    } => {
+                        tell_once_why(&mut told_why, started.elapsed(), request, why.as_str());
+                        read.await?
+                    }
+                    LivenessRead::NotAlive {
+                        why,
+                    } => return Err(timeout_report(request, last, deadline, why)),
+                }
+            }
             Some(left) => tokio::select! {
                 biased;
                 outcome = read => outcome?,
-                () = tokio::time::sleep(left) => return Err(timeout_report(request, last, deadline)),
+                () = tokio::time::sleep(left) => {
+                    let ended: LivenessRead = read_the_requests_liveness(liveness);
+                    match ended {
+                        LivenessRead::Alive {
+                            why,
+                        } => {
+                            tell_once_why(&mut told_why, started.elapsed(), request, why.as_str());
+                            continue;
+                        }
+                        LivenessRead::NotAlive {
+                            why,
+                        } => return Err(timeout_report(request, last, deadline, why)),
+                    }
+                }
             },
         };
+        if started.elapsed() >= A_FEW_SECONDS && !told_why {
+            if let LivenessRead::Alive {
+                why,
+            } = read_the_requests_liveness(liveness)
+            {
+                tell_once_why(&mut told_why, started.elapsed(), request, why.as_str());
+            }
+        }
         pending = observation.pending;
         match observation.answer {
             Ok(Some(standing)) => match standing {
@@ -289,8 +690,18 @@ pub(crate) async fn wait_for_recorded_answer(
             }
             Err(refusal) => return Err(WaitRefusal::Receipts(refusal)),
         }
-        let Some(left) = remaining(started.elapsed(), deadline) else {
-            return Err(timeout_report(request, last, deadline));
+        let left: Duration = match remaining(started.elapsed(), deadline) {
+            Some(left) => left,
+            None => {
+                match read_the_requests_liveness(liveness) {
+                    LivenessRead::Alive {
+                        ..
+                    } => MOUNT_REQUEST_POLL_INTERVAL,
+                    LivenessRead::NotAlive {
+                        why,
+                    } => return Err(timeout_report(request, last, deadline, why)),
+                }
+            }
         };
         tokio::time::sleep(MOUNT_REQUEST_POLL_INTERVAL.min(left)).await;
     }
@@ -364,17 +775,48 @@ struct Observation {
     pending: Option<RecordedWait>,
 }
 
-/// The deadline's report for `request`,
-/// with what the wait last saw.
+/// What:
+///  Tell the person once,
+///  after a few seconds,
+///  why the wait is still going.
+/// Why:
+///  A wait past the deadline with no word looks hung,
+///  and the pool's open write round's seconds are what explains it.
+fn tell_once_why(
+    told: &mut bool,
+    elapsed: Duration,
+    request: &MountRequest,
+    why: &str,
+) {
+    if *told || elapsed < A_FEW_SECONDS {
+        return;
+    }
+    *told = true;
+    warn(
+        "mountRequestWait",
+        format!(
+            "the wait for the {} receipt goes on after {} s: {why}; it ends when the receipt is filed or the pool's round and root's pass are over",
+            request.operation.word(),
+            elapsed.as_secs()
+        )
+        .as_str(),
+    );
+}
+
+/// What:
+///  The deadline's report for `request`,
+///  with what the wait last saw and why it ended.
 fn timeout_report(
     request: &MountRequest,
     last: Option<LastObservation>,
     deadline: Duration,
+    why_the_wait_ended: String,
 ) -> WaitRefusal {
     return WaitRefusal::TimedOut {
         request: Box::new(request.clone()),
         last,
         deadline_millis: deadline.as_millis(),
+        why_the_wait_ended,
     };
 }
 
