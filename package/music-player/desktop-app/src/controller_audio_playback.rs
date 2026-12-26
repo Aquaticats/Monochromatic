@@ -46,16 +46,17 @@ use monochromatic_file_read_ahead::Readiness;
 use std::path::Path;
 
 /// What:
-///      `use crate::audio_meter::MeterReporter` brings the once-a-second reporter for the output's counters.
+///      `use monochromatic_sound_engine::MeterReporter` brings the once-a-second reporter for the output's counters
+///      from the sound engine crate (`package/sound-engine/core-rust`).
 /// Why:
 ///      The engine loop owns one,
 ///  and these methods feed it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { MeterReporter } from "./audioMeter";
+/// import { MeterReporter } from "monochromatic-sound-engine";
 /// ```
-use crate::audio_meter::MeterReporter;
+use monochromatic_sound_engine::MeterReporter;
 /// What:
 ///      `use crate::command::Update` brings the engine-to-window message enum.
 /// Why:
