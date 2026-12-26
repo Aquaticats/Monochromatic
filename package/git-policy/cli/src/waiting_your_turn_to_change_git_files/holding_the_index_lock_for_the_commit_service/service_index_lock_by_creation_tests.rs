@@ -185,7 +185,7 @@ fn a_lock_that_exists_is_never_removed_or_replaced_by_the_fallback() {
     assert!(
         said.contains(lock.to_string_lossy().as_ref())
             && said.contains("removing the file")
-            && said.contains("was not made"),
+            && said.contains("this wait ends"),
         "the person is told which file this is and how to clear it: {said}"
     );
     assert_eq!(

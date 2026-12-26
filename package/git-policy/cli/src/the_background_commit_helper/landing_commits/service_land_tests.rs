@@ -1085,7 +1085,10 @@ fn an_absent_pid_number_is_waited_for_and_changes_nothing() {
         },
     );
     let heard: Vec<Announce> = said.lock().expect("a poisoned lock").clone();
-    assert_eq!(answered, Err(FailureCode::IndexInUse));
+    assert!(
+        matches!(answered, Ok(outcomes) if matches!(outcomes.as_slice(), [Outcome::Held { .. }])),
+        "the commit is held at its ceiling: {answered:?}"
+    );
     assert!(
         heard.iter().any(|note| { return matches!(note, Announce::Waiting(text) if text.contains(format!("PID {gone_pid}").as_str()) && text.contains("another PID namespace")); }),
         "the number the PID file holds is said, and why it proves nothing: {heard:?}"
@@ -1107,15 +1110,21 @@ fn an_absent_pid_number_is_waited_for_and_changes_nothing() {
     );
     assert_eq!(
         list_intents(world.context.journal.as_path(), OPEN_EXTENSION).len(),
-        0
+        1,
+        "the held batch keeps its intent for the settlement"
     );
-    assert_eq!(
+    assert!(
         git_text(
             world.repo.as_path(),
-            &["for-each-ref", "refs/worktree/cli-git-service/"]
-        ),
-        "",
-        "the objects were made, so the scratch branch is removed with the refusal"
+            &[
+                "for-each-ref",
+                "--format=%(refname)",
+                "refs/worktree/cli-git-service/"
+            ]
+        )
+        .trim()
+        .starts_with("refs/worktree/cli-git-service/1"),
+        "the held commit stays on the scratch branch"
     );
     remove(world.root.as_path());
 }
@@ -1407,12 +1416,12 @@ fn land_at_the_ceiling(
     return (answered, heard);
 }
 
-/// A foreign owner nothing proves alive that keeps `index.lock` past the ceiling:
-/// the batch is withdrawn before anything moved,
-/// the built commit is kept on a side ref that the message names,
+/// A foreign lock that keeps `index.lock` past the ceiling:
+/// the commit is held before anything moved,
+/// the held record names the lock and the branch has not moved,
 /// the person's index and the foreign lock stand,
-/// no intent is left,
-///  and a restart of the service lands nothing.
+/// the intent stays for the settlement,
+///  and a restart while the lock still stands moves nothing.
 #[test]
 fn a_foreign_index_lock_at_the_ceiling_withdraws_the_commit_and_keeps_it_on_a_side_ref() {
     let world: World = world("service-land-ceiling-withdraws");
@@ -1421,22 +1430,31 @@ fn a_foreign_index_lock_at_the_ceiling_withdraws_the_commit_and_keeps_it_on_a_si
     let lock: PathBuf = world.repo.join(".git/index.lock");
     std::fs::write(&lock, "foreign").expect("foreign lock");
     let (answered, said) = land_at_the_ceiling(&world, vec![request]);
-    assert_eq!(answered, Err(FailureCode::IndexInUse));
-    let kept: String = git_text(
-        world.repo.as_path(),
-        &["for-each-ref", "--format=%(refname)", "refs/cli-git/kept/"],
+    assert!(
+        matches!(answered, Ok(outcomes) if matches!(outcomes.as_slice(), [Outcome::Held { .. }])),
+        "the commit is held at its ceiling: {answered:?}"
     );
-    assert_eq!(
-        kept, "refs/cli-git/kept/1",
-        "the built commit is kept on a side ref"
+    let scratch: String = git_text(
+        world.repo.as_path(),
+        &[
+            "for-each-ref",
+            "--format=%(refname)",
+            "refs/worktree/cli-git-service/",
+        ],
+    );
+    assert!(
+        scratch
+            .trim()
+            .starts_with("refs/worktree/cli-git-service/1"),
+        "the held commit stays on the scratch branch: {scratch:?}"
     );
     let subject: String = git_text(
         world.repo.as_path(),
-        &["log", "-1", "--format=%s", "refs/cli-git/kept/1"],
+        &["log", "-1", "--format=%s", scratch.trim()],
     );
     assert_eq!(
         subject, "message of mine",
-        "the side ref holds the commit that was built"
+        "the scratch branch holds the commit that was built"
     );
     assert_eq!(
         git_text(world.repo.as_path(), &["rev-parse", "HEAD"]),
@@ -1449,44 +1467,33 @@ fn a_foreign_index_lock_at_the_ceiling_withdraws_the_commit_and_keeps_it_on_a_si
     );
     assert_eq!(
         list_intents(world.context.journal.as_path(), OPEN_EXTENSION).len(),
-        0,
-        "no intent is left to land it later"
-    );
-    assert_eq!(
-        git_text(
-            world.repo.as_path(),
-            &["for-each-ref", "refs/worktree/cli-git-service/"]
-        ),
-        "",
-        "the scratch branch is gone"
+        1,
+        "the held batch keeps its intent to land later"
     );
     let texts: Vec<String> = said
         .iter()
         .filter_map(|note| {
-            return if let Announce::Waiting(text) = note {
-                Some(text.clone())
-            } else {
-                None
+            return match note {
+                Announce::Waiting(text) | Announce::Holder(text) => Some(text.clone()),
+                _ => None,
             };
         })
         .collect();
     let ending: String = texts.join("");
     assert!(
-        ending.contains("refs/cli-git/kept/1")
-            && ending.contains("was not made")
-            && ending.contains("still held"),
-        "{ending}"
+        ending.contains("is held") && ending.contains("index.lock"),
+        "the held answer and the lock are named: {ending}"
     );
     assert!(
         ending.contains("an owner nothing proves alive"),
         "the blocker is named with its evidence: {ending}"
     );
-    // A restart of the service finds nothing to settle, and the branch still has not moved.
-    assert!(
-        recover(&world.context).is_empty(),
-        "nothing is left for a restart to land"
+    let _recovered = recover(&world.context);
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "HEAD"]),
+        head,
+        "a restart while the lock stands moves nothing"
     );
-    assert_eq!(git_text(world.repo.as_path(), &["rev-parse", "HEAD"]), head);
     remove(world.root.as_path());
 }
 
@@ -1498,29 +1505,49 @@ fn a_proven_holder_at_the_ceiling_is_named_in_the_withdrawal() {
     let request: CommitRequest = request(&world, "mine", "mine.txt", "mine\n");
     let lock: PathBuf = world.repo.join(".git/index.lock");
     std::fs::write(&lock, "foreign").expect("foreign lock");
+    let program_dir: PathBuf = world.root.join("live-holder");
+    std::fs::create_dir_all(program_dir.as_path()).expect("holder folder");
+    let program: PathBuf = program_dir.join("git");
+    std::fs::copy("/bin/sleep", program.as_path()).expect("a copy named git");
+    let mut holder = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
+        std::process::Command::new(program.as_path())
+            .arg("30")
+            .current_dir(world.repo.as_path())
+            .stdin(std::process::Stdio::from(
+                std::fs::File::open(lock.as_path()).expect("the lock descriptor"),
+            ))
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null()),
+    )
+    .expect("a live Git holding the lock");
+    let holder_pid: u32 = holder.id();
+    std::thread::sleep(std::time::Duration::from_millis(50));
     std::fs::write(
         crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.repo.join(".git/index").as_path()),
-        format!("pid {}\n", std::process::id()),
+        format!("pid {holder_pid}\n"),
     )
     .expect("PID file");
     let (answered, said) = land_at_the_ceiling(&world, vec![request]);
-    assert_eq!(answered, Err(FailureCode::IndexInUse));
+    assert!(
+        matches!(answered, Ok(outcomes) if matches!(outcomes.as_slice(), [Outcome::Held { .. }])),
+        "the commit is held at its ceiling: {answered:?}"
+    );
     let texts: Vec<String> = said
         .iter()
         .filter_map(|note| {
-            return if let Announce::Waiting(text) = note {
-                Some(text.clone())
-            } else {
-                None
+            return match note {
+                Announce::Waiting(text) | Announce::Holder(text) => Some(text.clone()),
+                _ => None,
             };
         })
         .collect();
     let ending: String = texts.join("");
     assert!(
-        ending.contains(format!("PID {}", std::process::id()).as_str())
-            && ending.contains("still held"),
+        ending.contains(format!("PID {holder_pid}").as_str()) && ending.contains("still held"),
         "{ending}"
     );
+    holder.kill().expect("holder ends");
+    let _waited = wait_within(holder, A_CHILD_ENDS_WITHIN);
     remove(world.root.as_path());
 }
 
@@ -3639,7 +3666,10 @@ fn a_withdrawal_forces_the_records_it_wrote() {
         return land_batch(&context, 1, &[request]);
     });
     let events: Vec<String> = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::take_events();
-    assert_eq!(answered, Err(FailureCode::IndexInUse));
+    assert!(
+        matches!(answered, Ok(outcomes) if matches!(outcomes.as_slice(), [Outcome::Held { .. }])),
+        "the commit is held at its ceiling: {answered:?}"
+    );
     let (waited, queued) = syncs_of(events.as_slice());
     assert!(
         waited.contains(&String::from("intent-file"))

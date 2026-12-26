@@ -2673,10 +2673,9 @@ fn a_batch_withdrawn_at_the_index_lock_ceiling_owes_nothing() {
     let (_lock, mut holder): (PathBuf, std::process::Child) =
         hold_the_index(&world, world.root.join("release-the-index").as_path());
     let landing = land_batch(&world.context, 1, std::slice::from_ref(&waited));
-    assert_eq!(
-        landing.err(),
-        Some(FailureCode::IndexInUse),
-        "the commit is withdrawn at its ceiling"
+    assert!(
+        matches!(&landing, Ok(outcomes) if matches!(outcomes.as_slice(), [Outcome::Held { .. }])),
+        "the commit is held at its ceiling: {landing:?}"
     );
     assert_eq!(
         git_text(world.repo.as_path(), &["rev-parse", "HEAD"]),
