@@ -234,6 +234,19 @@ so common tools can open and search the file.
   adding one changes the header,
   and it has nowhere to look up a text.
 
+### First real run
+
+On 2026-12-26 `duplicate-prose embed` gave all 95065 different texts of the repository a vector:
+98 requests,
+6879783 tokens,
+0.83 US dollars at list price,
+533 seconds.
+The file took 446 MB,
+because the table was declared `WITHOUT ROWID` and each row spilled into a page of its own.
+An ordinary table with an index takes 136 MB,
+measured with rows of the same size;
+the next schema version changes to it.
+
 ## Open
 
 - The cut-offs rest on 34 real and 74 false pairs that Claude judged alone.
