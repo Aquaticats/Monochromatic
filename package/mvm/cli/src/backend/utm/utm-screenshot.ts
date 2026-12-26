@@ -40,8 +40,6 @@ const l = tagged({ tag: 'mvm', },);
  @param alias - SSH alias of the Mac
 
  @param name - machine name
-
- @returns never
  */
 function macosScreenshotRefusal({
   alias,
@@ -62,8 +60,6 @@ function macosScreenshotRefusal({
  @param alias - SSH alias of the Mac
 
  @param name - machine name
-
- @returns never
  */
 function linuxScreenshotRefusal({
   alias,
@@ -204,7 +200,9 @@ async function saveWindowsGuestScreenshot({
     /**
      Text QEMU's monitor answered, when the answer carried one.
      */
-    const reply = (newline === -1) ? '' : answer.slice(newline + 1,)
+    const reply = (newline === -1)
+    ? ''
+    : answer.slice(newline + 1,)
       .trim();
     if (reply.includes('not active',) || reply.includes('Display output',)) {
       throw new Error(`machine ${name} on host ${alias} has no display output yet: QEMU's monitor answered "${reply.slice(
@@ -220,11 +218,7 @@ async function saveWindowsGuestScreenshot({
   /**
    Base64 picture text after the first line.
    */
-  const encoded = answer.slice(newline + 1,)
-    .replaceAll(
-      /\s/g,
-      '',
-    );
+  const encoded = answer.slice(newline + 1,);
   /**
    Decoded PPM bytes.
    */
@@ -241,7 +235,7 @@ async function saveWindowsGuestScreenshot({
   }
   await writeFile(
     target,
-    encodePng(picture,),
+    await encodePng(picture,),
   );
   rl.info(`saved the screen of ${name} (${String(picture.width,)}x${String(picture.height,)}) to ${target}`,);
   return target;
@@ -254,7 +248,9 @@ async function saveWindowsGuestScreenshot({
 /**
  Saves a picture of one UTM backend machine's screen to a local file.
 
- @param args - machine name and local file path
+ @param file - local path of the PNG to write
+
+ @param name - machine name
 
  @returns the picture's local absolute path
 
@@ -265,7 +261,10 @@ async function saveWindowsGuestScreenshot({
  const saved = await screenshot({ file: 'win.png', name: 'win-1' });
  ```
  */
-export async function screenshot({ file, name, }: Parameters<NonNullable<Backend['screenshot']>>[0],): Promise<string> {
+export async function screenshot({
+  file,
+  name,
+}: Parameters<NonNullable<Backend['screenshot']>>[0],): Promise<string> {
   /**
    Alias of the Mac.
    */
@@ -298,7 +297,7 @@ export async function screenshot({ file, name, }: Parameters<NonNullable<Backend
       target,
     },);
   }
-  linuxScreenshotRefusal({
+  return linuxScreenshotRefusal({
     alias,
     name,
   },);

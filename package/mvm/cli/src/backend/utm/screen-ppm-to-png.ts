@@ -6,7 +6,8 @@
  @module
  */
 
-import { deflateSync, } from 'node:zlib';
+import { promisify, } from 'node:util';
+import { deflate, } from 'node:zlib';
 
 //region Reading
 
@@ -48,38 +49,40 @@ export function isAllBlack(picture: ScreenPicture,): boolean {
  */
 function readTokens(data: Buffer,): { readonly offset: number; readonly tokens: readonly string[]; } {
   /**
-   Header tokens read so far.
+   Scanner state: header tokens read so far and the current byte index.
    */
-  const tokens: string[] = [];
-  let index = 0;
-  while (tokens.length < 4) {
-    while ((index < data.length) && ((data[index] === 0x20) || (data[index] === 0x0A)
-      || (data[index] === 0x0D) || (data[index] === 0x09))) {
-      index += 1;
+  const state: { index: number; readonly tokens: string[] } = {
+    index: 0,
+    tokens: [],
+  };
+  while (state.tokens.length < 4) {
+    while ((state.index < data.length) && ((data[state.index] === 0x20) || (data[state.index] === 0x0A)
+      || (data[state.index] === 0x0D) || (data[state.index] === 0x09))) {
+      state.index += 1;
     }
-    if (data[index] === 0x23) {
-      while ((index < data.length) && (data[index] !== 0x0A))
-        index += 1;
+    if (data[state.index] === 0x23) {
+      while ((state.index < data.length) && (data[state.index] !== 0x0A))
+        state.index += 1;
       continue;
     }
     /**
      Start of the current token.
      */
-    const start = index;
-    while ((index < data.length) && (data[index] !== 0x20) && (data[index] !== 0x0A)
-      && (data[index] !== 0x0D) && (data[index] !== 0x09)) {
-      index += 1;
+    const start = state.index;
+    while ((state.index < data.length) && (data[state.index] !== 0x20) && (data[state.index] !== 0x0A)
+      && (data[state.index] !== 0x0D) && (data[state.index] !== 0x09)) {
+      state.index += 1;
     }
-    if (index === start)
+    if (state.index === start)
       break;
-    tokens.push(data.subarray(start, index,)
+    state.tokens.push(data.subarray(start, state.index,)
       .toString('ascii',),);
   }
   // One whitespace byte separates the header from the binary pixels.
-  index += 1;
+  state.index += 1;
   return {
-    offset: index,
-    tokens,
+    offset: state.index,
+    tokens: state.tokens,
   };
 }
 
@@ -153,10 +156,14 @@ const CRC_TABLE: Uint32Array = (function buildTable(): Uint32Array {
    */
   const table = new Uint32Array(256,);
   for (let n = 0; n < 256; n += 1) {
-    let c = n;
-    for (let k = 0; k < 8; k += 1)
-      c = ((c & 1) === 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
-    table[n] = c >>> 0;
+    /**
+     CRC value being folded through the eight bits of this byte value.
+     */
+    const folded = Array.from({ length: 8, },)
+      .reduce<number>(function foldBit(current,) {
+        return ((current & 1) === 1) ? (0xEDB88320 ^ (current >>> 1)) : (current >>> 1);
+      }, n,);
+    table[n] = folded >>> 0;
   }
   return table;
 })();
@@ -169,11 +176,26 @@ const CRC_TABLE: Uint32Array = (function buildTable(): Uint32Array {
  @returns unsigned checksum
  */
 function crc32(bytes: Buffer,): number {
-  let crc = 0xFFFFFFFF;
-  for (const byte of bytes)
-    crc = CRC_TABLE[(crc ^ byte) & 0xFF]! ^ (crc >>> 8);
-  return (crc ^ 0xFFFFFFFF) >>> 0;
+  /**
+   Folded CRC before the final inversion.
+   */
+  const value = Array.from(bytes,)
+    .reduce<number>(function foldByte(crc, byte,) {
+      /**
+       Table entry for this CRC and byte.
+       */
+      const entry = CRC_TABLE[(crc ^ byte) & 0xFF];
+      if (entry === undefined)
+        throw new Error('CRC table index out of range',);
+      return entry ^ (crc >>> 8);
+    }, 0xFFFFFFFF,);
+  return (value ^ 0xFFFFFFFF) >>> 0;
 }
+
+/**
+ Asynchronous deflate of one buffer.
+ */
+const deflateToBuffer = promisify(deflate,);
 
 /**
  One PNG chunk: length, type, data and checksum.
@@ -230,7 +252,7 @@ function chunk({
  await writeFile('screen.png', encodePng(picture));
  ```
  */
-export function encodePng(picture: ScreenPicture,): Buffer {
+export async function encodePng(picture: ScreenPicture,): Promise<Buffer> {
   /**
    Header chunk carrying width, height, 8-bit RGB and no interlace.
    */
@@ -272,7 +294,7 @@ export function encodePng(picture: ScreenPicture,): Buffer {
       type: 'IHDR',
     },),
     chunk({
-      data: deflateSync(raw,),
+      data: await deflateToBuffer(raw,),
       type: 'IDAT',
     },),
     chunk({
