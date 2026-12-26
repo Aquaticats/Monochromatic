@@ -178,11 +178,17 @@ async function runProgram({
   catch (error) {
     if (!Error.isError(error,))
       throw error;
-    if (!('code' in error) || typeof error.code !== 'number')
+    if (!('code' in error))
       throw error;
-    if (!('stdout' in error) || !('stderr' in error))
+    if (typeof error.code !== 'number')
       throw error;
-    if (typeof error.stdout !== 'string' || typeof error.stderr !== 'string')
+    if (!('stdout' in error))
+      throw error;
+    if (!('stderr' in error))
+      throw error;
+    if (typeof error.stdout !== 'string')
+      throw error;
+    if (typeof error.stderr !== 'string')
       throw error;
     return {
       exitCode: error.code,

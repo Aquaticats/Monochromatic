@@ -278,7 +278,10 @@ export async function createPacmanMirrorRetryWrapper(
     'node_modules',
     ...WRAPPER_PARENT_SEGMENTS,
   );
-  await mkdir(parentDirectory, { recursive: true, },);
+  await mkdir(
+    parentDirectory,
+    { recursive: true, },
+  );
   /**
    Private directory holding this build's wrapper file.
    */
