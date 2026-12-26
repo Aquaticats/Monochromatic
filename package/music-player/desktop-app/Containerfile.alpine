@@ -194,9 +194,19 @@ RUN printf '%s\n' \
       '# The pipewire scenario names a playable file. Started with the folder, Play begins at the first row and stays in' \
       '# that page of the list, and the first fixture by name, nosound.opus, is a file with no sound at all, alone on' \
       '# its page: the app tells the person that it cannot play it and opens no sound output.' \
+      '# The links are written down twice a second from before the start on: the fixtures play for about five seconds,' \
+      '# and a player that has nothing left to play lets its stream rest, so a look afterwards finds no link.' \
+      '(' \
+      '  looks=0' \
+      '  while [ "$looks" -lt 240 ]; do' \
+      '    pw-link --links >> "$out/pw-links.txt" 2>/dev/null || true' \
+      '    looks=$((looks + 1))' \
+      '    sleep 0.5' \
+      '  done' \
+      ') &' \
+      'links_pid=$!' \
       'scenario pipewire "audio output (buffer sizes|underran in the last second)" "$fixtures/seek.flac" --start-playing' \
-      'sleep 2' \
-      'pw-link --links > "$out/pw-links.txt"' \
+      'kill "$links_pid" 2>/dev/null || true' \
       'grep -q "music-player" "$out/pw-links.txt" || { cat "$out/pw-links.txt"; fail "pipewire: the app has no PipeWire stream"; }' \
       'grep -q "nullsink:playback_" "$out/pw-links.txt" || { cat "$out/pw-links.txt"; fail "pipewire: the app stream is not linked to the null sink"; }' \
       'echo "scenario pipewire: the app stream is linked to the null sink"' \
