@@ -1,4 +1,4 @@
-// A folder's place that arrives before the kept list stands still selects its song once the list is there.
+// A folder's place that arrives before the list stands loads its song at once, and the list adopts it.
 package dev.monochromatic.musicplayer
 
 import dev.monochromatic.musicplayer.core.FolderPlace
@@ -9,7 +9,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Invented chosen folder. */
@@ -44,7 +43,7 @@ class FolderPlaceRestoreBeforeListTest {
         )
 
     @Test(timeout = 10_000L)
-    fun thePlaceArrivingBeforeTheKeptListEndsInTheRightSelection() = runBlocking {
+    fun thePlaceArrivingBeforeTheListLoadsItsSongAtOnce() = runBlocking {
         /** Engine that records loads and seeks. */
         val engine = ReportingAudioEngine()
         /** Controller with no list yet. */
@@ -53,17 +52,19 @@ class FolderPlaceRestoreBeforeListTest {
         val saved = Track(uri = SAVED_URI, displayPath = SAVED_DISPLAY)
         controller.beginLoad()
         restoreBeforeList(controller)
-        assertTrue("nothing loads before the list stands", engine.loads.isEmpty())
-        assertTrue(controller.hasPendingSavedSelection())
+        assertEquals("the song loads before the list stands", listOf(saved.uri to false), engine.loads)
+        assertEquals(listOf(SAVED_SECOND), engine.seeks)
+        assertEquals(saved.uri, controller.loadedUriSnapshot())
+        assertFalse(controller.hasPendingSavedSelection())
         controller.finishLoad(listOf(saved), Session())
-        assertEquals(listOf(saved.uri to false), engine.loads)
+        assertEquals("the list adopts the song without loading it again", listOf(saved.uri to false), engine.loads)
         assertEquals(listOf(SAVED_SECOND), engine.seeks)
         assertEquals(saved.uri, controller.loadedUriSnapshot())
         assertFalse(controller.hasPendingSavedSelection())
     }
 
     @Test(timeout = 10_000L)
-    fun thePlaceArrivingBeforeAnOpenedListEndsInTheRightSelection() = runBlocking {
+    fun thePlaceArrivingBeforeAnOpenedListLoadsItsSongAtOnce() = runBlocking {
         /** Engine that records loads and seeks. */
         val engine = ReportingAudioEngine()
         /** Controller with no list yet. */
