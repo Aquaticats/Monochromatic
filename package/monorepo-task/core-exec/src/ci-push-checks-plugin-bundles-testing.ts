@@ -35,6 +35,8 @@ export {
 export {
   artifactFilesOf,
   artifactRootOf,
+} from './plugin-bundles-artifact-files.ts';
+export {
   builtFilesToKeep,
   bundleFilePathWithinFolder,
   bundleFilePathWithinFolders,
@@ -54,6 +56,6 @@ export {
 } from './take-plugin-bundles-logic.ts';
 export {
   isRunIdentifier,
-  newestFailedRunOf,
   runMetadataOf,
 } from './take-plugin-bundles-programs.ts';
+export { newestFailedRunOf, } from './take-plugin-bundles-failed-run.ts';

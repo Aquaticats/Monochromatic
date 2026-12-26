@@ -6,6 +6,12 @@
  @module
  */
 
+import {
+  type Absence,
+  NOTHING_FOUND,
+  present,
+} from './ci-push-checks-types.ts';
+
 //region Program injection
 
 /**
@@ -60,14 +66,27 @@ export type TakePluginBundlesProgramRunner = (
  */
 export const PUSH_CHECKS_WORKFLOW: string = 'push-checks.yml';
 
-/**
- How many runs the branch's failed-run lookup asks for.
- */
-const FAILED_RUN_LIMIT = '20';
-
 //endregion Constants
 
 //region Reading program answers
+
+/**
+ One JSON answer, read and with the reason it could not be read.
+ */
+export type ParsedJsonAnswer = {
+  /**
+   Whether the text was JSON.
+   */
+  readonly parsed: boolean;
+  /**
+   The parsed value, when `parsed` is true.
+   */
+  readonly value: unknown;
+  /**
+   What went wrong when `parsed` is false.
+   */
+  readonly reason: string;
+};
 
 /**
  Whether one value is a JSON object.
@@ -81,8 +100,8 @@ const FAILED_RUN_LIMIT = '20';
  isRecord({ headSha: 'a'.repeat(40) }); // true
  ```
  */
-function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
-  return (typeof value) === 'object' && value !== null && (!Array.isArray(value,));
+export function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
+  return ((typeof value) === 'object') && (value !== null);
 }
 
 /**
@@ -96,10 +115,16 @@ function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
 
  @example
  ```ts
- textFieldOf({ name: 'run' }, 'name'); // 'run'
+ textFieldOf({ record: { name: 'run' }, field: 'name' }); // 'run'
  ```
  */
-function textFieldOf(record: Readonly<Record<string, unknown>>, field: string,): string {
+export function textFieldOf({
+  record,
+  field,
+}: {
+  readonly record: Readonly<Record<string, unknown>>;
+  readonly field: string;
+},): string {
   /**
    Value stored at the field.
    */
@@ -119,13 +144,23 @@ function textFieldOf(record: Readonly<Record<string, unknown>>, field: string,):
  runIdentifierOf({ databaseId: 123 }); // '123'
  ```
  */
-function runIdentifierOf(record: Readonly<Record<string, unknown>>,): string {
+export function runIdentifierOf(record: Readonly<Record<string, unknown>>,): string {
   /**
    Value stored at the run identifier field.
    */
   const value = record.databaseId;
-  if ((typeof value) === 'number' && Number.isSafeInteger(value,) && value > 0) return String(value,);
-  if ((typeof value) === 'string' && isRunIdentifier(value,)) return value;
+  /**
+   Whether the value is a positive whole number.
+   */
+  const wholeNumber = ((typeof value) === 'number')
+    && Number.isSafeInteger(value,)
+    && (value > 0);
+  if (wholeNumber) return String(value,);
+  /**
+   Whether the value is a decimal string.
+   */
+  const decimalString = ((typeof value) === 'string') && isRunIdentifier(value,);
+  if (decimalString) return value;
   return '';
 }
 
@@ -144,29 +179,41 @@ function runIdentifierOf(record: Readonly<Record<string, unknown>>,): string {
 export function isRunIdentifier(text: string,): boolean {
   if (text === '') return false;
   for (const character of text) {
-    if (character < '0' || character > '9') return false;
+    /**
+     Whether the character is outside the decimal digits.
+     */
+    const notDecimal = (character < '0') || (character > '9');
+    if (notDecimal) return false;
   }
   return true;
 }
 
 /**
- Parses a JSON answer into a value, or says it was not JSON.
+ Parses a JSON answer into a value, or records why it was not JSON.
 
  @param text - program standard output
 
- @returns the parsed value, or `undefined` when the text is not JSON
+ @returns the parsed value and whether it parsed
 
  @example
  ```ts
  parsedAnswerOf('{"headSha":"a"}');
  ```
  */
-function parsedAnswerOf(text: string,): unknown {
+export function parsedAnswerOf(text: string,): ParsedJsonAnswer {
   try {
-    return JSON.parse(text,);
+    return {
+      parsed: true,
+      value: JSON.parse(text,),
+      reason: '',
+    };
   }
-  catch {
-    return undefined;
+  catch (error) {
+    return {
+      parsed: false,
+      value: undefined,
+      reason: String(error,),
+    };
   }
 }
 
@@ -183,7 +230,7 @@ function parsedAnswerOf(text: string,): unknown {
 
  @param args - Git arguments
 
- @returns the answer when the command succeeded, and `undefined` when it failed
+ @returns the answer when the command succeeded, and nothing when it failed
 
  @example
  ```ts
@@ -198,7 +245,7 @@ export async function gitAnswerOf({
   readonly cwd: string;
   readonly run: TakePluginBundlesProgramRunner;
   readonly args: readonly string[];
-},): Promise<TakePluginBundlesProgramAnswer | undefined> {
+},): Promise<Absence<TakePluginBundlesProgramAnswer>> {
   /**
    What plain Git answered; Git is never named by an absolute path.
    */
@@ -207,7 +254,7 @@ export async function gitAnswerOf({
     args,
     cwd,
   },);
-  return answer.status === 0 ? answer : undefined;
+  return answer.status === 0 ? present(answer,) : NOTHING_FOUND;
 }
 
 /**
@@ -219,7 +266,7 @@ export async function gitAnswerOf({
 
  @param runIdentifier - the run's number
 
- @returns its run number and head commit, or `undefined` when GitHub refused the read
+ @returns its run number and head commit, or nothing when GitHub refused the read
 
  @example
  ```ts
@@ -234,10 +281,10 @@ export async function runMetadataOf({
   readonly run: TakePluginBundlesProgramRunner;
   readonly cwd: string;
   readonly runIdentifier: string;
-},): Promise<{
+},): Promise<Absence<{
   readonly runIdentifier: string;
   readonly headSha: string;
-} | undefined> {
+}>> {
   /**
    What `gh run view` answered for the run.
    */
@@ -252,126 +299,33 @@ export async function runMetadataOf({
     ],
     cwd,
   },);
-  if (answer.status !== 0) return undefined;
+  if (answer.status !== 0) return NOTHING_FOUND;
   /**
    The parsed JSON answer.
    */
   const parsed = parsedAnswerOf(answer.stdout,);
-  if (!isRecord(parsed,)) return undefined;
+  if (!parsed.parsed) return NOTHING_FOUND;
+  /**
+   The parsed JSON answer.
+   */
+  const value = parsed.value;
+  if (!isRecord(value,)) return NOTHING_FOUND;
   /**
    The head commit GitHub reported.
    */
-  const headSha = textFieldOf(parsed, 'headSha',);
+  const headSha = textFieldOf({
+    record: value,
+    field: 'headSha',
+  },);
   /**
    The run identifier GitHub reported, falling back to the requested number.
    */
-  const reported = runIdentifierOf(parsed,);
-  if (headSha === '') return undefined;
-  return {
+  const reported = runIdentifierOf(value,);
+  if (headSha === '') return NOTHING_FOUND;
+  return present({
     runIdentifier: reported === '' ? runIdentifier : reported,
     headSha,
-  };
-}
-
-/**
- What looking for the newest failed run of a branch answered.
- */
-export type NewestFailedRun =
-  | {
-    readonly kind: 'found';
-    readonly runIdentifier: string;
-    readonly headSha: string;
-  }
-  | { readonly kind: 'none'; }
-  | { readonly kind: 'failed'; readonly reason: string; };
-
-/**
- The newest failed `push-checks` run of the checked out branch.
-
- @param run - program runner
-
- @param cwd - checkout root
-
- @param branch - branch name checked out
-
- @returns the run, no run, or why the lookup failed
-
- @example
- ```ts
- await newestFailedRunOf({ run, cwd, branch: 'main' });
- ```
- */
-export async function newestFailedRunOf({
-  run,
-  cwd,
-  branch,
-}: {
-  readonly run: TakePluginBundlesProgramRunner;
-  readonly cwd: string;
-  readonly branch: string;
-},): Promise<NewestFailedRun> {
-  /**
-   The run list answer, newest run first.
-   */
-  const answer = await run({
-    file: 'gh',
-    args: [
-      'run',
-      'list',
-      '--workflow',
-      PUSH_CHECKS_WORKFLOW,
-      '--branch',
-      branch,
-      '--status',
-      'failure',
-      '--limit',
-      FAILED_RUN_LIMIT,
-      '--json',
-      'databaseId,headSha',
-    ],
-    cwd,
   },);
-  if (answer.status !== 0) {
-    /**
-     GitHub's own last words, when it wrote any.
-     */
-    const reason = answer.stderr.trim();
-    return {
-      kind: 'failed',
-      reason: `gh run list ended with status ${String(answer.status,)}${reason === '' ? '' : `: ${reason}`}`,
-    };
-  }
-  /**
-   The parsed JSON list.
-   */
-  const parsed = parsedAnswerOf(answer.stdout,);
-  if (!Array.isArray(parsed,)) {
-    return { kind: 'failed', reason: 'gh run list did not answer a JSON list', };
-  }
-  if (parsed.length === 0) return { kind: 'none', };
-  /**
-   The newest run row.
-   */
-  const first: unknown = parsed[0];
-  if (!isRecord(first,)) {
-    return { kind: 'failed', reason: 'gh run list answered a row that was not an object', };
-  }
-  /**
-   Its run number.
-   */
-  const runIdentifier = runIdentifierOf(first,);
-  /**
-   Its head commit.
-   */
-  const headSha = textFieldOf(first, 'headSha',);
-  if ((runIdentifier === '') || (headSha === '')) {
-    return { kind: 'failed', reason: 'gh run list answered a run without its number or head commit', };
-  }
-  return {
-    kind: 'found',
-    runIdentifier,
-    headSha,
-  };
 }
 
 //endregion Running Git and GitHub

@@ -1,7 +1,7 @@
 /**
  Resolving, downloading and checking the run whose built plugin bundles the command takes.
 
- Every refusal prints one line and returns nothing to the caller, so the caller writes no file when any check fails.
+ Every refusal prints one line and returns a refusal to the caller, so the caller writes no file when any check fails.
 
  @module
  */
@@ -12,21 +12,28 @@ import {
   rm,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { parseArgs, } from 'node:util';
-
 import {
   committedPluginBundlesOf,
   type CommittedPluginBundle,
 } from './ci-push-checks-plugin-bundles-discovery.ts';
 import { pathsOfNullSeparatedListing, } from './ci-push-checks-plugin-bundles-git.ts';
 import {
+  type Absence,
+  NOTHING_FOUND,
+  present,
+} from './ci-push-checks-types.ts';
+import {
   bundleFilePathWithinFolders,
   PLUGIN_BUNDLES_ARTIFACT_NAME,
 } from './plugin-bundles-built-artifact.ts';
 import {
-  gitAnswerOf,
-  isRunIdentifier,
+  type NamedRun,
+} from './take-plugin-bundles-command-line.ts';
+import {
   newestFailedRunOf,
+} from './take-plugin-bundles-failed-run.ts';
+import {
+  gitAnswerOf,
   PUSH_CHECKS_WORKFLOW,
   runMetadataOf,
   type TakePluginBundlesProgramRunner,
@@ -44,104 +51,35 @@ const TEMP_FOLDER_PREFIX = 'take-plugin-bundles-';
 //region Types
 
 /**
- The parsed command line's run selection, or a refusal already printed.
- */
-export type NamedRun =
-  | {
-    readonly kind: 'named';
-    readonly runIdentifier: string;
-    readonly allowAnotherCommit: boolean;
-  }
-  | {
-    readonly kind: 'newest';
-    readonly allowAnotherCommit: boolean;
-  }
-  | { readonly kind: 'refused' };
-
-/**
  The run resolved for this invocation: its number and head commit.
  */
 export type ResolvedRun = {
+  /**
+   The run's number.
+   */
   readonly runIdentifier: string;
+  /**
+   The commit the run tested.
+   */
   readonly headSha: string;
+};
+
+/**
+ The temporary folder a downloaded artifact was extracted into.
+ */
+export type DownloadedArtifact = {
+  /**
+   The extract folder.
+   */
+  readonly folder: string;
+  /**
+   Removes the folder when the `await using` scope ends.
+   */
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
 
 //endregion Types
 
-//region Command line
-
-/**
- Resolves the command line's optional run number and another-commit option.
-
- @param argv - command-line arguments after the program name
-
- @param printError - prints a refusal line
-
- @returns the named run, the newest-run request, or a refusal
-
- @example
- ```ts
- namedRunOf({ argv: ['123'], printError });
- ```
- */
-export function namedRunOf({
-  argv,
-  printError,
-}: {
-  readonly argv: readonly string[];
-  readonly printError: (line: string,) => void;
-},): NamedRun {
-  /**
-   The parsed command line.
-   */
-  let parsed: {
-    readonly values: {
-      readonly 'allow-another-commit'?: boolean;
-      readonly run?: string;
-    };
-    readonly positionals: readonly string[];
-  };
-  try {
-    parsed = parseArgs({
-      args: [...argv,],
-      options: {
-        'allow-another-commit': { type: 'boolean', },
-        run: { type: 'string', },
-      },
-      allowPositionals: true,
-      strict: true,
-    },);
-  }
-  catch (error) {
-    printError(`::error::take-plugin-bundles: ${String(error,)}`,);
-    return { kind: 'refused', };
-  }
-  /**
-   Whether a run of another commit may be taken.
-   */
-  const allowAnotherCommit = parsed.values['allow-another-commit'] === true;
-  /**
-   The run number named on the command line, when it was.
-   */
-  const namedRun = parsed.positionals[0] ?? parsed.values.run ?? '';
-  if ((parsed.positionals.length > 1) || ((parsed.positionals[0] !== undefined) && (parsed.values.run !== undefined))) {
-    printError('::error::take-plugin-bundles: give at most one run number, either as an argument or as --run.',);
-    return { kind: 'refused', };
-  }
-  if ((namedRun !== '') && (!isRunIdentifier(namedRun,))) {
-    printError(`::error::take-plugin-bundles: run number must be decimal digits, not "${namedRun}".`,);
-    return { kind: 'refused', };
-  }
-  return namedRun === ''
-    ? { kind: 'newest', allowAnotherCommit, }
-    : {
-      kind: 'named',
-      runIdentifier: namedRun,
-      allowAnotherCommit,
-    };
-}
-
-//endregion Command line
 
 //region Resolving and downloading one run
 
@@ -156,11 +94,11 @@ export function namedRunOf({
 
  @param printError - prints a refusal line
 
- @returns the resolved run, or `undefined` when a refusal was printed
+ @returns the resolved run, or nothing when a refusal was printed
 
  @example
  ```ts
- await resolvedRunOf({ cwd, run, named: { kind: 'newest', allowAnotherCommit: false }, printError });
+ await resolvedRunOf({ cwd, run, named, printError });
  ```
  */
 export async function resolvedRunOf({
@@ -173,8 +111,8 @@ export async function resolvedRunOf({
   readonly run: TakePluginBundlesProgramRunner;
   readonly named: NamedRun;
   readonly printError: (line: string,) => void;
-},): Promise<ResolvedRun | undefined> {
-  if (named.kind === 'refused') return undefined;
+},): Promise<Absence<ResolvedRun>> {
+  if (named.kind === 'refused') return NOTHING_FOUND;
   if (named.kind === 'named') {
     /**
      What GitHub answered for the named run.
@@ -184,9 +122,9 @@ export async function resolvedRunOf({
       cwd,
       runIdentifier: named.runIdentifier,
     },);
-    if (metadata === undefined) {
+    if (!metadata.present) {
       printError(`::error::take-plugin-bundles: gh run view could not read run ${named.runIdentifier}.`,);
-      return undefined;
+      return NOTHING_FOUND;
     }
     return metadata;
   }
@@ -196,19 +134,30 @@ export async function resolvedRunOf({
   const branchAnswer = await gitAnswerOf({
     cwd,
     run,
-    args: ['branch', '--show-current',],
+    args: [
+      'branch',
+      '--show-current',
+    ],
   },);
-  if (branchAnswer === undefined) {
+  if (!branchAnswer.present) {
     printError('::error::take-plugin-bundles: git branch --show-current failed, so the checked out branch is unknown.',);
-    return undefined;
+    return NOTHING_FOUND;
   }
+  /**
+   The branch command's standard output.
+   */
+  const branchAnswerValue = branchAnswer.value;
+  /**
+   The branch command's standard output.
+   */
+  const branchText = branchAnswerValue.stdout;
   /**
    The checked out branch name, empty for a detached checkout.
    */
-  const branch = branchAnswer.stdout.trim();
+  const branch = branchText.trim();
   if (branch === '') {
     printError('::error::take-plugin-bundles: no branch is checked out; give the run number to take.',);
-    return undefined;
+    return NOTHING_FOUND;
   }
   /**
    The newest failed run of this branch.
@@ -218,20 +167,20 @@ export async function resolvedRunOf({
     cwd,
     branch,
   },);
-  if (lookup.kind === 'failed') {
-    printError(`::error::take-plugin-bundles: ${lookup.reason}; give the run number to take.`,);
-    return undefined;
-  }
-  if (lookup.kind === 'none') {
+  if (!lookup.found) {
+    if (lookup.reason !== '') {
+      printError(`::error::take-plugin-bundles: ${lookup.reason}; give the run number to take.`,);
+      return NOTHING_FOUND;
+    }
     printError(
       `::error::take-plugin-bundles: no failed ${PUSH_CHECKS_WORKFLOW} run was found on branch ${branch}; give the run number to take.`,
     );
-    return undefined;
+    return NOTHING_FOUND;
   }
-  return {
+  return present({
     runIdentifier: lookup.runIdentifier,
     headSha: lookup.headSha,
-  };
+  },);
 }
 
 /**
@@ -250,7 +199,7 @@ export async function resolvedRunOf({
 
  @param printError - prints a refusal line
 
- @returns the folder the artifact was extracted into, or `undefined` when GitHub had no artifact to give
+ @returns the extracted folder, or nothing when GitHub had no artifact to give
 
  @example
  ```ts
@@ -269,10 +218,13 @@ export async function downloadArtifactOf({
   readonly run: TakePluginBundlesProgramRunner;
   readonly runIdentifier: string;
   readonly printError: (line: string,) => void;
-},): Promise<string | undefined> {
+},): Promise<Absence<DownloadedArtifact>> {
   await mkdir(
     temporaryRoot,
-    { recursive: true, mode: 0o700, },
+    {
+      recursive: true,
+      mode: 0o700,
+    },
   );
   /**
    The temporary folder `gh run download` extracts the artifact into.
@@ -301,10 +253,18 @@ export async function downloadArtifactOf({
     /**
      GitHub's own last words, when it wrote any.
      */
-    const reason = downloaded.stderr.trim();
+    const stderrText = downloaded.stderr;
+    /**
+     GitHub's own last words, trimmed.
+     */
+    const reason = stderrText.trim();
+    /**
+     The reason after the status, with a colon when GitHub wrote one.
+     */
+    const detail = reason === '' ? '' : `: ${reason}`;
     printError(
       `::error::take-plugin-bundles: run ${runIdentifier} has no ${PLUGIN_BUNDLES_ARTIFACT_NAME} artifact to take `
-        + `(gh run download ended with status ${String(downloaded.status,)}${reason === '' ? '' : `: ${reason}`}).`,
+        + `(gh run download ended with status ${String(downloaded.status,)}${detail}).`,
     );
     await rm(
       downloadFolder,
@@ -313,9 +273,20 @@ export async function downloadArtifactOf({
         recursive: true,
       },
     );
-    return undefined;
+    return NOTHING_FOUND;
   }
-  return downloadFolder;
+  return present({
+    folder: downloadFolder,
+    [Symbol.asyncDispose]: async function dispose(): Promise<void> {
+      await rm(
+        downloadFolder,
+        {
+          force: true,
+          recursive: true,
+        },
+      );
+    },
+  },);
 }
 
 //endregion Resolving and downloading one run
@@ -357,18 +328,28 @@ export async function bundleFoldersAccept({
   const listing = await gitAnswerOf({
     cwd,
     run,
-    args: ['ls-files', '-z',],
+    args: [
+      'ls-files',
+      '-z',
+    ],
   },);
-  if (listing === undefined) {
+  if (!listing.present) {
     printError('::error::take-plugin-bundles: git ls-files failed, so the committed bundle folders are unknown.',);
     return false;
   }
+  const listingValue = listing.value;
+  /**
+   Every committed bundle the tracked listing names.
+   */
+  const bundles = committedPluginBundlesOf({
+    trackedPaths: pathsOfNullSeparatedListing({ text: listingValue.stdout, },),
+  },);
   /**
    Every committed bundle folder in the checkout.
    */
-  const bundleFolders = committedPluginBundlesOf({
-    trackedPaths: pathsOfNullSeparatedListing({ text: listing.stdout, },),
-  },).map(function folderOf(bundle: CommittedPluginBundle,): string {
+  const bundleFolders = bundles.map(function folderOf(
+    bundle: CommittedPluginBundle,
+  ): string {
     return bundle.folder;
   },);
   for (const path of files) {

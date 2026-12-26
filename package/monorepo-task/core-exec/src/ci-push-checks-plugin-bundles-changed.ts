@@ -119,7 +119,10 @@ async function runPluginBundleCheck(): Promise<void> {
     },
     runGit,
     runBuild,
-    keepBuilt: async function keepBuilt({ bundle, entries, },): Promise<void> {
+    keepBuilt: async function keepBuilt({
+      bundle,
+      entries,
+    },): Promise<void> {
       await keepBuiltBundleFiles({
         cwd,
         artifactFolder: PLUGIN_BUNDLES_ARTIFACT_FOLDER,

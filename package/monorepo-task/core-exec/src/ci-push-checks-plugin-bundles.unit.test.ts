@@ -130,7 +130,8 @@ async function pathExists(path: string,): Promise<boolean> {
     await stat(path,);
     return true;
   }
-  catch {
+  catch (error) {
+    void error;
     return false;
   }
 }
@@ -825,8 +826,10 @@ await describe({
             }[] = [];
             /**
              Collects one keep request from the check.
+
+             @param request - the bundle and changed entries the check asks to keep
              */
-            const keepBuilt = async function recordKeep({ bundle, entries, }: {
+            async function keepBuilt({ bundle, entries, }: {
               readonly bundle: { readonly plugin: string; readonly folder: string; };
               readonly entries: readonly { readonly status: string; readonly path: string; }[];
             },): Promise<void> {
@@ -841,7 +844,7 @@ await describe({
                   entries,
                 },),
               },);
-            };
+            }
             /**
              What the check answered when the guardrail build changed one file.
              */

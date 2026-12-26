@@ -51,7 +51,8 @@ async function runRealProgram(request: TakePluginBundlesProgramRequest,): Promis
 
 process.exitCode = await takePluginBundles({
   cwd: process.cwd(),
-  argv: process.argv.slice(2,),
+  argv: process.argv
+    .slice(2,),
   temporaryRoot: join(
     homedir(),
     'temp',
@@ -59,9 +60,11 @@ process.exitCode = await takePluginBundles({
   ),
   run: runRealProgram,
   print(line,) {
-    process.stdout.write(`${line}\n`,);
+    process.stdout
+      .write(`${line}\n`,);
   },
   printError(line,) {
-    process.stderr.write(`${line}\n`,);
+    process.stderr
+      .write(`${line}\n`,);
   },
 },);

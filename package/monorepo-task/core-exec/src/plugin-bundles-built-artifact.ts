@@ -13,7 +13,6 @@
 import {
   copyFile,
   mkdir,
-  readdir,
   rm,
 } from 'node:fs/promises';
 import {
@@ -68,9 +67,21 @@ export const PLUGIN_BUNDLES_TAKE_COMMAND: string = `pants --no-pantsd run ${PLUG
  ```
  */
 function safeRelativePathOf({ path, }: { readonly path: string; },): Absence<string> {
-  if ((path === '') || path.startsWith('/',) || path.includes('\\',)) return NOTHING_FOUND;
+  /**
+   Whether the path starts as an absolute path or carries a Windows separator.
+   */
+  const unsafeStart = (path === '')
+    || path.startsWith('/',)
+    || path.includes('\\',);
+  if (unsafeStart) return NOTHING_FOUND;
   for (const segment of path.split('/',)) {
-    if ((segment === '') || (segment === '.') || (segment === '..')) return NOTHING_FOUND;
+    /**
+     Whether this segment would leave the folder or repeat a separator.
+     */
+    const unsafeSegment = (segment === '')
+      || (segment === '.')
+      || (segment === '..');
+    if (unsafeSegment) return NOTHING_FOUND;
   }
   return present(path,);
 }
@@ -101,7 +112,15 @@ export function bundleFilePathWithinFolder({
    */
   const safe = safeRelativePathOf({ path, },);
   if (!safe.present) return NOTHING_FOUND;
-  return safe.value.startsWith(`${folder}/`,) ? present(safe.value,) : NOTHING_FOUND;
+  /**
+   The path, when every segment is plain.
+   */
+  const safePath = safe.value;
+  /**
+   The path below the bundle folder.
+   */
+  const prefix = `${folder}/`;
+  return safePath.startsWith(prefix,) ? present(safePath,) : NOTHING_FOUND;
 }
 
 /**
@@ -133,11 +152,21 @@ export function bundleFilePathWithinFolders({
    */
   const safe = safeRelativePathOf({ path, },);
   if (!safe.present) return NOTHING_FOUND;
+  /**
+   The path, when every segment is plain.
+   */
+  const safePath = safe.value;
   for (const folder of bundleFolders) {
-    if (safe.value.startsWith(`${folder}/`,)) return present({
-      folder,
-      path: safe.value,
-    },);
+    /**
+     The folder prefix this path may sit under.
+     */
+    const prefix = `${folder}/`;
+    if (safePath.startsWith(prefix,)) {
+      return present({
+        folder,
+        path: safePath,
+      },);
+    }
   }
   return NOTHING_FOUND;
 }
@@ -175,7 +204,11 @@ export function builtFilesToKeep({
    */
   const paths = new Set<string>();
   for (const entry of entries) {
-    if (entry.status.includes('D',)) continue;
+    /**
+     The entry's Git status letters.
+     */
+    const status = entry.status;
+    if (status.includes('D',)) continue;
     /**
      The entry's path, when it stays inside this bundle's folder.
      */
@@ -185,7 +218,10 @@ export function builtFilesToKeep({
     },);
     if (safe.present) paths.add(safe.value,);
   }
-  return [...paths,].toSorted(function byPath(left: string, right: string,): number {
+  return [...paths,].toSorted(function byPath(
+    left: string,
+    right: string,
+  ): number {
     return left.localeCompare(right,);
   },);
 }
@@ -226,7 +262,7 @@ export async function keepBuiltBundleFiles({
     bundle,
     entries,
   },);
-  for (const path of paths) {
+  await Promise.all(paths.map(async function copyOne(path: string,): Promise<void> {
     /**
      Destination inside the artifact folder.
      */
@@ -246,7 +282,7 @@ export async function keepBuiltBundleFiles({
       ),
       destination,
     );
-  }
+  },),);
   return paths;
 }
 
@@ -282,104 +318,3 @@ export async function clearPluginBundleArtifact({
 }
 
 //endregion Keeping built files for a red run
-
-//region Reading the downloaded artifact
-
-/**
- Collects every regular file under one folder as a repository-relative path.
-
- Symbolic links and entries that are neither files nor folders are reported as unsafe paths instead of followed.
-
- @param root - extracted artifact root
-
- @returns the relative paths and any non-file paths that were refused
-
- @example
- ```ts
- await artifactFilesOf({ root: '/artifact' });
- ```
- */
-export async function artifactFilesOf({ root, }: { readonly root: string; },): Promise<{
-  readonly files: readonly string[];
-  readonly refused: readonly string[];
-}> {
-  /**
-   The files found.
-   */
-  const files: string[] = [];
-  /**
-   The paths that were neither a regular file nor a folder.
-   */
-  const refused: string[] = [];
-  /**
-   Folders still to read, with their prefix from the artifact root.
-   */
-  const stack: { readonly absolute: string; readonly prefix: string }[] = [
-    { absolute: root, prefix: '', },
-  ];
-  for (const item of stack) {
-    /**
-     Its entries.
-     */
-    const entries = await readdir(
-      item.absolute,
-      { withFileTypes: true, },
-    );
-    for (const entry of entries) {
-      /**
-       The path relative to the artifact root, with forward slashes.
-       */
-      const relative = item.prefix === '' ? entry.name : `${item.prefix}/${entry.name}`;
-      if (entry.isDirectory()) {
-        stack.push({
-          absolute: join(item.absolute, entry.name,),
-          prefix: relative,
-        },);
-        continue;
-      }
-      if (entry.isFile()) {
-        files.push(relative,);
-        continue;
-      }
-      refused.push(relative,);
-    }
-  }
-  return {
-    files: files.toSorted(function byPath(left: string, right: string,): number {
-      return left.localeCompare(right,);
-    },),
-    refused,
-  };
-}
-
-/**
- The artifact's own root, handling `gh run download` both with and without an artifact-name folder.
-
- @param downloadFolder - folder `gh run download` extracted into
-
- @returns the folder that holds the repository-relative paths
-
- @example
- ```ts
- await artifactRootOf({ downloadFolder });
- ```
- */
-export async function artifactRootOf({ downloadFolder, }: { readonly downloadFolder: string; },): Promise<string> {
-  /**
-   Top-level entries of the download folder.
-   */
-  const entries = await readdir(
-    downloadFolder,
-    { withFileTypes: true, },
-  );
-  /**
-   The one entry when it is the artifact's own name folder.
-   */
-  const named = entries.length === 1 ? entries[0] : undefined;
-  if (named?.isDirectory() === true && named.name === PLUGIN_BUNDLES_ARTIFACT_NAME) {
-    return join(downloadFolder, named.name,);
-  }
-  return downloadFolder;
-}
-
-//endregion Reading the downloaded artifact
