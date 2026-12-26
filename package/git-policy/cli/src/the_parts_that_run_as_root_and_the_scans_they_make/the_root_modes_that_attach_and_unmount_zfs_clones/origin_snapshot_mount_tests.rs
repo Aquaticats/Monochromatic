@@ -15,6 +15,7 @@
 //! ```
 
 use super::super::origin_snapshot_mount_handler::{
+    MOUNT_POINT_NAME,
     ORIGIN_SNAPSHOT_MOUNT_ATTRIBUTES,
     OriginSnapshotMountCalls,
     OriginSnapshotMountPlaces,
@@ -283,6 +284,30 @@ impl OriginSnapshotMountCalls for FakeCalls {
         base: &File,
         name: &str,
     ) -> Result<(), String> {
+        let folder: File = match rustix::fs::openat(
+            base,
+            OsStr::new(name),
+            rustix::fs::OFlags::RDONLY
+                | rustix::fs::OFlags::DIRECTORY
+                | rustix::fs::OFlags::NOFOLLOW
+                | rustix::fs::OFlags::CLOEXEC,
+            rustix::fs::Mode::empty(),
+        )
+        .map(File::from)
+        {
+            Ok(folder) => folder,
+            Err(error) if error.raw_os_error() == libc::ENOENT => return Ok(()),
+            Err(error) => return Err(error.to_string()),
+        };
+        match rustix::fs::unlinkat(
+            &folder,
+            OsStr::new(MOUNT_POINT_NAME),
+            rustix::fs::AtFlags::REMOVEDIR,
+        ) {
+            Ok(()) => {}
+            Err(error) if error.raw_os_error() == libc::ENOENT => {}
+            Err(error) => return Err(error.to_string()),
+        }
         return match rustix::fs::unlinkat(base, OsStr::new(name), rustix::fs::AtFlags::REMOVEDIR) {
             Ok(()) => Ok(()),
             Err(error) => Err(error.to_string()),

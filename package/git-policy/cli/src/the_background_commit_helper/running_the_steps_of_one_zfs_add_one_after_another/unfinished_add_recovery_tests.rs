@@ -26,6 +26,7 @@ use super::{
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::{
+    CLONE_DATASET,
     NONCE,
     common_directory_in,
     publish_under,
@@ -511,7 +512,10 @@ fn a_cut_off_add_nudges_a_sweep_and_a_live_add_does_not() {
         1,
         "one sweep nudge for the cut-off add: {nudged:?}"
     );
-    assert!(nudged[0].contains("topic"), "{nudged:?}");
+    assert_eq!(
+        nudged[0], CLONE_DATASET,
+        "the nudge names the clone dataset"
+    );
     let _removed: std::io::Result<()> = std::fs::remove_file(
         home.join(
             crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_record_names::attempt_name("topic"),

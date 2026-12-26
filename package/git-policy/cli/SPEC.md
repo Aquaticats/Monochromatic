@@ -6568,8 +6568,9 @@ and every step reads the state a kill at the step before it leaves:
   The handler proves the request against the pool and the checkout's account,
   mounts the snapshot read-only with `nosuid`,
   `nodev` and `noexec`
-  at `/run/git-worktree-clone-mount-sweeps/origin-snapshots/<nonce>`,
-  a private folder owned by that account alone,
+  at `/run/git-worktree-clone-mount-sweeps/origin-snapshots/<nonce>/snapshot`
+  below a private folder owned by that account alone with mode `0700`,
+  so another account cannot traverse the folder to the mounted snapshot root whose own mode comes from the snapshot,
   and files its receipt under `/run/git-worktree-origin-snapshot-mount-results/<clone GUID>`.
   It refuses a request naming another dataset,
   snapshot,

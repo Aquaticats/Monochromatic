@@ -367,7 +367,7 @@ pub(crate) fn root_half_help_names_the_request(help: &str) -> bool {
 /// The lines a root handler's help prints for this request.
 pub(crate) fn help_lines() -> String {
     return format!(
-        "  {ROOT_HELP_MARKER} listens for a clone's `{ORIGIN_SNAPSHOT_MOUNT_PROPERTY}` property and mounts\n  that clone's origin snapshot read-only at a private path under /run for the add, then unmounts it on its unmount request"
+        "                     {ROOT_HELP_MARKER} listens for a clone's `{ORIGIN_SNAPSHOT_MOUNT_PROPERTY}` property and mounts\n                     that clone's origin snapshot read-only at a private path under /run for the add, then unmounts it on its unmount request"
     );
 }
 
