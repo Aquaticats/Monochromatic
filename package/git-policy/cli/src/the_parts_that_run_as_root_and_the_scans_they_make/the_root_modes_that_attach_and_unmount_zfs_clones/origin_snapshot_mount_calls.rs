@@ -10,8 +10,6 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::a
 use std::ffi::OsStr;
 use std::fs::File;
 use std::os::fd::AsRawFd;
-use super::origin_snapshot_mount_places::MOUNT_POINT_NAME;
-use super::origin_snapshot_mount_folders::open_mount_point;
 
 /// The calls the handler makes on the kernel's mounts,
 /// so a control can answer them.
@@ -55,12 +53,11 @@ fn open_entry_without_following(
     return rustix::fs::openat(
         parent,
         OsStr::new(name),
-        rustix::fs::OFlags::PATH
-            | rustix::fs::OFlags::NOFOLLOW
-            | rustix::fs::OFlags::CLOEXEC,
+        rustix::fs::OFlags::PATH | rustix::fs::OFlags::NOFOLLOW | rustix::fs::OFlags::CLOEXEC,
         rustix::fs::Mode::empty(),
     )
-    .map(File::from);
+    .map(File::from)
+    .map_err(|error| return std::io::Error::from_raw_os_error(error.raw_os_error()));
 }
 
 /// The entry of `parent` whose handle is on the mount `expected_mount_id`.
@@ -75,7 +72,11 @@ fn entry_on_the_mount(
     let preferred_handle: Option<File> = match open_entry_without_following(parent, preferred) {
         Ok(handle) => Some(handle),
         Err(error) if error.raw_os_error() == Some(libc::ENOENT) => None,
-        Err(error) => return Err(format!("the entry `{preferred}` could not be opened without a link ({error})")),
+        Err(error) => {
+            return Err(format!(
+                "the entry `{preferred}` could not be opened without a link ({error})"
+            ));
+        }
     };
     if let Some(handle) = preferred_handle.as_ref()
         && mount_id_of(handle).map_err(|error| return error.to_string())? == expected_mount_id
@@ -84,7 +85,11 @@ fn entry_on_the_mount(
     }
     let listed = match std::fs::read_dir(handle_path(parent)) {
         Ok(listed) => listed,
-        Err(error) => return Err(format!("the private snapshot folder could not be listed ({error})")),
+        Err(error) => {
+            return Err(format!(
+                "the private snapshot folder could not be listed ({error})"
+            ));
+        }
     };
     for entry in listed.flatten() {
         let name: String = entry.file_name().to_string_lossy().into_owned();
@@ -140,7 +145,9 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
             Err(error) => {
                 return Err((
                     error.raw_os_error().unwrap_or(0),
-                    format!("the mount entry `{entry}` could not be opened without a link ({error})"),
+                    format!(
+                        "the mount entry `{entry}` could not be opened without a link ({error})"
+                    ),
                 ));
             }
         };
@@ -155,8 +162,7 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
         let named: std::ffi::CString =
             std::ffi::CString::new(format!("/proc/self/fd/{}/{}", parent.as_raw_fd(), entry))
                 .expect("no NUL in the mount path");
-        let taken: libc::c_int =
-            unsafe { libc::umount2(named.as_ptr(), libc::UMOUNT_NOFOLLOW) };
+        let taken: libc::c_int = unsafe { libc::umount2(named.as_ptr(), libc::UMOUNT_NOFOLLOW) };
         if taken == 0 {
             return Ok(true);
         }
@@ -191,10 +197,10 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
             Ok(listed) => listed,
             Err(error) => return Err(error.to_string()),
         };
-        let mut names: Vec<std::ffi::OsString> = Vec::new();
+        let mut names: Vec<String> = Vec::new();
         for entry in listed.flatten() {
-            let name: std::ffi::OsString = entry.file_name();
-            let handle: File = match open_entry_without_following(&parent, name.to_string_lossy().as_ref()) {
+            let name: String = entry.file_name().to_string_lossy().into_owned();
+            let handle: File = match open_entry_without_following(&parent, name.as_str()) {
                 Ok(handle) => handle,
                 Err(error) if error.raw_os_error() == Some(libc::ENOENT) => continue,
                 Err(error) => return Err(error.to_string()),
@@ -208,7 +214,7 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
             names.push(name);
         }
         for entry_name in names {
-            let handle: File = match open_entry_without_following(&parent, entry_name.to_string_lossy().as_ref()) {
+            let handle: File = match open_entry_without_following(&parent, entry_name.as_str()) {
                 Ok(handle) => handle,
                 Err(error) if error.raw_os_error() == Some(libc::ENOENT) => continue,
                 Err(error) => return Err(error.to_string()),
@@ -223,7 +229,7 @@ impl OriginSnapshotMountCalls for LiveOriginSnapshotMountCalls {
             } else {
                 rustix::fs::AtFlags::empty()
             };
-            match rustix::fs::unlinkat(&parent, entry_name.as_os_str(), flags) {
+            match rustix::fs::unlinkat(&parent, OsStr::new(entry_name.as_str()), flags) {
                 Ok(()) => {}
                 Err(error) if error.raw_os_error() == libc::ENOENT => {}
                 Err(error) => return Err(error.to_string()),

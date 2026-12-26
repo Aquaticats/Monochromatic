@@ -6606,17 +6606,29 @@ and every step reads the state a kill at the step before it leaves:
   mounts the snapshot read-only with `nosuid`,
   `nodev` and `noexec`
   at `/run/git-worktree-clone-mount-sweeps/origin-snapshots/<nonce>/snapshot`
-  below a private folder owned by that account alone with mode `0700`,
-  so another account cannot traverse the folder to the mounted snapshot root whose own mode comes from the snapshot,
+  below a root-owned private folder with mode `0711`,
+  so the account may traverse a known nonce name only and nobody can exchange the mount point under a standing mount;
+  a record is a `0644` file in a `0755` folder below it,
+  holding no secret,
+  so the person's own `doctor` reads them that the next boot does not remove,
   and files its receipt under `/run/git-worktree-origin-snapshot-mount-results/<clone GUID>`.
   It refuses a request naming another dataset,
   snapshot,
   creation transaction or account,
   a mount on or below the live checkout,
   and a request whose add process no longer runs.
-  The account takes the mount away with an `unmount` request under the same nonce.
+  The account takes the mount away with an `unmount` request under the same nonce,
+  and the add awaits the receipt of its own request;
+  a receipt of another operation or unchanged since the request was written is no answer yet,
+  and the pass budget counts the origin snapshot request property as a request.
+  The handler takes only the mount whose mount id the record names,
+  opening the entry without following a link and passing `UMOUNT_NOFOLLOW`,
+  and removes a record whose mount is not there without trying to unmount;
+  an ended add's property with no record left is answered with nothing.
   The handler's next sweep takes away a mount whose add process ended,
-  and finishes a mount whose handler was killed between mounting and filing the receipt.
+  and finishes a mount whose handler was killed between mounting and filing the receipt;
+  the answer and the reconcile of one slot run under its slot claim,
+  and a record is written through a sibling and renamed whole.
   `doctor` reports each standing record as `zfs: origin-snapshot-mount:`.
 - The add asks the handler for the mount through the clone's local desired-state user property,
   and waits,

@@ -12,7 +12,11 @@ The release holds that one executable,
 and the ZFS worktree route's root modes are modes of it.
 The root half mounts a new worktree add's origin snapshot read-only at a private place for a moment
 (owner's words),
-at `/run/git-worktree-clone-mount-sweeps/origin-snapshots/<nonce>/snapshot` below an account-owned `0700` folder so another account cannot read it,
+at `/run/git-worktree-clone-mount-sweeps/origin-snapshots/<nonce>/snapshot` below a root-owned `0711` folder that the checkout's account may only traverse,
+so nobody can exchange what stands in it,
+with records in a `0755` folder as `0644` files (they hold no secret;
+the person's own `doctor` reads them),
+and takes the mount away by the recorded mount id without following a link,
 proves the request against the pool,
 answers it with a receipt,
 and takes the mount away on its own request or the next sweep
