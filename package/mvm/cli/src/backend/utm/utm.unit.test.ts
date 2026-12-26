@@ -1088,7 +1088,8 @@ await describe({
           );
           await utmBackend.list({ host: world.alias, },);
           // A listing of one named Mac cannot know whose the unnamed folder is, so it leaves it.
-          expect(await pathStands(machineKeyFolderPath('UUID-OLD',),),).toBe(true,);
+          const leftByOneMac = await pathStands(machineKeyFolderPath('UUID-OLD',),);
+          expect(leftByOneMac,).toBe(true,);
           await utmBackend.list();
           const oldKey = await pathStands(machineKeyFolderPath('UUID-OLD',),);
           const newKey = await pathStands(machineKeyFolderPath('UUID-NEW',),);
