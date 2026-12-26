@@ -1,5 +1,5 @@
 //! What:
-//!  `bones-extract.mjs` runs from the committed tree,
+//!  `bones-extract.ts` runs from the committed tree,
 //!  taking its lossy targets from `out/tracks-fine.jsonl` instead of an untracked
 //!  `analysis/bones-targets.txt`.
 //! Why:
@@ -50,7 +50,7 @@ fn copy_analysis(directory: &Path) {
     let analysis = directory.join("analysis");
     fs::create_dir_all(&analysis).expect("make the analysis folder");
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("analysis");
-    for name in ["bones-extract.mjs", "bones-parsers.mjs"] {
+    for name in ["bones-extract.ts", "bones-parsers.ts"] {
         let text = fs::read_to_string(source.join(name))
             .unwrap_or_else(|error| panic!("read {name}: {error}"));
         fs::write(analysis.join(name), text).unwrap_or_else(|error| {
@@ -106,7 +106,7 @@ fn bones_extract_reads_its_targets_from_the_corpus() {
     fs::write(out.join("tracks-fine.jsonl"), corpus.join("\n") + "\n")
         .expect("write the corpus fixture");
 
-    let script = directory.join("analysis").join("bones-extract.mjs");
+    let script = directory.join("analysis").join("bones-extract.ts");
     let output = Command::new("node")
         .current_dir(&directory)
         .arg(&script)

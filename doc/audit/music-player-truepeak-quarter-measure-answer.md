@@ -122,7 +122,7 @@ The 43 clamp-tail tracks of the shipped policy have one or two such bins:
 needles.
 A needle's neighbors sit 1.6 to 2 dB below it,
 no louder than the track's ordinary chorus,
-which is why no probe-feature classifier can exist (`analysis/anatomy.mjs`).
+which is why no probe-feature classifier can exist (`analysis/anatomy.ts`).
 
 Buckets work for the same reason in reverse:
 lossless and store-mastered tracks have thin tails (flac p99 under-read 0.65 dB at 10% coverage),
@@ -146,7 +146,7 @@ worse than chance.
 Codecs spend bits on spectral busyness,
 not peak height;
 every composed policy that diverted budget toward byte-heavy slots matched or lost to zoom alone
-(`analysis/correlate.mjs`).
+(`analysis/correlate.ts`).
 
 For FLAC it is confirmed.
 Lossless bits track residual entropy,
@@ -174,7 +174,7 @@ capping fellows by a fully-scanned album master spends all spare budget for aver
 never touches the worst case,
 and at allowance zero creates five net new clamps.
 The same seconds spent on coverage do strictly better
-(`analysis/album-prior.mjs`).
+(`analysis/album-prior.ts`).
 
 ### Duplicate-master pooling
 
@@ -190,7 +190,7 @@ crest spread at most 0.16 dB) is safe and useless:
 it frees about 2000 s and removes zero clamps.
 If ever revisited,
 match on gain sensitivity,
-never correlation (`analysis/duplicates.mjs`).
+never correlation (`analysis/duplicates.ts`).
 
 ### Declared peaks
 
@@ -203,8 +203,8 @@ they cannot bound the loud.
 
 ### Per-track margins, reallocation, position priors, placement variants
 
-Measured dead (`analysis/levers.mjs`,
-`analysis/variants.mjs`):
+Measured dead (`analysis/levers.ts`,
+`analysis/variants.ts`):
 heard-statistic margin formulas (Spearman of residual under-read vs heard spread,
 level,
 duration:
@@ -288,7 +288,7 @@ and the `--zoom`,
 The listed `analysis/` scripts are in the package on `main`.
 
 - Decided composite:
-   regenerate side files with `node analysis/tags-sweep.mjs` and `node analysis/flac-bones.mjs extract`
+   regenerate side files with `node analysis/tags-sweep.ts` and `node analysis/flac-bones.mjs extract`
    (the profile half changed on 2026-12-16:
    `analysis/flac-bones.mjs` was retired,
    its last commit is `fb8ed52a047`,
@@ -304,16 +304,16 @@ The listed `analysis/` scripts are in the package on `main`.
 - Uniform zoom layer:
    `--zoom` with the corpus and metadata (commit 0bda0177f).
 - The searches and dead ends:
-   `analysis/compose-final.mjs` (the table search),
-  `analysis/buckets.mjs`,
-   `analysis/final.mjs`,
-   `analysis/adaptive.mjs`,
-  `analysis/anatomy.mjs`,
-   `analysis/correlate.mjs` with `analysis/bones-*.mjs`,
+   `analysis/compose-final.ts` (the table search),
+  `analysis/buckets.ts`,
+   `analysis/final.ts`,
+   `analysis/adaptive.ts`,
+  `analysis/anatomy.ts`,
+   `analysis/correlate.ts` with `analysis/bones-*.mjs`,
   `analysis/flac-bones.mjs` (retired 2026-12-16;
   the bench's `--bones` mode runs the shared walk),
-   `analysis/album-prior.mjs`,
-   `analysis/duplicates.mjs`,
-  `analysis/levers.mjs`,
-   `analysis/variants.mjs`,
-   `analysis/tags-sweep.mjs`.
+   `analysis/album-prior.ts`,
+   `analysis/duplicates.ts`,
+  `analysis/levers.ts`,
+   `analysis/variants.ts`,
+   `analysis/tags-sweep.ts`.
