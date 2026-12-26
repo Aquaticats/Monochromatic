@@ -18,9 +18,9 @@ The task and its step in `//:lint` are removed.
 - `//:format` still gives these files that layout for whoever runs it.
 - `monochromatic-lint`,
   this repository's own linter,
-  checks Markdown,
-  Rust and the package lists around them;
-  it has no rule about the layout of these files.
+  has rules for Rust,
+  Markdown and shell commands,
+  and none for these files.
 - Whether such a file can be read at all shows where it is used:
   a build,
   a test or `file-enforcer` fails on a broken one.
