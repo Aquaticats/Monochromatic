@@ -151,11 +151,11 @@ async function toolLockImpactOf({
     readonly reason: string;
     readonly folders: readonly string[];
   }
-  | {
-    readonly all: false;
-    readonly folders: readonly string[];
-  }
-> {
+    | {
+      readonly all: false;
+      readonly folders: readonly string[];
+    }
+  > {
   /**
    The lock at each end of the range.
    */
