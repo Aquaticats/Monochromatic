@@ -116,9 +116,19 @@ use std::thread::Thread;
 /// ```
 use cpal::traits::{
     DeviceTrait,
-    HostTrait,
     StreamTrait,
 };
+/// What:
+///     `HostTrait` gives `default_output_device` on the systems that do not use Windows' own reads.
+/// Why:
+///     The Windows branch picks the concrete endpoint through `output_cpal_windows.rs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { HostTrait } from "cpal";
+/// ```
+#[cfg(not(target_os = "windows"))]
+use cpal::traits::HostTrait;
 
 /// What:
 ///      `use cpal::{BufferSize, StreamConfig};`.
@@ -956,7 +966,7 @@ impl Output {
         #[cfg(target_os = "windows")]
         if self.default_changed.swap(false, Ordering::AcqRel) {
             self.lost.store(true, Ordering::Release);
-            self.noted.store(ROUTE_ENDED, Ordering::AcqRel);
+            self.noted.store(ROUTE_ENDED, Ordering::Release);
         }
         let note = self.noted.load(Ordering::Acquire);
         if note == NOTHING {
@@ -977,13 +987,11 @@ impl Output {
             .output_devices()
             .ok()
             .map(|devices| return devices.filter_map(|device| return device.id().ok().map(|id| return id.to_string())).collect());
-        let mut pulled = pulled_out(note, cfg!(target_os = "linux"), self.opened_on.as_deref(), present.as_deref());
+        let pulled = pulled_out(note, cfg!(target_os = "linux"), self.opened_on.as_deref(), present.as_deref());
         // What:     Compares the service's process id read when the stream opened with one read now.
         // Why:      A device gone while the audio service restarted or stopped was not pulled out.
         #[cfg(target_os = "windows")]
-        if pulled && service_restarted(self.opened_service, windows::audio_service()) {
-            pulled = false;
-        }
+        let pulled = pulled && !service_restarted(self.opened_service, windows::audio_service());
         if pulled {
             self.playing.store(false, Ordering::Release);
         }

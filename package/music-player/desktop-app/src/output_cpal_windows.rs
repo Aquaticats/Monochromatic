@@ -142,7 +142,7 @@ fn current_default_id(enumerator: &IMMDeviceEnumerator) -> Option<String> {
 fn with_com<T>(work: impl FnOnce() -> Option<T>) -> Option<T> {
     unsafe {
         let started = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-        if !started.is_ok() && started != RPC_E_CHANGED_MODE {
+        if started.is_err() && started != RPC_E_CHANGED_MODE {
             return None;
         }
         let outcome = work();
@@ -430,32 +430,25 @@ pub(super) fn watch_default(
 ) -> Option<DefaultWatch> {
     unsafe {
         let started = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-        if !started.is_ok() && started != RPC_E_CHANGED_MODE {
+        if started.is_err() && started != RPC_E_CHANGED_MODE {
             return None;
         }
-        let enumerator: IMMDeviceEnumerator = match CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) {
-            Ok(enumerator) => enumerator,
-            Err(_) => {
-                if started.is_ok() {
-                    CoUninitialize();
-                }
-                return None;
+        let watch = (|| -> Option<DefaultWatch> {
+            let enumerator: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+            let client: IMMNotificationClient = DefaultChanged {
+                changed,
+                worker,
             }
-        };
-        let client: IMMNotificationClient = DefaultChanged {
-            changed,
-            worker,
+            .into();
+            enumerator.RegisterEndpointNotificationCallback(&client).ok()?;
+            return Some(DefaultWatch {
+                enumerator,
+                client,
+            });
+        })();
+        if watch.is_none() && started.is_ok() {
+            CoUninitialize();
         }
-        .into();
-        if enumerator.RegisterEndpointNotificationCallback(&client).is_err() {
-            if started.is_ok() {
-                CoUninitialize();
-            }
-            return None;
-        }
-        return Some(DefaultWatch {
-            enumerator,
-            client,
-        });
+        return watch;
     }
 }
