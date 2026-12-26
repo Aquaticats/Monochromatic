@@ -34,8 +34,8 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Current state at 2026-12-26
 
 - **Git wrapper.**
-  Release `0.6.1-alpha.147` is installed for the account since 2026-12-26 06:55;
-  the root handler is still `0.6.1-alpha.146`.
+  Release `0.6.1-alpha.147` is installed for the account since 2026-12-26 06:55
+  and as the root handler since 17:57.
   `MINIMUM_GIT_VERSION` is 2.56.0;
   this computer has Git 2.56.1,
   while Arch has 2.98.0 since 2026-12-22.
@@ -128,14 +128,10 @@ the others that of 2026-12-25 13:20.
 
 ### Git wrapper and its gate
 
-- **Install the root half of `0.6.1-alpha.147`.**
-  It needs one touch of the owner's security key:
+- **The root half of the next release** needs one touch of the owner's security key:
   ask first,
   then start one script ([the runbook][sudo-touch]).
-  The same question asks for the ZFS permission `diff` on the dataset of the main checkout
-  and for the AppArmor rules for the Mac and the Windows computer,
-  each for itself;
-  `one-touch-147.sh.txt` in the session's scratch folder does what was accepted.
+  The owner chose on 2026-12-26 to touch once for alpha.147 and once more for alpha.148.
   Afterwards run `doctor` and look at real adds,
   removals and pushes.
 - **Repairs of alpha.147 that close with one real use each**:
@@ -188,8 +184,8 @@ the others that of 2026-12-25 13:20.
     A try of the commit service to settle a cut-off add held a snapshot of the clone for 131 s;
     now it lets go between groups of objects.
     It needs the ZFS permission `diff` for the snapshots of the main checkout's dataset (`zfs allow -d`).
-    The owner's yes of 2026-12-25 covers only the dataset that holds the worktree clones:
-    ask with the next install.
+    The owner gave it on 2026-12-26 at 17:57.
+    See with alpha.148 whether real adds use the list.
   - `fix/git-policy-cli-root-follows-no-link-when-it-unmounts` (task 277):
     the root half's last step before an unmount follows a link put there meanwhile.
     Found by reading;
@@ -266,12 +262,9 @@ the others that of 2026-12-25 13:20.
   Two second readers found no order of events that loses work
   (`read-of-stopped-adds-and-the-stalled-landing-alpha-148-2026-12-26.md`
   and `read-of-the-repeated-add-alpha-148-2026-12-26.md` in the kept notes of this work).
-  The leave-out list (task 254) needs `zfs allow -d` on the dataset of the main checkout,
-  shown on a real pool;
-  `-l` grants nothing,
-  because ZFS checks a snapshot against descendent grants only.
-  Without the permission every add walks,
-  so the list is not used on this computer yet.
+  The leave-out list (task 254) has its permission on the dataset of the main checkout since 2026-12-26 17:57;
+  no real add has used it yet,
+  because alpha.147 does not know the list.
   Left to do:
   the gate,
   the release and the install.
@@ -610,12 +603,9 @@ the others that of 2026-12-25 13:20.
   and a machine without a network,
   are refused with the reasons recorded in [`mvm-on-the-windows-computer-and-the-mac-evidence.md`];
   UTM may be closed and opened again when it hangs and no machine runs.
-- **Before `mvm` reaches either computer from a normal shell**,
-  AppArmor has to let `ssh` and `ssh-keygen` write `mvm`'s keys and logs
-  ([why][apparmor-hosts]).
-  The rules are ready and need one touch of the owner's security key:
-  ask with the next install,
-  then name the Mac in `~/.config/mvm/hosts.jsonc`.
+- **Both computers answer `mvm` from a normal shell** since 2026-12-26 17:57:
+  the AppArmor rules are in ([why][apparmor-hosts])
+  and `~/.config/mvm/hosts.jsonc` names the Windows computer for `hyper-v` and the Mac for `utm`.
 
 ### Old issues open to work
 
