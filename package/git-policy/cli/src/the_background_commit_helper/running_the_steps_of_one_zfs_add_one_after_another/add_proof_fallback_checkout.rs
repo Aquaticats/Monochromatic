@@ -48,6 +48,10 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     home_folder,
     origin_inventory_name,
 };
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_folder_contents::{
+    SlotFolderRefusal,
+    check_the_slot_folder,
+};
 use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::abandoned_locks::clear_abandoned_locks_of_the_optional_index_lock;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
     entry_names,
