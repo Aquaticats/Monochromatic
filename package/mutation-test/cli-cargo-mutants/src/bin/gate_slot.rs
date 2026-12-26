@@ -24,12 +24,12 @@ use monochromatic_mutation_test_cli_cargo_mutants::gate_slot_cli_flags::GateSlot
 use monochromatic_mutation_test_cli_cargo_mutants::gate_slot_command::run_niced_command;
 /// Import the typed failure type.
 use monochromatic_mutation_test_cli_cargo_mutants::gate_slot_errors::GateSlotError;
-/// Import the shared environment map type.
-use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_launcher_options::Environment;
 /// Import the slot run loop with production environment defaults.
 use monochromatic_mutation_test_cli_cargo_mutants::gate_slot_run::run_in_slot_production;
 /// Import the exact usage text for a missing command.
 use monochromatic_mutation_test_cli_cargo_mutants::gate_slot_usage::GATE_SLOT_USAGE;
+/// Import the shared environment map type.
+use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_launcher_options::Environment;
 /// Import path conversion for diagnostics and directory creation.
 use std::path::PathBuf;
 

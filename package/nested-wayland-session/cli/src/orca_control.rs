@@ -407,14 +407,9 @@ async fn call_orca_command(
             let interface = format!("org.gnome.Orca1.{module}");
             let path = format!("{SERVICE_PATH}/{module}");
             let step = format!("opening Orca's {module} interface for {method}");
-            let proxy = Proxy::new(
-                &connection,
-                SERVICE_NAME,
-                path.as_str(),
-                interface.as_str(),
-            )
-            .await
-            .context(step)?;
+            let proxy = Proxy::new(&connection, SERVICE_NAME, path.as_str(), interface.as_str())
+                .await
+                .context(step)?;
             let method_step = format!("calling Orca command {module}.{method}");
             let answered: bool = proxy
                 .call(method.as_str(), &(notify_user,))

@@ -3,10 +3,10 @@
 //! The endpoint gates every connection on a per-session secret and returns a UUID for each session,
 //! so both take their bytes from the operating system's random source through `getrandom`.
 
-/// Error results for the random helpers.
-use anyhow::Result;
 /// The shared lazy error-text helper avoids a closure on the failing arm.
 use crate::lazy_error_text::with_message;
+/// Error results for the random helpers.
+use anyhow::Result;
 
 /// How many random bytes a session secret holds.
 ///

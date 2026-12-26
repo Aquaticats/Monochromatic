@@ -12,10 +12,8 @@ use super::{
 
 /// Creates a fresh directory under the build scratch root for one test.
 fn scratch(name: &str) -> PathBuf {
-    let root = crate::test_scratch::scratch_root().join(format!(
-        "orca-settings-{}-{name}",
-        std::process::id(),
-    ));
+    let root = crate::test_scratch::scratch_root()
+        .join(format!("orca-settings-{}-{name}", std::process::id(),));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(&root).expect("make the settings test directory");
     return root;
@@ -43,8 +41,12 @@ fn a_user_settings_file_overrides_the_defaults() {
     let path = write_session_settings(&config_home, Some(&user_file)).expect("write settings");
     assert_eq!(path, settings_path(&config_home));
     let text = std::fs::read_to_string(&path).expect("read the session keyfile");
-    let defaults_at = text.find("[org/gnome/orca/default/sound]").expect("default sound group");
-    let override_at = text.rfind("[org/gnome/orca/default/sound]").expect("override sound group");
+    let defaults_at = text
+        .find("[org/gnome/orca/default/sound]")
+        .expect("default sound group");
+    let override_at = text
+        .rfind("[org/gnome/orca/default/sound]")
+        .expect("override sound group");
     assert!(override_at > defaults_at, "{text}");
     assert!(text.contains("verbosity-level=0"), "{text}");
     assert!(text.trim_end().ends_with("enabled=true"), "{text}");
@@ -60,7 +62,10 @@ fn a_malformed_settings_file_names_path_and_line() {
     let error = write_session_settings(&directory.join("config"), Some(&user_file))
         .expect_err("malformed settings must fail");
     let message = format!("{error:#}");
-    assert!(message.contains(&user_file.display().to_string()), "{message}");
+    assert!(
+        message.contains(&user_file.display().to_string()),
+        "{message}"
+    );
     assert!(message.contains("line 2"), "{message}");
     let _ = std::fs::remove_dir_all(&directory);
 }
@@ -74,6 +79,9 @@ fn a_missing_settings_file_is_reported() {
         .expect_err("missing settings must fail");
     let message = format!("{error:#}");
     assert!(message.contains("reading Orca settings file"), "{message}");
-    assert!(message.contains(&missing.display().to_string()), "{message}");
+    assert!(
+        message.contains(&missing.display().to_string()),
+        "{message}"
+    );
     let _ = std::fs::remove_dir_all(&directory);
 }

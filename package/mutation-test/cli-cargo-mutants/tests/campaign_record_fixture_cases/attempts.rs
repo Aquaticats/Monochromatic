@@ -12,6 +12,34 @@
 //! ```
 
 /// What:
+///  Input helpers fill root tokens and read string lists.
+/// Why:
+///  Attempt,
+///  composed and pasted paths come from fixture input JSON.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // input.attempt.replaceAll('<root>', root)
+/// ```
+use super::input_fields::{
+    input_string,
+    input_string_array,
+};
+/// What:
+///  `convert_serde_json` converts inline JSON input objects for field readers.
+/// Why:
+///  Outcome record inputs live inside the fixture document rather than a file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // JSON.parse(JSON.stringify(input.outcomes))
+/// ```
+use super::json_value_comparison::convert_serde_json;
+use super::replay_support::{
+    OperationOutcome,
+    replay_fixture,
+};
+/// What:
 ///  `JsObject` and `JsValue` convert inputs and returned values.
 /// Why:
 ///  Outcome records and entries are JSON values.
@@ -40,34 +68,6 @@ use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_report_attemp
     outcome_entries,
     read_attempt_outcomes,
     succeeded_count,
-};
-/// What:
-///  Input helpers fill root tokens and read string lists.
-/// Why:
-///  Attempt,
-///  composed and pasted paths come from fixture input JSON.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // input.attempt.replaceAll('<root>', root)
-/// ```
-use super::input_fields::{
-    input_string,
-    input_string_array,
-};
-/// What:
-///  `convert_serde_json` converts inline JSON input objects for field readers.
-/// Why:
-///  Outcome record inputs live inside the fixture document rather than a file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // JSON.parse(JSON.stringify(input.outcomes))
-/// ```
-use super::json_value_comparison::convert_serde_json;
-use super::replay_support::{
-    OperationOutcome,
-    replay_fixture,
 };
 /// What:
 ///  `Path` names the disposable case root.
@@ -141,11 +141,7 @@ fn outcome_object(
     root: &Path,
 ) -> JsObject {
     let converted = super::json_value_comparison::substitute_value(
-        &convert_serde_json(
-            input
-                .get("outcomes")
-                .expect("outcome input field exists"),
-        ),
+        &convert_serde_json(input.get("outcomes").expect("outcome input field exists")),
         &super::json_value_comparison::root_text(root),
     );
     match converted {

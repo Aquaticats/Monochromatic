@@ -3,28 +3,17 @@
 //! each timed by the picker's own processor time in turns with the smallest Slint window,
 //! and held to a multiple of the control.
 
-/// The session.
+/// The pause after a window closed.
 /// What:
-///     `PickerSession` of the file beside this one.
+///     `CLOSING` of `main.rs`.
 /// Why:
-///     The links run in one hidden KWin with the fixture browsers.
+///     KWin's closing animation draws for a moment after the window is gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PickerSession } from './picker_in_the_session.ts';
+/// import { CLOSING } from './main.ts';
 /// ```
-use crate::picker_in_the_session::PickerSession;
-/// One link.
-/// What:
-///     `show_one_link` of the file beside this one.
-/// Why:
-///     Each timed subject turn is one real link.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { showOneLink } from './one_link.ts';
-/// ```
-use crate::one_link::show_one_link;
+use crate::CLOSING;
 /// One turn of the control.
 /// What:
 ///     `processor_time_of_an_empty_slint_window` of the file beside this one.
@@ -36,6 +25,28 @@ use crate::one_link::show_one_link;
 /// import { processorTimeOfAnEmptySlintWindow } from './empty_slint_window.ts';
 /// ```
 use crate::empty_slint_window::processor_time_of_an_empty_slint_window;
+/// One link.
+/// What:
+///     `show_one_link` of the file beside this one.
+/// Why:
+///     Each timed subject turn is one real link.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { showOneLink } from './one_link.ts';
+/// ```
+use crate::one_link::show_one_link;
+/// The session.
+/// What:
+///     `PickerSession` of the file beside this one.
+/// Why:
+///     The links run in one hidden KWin with the fixture browsers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PickerSession } from './picker_in_the_session.ts';
+/// ```
+use crate::picker_in_the_session::PickerSession;
 /// The release-build guard.
 /// What:
 ///     `require_a_release_build` of `main.rs`.
@@ -59,17 +70,6 @@ use crate::require_a_release_build;
 /// import { KWIN_DRAWS_AT_ONCE_AFTER } from '@monochromatic-dev/hidden-kwin-session-starting-a-program-in-a-test';
 /// ```
 use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::kwin_for_a_test::KWIN_DRAWS_AT_ONCE_AFTER;
-/// The pause after a window closed.
-/// What:
-///     `CLOSING` of `main.rs`.
-/// Why:
-///     KWin's closing animation draws for a moment after the window is gone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { CLOSING } from './main.ts';
-/// ```
-use crate::CLOSING;
 /// A folder of one test.
 /// What:
 ///     `TestFolder` of the nested session's crate.
@@ -81,17 +81,6 @@ use crate::CLOSING;
 /// import { TestFolder } from '@monochromatic-dev/nested-wayland-session-starting-a-program-in-a-test';
 /// ```
 use monochromatic_nested_wayland_session_starting_a_program_in_a_test::TestFolder;
-/// The smallest Slint window.
-/// What:
-///     `smallest_slint_window` of the nested session's crate.
-/// Why:
-///     The control is a window of the same library that does nothing else.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { smallestSlintWindow } from '@monochromatic-dev/nested-wayland-session-starting-a-program-in-a-test';
-/// ```
-use monochromatic_nested_wayland_session_starting_a_program_in_a_test::smallest_slint_window;
 /// One program the test may time.
 /// What:
 ///     `TimedProgram` of the nested session's crate.
@@ -103,6 +92,17 @@ use monochromatic_nested_wayland_session_starting_a_program_in_a_test::smallest_
 /// import type { TimedProgram } from '@monochromatic-dev/nested-wayland-session-starting-a-program-in-a-test';
 /// ```
 use monochromatic_nested_wayland_session_starting_a_program_in_a_test::TimedProgram;
+/// The smallest Slint window.
+/// What:
+///     `smallest_slint_window` of the nested session's crate.
+/// Why:
+///     The control is a window of the same library that does nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { smallestSlintWindow } from '@monochromatic-dev/nested-wayland-session-starting-a-program-in-a-test';
+/// ```
+use monochromatic_nested_wayland_session_starting_a_program_in_a_test::smallest_slint_window;
 /// Taking turns and judging them.
 /// What:
 ///     The shared comparison's types and functions.
@@ -467,7 +467,8 @@ fn a_link_is_answered_within_times_of_an_empty_window() {
     // const controlFolder = TestFolder.new(tmp, 'browser-selector-empty-window');
     // const control = smallestSlintWindow(controlFolder);
     // ```
-    let control_folder = TestFolder::new(env!("CARGO_TARGET_TMPDIR"), "browser-selector-empty-window");
+    let control_folder =
+        TestFolder::new(env!("CARGO_TARGET_TMPDIR"), "browser-selector-empty-window");
     let control: TimedProgram = smallest_slint_window(&control_folder);
     // What:     `PickerSession::start(...)` starts one hidden KWin with the fixture browsers;
     //           `.hold_the_keyboard()` opens a holding window first.

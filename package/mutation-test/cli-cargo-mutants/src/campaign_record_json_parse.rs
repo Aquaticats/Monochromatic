@@ -415,9 +415,7 @@ impl<'de> Deserialize<'de> for JsValue {
     /// ```ts
     /// return JSON.parse(text);
     /// ```
-    fn deserialize<Driver>(
-        deserializer: Driver,
-    ) -> Result<JsValue, Driver::Error>
+    fn deserialize<Driver>(deserializer: Driver) -> Result<JsValue, Driver::Error>
     where
         Driver: Deserializer<'de>,
     {

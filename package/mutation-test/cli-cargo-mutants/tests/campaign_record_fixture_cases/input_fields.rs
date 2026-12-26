@@ -136,7 +136,9 @@ pub fn optional_string_array(
     key: &str,
     root: &Path,
 ) -> Option<Vec<String>> {
-    return input.get(key).map(|_value| return input_string_array(input, key, root));
+    return input
+        .get(key)
+        .map(|_value| return input_string_array(input, key, root));
 }
 
 /// What:

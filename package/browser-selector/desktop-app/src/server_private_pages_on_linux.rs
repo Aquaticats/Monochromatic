@@ -26,6 +26,17 @@
 //! checked in `expand_downwards` in `mm/vma.c`)
 //! keeps any other mapping from standing directly below it.
 
+/// Locking a mapping in memory.
+/// What:
+///     `rustix::mm::mlock` asks the kernel to keep a range of pages in memory.
+/// Why:
+///     Locked private pages cannot be swapped out or reclaimed while the server waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No Node equivalent: `mlock(address, length)`.
+/// ```
+use rustix::mm;
 /// A raw C pointer,
 /// the kind of pointer `mlock` speaks in.
 /// What:
@@ -62,17 +73,6 @@ use std::fs::File;
 /// // Built in, so there is nothing to import: `Error`.
 /// ```
 use std::io;
-/// Locking a mapping in memory.
-/// What:
-///     `rustix::mm::mlock` asks the kernel to keep a range of pages in memory.
-/// Why:
-///     Locked private pages cannot be swapped out or reclaimed while the server waits.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No Node equivalent: `mlock(address, length)`.
-/// ```
-use rustix::mm;
 
 /// The mappings and page helpers of this program's package.
 /// What:

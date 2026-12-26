@@ -2,11 +2,6 @@
 //!
 //! Shape errors answer the draft error codes with the command id whenever one was readable.
 
-/// The bounded JSON parser and value type shared with the command layer.
-use super::bounded_json_parsing::{
-    JsonValue,
-    parse_json,
-};
 /// The method names,
 /// error codes,
 /// and validated command types.
@@ -27,6 +22,11 @@ use super::at_driver_commands::{
     RequestedCapability,
     SettingChange,
     UserIntent,
+};
+/// The bounded JSON parser and value type shared with the command layer.
+use super::bounded_json_parsing::{
+    JsonValue,
+    parse_json,
 };
 
 /// Answers whether a method name is one this endpoint implements.
@@ -74,7 +74,10 @@ pub fn parse_incoming(text: &str) -> IncomingMessage {
         }
     };
     let Some(value) = object_id(&parsed) else {
-        return shape_error(&parsed, "command is not a JSON object with an unsigned integer id");
+        return shape_error(
+            &parsed,
+            "command is not a JSON object with an unsigned integer id",
+        );
     };
     let id = value;
     let Some(method_text) = parsed.get("method").and_then(JsonValue::as_str) else {

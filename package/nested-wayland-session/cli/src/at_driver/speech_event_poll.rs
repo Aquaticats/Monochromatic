@@ -3,17 +3,6 @@
 //! The timer records the starting speech cursor on the first poll after `session.new`
 //! and emits `interaction.capturedOutput` for each newly completed utterance.
 
-/// The timer return type and the instant and duration types.
-use std::time::{
-    Duration,
-    Instant,
-};
-/// The calloop timer return value.
-use smithay::reexports::calloop::timer::TimeoutAction;
-/// The compositor state holding the screen reader.
-use crate::state::Compositor;
-/// The recorded utterance type.
-use crate::speech_capture::SpeechRecord;
 /// The root AT Driver value holding connections and the active session.
 use super::AtDriver;
 /// The captured-output event builder.
@@ -25,6 +14,17 @@ use super::driver_connection_answers::{
 };
 /// The screen-reader helper health check.
 use super::screen_reader_health::check_driver_helpers;
+/// The recorded utterance type.
+use crate::speech_capture::SpeechRecord;
+/// The compositor state holding the screen reader.
+use crate::state::Compositor;
+/// The calloop timer return value.
+use smithay::reexports::calloop::timer::TimeoutAction;
+/// The timer return type and the instant and duration types.
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// How often the timer polls recorded speech and helper liveness.
 ///
@@ -133,10 +133,6 @@ fn poll_speech_events(
         _ => return,
     }
     for record in records {
-        send_text(
-            driver,
-            connection,
-            captured_output_event(&record.text),
-        );
+        send_text(driver, connection, captured_output_event(&record.text));
     }
 }

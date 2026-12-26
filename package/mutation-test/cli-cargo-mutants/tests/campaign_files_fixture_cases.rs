@@ -35,12 +35,12 @@ mod fixture_driver;
 ///  normalization and input field helpers.
 #[path = "campaign_files_fixture_cases/fixture_value_helpers.rs"]
 mod fixture_value_helpers;
-/// Shared owner-claim outcome JSON builders.
-#[path = "campaign_files_fixture_cases/owner_claim_fixture_values.rs"]
-mod owner_claim_fixture_values;
 /// Replay of the owner-claim cases.
 #[path = "campaign_files_fixture_cases/owner_claim_cases.rs"]
 mod owner_claim_cases;
+/// Shared owner-claim outcome JSON builders.
+#[path = "campaign_files_fixture_cases/owner_claim_fixture_values.rs"]
+mod owner_claim_fixture_values;
 /// Replay of the sync-written-path cases.
 #[path = "campaign_files_fixture_cases/sync_written_path_cases.rs"]
 mod sync_written_path_cases;

@@ -4,39 +4,6 @@
 //! one that cannot be started,
 //! and ones that never answer.
 
-/// The client's desk.
-/// What:
-///     `crate::` starts a path at this test program's own top.
-/// Why:
-///     Every test uses one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Desk } from './running_client.ts';
-/// ```
-use crate::running_client::Desk;
-/// The client's program.
-/// What:
-///     The path Cargo built it at.
-/// Why:
-///     Some tests copy it beside a stand-in server.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { CLIENT_PROGRAM } from './running_client.ts';
-/// ```
-use crate::running_client::CLIENT_PROGRAM;
-/// The fixtures' way of writing a program.
-/// What:
-///     `write_program` writes a script and makes it executable.
-/// Why:
-///     The stand-in servers are scripts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { writeProgram } from './fixtures.ts';
-/// ```
-use crate::fixtures::write_program;
 /// The name of a server's desktop session.
 /// What:
 ///     `desktop_session` names it from the display's socket and the server's home.
@@ -48,6 +15,50 @@ use crate::fixtures::write_program;
 /// import { desktopSession } from './fixtures.ts';
 /// ```
 use crate::fixtures::desktop_session;
+/// The fixtures' way of writing a program.
+/// What:
+///     `write_program` writes a script and makes it executable.
+/// Why:
+///     The stand-in servers are scripts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeProgram } from './fixtures.ts';
+/// ```
+use crate::fixtures::write_program;
+/// The client's program.
+/// What:
+///     The path Cargo built it at.
+/// Why:
+///     Some tests copy it beside a stand-in server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CLIENT_PROGRAM } from './running_client.ts';
+/// ```
+use crate::running_client::CLIENT_PROGRAM;
+/// The client's desk.
+/// What:
+///     `crate::` starts a path at this test program's own top.
+/// Why:
+///     Every test uses one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Desk } from './running_client.ts';
+/// ```
+use crate::running_client::Desk;
+/// The server's program.
+/// What:
+///     The path Cargo built it at.
+/// Why:
+///     The server of another build is a changed copy of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SERVER_PROGRAM } from './running_server.ts';
+/// ```
+use crate::running_server::SERVER_PROGRAM;
 /// Wait for a condition that no window shows.
 /// What:
 ///     `wait_without_a_session` asks a closure until it answers true,
@@ -60,17 +71,6 @@ use crate::fixtures::desktop_session;
 /// import { waitWithoutASession } from './running_server.ts';
 /// ```
 use crate::running_server::wait_without_a_session;
-/// The server's program.
-/// What:
-///     The path Cargo built it at.
-/// Why:
-///     The server of another build is a changed copy of it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SERVER_PROGRAM } from './running_server.ts';
-/// ```
-use crate::running_server::SERVER_PROGRAM;
 /// The identity of this build.
 /// What:
 ///     `BUILD_ID` of the package's library.
@@ -224,7 +224,10 @@ fn server_of_another_build(folder: &Path) -> (PathBuf, String) {
         .filter(|(_, run)| return *run == BUILD_ID.as_bytes())
         .map(|(place, _)| return place)
         .collect();
-    assert!(!places.is_empty(), "the server program does not hold its build identity as bytes");
+    assert!(
+        !places.is_empty(),
+        "the server program does not hold its build identity as bytes"
+    );
     for place in places {
         // `.copy_from_slice(...)` writes the new bytes over that run.
         bytes[place..place + other.len()].copy_from_slice(other.as_bytes());
@@ -302,7 +305,10 @@ fn expect_the_picker_on_its_own(
     desk.hosting.wait_for_text("Alpha Browser");
     let said = started.said();
     assert!(said.contains(reason), "{said}");
-    assert!(said.contains("the picker runs on its own instead"), "{said}");
+    assert!(
+        said.contains("the picker runs on its own instead"),
+        "{said}"
+    );
     desk.hosting.key("esc");
     started.succeeded();
     desk.hosting.wait_for_windows(0);
@@ -327,7 +333,8 @@ fn a_server_of_another_build_is_replaced_and_the_link_still_gets_its_window() {
     let (program, identity) = server_of_another_build(&desk.hosting.folder.path);
     let command = desk.command(&program);
     let mut older = desk.start(command);
-    let address = connection::address_for_runtime_folder(&desk.hosting.runtime).expect("an address");
+    let address =
+        connection::address_for_runtime_folder(&desk.hosting.runtime).expect("an address");
     let open = std::cell::RefCell::new(None);
     wait_without_a_session("the older server", || {
         open.replace(connection::connect(&address).ok());
@@ -337,17 +344,22 @@ fn a_server_of_another_build_is_replaced_and_the_link_still_gets_its_window() {
     // The control: the copy serves a request of the changed identity, so it is a server of another build.
     let request = Request {
         build_id: identity.into_bytes(),
-        desktop_session: desktop_session(&desk.hosting.runtime.join(&desk.display), &desk.hosting.folder.home()),
+        desktop_session: desktop_session(
+            &desk.hosting.runtime.join(&desk.display),
+            &desk.hosting.folder.home(),
+        ),
         focus_permission: Default::default(),
         current_folder: desk.hosting.folder.home().into_os_string(),
         arguments: vec!["https://example.test/open-on-the-older".into()],
     };
     write_message(&mut connected, &request.to_fields()).expect("send a request");
     desk.hosting.wait_for_windows(1);
-    desk.hosting.wait_for_text("https://example.test/open-on-the-older");
+    desk.hosting
+        .wait_for_text("https://example.test/open-on-the-older");
     let mut client = desk.client("https://example.test/from-the-newer-build");
     desk.hosting.wait_for_windows(2);
-    desk.hosting.wait_for_text("https://example.test/from-the-newer-build");
+    desk.hosting
+        .wait_for_text("https://example.test/from-the-newer-build");
     assert_eq!(client.said(), "", "{}", older.said());
     let newer = desk.listening_server();
     assert_ne!(Ok(newer), i32::try_from(older.child.id()));
@@ -406,7 +418,10 @@ fn a_server_of_another_desktop_session_leaves_the_link_to_a_picker_on_its_own() 
         .expect("read the process's command line");
     let words: Vec<&[u8]> = line.split(|byte| return *byte == 0).collect();
     assert_eq!(words.get(1), Some(&PICKER_ON_ITS_OWN_ARGUMENT.as_bytes()));
-    assert_eq!(words.get(2), Some(&b"https://example.test/elsewhere".as_slice()));
+    assert_eq!(
+        words.get(2),
+        Some(&b"https://example.test/elsewhere".as_slice())
+    );
     assert_eq!(desk.listening_server(), server);
     desk.hosting.key("esc");
     desk.hosting.wait_for_windows(1);
@@ -436,7 +451,10 @@ fn a_server_that_ends_before_it_answers_leaves_the_link_to_a_picker_on_its_own()
     );
     expect_the_picker_on_its_own(&mut desk, &client, "ended before it answered");
     // Its words are in the log, which the reason names.
-    assert!(desk.server_log().contains("a stand-in server that ends at once"));
+    assert!(
+        desk.server_log()
+            .contains("a stand-in server that ends at once")
+    );
 }
 
 /// What:
@@ -454,7 +472,8 @@ fn a_server_that_ends_before_it_answers_leaves_the_link_to_a_picker_on_its_own()
 fn a_server_that_never_answers_is_given_up_after_the_wait() {
     let mut desk = Desk::new("client-server-silent");
     // It ends by itself a little after the client's wait.
-    let client = client_beside_a_stand_in(&desk.hosting.folder.path, &stand_in_server("exec sleep 15"));
+    let client =
+        client_beside_a_stand_in(&desk.hosting.folder.path, &stand_in_server("exec sleep 15"));
     let began = std::time::Instant::now();
     expect_the_picker_on_its_own(&mut desk, &client, "did not answer within 10 seconds");
     assert!(began.elapsed() >= std::time::Duration::from_secs(10));

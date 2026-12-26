@@ -13,6 +13,29 @@
 /// import * as fixtures from './fixtures.ts';
 /// ```
 use crate::fixtures;
+/// The client's program path.
+/// What:
+///     `CLIENT_PROGRAM` of the client's harness.
+/// Why:
+///     Its usage,
+/// its libraries and its behavior without a server program are checked here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CLIENT_PROGRAM } from './running_client.ts';
+/// ```
+use crate::running_client::CLIENT_PROGRAM;
+/// The server program's path.
+/// What:
+///     `SERVER_PROGRAM` of the harness.
+/// Why:
+///     The open mode is a mode of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SERVER_PROGRAM } from './running_server.ts';
+/// ```
+use crate::running_server::SERVER_PROGRAM;
 /// Waiting for a started program.
 /// What:
 ///     `ended_in_time` and `wait_without_a_session` of the harness.
@@ -35,29 +58,6 @@ use crate::running_server::ended_in_time;
 /// import { waitWithoutASession } from './running_server.ts';
 /// ```
 use crate::running_server::wait_without_a_session;
-/// The server program's path.
-/// What:
-///     `SERVER_PROGRAM` of the harness.
-/// Why:
-///     The open mode is a mode of it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SERVER_PROGRAM } from './running_server.ts';
-/// ```
-use crate::running_server::SERVER_PROGRAM;
-/// The client's program path.
-/// What:
-///     `CLIENT_PROGRAM` of the client's harness.
-/// Why:
-///     Its usage,
-/// its libraries and its behavior without a server program are checked here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { CLIENT_PROGRAM } from './running_client.ts';
-/// ```
-use crate::running_client::CLIENT_PROGRAM;
 /// The words that make the server program the picker on its own.
 /// What:
 ///     A fixed text of the shared crate.
@@ -69,6 +69,17 @@ use crate::running_client::CLIENT_PROGRAM;
 /// import { PICKER_ON_ITS_OWN_ARGUMENT } from '@monochromatic-dev/browser-selector-shared/command-line';
 /// ```
 use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::PICKER_ON_ITS_OWN_ARGUMENT;
+/// The methods GIO adds to a registered application.
+/// What:
+///     `AppInfoExt` is the trait with `id` and `launch_uris`.
+/// Why:
+///     The desktop entry tests start an entry and ask for its identifier.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { AppInfo } from 'gio';
+/// ```
+use gio::prelude::AppInfoExt;
 /// A borrowed path.
 /// What:
 ///     `Path` is a path someone else owns.
@@ -103,17 +114,6 @@ use std::process::Command;
 /// import type { StdioOptions } from 'node:child_process';
 /// ```
 use std::process::Stdio;
-/// The methods GIO adds to a registered application.
-/// What:
-///     `AppInfoExt` is the trait with `id` and `launch_uris`.
-/// Why:
-///     The desktop entry tests start an entry and ask for its identifier.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { AppInfo } from 'gio';
-/// ```
-use gio::prelude::AppInfoExt;
 
 /// What:
 ///     A program with nothing of this machine but its path:
@@ -151,8 +151,8 @@ fn isolated(
 /// ```
 fn empty_home(name: &str) -> std::path::PathBuf {
     // `env!("CARGO_TARGET_TMPDIR")` is that folder; `std::process::id()` keeps two runs apart.
-    let home = Path::new(env!("CARGO_TARGET_TMPDIR"))
-        .join(format!("{name}-{}", std::process::id()));
+    let home =
+        Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}-{}", std::process::id()));
     // A killed run may have left it; usually it is not there.
     let _ = std::fs::remove_dir_all(&home);
     std::fs::create_dir_all(&home).expect("make a home");
@@ -175,7 +175,11 @@ fn the_open_mode_opens_the_address_with_the_registered_application() {
     let fixtures = fixtures::make(&home);
     let address = "https://example.test/opened \"here\" #1 雪";
     let child = isolated(SERVER_PROGRAM, &home)
-        .args(["--open-with-registered-application", "alpha-browser.desktop", address])
+        .args([
+            "--open-with-registered-application",
+            "alpha-browser.desktop",
+            address,
+        ])
         .spawn()
         .expect("start the open mode");
     // `.success()` is true for exit status 0.
@@ -210,13 +214,20 @@ fn the_open_mode_says_that_an_application_is_not_registered() {
     let errors = home.join("errors");
     let file = std::fs::File::create(&errors).expect("make the error file");
     let child = isolated(SERVER_PROGRAM, &home)
-        .args(["--open-with-registered-application", "gone.desktop", "https://example.test/x"])
+        .args([
+            "--open-with-registered-application",
+            "gone.desktop",
+            "https://example.test/x",
+        ])
         .stderr(Stdio::from(file))
         .spawn()
         .expect("start the open mode");
     assert!(!ended_in_time(child).success());
     let said = std::fs::read_to_string(&errors).expect("read the error output");
-    assert_eq!(said, "The application gone.desktop is no longer registered.\n");
+    assert_eq!(
+        said,
+        "The application gone.desktop is no longer registered.\n"
+    );
     let _ = std::fs::remove_dir_all(&home);
 }
 
@@ -272,9 +283,17 @@ fn a_browser_the_open_mode_starts_does_not_keep_its_standard_error() {
     let output = home.join("standard-output");
     let errors = home.join("standard-error");
     let child = isolated(SERVER_PROGRAM, &home)
-        .args(["--open-with-registered-application", "noisy.desktop", "https://example.test/x"])
-        .stdout(Stdio::from(std::fs::File::create(&output).expect("make the output file")))
-        .stderr(Stdio::from(std::fs::File::create(&errors).expect("make the error file")))
+        .args([
+            "--open-with-registered-application",
+            "noisy.desktop",
+            "https://example.test/x",
+        ])
+        .stdout(Stdio::from(
+            std::fs::File::create(&output).expect("make the output file"),
+        ))
+        .stderr(Stdio::from(
+            std::fs::File::create(&errors).expect("make the error file"),
+        ))
         .spawn()
         .expect("start the open mode");
     assert!(ended_in_time(child).success());
@@ -283,7 +302,10 @@ fn a_browser_the_open_mode_starts_does_not_keep_its_standard_error() {
     });
     let written = std::fs::read_to_string(&output).expect("read the output");
     assert!(written.contains("the browser speaks"), "{written}");
-    assert_eq!(std::fs::read_to_string(&errors).expect("read the errors"), "");
+    assert_eq!(
+        std::fs::read_to_string(&errors).expect("read the errors"),
+        ""
+    );
     let _ = std::fs::remove_dir_all(&home);
 }
 
@@ -358,8 +380,15 @@ fn the_built_client_needs_no_library_but_the_c_library_s_own() {
     assert!(answered.status.success(), "{answered:?}");
     let said = String::from_utf8_lossy(&answered.stdout);
     let loaded = libraries_named_in(&said);
-    assert!(loaded.iter().any(|name| return name == "libc.so.6"), "{said}");
-    assert_eq!(libraries_beyond_the_c_library_s_own(&loaded), Vec::<String>::new(), "{said}");
+    assert!(
+        loaded.iter().any(|name| return name == "libc.so.6"),
+        "{said}"
+    );
+    assert_eq!(
+        libraries_beyond_the_c_library_s_own(&loaded),
+        Vec::<String>::new(),
+        "{said}"
+    );
     let _ = std::fs::remove_dir_all(&home);
 }
 
@@ -386,8 +415,14 @@ fn a_client_with_no_server_program_beside_it_says_why_and_fails() {
         .expect("run the client");
     assert!(!answered.status.success());
     let said = String::from_utf8_lossy(&answered.stderr);
-    assert!(said.contains("the picker server ended before it answered"), "{said}");
-    assert!(said.contains("monochromatic-browser-selector-server could not be run"), "{said}");
+    assert!(
+        said.contains("the picker server ended before it answered"),
+        "{said}"
+    );
+    assert!(
+        said.contains("monochromatic-browser-selector-server could not be run"),
+        "{said}"
+    );
     let _ = std::fs::remove_dir_all(&home);
 }
 
@@ -436,7 +471,11 @@ fn exec_value_for_client_path(client_path: &Path) -> String {
     let module = Path::new(env!("CARGO_MANIFEST_DIR")).join("bin/desktop-entry-exec-line.ts");
     // `Command::new("node")` starts Node with its TypeScript stripping mode and our module.
     let answered = Command::new("node")
-        .args(["--input-type=module-typescript", "--eval", DESKTOP_ENTRY_NODE_PROGRAM])
+        .args([
+            "--input-type=module-typescript",
+            "--eval",
+            DESKTOP_ENTRY_NODE_PROGRAM,
+        ])
         .env(DESKTOP_ENTRY_MODULE_ENVIRONMENT, &module)
         .env(DESKTOP_ENTRY_CLIENT_ENVIRONMENT, client_path)
         .output()
@@ -528,16 +567,25 @@ fn open_through_gio(
         .env("XDG_DATA_HOME", data_home)
         .env("XDG_CONFIG_HOME", config_home)
         .env("XDG_DATA_DIRS", home.join("no-system-data"))
-        .env("GIO_LAUNCH_DESKTOP", home.join("gio-launch-desktop-recorder"))
+        .env(
+            "GIO_LAUNCH_DESKTOP",
+            home.join("gio-launch-desktop-recorder"),
+        )
         .env(GIO_LAUNCH_RECORD_ENVIRONMENT, &launch_record)
-        .env(GIO_LAUNCH_HELPER_DESKTOP_ID_ENVIRONMENT, DESKTOP_ENTRY_DESKTOP_ID)
+        .env(
+            GIO_LAUNCH_HELPER_DESKTOP_ID_ENVIRONMENT,
+            DESKTOP_ENTRY_DESKTOP_ID,
+        )
         .env(GIO_LAUNCH_HELPER_ADDRESS_ENVIRONMENT, address)
         .env(GIO_LAUNCH_HELPER_RECORD_ENVIRONMENT, &client_record)
         .stdout(Stdio::null())
         .stderr(Stdio::inherit());
     let child = helper.spawn().expect("start the GIO launch helper");
     let status = ended_in_time(child);
-    assert!(status.success(), "the GIO launch helper ended with {status}");
+    assert!(
+        status.success(),
+        "the GIO launch helper ended with {status}"
+    );
     let launched = std::fs::read_to_string(&launch_record).expect("read the launch record");
     assert_eq!(
         launched.trim_end(),
@@ -547,9 +595,16 @@ fn open_through_gio(
     let record = std::fs::read_to_string(&client_record).expect("read the client record");
     let lines: Vec<&str> = record.lines().collect();
     assert_eq!(lines.len(), 4, "{record}");
-    assert_eq!(lines[0], format!("arg1={address}"), "the address arrived unchanged");
+    assert_eq!(
+        lines[0],
+        format!("arg1={address}"),
+        "the address arrived unchanged"
+    );
     assert_eq!(lines[1], "argc=1", "the address is one argument");
-    assert!(lines[2].starts_with("ppid="), "a pid was recorded: {record}");
+    assert!(
+        lines[2].starts_with("ppid="),
+        "a pid was recorded: {record}"
+    );
     let parent_comm = lines[3]
         .strip_prefix("parent_comm=")
         .expect("the parent program name is recorded");
@@ -607,7 +662,9 @@ fn serves_as_the_gio_launch_helper_for_the_desktop_entry_test() {
     application
         .launch_uris(&[address.as_str()], gio::AppLaunchContext::NONE)
         .expect("GIO launches the desktop entry");
-    wait_without_a_session("the stand-in client's record", || return Path::new(&record).is_file());
+    wait_without_a_session("the stand-in client's record", || {
+        return Path::new(&record).is_file();
+    });
 }
 
 /// What:

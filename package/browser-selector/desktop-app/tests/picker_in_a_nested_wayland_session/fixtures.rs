@@ -251,11 +251,13 @@ pub fn desktop_session(
     // ```ts
     // return desktopSessionNamedBy((name) => ...);
     // ```
-    return browser_selector_shared_by_client_and_server::desktop_session::desktop_session_named_by(|name| {
-        return match name {
-            "WAYLAND_DISPLAY" => Some(socket.into()),
-            "HOME" => Some(home.into()),
-            _ => None,
-        };
-    });
+    return browser_selector_shared_by_client_and_server::desktop_session::desktop_session_named_by(
+        |name| {
+            return match name {
+                "WAYLAND_DISPLAY" => Some(socket.into()),
+                "HOME" => Some(home.into()),
+                _ => None,
+            };
+        },
+    );
 }

@@ -46,13 +46,21 @@ fn check_error(
     actual: &GateSlotError,
     expected: &Value,
 ) {
-    assert_eq!(actual.name(), fixture_io::text(expected, "name"), "{id}: error name");
+    assert_eq!(
+        actual.name(),
+        fixture_io::text(expected, "name"),
+        "{id}: error name"
+    );
     assert_eq!(
         actual.message(),
         fixture_io::text(expected, "message"),
         "{id}: error message"
     );
-    assert_eq!(actual.name(), "CargoMutantsToolingError", "{id}: refusal class");
+    assert_eq!(
+        actual.name(),
+        "CargoMutantsToolingError",
+        "{id}: refusal class"
+    );
 }
 
 /// Replays one captured argument fixture row.
@@ -72,15 +80,13 @@ fn check_row(row: &Value) {
                 home,
                 working_directory: working,
             };
-            let actual: Result<GateSlotOptions, GateSlotError> =
-                parse_gate_slot_arguments(&input);
+            let actual: Result<GateSlotOptions, GateSlotError> = parse_gate_slot_arguments(&input);
             if expected["ok"].as_bool() == Some(true) {
                 let options: GateSlotOptions = match actual {
                     Ok(found) => found,
                     Err(error) => panic!("{id}: expected acceptance, got {error}"),
                 };
-                let value: Value =
-                    serde_json::to_value(&options).expect("options serialize");
+                let value: Value = serde_json::to_value(&options).expect("options serialize");
                 assert_eq!(value, expected["value"], "{id}: options differ");
             } else {
                 let error: GateSlotError = match actual {
@@ -117,7 +123,11 @@ fn check_row(row: &Value) {
         "slotClaimPrefix" => {
             let slot: u64 = row["slot"].as_u64().expect("slot number");
             let prefix: String = slot_claim_prefix(slot);
-            assert_eq!(Value::String(prefix), expected["value"], "{id}: claim prefix");
+            assert_eq!(
+                Value::String(prefix),
+                expected["value"],
+                "{id}: claim prefix"
+            );
         }
         other => panic!("{id}: unknown operation {other}"),
     }
@@ -148,10 +158,7 @@ fn captured_argument_cases_match() {
         root_commit(&fixture),
         "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1"
     );
-    assert_eq!(
-        fixture_io::text(&fixture, "workingDirectory"),
-        "/"
-    );
+    assert_eq!(fixture_io::text(&fixture, "workingDirectory"), "/");
     let cases: &Vec<Value> = fixture
         .get("cases")
         .and_then(Value::as_array)

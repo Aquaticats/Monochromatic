@@ -34,17 +34,6 @@ use crate::picker_in_the_session::{
     window_in_log,
     written_since,
 };
-/// One program the test may time.
-/// What:
-///     `TimedProgram` of the nested session's crate.
-/// Why:
-///     The smallest Slint window is described that way.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { TimedProgram } from '@monochromatic-dev/nested-wayland-session-starting-a-program-in-a-test';
-/// ```
-use monochromatic_nested_wayland_session_starting_a_program_in_a_test::TimedProgram;
 /// A process's threads.
 /// What:
 ///     `threads_of` of the hidden KWin session's crate.
@@ -56,17 +45,17 @@ use monochromatic_nested_wayland_session_starting_a_program_in_a_test::TimedProg
 /// import { threadsOf } from '@monochromatic-dev/hidden-kwin-session-starting-a-program-in-a-test';
 /// ```
 use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::scheduler_times::threads_of;
-/// A length of time.
+/// One program the test may time.
 /// What:
-///     `Duration` is a span of time with its unit in the type.
+///     `TimedProgram` of the nested session's crate.
 /// Why:
-///     The control's processor time is one.
+///     The smallest Slint window is described that way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in, so there is nothing to import: a number of milliseconds.
+/// import type { TimedProgram } from '@monochromatic-dev/nested-wayland-session-starting-a-program-in-a-test';
 /// ```
-use std::time::Duration;
+use monochromatic_nested_wayland_session_starting_a_program_in_a_test::TimedProgram;
 /// How a process writes its errors.
 /// What:
 ///     `Stdio` says where a started program's output goes.
@@ -78,6 +67,17 @@ use std::time::Duration;
 /// // Built in: the `stdio` option of `spawn`.
 /// ```
 use std::process::Stdio;
+/// A length of time.
+/// What:
+///     `Duration` is a span of time with its unit in the type.
+/// Why:
+///     The control's processor time is one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: a number of milliseconds.
+/// ```
+use std::time::Duration;
 
 /// What:
 ///     Starts the smallest Slint window as the control for turn `turn`,
@@ -159,7 +159,9 @@ pub fn processor_time_of_an_empty_slint_window(
         if shown {
             return true;
         }
-        let ended = child.try_wait().expect("ask whether the empty Slint window ended");
+        let ended = child
+            .try_wait()
+            .expect("ask whether the empty Slint window ended");
         assert!(
             ended.is_none(),
             "the empty Slint window ended ({ended:?}) before its window was shown; its messages end:\n{}",

@@ -14,16 +14,16 @@
 //! import { CargoMutantsToolingError } from './error.ts';
 //! ```
 
+/// Import the bounded output carried by a deadline failure.
+use crate::bounded_tool_output::BoundedToolOutput;
+/// Import the Linux error code names used in start failures.
+use crate::claim_identity_errors::io_error_code;
+/// Import the shared tooling error carrier.
+use crate::mutation_arguments_error::CargoMutantsToolingError;
 /// Import formatting so each failure renders its JavaScript-compatible message.
 use std::fmt;
 /// Import durations for the deadline message and the stored bound.
 use std::time::Duration;
-/// Import the bounded output carried by a deadline failure.
-use crate::bounded_tool_output::BoundedToolOutput;
-/// Import the shared tooling error carrier.
-use crate::mutation_arguments_error::CargoMutantsToolingError;
-/// Import the Linux error code names used in start failures.
-use crate::claim_identity_errors::io_error_code;
 
 /// What:
 ///  A failure of one supervised program call.
@@ -118,8 +118,18 @@ impl BoundedToolError {
     /// ```
     pub fn name(&self) -> &'static str {
         return match self {
-            Self::Start { .. } | Self::Wait { .. } | Self::Io { .. } => "Error",
-            Self::Deadline { .. } => "CargoMutantsToolingError",
+            Self::Start {
+                ..
+            }
+            | Self::Wait {
+                ..
+            }
+            | Self::Io {
+                ..
+            } => "Error",
+            Self::Deadline {
+                ..
+            } => "CargoMutantsToolingError",
             Self::Tooling(_) => "CargoMutantsToolingError",
         };
     }
@@ -136,11 +146,19 @@ impl BoundedToolError {
     /// ```
     pub fn message(&self) -> String {
         return match self {
-            Self::Start { program, source } => start_message(program.as_str(), source),
-            Self::Wait { program, source } => {
+            Self::Start {
+                program,
+                source,
+            } => start_message(program.as_str(), source),
+            Self::Wait {
+                program,
+                source,
+            } => {
                 format!("waiting for {program} failed: {source}")
             }
-            Self::Io { source } => source.to_string(),
+            Self::Io {
+                source,
+            } => source.to_string(),
             Self::Deadline {
                 program,
                 deadline,
@@ -166,7 +184,10 @@ impl BoundedToolError {
     /// ```
     pub fn partial_output(&self) -> Option<&BoundedToolOutput> {
         return match self {
-            Self::Deadline { output, .. } => Some(output.as_ref()),
+            Self::Deadline {
+                output,
+                ..
+            } => Some(output.as_ref()),
             _ => None,
         };
     }
@@ -226,10 +247,21 @@ impl std::error::Error for BoundedToolError {
     /// wait or I/O failure.
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         return match self {
-            Self::Start { source, .. } | Self::Wait { source, .. } | Self::Io { source } => {
-                Some(source)
+            Self::Start {
+                source,
+                ..
             }
-            Self::Deadline { .. } | Self::Tooling(_) => None,
+            | Self::Wait {
+                source,
+                ..
+            }
+            | Self::Io {
+                source,
+            } => Some(source),
+            Self::Deadline {
+                ..
+            }
+            | Self::Tooling(_) => None,
         };
     }
 }

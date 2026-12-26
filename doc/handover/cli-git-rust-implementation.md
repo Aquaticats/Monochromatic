@@ -203,11 +203,22 @@ the others that of 2026-12-25 13:20.
   the linter's findings of the joined branch are cleared
   and one whole ZFS suite runs over them together.
 - **An add typed inside a linked worktree** (task 265) copies the ignored files of that worktree one by one:
-  268 s for 80,462 files on 2026-12-26,
-  where an add from the main checkout took 16 to 38 s while the disk was free.
-  It has to clone the main checkout too,
-  and the timing record has to say why no clone was made.
-  An author works on it on `perf/git-policy-cli-an-add-typed-in-a-worktree-clones-the-main-checkout`.
+  268 s for 80,462 files on 2026-12-26.
+  It stays so:
+  [the accepted design](../decision/cli-git-zfs-worktree-design.md) clones only the main checkout
+  and never takes another origin than the caller's,
+  and of 1,088 adds in four days at most 17 made no clone.
+  An author adds one note that names the same command for the main checkout,
+  and three fields of the timing record:
+  whether a clone was made,
+  why not,
+  and from where the add was typed.
+- **The release gate does not compile the fuzz package** (task 283).
+  A constant moved on 2026-12-25,
+  and `cli.fuzz` did not compile from then on;
+  alpha.147 passed the gate all the same,
+  and only GitHub's checks of `main` were red.
+  An author puts the check into the gate on `fix/git-policy-cli-the-release-gate-compiles-the-fuzz-package`.
 - **A new commit behind a held one of its branch** (task 268) can still land first
   when the lock goes while the new one is being tried.
   When both change one file,

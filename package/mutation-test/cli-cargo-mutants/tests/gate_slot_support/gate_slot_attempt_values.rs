@@ -9,7 +9,12 @@
 //! taken.kind === 'taken' ? { kind: 'taken', slot, generation } : { kind: 'full', holders };
 //! ```
 
-use crate::gate_slot_json_values::{array, number, object, text};
+use crate::gate_slot_json_values::{
+    array,
+    number,
+    object,
+    text,
+};
 use monochromatic_mutation_test_cli_cargo_mutants::gate_slot_taking::{
     SlotAttempt,
     SlotHolder,
@@ -65,10 +70,7 @@ pub fn attempt_value(
                 .iter()
                 .map(|holder| return holder_value(holder, self_pid))
                 .collect();
-            object(vec![
-                ("kind", text("full")),
-                ("holders", array(listed)),
-            ])
+            object(vec![("kind", text("full")), ("holders", array(listed))])
         }
     };
 }

@@ -4,13 +4,6 @@
 //! `speech.verbosityLevel`,
 //! accepts `brief` or `verbose` and reads or writes Orca's D-Bus property.
 
-/// Error results and early failure.
-use anyhow::{
-    Result,
-    bail,
-};
-/// The compositor state holding the screen reader.
-use crate::state::Compositor;
 /// The root AT Driver value holding connections.
 use super::AtDriver;
 /// The response builders.
@@ -25,15 +18,22 @@ use super::at_driver_commands::{
     ERROR_INVALID_ARGUMENT,
     SettingChange,
 };
+/// The JSON value type used for setting values.
+use super::bounded_json_parsing::JsonValue;
 /// Queuing a response and an error for a connection.
 use super::driver_connection_answers::{
     send_error_from_anyhow,
     send_text,
 };
-/// The JSON value type used for setting values.
-use super::bounded_json_parsing::JsonValue;
 /// The screen-reader helper health check.
 use super::screen_reader_health::check_driver_helpers;
+/// The compositor state holding the screen reader.
+use crate::state::Compositor;
+/// Error results and early failure.
+use anyhow::{
+    Result,
+    bail,
+};
 
 /// The one Orca setting this endpoint exposes.
 ///

@@ -21,7 +21,11 @@ use monochromatic_mutation_test_cli_cargo_mutants::claim_identity_record::{
 };
 use std::fs;
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
+use std::process::{
+    Child,
+    Command,
+    Stdio,
+};
 
 /// One sleeping child process used as a live claim owner.
 pub struct LiveProcess {
@@ -72,12 +76,11 @@ pub fn plant_live_claim(
 ) {
     let proc_root: &Path = Path::new("/proc");
     let boot_id: &Path = Path::new("/proc/sys/kernel/random/boot_id");
-    let birth: String = match read_process_birth(pid, proc_root, boot_id)
-        .expect("process birth readable")
-    {
-        Some(found) => found,
-        None => panic!("process {pid} has a birth"),
-    };
+    let birth: String =
+        match read_process_birth(pid, proc_root, boot_id).expect("process birth readable") {
+            Some(found) => found,
+            None => panic!("process {pid} has a birth"),
+        };
     let namespace: Option<String> = match read_pid_namespace(pid, proc_root) {
         PidNamespace::Named {
             namespace,
