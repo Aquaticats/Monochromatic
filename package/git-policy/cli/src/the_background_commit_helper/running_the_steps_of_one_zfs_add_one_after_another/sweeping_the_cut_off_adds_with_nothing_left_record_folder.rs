@@ -21,6 +21,7 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     clean_removes_name,
     give_way_name,
 };
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::list_file_owner;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     CLONE_INVENTORY_SUFFIX,
     ORIGIN_INVENTORY_SUFFIX,
@@ -78,6 +79,9 @@ fn slot_of_add_record(name: &str) -> Option<String> {
         {
             return Some(String::from(slot));
         }
+    }
+    if let Some((slot, _snapshot)) = list_file_owner(name) {
+        return Some(slot);
     }
     return None;
 }

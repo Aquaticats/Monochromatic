@@ -247,7 +247,7 @@ pub(crate) fn follow_an_earlier_list(
                     pool_work: DifferenceWork::default(),
                     asking_ms: elapsed_ms.millis(),
                     note: Some(format!(
-                        "the account may not ask the pool for the difference (Operation not permitted), so the walk ran; grant it with `zfs allow -l -u <account> diff <the checkout's dataset>`"
+                        "the account may not ask the pool for the difference (Operation not permitted), so the walk ran; grant it with `zfs allow -d -u <account> diff <the checkout's dataset>`"
                     )),
                 };
             }
