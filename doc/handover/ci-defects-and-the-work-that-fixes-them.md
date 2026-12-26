@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T02:36-05:00.
+as of 2026-12-26T02:48-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -225,22 +225,23 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
 - **What is red on `main`**,
-  by its run 51904811099 (commit of 2026-12-26T00:45-05:00),
-  which goes over every package and every crate,
-  because the daily update moved the Rust toolchain.
-  All its TypeScript tests,
-  Oxlint,
-  the closure rule and every Rust crate's own tests are green,
-  and two causes are red:
-  - `sound-engine/core-rust`,
-    two places of its layout;
-    mended since;
+  by its run 51912606032 (commit of 2026-12-26T02:00-05:00),
+  of which nine jobs still ran at 02:45:
   - `git-policy/cli`,
-    one test of 3,359:
-    a recorded text holds the version of pnpm,
-    so every update of pnpm turns it red.
-    Its session mended it:
-    the test masks the versions read from the lock since 2026-12-26T02:31-05:00.
+    three tests of 3,359.
+    One held the version of pnpm in a recorded text and is mended since 02:31.
+    Two compare the layout configuration with the packages it covers,
+    and do not know the system monitor yet.
+    With its session.
+  - `mvm/cli`,
+    one finding of Oxlint in `gcloud-run-commit-machine-record.ts`.
+    With the same session.
+  - `system-monitor/core-rust`,
+    the test that one look at everything is quick:
+    500 ms on GitHub's machine where 100 are allowed.
+    The crate holds no wait of its own,
+    so a read of a kernel file waits there.
+    With the session of the system monitor.
 - **A crawling download holds a machine for minutes**.
   Run 51904811099 took 74 minutes from its first job to its last,
   589 minutes of machine time,
@@ -251,8 +252,13 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   3 building the nested compositor,
   9 building the program again with optimization for one window test,
   and one running its 832 tests.
-  Branch `ci/push-checks-a-stalled-download-of-the-repository-is-ended-and-tried-again` lets Git end a transfer that stays under 1 MB each second for a minute,
-  after which the checkout action starts it again.
+  A limit lets Git end a transfer that stays under 1 MB each second for a minute,
+  after which the checkout action starts it again,
+  three times at most:
+  run 51915183329 shows it with a limit no connection can meet.
+  The four jobs that ask for their files only after the fetch have no limit,
+  because the action tries that part only once.
+  In its check together with the even parts of divided packages (run 51917259896).
   The two builds of the program wait for what the writer finds on the browser picker's window test,
   which has the same shape.
 - **A whole push run of `main` takes 25 to 39 minutes** from its first job to its last
