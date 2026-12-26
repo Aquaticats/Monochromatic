@@ -3,6 +3,7 @@
  Run the full suite by default, or one explicitly named slice in the same isolated source snapshot.
  Throws when more than one filter is given or the run fails.
  */
+import { existsSync } from 'node:fs';
 import {
   cp,
   mkdir,
@@ -12,8 +13,14 @@ import {
 } from 'node:fs/promises';
 import {
   join,
+  relative,
   resolve,
 } from 'node:path';
+
+import {
+  diskCrateRepository,
+  pathDependencyClosureOfCrate,
+} from '../../../container-limit/core/src/crate-path-dependency-mounts.ts';
 
 import {
   diskWeightArguments,
@@ -117,6 +124,41 @@ async function buildAndRun({
       ];
     }),
   );
+  const repositoryRoot = resolve(source, '../../..');
+  const repository = diskCrateRepository({ root: repositoryRoot });
+  const crateFolder = relative(repositoryRoot, source).split(String.fromCharCode(92)).join('/');
+  const dependencyFiles = [
+    'Cargo.toml',
+    'Cargo.lock',
+    'build.rs',
+    'src',
+    'tests',
+    'fixtures',
+    'data',
+    '.cargo',
+    'README.md',
+    'LICENSES',
+  ];
+  const dependencyCopyLines: string[] = [];
+  for (const dependency of pathDependencyClosureOfCrate({
+    crate: crateFolder,
+    repository,
+  })) {
+    if ((dependency === '')
+      || (dependency === 'package/linter/monochromatic-lint')
+      || (dependency === 'package/jsonc-edit/core-rust')) continue;
+    const dependencySource = join(repositoryRoot, dependency);
+    for (const name of dependencyFiles.filter(function present(file) {
+      return existsSync(join(dependencySource, file));
+    })) {
+      await cp(
+        join(dependencySource, name),
+        join(context, dependency, name),
+        { recursive: true },
+      );
+    }
+    dependencyCopyLines.push(`COPY ${dependency} /work/${dependency}`);
+  }
   /**
    Where `cargo vendor` places the dependency sources inside the context.
    */
@@ -187,12 +229,15 @@ async function buildAndRun({
   /**
    Text of the test image's Containerfile, refused before podman reads it when its base is pinned.
    */
-  const containerfile = await readFile(
+  const containerfile = (await readFile(
     join(
       source,
       'test.Containerfile',
     ),
     'utf8',
+  )).replace(
+    '\nWORKDIR ',
+    `${dependencyCopyLines.length === 0 ? '' : `\n${dependencyCopyLines.join(String.fromCharCode(10))}`}\nWORKDIR `,
   );
   refusePinnedBase({
     containerfile: 'test.Containerfile',
