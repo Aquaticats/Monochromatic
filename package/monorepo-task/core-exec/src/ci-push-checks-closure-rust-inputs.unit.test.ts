@@ -329,8 +329,7 @@ async function checkoutTextsOf(paths: readonly string[],): Promise<ReadonlyMap<s
       );
     }
     catch (error) {
-      if (error instanceof Error) continue;
-      continue;
+      void String(error,);
     }
   }
   return texts;
