@@ -116,9 +116,63 @@ export type ReportMarker = {
 const REPORT_MARKER_START = '<!-- toolchain-daily-update package=';
 
 /**
- The marker of a report issue, which is the update's own and names one package and one check.
+ The separator between the package and the check in a report marker.
  */
-const REPORT_MARKER_PATTERN = /^<!-- toolchain-daily-update package=(\S+) task=(\S+) cause=red-on-github -->$/;
+const MARKER_TASK_SEPARATOR = ' task=';
+
+/**
+ The separator before the cause in a report marker.
+ */
+const MARKER_CAUSE_SEPARATOR = ' cause=';
+
+/**
+ The only cause a report marker of a red package carries.
+ */
+const REPORT_MARKER_CAUSE = 'red-on-github';
+
+/**
+ The code point of a space, the highest character a marker field may not hold, control characters lying below it.
+ */
+const SPACE_CODE_POINT = 32;
+
+/**
+ Whether text holds a space or control character, which a marker field cannot.
+
+ @param text - the field text
+
+ @returns whether it has one
+
+ @example
+ ```ts
+ hasWhitespace('package/a/b'); // false
+ hasWhitespace('a b'); // true
+ ```
+ */
+function hasWhitespace(text: string,): boolean {
+  for (let at = 0; at < text.length; at += 1) {
+    if (text.charCodeAt(at,) <= SPACE_CODE_POINT)
+      return true;
+  }
+  return false;
+}
+
+/**
+ Whether text is one of the check ids the update reads.
+
+ @param text - the text to check
+
+ @returns whether it is a check id
+
+ @example
+ ```ts
+ isGithubCheckId('rust-lint'); // true
+ ```
+ */
+function isGithubCheckId(text: string,): text is GithubCheckId {
+  return GITHUB_CHECK_IDS.some(function isSame(id: GithubCheckId,): boolean {
+    return id === text;
+  },);
+}
 
 /**
  Reads the update's report marker out of an issue body.
@@ -146,23 +200,54 @@ export function reportMarkerOf(body: string,): ReportMarker | undefined {
   if (end < 0)
     return undefined;
   /**
-   The matched marker fields.
+   The marker's fields after its fixed start.
    */
-  const match = REPORT_MARKER_PATTERN.exec(body.slice(
-    start,
-    end + 4,
-  ),);
-  if (match === null)
+  const fields = body.slice(
+    start + REPORT_MARKER_START.length,
+    end,
+  );
+  /**
+   Where the package ends and the check begins.
+   */
+  const taskAt = fields.indexOf(MARKER_TASK_SEPARATOR,);
+  if (taskAt <= 0)
     return undefined;
   /**
-   The package folder and the check the marker names.
+   The package folder the marker names.
    */
-  const [, packageDirectory, task,] = match;
-  if ((packageDirectory === undefined) || (task === undefined) || (!(GITHUB_CHECK_IDS as readonly string[]).includes(task,)))
+  const packageDirectory = fields.slice(
+    0,
+    taskAt,
+  );
+  /**
+   The rest after the task separator.
+   */
+  const afterTask = fields.slice(taskAt + MARKER_TASK_SEPARATOR.length,);
+  /**
+   Where the check ends and the cause begins.
+   */
+  const causeAt = afterTask.indexOf(MARKER_CAUSE_SEPARATOR,);
+  if (causeAt <= 0)
+    return undefined;
+  /**
+   The check and the cause the marker names.
+   */
+  const check = afterTask.slice(
+    0,
+    causeAt,
+  );
+  /**
+   The cause after its separator.
+   */
+  const cause = afterTask.slice(causeAt + MARKER_CAUSE_SEPARATOR.length,);
+  if ((cause !== REPORT_MARKER_CAUSE)
+    || hasWhitespace(packageDirectory,)
+    || hasWhitespace(check,)
+    || (!isGithubCheckId(check,)))
     return undefined;
   return {
     package: packageDirectory,
-    check: task as GithubCheckId,
+    check,
   };
 }
 
