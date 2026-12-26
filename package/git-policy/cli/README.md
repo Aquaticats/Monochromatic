@@ -2225,6 +2225,8 @@ so which of the two branches was made from the other decides what landed:
    its worktree stays and the reason names that other branch;
    a branch that holds only an earlier commit of it does not count,
    nor does a branch whose work already landed on main or on the receiving branch,
+   nor any branch once main holds the tip,
+   since every branch made from main then contains it,
    nor a branch merely made at the tip that no branch moved onto;
    a branch moved onto the same tip keeps the worktree,
    because Git records no owner of a commit;

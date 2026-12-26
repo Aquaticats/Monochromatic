@@ -4462,6 +4462,8 @@ is still built on:
 M's worktree stays and the kept line names that branch.
 A branch holding only an earlier commit of M does not count,
 nor does a branch whose work already landed on main or on R,
+nor any branch once main holds M's tip,
+since every branch made from main then contains it,
 nor a branch merely made at the tip that no branch moved onto
 (`branches_that_contain` and `a_branch_builds_on_tip` in
 `src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_landed_removal_landed_branches.rs`).

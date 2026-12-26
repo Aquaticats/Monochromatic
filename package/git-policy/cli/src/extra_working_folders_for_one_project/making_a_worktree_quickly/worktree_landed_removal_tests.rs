@@ -5820,6 +5820,87 @@ fn a_landed_branch_with_no_branch_built_on_it_loses_its_worktree() {
 }
 
 /// What:
+///  A branch made from main after main holds the landed work keeps no other worktree.
+/// Why:
+///  Every branch made from main contains main's commits,
+///  so counting such a branch would keep every landed worktree forever;
+///  main holding the tip is a landing.
+#[test]
+fn a_branch_main_holds_is_not_kept_by_a_branch_made_from_main() {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    let root: PathBuf = fixture("landed-main-holds-the-tip");
+    let main: PathBuf = repository(root.as_path(), "main");
+    commit_file_in(main.as_path(), "README.md", "# fixture\n");
+    let common: PathBuf = main.join(".git");
+    let feature: PathBuf = root.join("feature");
+    let later: PathBuf = root.join("later");
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "feature",
+            feature.to_str().expect("a UTF-8 fixture path"),
+            "main",
+        ],
+    );
+    record(common.as_path(), feature.as_path()).expect("the feature worktree's record");
+    commit_file_in(feature.as_path(), "feature.txt", "the feature work\n");
+    let before: String = head_of(main.as_path());
+    let registered_before: RegisteredBefore = registrations_now(&Landed {
+        root: root.clone(),
+        main: main.clone(),
+        common: common.clone(),
+        worktree: feature.clone(),
+    });
+    git(
+        main.as_path(),
+        &[
+            "merge",
+            "--quiet",
+            "--no-ff",
+            "--message=land the feature",
+            "feature",
+        ],
+    );
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "later",
+            later.to_str().expect("a UTF-8 fixture path"),
+            "main",
+        ],
+    );
+    commit_file_in(later.as_path(), "later.txt", "work after the landing\n");
+    let sweep: LandedSweep = sweep_merge_run_in(
+        root.as_path(),
+        main.as_path(),
+        common.as_path(),
+        main.as_path(),
+        "main",
+        before.as_str(),
+        &registered_before,
+    );
+    assert_eq!(
+        sweep.handed_over.len(),
+        1,
+        "main holding the work is a landing: {sweep:?}"
+    );
+    assert_eq!(sweep.handed_over[0].worktree, feature);
+    assert!(
+        sweep.kept.is_empty(),
+        "the later branch keeps nothing: {sweep:?}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
 ///  A piece that lands on an integration branch by a merge commit and by a fast-forward is seen,
 ///  and its worktree goes both ways.
 /// Why:

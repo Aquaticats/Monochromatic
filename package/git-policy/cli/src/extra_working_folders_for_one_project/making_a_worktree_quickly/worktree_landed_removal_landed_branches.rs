@@ -344,6 +344,9 @@ pub(crate) fn finished_branches(
 ///  is still built on:
 ///  its worktree stays,
 ///  and the reason names that other branch.
+///  Once main holds `tip`,
+///  every branch made from main contains it,
+///  so main holding it is a landing and no such branch is still building on this one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -359,7 +362,13 @@ pub(crate) fn a_branch_builds_on_tip(
     finished: &HashSet<String>,
 ) -> Result<Option<String>, String> {
     let receiving: String = format!("refs/heads/{receiving_branch}");
-    for other in branches_that_contain(context, cwd, tip)? {
+    let holders: Vec<Landing> = branches_that_contain(context, cwd, tip)?;
+    if let Some(main) = lineage.main_branch() {
+        if holders.iter().any(|other| other.reference == main) {
+            return Ok(None);
+        }
+    }
+    for other in holders {
         if other.reference == reference || other.reference == receiving {
             continue;
         }
