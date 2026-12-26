@@ -85,6 +85,11 @@ const SUBAGENT_TOOL_USE_ID = 'toolu_advisor_fixture_subagent';
 const SECOND_CONCURRENT_TOOL_USE_ID = 'toolu_advisor_fixture_concurrent_two';
 
 /**
+ Script text hand-written to name the advisor tool.
+ */
+const RUNNING_SCRIPT_CODE = 'await mcp__advisor__advisor({});';
+
+/**
  Text prompt in the direct fixture user record.
  */
 const DIRECT_PROMPT = 'Direct fixture prompt for the reviewer.';
@@ -760,6 +765,47 @@ function assistantToolCallRecord(
           input: {},
         },
       ],
+    },
+  };
+}
+
+/**
+ Build an assistant REPL script record for a script fixture.
+
+ @param options - record uuid, parent uuid, REPL tool-call id and script text
+
+ @returns hand-written assistant script record
+ */
+function replScriptRecord(
+  {
+    uuid,
+    parentUuid = 'user-fixture-1',
+    toolUseId,
+    code = RUNNING_SCRIPT_CODE,
+    sessionId = SESSION_ID,
+  }: {
+    readonly uuid: string;
+    readonly parentUuid?: string;
+    readonly toolUseId: string;
+    readonly code?: string;
+    readonly sessionId?: string;
+  },
+): Readonly<Record<string, unknown>> {
+  return {
+    type: 'assistant',
+    uuid,
+    parentUuid,
+    isSidechain: false,
+    madeBy: 'model',
+    sessionId,
+    message: {
+      role: 'assistant',
+      content: [{
+        type: 'tool_use',
+        name: 'REPL',
+        id: toolUseId,
+        input: { code, description: 'fixture script', },
+      },],
     },
   };
 }
@@ -1662,16 +1708,10 @@ await describe({
                   text: 'Script fixture prompt for the reviewer.',
                 },),
                 callStartedRecord('toolu_script_started',),
-                assistantToolCallRecord({
+                replScriptRecord({
                   uuid: 'assistant-script-started',
                   parentUuid: 'script-user-1',
                   toolUseId: 'toolu_script_started',
-                },),
-                assistantToolCallRecord({
-                  uuid: 'assistant-script-call',
-                  parentUuid: 'script-user-1',
-                  toolUseId: SCRIPT_TOOL_USE_ID,
-                  madeBy: 'other',
                 },),
               ],
             },);
@@ -1730,6 +1770,13 @@ await describe({
                   uuid: 'parent-user-1',
                   text: 'Parent conversation prompt.',
                 },),
+                callStartedRecord('toolu_parent_script',),
+                replScriptRecord({
+                  uuid: 'parent-script-record',
+                  parentUuid: 'parent-user-1',
+                  toolUseId: 'toolu_parent_script',
+                  code: 'console.log("parent fixture");',
+                },),
               ],
             },);
             await writeSessionFile({
@@ -1741,11 +1788,10 @@ await describe({
                   uuid: 'subagent-user-1',
                   text: SUBAGENT_PROMPT,
                 },),
-                assistantToolCallRecord({
+                replScriptRecord({
                   uuid: 'subagent-script-call-record',
                   parentUuid: 'subagent-user-1',
-                  toolUseId: SCRIPT_TOOL_USE_ID,
-                  madeBy: 'other',
+                  toolUseId: 'toolu_subagent_script',
                 },),
               ],
             },);

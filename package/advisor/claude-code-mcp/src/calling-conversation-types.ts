@@ -19,7 +19,8 @@ import type { Logger, } from '@monochromatic-dev/logger-core/ts/types.ts';
  */
 type CallingConversationFoundBy =
   | 'call-record'
-    | 'newest-started-call';
+    | 'newest-started-call'
+    | 'running-script';
 
 /**
  Which session root file the finder selected in the project folder.
@@ -109,6 +110,10 @@ type FindCallingConversationOptions = Readonly<{
    Value of `_meta['claudecode/toolUseId']` from the `tools/call` request.
    */
   readonly toolUseId: string;
+  /**
+   Optional focus question from the tool arguments, used to tell running scripts apart.
+   */
+  readonly question?: string;
   /**
    Home folder holding `.claude/projects`; defaults to the runtime's home folder.
    */

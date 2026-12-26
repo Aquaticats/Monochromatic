@@ -1,6 +1,7 @@
 /**
- Finds and names the conversation that made one script tool call, refusing when
- no transcript or more than one transcript holds its exact record.
+ Finds and names the conversation running the REPL script that made one script
+ tool call, refusing when no running script or more than one could be its
+ caller.
 
  @module
  */
@@ -10,10 +11,11 @@ import type { Logger, } from '@monochromatic-dev/logger-core/ts/types.ts';
 
 import { CallingConversationFinderError, } from './calling-conversation-error.ts';
 import type { FoundCallingConversation, } from './calling-conversation-types.ts';
+import type { LocatedScriptCandidate, } from './finding-script-call-candidates.ts';
 import { foundCallingConversationResult, } from './found-calling-conversation-result.ts';
 import type { SessionRootCandidate, } from './session-file-discovery.ts';
 import type { TranscriptRecordReader, } from './session-file-tail-types.ts';
-import { waitForScriptCallRecord, } from './waiting-for-call-record.ts';
+import { waitForScriptCallCandidates, } from './waiting-for-call-record.ts';
 
 //region Helpers
 
@@ -22,11 +24,13 @@ import { waitForScriptCallRecord, } from './waiting-for-call-record.ts';
 
  @param notes - files whose earlier bytes were not read
 
+ @param searchLimitBytes - tail search bound named beside bound notes
+
  @returns a sentence naming the bound and each file, or an empty string
 
  @example
  ```ts
- boundSearchNotesText({ notes: [] }); // ''
+ boundSearchNotesText({ notes: [], searchLimitBytes: 4194304 }); // ''
  ```
  */
 function boundSearchNotesText({
@@ -51,23 +55,82 @@ function boundSearchNotesText({
   return ` The tail search stopped at the ${String(searchLimitBytes,)}-byte bound before the start of ${filesText}, so records earlier in those files were not read.`;
 }
 
+/**
+ Reports whether a script's text literally contains a focus question.
+
+ @param code - script text from the REPL tool input
+
+ @param question - focus question from the tool arguments
+
+ @returns whether the script text contains the question text or its JSON-escaped content
+
+ @example
+ ```ts
+ scriptContainsQuestion({ code: 'ask("why")', question: 'why' }); // true
+ ```
+ */
+function scriptContainsQuestion({
+  code,
+  question,
+}: {
+  readonly code: string;
+  readonly question: string;
+},): boolean {
+  if (code.includes(question,)) return true;
+  /**
+   JSON string content without its surrounding quotes.
+   */
+  const jsonContent = JSON.stringify(question,).slice(
+    1,
+    -1,
+  );
+  return jsonContent.length > 0 && code.includes(jsonContent,);
+}
+
+/**
+ Renders one candidate in an ambiguity refusal without quoting its script text.
+
+ @param candidate - located running script candidate
+
+ @returns path, script tool-call id and timestamp when known
+
+ @example
+ ```ts
+ candidateText({ candidate });
+ ```
+ */
+function candidateText({ candidate, }: {
+  readonly candidate: LocatedScriptCandidate;
+},): string {
+  /**
+   Timestamp suffix when the script message carries a parseable timestamp.
+   */
+  const timestampText = candidate.scriptTimestampMs === undefined
+    ? ''
+    : ` at ${new Date(candidate.scriptTimestampMs,).toISOString()}`;
+  return `${candidate.transcriptPath} (script ${candidate.scriptToolUseId}${timestampText})`;
+}
+
 //endregion Helpers
 
 //region Public API
 
 /**
- Finds the conversation for one script call by its exact assistant record, or
- refuses with the reason and the alternative.
+ Finds the conversation for one script call from its running REPL script
+ candidates, disambiguating by focus question when one stands in exactly one
+ script, or refuses with the reason and the alternative.
 
  @param candidates - candidate main session files, newest modification time first
-
- @param toolUseId - script call id from request metadata
 
  @param sessionId - environment session id named in refusals
 
  @param projectFolder - caller project folder named in refusals
 
- @param waitLimitMs - maximum milliseconds to wait for a late record
+ @param toolUseId - script request id from request metadata
+
+ @param question - optional focus question from tool arguments
+
+ @param waitLimitMs - maximum milliseconds to wait for a late script message
 
  @param pollIntervalMs - milliseconds between polls
 
@@ -90,9 +153,10 @@ function boundSearchNotesText({
  */
 async function findScriptCallingConversation({
   candidates,
-  toolUseId,
   sessionId,
   projectFolder,
+  toolUseId,
+  question,
   waitLimitMs,
   pollIntervalMs,
   reader,
@@ -101,9 +165,10 @@ async function findScriptCallingConversation({
   searchLimitBytes,
 }: {
   readonly candidates: readonly SessionRootCandidate[];
-  readonly toolUseId: string;
   readonly sessionId: string;
   readonly projectFolder: string;
+  readonly toolUseId: string;
+  readonly question?: string;
   readonly waitLimitMs: number;
   readonly pollIntervalMs: number;
   readonly reader: TranscriptRecordReader;
@@ -118,13 +183,12 @@ async function findScriptCallingConversation({
     l: logger,
     tag: findScriptCallingConversation.name,
   },);
-  log.debug(`script call ${toolUseId}; searching main and subagent transcripts for its exact record`,);
+  log.debug(`script call ${toolUseId}; looking for running REPL scripts naming the advisor tool`,);
   /**
-   Wait outcome for exactly one transcript holding the script call's record.
+   Wait outcome for running script candidates.
    */
-  const outcome = await waitForScriptCallRecord({
+  const outcome = await waitForScriptCallCandidates({
     candidates,
-    toolUseId,
     reader,
     waitLimitMs,
     pollIntervalMs,
@@ -132,35 +196,57 @@ async function findScriptCallingConversation({
   },);
   if (outcome.kind === 'found') {
     /**
-     Located transcript and end record of the script call.
+     Candidates still possible after applying the focus question when it helps.
      */
-    const { location, } = outcome;
-    log.debug(`script call ${toolUseId} found in ${location.transcriptPath}`,);
-    return await foundCallingConversationResult({
-      location,
-      logger: log,
-    },);
-  }
-  if (outcome.kind === 'ambiguous') {
+    let possible = [...outcome.candidates,];
+    if ((question !== undefined) && (question.trim().length > 0)) {
+      /**
+       Candidates whose script text contains the focus question.
+       */
+      const matching = possible.filter(function containsQuestion(candidate,) {
+        return scriptContainsQuestion({
+          code: candidate.scriptCode,
+          question,
+        },);
+      },);
+      if (matching.length > 0) possible = matching;
+    }
+    if (possible.length === 1) {
+      /**
+       The single chosen running script candidate.
+       */
+      const [candidate,] = possible;
+      if (candidate !== undefined) {
+        log.debug(`script call ${toolUseId} chosen from ${candidate.transcriptPath}`,);
+        return await foundCallingConversationResult({
+          location: {
+            transcriptPath: candidate.transcriptPath,
+            endRecord: candidate.endRecord,
+            foundBy: candidate.foundBy,
+            foundIn: candidate.foundIn,
+          },
+          logger: log,
+        },);
+      }
+    }
     /**
-     Paths of every transcript holding the call record.
+     Candidate descriptions in ambiguity refusal order.
      */
-    const pathsText = outcome
-      .locations
-      .map(function pathOf(location,): string {
-        return location.transcriptPath;
+    const candidatesListText = possible
+      .map(function describeCandidate(candidate,) {
+        return candidateText({ candidate, },);
       },)
-      .join(', ',);
-    log.warn(`script call ${toolUseId} is held by more than one transcript: ${pathsText}`,);
+      .join('; ',);
+    log.warn(`script call ${toolUseId} has ${String(possible.length,)} running script candidates: ${candidatesListText}`,);
     throw new CallingConversationFinderError({
       kind: 'script-call-ambiguous',
-      message: `More than one Claude Code conversation transcript holds the script call ${toolUseId}: ${pathsText}. The finder cannot tell which conversation made this call and will not choose the newest by guess. Call the advisor tool directly from the conversation that needs the review instead of from a script, then call it again.`,
+      message: `More than one Claude Code conversation could have made the script call ${toolUseId}: ${candidatesListText}. The finder cannot tell which conversation made this call and will not choose the newest by guess. Pass a focus question that appears in only one running script, or call the advisor tool directly from the conversation that needs the review instead of from a script, then call it again.`,
       sessionId,
       projectFolder,
       toolUseId,
     },);
   }
-  log.warn(`no main or subagent transcript held script call ${toolUseId} within ${waitLimitMs} ms`,);
+  log.warn(`no running advisor script candidate appeared within ${waitLimitMs} ms for script call ${toolUseId}`,);
   /**
    Sentence naming files whose earlier bytes the tail search bound skipped.
    */
@@ -170,7 +256,7 @@ async function findScriptCallingConversation({
   },);
   throw new CallingConversationFinderError({
     kind: 'script-call-record-not-found',
-    message: `While waiting ${String(waitLimitMs,)} ms for the script call ${toolUseId} from session ${sessionId}, no complete assistant record holding that id appeared in the main session files ${candidatesText} or their subagent transcripts. A script call's own assistant record can be written later than the call itself, and the finder will not review another conversation by guess. Call the advisor tool directly from the conversation that needs the review instead of from a script, then call it again.${boundNotesText}`,
+    message: `While waiting ${String(waitLimitMs,)} ms for the script call ${toolUseId} from session ${sessionId}, no complete REPL tool_use assistant message whose script text names the advisor tool appeared in the main session files ${candidatesText} or their subagent transcripts. A running script's message is written before its first tool call starts, and the finder will not review another conversation by guess. Call the advisor tool directly from the conversation that needs the review instead of from a script, then call it again.${boundNotesText}`,
     sessionId,
     projectFolder,
     toolUseId,
@@ -182,4 +268,5 @@ async function findScriptCallingConversation({
 export {
   boundSearchNotesText,
   findScriptCallingConversation,
+  scriptContainsQuestion,
 };

@@ -163,6 +163,7 @@ export async function executeAdvisorCall(
       sessionId,
       projectFolder,
       toolUseId,
+      ...(options.question === undefined ? {} : { question: options.question, }),
       ...(options.home === undefined ? {} : { homeFolder: options.home, }),
     },);
     if (findOutcome.kind === 'not-found') {

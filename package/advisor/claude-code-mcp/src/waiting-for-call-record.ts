@@ -13,10 +13,13 @@ import { nonNullishOrThrow, } from '@monochromatic-dev/or-throw-core/ts';
 import type { SessionRootCandidate, } from './session-file-discovery.ts';
 import {
   findCallRecordAcrossCandidates,
-  findScriptCallAcrossCandidates,
   findStartedCallInCandidate,
   type LocatedCallRecord,
 } from './finding-call-record.ts';
+import {
+  findScriptCandidatesAcrossCandidates,
+  type LocatedScriptCandidate,
+} from './finding-script-call-candidates.ts';
 import type {
   SearchBoundNote,
   TranscriptRecordReader,
@@ -50,32 +53,22 @@ type DirectWaitOutcome =
     }>;
 
 /**
- Outcome of waiting for a script call's exact assistant record across main and subagent transcripts.
+ Outcome of waiting for running advisor script candidates across main and subagent transcripts.
  */
-type ScriptExactWaitOutcome =
+type ScriptCandidatesWaitOutcome =
   | Readonly<{
     /**
-     Exactly one transcript held the call record within the wait bound.
+     At least one running script candidate appeared within the wait bound.
      */
     readonly kind: 'found';
     /**
-     The located file and end record.
+     All running script candidates found in search order.
      */
-    readonly location: LocatedCallRecord;
+    readonly candidates: readonly LocatedScriptCandidate[];
   }>
     | Readonly<{
     /**
-     More than one transcript held the call record.
-     */
-      readonly kind: 'ambiguous';
-    /**
-     Every matching transcript in search order.
-     */
-      readonly locations: readonly LocatedCallRecord[];
-    }>
-    | Readonly<{
-    /**
-     The wait bound elapsed without a matching record.
+     The wait bound elapsed without a running script candidate.
      */
       readonly kind: 'timed-out';
     /**
@@ -262,13 +255,11 @@ async function waitForCallRecord({
 }
 
 /**
- Polls the main session files and every direct subagent transcript until exactly
- one holds a complete assistant record with the script call's exact id, or until
- the wait bound elapses or more than one holds it.
+ Polls the main session files and every direct subagent transcript until at
+ least one running advisor script candidate is on disk, or until the wait bound
+ elapses.
 
  @param candidates - candidate root files, newest modification time first
-
- @param toolUseId - script call id from the request metadata
 
  @param reader - cached transcript record reader
 
@@ -278,34 +269,32 @@ async function waitForCallRecord({
 
  @param logger - logger receiving wait diagnostics
 
- @returns located record, ambiguity, or timeout
+ @returns running script candidates or timeout with bound notes
 
  @example
  ```ts
- await waitForScriptCallRecord({ candidates, toolUseId: 'repl_1', reader, waitLimitMs: 5000, pollIntervalMs: 25, logger });
+ await waitForScriptCallCandidates({ candidates, reader, waitLimitMs: 5000, pollIntervalMs: 25, logger });
  ```
  */
-async function waitForScriptCallRecord({
+async function waitForScriptCallCandidates({
   candidates,
-  toolUseId,
   reader,
   waitLimitMs,
   pollIntervalMs,
   logger,
 }: {
   readonly candidates: readonly SessionRootCandidate[];
-  readonly toolUseId: string;
   readonly reader: TranscriptRecordReader;
   readonly waitLimitMs: number;
   readonly pollIntervalMs: number;
   readonly logger: Logger;
-},): Promise<ScriptExactWaitOutcome> {
+},): Promise<ScriptCandidatesWaitOutcome> {
   /**
-   Logger tagged for this bounded script-call wait.
+   Logger tagged for this bounded script-candidate wait.
    */
   const log = tagged({
     l: logger,
-    tag: waitForScriptCallRecord.name,
+    tag: waitForScriptCallCandidates.name,
   },);
   /**
    Time the wait must not pass without a match.
@@ -319,23 +308,16 @@ async function waitForScriptCallRecord({
     /**
      Search result for this poll.
      */
-    /* oxlint-disable-next-line eslint/no-await-in-loop -- each poll must finish before the next so a found record returns at once. */
-    const outcome = await findScriptCallAcrossCandidates({
+    /* oxlint-disable-next-line eslint/no-await-in-loop -- each poll must finish before the next so candidates return at once. */
+    const outcome = await findScriptCandidatesAcrossCandidates({
       candidates,
-      toolUseId,
       reader,
       logger: log,
     },);
     if (outcome.kind === 'found') {
       return {
         kind: 'found',
-        location: outcome.location,
-      };
-    }
-    if (outcome.kind === 'ambiguous') {
-      return {
-        kind: 'ambiguous',
-        locations: outcome.locations,
+        candidates: outcome.candidates,
       };
     }
     for (const note of outcome.boundNotes) {
@@ -349,7 +331,7 @@ async function waitForScriptCallRecord({
      */
     const remainingMs = deadlineAtMs - Date.now();
     if (remainingMs <= 0) break;
-    log.debug(`waiting up to ${remainingMs} ms more for a script record holding tool call ${toolUseId}`,);
+    log.debug(`waiting up to ${remainingMs} ms more for a running advisor script candidate`,);
     /* oxlint-disable-next-line eslint/no-await-in-loop -- one sleep between two polls keeps the wait bounded and non-spinning. */
     await wait(sleepBeforeNextPoll({
       pollIntervalMs,
@@ -487,7 +469,7 @@ function activeCandidateOf({ candidates, }: {
 
 export type {
   DirectWaitOutcome,
-  ScriptExactWaitOutcome,
+  ScriptCandidatesWaitOutcome,
   ScriptWaitOutcome,
 };
 
@@ -495,6 +477,6 @@ export {
   activeCandidateOf,
   sleepBeforeNextPoll,
   waitForCallRecord,
-  waitForScriptCallRecord,
+  waitForScriptCallCandidates,
   waitForStartedCallRecord,
 };
