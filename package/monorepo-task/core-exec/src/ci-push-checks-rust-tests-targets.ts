@@ -15,6 +15,7 @@ import {
   closureInputsOf,
   type BuildTarget,
 } from './ci-push-checks-build-targets.ts';
+import { CRATE_TEST_EXTRA_READS, } from './ci-push-checks-rust-tests-extra-reads.data.ts';
 import {
   CARGO_RUNNABLE,
   CRATE_TEST_TARGET_NAME,
@@ -317,13 +318,16 @@ function crateTargetOf({
     testTasks: [],
     tsconfigFolders: [],
     taskDependencyFolders: [...new Set(dependencyFolders,),],
-    outsideReads: readsOfCrate({
-      folder,
-      runnable: target.runnable,
-      reads: declaredReads,
-      graph,
-      cargoFolders,
-    },),
+    outsideReads: [
+      ...readsOfCrate({
+        folder,
+        runnable: target.runnable,
+        reads: declaredReads,
+        graph,
+        cargoFolders,
+      },),
+      ...CRATE_TEST_EXTRA_READS[folder] ?? [],
+    ],
   },);
 }
 

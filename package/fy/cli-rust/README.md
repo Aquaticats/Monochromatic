@@ -732,10 +732,10 @@ pants --no-pantsd run //:lint.monochromatic-lint -- package/fy/cli-rust
 
 Timeout cleanup under an early test-runner kill is described in [tests/README.md](tests/README.md).
 
-The `rust-cli-fy` push check runs `//package/fy/cli-rust:test` on Linux when a push changes this package
+The Rust tests push check runs `//package/fy/cli-rust:test` on Linux when a push changes this package
 or `package/fs-id/core-rust`.
-Before it starts,
-the workflow runs `cargo fetch` on `tests/runner-registry-prefetch/Cargo.toml`
+Before its suite starts,
+the runner runs `cargo fetch` on `tests/runner-registry-prefetch/Cargo.toml`
 and `cargo fetch --locked` on `package/fs-id/core-rust/Cargo.toml`,
 so the offline fixture lockfiles resolve the registry crates they name
 and the fs-id dependency crates it needs.

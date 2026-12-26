@@ -853,10 +853,13 @@ fn the_worker_ends_by_itself_when_every_segment_has_a_result() {
         shell.shell_is_running(),
         "the shell holds the pipe open while the worker ends by itself"
     );
-    // `processes_in_group` checks no process of the worker's group remains.
-    assert!(
-        processes_in_group(group).is_empty(),
-        "the worker group is gone after the natural end"
+    // `wait_for` waits until no process of the worker's group remains: the worker removes its folder first and ends after.
+    wait_for(
+        "the worker group is gone after the natural end",
+        Duration::from_secs(10),
+        || {
+            return processes_in_group(group).is_empty();
+        },
     );
     // What:
     // `read_kept_state(&folder, &scratch.state_directory())` reads the state file written by the worker's last result.

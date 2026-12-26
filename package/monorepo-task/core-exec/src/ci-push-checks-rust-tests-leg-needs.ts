@@ -11,7 +11,10 @@ import {
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
 import type { RustJobPrerequisite, } from './ci-push-checks-rust-job-prerequisites.data.ts';
-import { CRATE_TEST_RUNNER_NEEDS, } from './ci-push-checks-rust-tests-runner-needs.data.ts';
+import {
+  CRATE_TEST_RUNNER_NEEDS,
+  FIREFOX_NEED,
+} from './ci-push-checks-rust-tests-runner-needs.data.ts';
 import { systemLibrariesFor, } from './ci-push-checks-system-libraries.ts';
 import {
   NOTHING_FOUND,
@@ -25,6 +28,55 @@ import {
 const CRATE_NEED_MARK = 'crates:';
 
 /**
+ The mark of a need that names a fixture crate whose dependencies a crate's tests fetch without a tracked `Cargo.lock`.
+ */
+const UNLOCKED_CRATE_NEED_MARK = 'crates-without-lock:';
+
+/**
+ One crate whose dependencies a crate's tests prepare before they run.
+ */
+export type CrateFetch = {
+  /**
+   The crate's folder.
+   */
+  readonly folder: string;
+  /**
+   Whether Cargo fetches its locked dependencies, or resolves the manifest's own without a lock.
+   */
+  readonly locked: boolean;
+};
+
+/**
+ How a failed fetch names the dependencies it could not fetch.
+
+ @param fetch - the crate and whether its fetch was locked
+
+ @param own - the crate whose tests were being prepared
+
+ @returns the reason's subject
+
+ @example
+ ```ts
+ dependenciesSubjectOf({ fetch: { folder: 'package/a/core-rust', locked: true }, own: 'package/a/core-rust' }); // 'its locked dependencies'
+ ```
+ */
+export function dependenciesSubjectOf({
+  fetch,
+  own,
+}: {
+  readonly fetch: CrateFetch;
+  readonly own: string;
+},): string {
+  if (fetch.folder === own) return fetch.locked ? 'its locked dependencies' : 'its dependencies';
+  return fetch.locked ? `the locked dependencies of ${fetch.folder}` : `the dependencies of ${fetch.folder}`;
+}
+
+/**
+ The need that makes a crate's tests run while no other crate's tests run.
+ */
+export const RUNS_ALONE_NEED = 'runs-alone';
+
+/**
  What one leg needs of the runner.
  */
 export type CrateLegNeeds = {
@@ -36,6 +88,10 @@ export type CrateLegNeeds = {
    Whether one needs unprivileged user namespaces, which Ubuntu's AppArmor restricts.
    */
   readonly userNamespaces: boolean;
+  /**
+   Whether one needs Firefox on `PATH`.
+   */
+  readonly firefox: boolean;
   /**
    The repository tools to install.
    */
@@ -64,30 +120,30 @@ const TEST_RUNNER_TOOL = 'nextest';
  ```
  */
 function namesCrate(word: string,): boolean {
-  return word.startsWith(CRATE_NEED_MARK,);
+  return word.startsWith(CRATE_NEED_MARK,) || word.startsWith(UNLOCKED_CRATE_NEED_MARK,);
 }
 
 /**
- The other crates whose locked dependencies one crate's tests read.
+ The other crates whose dependencies one crate's tests prepare, locked or without a tracked lock.
 
  @param folder - the crate folder
 
  @param needs - the needs data
 
- @returns their folders, in the data's order
+ @returns their folders and whether each fetch is locked, in the data's order
 
  @example
  ```ts
- otherCratesNeededBy({ folder: 'package/a/core-rust', needs: CRATE_TEST_RUNNER_NEEDS });
+ otherCrateFetchesNeededBy({ folder: 'package/a/core-rust', needs: CRATE_TEST_RUNNER_NEEDS });
  ```
  */
-export function otherCratesNeededBy({
+export function otherCrateFetchesNeededBy({
   folder,
   needs,
 }: {
   readonly folder: string;
   readonly needs: readonly PackageRunnerNeed[];
-},): readonly string[] {
+},): readonly CrateFetch[] {
   return needs
     .filter(function isOfCrate(need: PackageRunnerNeed,): boolean {
       return need.folder === folder;
@@ -95,10 +151,45 @@ export function otherCratesNeededBy({
     .flatMap(function wordsOf(need: PackageRunnerNeed,): readonly string[] {
       return need.needs;
     },)
-    .filter(namesCrate,)
-    .map(function folderOf(word: string,): string {
-      return word.slice(CRATE_NEED_MARK.length,);
+    .flatMap(function fetchOf(word: string,): readonly CrateFetch[] {
+      if (word.startsWith(CRATE_NEED_MARK,)) return [{
+        folder: word.slice(CRATE_NEED_MARK.length,),
+        locked: true,
+      },];
+      if (word.startsWith(UNLOCKED_CRATE_NEED_MARK,)) return [{
+        folder: word.slice(UNLOCKED_CRATE_NEED_MARK.length,),
+        locked: false,
+      },];
+      return [];
     },);
+}
+
+/**
+ Whether one crate's tests must run while no other crate's tests run.
+
+ @param folder - the crate folder
+
+ @param needs - the needs data
+
+ @returns whether its entry names the runs-alone need
+
+ @example
+ ```ts
+ runsAloneOf({ folder: 'package/a/core-rust', needs: CRATE_TEST_RUNNER_NEEDS });
+ ```
+ */
+export function runsAloneOf({
+  folder,
+  needs,
+}: {
+  readonly folder: string;
+  readonly needs: readonly PackageRunnerNeed[];
+},): boolean {
+  return needs.some(function isOfCrate(need: PackageRunnerNeed,): boolean {
+    if (need.folder !== folder) return false;
+    return need.needs
+      .includes(RUNS_ALONE_NEED,);
+  },);
 }
 
 /**
@@ -124,17 +215,31 @@ export function crateLegNeedsOf({
   readonly needs?: readonly PackageRunnerNeed[];
 },): CrateLegNeeds {
   /**
+   Whether a crate of the leg needs Firefox on `PATH`.
+   */
+  const firefox = needs
+    .filter(function isOfLeg(need: PackageRunnerNeed,): boolean {
+      return folders.includes(need.folder,);
+    },)
+    .some(function needsFirefox(need: PackageRunnerNeed,): boolean {
+      return need.needs
+        .includes(FIREFOX_NEED,);
+    },);
+  /**
    What the crates' tests need beyond their compile.
    */
   const testNeeds = legNeedsOf({
     folders,
-    // A crate to fetch is no need of the job's steps: the crate loop meets it.
-    needs: needs.map(function withoutCrates(need: PackageRunnerNeed,): PackageRunnerNeed {
+    // A crate to fetch and a crate that runs alone are no needs of the job's steps: the crate loop meets them. Firefox is
+    // a need of the preparing step itself, so it is left out of the shared parser's kinds too.
+    needs: needs.map(function withoutOwnKinds(need: PackageRunnerNeed,): PackageRunnerNeed {
       return {
         ...need,
         needs: need.needs
-          .filter(function isForTheJob(word: string,): boolean {
-            return !namesCrate(word,);
+          .filter(function isForTheSharedParser(word: string,): boolean {
+            return (!namesCrate(word,))
+              && (word !== RUNS_ALONE_NEED)
+              && (word !== FIREFOX_NEED);
           },),
       };
     },),
@@ -153,6 +258,7 @@ export function crateLegNeedsOf({
   return {
     userManager: testNeeds.userManager,
     userNamespaces: testNeeds.userNamespaces,
+    firefox,
     tools: [...new Set([
       TEST_RUNNER_TOOL,
       ...testNeeds.tools,
@@ -210,7 +316,7 @@ export function limitOf(prerequisite: Absence<RustJobPrerequisite>,): { readonly
 }
 
 /**
- The tasks a crate's prerequisite names, none in the job that builds the crate on the runner itself.
+ The tasks a crate's prerequisite names, none in a job that builds the crate on the runner itself.
 
  @param prerequisite - the crate's prerequisite, when it has one
 
@@ -235,8 +341,8 @@ export function prerequisiteTasksOf({
    What the prerequisite says of its tasks.
    */
   const {
-    hostBuildJob,
+    hostBuildJobs = [],
     tasks,
   } = prerequisite.value;
-  return hostBuildJob === job ? [] : tasks;
+  return hostBuildJobs.includes(job,) ? [] : tasks;
 }

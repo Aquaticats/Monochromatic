@@ -104,10 +104,6 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
     'pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.tsrs-filter',
   ],
   [
-    'rust-cli-fy',
-    'pants --no-pantsd export-codegen //package/fy/cli-rust:test',
-  ],
-  [
     'fs-id-linux',
     RUN_FS_ID_EVIDENCE,
   ],
@@ -138,6 +134,10 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
   [
     'music-player-android-app',
     `${RUN_OWN_PROGRAM}ci-push-checks-android-app-checks.ts`,
+  ],
+  [
+    'music-player-desktop-tests',
+    `gh workflow run push-checks.yml --ref <branch> --field checks=music-player-desktop-tests`,
   ],
   [
     'linter-kotlin',

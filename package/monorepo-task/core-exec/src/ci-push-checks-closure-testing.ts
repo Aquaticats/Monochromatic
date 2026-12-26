@@ -44,6 +44,7 @@ export {
 export {
   CLOSURE_MEASURED_SETUP_MILLISECONDS,
   CLOSURE_SHARD_TARGET_MILLISECONDS,
+  closureFamiliesOf,
   closureFamilyOf,
   closurePackageMillisecondsOf,
   closureShardCountOf,

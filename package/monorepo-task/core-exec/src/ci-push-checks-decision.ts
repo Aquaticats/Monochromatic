@@ -10,6 +10,13 @@
 
 import type { CheckCoverage, } from './ci-push-checks-coverage.ts';
 import {
+  changedNameOf,
+  shortCommitOf,
+} from './ci-push-checks-decision-reason.ts';
+import {
+  decideNightlyCheckOnSchedule,
+} from './ci-push-checks-nightly-decision.ts';
+import {
   type CheckDecision,
   type PushCheck,
   type RecordInstruction,
@@ -54,64 +61,12 @@ export type CheckEvidence = {
 //region The words a reason line is built from
 
 /**
- How many characters of a commit a reason line names.
-
- A reason line is read in a run's log beside a link to the commit, so the short form names it without filling the line.
- */
-const SHORT_COMMIT_LENGTH = 7;
-
-/**
  The one sentence a check on macOS or Windows carries when the run that decided for it was not the daily run.
 
  The owner's answer of 2026-12-06 is "Include other OSes only where relevant.", read as: the daily run starts such a job
  when something it reads changed since the daily run before it, and skips it otherwise.
  */
 const OTHER_SYSTEM_REASON = 'macOS and Windows jobs run on the daily schedule only';
-
-/**
- A commit as a reason line names it.
-
- @param commit - a full commit identifier
-
- @returns the identifier's short form
-
- @example
- ```ts
- shortCommitOf('0123456789abcdef0123456789abcdef01234567'); // '0123456'
- ```
- */
-function shortCommitOf(commit: string,): string {
-  return commit.slice(
-    0,
-    SHORT_COMMIT_LENGTH,
-  );
-}
-
-/**
- The paths a reason line names, with a count of the rest.
-
- @param coverage - what the check reads out of its range
-
- @returns the first few paths, then how many more there are
-
- @example
- ```ts
- changedNameOf({ start: '', matched: ['a.ts', 'b.ts'], changeCount: 9 }); // 'a.ts, b.ts and 7 more'
- ```
- */
-function changedNameOf(coverage: CheckCoverage,): string {
-  /**
-   How many changed paths the reason line does not name.
-   */
-  const rest = coverage.changeCount
-    - coverage.matched
-      .length;
-  return rest > 0
-    ? `${coverage.matched
-      .join(', ',)} and ${String(rest,)} more`
-    : coverage.matched
-      .join(', ',);
-}
 
 /**
  What a check's answer is recorded as, given the kind of run and whether the check runs.
@@ -193,6 +148,18 @@ export function decideCheck({
       run: true,
       start: WHOLE_TREE_START,
       reason: 'a manual dispatch runs every check',
+    };
+  }
+
+  if (check.nightly === true) {
+    if (kind === 'schedule') return decideNightlyCheckOnSchedule({
+      evidence,
+      answer,
+    },);
+    return {
+      ...answer,
+      record: 'never',
+      reason: 'it runs at night, and in a manual run that names it',
     };
   }
 

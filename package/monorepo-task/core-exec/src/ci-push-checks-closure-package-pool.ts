@@ -26,8 +26,9 @@ import {
   type ClosureProgramRunner,
 } from './ci-push-checks-closure-packages.ts';
 import {
-  closureFamilyOf,
+  closureFamiliesOf,
   closurePackageMillisecondsOf,
+  type ClosureFamilyItem,
   closureShardFoldersOf,
 } from './ci-push-checks-closure-shards.ts';
 import * as measuredTime from './ci-push-checks-measured-time.ts';
@@ -67,14 +68,6 @@ type ClosurePackageMeasurement = {
  Marks a package whose Cargo fetch failed before the linter ran, so it has no measured time.
  */
 const NO_MEASUREMENT: unique symbol = Symbol('fetching failed before the closure linter ran',);
-
-/**
- One family of packages the pool checks, one package after another.
- */
-type ClosureFamilyItem = {
-  readonly family: string;
-  readonly folders: readonly string[];
-};
 
 /**
  The build variables of a machine with no runner temporary folder.
@@ -227,29 +220,9 @@ export async function closureChangedPackages({
   }
   print(`Checking ${String(folders.length,)} Rust package(s) with the closure rule: ${folders.join(' ',)}`,);
   /**
-   The families this leg checks, each with its folders in sorted order.
-   */
-  const families = Map.groupBy(
-    folders,
-    closureFamilyOf,
-  );
-  /**
    The work items of the pool: one family and its packages in the order they run.
    */
-  const familyItems: readonly ClosureFamilyItem[] = [...families.entries(),]
-    .map(function familyItem(entry: readonly [
-      string,
-      readonly string[],
-    ],): ClosureFamilyItem {
-      /**
-       The family name and its folders.
-       */
-      const [family, familyFolders,] = entry;
-      return {
-        family,
-        folders: familyFolders,
-      };
-    },);
+  const familyItems = closureFamiliesOf({ folders, },);
   /**
    Each folder's position in the shard, for the group title and the reported time.
    */

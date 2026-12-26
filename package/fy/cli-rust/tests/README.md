@@ -26,7 +26,7 @@ and `CARGO_BUILD_TARGET_DIR` before the tool starts,
 so their fixtures' generated entry and binary stay under that fixture crate's own `target` folder.
 A fixture crate that Cargo reads directly carries its own `[workspace]` table,
 so a test build directory inside this package's workspace still leaves each fixture standalone.
-The workflow runs `cargo fetch` on `runner-registry-prefetch/Cargo.toml`
+The Rust tests check runs `cargo fetch` on `runner-registry-prefetch/Cargo.toml`
 and `cargo fetch --locked` on `../../fs-id/core-rust/Cargo.toml` before the suite,
 so the offline fixture lockfiles can resolve the registry crates they name,
 including the crates the fs-id calls need.

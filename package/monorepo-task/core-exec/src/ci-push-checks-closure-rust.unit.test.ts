@@ -24,8 +24,10 @@ import {
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 import {
   CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
+  CLOSURE_MEASURED_PACKAGE_MILLISECONDS_BY_FOLDER,
   CLOSURE_SHARD_TARGET_MILLISECONDS,
   closureChangedPackages,
+  closureFamiliesOf,
   closureFamilyOf,
   closurePackageMillisecondsOf,
   closureRunJudgementOf,
@@ -367,6 +369,44 @@ await describe({
             },)
               .join(' ',);
             expect(closureShardCountOf({ packages: large, },),).toBeGreaterThan(1,);
+          },
+        },),
+        it({
+          name: 'puts the family with the longest listed time first and keeps the order of its packages',
+          fn: async () => {
+            /**
+             The package with the longest listed time.
+             */
+            const [longest = '',] = Object.keys(CLOSURE_MEASURED_PACKAGE_MILLISECONDS_BY_FOLDER,)
+              .toSorted(function longerFirst(
+                left,
+                right,
+              ) {
+                return closurePackageMillisecondsOf({ folder: right, },) - closurePackageMillisecondsOf({ folder: left, },);
+              },);
+            /**
+             A second package of its family, which no run measured.
+             */
+            const beside = `${closureFamilyOf(longest,)}/unmeasured`;
+            expect(closureFamiliesOf({
+              folders: [
+                'package/unmeasured/core',
+                longest,
+                beside,
+              ],
+            },),).toEqual([
+              {
+                family: closureFamilyOf(longest,),
+                folders: [
+                  longest,
+                  beside,
+                ],
+              },
+              {
+                family: 'package/unmeasured',
+                folders: ['package/unmeasured/core',],
+              },
+            ],);
           },
         },),
         it({

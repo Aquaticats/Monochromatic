@@ -322,6 +322,8 @@ const CAPTURED_CLIPPY_FAILURE = [
 
  @param prerequisites - what crates need before their targets
 
+ @param job - the job the stand-in run is in
+
  @param processors - whole processors the stand-in machine has
 
  @param totalMemoryBytes - memory bytes the stand-in machine has
@@ -342,6 +344,7 @@ async function standInRun({
   prerequisites = {},
   otherSystems = new Map(),
   cargoAnswers = new Map(),
+  job = '',
   processors = HOSTED_RUNNER_PROCESSORS,
   totalMemoryBytes = HOSTED_RUNNER_MEMORY_BYTES,
 }: {
@@ -351,6 +354,7 @@ async function standInRun({
   readonly fetchStatus?: number;
   readonly deadline?: number;
   readonly prerequisites?: Readonly<Record<string, RustJobPrerequisite>>;
+  readonly job?: string;
   readonly otherSystems?: ReadonlyMap<string, readonly OtherSystemLint[]>;
   readonly cargoAnswers?: ReadonlyMap<string, { readonly status: number; readonly output: string; }>;
   readonly processors?: number;
@@ -395,6 +399,7 @@ async function standInRun({
       return fetchStatus;
     },
     prerequisites,
+    job,
     otherSystemLints: async function otherSystemLints({ folder, }: { readonly folder: string; },) {
       return otherSystems.get(folder,) ?? [];
     },
@@ -865,6 +870,37 @@ await describe({
             ],);
             expect(limits,).toStrictEqual([
               2,
+              2,
+              2,
+            ],);
+          },
+        },),
+        it({
+          name: 'leaves out a container-only prerequisite in a host job, and keeps its limit',
+          fn: async () => {
+            const {
+              tasks,
+              limits,
+            } = await standInRun({
+              folders: [LIBRARY,],
+              buildTexts: new Map([[
+                LIBRARY,
+                FORMATTED_CRATE,
+              ],],),
+              job: 'rust-lint',
+              prerequisites: {
+                [LIBRARY]: {
+                  tasks: ['//package/a/image:image',],
+                  limitMilliseconds: 2,
+                  hostBuildJobs: ['rust-lint', 'rust-tests',],
+                },
+              },
+            },);
+            expect(tasks,).toStrictEqual([
+              '//package/a/core:format:rust:check',
+              '//package/a/core:lint:clippy',
+            ],);
+            expect(limits,).toStrictEqual([
               2,
               2,
             ],);

@@ -136,6 +136,74 @@ export function closureFamilyOf(folder: string,): string {
 }
 
 /**
+ One family of packages the pool checks, one package after another.
+ */
+export type ClosureFamilyItem = {
+  readonly family: string;
+  readonly folders: readonly string[];
+};
+
+/**
+ How long one family's packages take one after another, by their listed times.
+
+ @param item - the family and its folders
+
+ @returns the time in milliseconds
+
+ @example
+ ```ts
+ familyMillisecondsOf({ family: 'package/a', folders: ['package/a/core'] });
+ ```
+ */
+function familyMillisecondsOf(item: ClosureFamilyItem,): number {
+  return item.folders
+    .reduce(
+      function addPackage(
+        total: number,
+        folder: string,
+      ): number {
+        return total + closurePackageMillisecondsOf({ folder, },);
+      },
+      0,
+    );
+}
+
+/**
+ The families of some packages, the one with the longest listed time first, so that it does not run on alone at the end
+ of a leg that checks several families at once.
+
+ @param folders - the package folders
+
+ @returns each family with its folders in the order given
+
+ @example
+ ```ts
+ closureFamiliesOf({ folders: ['package/a/core', 'package/a/cli'] }); // [{ family: 'package/a', folders: [...] }]
+ ```
+ */
+export function closureFamiliesOf({ folders, }: { readonly folders: readonly string[]; },): readonly ClosureFamilyItem[] {
+  return [...Map.groupBy(
+    folders,
+    closureFamilyOf,
+  ).entries(),]
+    .map(function familyItem([
+      family,
+      familyFolders,
+    ],): ClosureFamilyItem {
+      return {
+        family,
+        folders: familyFolders,
+      };
+    },)
+    .toSorted(function longerFirst(
+      left: ClosureFamilyItem,
+      right: ClosureFamilyItem,
+    ): number {
+      return familyMillisecondsOf(right,) - familyMillisecondsOf(left,);
+    },);
+}
+
+/**
  The selected package folders, grouped by the folder below `package/` that holds them.
 
  @param packages - the plan's package list

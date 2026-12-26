@@ -179,7 +179,7 @@ the others that of 2026-12-25 13:20.
     Joined.
     A try of the commit service to settle a cut-off add held a snapshot of the clone for 131 s;
     now it lets go between groups of objects.
-    It needs the ZFS permission `diff` on the dataset of the main checkout.
+    It needs the ZFS permission `diff` for the snapshots of the main checkout's dataset (`zfs allow -d`).
     The owner's yes of 2026-12-25 covers only the dataset that holds the worktree clones:
     ask with the next install.
   - `fix/git-policy-cli-root-follows-no-link-when-it-unmounts` (task 277):
@@ -222,14 +222,60 @@ the others that of 2026-12-25 13:20.
   joined into the next release.
   A constant moved on 2026-12-25 had broken `cli.fuzz`,
   and alpha.147 passed the gate all the same.
-- **The service of a deleted repository runs on for three hours** (task 286).
-  On 2026-12-26 at 11:00 thirty of them stood,
-  1.27 GiB together,
-  left by tests of another package:
-  an empty folder may be a drive that is not mounted,
-  so the service never calls its repository gone.
-  They also write thousands of journal lines about nothing.
-  An author mends both on `fix/git-policy-cli-a-service-ends-when-its-repository-is-deleted`.
+- **State of the parts of the next release,
+  2026-12-26 at 12:32.**
+  Each is joined into `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills`
+  only after its own whole suite.
+  Joined:
+  the linter's findings in files nobody else changes (task 285).
+  Kept out until mended:
+  a repeated add takes its claim from the service (task 282).
+  As it was,
+  it could overwrite what a person changed in a half-made worktree:
+  the add killed in its fill,
+  the clone unmounted by a restart,
+  a try of the service that lets go,
+  the same add typed again.
+  The installed release refuses that add.
+  In their last runs:
+  the service of a deleted repository ends within a minute (task 286;
+  pushes waiting for a retry stay when a person moves the repository,
+  and only file systems on a local disk count),
+  the quick way to an add typed in a worktree (task 265),
+  and the three branches of tasks 287 and 288.
+  Still being mended:
+  the leave-out list (task 254).
+  A Claude Sonnet reader found on 2026-12-26 at 12:41 that the short way can differ from the walk in three rare cases:
+  an add run again after it moved folders,
+  a nested worktree that loses its registration while its folder stays,
+  and a folder moved out of `.git` or out of the trash.
+  `fix/git-policy-cli-the-kept-list-equals-the-walk` mends them.
+  `doctor` names every kept list as unknown,
+  and the permission it asks for (`zfs allow -l`) grants nothing,
+  because ZFS checks a snapshot against descendent grants only:
+  `fix/git-policy-cli-doctor-knows-the-kept-lists`.
+  Without the permission every add walks,
+  so none of this can happen on this computer yet.
+  Its red control on a real pool held the service in only one of its two ways to prove a copy;
+  mended on the branch at `5866c21203c`.
+  Held commits (task 268) go into the release after this one:
+  one pull still lands two merges in one of two finished runs of ten rounds at `be7a2d6d9d1`.
+  An author looks for the program that lands its merge again after the branch moved.
+- **What the first reads of the next release found** (tasks 287 and 288).
+  Its finished parts are read while the others are still made
+  (two Claude Sonnet readers,
+  2026-12-26 11:16 and 11:18,
+  at `2bae1296b52`).
+  An add on ZFS that goes back to the older order and is stopped there leaves a record no later command can read:
+  `fix/git-policy-cli-a-killed-add-that-went-back-runs-again`.
+  A filling of build folders can run before or beside the relink:
+  `fix/git-policy-cli-the-filling-waits-for-the-relink`.
+  The two passes of the root half can meet on one clone:
+  `fix/git-policy-cli-root-claims-a-clone-by-one-name`,
+  whose root lines are read by hand before it is joined.
+  Left to read at the end:
+  held commits
+  and these three.
 - **The linter's findings of the next release** (task 285):
   those in files nobody changes are cleared on `style/git-policy-cli-the-next-release-has-no-linter-finding`,
   the others by the author of each file.
@@ -414,6 +460,18 @@ the others that of 2026-12-25 13:20.
   Left:
   one real run with card and `/dev/kvm` together,
   which waits until the account's only card is free.
+- **`mvm` starts as many `aws` programs at once as there are processors** (task 289).
+  Each takes 99 to 110 MiB,
+  so 23 of them filled the 3 GB of an agent's unit:
+  the kernel ended four Pi runs on 2026-12-26,
+  at 12:03,
+  12:20 (two) and 12:24.
+  Node does not see such a limit.
+  `fix/mvm-cli-amazon-calls-fit-the-free-memory` reads what is left from the control groups.
+  Until it is on `main`,
+  an agent's unit gets 6 GB and rents with `--backend gcloud` or `--backend beam`.
+  Afterwards `mvm` asks Amazon directly,
+  as it asks Google (task 290).
 - **Reach and change Google's machines without `gcloud`** (task 247).
   On `main`,
   with a test that counts the programs one whole `run-commit` starts.
@@ -423,15 +481,15 @@ the others that of 2026-12-25 13:20.
   their cause is not known.
 - **Build machines on the Windows computer** (task 170).
   Windows Sandbox and Linux machines under Hyper-V are on `main` since 2026-12-26 03:53 and 04:26.
-  Windows machines under Hyper-V ran for real for the first time on 2026-12-26 at 10:35:
-  the base is made without a click in 3 min 40 s,
-  a machine from it in 34 to 39 s,
-  a command takes 6 s.
-  They stand on `feat/mvm-cli-windows-machines-under-hyper-v` (the base)
-  and `feat/mvm-cli-a-windows-machine-from-the-hyper-v-base`,
-  which land together after one more way from an empty computer.
+  Windows machines under Hyper-V are on `main` since 2026-12-26 12:04 (`fd164ca1a16`):
+  one command makes the base and a machine from it in 257.6 s without a click,
+  a machine from the kept base takes about 35 s,
+  a command 6 to 9 s.
+  In work:
+  screenshots and machines without a network,
+  on `feat/mvm-cli-a-windows-machine-shows-its-screen-and-runs-without-a-network`,
+  where a destroyed machine is also switched off instead of shut down.
   Next:
-  screenshots and a machine without network,
   the dev tools with `run-commit`,
   and `auto`,
   in the order of [the plan][windows-mac-plan] ([evidence][windows-mac-evidence]).

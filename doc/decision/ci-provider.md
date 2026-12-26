@@ -35,10 +35,18 @@ What runs there:
   The plan keeps its checkout on a cache volume and takes 8 to 10 seconds with it,
   85 without
   (run 51948310189).
-- Clippy and the closure rule over the Rust crates,
+- Clippy,
+  the closure rule and the tests over the Rust crates,
   whenever the selected crates would hold GitHub's machines at least twelve minutes longer.
   Each takes one machine of 16 processors,
   which keeps what the last run built.
+  The Rust lint and Rust tests checks run up to six crates beside each other there,
+  as many as its processors and memory hold,
+  where a GitHub machine runs one after another.
+  The Rust tests over all 78 crates took 661 seconds there with six at once
+  (run 51974561335),
+  under half of the 2,179 seconds one crate after another took
+  (run 51965926356).
   A smaller selection stays on GitHub,
   because twelve minutes is what the owner named and the month's minutes are limited.
 - The Mac file of every release of the music player

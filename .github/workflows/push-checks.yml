@@ -104,12 +104,6 @@ jobs:
       records: ${{ steps.plan.outputs.records }}
       checks-run: ${{ steps.plan.outputs.checks-run }}
       checks-failed: ${{ steps.plan.outputs.checks-failed }}
-      check-build-forbidden-strings-cli-runs: ${{ steps.plan.outputs.check-build-forbidden-strings-cli-runs }}
-      check-build-forbidden-strings-cli-since: ${{ steps.plan.outputs.check-build-forbidden-strings-cli-since }}
-      check-build-forbidden-strings-cli-record: ${{ steps.plan.outputs.check-build-forbidden-strings-cli-record }}
-      check-build-forbidden-strings-cli-carry: ${{ steps.plan.outputs.check-build-forbidden-strings-cli-carry }}
-      check-build-forbidden-strings-cli-fail: ${{ steps.plan.outputs.check-build-forbidden-strings-cli-fail }}
-      check-build-forbidden-strings-cli-reason: ${{ steps.plan.outputs.check-build-forbidden-strings-cli-reason }}
       check-build-logger-core-runs: ${{ steps.plan.outputs.check-build-logger-core-runs }}
       check-build-logger-core-since: ${{ steps.plan.outputs.check-build-logger-core-since }}
       check-build-logger-core-record: ${{ steps.plan.outputs.check-build-logger-core-record }}
@@ -194,12 +188,6 @@ jobs:
       check-fs-id-windows-carry: ${{ steps.plan.outputs.check-fs-id-windows-carry }}
       check-fs-id-windows-fail: ${{ steps.plan.outputs.check-fs-id-windows-fail }}
       check-fs-id-windows-reason: ${{ steps.plan.outputs.check-fs-id-windows-reason }}
-      check-git-policy-cli-fuzz-runs: ${{ steps.plan.outputs.check-git-policy-cli-fuzz-runs }}
-      check-git-policy-cli-fuzz-since: ${{ steps.plan.outputs.check-git-policy-cli-fuzz-since }}
-      check-git-policy-cli-fuzz-record: ${{ steps.plan.outputs.check-git-policy-cli-fuzz-record }}
-      check-git-policy-cli-fuzz-carry: ${{ steps.plan.outputs.check-git-policy-cli-fuzz-carry }}
-      check-git-policy-cli-fuzz-fail: ${{ steps.plan.outputs.check-git-policy-cli-fuzz-fail }}
-      check-git-policy-cli-fuzz-reason: ${{ steps.plan.outputs.check-git-policy-cli-fuzz-reason }}
       check-lint-runs: ${{ steps.plan.outputs.check-lint-runs }}
       check-lint-since: ${{ steps.plan.outputs.check-lint-since }}
       check-lint-record: ${{ steps.plan.outputs.check-lint-record }}
@@ -286,12 +274,6 @@ jobs:
       check-pnpr-config-drift-carry: ${{ steps.plan.outputs.check-pnpr-config-drift-carry }}
       check-pnpr-config-drift-fail: ${{ steps.plan.outputs.check-pnpr-config-drift-fail }}
       check-pnpr-config-drift-reason: ${{ steps.plan.outputs.check-pnpr-config-drift-reason }}
-      check-rust-cli-fy-runs: ${{ steps.plan.outputs.check-rust-cli-fy-runs }}
-      check-rust-cli-fy-since: ${{ steps.plan.outputs.check-rust-cli-fy-since }}
-      check-rust-cli-fy-record: ${{ steps.plan.outputs.check-rust-cli-fy-record }}
-      check-rust-cli-fy-carry: ${{ steps.plan.outputs.check-rust-cli-fy-carry }}
-      check-rust-cli-fy-fail: ${{ steps.plan.outputs.check-rust-cli-fy-fail }}
-      check-rust-cli-fy-reason: ${{ steps.plan.outputs.check-rust-cli-fy-reason }}
       check-rust-frozen-lockfile-runs: ${{ steps.plan.outputs.check-rust-frozen-lockfile-runs }}
       check-rust-frozen-lockfile-since: ${{ steps.plan.outputs.check-rust-frozen-lockfile-since }}
       check-rust-frozen-lockfile-record: ${{ steps.plan.outputs.check-rust-frozen-lockfile-record }}
@@ -348,30 +330,12 @@ jobs:
       check-unit-container-limit-core-carry: ${{ steps.plan.outputs.check-unit-container-limit-core-carry }}
       check-unit-container-limit-core-fail: ${{ steps.plan.outputs.check-unit-container-limit-core-fail }}
       check-unit-container-limit-core-reason: ${{ steps.plan.outputs.check-unit-container-limit-core-reason }}
-      check-unit-forbidden-strings-cli-runs: ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-runs }}
-      check-unit-forbidden-strings-cli-since: ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-since }}
-      check-unit-forbidden-strings-cli-record: ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-record }}
-      check-unit-forbidden-strings-cli-carry: ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-carry }}
-      check-unit-forbidden-strings-cli-fail: ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-fail }}
-      check-unit-forbidden-strings-cli-reason: ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-reason }}
-      check-unit-git-policy-cli-runs: ${{ steps.plan.outputs.check-unit-git-policy-cli-runs }}
-      check-unit-git-policy-cli-since: ${{ steps.plan.outputs.check-unit-git-policy-cli-since }}
-      check-unit-git-policy-cli-record: ${{ steps.plan.outputs.check-unit-git-policy-cli-record }}
-      check-unit-git-policy-cli-carry: ${{ steps.plan.outputs.check-unit-git-policy-cli-carry }}
-      check-unit-git-policy-cli-fail: ${{ steps.plan.outputs.check-unit-git-policy-cli-fail }}
-      check-unit-git-policy-cli-reason: ${{ steps.plan.outputs.check-unit-git-policy-cli-reason }}
       check-unit-logger-core-runs: ${{ steps.plan.outputs.check-unit-logger-core-runs }}
       check-unit-logger-core-since: ${{ steps.plan.outputs.check-unit-logger-core-since }}
       check-unit-logger-core-record: ${{ steps.plan.outputs.check-unit-logger-core-record }}
       check-unit-logger-core-carry: ${{ steps.plan.outputs.check-unit-logger-core-carry }}
       check-unit-logger-core-fail: ${{ steps.plan.outputs.check-unit-logger-core-fail }}
       check-unit-logger-core-reason: ${{ steps.plan.outputs.check-unit-logger-core-reason }}
-      check-unit-monochromatic-lint-runs: ${{ steps.plan.outputs.check-unit-monochromatic-lint-runs }}
-      check-unit-monochromatic-lint-since: ${{ steps.plan.outputs.check-unit-monochromatic-lint-since }}
-      check-unit-monochromatic-lint-record: ${{ steps.plan.outputs.check-unit-monochromatic-lint-record }}
-      check-unit-monochromatic-lint-carry: ${{ steps.plan.outputs.check-unit-monochromatic-lint-carry }}
-      check-unit-monochromatic-lint-fail: ${{ steps.plan.outputs.check-unit-monochromatic-lint-fail }}
-      check-unit-monochromatic-lint-reason: ${{ steps.plan.outputs.check-unit-monochromatic-lint-reason }}
       check-unit-p-map-runs: ${{ steps.plan.outputs.check-unit-p-map-runs }}
       check-unit-p-map-since: ${{ steps.plan.outputs.check-unit-p-map-since }}
       check-unit-p-map-record: ${{ steps.plan.outputs.check-unit-p-map-record }}
@@ -403,6 +367,12 @@ jobs:
       check-music-player-android-app-carry: ${{ steps.plan.outputs.check-music-player-android-app-carry }}
       check-music-player-android-app-fail: ${{ steps.plan.outputs.check-music-player-android-app-fail }}
       check-music-player-android-app-reason: ${{ steps.plan.outputs.check-music-player-android-app-reason }}
+      check-music-player-desktop-tests-runs: ${{ steps.plan.outputs.check-music-player-desktop-tests-runs }}
+      check-music-player-desktop-tests-since: ${{ steps.plan.outputs.check-music-player-desktop-tests-since }}
+      check-music-player-desktop-tests-record: ${{ steps.plan.outputs.check-music-player-desktop-tests-record }}
+      check-music-player-desktop-tests-carry: ${{ steps.plan.outputs.check-music-player-desktop-tests-carry }}
+      check-music-player-desktop-tests-fail: ${{ steps.plan.outputs.check-music-player-desktop-tests-fail }}
+      check-music-player-desktop-tests-reason: ${{ steps.plan.outputs.check-music-player-desktop-tests-reason }}
       check-windows-firewall-tests-runs: ${{ steps.plan.outputs.check-windows-firewall-tests-runs }}
       check-windows-firewall-tests-since: ${{ steps.plan.outputs.check-windows-firewall-tests-since }}
       check-windows-firewall-tests-packages: ${{ steps.plan.outputs.check-windows-firewall-tests-packages }}
@@ -459,9 +429,6 @@ jobs:
 # A check with a known pass writes what the plan knows on into this run before any other work runs: an
 # unchanged check is carried as a pass at this head, and a check that runs is carried at its last observed pass so a
 # failed, cancelled or cut-off job cannot invent a pass and the pass outlives the run-list window.
-      - name: record build-forbidden-strings-cli ci-push-checks-task-v1 ${{ steps.plan.outputs.check-build-forbidden-strings-cli-carry }}
-        if: ${{ !cancelled() && steps.plan.outputs.check-build-forbidden-strings-cli-carry != '' }}
-        run: echo build-forbidden-strings-cli carried forward its last pass at this commit
       - name: record build-logger-core ci-push-checks-task-v1 ${{ steps.plan.outputs.check-build-logger-core-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-build-logger-core-carry != '' }}
         run: echo build-logger-core carried forward its last pass at this commit
@@ -504,9 +471,6 @@ jobs:
       - name: record fs-id-windows ci-push-checks-fs-id-v3 ${{ steps.plan.outputs.check-fs-id-windows-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-fs-id-windows-carry != '' }}
         run: echo fs-id-windows carried forward its last pass at this commit
-      - name: record git-policy-cli-fuzz ci-push-checks-git-policy-fuzz-v1 ${{ steps.plan.outputs.check-git-policy-cli-fuzz-carry }}
-        if: ${{ !cancelled() && steps.plan.outputs.check-git-policy-cli-fuzz-carry != '' }}
-        run: echo git-policy-cli-fuzz carried forward its last pass at this commit
       - name: record lint ci-push-checks-static-changed-v5 ${{ steps.plan.outputs.check-lint-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-lint-carry != '' }}
         run: echo lint carried forward its last pass at this commit
@@ -522,6 +486,9 @@ jobs:
       - name: record music-player-android-app ci-push-checks-music-player-android-app-v1 ${{ steps.plan.outputs.check-music-player-android-app-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-music-player-android-app-carry != '' }}
         run: echo music-player-android-app carried forward its last pass at this commit
+      - name: record music-player-desktop-tests ci-push-checks-music-player-desktop-tests-v1 ${{ steps.plan.outputs.check-music-player-desktop-tests-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-music-player-desktop-tests-carry != '' }}
+        run: echo music-player-desktop-tests carried forward its last pass at this commit
       - name: record windows-firewall-tests ci-push-checks-windows-firewall-tests-v1 ${{ steps.plan.outputs.check-windows-firewall-tests-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-windows-firewall-tests-carry != '' }}
         run: echo windows-firewall-tests carried forward its last pass at this commit
@@ -546,16 +513,13 @@ jobs:
       - name: record pnpr-config-drift ci-push-checks-pnpr-config-v1 ${{ steps.plan.outputs.check-pnpr-config-drift-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-pnpr-config-drift-carry != '' }}
         run: echo pnpr-config-drift carried forward its last pass at this commit
-      - name: record rust-cli-fy ci-push-checks-rust-cli-fy-v1 ${{ steps.plan.outputs.check-rust-cli-fy-carry }}
-        if: ${{ !cancelled() && steps.plan.outputs.check-rust-cli-fy-carry != '' }}
-        run: echo rust-cli-fy carried forward its last pass at this commit
       - name: record rust-frozen-lockfile ci-push-checks-cargo-and-catalog-v1 ${{ steps.plan.outputs.check-rust-frozen-lockfile-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-rust-frozen-lockfile-carry != '' }}
         run: echo rust-frozen-lockfile carried forward its last pass at this commit
       - name: record rust-lint ci-push-checks-rust-lint-v1 ${{ steps.plan.outputs.check-rust-lint-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-rust-lint-carry != '' }}
         run: echo rust-lint carried forward its last pass at this commit
-      - name: record rust-tests ci-push-checks-rust-tests-v1 ${{ steps.plan.outputs.check-rust-tests-carry }}
+      - name: record rust-tests ci-push-checks-rust-tests-v3 ${{ steps.plan.outputs.check-rust-tests-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-rust-tests-carry != '' }}
         run: echo rust-tests carried forward its last pass at this commit
       - name: record container-tests ci-push-checks-container-tests-v1 ${{ steps.plan.outputs.check-container-tests-carry }}
@@ -585,18 +549,9 @@ jobs:
       - name: record unit-container-limit-core ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-container-limit-core-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-unit-container-limit-core-carry != '' }}
         run: echo unit-container-limit-core carried forward its last pass at this commit
-      - name: record unit-forbidden-strings-cli ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-forbidden-strings-cli-carry }}
-        if: ${{ !cancelled() && steps.plan.outputs.check-unit-forbidden-strings-cli-carry != '' }}
-        run: echo unit-forbidden-strings-cli carried forward its last pass at this commit
-      - name: record unit-git-policy-cli ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-git-policy-cli-carry }}
-        if: ${{ !cancelled() && steps.plan.outputs.check-unit-git-policy-cli-carry != '' }}
-        run: echo unit-git-policy-cli carried forward its last pass at this commit
       - name: record unit-logger-core ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-logger-core-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-unit-logger-core-carry != '' }}
         run: echo unit-logger-core carried forward its last pass at this commit
-      - name: record unit-monochromatic-lint ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-monochromatic-lint-carry }}
-        if: ${{ !cancelled() && steps.plan.outputs.check-unit-monochromatic-lint-carry != '' }}
-        run: echo unit-monochromatic-lint carried forward its last pass at this commit
       - name: record unit-p-map ci-push-checks-task-v1 ${{ steps.plan.outputs.check-unit-p-map-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-unit-p-map-carry != '' }}
         run: echo unit-p-map carried forward its last pass at this commit
@@ -1045,10 +1000,10 @@ jobs:
           components: clippy rustfmt rustc-dev llvm-tools
       - name: Set up node, pnpm and Pants
         uses: ./.github/actions/pants-setup
-      - name: Install the Zig package/terminal/app builds with and the linker the closure rule's library links with
+      - name: Install Zig, the closure rule's linker and cargo-about for the host IDE notices
         uses: ./.github/actions/repo-tools-setup
         with:
-          tools: zig dylint-link
+          tools: zig dylint-link cargo-about
       - name: Make the locked toolchain the one the Pants tasks run, with the targets the Clippy commands name
         env:
           PACKAGES: ${{ needs.plan.outputs.check-rust-lint-packages }}
@@ -1247,7 +1202,7 @@ jobs:
           key: nested-compositor-v1-${{ runner.os }}-${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}
 # As with the package tests check, the record step runs whenever the test step wrote its state, red crates included, and
 # the plan reads the record only when every shard's part is present.
-      - name: record rust-tests ci-push-checks-rust-tests-v1 ${{ steps.rust-tests.outputs.record-state }}
+      - name: record rust-tests ci-push-checks-rust-tests-v3 ${{ steps.rust-tests.outputs.record-state }}
         if: ${{ !cancelled() && (needs.plan.outputs.check-rust-tests-record != 'never' || github.event_name == 'workflow_dispatch') && needs.plan.outputs.check-rust-tests-runs == 'true' && steps.rust-tests.outputs.record-state != '' }}
         run: echo The Rust tests check recorded its state at this commit
 # What a person needs to see why a window test failed: the task's output, the program's and the compositor's logs and a
@@ -1412,23 +1367,21 @@ jobs:
   heavy-linux:
     name: heavy Linux checks
     needs: plan
-# The heavy Linux checks run in jobs of their own, so that none of them holds the run: the ones that compile large crates
-# have a job each (heavy-linux-scanner-and-linter and heavy-linux-git-wrapper), and this one holds the rest, the checks the
-# publish to the private registry waits for among them. The times of each job are in
-# package/monorepo-task/core-exec/src/ci-push-checks-heavy-linux-times.data.ts, which a test holds to one limit.
+# The heavy Linux checks that fit in ten minutes run in this job, which holds the checks the publish to the private registry
+# waits for among them. The linter's release build and the cargo-shadow suite run in jobs of their own, each with only the
+# tools and caches its checks use. The times of these jobs' checks are in
+# package/monorepo-task/core-exec/src/ci-push-checks-heavy-linux-times.data.ts, which a test holds to ten minutes per job.
 # It starts only for what the plan selected, whatever the plan job concluded: its if holds !cancelled(), so a failed
 # plan step skips no heavy job.
-    if: ${{ !cancelled() && (needs.plan.outputs.check-cargo-shadow-suite-runs == 'true' || needs.plan.outputs.check-bash-poke-tui-runs == 'true' || needs.plan.outputs.check-build-logger-core-runs == 'true' || needs.plan.outputs.check-build-p-map-runs == 'true' || needs.plan.outputs.check-build-toml-edit-core-runs == 'true' || needs.plan.outputs.check-logger-fuzz-runs == 'true' || needs.plan.outputs.check-rust-cli-fy-runs == 'true' || needs.plan.outputs.check-rust-frozen-lockfile-runs == 'true' || needs.plan.outputs.check-toml-edit-fuzz-runs == 'true' || needs.plan.outputs.check-tsrs-filter-runs == 'true' || needs.plan.outputs.check-unit-logger-core-runs == 'true' || needs.plan.outputs.check-unit-p-map-runs == 'true' || needs.plan.outputs.check-unit-toml-edit-core-runs == 'true') }}
+    if: ${{ !cancelled() && (needs.plan.outputs.check-bash-poke-tui-runs == 'true' || needs.plan.outputs.check-build-logger-core-runs == 'true' || needs.plan.outputs.check-build-p-map-runs == 'true' || needs.plan.outputs.check-build-toml-edit-core-runs == 'true' || needs.plan.outputs.check-logger-fuzz-runs == 'true' || needs.plan.outputs.check-rust-frozen-lockfile-runs == 'true' || needs.plan.outputs.check-toml-edit-fuzz-runs == 'true' || needs.plan.outputs.check-tsrs-filter-runs == 'true' || needs.plan.outputs.check-unit-logger-core-runs == 'true' || needs.plan.outputs.check-unit-p-map-runs == 'true' || needs.plan.outputs.check-unit-toml-edit-core-runs == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     outputs:
-      cargo-shadow-suite-outcome: ${{ steps.cargo-shadow-suite.outcome }}
       bash-poke-tui-outcome: ${{ steps.bash-poke-tui.outcome }}
       build-logger-core-outcome: ${{ steps.tasks.outputs.build-logger-core-outcome }}
       build-p-map-outcome: ${{ steps.tasks.outputs.build-p-map-outcome }}
       build-toml-edit-core-outcome: ${{ steps.tasks.outputs.build-toml-edit-core-outcome }}
       logger-fuzz-outcome: ${{ steps.logger-fuzz.outcome }}
-      rust-cli-fy-outcome: ${{ steps.rust-cli-fy.outcome }}
       rust-frozen-lockfile-outcome: ${{ steps.rust-frozen-lockfile.outcome }}
       toml-edit-fuzz-outcome: ${{ steps.toml-edit-fuzz.outcome }}
       tsrs-filter-outcome: ${{ steps.tsrs-filter.outcome }}
@@ -1441,16 +1394,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
-      - name: Install the system prerequisites the Rust builds read
-        run: |
-          node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
-          sudo apt-get install --yes --no-install-recommends pkg-config
-      - name: Install the pinned Rust toolchain and the components its checks read
-# The components the heavy Linux checks carried as one job, kept here so that the cargo suites below run on the same
-# toolchain as before: `rust-src`, `clippy` and `rustfmt`.
+      - name: Install the pinned Rust toolchain
+# The frozen-lockfile check asks a pinned Cargo for the metadata of every workspace; no check of this job compiles or lints
+# a Rust crate.
         uses: ./.github/actions/rust-toolchain-setup
-        with:
-          components: rust-src clippy rustfmt
       - name: Restore Rust trust cache
         if: ${{ !cancelled() && needs.plan.outputs.check-rust-frozen-lockfile-runs == 'true' }}
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
@@ -1462,10 +1409,9 @@ jobs:
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - name: Install the repository tools this job runs
-# The tools the one heavy Linux job installed, kept so that every check here runs with what it ran with.
         uses: ./.github/actions/repo-tools-setup
         with:
-          tools: cargo-shadow nextest monochromatic-lint
+          tools: cargo-shadow
       - name: Run the fast-subset tasks this push selected
 # Each heavy Linux job runs this one program over its own tasks, which the program picks by the job's id (GITHUB_JOB).
 # One loop per job, not one job per task: a loop bills one rounded minute where a matrix bills one per leg. Every
@@ -1512,41 +1458,6 @@ jobs:
       - name: record rust-frozen-lockfile ci-push-checks-cargo-and-catalog-v1
         if: ${{ !cancelled() && needs.plan.outputs.check-rust-frozen-lockfile-record == 'on-success' && needs.plan.outputs.check-rust-frozen-lockfile-runs == 'true' && steps.rust-frozen-lockfile.outcome == 'success' }}
         run: echo Every Cargo lock matched its manifests at this commit
-      - name: Install strace and sqlite3 for the cargo-shadow private-namespace tests
-        if: ${{ !cancelled() && needs.plan.outputs.check-cargo-shadow-suite-runs == 'true' }}
-# The private Cargo namespace tests drive strace and sqlite3; Ubuntu 26.04's image already ships both and this step keeps
-# the requirement as a guard if a later image drops one.
-        run: sudo apt-get install --yes --no-install-recommends strace sqlite3
-      - name: Disable AppArmor's unprivileged user namespace restriction for the cargo-shadow namespace tests
-        if: ${{ !cancelled() && needs.plan.outputs.check-cargo-shadow-suite-runs == 'true' }}
-# Ubuntu 24.04 and later restrict unprivileged user namespaces by default through AppArmor; the private Cargo namespace
-# tests re-execute under `unshare --user` and fail loudly if it is refused.
-        continue-on-error: true
-        run: sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0
-      - name: Give the cargo-shadow suite a lingering user manager
-        if: ${{ !cancelled() && needs.plan.outputs.check-cargo-shadow-suite-runs == 'true' }}
-# The delegated-control-group tests ask the job's user manager for a scope. GitHub's Ubuntu runner starts the job with no
-# logind session, so enable a lingering manager for this user.
-        run: sudo loginctl enable-linger "$USER"
-      - name: Give the cargo-shadow suite's user manager the io controller
-        if: ${{ !cancelled() && needs.plan.outputs.check-cargo-shadow-suite-runs == 'true' }}
-        # Ubuntu's user@.service delegates pids memory cpu and not io, so the inherited-limits control finds no io.weight in its
-        # scope. Write a drop-in that delegates the controllers the delegated-control-group tests need, reload the system manager
-        # and restart the running user manager so the drop-in takes effect. The program says in words where a machine cannot.
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager-delegation.ts
-      - name: Publish the lingering user manager's runtime directory and bus address
-        if: ${{ !cancelled() && needs.plan.outputs.check-cargo-shadow-suite-runs == 'true' }}
-# The later cargo-shadow step reads these through GITHUB_ENV and Pants forwards them into test.push-check.
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager.ts
-      - name: Run the cargo-shadow Rust test suite
-        id: cargo-shadow-suite
-        if: ${{ !cancelled() && needs.plan.outputs.check-cargo-shadow-suite-runs == 'true' }}
-        continue-on-error: true
-        timeout-minutes: 30
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-suite.ts
-      - name: record cargo-shadow-suite ci-push-checks-cargo-shadow-suite-v1
-        if: ${{ !cancelled() && needs.plan.outputs.check-cargo-shadow-suite-record == 'on-success' && needs.plan.outputs.check-cargo-shadow-suite-runs == 'true' && steps.cargo-shadow-suite.outcome == 'success' }}
-        run: echo cargo-shadow-suite passed at this commit
       - name: Run the logger burst-capacity guard, fuzz smoke and its coverage gate
         id: logger-fuzz
         if: ${{ !cancelled() && needs.plan.outputs.check-logger-fuzz-runs == 'true' }}
@@ -1601,9 +1512,10 @@ jobs:
       - name: Install tmux for the bash-poke terminal suite
 # Ubuntu 26.04's runner image installed-package list (actions/runner-images Ubuntu2604-Readme.md, read 2026-12-17) has no tmux.
 # The 2026-12-17 proof run (50088838082) found tmux 3.6a-2ubuntu0.2 already installed and this step upgraded it to .3 in 6 s.
-# The apt-get update of the earlier prerequisites step already refreshed the package lists in this job.
         if: ${{ !cancelled() && needs.plan.outputs.check-bash-poke-tui-runs == 'true' }}
-        run: sudo apt-get install --yes --no-install-recommends tmux
+        run: |
+          node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
+          sudo apt-get install --yes --no-install-recommends tmux
       - name: Run the bash-poke terminal suite against a real Pi TUI
         id: bash-poke-tui
         if: ${{ !cancelled() && needs.plan.outputs.check-bash-poke-tui-runs == 'true' }}
@@ -1620,107 +1532,57 @@ jobs:
       - name: record tsrs-filter ci-push-checks-tsrs-filter-v1
         if: ${{ !cancelled() && needs.plan.outputs.check-tsrs-filter-record == 'on-success' && needs.plan.outputs.check-tsrs-filter-runs == 'true' && steps.tsrs-filter.outcome == 'success' }}
         run: echo tsrs-filter passed at this commit
-      - name: Fetch the crates the rust-cli-fy fixtures resolve
-        if: ${{ !cancelled() && needs.plan.outputs.check-rust-cli-fy-runs == 'true' }}
-        continue-on-error: true
-# The suite resolves its disposable crates and fs-id dependency crates with Cargo offline,
-# so both manifests are fetched before the suite starts.
-        run: |
-          cargo fetch --manifest-path package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml
-          cargo fetch --locked --manifest-path package/fs-id/core-rust/Cargo.toml
-      - name: Run the rust-cli-fy test suite
-        id: rust-cli-fy
-        if: ${{ !cancelled() && needs.plan.outputs.check-rust-cli-fy-runs == 'true' }}
-        continue-on-error: true
-        run: pants --no-pantsd export-codegen //package/fy/cli-rust:test
-      - name: record rust-cli-fy ci-push-checks-rust-cli-fy-v1
-        if: ${{ !cancelled() && needs.plan.outputs.check-rust-cli-fy-record == 'on-success' && needs.plan.outputs.check-rust-cli-fy-runs == 'true' && steps.rust-cli-fy.outcome == 'success' }}
-        run: echo rust-cli-fy passed at this commit
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         env:
           CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
-  heavy-linux-scanner-and-linter:
-    name: heavy Linux checks (scanner and linter)
+  build-monochromatic-lint:
+    name: linter release build
     needs: plan
-# The release build and the tests of the forbidden-strings scanner and of the repository linter.
-# It starts only for what the plan selected, whatever the plan job concluded: its if holds !cancelled(), so a failed
-# plan step skips no heavy job.
-    if: ${{ !cancelled() && (needs.plan.outputs.check-build-forbidden-strings-cli-runs == 'true' || needs.plan.outputs.check-build-monochromatic-lint-runs == 'true' || needs.plan.outputs.check-unit-forbidden-strings-cli-runs == 'true' || needs.plan.outputs.check-unit-monochromatic-lint-runs == 'true') }}
+# The linter's release build is a fast-subset task whose compile takes longer beside every other check of heavy-linux than
+# ten minutes, so it runs in a job of its own, which installs the Rust toolchain and needs no repository tool or cache.
+    if: ${{ !cancelled() && needs.plan.outputs.check-build-monochromatic-lint-runs == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     outputs:
-      build-forbidden-strings-cli-outcome: ${{ steps.tasks.outputs.build-forbidden-strings-cli-outcome }}
       build-monochromatic-lint-outcome: ${{ steps.tasks.outputs.build-monochromatic-lint-outcome }}
-      unit-forbidden-strings-cli-outcome: ${{ steps.tasks.outputs.unit-forbidden-strings-cli-outcome }}
-      unit-monochromatic-lint-outcome: ${{ steps.tasks.outputs.unit-monochromatic-lint-outcome }}
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
           fetch-depth: 1
-      - name: Install the system prerequisites the Rust builds read
-        run: |
-          node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
-          sudo apt-get install --yes --no-install-recommends pkg-config
-      - name: Install the pinned Rust toolchain and the components its checks read
-# The linter's semantic rule reads the standard library source and refuses to install the component itself, so the
-# toolchain the job compiles with carries `rust-src`
-# (doc/troubleshooting/a-ci-jobs-rust-toolchain-has-no-rust-src-for-the-linters-semantic-tests.md). The other two
-# components are the ones these checks ran with when they shared a job with the others.
+      - name: Install the pinned Rust toolchain
         uses: ./.github/actions/rust-toolchain-setup
-        with:
-          components: rust-src clippy rustfmt
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
-      - name: Install the repository tools this job runs
-# The tools these tasks ran with when they shared a job with the others.
-        uses: ./.github/actions/repo-tools-setup
-        with:
-          tools: cargo-shadow nextest monochromatic-lint
       - name: Run the fast-subset tasks this push selected
-# Each heavy Linux job runs this one program over its own tasks, which the program picks by the job's id (GITHUB_JOB).
-# One loop per job, not one job per task: a loop bills one rounded minute where a matrix bills one per leg. Every
-# selected task starts whatever the tasks before it did, and the step publishes which of them passed, so each task
-# keeps its own record.
         id: tasks
         continue-on-error: true
         env:
           CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-heavy-linux.ts
-      - name: record build-forbidden-strings-cli ci-push-checks-task-v1
-        if: ${{ !cancelled() && needs.plan.outputs.check-build-forbidden-strings-cli-record == 'on-success' && needs.plan.outputs.check-build-forbidden-strings-cli-runs == 'true' && steps.tasks.outputs.build-forbidden-strings-cli-outcome == 'success' }}
-        run: echo build-forbidden-strings-cli passed at this commit
       - name: record build-monochromatic-lint ci-push-checks-task-v1
         if: ${{ !cancelled() && needs.plan.outputs.check-build-monochromatic-lint-record == 'on-success' && needs.plan.outputs.check-build-monochromatic-lint-runs == 'true' && steps.tasks.outputs.build-monochromatic-lint-outcome == 'success' }}
         run: echo build-monochromatic-lint passed at this commit
-      - name: record unit-forbidden-strings-cli ci-push-checks-task-v1
-        if: ${{ !cancelled() && needs.plan.outputs.check-unit-forbidden-strings-cli-record == 'on-success' && needs.plan.outputs.check-unit-forbidden-strings-cli-runs == 'true' && steps.tasks.outputs.unit-forbidden-strings-cli-outcome == 'success' }}
-        run: echo unit-forbidden-strings-cli passed at this commit
-      - name: record unit-monochromatic-lint ci-push-checks-task-v1
-        if: ${{ !cancelled() && needs.plan.outputs.check-unit-monochromatic-lint-record == 'on-success' && needs.plan.outputs.check-unit-monochromatic-lint-runs == 'true' && steps.tasks.outputs.unit-monochromatic-lint-outcome == 'success' }}
-        run: echo unit-monochromatic-lint passed at this commit
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         env:
           CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
-  heavy-linux-git-wrapper:
-    name: heavy Linux checks (Git wrapper)
+  cargo-shadow-suite:
+    name: cargo-shadow suite
     needs: plan
-# The tests of the Git wrapper's tools and the type check of its fuzz sidecar.
-# It starts only for what the plan selected, whatever the plan job concluded: its if holds !cancelled(), so a failed
-# plan step skips no heavy job.
-    if: ${{ !cancelled() && (needs.plan.outputs.check-git-policy-cli-fuzz-runs == 'true' || needs.plan.outputs.check-unit-git-policy-cli-runs == 'true') }}
+# The cargo-shadow suite is the only check that needs a lingering user manager, delegated control groups and unprivileged
+# user namespaces, so it runs in a job of its own with those steps and only the tools and packages its suite uses.
+    if: ${{ !cancelled() && needs.plan.outputs.check-cargo-shadow-suite-runs == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
     outputs:
-      git-policy-cli-fuzz-outcome: ${{ steps.git-policy-cli-fuzz.outcome }}
-      unit-git-policy-cli-outcome: ${{ steps.tasks.outputs.unit-git-policy-cli-outcome }}
+      cargo-shadow-suite-outcome: ${{ steps.cargo-shadow-suite.outcome }}
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -1732,91 +1594,45 @@ jobs:
           node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
           sudo apt-get install --yes --no-install-recommends pkg-config
       - name: Install the pinned Rust toolchain and the components its checks read
-# The wrapper fuzz sidecar's type check is a Clippy run, which the replaced git-policy-cli-fuzz.yml installed with
-# `--component clippy`, and the minimal profile carries no component: run 47671949236 ended that check with
-# "'cargo-clippy' is not installed for the toolchain". The tests of the wrapper's tools run `rustfmt` and start the
-# repository linter, whose semantic rule reads the standard library source, so the job carries `rustfmt` and
-# `rust-src` too.
+# The suite's task runs its rustfmt check through the locked toolchain.
         uses: ./.github/actions/rust-toolchain-setup
         with:
-          components: rust-src clippy rustfmt
+          components: rustfmt
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - name: Install the repository tools this job runs
-# The tests of the wrapper's tools start the repository linter on fixture trees, as the quick job's lint check does, so
-# this job installs it beside the tools its own steps run.
         uses: ./.github/actions/repo-tools-setup
         with:
-          tools: cargo-shadow nextest monochromatic-lint
-      - name: Restore the wrapper fuzz sidecar's build folder
-        id: fuzz-cache
-        if: ${{ !cancelled() && needs.plan.outputs.check-git-policy-cli-fuzz-runs == 'true' }}
-# The sidecar's compile is the longest step of this job that nothing caches: 230 s uncached in run 47699111456, and
-# about 80 s with this folder restored, which two rented machines of the runner's size measured as 44 to 51 s against
-# 126 to 142 s. One entry of 253 MiB compressed pays for its own 2 to 15 s restore, so `doc/decision/ci-caching.md`
-# carries the measurement of 2026-12-06 as its `cargo-v2-cli-git-fuzz` family. The toolchain stands in the key as the
-# hash of the lock that pins it, because Cargo never prunes an older compiler's artifacts; the restore prefix ends before
-# the lock hashes, so a push that moved one recompiles only what changed.
-        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        with:
-          path: package/git-policy/cli.fuzz/target
-          key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles('chromapm.lock.json') }}-${{ hashFiles('package/git-policy/cli/Cargo.lock', 'package/git-policy/cli.fuzz/Cargo.lock') }}
-          restore-keys: |
-            cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles('chromapm.lock.json') }}-
-      - name: Fetch the locked crates the sidecar compiles against
-        if: ${{ !cancelled() && needs.plan.outputs.check-git-policy-cli-fuzz-runs == 'true' }}
-# The sidecar's own type check runs offline and locked, so every crate both manifests lock must be in the registry
-# cache first, and a stale sidecar lock fails here too.
-        run: |
-          cargo fetch --locked --manifest-path package/git-policy/cli/Cargo.toml
-          cargo fetch --locked --manifest-path package/git-policy/cli.fuzz/Cargo.toml
-      - name: Type-check the wrapper fuzz sidecar against the wrapper
-        id: git-policy-cli-fuzz
-        if: ${{ !cancelled() && needs.plan.outputs.check-git-policy-cli-fuzz-runs == 'true' }}
+          tools: nextest
+      - name: Install strace and sqlite3 for the cargo-shadow private-namespace tests
+# The private Cargo namespace tests drive strace and sqlite3; Ubuntu 26.04's image already ships both and this step keeps
+# the requirement as a guard if a later image drops one.
+        run: sudo apt-get install --yes --no-install-recommends strace sqlite3
+      - name: Disable AppArmor's unprivileged user namespace restriction for the cargo-shadow namespace tests
+# Ubuntu 24.04 and later restrict unprivileged user namespaces by default through AppArmor; the private Cargo namespace
+# tests re-execute under `unshare --user` and fail loudly if it is refused.
         continue-on-error: true
-        env:
-          TASKS: |
-            //package/git-policy/cli.fuzz:lint:types
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
-      - name: record git-policy-cli-fuzz ci-push-checks-git-policy-fuzz-v1
-        if: ${{ !cancelled() && needs.plan.outputs.check-git-policy-cli-fuzz-record == 'on-success' && needs.plan.outputs.check-git-policy-cli-fuzz-runs == 'true' && steps.git-policy-cli-fuzz.outcome == 'success' }}
-        run: echo git-policy-cli-fuzz passed at this commit
-      - name: Save the wrapper fuzz sidecar's build folder
-# A cache entry is saved only from main, and only when the restored entry was no exact hit: an exact hit has nothing to
-# add, a half-built folder from a failed compile is what nothing wants, and every entry costs its share of the cache
-# limit (doc/decision/ci-caching.md).
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.plan.outputs.check-git-policy-cli-fuzz-runs == 'true' && steps.git-policy-cli-fuzz.outcome == 'success' && steps.fuzz-cache.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
-        with:
-          path: package/git-policy/cli.fuzz/target
-          key: cargo-v2-cli-git-fuzz-${{ runner.os }}-${{ hashFiles('chromapm.lock.json') }}-${{ hashFiles('package/git-policy/cli/Cargo.lock', 'package/git-policy/cli.fuzz/Cargo.lock') }}
-      - name: Fetch the locked crates the tests of the wrapper's tools compile against
-        if: ${{ !cancelled() && needs.plan.outputs.check-unit-git-policy-cli-runs == 'true' }}
-# Those tests run offline and locked, so every crate their manifests lock must be in the registry cache first. This step
-# and the loop start whatever the fuzz sidecar's steps did, so that a failure there keeps no test of the tools from
-# running.
-# Three crates and their tests build here at once. With debugging data and incremental caches that filled a disk of
-# 50 GB on a rented machine, so Cargo's settings turn both off. The same settings give the three crates one build
-# folder and one build-script optimization level, so that what they share is compiled once. A file carries them,
-# because Pants hands a task only the environment variables its target names, and the fuzz sidecar's steps stand
-# before this one so that its build folder stays where the cache expects it.
-# The file write and the three fetches are one tested Node program
-# (package/monorepo-task/core-exec/src/ci-push-checks-fetch-locked-crates.ts).
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-fetch-locked-crates.ts
-      - name: Run the fast-subset tasks this push selected
-# Each heavy Linux job runs this one program over its own tasks, which the program picks by the job's id (GITHUB_JOB).
-# One loop per job, not one job per task: a loop bills one rounded minute where a matrix bills one per leg. Every
-# selected task starts whatever the tasks before it did, and the step publishes which of them passed, so each task
-# keeps its own record.
-        id: tasks
-        if: ${{ !cancelled() }}
+        run: sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Give the cargo-shadow suite a lingering user manager
+# The delegated-control-group tests ask the job's user manager for a scope. GitHub's Ubuntu runner starts the job with no
+# logind session, so enable a lingering manager for this user.
+        run: sudo loginctl enable-linger "$USER"
+      - name: Give the cargo-shadow suite's user manager the io controller
+        # Ubuntu's user@.service delegates pids memory cpu and not io, so the inherited-limits control finds no io.weight in its
+        # scope. Write a drop-in that delegates the controllers the delegated-control-group tests need, reload the system manager
+        # and restart the running user manager so the drop-in takes effect. The program says in words where a machine cannot.
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager-delegation.ts
+      - name: Publish the lingering user manager's runtime directory and bus address
+# The later cargo-shadow step reads these through GITHUB_ENV and Pants forwards them into test.push-check.
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager.ts
+      - name: Run the cargo-shadow Rust test suite
+        id: cargo-shadow-suite
         continue-on-error: true
-        env:
-          CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-heavy-linux.ts
-      - name: record unit-git-policy-cli ci-push-checks-task-v1
-        if: ${{ !cancelled() && needs.plan.outputs.check-unit-git-policy-cli-record == 'on-success' && needs.plan.outputs.check-unit-git-policy-cli-runs == 'true' && steps.tasks.outputs.unit-git-policy-cli-outcome == 'success' }}
-        run: echo unit-git-policy-cli passed at this commit
+        timeout-minutes: 30
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-suite.ts
+      - name: record cargo-shadow-suite ci-push-checks-cargo-shadow-suite-v1
+        if: ${{ !cancelled() && needs.plan.outputs.check-cargo-shadow-suite-record == 'on-success' && needs.plan.outputs.check-cargo-shadow-suite-runs == 'true' && steps.cargo-shadow-suite.outcome == 'success' }}
+        run: echo cargo-shadow-suite passed at this commit
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         env:
@@ -2147,6 +1963,57 @@ jobs:
           CHECKS_ELSEWHERE: ${{ matrix.linter != true && 'linter-kotlin' || '' }}
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  music-player-desktop-tests-run:
+    name: Desktop player Windows and macOS tests
+    needs: plan
+# The desktop player's Windows and macOS tests on GitHub's own machines, called from this workflow so the daily run
+# decides from the check's last green night and the status job names a red one like every other daily check. A manual
+# run of music-player-tests-on-windows-and-mac.yml keeps its Namespace machines.
+    if: ${{ !cancelled() && needs.plan.outputs.check-music-player-desktop-tests-runs == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/music-player-tests-on-windows-and-mac.yml
+    with:
+      machines: github
+  music-player-desktop-tests:
+    name: Judge the desktop player tests
+    needs:
+      - plan
+      - music-player-desktop-tests-run
+# A job that calls a reusable workflow has no steps of its own, so this job reads the called jobs' result after they
+# finish, records its pass only when both systems passed, and hands the check's own answer to the status job.
+    if: ${{ !cancelled() && needs.plan.outputs.check-music-player-desktop-tests-runs == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+# This checkout asks for the files only after its fetch, and the action tries no such request again.
+    env:
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
+    outputs:
+      music-player-desktop-tests-outcome: ${{ steps.music-player-desktop-tests.outcome }}
+    steps:
+      - name: Check out the program this step runs
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          sparse-checkout: |
+            package/monorepo-task/core-exec/src/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Judge the desktop player tests result
+        id: music-player-desktop-tests
+        continue-on-error: true
+        env:
+          TESTS_RESULT: ${{ needs.music-player-desktop-tests-run.result }}
+        run: test "$TESTS_RESULT" = success
+      - name: record music-player-desktop-tests ci-push-checks-music-player-desktop-tests-v1
+        if: ${{ !cancelled() && needs.plan.outputs.check-music-player-desktop-tests-record == 'on-success' && needs.plan.outputs.check-music-player-desktop-tests-runs == 'true' && steps.music-player-desktop-tests.outcome == 'success' }}
+        run: echo The desktop player tests passed at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   windows-firewall-tests:
     name: Windows firewall tests
     needs: plan
@@ -2277,11 +2144,13 @@ jobs:
       - fuzz
       - fs-id-macos
       - fs-id-windows
+      - build-monochromatic-lint
+      - cargo-shadow-suite
       - heavy-linux
-      - heavy-linux-scanner-and-linter
-      - heavy-linux-git-wrapper
       - host-evidence-linux
       - music-player-android-app
+      - music-player-desktop-tests-run
+      - music-player-desktop-tests
       - semantic-bridge-macos
       - semantic-bridge-windows
       - windows-firewall-tests
@@ -2343,16 +2212,18 @@ jobs:
           FS_ID_MACOS_OUTPUTS: ${{ toJSON(needs.fs-id-macos.outputs) }}
           FS_ID_WINDOWS_RESULT: ${{ needs.fs-id-windows.result }}
           FS_ID_WINDOWS_OUTPUTS: ${{ toJSON(needs.fs-id-windows.outputs) }}
+          BUILD_MONOCHROMATIC_LINT_RESULT: ${{ needs.build-monochromatic-lint.result }}
+          BUILD_MONOCHROMATIC_LINT_OUTPUTS: ${{ toJSON(needs.build-monochromatic-lint.outputs) }}
+          CARGO_SHADOW_SUITE_RESULT: ${{ needs.cargo-shadow-suite.result }}
+          CARGO_SHADOW_SUITE_OUTPUTS: ${{ toJSON(needs.cargo-shadow-suite.outputs) }}
           HEAVY_LINUX_RESULT: ${{ needs.heavy-linux.result }}
           HEAVY_LINUX_OUTPUTS: ${{ toJSON(needs.heavy-linux.outputs) }}
-          HEAVY_LINUX_SCANNER_AND_LINTER_RESULT: ${{ needs.heavy-linux-scanner-and-linter.result }}
-          HEAVY_LINUX_SCANNER_AND_LINTER_OUTPUTS: ${{ toJSON(needs.heavy-linux-scanner-and-linter.outputs) }}
-          HEAVY_LINUX_GIT_WRAPPER_RESULT: ${{ needs.heavy-linux-git-wrapper.result }}
-          HEAVY_LINUX_GIT_WRAPPER_OUTPUTS: ${{ toJSON(needs.heavy-linux-git-wrapper.outputs) }}
           HOST_EVIDENCE_LINUX_RESULT: ${{ needs.host-evidence-linux.result }}
           HOST_EVIDENCE_LINUX_OUTPUTS: ${{ toJSON(needs.host-evidence-linux.outputs) }}
           MUSIC_PLAYER_ANDROID_APP_RESULT: ${{ needs.music-player-android-app.result }}
           MUSIC_PLAYER_ANDROID_APP_OUTPUTS: ${{ toJSON(needs.music-player-android-app.outputs) }}
+          MUSIC_PLAYER_DESKTOP_TESTS_RESULT: ${{ needs.music-player-desktop-tests.result }}
+          MUSIC_PLAYER_DESKTOP_TESTS_OUTPUTS: ${{ toJSON(needs.music-player-desktop-tests.outputs) }}
           LINTER_KOTLIN_OUTCOME_FILE: linter-kotlin-outcome/linter-kotlin-outcome.txt
           SEMANTIC_BRIDGE_MACOS_RESULT: ${{ needs.semantic-bridge-macos.result }}
           SEMANTIC_BRIDGE_MACOS_OUTPUTS: ${{ toJSON(needs.semantic-bridge-macos.outputs) }}

@@ -1886,7 +1886,7 @@ The work it does comes from the plan `doc/planning/where-ci-wastes-runs-cache-an
 whose owner answers of 2026-12-06 are:
 one workflow with a quick job and heavy jobs,
 `catalog-specifiers` on its inputs plus once a day,
-builds and tests chosen among the twelve fast-subset tasks
+builds and tests chosen among the fast-subset tasks
 (widened on 2026-12-24 to every TypeScript package's unit tests,
 see "Amended on 2026-12-24" of that page),
 and other operating systems only where relevant.
@@ -1966,16 +1966,26 @@ no reviewer from another vendor has read it.
   and the last job reports them together.
   The registry publish still waits for the plan,
   the quick job and the other jobs it needs.
-  The heavy Linux checks run in jobs of their own by what they compile:
-  `heavy-linux-scanner-and-linter` (the forbidden-strings scanner and the repository linter),
-  `heavy-linux-git-wrapper` (the Git wrapper's tools and the type check of its fuzz sidecar)
-  and `heavy-linux` (the rest,
-  the checks the publish to the private registry waits for among them).
-  Each runs its selected fast-subset tasks through `ci-push-checks-heavy-linux.ts`
+  The heavy Linux checks run in three jobs:
+  `heavy-linux`,
+  `build-monochromatic-lint` and `cargo-shadow-suite`.
+  `heavy-linux` holds the checks the publish to the private registry waits for among them,
+  the frozen-lockfile check,
+  the fuzz checks and the fast-subset tasks except the linter's release build.
+  The scanner's and the linter's tests,
+  the Git wrapper's sidecar tests,
+  the wrapper fuzz sidecar's Clippy type check and the scanner's release build
+  run in the Rust tests and Rust lint checks;
+  the linter's release build,
+  which no Rust check builds,
+  stays a fast-subset task in its own job,
+  `build-monochromatic-lint`.
+  `heavy-linux` runs its selected fast-subset tasks through `ci-push-checks-heavy-linux.ts`
   as one loop over the tasks the catalogue gives the job,
   which bills one minute where a matrix bills one per leg,
   and the loop publishes one `<check id>-outcome` answer per task;
-  the job's `outputs:` block,
+  `build-monochromatic-lint` runs its one fast-subset task through the same loop.
+  Each job's `outputs:` block,
   the task's own record step,
   and the last job's comparison all read that one name.
   The frozen-lockfile check
@@ -1988,7 +1998,12 @@ no reviewer from another vendor has read it.
   a direct Node program,
   because Pants has no Windows archive and the setup action installs it on Linux only.
   The `tsrs-filter` check runs the real-`tsrs` integration suite as its own step,
-  the `cargo-shadow-suite` check gives `heavy-linux` a lingering user manager,
+  and the `bash-poke-tui` check installs `tmux` (Ubuntu 26.04's runner image package
+  list names none) and runs the bash-poke terminal suite as its own step,
+  each with its own record step.
+  The `cargo-shadow-suite` job runs its check alone:
+  it installs `pkg-config`,
+  gives the job a lingering user manager,
   writes a `user@.service` drop-in that delegates `pids memory cpu io` and restarts the user manager after reloading the
   system manager,
   keeps `strace` and `sqlite3` installed as a guard for its private-namespace tests,
@@ -2001,15 +2016,7 @@ no reviewer from another vendor has read it.
   passes the suite's output,
   exit status and six named environment variables through,
   kills the service on a termination signal,
-  and runs the suite directly where no transient user service can start,
-  and the `bash-poke-tui` check installs `tmux` (Ubuntu 26.04's runner image package
-  list names none) and runs the bash-poke terminal suite as its own step,
-  each with its own record step.
-  The `rust-cli-fy` check fetches the registry crates its disposable fixtures resolve
-  with `cargo fetch --manifest-path package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml`
-  and the locked crates its fs-id calls need
-  with `cargo fetch --locked --manifest-path package/fs-id/core-rust/Cargo.toml`
-  and then runs `//package/fy/cli-rust:test` as its own step.
+  and runs the suite directly where no transient user service can start.
   The Oxlint package check is its own job,
   `oxlint-packages`,
   which needs only `quick`.
@@ -2036,32 +2043,22 @@ no reviewer from another vendor has read it.
   which needs only `quick`
   (see "The browser tests check").
   The other jobs are the macOS and Windows jobs of the two host-evidence checks,
-  the Android app check's job and the Windows firewall tests job.
-- `pkg-config`,
-  the Rust toolchain with `rust-src` and `clippy`
-  (the linter's semantic rule reads the standard library source,
-  and the wrapper fuzz sidecar's type check is a Clippy run),
-  and the Rust trust cache are installed in the heavy Linux jobs alone,
-  the trust cache in `heavy-linux`,
-  and the trust cache is saved only from `main`.
-- the wrapper fuzz sidecar's build folder is restored before its compile and saved after it,
-  from `main` alone and only when the restored entry was no exact hit.
-  The entry is 253 MiB compressed and the restore saves about 135 to 145 s of a step that runs 230 s uncached;
-  [the caching policy](../../../doc/decision/ci-caching.md),
-  "Amended on 2026-12-06:
-  the wrapper fuzz sidecar's build folder is cached",
-  holds the measurements and the key.
-- the Git wrapper's sidecar crates that its tests build are each a workspace of its own and each depend on the wrapper,
-  so `ci-push-checks-fetch-locked-crates.ts` gives them one Cargo build folder outside the checkout
-  and one optimization level of build scripts,
-  and what they share is compiled once.
-  The fuzz sidecar's steps stand before it in the job,
-  so that its build folder stays the one the cache holds.
+  the Android app check's job,
+  the desktop player tests check's two jobs and the Windows firewall tests job.
+- each heavy Linux job installs only the tools its checks use:
+  `heavy-linux` installs `cargo-shadow`,
+  the Rust toolchain and the Rust trust cache,
+  `build-monochromatic-lint` installs the Rust toolchain alone,
+  and `cargo-shadow-suite` installs `pkg-config`,
+  `strace`,
+  `sqlite3`,
+  the Rust toolchain with `rustfmt` and `nextest`.
+  The trust cache is saved only from `main`.
 - the heavy Linux checks were one job until it took 38 to 61 minutes in runs of `main`
   while every other job was done after about 30.
-  `src/ci-push-checks-heavy-linux-times.data.ts` holds the measured time of each check of these jobs,
-  and `src/ci-push-checks-heavy-linux-times.unit.test.ts` holds each job to the longest leg a sharded check aims for.
-  A check added to one of these jobs needs a time there.
+  `src/ci-push-checks-heavy-linux-times.data.ts` holds the measured time of each check of the heavy Linux jobs,
+  and `src/ci-push-checks-heavy-linux-times.unit.test.ts` holds each job to ten minutes.
+  A check added to a heavy Linux job needs a time there.
   A check that only got slower is noticed when somebody measures it again.
 - `status` needs every other job and runs with `if: always()`.
   `ci-push-checks-status.ts` compares the plan's answers with each job's own `outputs` and conclusion,
@@ -2132,7 +2129,8 @@ no reviewer from another vendor has read it.
   that every value naming a runner value is an expression,
   each heavy job's `if`,
   the status job's own inputs and that it has no annotation token.
-- `src/ci-push-checks-heavy-linux-status.unit.test.ts` runs each job's loop program and the comparison program
+- `src/ci-push-checks-heavy-linux-status.unit.test.ts` runs the loop program of each heavy Linux job that has loop tasks
+  and the comparison program
   on one set of outputs,
   resolving each job's `outputs:` block the way the runner does,
   so a name one program writes and another reads is checked before a push.
@@ -2341,6 +2339,14 @@ What it does not cover:
   The daily run writes a record only for the checks that run at night
   (see "The container tests check"),
   because only a push to `main` writes one for the others.
+
+A check marked `nightly` is decided from its own record instead,
+on the daily run as on a push to `main`:
+its range starts at the commit of its last green night,
+a night with nothing it reads changed writes `always` and carries a pass at the head,
+and a red night writes no record so the older anchor stands and the next night runs again.
+Its own job records the pass on success,
+and a record that cannot be read fails the check without running it.
 
 ### A request's comparison base
 
@@ -3428,14 +3434,21 @@ unapproved and non-final,
 written by Claude on 2026-12-26,
 no review by another vendor has read it.
 
-The closure rule check and the Rust lint check take one Namespace machine of 16 processors
+The closure rule check,
+the Rust lint check and the Rust tests check take one Namespace machine of 16 processors
 when that saves at least twelve minutes of a GitHub machine,
 and GitHub's machines otherwise.
-The Rust tests check is prepared for it in the same way and stays on GitHub:
-it tests one crate after another,
-and so one machine took 39 minutes for all crates
-(run 51965926356)
-where the longest of GitHub's ten legs took 31.
+The Rust tests check runs several crates at once there:
+with an empty cache one machine took 1,537 seconds for its whole step over 83 crates
+(run 51985617526),
+where 78 crates took 2,179 seconds one after another
+(run 51965926356),
+and with the last run's build in the cache several at once took 661 seconds
+(run 51974561335).
+`RUST_TESTS_TIMES_FASTER_ON_NAMESPACE` holds the figure for an empty cache
+(`ci-push-checks-rust-tests-shards.ts`).
+There the crate with the longest listed time starts first,
+and the crates whose needs name `runs-alone` run after all others.
 `ci-push-checks-where-the-rust-jobs-run.ts` decides it in the plan,
 from the measured times of the selected packages.
 The plan writes the choice into the check's matrix leg as `namespace`,
@@ -3513,8 +3526,9 @@ The error annotation,
 the red list,
 the state token,
 the summary lines,
-the start limit,
-the task limits and the prerequisites a crate waits for are unchanged.
+the start limit and the task limits are unchanged.
+A prerequisite task that only prepares a container image is left out in a job that runs the crate on the runner itself,
+which is `rust-lint` and `rust-tests` for `package/ide/app`.
 The measured-time line keeps the form `measured-time rust-lint <folder> <milliseconds>`.
 
 #### What the measured times mean for the shards
@@ -3529,13 +3543,13 @@ The nightly renewal reads the scheduled runs of `main`,
 which run on GitHub's machines,
 so it renews the list with one-after-another times.
 The warning for a crate far longer than its listed time compares the same shape of run.
+The Rust tests check shares the pool and prints its measured-time line under the same rule,
+so a time measured beside other crates never enters `ci-push-checks-rust-tests-times.data.json`.
 The sum of the times is how long one leg takes on GitHub,
 and `ci-push-checks-rust-lint-shards.ts` sizes the shards from that sum,
 giving each shard its crates longest first.
 A single crate longer than a leg's target still bounds that leg's wall time,
 and no extra shard shortens it.
-The plan reads the share from the machine that plans it,
-which is the same kind of runner the legs use.
 
 #### Why it is a job of its own
 
@@ -3701,7 +3715,9 @@ A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it 
 #### What a crate needs of the runner
 
 - Ubuntu packages,
-  from `RUST_UBUNTU_PACKAGES` of `src/rust-ubuntu-packages.ts`,
+  through `crateLegNeedsOf` of `src/ci-push-checks-rust-tests-leg-needs.ts`,
+  so a host Clippy has every package its tests install,
+  including `RUST_UBUNTU_PACKAGES` of `src/rust-ubuntu-packages.ts`,
   which the closure rule job reads too.
 - The locked toolchain as rustup's default,
   because Pants runs a task without `RUSTUP_TOOLCHAIN`,
@@ -3711,12 +3727,15 @@ A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it 
   `ci-push-checks-rust-lint-job-toolchain.ts` does both.
 - Zig,
   which `package/terminal/app` builds its terminal library with,
-  and `dylint-link`,
-  the linker the Cargo settings of `package/linter/monochromatic-lint-closure` name.
+  `dylint-link`,
+  the linker the Cargo settings of `package/linter/monochromatic-lint-closure` name,
+  and `cargo-about`,
+  which `package/ide/app:notices` runs on the runner.
 - No incremental cache and no debugging data,
   in the Cargo home's `config.toml`,
   which Pants passes on.
-- For `package/ide/app`,
+- Outside `rust-lint` and `rust-tests`,
+  for `package/ide/app`,
   the terminal's container image,
   which its `lint.clippy` builds its own image from
   (`ci-push-checks-rust-job-prerequisites.data.ts`,
@@ -3727,6 +3746,7 @@ A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it 
 Status:
 unapproved and non-final,
 written by Claude on 2026-12-24,
+revised by Claude on 2026-12-26,
 no review by another vendor has read it.
 
 `rust-tests` runs the `test` target of every Rust crate a push can have changed,
@@ -3735,8 +3755,19 @@ in its own job,
 `rust-tests`,
 which needs only `quick`.
 Each matrix leg is one shard,
-which fetches each of its crates' locked dependencies and runs the target through Pants,
-one crate after another.
+which fetches each of its crates' locked dependencies and runs the target through Pants.
+`ci-push-checks-rust-tests-run.ts` runs up to the machine's share of crates at once,
+read by the shared `ci-push-checks-rust-crates-at-once.ts`:
+a hosted GitHub machine of 4 processors and 16 GiB runs one crate after another,
+and a Namespace machine of 16 processors and 32 GiB runs six at once.
+Each crate's output is buffered while it runs and printed as one `::group::` when it is done,
+and a line names the crates still running every tenth of one task's limit.
+A crate whose needs name `runs-alone` waits for the others to end and runs while no other crate runs:
+`package/podman/lean` names it because its cleanup speed test compares one pass with `true`
+and took 71.05 times the control against a 48.58 bound while other crates ran beside it
+(run 51974561335).
+The measured-time line is printed only when one crate ran at a time,
+so a time measured beside others never enters the list.
 
 #### Which crates it can test
 
@@ -3745,18 +3776,25 @@ The plan reads every package's `BUILD` file from the commit,
 and a folder with a `Cargo.toml` whose `BUILD` declares a `test` target is testable,
 as is one that declares no `test` target and a `test.unit` target running Cargo,
 which `package/wg/cli-quicker-exempt` alone does.
+The scanner's and the linter's crates and the Git wrapper's sidecars were left out while their own jobs ran their tests,
+and now their `test` targets run here,
+once those jobs are gone.
 Two kinds are left out:
 
 - a crate whose `test` target another check's task runs,
-  when a change in the crate's folder starts that check:
-  the three test sidecars `unit-git-policy-cli` runs,
-  and the crates of `unit-forbidden-strings-cli`,
-  `unit-monochromatic-lint` and `rust-cli-fy`;
+  when a change in the crate's folder starts that check;
 - a task an entry of `ci-push-checks-rust-tests-exemptions.data.ts` names:
   `package/cargo-shadow/cli`,
   whose suite `cargo-shadow-suite` runs as `test.push-check`,
   and `windows-access-rust` of `package/windows-firewall`,
   whose every test also runs on Windows in the Windows firewall tests check.
+
+The `package/fy/cli-rust` tests run here,
+and its runner needs fetch two sets of crates before its suite starts:
+`crates-without-lock:package/fy/cli-rust/tests/runner-registry-prefetch`
+for the registry crates its disposable fixtures resolve,
+and `crates:package/fs-id/core-rust`
+for the locked crates its fs-id calls need.
 
 The firewall's other crates are tested on both systems:
 they hold tests or expectations compiled only for systems other than Windows,
@@ -3841,8 +3879,9 @@ A leg tests every crate first and then runs the window test of each of its crate
 in the same job,
 so that a program built for its tests is not built again on another runner,
 and no crate waits for the compositor's build before its tests start.
-The compositor is built once a leg,
-or taken from the GitHub cache when its key matches a build `main` saved.
+The compositor and every task two crates or a window test need are met once a leg,
+and every crate waiting for one waits until it finishes,
+or the compositor is taken from the GitHub cache when its key matches a build `main` saved.
 The workflow's `hashFiles` hashes its own source and build,
 its Cargo manifest and lock file,
 the locked Rust toolchain
@@ -3892,17 +3931,29 @@ as long as the releases keep theirs.
   Mesa's EGL and OpenGL ES with its software rasterizer,
   `dbus-daemon` and a font,
   named for each such crate.
+- Mozilla's current Firefox package when a crate's `firefox` need is present and `PATH` has none,
+  because Ubuntu 26.04's own `firefox` package installs the snap and a Namespace container has no snapd.
+  `ci-push-checks-rust-tests-install-firefox.ts` compares Mozilla's signing key fingerprint before it writes the
+  repository source, then installs through APT from `packages.mozilla.org`
+  (see [`doc/troubleshooting/ubuntu-26-04-firefox-package-installs-the-snap.md`](
+  ../../../doc/troubleshooting/ubuntu-26-04-firefox-package-installs-the-snap.md)).
 - A private `XDG_RUNTIME_DIR` for the window tests,
   where the runner has none.
 - The tasks and the longer time limit `ci-push-checks-rust-job-prerequisites.data.ts` gives a crate,
-  which the Rust lint check reads too.
+  which the Rust lint check reads too;
+  its container-only tasks are left out in `rust-lint` and `rust-tests`.
 - What its tests need beyond that,
   in `ci-push-checks-rust-tests-runner-needs.data.ts`:
   Ubuntu packages,
   repository tools,
   a lingering user manager,
   unprivileged user namespaces,
-  a task that has to run first and another crate whose locked dependencies are fetched.
+  Firefox,
+  a task that has to run first,
+  another crate whose locked dependencies are fetched,
+  a fixture manifest whose dependencies are fetched without a lock,
+  and `runs-alone`,
+  a crate whose tests run while no other crate's tests run.
 - `skip_global_compinit=1` in `/etc/zsh/zshenv`,
   so that Ubuntu's global `zshrc` loads no completions:
   on the hosted image it stops a test's shell with a question about insecure folders.
@@ -4474,7 +4525,7 @@ each through its own task of that package's `BUILD`:
   no job here has a device or an emulator,
   and every line that names an APK says so.
 
-The job runs the app check as a matrix job of two legs when the app check runs.
+The job runs the app check as a matrix job of three legs when the app check runs.
 `src/ci-push-checks-android-app-shards.ts` sizes and fills the legs from the measured task times
 (`src/ci-push-checks-android-app-times.data.ts`),
 longest first,
@@ -4482,7 +4533,7 @@ with `test.instrumented.build` carrying its Pants `build.native` dependency and 
 The longest task,
 `test:unit:app`,
 takes one leg alone;
-the other leg runs every other task.
+the other two share every other task.
 A task no run has measured gets a 60 s default.
 The Kotlin linter's test stays with `lint:detekt`,
 because both build `package/linter/kotlin` and detekt reuses the Gradle output the tests left.
@@ -4492,7 +4543,7 @@ because both build `package/linter/kotlin` and detekt reuses the Gradle output t
 through `chromapm` from a plan narrowed to those tools beside a copy of the committed lock.
 The `test:unit:app` leg installs the Rust toolchain,
 JDK and Android SDK;
-the other leg installs the full set the app's tasks need;
+each other leg installs what its own tasks need;
 a run that selects only `linter-kotlin` installs only the JDK.
 `src/ci-push-checks-android-app-checks.ts` records the source revision and the tool versions,
 runs only its matrix leg's tasks whatever the ones before it came to,
@@ -4641,6 +4692,60 @@ so that the Windows PowerShell a test starts can load its modules
 The tests of `firewall_windows::fast_removal_tests` print how long Windows needed also when they pass.
 A crate is green only when nextest ended with status 0 and its summary line says that tests ran.
 A red crate is named in an error annotation with the tests that did not pass.
+
+### The desktop player tests check
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-26,
+no review by another vendor has read it.
+
+`music-player-desktop-tests` runs the desktop player's Windows x64 and macOS arm64 tests,
+and no release build or package,
+at night and in a manual run that names it,
+never for a push or a request.
+It is one catalogue check whose job `music-player-desktop-tests` waits for the job `music-player-desktop-tests-run`,
+which calls `.github/workflows/music-player-tests-on-windows-and-mac.yml` with `machines: github`.
+The called workflow keeps its Namespace machines when started by hand,
+and takes GitHub's `windows-2025` for Windows when `machines` is `github`.
+The Mac job runs on Namespace also then,
+because GitHub gave no Mac in four tries of 15 minutes on 2026-12-26.
+Its Windows and macOS test caches name the runner label in their keys,
+so a Namespace entry never reaches a GitHub runner or the reverse.
+
+#### What a night selects
+
+The check's `reads` are the desktop inputs of `src/music-player-release-platform-inputs.ts`,
+from which the releases read the same list,
+plus the workflow and composite actions the tests call,
+their step programs and the root toolchain inputs.
+The catalogue narrows the check's shared inputs to that list,
+so a change elsewhere starts nothing.
+A night compares what the check reads since the commit of its last green night:
+a change starts both jobs,
+nothing starts nothing and carries a pass at the head,
+a red night writes no record so the older anchor stands and the next night runs again,
+and no record yet reads the whole tree.
+The called workflow's two jobs run side by side on GitHub's machines,
+and the waiting job reads their result as the check's own answer.
+
+#### The record and the run status
+
+The job `music-player-desktop-tests` carries the check's record step,
+which runs only when both called jobs passed,
+and its last step is the gate every other job with a check carries.
+The status job reads that job's outcome,
+so a red night names `music-player-desktop-tests` in the run's status like every other daily check.
+A manual run that names the check runs the whole tree on GitHub's machines and records nothing:
+
+```sh
+# run from anywhere
+gh workflow run push-checks.yml --ref <branch> --field checks=music-player-desktop-tests
+```
+
+`src/music-player-desktop-tests-check.unit.test.ts` holds the changed,
+unchanged,
+red-night and no-record decisions.
 
 ### The Kotlin linter's tests
 
@@ -5751,10 +5856,15 @@ and the id in the step's name is what tells their records apart:
   `package-tests`.
   `v2` is the bump the type check took:
   a `v1` record was written by a check that ran unit tests alone.
-- `ci-push-checks-rust-tests-v1`:
+- `ci-push-checks-rust-tests-v3`:
   `rust-tests`,
   the crates the plan selected,
   and the state token the record step carries.
+  `v2` is the bump that moved the scanner's,
+  the linter's and the Git wrapper's sidecar tests into this check:
+  a `v1` record was written while the check left those crates to the two jobs that ran them.
+  `v3` is the bump that moved the `package/fy/cli-rust` tests into this check:
+  a `v2` record was written while the removed `rust-cli-fy` check ran them.
 - `ci-push-checks-closure-rust-v2`:
   `closure-rust`,
   the Rust packages the plan selected,
@@ -5778,13 +5888,10 @@ and the id in the step's name is what tells their records apart:
 - `ci-push-checks-manifests-v1`:
   `catalog-specifiers`.
 - `ci-push-checks-task-v1`:
-  the twelve fast-subset tasks,
-  `build-` and `unit-` by id.
-  `unit-git-policy-cli` runs `//package/git-policy/cli:test:unit`,
-  and reads the package,
-  its fuzz sidecar,
-  the linter fuzz scripts,
-  the crate-release list and the two planning files its tests read.
+  the fast-subset tasks that remain,
+  `build-` and `unit-` by id,
+  `build-monochromatic-lint` among them,
+  whose release build no Rust check runs.
 - `ci-push-checks-cargo-and-catalog-v1`:
   `rust-frozen-lockfile`.
 - `ci-push-checks-logger-fuzz-v2`:
@@ -5793,16 +5900,12 @@ and the id in the step's name is what tells their records apart:
   a `v1` record was written by a check that did not run the memory-retention guard.
 - `ci-push-checks-toml-edit-fuzz-v1`:
   `toml-edit-fuzz`.
-- `ci-push-checks-git-policy-fuzz-v1`:
-  `git-policy-cli-fuzz`.
 - `ci-push-checks-bash-poke-tui-v1`:
   `bash-poke-tui`.
 - `ci-push-checks-tsrs-filter-v1`:
   `tsrs-filter`.
 - `ci-push-checks-cargo-shadow-suite-v1`:
   `cargo-shadow-suite`.
-- `ci-push-checks-rust-cli-fy-v1`:
-  `rust-cli-fy`.
 - `ci-push-checks-semantic-bridge-v3`:
   the three `semantic-bridge-<platform>` checks.
   `v2` is the bump the corrected `package/ownership-marker/foreign-borrowed/` read path took:
@@ -5827,6 +5930,8 @@ and the id in the step's name is what tells their records apart:
   `windows-firewall-tests`,
   the crates the plan selected,
   and the state token the record step carries.
+- `ci-push-checks-music-player-desktop-tests-v1`:
+  `music-player-desktop-tests`.
 
 ### A change of the root `BUILD`
 

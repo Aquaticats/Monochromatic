@@ -25,7 +25,6 @@ import {
 import {
   CHECK_CATALOGUE,
   fastSubsetTasksOf,
-  HEAVY_LINUX_JOBS,
   jobVariableOf,
   recordStepNameOf,
   repeatCommandsOf,
@@ -109,6 +108,7 @@ const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'rust-tests',
   'container-tests',
   'fuzz',
+  'music-player-desktop-tests',
   'windows-firewall-tests',
 ]);
 /**
@@ -1691,7 +1691,6 @@ await describe({
              */
             const expected = [
               ['bash-poke-tui', '//package/pi-plugin/bash-poke:test.tui',],
-              ['rust-cli-fy', '//package/fy/cli-rust:test',],
               ['tsrs-filter', '//package/monorepo-task/core-exec:test.tsrs-filter',],
             ] as const;
             for (const [id, task,] of expected) {
@@ -1731,12 +1730,16 @@ await describe({
         it({
           name: 'runs the cargo-shadow test suite only when the plan selects it, after installing its tools, enabling user namespaces, starting a lingering user manager and giving it the io controller',
           fn: async () => {
-            const steps = stepsOf({ job: jobOf({ id: 'heavy-linux', },), },);
+            const job = jobOf({ id: 'cargo-shadow-suite', },);
+            const steps = stepsOf({ job, },);
+            expect(job.lines.join('\n',),).toContain('needs.plan.outputs.check-cargo-shadow-suite-runs == \'true\'',);
+            const heavy = jobOf({ id: 'heavy-linux', },).lines.join('\n',);
+            expect(heavy,).not.toContain('cargo-shadow-suite');
+            expect(heavy,).not.toContain('Give the cargo-shadow suite');
             const step = steps.find(function isCargoShadow(candidate: WorkflowStep,): boolean {
               return (candidate.fields.get('id',) ?? '') === 'cargo-shadow-suite';
             },);
             expect(step,).toBeDefined();
-            expect(step?.fields.get('if',) ?? '',).toContain('needs.plan.outputs.check-cargo-shadow-suite-runs == \'true\'',);
             expect(step?.fields.get('continue-on-error',),).toBe('true',);
             expect(step?.fields.get('run',),).toBe('node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-suite.ts',);
             const toolsAt = steps.findIndex(function isTools(candidate: WorkflowStep,): boolean {
@@ -1770,37 +1773,6 @@ await describe({
             expect(steps[managerEnvAt]?.fields.get('run',),).toBe('node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager.ts',);
           },
         },),
-        it({
-          name: 'fetches the rust-cli-fy fixture crates and the fs-id locked crates before the suite starts',
-          fn: async () => {
-            /**
-             The heavy Linux job's steps, in the order the runner runs them.
-             */
-            const steps = stepsOf({ job: jobOf({ id: 'heavy-linux', },), },);
-            /**
-             Where the fetch step stands.
-             */
-            const fetchAt = steps.findIndex(function isFetch(step: WorkflowStep,): boolean {
-              return step.fields.get('name',) === 'Fetch the crates the rust-cli-fy fixtures resolve';
-            },);
-            /**
-             Where the suite step stands.
-             */
-            const suiteAt = steps.findIndex(function isSuite(step: WorkflowStep,): boolean {
-              return (step.fields.get('id',) ?? '') === 'rust-cli-fy';
-            },);
-            expect(fetchAt,).toBeGreaterThanOrEqual(0,);
-            expect(suiteAt,).toBeGreaterThan(fetchAt,);
-            expect(steps[fetchAt]?.fields.get('if',) ?? '',).toContain('needs.plan.outputs.check-rust-cli-fy-runs == \'true\'',);
-            expect(steps[fetchAt]?.fields.get('continue-on-error',),).toBe('true',);
-            /**
-             The fetch step's own lines.
-             */
-            const fetch = (steps[fetchAt]?.lines ?? []).join('\n',);
-            expect(fetch,).toContain('cargo fetch --manifest-path package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml',);
-            expect(fetch,).toContain('cargo fetch --locked --manifest-path package/fs-id/core-rust/Cargo.toml',);
-          },
-        },),
       ],
     },),
     //endregion The slow suites wired into the heavy Linux job
@@ -1809,22 +1781,39 @@ await describe({
       name: 'the setup that only the heavy jobs need',
       children: [
         it({
-          name: 'runs in the heavy Linux jobs alone, and asks the toolchain action for the components their checks read: the linter\'s rust-src, the wrapper fuzz type check\'s clippy and the wrapper tests\' rustfmt',
+          name: 'gives each heavy job the Rust toolchain, the repository tools and the caches its own checks read, and no tool or cache another party needs',
           fn: async () => {
-            for (const id of HEAVY_LINUX_JOBS) {
-              /**
-               One heavy Linux job's text.
-               */
-              const heavy = jobOf({ id, },).lines.join('\n',);
-              expect(heavy,).toContain('uses: ./.github/actions/rust-toolchain-setup',);
-              // The linter's semantic rule reads the standard library source, and
-              // `//package/git-policy/cli.fuzz:lint:types` is a Clippy run: the minimal profile carries neither, and run
-              // 47671949236 ended that check with "'cargo-clippy' is not installed for the toolchain". The tests of the
-              // wrapper's tools run `rustfmt` and start `monochromatic-lint` on fixture trees.
-              expect(heavy,).toContain('components: rust-src clippy rustfmt',);
-              expect(heavy,).toContain('tools: cargo-shadow nextest monochromatic-lint',);
-              expect(heavy,).toContain('pkg-config',);
-            }
+            /**
+             The heavy Linux job's text.
+             */
+            const heavy = jobOf({ id: 'heavy-linux', },).lines.join('\n',);
+            expect(heavy,).toContain('uses: ./.github/actions/rust-toolchain-setup',);
+            expect(heavy,).not.toContain('components:',);
+            expect(heavy,).toContain('tools: cargo-shadow',);
+            expect(heavy,).not.toContain('nextest',);
+            expect(heavy,).not.toContain('monochromatic-lint',);
+            expect(heavy,).not.toContain('pkg-config',);
+            expect(heavy,).toContain('path: .cache/cargo-shadow',);
+            /**
+             The linter release build job's text.
+             */
+            const linter = jobOf({ id: 'build-monochromatic-lint', },).lines.join('\n',);
+            expect(linter,).toContain('uses: ./.github/actions/rust-toolchain-setup',);
+            expect(linter,).not.toContain('components:',);
+            expect(linter,).not.toContain('repo-tools-setup',);
+            expect(linter,).not.toContain('pkg-config',);
+            expect(linter,).not.toContain('actions/cache/',);
+            /**
+             The cargo-shadow suite job's text.
+             */
+            const cargoShadow = jobOf({ id: 'cargo-shadow-suite', },).lines.join('\n',);
+            expect(cargoShadow,).toContain('uses: ./.github/actions/rust-toolchain-setup',);
+            expect(cargoShadow,).toContain('components: rustfmt',);
+            expect(cargoShadow,).toContain('tools: nextest',);
+            expect(cargoShadow,).toContain('pkg-config',);
+            expect(cargoShadow,).not.toContain('monochromatic-lint',);
+            expect(cargoShadow,).not.toContain('tools: cargo-shadow');
+            expect(cargoShadow,).not.toContain('actions/cache/',);
             expect(jobOf({ id: QUICK_JOB, },).lines.join('\n',),).not.toContain('rust-toolchain-setup',);
             expect(jobOf({ id: QUICK_JOB, },).lines.join('\n',),).not.toContain('pkg-config',);
           },
@@ -1841,107 +1830,6 @@ await describe({
               },);
             expect(save,).toBeDefined();
             expect(save?.fields.get('if',) ?? '',).toContain('github.ref == \'refs/heads/main\'',);
-          },
-        },),
-        it({
-          name: 'restores the wrapper fuzz sidecar\'s target folder before the step that compiles it, under a key the prune keeps',
-          fn: async () => {
-            /**
-             The job's steps, in the order it declares them.
-             */
-            const steps = stepsOf({ job: jobOf({ id: 'heavy-linux-git-wrapper', },), },);
-            /**
-             Where the step that compiles the sidecar stands.
-             */
-            const compileAt = steps.findIndex(function isCompile(step: WorkflowStep,): boolean {
-              return step.fields.get('name',) === 'Type-check the wrapper fuzz sidecar against the wrapper';
-            },);
-            expect(compileAt,).toBeGreaterThanOrEqual(0,);
-            /**
-             Where the step that restores the sidecar's build folder stands.
-             */
-            const restoreAt = steps.findIndex(function isRestore(step: WorkflowStep,): boolean {
-              return step.fields.get('name',) === 'Restore the wrapper fuzz sidecar\'s build folder';
-            },);
-            expect(restoreAt,).toBeGreaterThanOrEqual(0,);
-            expect(restoreAt,).toBeLessThan(compileAt,);
-            /**
-             The restore step itself.
-             */
-            const restore = steps[restoreAt];
-            /**
-             The step's lines without their indentation: its `with:` block's keys stand one depth below the ones
-             `fields` holds.
-             */
-            const restoreLines = (restore?.lines ?? []).map(function trimmed(line: string,): string {
-              return line.trim();
-            },);
-            // The cache that pays for itself is the sidecar's own build folder, measured at 253 MiB compressed
-            // (doc/decision/ci-caching.md, the amendment of 2026-12-06). The key holds the toolchain the compile ran
-            // with as the hash of the lock that pins it, because Cargo never prunes an older compiler's artifacts and
-            // the workflow shell rules allow no step that reads the compiler's own version.
-            expect(restoreLines,).toContain('uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
-            expect(restoreLines,).toContain('path: package/git-policy/cli.fuzz/target',);
-            expect(restoreLines,)
-              .toContain(
-              `key: cargo-v2-cli-git-fuzz-\${{ runner.os }}-\${{ hashFiles('chromapm.lock.json') }}-\${{ hashFiles('package/git-policy/cli/Cargo.lock', 'package/git-policy/cli.fuzz/Cargo.lock') }}`,
-              );
-            // A restore prefix ends before the lock hashes, so a push that moved a lock restores the newest entry of
-            // the same toolchain and recompiles only what changed. The prefix stands on a line of its own, as every
-            // `restore-keys:` block of this repository writes it.
-            expect(restoreLines,)
-              .toContain(`cargo-v2-cli-git-fuzz-\${{ runner.os }}-\${{ hashFiles('chromapm.lock.json') }}-`,);
-            expect(restore?.fields.get('if',) ?? '',)
-              .toContain('needs.plan.outputs.check-git-policy-cli-fuzz-runs == \'true\'',);
-            // The save step reads the hit from this id, so the restore step's own entry must carry it.
-            expect(restore?.fields.get('id',),).toBe('fuzz-cache',);
-          },
-        },),
-        it({
-          name: 'saves the wrapper fuzz sidecar\'s target folder only from main, after the compile passed and only when the entry was no exact hit',
-          fn: async () => {
-            /**
-             The job's steps, in the order it declares them.
-             */
-            const steps = stepsOf({ job: jobOf({ id: 'heavy-linux-git-wrapper', },), },);
-            /**
-             Where the step that compiles the sidecar stands.
-             */
-            const compileAt = steps.findIndex(function isCompile(step: WorkflowStep,): boolean {
-              return step.fields.get('name',) === 'Type-check the wrapper fuzz sidecar against the wrapper';
-            },);
-            expect(compileAt,).toBeGreaterThanOrEqual(0,);
-            /**
-             Where the save step stands.
-             */
-            const saveAt = steps.findIndex(function isSave(step: WorkflowStep,): boolean {
-              return step.fields.get('name',) === 'Save the wrapper fuzz sidecar\'s build folder';
-            },);
-            expect(saveAt,).toBeGreaterThan(compileAt,);
-            /**
-             The save step itself.
-             */
-            const save = steps[saveAt];
-            /**
-             The condition it runs under.
-             */
-            const condition = save?.fields.get('if',) ?? '';
-            expect(condition,).toContain('github.ref == \'refs/heads/main\'',);
-            expect(condition,).toContain('steps.git-policy-cli-fuzz.outcome == \'success\'',);
-            // An exact hit has nothing to add, and a prefix hit's folder the run changed is what the next run wants.
-            expect(condition,).toContain('steps.fuzz-cache.outputs.cache-hit != \'true\'',);
-            /**
-             The save step's lines without their indentation, which hold the path and the key under `with:`.
-             */
-            const saveLines = (save?.lines ?? []).map(function trimmed(line: string,): string {
-              return line.trim();
-            },);
-            expect(saveLines,).toContain('uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae',);
-            expect(saveLines,).toContain('path: package/git-policy/cli.fuzz/target',);
-            expect(saveLines,)
-              .toContain(
-              `key: cargo-v2-cli-git-fuzz-\${{ runner.os }}-\${{ hashFiles('chromapm.lock.json') }}-\${{ hashFiles('package/git-policy/cli/Cargo.lock', 'package/git-policy/cli.fuzz/Cargo.lock') }}`,
-              );
           },
         },),
       ],
@@ -2187,8 +2075,14 @@ await describe({
               [PLAN_JOB, [],],
               [QUICK_JOB, ['plan',],],
               ...HEAVY_JOB_IDS.map(function planOnly(id: string,): readonly [string, readonly string[]] {
-                return [id, ['plan',],];
+                return [
+                  id,
+                  id === 'music-player-desktop-tests'
+                    ? ['plan', 'music-player-desktop-tests-run',]
+                    : ['plan',],
+                ];
               },),
+              ['music-player-desktop-tests-run', ['plan',],],
               ['start-publish-after-package-tests', ['plan', 'quick', 'package-tests', 'browser-tests',],],
               ['start-publish-after-the-other-package-checks', [
                 'plan', 'quick', 'package-tests', 'browser-tests', 'heavy-linux', 'host-evidence-linux',

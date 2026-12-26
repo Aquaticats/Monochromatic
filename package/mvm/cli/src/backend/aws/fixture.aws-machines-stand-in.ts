@@ -828,6 +828,22 @@ export async function putStandInAwsImage({
   readonly region: string;
   readonly stateDirectory: string;
 },): Promise<void> {
+  // An image names snapshots that stand already, as at Amazon: whoever sees the image finds its snapshots.
+  await Promise.all(image.snapshotIds
+    .map(function snapshot(snapshotId,) {
+      return keep({
+        path: join(
+          stateDirectory,
+          'snapshots',
+          region,
+          snapshotId,
+        ),
+        value: {
+          SnapshotId: snapshotId,
+          Tags: image.tags,
+        },
+      },);
+    },),);
   await keep({
     path: join(
       stateDirectory,
@@ -853,21 +869,6 @@ export async function putStandInAwsImage({
       Tags: image.tags,
     },
   },);
-  await Promise.all(image.snapshotIds
-    .map(function snapshot(snapshotId,) {
-      return keep({
-        path: join(
-          stateDirectory,
-          'snapshots',
-          region,
-          snapshotId,
-        ),
-        value: {
-          SnapshotId: snapshotId,
-          Tags: image.tags,
-        },
-      },);
-    },),);
 }
 
 /**
