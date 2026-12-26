@@ -50,7 +50,6 @@ use crate::what_a_landed_commit_owes_the_index::owed_index_settle_before_a_comma
 /// Real Git.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
-    GitOutput,
 };
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;

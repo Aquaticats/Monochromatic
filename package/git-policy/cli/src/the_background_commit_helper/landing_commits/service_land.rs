@@ -36,25 +36,20 @@ use crate::the_background_commit_helper::landing_commits::service_head::{
     still_checked_out,
 };
 #[cfg(test)]
-#[cfg(test)]
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_lock_without_a_wait::try_acquire;
 use crate::the_background_commit_helper::landing_commits::service_land_batch_body::land_batch_body;
-#[cfg(test)]
 #[cfg(test)]
 use crate::the_background_commit_helper::landing_commits::service_land_finish_after_the_move::follow_up;
 use crate::the_background_commit_helper::landing_commits::service_land_settings::Settings;
 use crate::the_background_commit_helper::landing_commits::service_scratch_ref_marker_of_a_batch::end_scratch_ref_record;
 #[cfg(test)]
-#[cfg(test)]
 use crate::the_background_commit_helper::landing_commits::service_journal::Recovery;
 #[cfg(test)]
 use crate::the_background_commit_helper::landing_commits::service_journal_file_names::OPEN_EXTENSION;
 #[cfg(test)]
-#[cfg(test)]
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
 #[cfg(test)]
 use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::list_intents;
-#[cfg(test)]
 #[cfg(test)]
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 #[cfg(test)]
@@ -97,6 +92,7 @@ pub fn land_batch(
 /// `land_batch` with the earlier held commit of this branch that the caller found waiting ahead.
 /// # Errors
 /// As `land_batch`.
+#[cfg(test)]
 pub(crate) fn land_batch_with_held_ahead(
     context: &LandContext,
     seq: u64,

@@ -16,7 +16,6 @@
 //! // showHeldCommits(stripped, checks); heldPushLines(gitDir, context, cwd); commitNameOf(context, held)
 //! ```
 
-use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 /// Import standard error as a stream whose whole lines a thread of its own writes,
 ///  so the command that says one never waits for the reader of it.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
