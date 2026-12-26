@@ -20,6 +20,7 @@ import {
 } from './reading-a-gone-machine-from-an-mvm-answer.ts';
 import { runDetachedAttempt, } from './sending-a-detached-step-through-the-guest.ts';
 import { cancelGuestStep, } from './stopping-a-guest-step-this-run-started.ts';
+import { guest, } from './running-a-command-on-the-guest.ts';
 import {
   guestCommandOf,
   type GuestScript,
@@ -71,6 +72,9 @@ export async function detachedGuest({
   script,
   timeout,
 }: GuestScript,): Promise<void> {
+  // RED CONTROL: the old foreground path instead of the detached path.
+  await guest({ options, script, log, timeout, });
+  return;
   /**
    The run folder id shared by every attempt of this step, as `run-commit` uses one per streamed command.
    */
