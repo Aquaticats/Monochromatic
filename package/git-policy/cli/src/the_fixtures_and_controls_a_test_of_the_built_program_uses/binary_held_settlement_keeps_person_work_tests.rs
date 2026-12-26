@@ -56,7 +56,7 @@ const SETTLE_PATIENCE: Duration = Duration::from_secs(600);
 struct Scene {
     fixture: Fixture,
     repo: PathBuf,
-    service: FixtureService,
+    service: Option<FixtureService>,
 }
 
 /// A repository with one tracked file,
@@ -88,7 +88,7 @@ fn scene_stalled(
     return Scene {
         fixture,
         repo,
-        service,
+        service: Some(service),
     };
 }
 
@@ -178,7 +178,7 @@ fn held_record_of(
 ///  and one line names the paths left as the person staged them.
 #[test]
 fn a_held_commit_keeps_what_the_person_staged_while_the_lock_stood() {
-    let scene: Scene = scene_stalled("held-keeps-person-staged", None, "");
+    let mut scene: Scene = scene_stalled("held-keeps-person-staged", None, "");
     let lock: PathBuf = scene.repo.join(".git/refs/heads/main.lock");
     plant_a_lock(lock.as_path());
     std::fs::write(scene.repo.join(FILE), "the edit\n").expect("the edit");
@@ -228,7 +228,7 @@ fn a_held_commit_keeps_what_the_person_staged_while_the_lock_stood() {
         logged.contains(FILE),
         "one line names the path left as the person staged it: {logged}"
     );
-    drop(scene.service);
+    let _stopped = scene.service.take();
     remove_settled(&scene.fixture);
 }
 
@@ -240,7 +240,7 @@ fn a_held_commit_keeps_what_the_person_staged_while_the_lock_stood() {
 ///  main stays where it was and one line says where the commit is and how to take it.
 #[test]
 fn a_held_commit_from_a_detached_head_does_not_land_on_main() {
-    let scene: Scene = scene_stalled("held-detached-does-not-move-main", None, "");
+    let mut scene: Scene = scene_stalled("held-detached-does-not-move-main", None, "");
     let base: String = git_text(&scene.fixture, &scene.repo, &["rev-parse", "HEAD"])
         .trim()
         .to_string();
@@ -261,7 +261,7 @@ fn a_held_commit_from_a_detached_head_does_not_land_on_main() {
     );
     assert_eq!(code, Some(0), "the commit is made and held: {said}");
     let held = held_record_of(scene.repo.as_path());
-    drop(scene.service);
+    let _stopped = scene.service.take();
     std::fs::remove_file(&lock).expect("the holder lets go");
     git(&scene.fixture, &scene.repo, &["switch", "main"]);
     let (resumed, said_now) = command(&scene, &["status"]);
@@ -314,7 +314,7 @@ fn a_held_commit_from_a_detached_head_does_not_land_on_main() {
 ///  it counts as there already and the record goes.
 #[test]
 fn a_held_commit_whose_change_is_already_on_the_branch_makes_no_empty_commit() {
-    let scene: Scene = scene_stalled("held-empty-change-is-already-there", None, "");
+    let mut scene: Scene = scene_stalled("held-empty-change-is-already-there", None, "");
     let remote: PathBuf = scene.fixture.root.join("remote.git");
     git(
         &scene.fixture,
@@ -353,7 +353,7 @@ fn a_held_commit_whose_change_is_already_on_the_branch_makes_no_empty_commit() {
     );
     assert_eq!(code, Some(0), "the commit is made and held: {said}");
     let held = held_record_of(scene.repo.as_path());
-    drop(scene.service);
+    let _stopped = scene.service.take();
     std::fs::remove_file(&lock).expect("the holder lets go");
     // Another session makes the same change on the branch and pushes it before any settlement runs.
     git(&scene.fixture, &scene.repo, &["add", "--", FILE]);
