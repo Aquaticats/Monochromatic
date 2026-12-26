@@ -75,7 +75,7 @@ pub(crate) struct WrittenMarker {
 /// ```ts
 /// const birthNs = (meta: Metadata) => { try { return BigInt(meta.createdMs) * 1000000n } catch { return undefined } };
 /// ```
-fn birth_ns_of(on_disk: &std::fs::Metadata) -> Option<u128> {
+pub(crate) fn birth_ns_of(on_disk: &std::fs::Metadata) -> Option<u128> {
     let born: std::time::SystemTime = on_disk.created().ok()?;
     return match born.duration_since(std::time::UNIX_EPOCH) {
         Ok(elapsed) => Some(elapsed.as_nanos()),

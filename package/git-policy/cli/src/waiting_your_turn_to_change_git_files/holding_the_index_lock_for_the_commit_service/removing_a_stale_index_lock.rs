@@ -51,6 +51,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     SYSTEM,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_prestage_the_markers_made_ahead::birth_ns_of;
 use std::os::unix::fs::{
     MetadataExt,
     OpenOptionsExt,
@@ -333,7 +334,7 @@ pub(crate) fn same_file(
     let open = file.metadata()?;
     return Ok(named.dev() == open.dev()
         && named.ino() == open.ino()
-        && named.created().ok() == open.created().ok());
+        && birth_ns_of(&named) == birth_ns_of(&open));
 }
 
 /// What:

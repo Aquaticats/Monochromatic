@@ -28,6 +28,7 @@ use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_
 /// Why:
 ///  The proof names one file by those fields,
 ///  and the check after the fault point compares them all again.
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_prestage_the_markers_made_ahead::birth_ns_of;
 use std::os::unix::fs::MetadataExt;
 /// What:
 ///  A borrowed filesystem path and its owned sibling.
@@ -58,25 +59,6 @@ pub(crate) fn still_the_judged_file(
 }
 
 /// What:
-/// What:
-///  The birth time of a file in nanoseconds since the Unix epoch,
-///  where the filesystem reports one.
-/// Why:
-///  A freed inode number can be handed to the next file created at that path at once;
-///  the birth time is the file's own and tells the two apart even when size and times match.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const birthNs = (meta: Metadata) => { try { return BigInt(meta.createdMs) * 1000000n } catch { return undefined } };
-/// ```
-fn birth_ns_of(on_disk: &std::fs::Metadata) -> Option<u128> {
-    let born: std::time::SystemTime = on_disk.created().ok()?;
-    return match born.duration_since(std::time::UNIX_EPOCH) {
-        Ok(elapsed) => Some(elapsed.as_nanos()),
-        Err(_) => None,
-    };
-}
-
 /// What:
 ///  Whether metadata `now` names the same file as metadata `opened`.
 /// Why:

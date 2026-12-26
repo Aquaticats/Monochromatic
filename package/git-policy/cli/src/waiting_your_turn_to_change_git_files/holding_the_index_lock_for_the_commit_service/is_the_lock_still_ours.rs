@@ -23,6 +23,7 @@ use crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_wi
     LandingState,
     on_the_landing_state,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_prestage_the_markers_made_ahead::birth_ns_of;
 use std::os::unix::fs::{
     FileExt,
     MetadataExt,
@@ -75,7 +76,7 @@ pub fn inspect_ownership(
     };
     if on_path.dev() != ours.dev()
         || on_path.ino() != ours.ino()
-        || on_path.created().ok() != ours.created().ok()
+        || birth_ns_of(&on_path) != birth_ns_of(&ours)
     {
         return Ownership::Replaced;
     }
