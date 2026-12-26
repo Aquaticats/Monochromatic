@@ -17,7 +17,7 @@ import {
 /**
  The value a YAML null scalar holds, distinct from a missing value.
  */
-export const YAML_NULL = Symbol('YAML null',);
+export const YAML_NULL: unique symbol = Symbol('YAML null',);
 
 /**
  One value a workflow YAML document holds.
