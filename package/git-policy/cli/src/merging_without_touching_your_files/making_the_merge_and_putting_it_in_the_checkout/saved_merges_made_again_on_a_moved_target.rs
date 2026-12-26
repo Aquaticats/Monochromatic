@@ -103,6 +103,7 @@ use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_
 /// The reading steps of one attempt to make a saved merge again.
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_reading::try_again_reading;
 /// The capture filter used by tests through this module.
+#[cfg(test)]
 pub(crate) use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merge_made_again_capture::{
     CAPTURE_LOOKUPS,
     capture_without_entries,

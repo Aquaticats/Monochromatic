@@ -187,7 +187,7 @@ async fn landed_over_carried_work_owes_a_push_but_its_record_does_not_go() {
         "pending",
     );
     let count: usize = std::fs::read_dir(pending.as_path())
-        .map(|entries| entries.flatten().count())
+        .map(|entries| return entries.flatten().count())
         .unwrap_or(0);
     assert!(
         count > 0,
