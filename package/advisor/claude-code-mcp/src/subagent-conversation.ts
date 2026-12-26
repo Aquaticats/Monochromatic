@@ -36,7 +36,52 @@ const SUBAGENT_META_EXTENSION = '.meta.json';
 
 //endregion Constants
 
+//region Types
+
+/**
+ Description read for one subagent transcript.
+ */
+type SubagentDescription =
+  | Readonly<{
+    /**
+     The metadata file recorded a non-blank description.
+     */
+    readonly kind: 'described';
+    /**
+     One-line description from the metadata file.
+     */
+    readonly description: string;
+  }>
+    | Readonly<{
+    /**
+     No metadata file or no usable description was found.
+     */
+      readonly kind: 'no-description';
+    }>;
+
+//endregion Types
+
 //region Helpers
+
+/**
+ Reports whether one character is ASCII whitespace.
+
+ @param character - one UTF-16 code unit
+
+ @returns whether it is space, tab, newline, carriage return or form feed
+
+ @example
+ ```ts
+ isWhitespaceCharacter(' '); // true
+ ```
+ */
+function isWhitespaceCharacter(character: string,): boolean {
+  return (character === ' ')
+    || (character === '\t')
+    || (character === '\n')
+    || (character === '\r')
+    || (character === '\f');
+}
 
 /**
  Reports whether a transcript path sits directly inside a `subagents` folder.
@@ -96,10 +141,35 @@ function subagentMetaPathOf({ transcriptPath, }: {
  ```
  */
 function oneLineDescription(text: string,): string {
-  return text
-    .trim()
-    .split(/\s+/u,)
-    .join(' ',);
+  /**
+   Trimmed source text whose whitespace runs are collapsed.
+   */
+  const trimmed = text.trim();
+  /**
+   One-line words collected by slicing the source without rebuilding strings.
+   */
+  const words: string[] = [];
+  /**
+   Start offset of the next word.
+   */
+  let start = 0;
+  while (start < trimmed.length) {
+    while ((start < trimmed.length) && isWhitespaceCharacter(trimmed.charAt(start,),)) {
+      start += 1;
+    }
+    /**
+     End offset of the current word.
+     */
+    let end = start;
+    while ((end < trimmed.length) && (!isWhitespaceCharacter(trimmed.charAt(end,),))) {
+      end += 1;
+    }
+    if (end > start) {
+      words.push(trimmed.slice(start, end,),);
+    }
+    start = end;
+  }
+  return words.join(' ',);
 }
 
 //endregion Helpers
@@ -113,7 +183,7 @@ function oneLineDescription(text: string,): string {
 
  @param logger - logger receiving absence, unreadable or description-less metadata
 
- @returns one-line non-empty description, or undefined when the metadata file is absent or carries none
+ @returns a described result with the one-line description, or no-description when the metadata file is absent or carries none
 
  @example
  ```ts
@@ -126,7 +196,7 @@ async function readSubagentDescription({
 }: {
   readonly transcriptPath: string;
   readonly logger: Logger;
-},): Promise<string | undefined> {
+},): Promise<SubagentDescription> {
   /**
    Logger tagged for the metadata read.
    */
@@ -152,7 +222,7 @@ async function readSubagentDescription({
     const parsed: unknown = JSON.parse(text,);
     if (!isRecord(parsed,)) {
       log.debug(`subagent metadata file ${metaPath} is not a JSON object`,);
-      return undefined;
+      return { kind: 'no-description', };
     }
     /**
      Raw description field.
@@ -160,7 +230,7 @@ async function readSubagentDescription({
     const description = parsed.description;
     if ((typeof description) !== 'string') {
       log.debug(`subagent metadata file ${metaPath} carries no string description`,);
-      return undefined;
+      return { kind: 'no-description', };
     }
     /**
      Description reduced to one line.
@@ -168,9 +238,12 @@ async function readSubagentDescription({
     const oneLine = oneLineDescription(description,);
     if (oneLine.length === 0) {
       log.debug(`subagent metadata file ${metaPath} carries a blank description`,);
-      return undefined;
+      return { kind: 'no-description', };
     }
-    return oneLine;
+    return {
+      kind: 'described',
+      description: oneLine,
+    };
   }
   catch (error: unknown) {
     if (hasErrorCode({
@@ -178,10 +251,10 @@ async function readSubagentDescription({
       code: 'ENOENT',
     },)) {
       log.debug(`subagent metadata file ${metaPath} is absent`,);
-      return undefined;
+      return { kind: 'no-description', };
     }
     log.debug(`subagent metadata file ${metaPath} could not be read: ${caughtValueText(error,)}`,);
-    return undefined;
+    return { kind: 'no-description', };
   }
 }
 
@@ -209,9 +282,11 @@ function callingConversationLabel({ found, }: {
 
 //endregion Public API
 
+export type { SubagentDescription, };
 export {
   callingConversationLabel,
   isSubagentTranscriptPath,
+  isWhitespaceCharacter,
   oneLineDescription,
   readSubagentDescription,
   subagentMetaPathOf,

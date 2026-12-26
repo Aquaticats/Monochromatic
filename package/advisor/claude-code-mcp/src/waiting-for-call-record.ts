@@ -63,7 +63,7 @@ type ScriptExactWaitOutcome =
      */
     readonly location: LocatedCallRecord;
   }>
-    | Readonly<{
+  | Readonly<{
     /**
      More than one transcript held the call record.
      */
@@ -73,11 +73,11 @@ type ScriptExactWaitOutcome =
      */
     readonly locations: readonly LocatedCallRecord[];
   }>
-    | Readonly<{
+  | Readonly<{
     /**
      The wait bound elapsed without a matching record.
      */
-      readonly kind: 'timed-out';
+    readonly kind: 'timed-out';
     /**
      Files whose earlier bytes were not read because the tail search bound was reached.
      */

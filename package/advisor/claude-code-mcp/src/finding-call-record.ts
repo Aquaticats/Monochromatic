@@ -148,21 +148,21 @@ type ScriptCallSearchOutcome =
      */
     readonly location: LocatedCallRecord;
   }>
-    | Readonly<{
+  | Readonly<{
     /**
      More than one transcript holds a complete assistant record with the call id.
      */
-      readonly kind: 'ambiguous';
+    readonly kind: 'ambiguous';
     /**
      Every matching transcript in search order.
      */
     readonly locations: readonly LocatedCallRecord[];
   }>
-    | Readonly<{
+  | Readonly<{
     /**
      No transcript holds a complete assistant record with the call id.
      */
-      readonly kind: 'absent';
+    readonly kind: 'absent';
     /**
      Files whose earlier bytes were not read because the tail search bound was reached.
      */
@@ -398,10 +398,16 @@ async function findScriptCallAcrossCandidates({
     }
   }
   if (locations.length === 1) {
-    return {
-      kind: 'found',
-      location: locations[0] as LocatedCallRecord,
-    };
+    /**
+     The single matching transcript.
+     */
+    const [only,] = locations;
+    if (only !== undefined) {
+      return {
+        kind: 'found',
+        location: only,
+      };
+    }
   }
   if (locations.length > 1) {
     return {

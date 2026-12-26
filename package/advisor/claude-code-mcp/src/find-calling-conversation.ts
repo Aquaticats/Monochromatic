@@ -6,9 +6,7 @@
  @module
  */
 
-import type { AssistantRecord, } from '@monochromatic-dev/claude-code-plugin-session-transcript/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts/tagged.ts';
-import type { Logger, } from '@monochromatic-dev/logger-core/ts/types.ts';
 
 import { CallingConversationFinderError, } from './calling-conversation-error.ts';
 import type {
@@ -17,16 +15,14 @@ import type {
   FindCallingConversationOptions,
   FoundCallingConversation,
 } from './calling-conversation-types.ts';
+import { findScriptCallingConversation, } from './find-script-call-conversation.ts';
+import { foundCallingConversationResult, } from './found-calling-conversation-result.ts';
 import { diagnosticLogger, } from './diagnostic-logger.ts';
 import {
   CALLING_CONVERSATION_POLL_INTERVAL_MS,
   CALLING_CONVERSATION_WAIT_LIMIT_MS,
-  type LocatedCallRecord,
 } from './finding-call-record.ts';
-import {
-  waitForCallRecord,
-  waitForScriptCallRecord,
-} from './waiting-for-call-record.ts';
+import { waitForCallRecord, } from './waiting-for-call-record.ts';
 import {
   discoverSessionRootCandidates,
   homeFolderOfOption,
@@ -35,13 +31,8 @@ import {
 import { CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES, } from './session-file-tail-bounds.ts';
 import { createTranscriptRecordReader, } from './session-file-tail-reading.ts';
 import type {
-  SearchBoundNote,
   TranscriptRecordReader,
 } from './session-file-tail-types.ts';
-import {
-  isSubagentTranscriptPath,
-  readSubagentDescription,
-} from './subagent-conversation.ts';
 
 //region Constants
 
@@ -54,78 +45,6 @@ const SCRIPT_CALL_ID_PREFIX = 'repl_';
 //endregion Constants
 
 //region Helpers
-
-/**
- Builds the optional `endRecordUuid` field from an end record's own uuid.
-
- @param endRecord - end record the conversation stops at
-
- @returns an object holding `endRecordUuid` when the record carries a non-empty string uuid, else an empty object
-
- @example
- ```ts
- endRecordUuidField({ endRecord: { type: 'assistant', uuid: 'a1' } }); // { endRecordUuid: 'a1' }
- ```
- */
-function endRecordUuidField({
-  endRecord,
-}: {
-  readonly endRecord: AssistantRecord;
-},): Readonly<{ readonly endRecordUuid?: string; }> {
-  /**
-   Raw uuid field of the end record.
-   */
-  const { uuid, } = endRecord;
-  if (((typeof uuid) === 'string') && (uuid.length > 0)) return { endRecordUuid: uuid, };
-  return {};
-}
-
-/**
- Builds the public result from one located call record, naming whether the
- transcript is the main conversation or a subagent and reading a subagent's
- description from its sibling metadata file.
-
- @param location - located transcript path, end record and how they were found
-
- @param logger - logger receiving metadata read diagnostics
-
- @returns public finder result
-
- @example
- ```ts
- await foundCallingConversationResult({ location, logger });
- ```
- */
-async function foundCallingConversationResult({
-  location,
-  logger,
-}: {
-  readonly location: LocatedCallRecord;
-  readonly logger: Logger;
-},): Promise<FoundCallingConversation> {
-  /**
-   Whether the located transcript is a subagent file.
-   */
-  const subagent = isSubagentTranscriptPath({ transcriptPath: location.transcriptPath, },);
-  /**
-   Description recorded beside a subagent transcript, when any.
-   */
-  const description = subagent
-    ? await readSubagentDescription({
-      transcriptPath: location.transcriptPath,
-      logger,
-    },)
-    : undefined;
-  return {
-    transcriptPath: location.transcriptPath,
-    endRecord: location.endRecord,
-    ...endRecordUuidField({ endRecord: location.endRecord, },),
-    foundBy: location.foundBy,
-    foundIn: location.foundIn,
-    conversationKind: subagent ? 'subagent-conversation' : 'main-conversation',
-    ...(description === undefined ? {} : { conversationDescription: description, }),
-  };
-}
 
 /**
  Joins candidate root file paths for a refusal message.
@@ -149,35 +68,6 @@ function candidateFilesText({
       return candidate.rootPath;
     },)
     .join(', ',);
-}
-
-/**
- Renders the refusal sentence for files whose tail search stopped at the bound.
-
- @param notes - files whose earlier bytes were not read
-
- @returns a sentence naming the bound and each file, or an empty string
-
- @example
- ```ts
- boundSearchNotesText({ notes: [] }); // ''
- ```
- */
-function boundSearchNotesText({
-  notes,
-}: {
-  readonly notes: readonly SearchBoundNote[];
-},): string {
-  if (notes.length === 0) return '';
-  /**
-   Files with the bytes read from each end.
-   */
-  const filesText = notes
-    .map(function describeNote(note,) {
-      return `${note.transcriptPath} (last ${note.searchedBytes} bytes)`;
-    },)
-    .join(', ',);
-  return ` The tail search stopped at the ${CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES}-byte bound before the start of ${filesText}, so records earlier in those files were not read.`;
 }
 
 /**
@@ -264,9 +154,10 @@ function assertFinderInputs({
 
  Direct calls are matched by a complete assistant record holding the request's
  tool-call id, waiting up to the bound for the live session file to receive it.
- Script calls, whose request id starts `repl_` and is held by no record while
- the call runs, are matched by the newest `call-started` record in the file
- written last and the complete assistant record holding that started call.
+ Script calls, whose request id starts `repl_`, are matched only by exactly one
+ complete assistant record holding that id across the main session files and
+ their direct subagent transcripts; ambiguity and absence are refused with the
+ reason and the alternative instead of choosing the newest.
 
  Candidate root files are the file the environment's id names and every file
  in the project's session folder whose records carry that id as `session_id`,
@@ -392,55 +283,17 @@ async function findCallingConversation(
   if (resolved
     .toolUseId
     .startsWith(SCRIPT_CALL_ID_PREFIX,)) {
-    logger.debug(`script call ${resolved.toolUseId}; searching main and subagent transcripts for its exact record`,);
-    /**
-     Wait outcome for exactly one main or subagent transcript holding the script call's record.
-     */
-    const outcome = await waitForScriptCallRecord({
+    return await findScriptCallingConversation({
       candidates,
       toolUseId: resolved.toolUseId,
-      reader,
-      waitLimitMs: resolved.waitLimitMs,
-      pollIntervalMs: resolved.pollIntervalMs,
-      logger,
-    },);
-    if (outcome.kind === 'found') {
-      logger.debug(
-        `script call ${resolved.toolUseId} found in ${outcome
-          .location
-          .transcriptPath}`,
-      );
-      return await foundCallingConversationResult({
-        location: outcome.location,
-        logger,
-      },);
-    }
-    if (outcome.kind === 'ambiguous') {
-      /**
-       Paths of every transcript holding the call record.
-       */
-      const pathsText = outcome
-        .locations
-        .map(function pathOf(location,): string {
-          return location.transcriptPath;
-        },)
-        .join(', ',);
-      logger.warn(`script call ${resolved.toolUseId} is held by more than one transcript: ${pathsText}`,);
-      throw new CallingConversationFinderError({
-        kind: 'script-call-ambiguous',
-        message: `More than one Claude Code conversation transcript holds the script call ${resolved.toolUseId}: ${pathsText}. The finder cannot tell which conversation made this call and will not choose the newest by guess. Call the advisor tool directly from the conversation that needs the review instead of from a script, then call it again.`,
-        sessionId: resolved.sessionId,
-        projectFolder: resolved.projectFolder,
-        toolUseId: resolved.toolUseId,
-      },);
-    }
-    logger.warn(`no main or subagent transcript held script call ${resolved.toolUseId} within ${resolved.waitLimitMs} ms`,);
-    throw new CallingConversationFinderError({
-      kind: 'script-call-record-not-found',
-      message: `While waiting ${resolved.waitLimitMs} ms for the script call ${resolved.toolUseId} from session ${resolved.sessionId}, no complete assistant record holding that id appeared in the main session files ${candidatesText} or their subagent transcripts. A script call's own assistant record can be written later than the call itself, and the finder will not review another conversation by guess. Call the advisor tool directly from the conversation that needs the review instead of from a script, then call it again.${boundSearchNotesText({ notes: outcome.boundNotes, },)}`,
       sessionId: resolved.sessionId,
       projectFolder: resolved.projectFolder,
-      toolUseId: resolved.toolUseId,
+      waitLimitMs: resolved.waitLimitMs,
+      pollIntervalMs: resolved.pollIntervalMs,
+      reader,
+      logger,
+      candidatesText,
+      searchLimitBytes: CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES,
     },);
   }
   /**
@@ -458,7 +311,7 @@ async function findCallingConversation(
     logger.warn(`no assistant record held tool call ${resolved.toolUseId} within ${resolved.waitLimitMs} ms`,);
     throw new CallingConversationFinderError({
       kind: 'call-record-not-found',
-      message: `While waiting ${resolved.waitLimitMs} ms for tool call ${resolved.toolUseId} from session ${resolved.sessionId}, no complete assistant record holding that id appeared. Candidate session files were ${candidatesText}, together with their subagent files.${boundSearchNotesText({ notes: outcome.boundNotes, },)}`,
+      message: `While waiting ${String(resolved.waitLimitMs,)} ms for tool call ${resolved.toolUseId} from session ${resolved.sessionId}, no complete assistant record holding that id appeared. Candidate session files were ${candidatesText}, together with their subagent files.${outcome.boundNotes.length === 0 ? '' : ` The tail search stopped at the ${String(CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES,)}-byte bound before the start of ${outcome.boundNotes.map(function noteText(note,) { return `${note.transcriptPath} (last ${String(note.searchedBytes,)} bytes)`; },).join(', ',)}.`}`,
       sessionId: resolved.sessionId,
       projectFolder: resolved.projectFolder,
       toolUseId: resolved.toolUseId,
