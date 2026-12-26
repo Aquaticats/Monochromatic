@@ -6919,8 +6919,8 @@ and every step reads the state a kill at the step before it leaves:
   A binding at `settling` whose clone already stands in the set-aside folder is no longer this slot's:
   the next add finishes the interrupted Git checkout without clone work,
   keeps a slot whose registration has the index,
-  files beside its pointer and no standing `index.lock` and
-  removes only the records,
+  files beside its pointer and no standing `index.lock`,
+  and removes only the records,
   finishes a slot holding files without a finished checkout without overwriting any of them,
   an unforced removal refuses,
   changes nothing and leaves the binding standing,

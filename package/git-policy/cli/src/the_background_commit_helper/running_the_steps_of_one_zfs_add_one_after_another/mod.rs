@@ -152,6 +152,8 @@
 //! - `add_proof_kept_clone.rs`:
 //!   finishing the worktree from the clone another mount namespace held,
 //!   using Git's own checkout in place.
+//! - `add_proof_fallback_safe_checkout.rs`:
+//!   finishing an interrupted checkout without overwriting the files already standing in the slot.
 //! - `add_proof_fallback_checkout.rs`:
 //!   the fallback's checkout half:
 //!   releasing the lock and removing the add's records.
@@ -379,6 +381,9 @@ mod add_proof_set_the_refused_clone_aside;
 
 /// Finishing the worktree from the clone another mount namespace held.
 pub(crate) mod add_proof_kept_clone;
+
+/// Finishing an interrupted checkout without overwriting the files already standing in the slot.
+pub(crate) mod add_proof_fallback_safe_checkout;
 
 /// The fallback's checkout half:
 /// releasing the lock and removing the add's records.
