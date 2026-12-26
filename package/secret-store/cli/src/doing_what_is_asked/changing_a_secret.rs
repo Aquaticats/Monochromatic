@@ -471,8 +471,27 @@ pub fn show_the_key() -> Result<i32, String> {
     // This goes beside the answer, so that only the key gets into a file.
     remark("Whoever has this key and your encrypted secrets can open all of them.");
     remark("Keep it where you would find it without this computer, such as in a password manager.");
-    say(key.to_text().trim_end());
+    say(without_the_public_half(&key.to_text()));
     return Ok(0);
+}
+
+/// What:
+/// The line of a key that opens secrets.
+/// Why:
+/// The public half stands above it as a comment and is very long.
+/// It can be made from this line at any time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const withoutThePublicHalf = (text: string) => text.split('\\n').find(line => !line.startsWith('#')) ?? '';
+/// ```
+fn without_the_public_half(text: &str) -> &str {
+    for line in text.lines() {
+        if !line.starts_with('#') {
+            return line;
+        }
+    }
+    return "";
 }
 
 /// What:
