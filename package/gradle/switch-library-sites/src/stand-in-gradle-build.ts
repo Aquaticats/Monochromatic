@@ -50,7 +50,7 @@ export const BUILDS: {
  How long the stand-in build waits for a site before giving the connection up, in milliseconds. Gradle's own is 30
  seconds, which would make every case with a hanging site take that long; this is long enough for a site on this machine.
  */
-const SITE_TIMEOUT_MILLISECONDS = 3_000;
+export const SITE_TIMEOUT_MILLISECONDS = 3_000;
 
 /**
  Writes the stand-in build. Every repository it declares is the first site, and the script under test brings the
