@@ -9,5 +9,4 @@ pixel sizes,
 crop geometry and AVIF settings of every image are in
 [`readme-gallery/doc/captures.md`](../readme-gallery/doc/captures.md).
 
-The images are licensed under
-[CC-BY-SA-4.0](../../../LICENSES/CC-BY-SA-4.0.txt).
+The images are licensed under [CC-BY-SA-4.0](../../../LICENSES/CC-BY-SA-4.0.txt).

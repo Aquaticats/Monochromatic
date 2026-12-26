@@ -11,12 +11,12 @@ No owner acceptance is quoted for this promotion.
 The repository has no root `Cargo.toml` and no Cargo workspace spans the Rust crates under `package/`.
 Every crate is its own workspace root,
 and several declare an explicit empty `[workspace]` table,
-such as `package/music-player/truepeak-core/Cargo.toml` and
-`package/music-player/android-app/rust/Cargo.toml`.
+such as `package/music-player/truepeak-core/Cargo.toml`,
+and `package/music-player/android-app/rust/Cargo.toml`.
 
 Cargo recognizes `[profile.*]` sections only in the workspace root manifest and ignores them in member manifests,
 so a shared workspace would centralize profile ownership that stays package-local here.
-The [Cargo workspace reference] documents that constraint.
+The [Cargo workspace reference][] documents that constraint.
 
 The Rust packages do not share one build policy:
 
@@ -24,8 +24,8 @@ The Rust packages do not share one build policy:
   `panic = "unwind"` and `overflow-checks = true` in `[profile.release]`,
   keeping the forbidden-strings scanner fail-closed around engine panics and arithmetic overflow.
 - `package/forbidden-strings/core.fuzz/Cargo.toml` and `package/forbidden-strings/cli.fuzz/Cargo.toml`
-  declare their own `[workspace]` with `members = ["."]` and pin `panic = "unwind"` in their release and dev
-  profiles,
+  declare their own `[workspace]` with `members = ["."]`,
+  and pin `panic = "unwind"` in their release and dev profiles,
   so libFuzzer can capture and minimize crashes.
 - `package/music-player/desktop-app` builds its Cargo tasks inside Podman,
   because it depends on system development libraries such as PipeWire,

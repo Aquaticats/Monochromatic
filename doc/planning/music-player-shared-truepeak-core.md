@@ -1080,7 +1080,7 @@ The invariants this sidecar was to check are held today by these tests:
   `per_sample_feeding_matches_whole_buffer` and `channels_are_independent`;
   `late_gain_change_tests.rs` `degenerate_inputs_do_not_panic`.
 - Zero-channel input is handled as silence or rejected predictably:
-  `meter_tests.rs` `zero_channels_is_zero_peak` and
+  `meter_tests.rs` `zero_channels_is_zero_peak`,
   `zero_channel_meter_ignores_fed_samples_without_panicking`;
   `resolve_tests.rs` `zero_channels_is_unity`.
 - Window placement never seeks before start or beyond the final legal window:
@@ -1103,8 +1103,8 @@ The invariants this sidecar was to check are held today by these tests:
   the shipped policy is classifier-free and `truepeak-core` defines no classifier input type;
   the production inputs are `TrackProvenance`
   (a lossless flag,
-  a store-tag flag and a YouTube-tag flag) and
-  `probe_inputs_from_bytes` or `probe_inputs_from_file`;
+  a store-tag flag and a YouTube-tag flag),
+  and `probe_inputs_from_bytes` or `probe_inputs_from_file`;
   `inputs_tests.rs` `flac_bytes_yield_lossless_with_bones`,
   `other_bytes_stay_uninformed` and `missing_file_stays_uninformed`,
   and `resolve_tests.rs` `provenance_picks_bucket_coverage` and
@@ -1640,7 +1640,7 @@ because the service API depends on Turso being viable on Android:
    (`package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/PeakCacheStore.kt`
    and `package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/core/PeakCache.kt`,
    deleted in stage five;
-   current owners are `TruePeakGain.kt` and `rust/src/service.rs`)
+   current owners are `TruePeakGain.kt` and `rust/src/service.rs`),
    and gain math are deleted,
    and a `TruePeakGain` singleton owns the one shared handle.
    The `.so` cross-compiles for both ABIs with Turso linked;

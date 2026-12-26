@@ -576,8 +576,7 @@ Reproduces the shape the repo already uses:
 No Cargo workspace is introduced,
 so the invariant in [`doc/planning/cargo-toml-file-enforcer.md`](cargo-toml-file-enforcer.md)
 ("the no-workspace architecture is deliberate",
-recorded in [`doc/decision/no-root-cargo-workspace.md`](../decision/no-root-cargo-workspace.md))
-holds unchanged.
+recorded in [`doc/decision/no-root-cargo-workspace.md`](../decision/no-root-cargo-workspace.md)) holds unchanged.
 
 New crate names must be checked against `forbidden-strings.append.local.txt`
 before use (NCD),
