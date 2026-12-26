@@ -48,11 +48,45 @@ pub fn report_proportional(
 ) -> Result<()> {
     let policy = truepeak_core::default_policy();
     // The optional metadata argument (a non-flag after the corpus path) enables the safe split.
-    let safe: HashSet<String> = match args
-        .iter()
-        .skip(2)
-        .find(|arg| return !arg.starts_with("--"))
-    {
+    // What:     `let mut meta_path: Option<&String> = None` holds the first non-flag
+    //           argument after the corpus path; `Option` is Rust's may-be-missing value.
+    // Why:      A loop replaces the `.find(...)` closure the closure rule reports.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let metaPath: string | undefined = undefined;
+    // ```
+    let mut meta_path: Option<&String> = None;
+    // What:     `for arg in args.iter().skip(2)` walks the arguments after program
+    //           name and corpus path.
+    // Why:      The first non-flag one is the optional metadata file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const arg of args.slice(2)) {
+    // ```
+    for arg in args.iter().skip(2) {
+        if !arg.starts_with("--") {
+            // What:     `Some(arg)` wraps the borrowed argument as present.
+            // Why:      Remember the metadata path for the match below.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // metaPath = arg;
+            // ```
+            meta_path = Some(arg);
+            break;
+        }
+    }
+    // What:     `match meta_path` loads the safe paths when metadata is present and
+    //           otherwise uses an empty set; `HashSet::new()` creates an empty set.
+    // Why:      Without a metadata pass no track is marked safe.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const safe = metaPath ? loadSafePaths(metaPath) : new Set();
+    // ```
+    let safe: HashSet<String> = match meta_path {
         Some(meta) => load_safe_paths(Path::new(meta))?,
         None => HashSet::new(),
     };

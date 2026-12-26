@@ -116,7 +116,8 @@ const DRIVE_BECAME_READ_ONLY_TEXT: &str = "This drive has just become read-only.
 const FOLDER_COULD_BE_WRITTEN_BEFORE_TEXT: &str = "The app can no longer add files to this folder.\nIt still uses the track levels that are there. New ones, and your place, stay in this app until it can.";
 
 /// The design's text for a full drive.
-const FULL_DRIVE_TEXT: &str = "This drive is full.\nNew track levels and your place stay in this app until there is room.";
+const FULL_DRIVE_TEXT: &str =
+    "This drive is full.\nNew track levels and your place stay in this app until there is room.";
 
 /// The design's text for anything else,
 /// with the system's own reason filled in.
@@ -132,7 +133,11 @@ fn an_iso_image_is_a_disk_image() {
     facts.owner_is_current_user = Some(false);
     facts.device_read_only = Some(true);
     facts.device_removable = Some(false);
-    assert_notice(&facts, FolderWriteFailureSituation::DiskImage, DISK_IMAGE_TEXT);
+    assert_notice(
+        &facts,
+        FolderWriteFailureSituation::DiskImage,
+        DISK_IMAGE_TEXT,
+    );
 }
 
 /// A SquashFS image mounted read-write refuses creation with EROFS and has a read-only superblock.
@@ -145,7 +150,11 @@ fn a_squashfs_image_is_a_disk_image() {
     facts.owner_is_current_user = Some(false);
     facts.device_read_only = Some(false);
     facts.device_removable = Some(false);
-    assert_notice(&facts, FolderWriteFailureSituation::DiskImage, DISK_IMAGE_TEXT);
+    assert_notice(
+        &facts,
+        FolderWriteFailureSituation::DiskImage,
+        DISK_IMAGE_TEXT,
+    );
 }
 
 /// A read-only btrfs subvolume shows none of the mount or device flags;
@@ -307,7 +316,11 @@ fn a_full_tmpfs_is_a_full_drive() {
     facts.file_system = Some(String::from("tmpfs"));
     facts.owner_is_current_user = Some(false);
     facts.system_reason = String::from("No space left on device");
-    assert_notice(&facts, FolderWriteFailureSituation::FullDrive, FULL_DRIVE_TEXT);
+    assert_notice(
+        &facts,
+        FolderWriteFailureSituation::FullDrive,
+        FULL_DRIVE_TEXT,
+    );
 }
 
 /// A full ext4 drive refuses the first bytes with ENOSPC after the file is made.
@@ -321,7 +334,11 @@ fn a_full_ext4_drive_is_a_full_drive() {
     facts.device_read_only = Some(false);
     facts.device_removable = Some(false);
     facts.system_reason = String::from("No space left on device");
-    assert_notice(&facts, FolderWriteFailureSituation::FullDrive, FULL_DRIVE_TEXT);
+    assert_notice(
+        &facts,
+        FolderWriteFailureSituation::FullDrive,
+        FULL_DRIVE_TEXT,
+    );
 }
 
 /// A read-only NFS export answers EROFS on a mount that has no read-only flag.
@@ -332,7 +349,11 @@ fn a_read_only_nfs_export_is_a_shared_folder() {
     facts.mount_read_only = Some(false);
     facts.superblock_read_only = Some(false);
     facts.owner_is_current_user = Some(false);
-    assert_notice(&facts, FolderWriteFailureSituation::SharedFolder, SHARED_FOLDER_TEXT);
+    assert_notice(
+        &facts,
+        FolderWriteFailureSituation::SharedFolder,
+        SHARED_FOLDER_TEXT,
+    );
 }
 
 /// A read-only NFS export owned by the current account is still a shared folder.
@@ -343,7 +364,11 @@ fn a_read_only_nfs_export_owned_by_the_user_is_a_shared_folder() {
     facts.mount_read_only = Some(false);
     facts.superblock_read_only = Some(false);
     facts.owner_is_current_user = Some(true);
-    assert_notice(&facts, FolderWriteFailureSituation::SharedFolder, SHARED_FOLDER_TEXT);
+    assert_notice(
+        &facts,
+        FolderWriteFailureSituation::SharedFolder,
+        SHARED_FOLDER_TEXT,
+    );
 }
 
 /// A read-only SMB share answers EACCES on a writable mount and is still a shared folder.
@@ -354,7 +379,11 @@ fn a_read_only_smb_share_is_a_shared_folder() {
     facts.mount_read_only = Some(false);
     facts.superblock_read_only = Some(false);
     facts.owner_is_current_user = Some(true);
-    assert_notice(&facts, FolderWriteFailureSituation::SharedFolder, SHARED_FOLDER_TEXT);
+    assert_notice(
+        &facts,
+        FolderWriteFailureSituation::SharedFolder,
+        SHARED_FOLDER_TEXT,
+    );
 }
 
 /// A refused write after an earlier one worked is a folder that could be written before.
@@ -473,13 +502,19 @@ fn the_mount_of_a_folder_is_the_deepest_one_and_the_one_on_top() {
     // What:     `of` is a small named function inside the test: the mount of one folder.
     let of = |folder: &str| return mount_of(table, std::path::Path::new(folder)).expect("a mount");
     let nested: MountEntry = of("/mnt/with space/nested/music");
-    assert_eq!((nested.file_system.as_str(), nested.mount_read_only), ("xfs", Some(true)));
+    assert_eq!(
+        (nested.file_system.as_str(), nested.mount_read_only),
+        ("xfs", Some(true))
+    );
     assert_eq!((nested.device_major, nested.device_minor), (8, 3));
     assert_eq!(of("/music2/album").file_system, "ext4");
     let stacked: MountEntry = of("/music/album");
     assert_eq!(stacked.file_system, "f2fs");
     // Why:      an option list with neither word leaves the flag unknown.
-    assert_eq!((stacked.mount_read_only, stacked.superblock_read_only), (None, None));
+    assert_eq!(
+        (stacked.mount_read_only, stacked.superblock_read_only),
+        (None, None)
+    );
 }
 
 /// A mount over a parent folder hides the mounts that were below it.
@@ -492,7 +527,10 @@ fn a_mount_over_a_parent_hides_the_deeper_mount_below_it() {
     // const table = [root, hidden, over].join("\n");
     let table: &[u8] = b"36 1 8:1 / / rw - ext4 /dev/sda1 rw\n37 36 8:2 / /media/x/music rw - vfat /dev/sdb1 rw\n38 36 8:3 / /media/x ro - xfs /dev/sdc1 rw";
     let chosen: Option<MountEntry> = mount_of(table, std::path::Path::new("/media/x/music/album"));
-    assert_eq!(chosen.map(|entry| return entry.file_system), Some(String::from("xfs")));
+    assert_eq!(
+        chosen.map(|entry| return entry.file_system),
+        Some(String::from("xfs"))
+    );
 }
 
 /// A folder that vanished before it could be asked gives only the system reason,
@@ -603,14 +641,32 @@ fn situation_of(
 
 #[test]
 fn a_write_with_no_room_left_is_a_full_drive_on_each_system() {
-    assert_eq!(situation_of(codes::FULL, false), FolderWriteFailureSituation::FullDrive);
-    assert_eq!(situation_of(codes::QUOTA, true), FolderWriteFailureSituation::FullDrive);
+    assert_eq!(
+        situation_of(codes::FULL, false),
+        FolderWriteFailureSituation::FullDrive
+    );
+    assert_eq!(
+        situation_of(codes::QUOTA, true),
+        FolderWriteFailureSituation::FullDrive
+    );
 }
 
 #[test]
 fn a_drive_that_turns_read_only_or_fails_is_named_on_each_system() {
-    assert_eq!(situation_of(codes::READ_ONLY, true), FolderWriteFailureSituation::DriveBecameReadOnly);
-    assert_eq!(situation_of(codes::BROKEN, true), FolderWriteFailureSituation::DriveBecameReadOnly);
-    assert_eq!(situation_of(codes::REFUSED, true), FolderWriteFailureSituation::FolderCouldBeWrittenBefore);
-    assert_eq!(situation_of(codes::READ_ONLY, false), FolderWriteFailureSituation::AnythingElse);
+    assert_eq!(
+        situation_of(codes::READ_ONLY, true),
+        FolderWriteFailureSituation::DriveBecameReadOnly
+    );
+    assert_eq!(
+        situation_of(codes::BROKEN, true),
+        FolderWriteFailureSituation::DriveBecameReadOnly
+    );
+    assert_eq!(
+        situation_of(codes::REFUSED, true),
+        FolderWriteFailureSituation::FolderCouldBeWrittenBefore
+    );
+    assert_eq!(
+        situation_of(codes::READ_ONLY, false),
+        FolderWriteFailureSituation::AnythingElse
+    );
 }

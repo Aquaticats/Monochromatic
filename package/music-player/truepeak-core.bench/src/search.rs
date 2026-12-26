@@ -65,6 +65,61 @@ pub fn sweep(
     return scored;
 }
 
+/// One scored candidate beside the sort keys `rank` orders it by.
+///
+/// What:
+///  stores the point plus its worst too-quiet level,
+///  violator count and budget gap.
+/// Why:
+///  the keys let `rank` sort with a named comparator that needs no captured
+///  `target_secs` value and no closure.
+struct Ranked {
+    /// The scored candidate this row carries.
+    point: Scored,
+    /// Worst too-quiet error in dB of the candidate.
+    quiet: f64,
+    /// Number of violators the candidate leaves.
+    violators: usize,
+    /// Absolute decoded-seconds gap from the target.
+    budget: f64,
+}
+
+/// What:
+///     `fn ranked_better_first(left: &Ranked, right: &Ranked) -> Ordering`
+///     orders ranked candidates loudest-safe first,
+///     then by fewest violators
+///     and closest budget gap.
+/// Why:
+///     `rank` sorts with this named comparator instead of a closure capturing
+///     `target_secs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rankedBetterFirst(a: Ranked, b: Ranked): number {
+///   return compare(b.quiet, a.quiet) || a.violators - b.violators || a.budget - b.budget;
+/// }
+/// ```
+fn ranked_better_first(
+    left: &Ranked,
+    right: &Ranked,
+) -> std::cmp::Ordering {
+    // What:     `right.quiet.total_cmp(&left.quiet)` orders quietest first with
+    //           total float comparison; `.then` chains the tie-breakers.
+    // Why:      Encode the decided objective without a closure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const quiet = compareTotal(right.quiet, left.quiet);
+    // const violators = left.violators - right.violators;
+    // const budget = compareTotal(left.budget, right.budget);
+    // return quiet || violators || budget;
+    // ```
+    let quiet = right.quiet.total_cmp(&left.quiet);
+    let violators = left.violators.cmp(&right.violators);
+    let budget = left.budget.total_cmp(&right.budget);
+    return quiet.then(violators).then(budget);
+}
+
 /// Rank scored candidates by the decided objective,
 ///  best first.
 ///
@@ -77,28 +132,91 @@ pub fn sweep(
 ///  this encodes "loudest-safe,
 ///  then simplest" directly.
 pub fn rank(
-    mut scored: Vec<Scored>,
+    scored: Vec<Scored>,
     target_secs: f64,
 ) -> Vec<Scored> {
     // Drop over-budget points: they cannot ship.
-    scored.retain(|point| return point.within_budget);
+    // What:     `Vec::with_capacity(scored.len())` reserves room for the kept points.
+    // Why:      A loop replaces `retain` with its closure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kept: Scored[] = [];
+    // ```
+    let mut kept: Vec<Scored> = Vec::with_capacity(scored.len());
+    // What:     `for point in scored` moves each scored point out of the input list.
+    // Why:      Keep only points whose cost is within the target.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const point of scored) if (point.withinBudget) kept.push(point);
+    // ```
+    for point in scored {
+        if point.within_budget {
+            kept.push(point);
+        }
+    }
     // Order by the objective; floats are compared through total_cmp to stay total.
-    scored.sort_by(|left, right| {
-        let quiet = right
-            .report
-            .worst_too_quiet_db
-            .total_cmp(&left.report.worst_too_quiet_db);
-        let violators = left
-            .report
-            .violators
-            .len()
-            .cmp(&right.report.violators.len());
-        let budget = (target_secs - left.report.decoded_secs)
-            .abs()
-            .total_cmp(&(target_secs - right.report.decoded_secs).abs());
-        return quiet.then(violators).then(budget);
-    });
-    return scored;
+    // What:     `Vec::with_capacity(kept.len())` reserves one rank row per kept point.
+    // Why:      Precomputing the sort keys lets the comparator be a named function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ranked: Ranked[] = [];
+    // ```
+    let mut ranked: Vec<Ranked> = Vec::with_capacity(kept.len());
+    // What:     `for point in kept` moves each kept point into one rank row.
+    // Why:      Compute its budget gap now that `target_secs` is in scope.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const point of kept) ranked.push({ point, quiet: point.report.worstTooQuietDb, violators: point.report.violators.length, budget: Math.abs(targetSecs - point.report.decodedSecs) });
+    // ```
+    for point in kept {
+        let quiet = point.report.worst_too_quiet_db;
+        let violators = point.report.violators.len();
+        let budget = (target_secs - point.report.decoded_secs).abs();
+        ranked.push(Ranked {
+            point,
+            quiet,
+            violators,
+            budget,
+        });
+    }
+    // What:     `.sort_by(ranked_better_first)` orders rows with the named comparator.
+    // Why:      No closure stands at the sort call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ranked.sort(rankedBetterFirst);
+    // ```
+    ranked.sort_by(ranked_better_first);
+    // What:     `Vec::with_capacity(ranked.len())` reserves the output list.
+    // Why:      Strip the sort keys back off for the caller.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const result: Scored[] = [];
+    // ```
+    let mut result: Vec<Scored> = Vec::with_capacity(ranked.len());
+    // What:     `for entry in ranked` moves each row back to its scored point.
+    // Why:      The caller only needs the ordered candidates.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const entry of ranked) result.push(entry.point);
+    // ```
+    for entry in ranked {
+        result.push(entry.point);
+    }
+    // What:     `return result` hands back the ranked candidates.
+    // Why:      The entry point prints and diagnoses the best one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return result;
+    // ```
+    return result;
 }
 
 /// What:

@@ -40,7 +40,11 @@ fn a_folder_that_is_waited_for_has_no_button() {
             ..ScreenState::default()
         };
         let view = first_run_view(&state).expect("a waited-for folder shows the message");
-        assert!(view.primary_label.is_empty(), "{answering}: {:?}", view.primary_label);
+        assert!(
+            view.primary_label.is_empty(),
+            "{answering}: {:?}",
+            view.primary_label
+        );
     }
 }
 
@@ -54,7 +58,10 @@ fn a_denied_folder_is_not_called_away_or_without_audio() {
         ..ScreenState::default()
     };
     let view = first_run_view(&state).expect("a denied folder shows the message");
-    assert_eq!(view.title, "Your system does not let the player read “Music”.");
+    assert_eq!(
+        view.title,
+        "Your system does not let the player read “Music”."
+    );
 }
 
 #[test]
