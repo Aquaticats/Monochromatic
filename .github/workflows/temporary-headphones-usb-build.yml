@@ -2,6 +2,9 @@ name: temporary-headphones-usb-build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - test/music-player-desktop-app-headphones-and-a-usb-stick-in-a-windows-guest
 
 permissions:
   contents: read
