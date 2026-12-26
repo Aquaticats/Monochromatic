@@ -1,7 +1,8 @@
 //! What:
 //!  The capture's own record grammar:
 //!  its bytes in the grammar's order,
-//!  and a reader that refuses every shape it did not write.
+//!  a reader that refuses every shape it did not write,
+//!  and the owner check that reader makes.
 //! Why:
 //!  A resume after a kill proves the clone against the capture only if the capture outlives the process,
 //!  so it is a durable record of its own beside the binding
@@ -45,6 +46,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use std::io::Read as _;
+use std::os::unix::fs::MetadataExt as _;
 use std::path::{
     Path,
     PathBuf,
@@ -290,6 +292,46 @@ pub(super) fn count_from_prefix(prefix: &[u8]) -> Result<usize, String> {
     return Err(String::from(
         "the capture's prefix holds no `entries=` line, so its bound cannot be computed",
     ));
+}
+
+/// What:
+///  Refuse a capture record another account owns,
+///  or one this account's group or others may write.
+/// Why:
+///  The record names what a clone must match,
+///  so only its owner may write it.
+///
+/// # Errors
+/// The record cannot be examined,
+/// belongs to another account,
+/// or may be written by this account's group or others.
+pub(super) fn check_the_records_owner(path: &Path) -> Result<(), String> {
+    let found: std::fs::Metadata = match std::fs::symlink_metadata(path) {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(format!(
+                "the capture {} cannot be examined ({error})",
+                path.display()
+            ));
+        }
+    };
+    // SAFETY: `geteuid` has no preconditions and reads this process's own identity.
+    let ours: u32 = unsafe { libc::geteuid() };
+    if found.uid() != ours {
+        return Err(format!(
+            "the capture {} belongs to account {}, and this is account {ours}; Ways forward: read it and delete it as its owner, then run the add again",
+            path.display(),
+            found.uid()
+        ));
+    }
+    if found.mode() & 0o077 != 0 {
+        return Err(format!(
+            "the capture {} may be written by this account's group or others (mode {:o}); Ways forward: stop the account that could write it and delete the record, then run the add again",
+            path.display(),
+            found.mode() & 0o777
+        ));
+    }
+    return Ok(());
 }
 
 /// Controls stay out of the release executable.

@@ -32,9 +32,14 @@ const HELP_ARGUMENT: &str = "--help";
 pub(crate) fn installed_root_half_names_the_request() -> Result<bool, String> {
     let mut command: Command = Command::new(Path::new(ROOT_COPY_PATH));
     command.arg(HELP_ARGUMENT);
-    let output = output_of_within_bound(&mut command, PLUMBING_STEP_CEILING).map_err(|error| {
-        return format!("{ROOT_COPY_PATH} {HELP_ARGUMENT} did not answer ({error})");
-    })?;
+    let output = match output_of_within_bound(&mut command, PLUMBING_STEP_CEILING) {
+        Ok(output) => output,
+        Err(error) => {
+            return Err(format!(
+                "{ROOT_COPY_PATH} {HELP_ARGUMENT} did not answer ({error})"
+            ));
+        }
+    };
     let text: String = format!(
         "{}\n{}",
         String::from_utf8_lossy(output.stdout.as_slice()),

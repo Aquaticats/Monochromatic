@@ -60,11 +60,14 @@ pub(crate) fn step_capture_from_the_snapshot(
     };
     // The snapshot mount is the checkout dataset's root, and the checkout root is where that dataset
     // is mounted, so the copied Git directory keeps the same place below both.
-    let relative: &Path = steps
+    let relative: &Path = match steps
         .source
         .git_dir
         .strip_prefix(steps.route.source_root.as_path())
-        .unwrap_or_else(|_| return Path::new(".git"));
+    {
+        Ok(relative) => relative,
+        Err(_outside) => Path::new(".git"),
+    };
     let snapshot_git_dir: PathBuf = root.join(relative);
     let index: PathBuf = snapshot_git_dir.join("index");
     let bytes: Vec<u8> = match crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::read_worktree_index(index.as_path()) {

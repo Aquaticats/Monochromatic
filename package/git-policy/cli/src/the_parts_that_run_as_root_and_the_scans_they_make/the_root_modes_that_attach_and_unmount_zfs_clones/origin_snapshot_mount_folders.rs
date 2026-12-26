@@ -20,6 +20,32 @@ use super::origin_snapshot_mount_places::RECORDS_FOLDER_MODE;
 use super::origin_snapshot_mount_places::MOUNT_FOLDER_MODE;
 use super::origin_snapshot_mount_places::OriginSnapshotMountPlaces;
 
+/// What:
+///  The refusal text when an entry's owner cannot be read.
+/// Why:
+///  `Result::map_err` takes a named function for the error text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ownerReadError = (error: Error) => `the entry's owner cannot be read (${error})`;
+/// ```
+fn owner_read_error(error: std::io::Error) -> String {
+    return format!("the entry's owner cannot be read ({error})");
+}
+
+/// What:
+///  The text of an input/output error.
+/// Why:
+///  `Result::map_err` takes a named function for the error text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ioErrorText = (error: Error) => error.message;
+/// ```
+fn io_error_text(error: std::io::Error) -> String {
+    return error.to_string();
+}
+
 /// Give one account a named-user POSIX ACL entry on a root-owned entry,
 /// so several accounts sharing one primary group never gain access through group bits.
 ///
@@ -31,10 +57,7 @@ pub(super) fn grant_account_access(
     account: u32,
     account_permissions: u16,
 ) -> Result<(), String> {
-    let owner: u32 = file
-        .metadata()
-        .map_err(|error| return format!("the entry's owner cannot be read ({error})"))?
-        .uid();
+    let owner: u32 = file.metadata().map_err(owner_read_error)?.uid();
     // A control runs as one account and owns its fixture, so the owner already holds the permissions.
     if account == 0 || account == owner || account == unsafe { libc::geteuid() } {
         return Ok(());
@@ -47,16 +70,17 @@ pub(super) fn grant_account_access(
     const OTHER: u16 = 0x20;
     let mut bytes: Vec<u8> = Vec::with_capacity(28);
     bytes.extend_from_slice(&2u32.to_le_bytes());
-    let mut entry = |tag: u16, permissions: u16, id: u32| {
+    for (tag, permissions, id) in [
+        (USER_OBJ, owner_permissions, u32::MAX),
+        (USER, account_permissions, account),
+        (GROUP_OBJ, 0, u32::MAX),
+        (MASK, account_permissions, u32::MAX),
+        (OTHER, 0, u32::MAX),
+    ] {
         bytes.extend_from_slice(&tag.to_le_bytes());
         bytes.extend_from_slice(&permissions.to_le_bytes());
         bytes.extend_from_slice(&id.to_le_bytes());
-    };
-    entry(USER_OBJ, owner_permissions, u32::MAX);
-    entry(USER, account_permissions, account);
-    entry(GROUP_OBJ, 0, u32::MAX);
-    entry(MASK, account_permissions, u32::MAX);
-    entry(OTHER, 0, u32::MAX);
+    }
     let name: &[u8] = b"system.posix_acl_access\0";
     let set: libc::c_int = unsafe {
         libc::fsetxattr(
@@ -103,14 +127,17 @@ pub(super) fn prepare_base(
             refusal.message()
         ));
     }
-    let base: File = open_root(places.base.as_path()).map_err(|error| {
-        return format!(
-            "the origin snapshot mount base folder {} cannot be opened without a link ({error})",
-            places.base.display()
-        );
-    })?;
+    let base: File = match open_root(places.base.as_path()) {
+        Ok(base) => base,
+        Err(error) => {
+            return Err(format!(
+                "the origin snapshot mount base folder {} cannot be opened without a link ({error})",
+                places.base.display()
+            ));
+        }
+    };
     if let Some(wanted_account) = account {
-        let records_folder: File = rustix::fs::openat(
+        let opened = match rustix::fs::openat(
             &base,
             OsStr::new("records"),
             rustix::fs::OFlags::RDONLY
@@ -118,14 +145,16 @@ pub(super) fn prepare_base(
                 | rustix::fs::OFlags::NOFOLLOW
                 | rustix::fs::OFlags::CLOEXEC,
             rustix::fs::Mode::empty(),
-        )
-        .map(File::from)
-        .map_err(|error| {
-            return format!(
-                "the origin snapshot mount record folder {} cannot be opened without a link ({error})",
-                records.display()
-            );
-        })?;
+        ) {
+            Ok(opened) => opened,
+            Err(error) => {
+                return Err(format!(
+                    "the origin snapshot mount record folder {} cannot be opened without a link ({error})",
+                    records.display()
+                ));
+            }
+        };
+        let records_folder: File = File::from(opened);
         grant_account_access(&records_folder, 0o7, wanted_account, 0o5)?;
     }
     return Ok(base);
@@ -140,10 +169,14 @@ pub(super) fn path_on_or_below(
     if candidate == folder || candidate.starts_with(folder) || folder.starts_with(candidate) {
         return true;
     }
-    let real_candidate: PathBuf =
-        std::fs::canonicalize(candidate).unwrap_or_else(|_| return candidate.to_path_buf());
-    let real_folder: PathBuf =
-        std::fs::canonicalize(folder).unwrap_or_else(|_| return folder.to_path_buf());
+    let real_candidate: PathBuf = match std::fs::canonicalize(candidate) {
+        Ok(real) => real,
+        Err(_) => candidate.to_path_buf(),
+    };
+    let real_folder: PathBuf = match std::fs::canonicalize(folder) {
+        Ok(real) => real,
+        Err(_) => folder.to_path_buf(),
+    };
     return real_candidate == real_folder
         || real_candidate.starts_with(&real_folder)
         || real_folder.starts_with(&real_candidate);
@@ -201,10 +234,7 @@ pub(super) fn make_private_folder(
             ));
         }
     };
-    let base_owner: u32 = base
-        .metadata()
-        .map_err(|error| return error.to_string())?
-        .uid();
+    let base_owner: u32 = base.metadata().map_err(io_error_text)?.uid();
     if facts.uid() != base_owner || facts.mode() & 0o7777 != MOUNT_FOLDER_MODE {
         return Err(format!(
             "the private snapshot folder `{name}` is owner {} mode {:04o}, not owner {base_owner} mode {MOUNT_FOLDER_MODE:04o}",

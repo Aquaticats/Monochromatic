@@ -237,8 +237,7 @@ fn write_exchange_helper_script(folder: &Path) -> PathBuf {
 /// Why:
 ///  The kernel refuses a rename of a mount point only in the caller's own mount namespace
 ///  (`is_local_mountpoint` in `fs/namei.c`),
-/// so a helper whose namespace was made earlier and made private
-///  sees no mount at the name,
+/// so a helper whose namespace was made earlier and made private sees no mount at the name,
 /// may rename the folder,
 /// and a standing mount in this arm's namespace goes with it.
 fn start_exchange_helper(
