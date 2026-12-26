@@ -176,13 +176,10 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
 - **What is red on `main`**,
   by its runs 51879146274 and 51887156602 (commits of 2026-12-25T20:23-05:00 and 21:57):
   - `pi-shared/subagent-driver`:
-    one test gives a run two seconds
-    and expects the message of its last stretch,
+    one test gave a run two seconds
+    and expected the message of its last stretch,
     which a run whose start took four fifths of its clock never gets.
-    The test waits for it now
-    (shown red without that and green with it,
-    with the message set due before the start ends),
-    on `fix/pi-shared-subagent-driver-the-wall-clock-test-waits-for-the-last-prompt-too`;
+    It waits for the message since 22:20;
   - the repository lint:
     eight findings in `git-policy/cli.e2e` and sixteen in `opened-files/core-rust`,
     all mended on `main` by 22:21.
