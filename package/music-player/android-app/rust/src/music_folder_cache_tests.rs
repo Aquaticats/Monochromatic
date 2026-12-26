@@ -1259,10 +1259,10 @@ fn a_second_owner_closed_while_waiting_stops_waiting() {
     let (entered_tx, entered_rx) = mpsc::channel();
     let wanted = key.clone();
     thread::spawn(move || {
-        let mut asked = false;
+        let asked = std::cell::Cell::new(false);
         let got = crate::music_folder_one_owner_per_folder::claim(&wanted, || {
-            if !asked {
-                asked = true;
+            if !asked.get() {
+                asked.set(true);
                 let _ = entered_tx.send(());
             }
             return theirs.load(Ordering::SeqCst);

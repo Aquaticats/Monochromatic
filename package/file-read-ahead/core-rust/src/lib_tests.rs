@@ -564,11 +564,11 @@ fn a_reader_of_another_piece_does_not_wait_out_the_pause_of_a_failing_one() {
     let failing = PIECE_BYTES * 5;
     // After five tries the pauses between them have grown to their longest, one second.
     until(&mut || return reads_of(&drive, failing) >= 5);
-    let ended_before = held.handle.shared.lock().expect("held").pauses_ended_early;
+    let ended_before = held.handle.shared.lock().pauses_ended_early;
     let got = read_within(&held, PIECE_BYTES * 9, 100, A_HANG).expect("an answer");
     assert!(got.is_err(), "the ninth piece cannot be read either");
     assert!(
-        held.handle.shared.lock().expect("held").pauses_ended_early > ended_before,
+        held.handle.shared.lock().pauses_ended_early > ended_before,
         "the failing piece's pause was waited out instead of ended by the other reader"
     );
 }
