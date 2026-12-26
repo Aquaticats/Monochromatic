@@ -95,7 +95,6 @@ pub fn record(
 ) -> Result<(), String> {
     let admin: PathBuf =
         registration_of(common_dir, worktree).map_err(RegistrationRefusal::into_words)?;
-    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::slot_of(worktree)?;
     let mut bytes: Vec<u8> = worktree.as_os_str().as_bytes().to_vec();
     bytes.push(b'\n');
     write_creation(&admin, &bytes)?;
