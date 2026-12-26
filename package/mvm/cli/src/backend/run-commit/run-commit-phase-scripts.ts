@@ -18,6 +18,7 @@ import {
   RUN_METRICS_MARK_ENV,
 } from '../run-report/guest-metrics.ts';
 import { removeIgnoredFilesNoToolChecksLineOf, } from './remove-ignored-files-no-tool-checks.ts';
+import { commandStatusPathIn, } from './run-commit-command-status.ts';
 import {
   exportedNamesOf,
   exportedValuesPathOf,
@@ -197,6 +198,11 @@ export function runCommitSetupScriptOf({
    */
   const lockDirectory = phaseQuotedWord(dirname(repositoryDir,),);
   /**
+   Quoted path of the command status file, cleared before this run's snapshot
+   so an earlier run's status cannot be read for this one.
+   */
+  const statusPath = phaseQuotedWord(commandStatusPathIn(dirname(gitConfigPath,),),);
+  /**
    Quoted full commit hash.
    */
   const commit = phaseQuotedWord(source.commit,);
@@ -244,6 +250,7 @@ export function runCommitSetupScriptOf({
     },),
     `mkdir --parents ${phaseQuotedWord(dirname(gitConfigPath,),)}`,
     `: > ${phaseQuotedWord(gitConfigPath,)}`,
+    `rm --force ${statusPath}`,
     `chown --recursive "$(id --user):$(id --group)" ${dir} ${lockDirectory} 2>/dev/null || true`,
     `if ! test -d ${dir}/.git; then`,
     `  rm --recursive --force ${dir}`,
@@ -298,6 +305,8 @@ export function runCommitSetupScriptOf({
 
  @param home - home folder the script gives the command, `/root` when omitted
 
+ @param commandStatusPath - path the command exit status is written to, beside the Git configuration when omitted
+
  @returns the command script
 
  @example
@@ -306,12 +315,14 @@ export function runCommitSetupScriptOf({
  ```
  */
 export function runCommitCommandScriptOf({
+  commandStatusPath,
   flush = false,
   words,
   repositoryDir = RUN_COMMIT_REPOSITORY_DIR,
   gitConfigPath = RUN_COMMIT_GIT_CONFIG_PATH,
   home = '/root',
 }: {
+  readonly commandStatusPath?: string;
   readonly flush?: boolean;
   readonly words: readonly string[];
   readonly repositoryDir?: string;
@@ -324,6 +335,18 @@ export function runCommitCommandScriptOf({
    Quoted repository folder.
    */
   const dir = phaseQuotedWord(repositoryDir,);
+  /**
+   Path the command phase leaves the caller's command exit status in.
+   */
+  const statusPath = commandStatusPath ?? commandStatusPathIn(dirname(gitConfigPath,),);
+  /**
+   Quoted command status file path.
+   */
+  const quotedStatusPath = phaseQuotedWord(statusPath,);
+  /**
+   Quoted folder holding the command status file.
+   */
+  const statusDirectory = phaseQuotedWord(dirname(statusPath,),);
   /**
    The command line the guest's shell reads.
    */
@@ -350,9 +373,14 @@ export function runCommitCommandScriptOf({
     '  mvm_command_end_path="$MVM_RUN_METRICS_MARK.command-end"',
     'fi',
     `unset ${RUN_METRICS_MARK_ENV} ${RUN_METRICS_CHECKOUT_ENV}`,
+    `mvm_command_status_path=${quotedStatusPath}`,
+    `mkdir --parents ${statusDirectory}`,
+    'rm --force "$mvm_command_status_path"',
     'set +eu',
+    `trap 'run_commit_trap_status=$?; printf "%s\\n" "$run_commit_trap_status" > "$mvm_command_status_path"' EXIT`,
     commandLine,
     'run_commit_status=$?',
+    `printf '%s\\n' "$run_commit_status" > "$mvm_command_status_path"`,
     'if [ -n "$mvm_command_end_path" ]; then',
     '  mvm_command_end_up=0.00',
     '  read -r mvm_command_end_up mvm_command_end_rest 2>/dev/null < /proc/uptime || true',

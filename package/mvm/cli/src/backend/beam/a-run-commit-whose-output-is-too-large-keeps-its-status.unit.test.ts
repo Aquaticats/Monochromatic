@@ -212,7 +212,7 @@ await describe({
             },);
             expect(ran.result.exitCode,).toBe(0,);
             expect(ran.pulled,).toBe(REPORT_TEXT,);
-            expect(ran.result.stdout,).toBe('streamed out\n',);
+            expect(ran.result.stdout,).toBe('streamed out',);
             expect(ran.result.stderr.split('streamed err',).length - 1,).toBe(1,);
             expect(ran.result.stderr.split('ResourceExhausted',).length - 1,).toBe(1,);
             expect(ran.calls.some(function readsStatus(call,) {
@@ -234,7 +234,7 @@ await describe({
             },);
             expect(ran.result.exitCode,).toBe(7,);
             expect(ran.pulled,).toBe(REPORT_TEXT,);
-            expect(ran.result.stdout,).toBe('streamed out\n',);
+            expect(ran.result.stdout,).toBe('streamed out',);
             expect(ran.result.stderr.split('streamed err',).length - 1,).toBe(1,);
             expect(ran.result.stderr.split('ResourceExhausted',).length - 1,).toBe(1,);
             expect(ran.calls.some(function readsStatus(call,) {
@@ -255,7 +255,7 @@ await describe({
               withResult: false,
             },);
             expect(ran.result.exitCode,).toBe(1,);
-            expect(ran.result.stdout,).toBe('streamed out\n',);
+            expect(ran.result.stdout,).toBe('streamed out',);
             expect(ran.result.stderr,).toContain('larger than Beam passes on',);
             expect(ran.result.stderr,).toContain('no exit status file',);
             expect(ran.result.stderr,).toContain('lost',);
@@ -313,17 +313,33 @@ await describe({
               words: ['exit 7',],
             },);
             /**
-             Result of running setup then the command with the host's shell.
+             Environment both phases run with.
+             */
+            const env = {
+              ...fixtureGitEnvironment(),
+              HOME: sandbox.home,
+            };
+            /**
+             Result of running the setup phase with the host's shell.
+             */
+            const prepared = spawnSync(
+              'sh',
+              ['-c', setup,],
+              {
+                encoding: 'utf8',
+                env,
+              },
+            );
+            expect(prepared.status,).toBe(0,);
+            /**
+             Result of running the command phase in its own shell.
              */
             const ran = spawnSync(
               'sh',
-              ['-c', `set -e\n${setup}\n${command}`,],
+              ['-c', command,],
               {
                 encoding: 'utf8',
-                env: {
-                  ...fixtureGitEnvironment(),
-                  HOME: sandbox.home,
-                },
+                env,
               },
             );
             expect(ran.status,).toBe(7,);
