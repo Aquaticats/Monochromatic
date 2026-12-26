@@ -125,7 +125,7 @@ It skips attestation and creates no tag and no release.
 
 Amended 2026-12-06:
 a dry run dispatched from a branch builds only the platforms its `platforms` input names,
-because a full proof run bills about 200 minutes,
+because a full dry run bills about 200 minutes,
 part of it on Windows and macOS
 (owner's answer "Touched only",
 `doc/planning/where-ci-wastes-runs-cache-and-checkout-time-measured-2026-12-06.md`,
@@ -619,14 +619,15 @@ with the job's steps in a throwaway workflow on a probe branch:
 Every uploaded file,
 including `SHA256SUMS`,
 is attested with `actions/attest-build-provenance` on the exact bytes uploaded.
-Since 2026-12-25 the `checksums` job attests all of them,
-once the `proof` job succeeded,
+Since 2026-12-26 the `checksums` job attests all of them,
+once the `tests` job succeeded,
 so that nothing is attested or released from a commit whose suites have not passed
-([a product release takes a commit the push checks passed](a-product-release-takes-a-commit-the-push-checks-passed.md));
+([a product release runs its own tests](a-product-release-runs-its-own-tests.md));
 before that each job attested what it built.
 Only the `checksums` job holds `id-token: write` and `attestations: write`.
-The release job holds `contents: write` to publish,
-and the `proof` job holds it for the short-lived branch a test run may need.
+The release job holds `contents: write` to publish;
+no other job holds a write permission,
+and no job waits for another run.
 The release notes say how to run `gh attestation verify`.
 
 ### Android signing
@@ -662,7 +663,10 @@ the build fails.
 
 The workflow reads the secrets in one step of the Android job,
 and only for runs on `main`.
-It writes the keystore to `RUNNER_TEMP` and deletes it in a step that always runs.
+The job needs the `tests` job of the player's Rust crates
+and the `android-checks` job of the Android app's host checks (`music-player-android-app`).
+So no APK is signed with the release key before the tests passed.
+The job writes the keystore to `RUNNER_TEMP` and deletes it in a step that always runs.
 Every other ref signs with a throwaway key generated for that run,
 with a masked random password.
 On a real release the job also fails unless the APK's certificate SHA-256 equals the fingerprint written in the

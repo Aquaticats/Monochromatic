@@ -28,7 +28,7 @@ and a short text in `package/music-player/changelog/<version>.md`.
 Add both in a commit on `main` or on a branch;
 a dispatch with `dry-run=false` from `main` also starts it.
 The first alpha of a plain version whose tag does not exist yet may be lower than that plain version.
-An alpha runs no proof job,
+An alpha runs no `tests` and no `android-checks` job,
 no speed check,
 no test or smoke test step,
 no Flatpak repository publish and no public release check;
@@ -323,28 +323,18 @@ and fails loudly on:
     `gh run list --workflow music-player-release.yml` and
     `gh run watch <run id> --interval 60`
     ([why a minute](../troubleshooting/gh-run-watch-asks-for-every-job-and-rate-limit-shows-another-count.md)).
-    The `proof` job beside the builds makes sure the push checks passed the product's tests at this commit,
-    starts them itself when no run has or will,
-    and only then lets the Android app be built and signed,
-    and the files be attested and published
-    ([why](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
-    Its log and the run's summary name the runs that passed them.
-    If it refuses because a test is red,
-    its error names the suite,
-    the failing tests,
-    the run and the commit that run tested.
-    Read that run:
-    when the failure is not the commit's,
-    run its failed jobs again with `gh run rerun <that run's id> --failed`,
-    which GitHub takes also for a run a release started,
-    whose branch is gone,
-    and then re-run the failed jobs of this release.
-    Otherwise release a commit that passes.
-    If it gave up waiting,
-    run `gh run rerun <run id> --failed` once the run it waits for has ended.
-    A proof can hold the workflow's release group for hours,
-    and GitHub keeps one waiting run per group,
-    so a further release run takes the place of the one that waits.
+    The `tests` job beside the builds runs the Rust tests of the crates the player is built from,
+    through `.github/actions/release-rust-tests`,
+    and `build-android`,
+    the checksums job and the release job need it
+    ([why](../decision/a-product-release-runs-its-own-tests.md)).
+    The `android-checks` job runs the Android host checks (`music-player-android-app`) in two legs,
+    and `build-android` and the checksums job need it too,
+    so no APK is signed with the release key before both passed.
+    The release starts no other run and waits for none.
+    Nothing is attested,
+    tagged or published before the `tests` and `android-checks` jobs succeeded;
+    a red test fails its job and its log names the test.
     Check the platform plan in the `detect` summary and confirm the release job actually ran.
     In the layout after 0.1.16 the same job prepares the desktop notices once.
     Five desktop runners cover both Linux and Windows architectures and Apple silicon.

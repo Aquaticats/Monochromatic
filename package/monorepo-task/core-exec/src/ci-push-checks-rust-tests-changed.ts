@@ -207,8 +207,8 @@ async function runRustTestsStep(): Promise<void> {
   await publishRedState({
     redPackages: red,
     shard,
-    // A manual run tests what it was asked and carries nothing over, so its record names what this leg looked at. A
-    // product release reads it (product-release-proof-needs.ts).
+    // A manual run tests what it was asked and carries nothing over, so its record names what this leg looked at, so a
+    // person can read which crates the manual run covered.
     looked: process.env
       .GITHUB_EVENT_NAME
       === 'workflow_dispatch' ? folders : [],
