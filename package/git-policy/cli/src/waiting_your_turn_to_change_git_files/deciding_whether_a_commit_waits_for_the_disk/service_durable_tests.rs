@@ -471,3 +471,66 @@ fn a_published_landing_whose_queue_no_task_takes_waits_for_nothing() {
         remove(root.as_path());
     });
 }
+
+/// A background sync queue that cannot keep up hands further records back instead of holding a descriptor per record.
+/// Why:
+///  Each queued record holds a duplicate of a file's descriptor,
+/// so an unbounded queue held by a slow background task
+///  fills the service's descriptor table;
+/// the landing then fails a single `open` or `pipe` and answers `unavailable`.
+///  The hold here is a stand-in for a slow disk:
+/// the task stops before syncing its first batch while records are handed.
+#[test]
+fn a_full_background_sync_queue_hands_records_back() {
+    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::{
+        HoldAwaitingOnAnyThread,
+        hold_awaiting_on_any_thread,
+    };
+    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::making_a_commits_records_reach_the_disk_in_the_background::service_durable_the_background_sync_thread::{
+        BEFORE_A_BATCHES_SYNCS_FULL,
+        SYNC_QUEUE_RECORD_LIMIT,
+        hand_to_the_background,
+    };
+    let (reached, reached_wait) = tokio::sync::oneshot::channel::<()>();
+    let (let_go, held) = tokio::sync::oneshot::channel::<()>();
+    hold_awaiting_on_any_thread(HoldAwaitingOnAnyThread {
+        point: String::from(BEFORE_A_BATCHES_SYNCS_FULL),
+        reached,
+        let_go: held,
+    });
+    let (root, file) = record("durable-queue-full");
+    let mut accepted: usize = 0;
+    let mut rejected: bool = false;
+    for _ in 0..SYNC_QUEUE_RECORD_LIMIT + 8 {
+        let handle: File = file.try_clone().expect("a descriptor");
+        match hand_to_the_background(vec![Pending {
+            handle,
+            what: "x",
+        }]) {
+            None => accepted += 1,
+            Some(_returned) => {
+                rejected = true;
+                break;
+            }
+        }
+    }
+    let _reached = reached_wait.blocking_recv();
+    assert!(rejected, "a full queue handed a record back instead of holding another descriptor");
+    assert!(
+        accepted <= SYNC_QUEUE_RECORD_LIMIT,
+        "the queue holds no more than its bound of records"
+    );
+    let _let_go = let_go.send(());
+    drain();
+    let handle: File = file.try_clone().expect("a descriptor");
+    assert!(
+        hand_to_the_background(vec![Pending {
+            handle,
+            what: "x",
+        }])
+        .is_none(),
+        "a drained queue takes records again"
+    );
+    drain();
+    remove(root.as_path());
+}

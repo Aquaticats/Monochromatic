@@ -125,6 +125,14 @@ pub(crate) fn answering(
                 on_the_landing_state(error.to_string(), keep_the_ceiling_step);
                 return StepAnswer::Ended(FailureCode::StepTooSlow);
             }
+            // What: the sentence of a step the system refused is kept the same way.
+            // Why:  the answer names only the code `unavailable`, and without this sentence nothing says which step failed or what the system answered.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // rememberStepFailure(error.message); return 'unavailable';
+            // ```
+            on_the_landing_state(error.to_string(), keep_the_ceiling_step);
             StepAnswer::Ended(FailureCode::Unavailable)
         }
     };
@@ -162,6 +170,7 @@ pub(crate) async fn answering_awaiting(
                 on_the_landing_state(error.to_string(), keep_the_ceiling_step);
                 return StepAnswer::Ended(FailureCode::StepTooSlow);
             }
+            on_the_landing_state(error.to_string(), keep_the_ceiling_step);
             StepAnswer::Ended(FailureCode::Unavailable)
         }
     };

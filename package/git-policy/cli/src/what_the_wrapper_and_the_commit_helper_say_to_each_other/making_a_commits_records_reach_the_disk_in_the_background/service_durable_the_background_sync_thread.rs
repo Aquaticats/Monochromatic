@@ -31,6 +31,10 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 };
 use std::fs::File;
 use std::sync::OnceLock;
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
+};
 use std::sync::mpsc::{
     Sender,
     channel,
@@ -71,6 +75,28 @@ enum Job {
 /// The sender of the one background task,
 /// started by the first landing that publishes.
 static BACKGROUND: OnceLock<UnboundedSender<Job>> = OnceLock::new();
+
+/// How many records the queue to the background task may hold open at once.
+/// Why this figure:
+///  Each queued record holds a duplicate of its file's descriptor (`flush_file`,
+/// `defer_file`),
+///  so a background task that falls behind holds a descriptor per record it has not synced yet.
+///  Measured on 2026-12-26 in whole suites on loaded machines:
+/// a landing issued about five
+///  records,
+/// the background task took 44 ms for a batch of six,
+/// and about 250 landings' records
+///  stood in the queue when the service met its descriptor limit and a landing answered
+///  `unavailable`.
+///  Thirty-two records keep the queue's descriptors under a twentieth of a 1024-descriptor limit,
+///  and a full queue hands its records back so they reach the disk with the operating system's
+///  write-back,
+/// which is the rule already applied when no task takes a batch.
+pub(crate) const SYNC_QUEUE_RECORD_LIMIT: usize = 32;
+
+/// How many records the queue holds now,
+/// including a batch the background task is syncing.
+static QUEUED_RECORDS: AtomicUsize = AtomicUsize::new(0);
 
 /// How many syncs the background task has made,
 /// for a control that waits for them.
@@ -215,6 +241,11 @@ fn say_once_if_inline<T>(started: &[Started<'_, T>]) {
 #[cfg(test)]
 pub(crate) const BEFORE_A_BATCHES_SYNCS: &str = "before-a-batches-syncs";
 
+/// The second hold point before a batch's syncs,
+/// so two controls of one process each hold their own point
+/// without arming the same one twice (`service_fault_hooks_test_support.rs`).
+pub(crate) const BEFORE_A_BATCHES_SYNCS_FULL: &str = "before-a-batches-syncs-full";
+
 /// The background task:
 /// takes the jobs in order until the sender is gone,
 /// each batch as one job of the blocking pool
@@ -224,15 +255,21 @@ async fn background(mut jobs: UnboundedReceiver<Job>) {
     while let Some(job) = jobs.recv().await {
         match job {
             Job::Batch(batch) => {
+                let records: usize = batch.len();
                 // A control holds this point, so a batch of the landings' syncs is a state the service's exit can meet;
                 // the release executable reaches nothing here (`service_fault_hooks_test_support.rs`).
                 #[cfg(test)]
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::await_on_any_thread(BEFORE_A_BATCHES_SYNCS)
                     .await;
-                if let Err(error) = run_blocking_job(move || {
+                #[cfg(test)]
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::await_on_any_thread(BEFORE_A_BATCHES_SYNCS_FULL)
+                    .await;
+                let outcome = run_blocking_job(move || {
                     sync_batch(batch);
                 })
-                .await
+                .await;
+                let _released = QUEUED_RECORDS.fetch_sub(records, Ordering::SeqCst);
+                if let Err(error) = outcome
                 {
                     // Nobody waits for this: the records are as a power cut leaves them, which the next landing or restart handles.
                     warn(
@@ -318,11 +355,37 @@ pub fn drain() {
 /// const hand = (batch) => { try { sender().send({ batch }); return undefined; } catch { return batch; } };
 /// ```
 pub(crate) fn hand_to_the_background(batch: Vec<Pending>) -> Option<Vec<Pending>> {
+    let records: usize = batch.len();
+    // What: the room this batch needs is taken before the send, and given back when the task has synced it.
+    // Why:  a queue that cannot keep up must hand the records back instead of holding a descriptor per record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!reserve(heldRecords, batch.length)) return batch;
+    // ```
+    let mut held: usize = QUEUED_RECORDS.load(Ordering::SeqCst);
+    loop {
+        if held.saturating_add(records) > SYNC_QUEUE_RECORD_LIMIT {
+            return Some(batch);
+        }
+        match QUEUED_RECORDS.compare_exchange(
+            held,
+            held + records,
+            Ordering::SeqCst,
+            Ordering::SeqCst,
+        ) {
+            Ok(_) => break,
+            Err(found) => held = found,
+        }
+    }
     return match sender().send(Job::Batch(batch)) {
         Ok(()) => None,
-        Err(rejected) => match rejected.0 {
-            Job::Batch(returned) => Some(returned),
-            Job::Barrier(_answered) => None,
-        },
+        Err(rejected) => {
+            let _released = QUEUED_RECORDS.fetch_sub(records, Ordering::SeqCst);
+            match rejected.0 {
+                Job::Batch(returned) => Some(returned),
+                Job::Barrier(_answered) => None,
+            }
+        }
     };
 }
