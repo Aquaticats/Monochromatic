@@ -1346,7 +1346,7 @@ async function runPowerShellScript({
     };
   }
   if (script.includes('# mvm-windows-clean',)) {
-    for (const marker of ['$mvmDisk = ', '$mvmWork = ', '$mvmEfi = ', '$mvmWin = ', '$mvmMachine = ', '$mvmAnswer = ', '$mvmFinal = ', '$mvmRecord = ',],) {
+    for (const marker of ['$mvmDisk = ', '$mvmWork = ', '$mvmEfi = ', '$mvmWin = ', '$mvmMachine = ', '$mvmAnswer = ', '$mvmFinal = ', '$mvmRecord = ',]) {
       /**
        Path the cleanup script names at this marker.
        */
