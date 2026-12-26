@@ -181,7 +181,7 @@ await describe({
           name: 'answers 404 for an absent file on GET and HEAD',
           fn: async () => {
             const { env, } = fresh();
-            for (const method of ['GET', 'HEAD',],) {
+            for (const method of ['GET', 'HEAD',]) {
               const response = await handleRequest({
                 request: new Request(`${ORIGIN}/repo/absent`, { method, },),
                 env,

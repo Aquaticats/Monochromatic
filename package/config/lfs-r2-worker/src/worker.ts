@@ -9,7 +9,10 @@
  @module
  */
 
-import { createWorkerFetch, } from '@monochromatic-dev/config-r2-bucket-worker-support/ts';
+import {
+  createWorkerFetch,
+  type ExecutionContextLike,
+} from '@monochromatic-dev/config-r2-bucket-worker-support/ts';
 
 import { handleRequest, } from './index.ts';
 import type { WorkerEnv, } from './store.ts';
@@ -17,7 +20,13 @@ import type { WorkerEnv, } from './store.ts';
 /**
  Worker entry wrangler invokes for every request.
  */
-const worker = createWorkerFetch({
+const worker: {
+  readonly fetch: (
+    request: Request,
+    env: WorkerEnv,
+    ctx: ExecutionContextLike,
+  ) => Promise<Response>;
+} = createWorkerFetch({
   tag: 'lfs-r2-worker',
   handle(request, env, _ctx, l) {
     return handleRequest({

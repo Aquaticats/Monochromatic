@@ -18,41 +18,41 @@ export const BASIC_PREFIX: string = 'Basic ';
  */
 export type BasicCredentialResult =
   | {
-      /**
-       Discriminant: a Basic credential was decoded.
-       */
+    /**
+     Discriminant: a Basic credential was decoded.
+     */
     readonly kind: 'credential';
-      /**
-       User name half, which is a client id for the LFS per-machine path.
-       */
-      readonly username: string;
-      /**
-       Password half, which is a client token or the shared write secret.
-       */
-      readonly password: string;
+    /**
+     User name half, which is a client id for the LFS per-machine path.
+     */
+    readonly username: string;
+    /**
+     Password half, which is a client token or the shared write secret.
+     */
+    readonly password: string;
   }
-    | {
-      /**
-       Discriminant: no header was sent.
-       */
-      readonly kind: 'absent';
-    }
-    | {
-      /**
-       Discriminant: the header names a scheme other than Basic.
-       */
-      readonly kind: 'other-scheme';
-    }
-    | {
-      /**
-       Discriminant: the credential is not base64.
-       */
-      readonly kind: 'not-base64';
-      /**
-       Why the decoder refused, which names no part of the header.
-       */
-      readonly reason: string;
-    };
+  | {
+    /**
+     Discriminant: no header was sent.
+     */
+    readonly kind: 'absent';
+  }
+  | {
+    /**
+     Discriminant: the header names a scheme other than Basic.
+     */
+    readonly kind: 'other-scheme';
+  }
+  | {
+    /**
+     Discriminant: the credential is not base64.
+     */
+    readonly kind: 'not-base64';
+    /**
+     Why the decoder refused, which names no part of the header.
+     */
+    readonly reason: string;
+  };
 
 /**
  Parameters for {@link parseBasicCredential}.
@@ -131,25 +131,25 @@ export function parseBasicCredential({ header, }: ParseBasicCredentialParams,): 
  */
 type Base64TextResult =
   | {
-      /**
-       Discriminant: the text decoded.
-       */
+    /**
+     Discriminant: the text decoded.
+     */
     readonly kind: 'text';
-      /**
-       Decoded text.
-       */
+    /**
+     Decoded text.
+     */
     readonly text: string;
   }
-    | {
-      /**
-       Discriminant: the text is not base64.
-       */
+  | {
+    /**
+     Discriminant: the text is not base64.
+     */
     readonly kind: 'refused';
-      /**
-       The decoder's own message, which names no part of the input.
-       */
+    /**
+     The decoder's own message, which names no part of the input.
+     */
     readonly reason: string;
-    };
+  };
 
 /**
  Parameters for {@link decodeBase64Text}.

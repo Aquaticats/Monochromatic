@@ -97,7 +97,10 @@ export type FlushOnExitParams = {
  using flushAtExit = flushOnExit({ ctx, l });
  ```
  */
-export function flushOnExit({ ctx, l, }: FlushOnExitParams,): Disposable {
+export function flushOnExit({
+  ctx,
+  l,
+}: FlushOnExitParams,): Disposable {
   return {
     [Symbol.dispose](): void {
       ctx.waitUntil(l.flush(),);
@@ -149,7 +152,11 @@ export function createWorkerFetch<TEnv>({
   tag,
   handle,
 }: CreateWorkerFetchParams<TEnv>,): {
-  readonly fetch: (request: Request, env: TEnv, ctx: ExecutionContextLike) => Promise<Response>;
+  readonly fetch: (
+    request: Request,
+    env: TEnv,
+    ctx: ExecutionContextLike,
+  ) => Promise<Response>;
 } {
   /**
    Root logger, built by the first request of this isolate.
