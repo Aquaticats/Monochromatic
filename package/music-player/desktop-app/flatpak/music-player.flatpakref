@@ -1,0 +1,10 @@
+[Flatpak Ref]
+Title=Music Player
+Name=dev.monochromatic.musicplayer
+Branch=stable
+Url=https://music-player-flatpak.aquaticat.workers.dev/repo/
+SuggestRemoteName=music-player
+Homepage=https://aquati.cat
+IsRuntime=false
+RuntimeRepo=https://dl.flathub.org/repo/flathub.flatpakrepo
+GPGKey=@MUSIC_PLAYER_FLATPAK_GPG_KEY@
