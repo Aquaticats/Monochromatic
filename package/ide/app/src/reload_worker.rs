@@ -130,7 +130,16 @@ fn run(
     requests: Receiver<QueuedRead>,
     replies: SyncSender<ReloadReply>,
 ) {
-    let syntax = SyntaxEngine::new();
+    // What: `Option<Result<SyntaxEngine>>` is the syntax engine once a request needs it,
+    //       or nothing before the first request; `Result` is its success or initialization error.
+    // Why: Building the engine reads the runtime manifest and decodes Helix's language table,
+    //      which the first picture does not need from a worker that has no request yet.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let syntax: Result<SyntaxEngine> | undefined;
+    // ```
+    let mut syntax: Option<Result<SyntaxEngine>> = None;
     loop {
         // What: match extracts either an owned job or the expected closed-channel condition.
         // Why: Shutdown must end the worker without an unhandled channel error.
@@ -146,8 +155,18 @@ fn run(
                 return;
             }
         };
-        // Resolve new project opens and classify source using the same reusable syntax engine.
-        let reply = crate::reload_read::prepare(request.request, request.workspace, &syntax);
+        // Resolve new project opens and classify source using the same reusable syntax engine,
+        // building it on the first request and keeping it for later requests.
+        // What: `get_or_insert_with` builds the engine once when the slot is empty;
+        //       `SyntaxEngine::new` is the function it calls to make one.
+        // Why: A worker created at startup and never asked to read has no engine to build or keep.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // syntax ??= SyntaxEngine.new();
+        // ```
+        let engine = syntax.get_or_insert_with(SyntaxEngine::new);
+        let reply = crate::reload_read::prepare(request.request, request.workspace, engine);
         if let Err(error) = replies.send(reply) {
             tracing::debug!(%error, "source reload worker reply receiver closed");
             return;
