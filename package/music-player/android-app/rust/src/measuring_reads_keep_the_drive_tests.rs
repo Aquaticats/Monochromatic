@@ -1095,7 +1095,9 @@ fn a_fast_drive_with_a_slow_decoder_lets_others_go_on_and_keeps_pieces_together(
         .recv_timeout(A_HANG)
         .expect("the paused reader started");
     let other = one_reader(&card, &file, &turns, vec![0]);
-    other.recv_timeout(A_HANG).expect("another reader reads while one decodes");
+    other
+        .recv_timeout(A_HANG)
+        .expect("another reader reads while one decodes");
     gate.open();
     done_receiver
         .recv_timeout(A_HANG)
