@@ -1,0 +1,20 @@
+{
+  "native/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/origin_snapshot_mount_request.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "origin_snapshot_mount_request",
+    "why": "It reads the local request property of one add for its origin snapshot mount, beside the root modes that answer it."
+  },
+  "native/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/origin_snapshot_mount_handler.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "origin_snapshot_mount_handler",
+    "why": "It proves, mounts, unmounts and reconciles one add's read-only origin snapshot mount under the root handler that owns the sweep."
+  },
+  "native/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/origin_snapshot_mount_tests.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "origin_snapshot_mount_tests",
+    "why": "The unit controls of the origin snapshot mount request and handler belong beside the files they prove."
+  }
+}

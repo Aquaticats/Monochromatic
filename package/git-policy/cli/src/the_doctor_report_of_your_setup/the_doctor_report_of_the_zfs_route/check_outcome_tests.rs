@@ -107,6 +107,7 @@ fn every_check_name_is_unique() {
         Check::CheckoutRecord,
         Check::BackupCoverage,
         Check::Sanoid,
+        Check::OriginSnapshotMount,
     ];
     let names: BTreeSet<&'static str> = checks.iter().map(|check| return check.name()).collect();
     assert_eq!(

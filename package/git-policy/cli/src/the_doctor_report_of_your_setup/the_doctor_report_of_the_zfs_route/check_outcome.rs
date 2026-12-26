@@ -132,6 +132,8 @@ pub enum Check {
     BackupCoverage,
     /// Step 20's Sanoid coverage and exclusions.
     Sanoid,
+    /// The root handler's origin snapshot mounts of adds.
+    OriginSnapshotMount,
 }
 
 impl Check {
@@ -190,6 +192,7 @@ impl Check {
             Check::CheckoutRecord => "checkout-record",
             Check::BackupCoverage => "backup-coverage",
             Check::Sanoid => "sanoid",
+            Check::OriginSnapshotMount => "origin-snapshot-mount",
         };
     }
 }

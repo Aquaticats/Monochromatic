@@ -147,6 +147,15 @@ impl SweepRun {
 /// const run = sweep(context);
 /// ```
 pub fn sweep(context: &SweepContext<'_>) -> SweepRun {
+    let snapshot_lines: Vec<String> = crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_handler::reconcile_origin_snapshot_mounts(
+        &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_handler::OriginSnapshotMountPlaces::live(),
+        &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_handler::LiveOriginSnapshotMountCalls,
+        context.boot,
+        (context.time)(),
+    );
+    for line in snapshot_lines {
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn("originSnapshotMount", line.as_str());
+    }
     let mut reached: Vec<CloneOutcome> = Vec::new();
     let mut cursor: u64 = 0;
     let mut seen: usize = 0;

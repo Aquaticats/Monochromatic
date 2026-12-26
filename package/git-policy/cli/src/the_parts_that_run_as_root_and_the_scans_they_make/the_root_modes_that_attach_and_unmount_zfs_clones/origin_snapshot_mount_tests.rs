@@ -1,0 +1,608 @@
+//! What:
+//!  Unit controls of the root half's origin snapshot mount request:
+//!  the grammar,
+//!  each identity refusal against a fake pool,
+//!  the mount and unmount through fake kernel calls,
+//!  and each way a mount is left behind.
+//! Why:
+//!  The real mount needs a ZFS guest's kernel;
+//!  these controls prove every
+//!  decision and each take-away without this machine's `/proc` or `/run`.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! expect(answerOriginSnapshotRequest(places, calls, facts, verified, reader, checkout, ...)).toBeDefined();
+//! ```
+
+use super::origin_snapshot_mount_handler::{
+    ORIGIN_SNAPSHOT_MOUNT_ATTRIBUTES,
+    OriginSnapshotMountCalls,
+    OriginSnapshotMountPlaces,
+    OriginSnapshotMountRecord,
+    answer_origin_snapshot_request,
+    origin_snapshot_mount_doctor_lines,
+    owner_still_runs,
+    reconcile_origin_snapshot_mounts,
+};
+use super::origin_snapshot_mount_request::{
+    ORIGIN_SNAPSHOT_MOUNT_PROPERTY,
+    OriginSnapshotMountRequest,
+    RequestReading,
+    RequestRefusal,
+    help_lines,
+    parse_request,
+    read_request,
+    request_text,
+    root_half_does_not_know_request,
+    root_half_help_names_the_request,
+};
+use super::sweep_clone_check::{
+    VerifiedClone,
+    verify,
+};
+use super::sweep_dataset_facts::{
+    CloneObjectFacts,
+    DMU_OBJECT_SET_FILESYSTEM,
+    facts_of,
+};
+use super::sweep_dataset_reader::{
+    DatasetReader,
+    ReadFailure,
+};
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity;
+use monochromatic_zfs_request_to_openzfs_kernel_device::{
+    DatasetIdentity,
+    DmuObjsetStats,
+    NvList,
+};
+use std::ffi::OsStr;
+use std::fs::File;
+use std::os::unix::fs::MetadataExt;
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+const PARENT: &str = "zpcachyos/nosnap/clones";
+const CLONE: &str = "zpcachyos/nosnap/clones/one";
+const CHECKOUT_DATASET: &str = "zpcachyos/nosnap/checkout";
+const CLONE_GUID: u64 = 12_345_678_901_234_567_890;
+const SNAPSHOT_GUID: u64 = 11_111_111_111_111_111_111;
+const OTHER_GUID: u64 = 22_222_222_222_222_222_222;
+const CREATETXG: u64 = 987_654;
+const ORIGIN: &str = "zpcachyos/nosnap/checkout@git-worktree-clone-origin-0011223344556677";
+const NONCE: &str = "00112233445566778899aabbccddeeff";
+const BOOT: &str = "00112233-4455-6677-8899-aabbccddeeff";
+const TIME: &str = "2026-12-25T19:48:00-05:00";
+
+/// One fixture folder of this control,
+/// removed when the control ends.
+struct Fixture {
+    root: PathBuf,
+    places: OriginSnapshotMountPlaces,
+    checkout: PathBuf,
+    account: u32,
+}
+
+impl Fixture {
+    fn made(name: &str) -> Self {
+        let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
+            format!("origin-snapshot-{name}").as_str(),
+        );
+        let _ = std::fs::remove_dir_all(root.as_path());
+        let checkout: PathBuf = root.join("Monochromatic");
+        std::fs::create_dir_all(checkout.as_path()).expect("the checkout folder");
+        let account: u32 = std::fs::metadata(root.as_path()).expect("root facts").uid();
+        let base: PathBuf = root.join("origin-snapshots");
+        let receipts: ReceiptsFolder = ReceiptsFolder::at(root.join("results"), account);
+        let places: OriginSnapshotMountPlaces =
+            OriginSnapshotMountPlaces::at(base, account, receipts);
+        return Self {
+            root,
+            places,
+            checkout,
+            account,
+        };
+    }
+}
+
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(self.root.as_path());
+    }
+}
+
+/// A fake pool holding one snapshot.
+struct FakePool {
+    snapshot: Option<DatasetIdentity>,
+}
+
+impl DatasetReader for FakePool {
+    fn identity(
+        &self,
+        dataset: &str,
+    ) -> Result<DatasetIdentity, ReadFailure> {
+        if dataset == ORIGIN {
+            return match &self.snapshot {
+                Some(identity) => Ok(identity.clone()),
+                None => Err(ReadFailure::at(String::from("not there"))),
+            };
+        }
+        return Err(ReadFailure::at(String::from("not there")));
+    }
+
+    fn next_child(
+        &self,
+        _parent: &str,
+        _cursor: u64,
+    ) -> Result<Option<super::sweep_dataset_reader::ListedChild>, String> {
+        return Ok(None);
+    }
+}
+
+fn stats(
+    guid: u64,
+    is_snapshot: u8,
+    createtxg: u64,
+    origin: &str,
+) -> DmuObjsetStats {
+    let mut origin_bytes: [u8; 256] = [0; 256];
+    origin_bytes[..origin.len()].copy_from_slice(origin.as_bytes());
+    return DmuObjsetStats {
+        dds_num_clones: 0,
+        dds_creation_txg: createtxg,
+        dds_guid: guid,
+        dds_type: DMU_OBJECT_SET_FILESYSTEM,
+        dds_is_snapshot: is_snapshot,
+        dds_inconsistent: 0,
+        dds_redacted: 0,
+        dds_origin: origin_bytes,
+        dds_flags: 0,
+    };
+}
+
+fn pair(
+    value: &str,
+    source: &str,
+) -> NvList {
+    let mut list: NvList = NvList::new();
+    list.add_str("value", value);
+    list.add_str("source", source);
+    return list;
+}
+
+fn request_mount(account: u32) -> OriginSnapshotMountRequest {
+    return OriginSnapshotMountRequest {
+        operation: MountOperation::Mount,
+        nonce: RequestNonce::parse(NONCE).expect("nonce"),
+        dataset_guid: DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid"),
+        snapshot_guid: DatasetGuid::parse(SNAPSHOT_GUID.to_string().as_str()).expect("guid"),
+        snapshot_createtxg: CREATETXG,
+        account,
+        owner_pid: std::process::id() as i64,
+        owner_birth: current_birth_identity().expect("birth"),
+    };
+}
+
+fn facts_with_request(request: &OriginSnapshotMountRequest) -> (CloneObjectFacts, VerifiedClone) {
+    let mut properties: NvList = NvList::new();
+    properties.add_nvlist("mountpoint", pair("legacy", CLONE));
+    properties.add_nvlist("setuid", pair("0", CLONE));
+    properties.add_nvlist("devices", pair("0", CLONE));
+    properties.add_nvlist(
+        ORIGIN_SNAPSHOT_MOUNT_PROPERTY,
+        pair(request_text(request).as_str(), CLONE),
+    );
+    let identity: DatasetIdentity = DatasetIdentity {
+        stats: stats(CLONE_GUID, 0, 42, ORIGIN),
+        properties,
+    };
+    let facts: CloneObjectFacts = facts_of(CLONE, &identity);
+    let verified: VerifiedClone = verify(&facts, PARENT, CHECKOUT_DATASET).expect("verified");
+    return (facts, verified);
+}
+
+fn snapshot_identity() -> DatasetIdentity {
+    return DatasetIdentity {
+        stats: stats(SNAPSHOT_GUID, 1, CREATETXG, ""),
+        properties: NvList::new(),
+    };
+}
+
+/// Fake kernel calls recording what they were asked.
+struct FakeCalls {
+    mounts: std::cell::RefCell<Vec<(String, u64)>>,
+    unmounts: std::cell::RefCell<u32>,
+    failed_unmount_errno: std::cell::Cell<i32>,
+    mount_error: std::cell::RefCell<Option<String>>,
+}
+
+impl FakeCalls {
+    fn new() -> Self {
+        return Self {
+            mounts: std::cell::RefCell::new(Vec::new()),
+            unmounts: std::cell::RefCell::new(0),
+            failed_unmount_errno: std::cell::Cell::new(0),
+            mount_error: std::cell::RefCell::new(None),
+        };
+    }
+}
+
+impl OriginSnapshotMountCalls for FakeCalls {
+    fn mount(
+        &self,
+        source: &str,
+        _folder: &File,
+        attributes: u64,
+    ) -> Result<u64, String> {
+        if let Some(error) = self.mount_error.borrow().clone() {
+            return Err(error);
+        }
+        self.mounts
+            .borrow_mut()
+            .push((String::from(source), attributes));
+        return Ok(77);
+    }
+
+    fn unmount(&self, _folder: &File) -> Result<(), (i32, String)> {
+        *self.unmounts.borrow_mut() += 1;
+        if self.failed_unmount_errno.get() != 0 {
+            return Err((self.failed_unmount_errno.get(), String::from("Busy")));
+        }
+        return Ok(());
+    }
+
+    fn mount_id(&self, _folder: &File) -> Result<u64, String> {
+        return Ok(1);
+    }
+
+    fn remove_dir(
+        &self,
+        base: &File,
+        name: &str,
+    ) -> Result<(), String> {
+        return match rustix::fs::unlinkat(base, OsStr::new(name), rustix::fs::AtFlags::REMOVEDIR) {
+            Ok(()) => Ok(()),
+            Err(error) => Err(error.to_string()),
+        };
+    }
+}
+
+fn answer(
+    fixture: &Fixture,
+    calls: &FakeCalls,
+    facts: &CloneObjectFacts,
+    verified: &VerifiedClone,
+    pool: &FakePool,
+) -> Result<Option<String>, String> {
+    return answer_origin_snapshot_request(
+        &fixture.places,
+        calls,
+        facts,
+        verified,
+        pool,
+        fixture.checkout.as_path(),
+        CHECKOUT_DATASET,
+        BOOT,
+        TIME,
+    );
+}
+
+fn write_record(
+    fixture: &Fixture,
+    record: &OriginSnapshotMountRecord,
+    mount_id: &str,
+) {
+    std::fs::create_dir_all(fixture.places.records().as_path()).expect("records folder");
+    let path: PathBuf = fixture.places.records().join(record.dataset_guid.file_name());
+    std::fs::write(
+        path.as_path(),
+        format!(
+            "v1\nclone={}\ndatasetGuid={}\nnonce={}\nsource={}\nsnapshotGuid={}\nsnapshotCreatetxg={}\naccount={}\nownerPid={}\nownerBirth={}\nmountId={}\n",
+            record.clone,
+            record.dataset_guid.file_name(),
+            record.nonce.as_str(),
+            record.source,
+            record.snapshot_guid.file_name(),
+            record.snapshot_createtxg,
+            record.account,
+            record.owner_pid,
+            record.owner_birth,
+            mount_id
+        )
+        .as_bytes(),
+    )
+    .expect("record written");
+}
+
+/// The grammar reads a request it wrote,
+/// and the help marker tells halves apart.
+#[test]
+fn a_request_round_trips_and_help_carries_its_marker() {
+    let fixture: Fixture = Fixture::made("grammar");
+    let request: OriginSnapshotMountRequest = request_mount(fixture.account);
+    assert_eq!(
+        parse_request(request_text(&request).as_str()).expect("parsed"),
+        request
+    );
+    let (facts, _verified) = facts_with_request(&request);
+    assert!(matches!(
+        read_request(Some(&facts.properties), CLONE),
+        RequestReading::Request(_)
+    ));
+    assert!(root_half_help_names_the_request(help_lines().as_str()));
+    assert!(!root_half_help_names_the_request("no such words"));
+    assert!(root_half_does_not_know_request("no mode").contains("today's order"));
+}
+
+/// The grammar refuses each malformed shape.
+#[test]
+fn malformed_requests_are_refused() {
+    let good: &str = "v1|00112233445566778899aabbccddeeff|mount|1|2|3|0|4|linux:1";
+    assert!(parse_request(good).is_ok());
+    assert!(matches!(
+        parse_request("v1|00112233445566778899aabbccddeeff|mount"),
+        Err(RequestRefusal::FieldCount { .. })
+    ));
+    assert!(matches!(
+        parse_request("v2|00112233445566778899aabbccddeeff|mount|1|2|3|0|4|linux:1"),
+        Err(RequestRefusal::WrongVersion { .. })
+    ));
+    assert!(matches!(
+        parse_request("v1|00112233445566778899aabbccddeeff|other|1|2|3|0|4|linux:1"),
+        Err(RequestRefusal::UnknownOperation { .. })
+    ));
+    assert!(matches!(
+        parse_request("v1|00112233445566778899aabbccddeef|mount|1|2|3|0|4|linux:1"),
+        Err(RequestRefusal::Nonce(_))
+    ));
+    assert!(matches!(
+        parse_request("v1|00112233445566778899aabbccddeeff|mount|01|2|3|0|4|linux:1"),
+        Err(RequestRefusal::Guid(_))
+    ));
+    assert!(matches!(
+        parse_request("v1|00112233445566778899aabbccddeeff|mount|1|2|03|0|4|linux:1"),
+        Err(RequestRefusal::Count { .. })
+    ));
+    assert!(matches!(
+        parse_request("v1|00112233445566778899aabbccddeeff|mount|1|2|3|0|0|linux:1"),
+        Err(RequestRefusal::OwnerPid { .. })
+    ));
+    assert!(matches!(
+        parse_request("v1|00112233445566778899aabbccddeeff|mount|1|2|3|0|4|bad birth"),
+        Err(RequestRefusal::OwnerBirth { .. })
+    ));
+}
+
+/// Every identity mismatch is refused and no mount is made.
+#[test]
+fn each_identity_mismatch_is_refused() {
+    let fixture: Fixture = Fixture::made("identity");
+    let calls: FakeCalls = FakeCalls::new();
+    let pool: FakePool = FakePool {
+        snapshot: Some(snapshot_identity()),
+    };
+    let base: OriginSnapshotMountRequest = request_mount(fixture.account);
+    let mut cases: Vec<(&str, OriginSnapshotMountRequest)> = Vec::new();
+    let mut wrong_dataset: OriginSnapshotMountRequest = base.clone();
+    wrong_dataset.dataset_guid =
+        DatasetGuid::parse(OTHER_GUID.to_string().as_str()).expect("guid");
+    cases.push(("dataset-guid", wrong_dataset));
+    let mut wrong_snapshot: OriginSnapshotMountRequest = base.clone();
+    wrong_snapshot.snapshot_guid =
+        DatasetGuid::parse(OTHER_GUID.to_string().as_str()).expect("guid");
+    cases.push(("snapshot-guid", wrong_snapshot));
+    let mut wrong_txg: OriginSnapshotMountRequest = base.clone();
+    wrong_txg.snapshot_createtxg = 1;
+    cases.push(("snapshot-createtxg", wrong_txg));
+    let mut wrong_account: OriginSnapshotMountRequest = base.clone();
+    wrong_account.account += 1;
+    cases.push(("account", wrong_account));
+    let mut dead_owner: OriginSnapshotMountRequest = base.clone();
+    dead_owner.owner_pid = 999_999;
+    dead_owner.owner_birth = String::from("linux:1");
+    cases.push(("owner-gone", dead_owner));
+    for (step, request) in cases {
+        let (facts, verified) = facts_with_request(&request);
+        let result: Result<Option<String>, String> =
+            answer(&fixture, &calls, &facts, &verified, &pool);
+        let line: String = result.expect("a refusal receipt").expect("a line");
+        assert!(line.contains("refused"), "{step}: {line}");
+        assert_eq!(*calls.unmounts.borrow(), 0, "{step}");
+    }
+    // A snapshot of another dataset is refused too.
+    let (mut other_facts, verified) = facts_with_request(&base);
+    let other_identity: DatasetIdentity = DatasetIdentity {
+        stats: stats(CLONE_GUID, 0, 42, "zpcachyos/nosnap/other@git-worktree-clone-origin-0011223344556677"),
+        properties: other_facts.properties.clone(),
+    };
+    other_facts = facts_of(CLONE, &other_identity);
+    let _ = answer(&fixture, &calls, &other_facts, &verified, &pool)
+        .expect("a refusal receipt");
+    assert!(calls.mounts.borrow().is_empty());
+}
+
+/// A proved mount mounts read-only and answers with a done receipt;
+/// its unmount takes it away.
+#[test]
+fn a_proved_mount_is_read_only_private_and_unmounted_by_its_own_request() {
+    let fixture: Fixture = Fixture::made("mount");
+    let pool: FakePool = FakePool {
+        snapshot: Some(snapshot_identity()),
+    };
+    let calls: FakeCalls = FakeCalls::new();
+    let request: OriginSnapshotMountRequest = request_mount(fixture.account);
+    let (facts, verified) = facts_with_request(&request);
+    let line: String = answer(&fixture, &calls, &facts, &verified, &pool)
+        .expect("mounted")
+        .expect("a line");
+    assert!(line.contains("mounted"), "{line}");
+    assert_eq!(calls.mounts.borrow().len(), 1);
+    assert_eq!(calls.mounts.borrow()[0].1, ORIGIN_SNAPSHOT_MOUNT_ATTRIBUTES);
+    assert_ne!(ORIGIN_SNAPSHOT_MOUNT_ATTRIBUTES & libc::MOUNT_ATTR_RDONLY, 0);
+    assert_ne!(ORIGIN_SNAPSHOT_MOUNT_ATTRIBUTES & libc::MOUNT_ATTR_NOSUID, 0);
+    assert_ne!(ORIGIN_SNAPSHOT_MOUNT_ATTRIBUTES & libc::MOUNT_ATTR_NODEV, 0);
+    let guid: DatasetGuid = DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid");
+    let receipt = fixture
+        .places
+        .receipts
+        .read(guid)
+        .expect("read")
+        .expect("done receipt");
+    assert_eq!(receipt.outcome, ReceiptOutcome::Done);
+    assert_eq!(receipt.operation, MountOperation::Mount);
+    assert_eq!(receipt.nonce.as_str(), NONCE);
+    assert!(receipt.mount.is_some());
+    assert!(origin_snapshot_mount_doctor_lines(&fixture.places)
+        .iter()
+        .any(|line| line.contains("a snapshot mount stands")));
+    let unmount_request: OriginSnapshotMountRequest = OriginSnapshotMountRequest {
+        operation: MountOperation::Unmount,
+        ..request.clone()
+    };
+    let (unmount_facts, _) = facts_with_request(&unmount_request);
+    let unmount_line: String = answer(&fixture, &calls, &unmount_facts, &verified, &pool)
+        .expect("unmounted")
+        .expect("a line");
+    assert!(unmount_line.contains("unmounted"), "{unmount_line}");
+    assert_eq!(*calls.unmounts.borrow(), 1);
+    assert!(!fixture.places.private_path(&request.nonce).exists());
+}
+
+/// An add killed leaves its mount;
+/// the next sweep takes it away.
+#[test]
+fn a_mount_left_by_a_killed_add_is_taken_away_by_the_next_sweep() {
+    let fixture: Fixture = Fixture::made("killed-add");
+    let calls: FakeCalls = FakeCalls::new();
+    let request: OriginSnapshotMountRequest = request_mount(fixture.account);
+    std::fs::create_dir_all(fixture.places.private_path(&request.nonce).as_path()).expect("private");
+    let record: OriginSnapshotMountRecord = OriginSnapshotMountRecord {
+        clone: String::from(CLONE),
+        dataset_guid: DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid"),
+        nonce: request.nonce.clone(),
+        source: String::from(ORIGIN),
+        snapshot_guid: request.snapshot_guid,
+        snapshot_createtxg: CREATETXG,
+        account: fixture.account,
+        owner_pid: 999_999,
+        owner_birth: String::from("linux:1"),
+        mount_id: Some(77),
+    };
+    write_record(&fixture, &record, "77");
+    let lines: Vec<String> = reconcile_origin_snapshot_mounts(&fixture.places, &calls, BOOT, TIME);
+    assert!(
+        lines.iter().any(|line| line.contains("no longer runs")),
+        "{lines:?}"
+    );
+    assert_eq!(*calls.unmounts.borrow(), 1);
+    assert!(!fixture
+        .places
+        .records()
+        .join(CLONE_GUID.to_string())
+        .exists());
+}
+
+/// A handler killed between mount and receipt leaves the record without a mount id;
+/// the next sweep finds the mount and files the receipt.
+#[test]
+fn a_kill_between_mount_and_receipt_is_finished_without_unmounting() {
+    let fixture: Fixture = Fixture::made("killed-handler");
+    let request: OriginSnapshotMountRequest = request_mount(fixture.account);
+    std::fs::create_dir_all(fixture.places.private_path(&request.nonce).as_path()).expect("private");
+    let record: OriginSnapshotMountRecord = OriginSnapshotMountRecord {
+        clone: String::from(CLONE),
+        dataset_guid: DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid"),
+        nonce: request.nonce.clone(),
+        source: String::from(ORIGIN),
+        snapshot_guid: request.snapshot_guid,
+        snapshot_createtxg: CREATETXG,
+        account: fixture.account,
+        owner_pid: request.owner_pid,
+        owner_birth: request.owner_birth.clone(),
+        mount_id: None,
+    };
+    write_record(&fixture, &record, "none");
+    struct MountedCalls;
+    impl OriginSnapshotMountCalls for MountedCalls {
+        fn mount(
+            &self,
+            _source: &str,
+            _folder: &File,
+            _attributes: u64,
+        ) -> Result<u64, String> {
+            return Ok(5);
+        }
+        fn unmount(&self, _folder: &File) -> Result<(), (i32, String)> {
+            panic!("must not unmount a standing mount");
+        }
+        fn mount_id(&self, _folder: &File) -> Result<u64, String> {
+            return Ok(88);
+        }
+        fn remove_dir(
+            &self,
+            _base: &File,
+            _name: &str,
+        ) -> Result<(), String> {
+            return Ok(());
+        }
+    }
+    let lines: Vec<String> =
+        reconcile_origin_snapshot_mounts(&fixture.places, &MountedCalls, BOOT, TIME);
+    assert!(
+        lines.iter().any(|line| line.contains("filed again")),
+        "{lines:?}"
+    );
+    let receipt = fixture
+        .places
+        .receipts
+        .read(DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid"))
+        .expect("read")
+        .expect("receipt");
+    assert_eq!(receipt.outcome, ReceiptOutcome::Done);
+    assert_eq!(receipt.nonce, request.nonce);
+    assert!(owner_still_runs(
+        request.owner_pid,
+        request.owner_birth.as_str()
+    ));
+}
+
+/// A busy unmount leaves the mount and says so,
+/// and a later sweep reports it in doctor.
+#[test]
+fn a_busy_unmount_leaves_the_mount_and_names_it_to_doctor() {
+    let fixture: Fixture = Fixture::made("busy");
+    let pool: FakePool = FakePool {
+        snapshot: Some(snapshot_identity()),
+    };
+    let calls: FakeCalls = FakeCalls::new();
+    let request: OriginSnapshotMountRequest = request_mount(fixture.account);
+    let (facts, verified) = facts_with_request(&request);
+    answer(&fixture, &calls, &facts, &verified, &pool).expect("mounted");
+    calls.failed_unmount_errno.set(libc::EBUSY);
+    let unmount_request: OriginSnapshotMountRequest = OriginSnapshotMountRequest {
+        operation: MountOperation::Unmount,
+        ..request.clone()
+    };
+    let (unmount_facts, _) = facts_with_request(&unmount_request);
+    let refused: Result<Option<String>, String> =
+        answer(&fixture, &calls, &unmount_facts, &verified, &pool);
+    assert!(refused.is_err());
+    assert!(refused.unwrap_err().contains("still mounted"));
+    let receipt = fixture
+        .places
+        .receipts
+        .read(DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid"))
+        .expect("read")
+        .expect("receipt");
+    assert_eq!(receipt.outcome, ReceiptOutcome::Cancelled);
+    assert!(origin_snapshot_mount_doctor_lines(&fixture.places)
+        .iter()
+        .any(|line| line.contains("a snapshot mount stands")));
+    let _ = Path::new(".");
+}

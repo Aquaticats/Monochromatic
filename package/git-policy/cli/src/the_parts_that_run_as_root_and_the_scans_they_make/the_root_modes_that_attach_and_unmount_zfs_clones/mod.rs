@@ -751,6 +751,13 @@ pub mod holder_scan_mode;
 /// The administrator's adoption of a replacement parent folder.
 pub mod adopt_worktree_parent_mode;
 
+/// The root half's origin snapshot mount request,
+/// its proof and its take-away.
+pub(crate) mod origin_snapshot_mount_handler;
+
+/// The grammar and reading of one add's origin snapshot mount request.
+pub(crate) mod origin_snapshot_mount_request;
+
 /// What the checkout record holds,
 /// the field a later run finds different and why the mode recorded nothing.
 pub mod record_checkout_mode_record;

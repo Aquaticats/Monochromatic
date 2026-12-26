@@ -271,6 +271,8 @@ pub struct RouteFacts {
     pub sanoid: SanoidReport,
     /// The clones whose records say they are settling.
     pub settling: SettlingClonesFacts,
+    /// What the root handler's origin snapshot mount records say.
+    pub origin_snapshot_mounts: Vec<String>,
 }
 
 /// What:
@@ -390,6 +392,20 @@ pub(crate) fn route_checks_with_inventory(
     reports.push(CheckReport::new(
         Check::UnresolvedRequests,
         check_unresolved_requests(&facts.requests, facts.live_boot.as_str()),
+    ));
+    let snapshot_mount_outcome: CheckOutcome = if facts.origin_snapshot_mounts.is_empty() {
+        CheckOutcome::Pass {
+            detail: String::from("no origin snapshot mount stands"),
+        }
+    } else {
+        CheckOutcome::Finding {
+            field: String::from("mount"),
+            detail: facts.origin_snapshot_mounts.join("; "),
+        }
+    };
+    reports.push(CheckReport::new(
+        Check::OriginSnapshotMount,
+        snapshot_mount_outcome,
     ));
     reports.push(CheckReport::new(
         Check::StagingFolder,

@@ -166,6 +166,30 @@ fn sweep_one_clone_once(
             Ok(verified) => verified,
             Err(refusal) => return refused_by_the_checks(context, name, &facts, &refusal),
         };
+    // What: the clone's own origin snapshot mount request is answered before the old
+    //  desired-state intent is read, so a new account half's request is handled while an
+    //  older account half's clone still follows exactly its old path.
+    // Why: the snapshot request and the clone mount intent are independent properties.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const snapshotLine = answerOriginSnapshotRequest(facts, verified, context);
+    // ```
+    match crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_handler::answer_origin_snapshot_request(
+        &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_handler::OriginSnapshotMountPlaces::live(),
+        &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_handler::LiveOriginSnapshotMountCalls,
+        &facts,
+        &verified,
+        context.reader,
+        context.checkout,
+        context.checkout_dataset,
+        context.boot,
+        (context.time)(),
+    ) {
+        Ok(Some(line)) => debug(TAG, line.as_str()),
+        Ok(None) => {}
+        Err(said) => warn(TAG, said.as_str()),
+    }
     if is_destruction_owed(Some(&facts.properties), name) {
         return CloneOutcome::NothingAsked {
             name: String::from(name),
