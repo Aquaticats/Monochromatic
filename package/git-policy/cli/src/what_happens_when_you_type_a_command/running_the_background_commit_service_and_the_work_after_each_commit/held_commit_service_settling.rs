@@ -288,7 +288,11 @@ impl HeldService {
                 );
                 self.waiting.insert(key.clone());
                 self.last.insert(key.clone(), fingerprint);
-                if known.is_none() || known.as_ref().is_some_and(holder_alive) || !pause {
+                // Only a pause tries a standing lock,
+                //  and only while no living Git is known to hold it:
+                //  a holder that ended before the first look was never seen,
+                //  and nothing else would ever try that lock again.
+                if !pause || known.as_ref().is_some_and(holder_alive) {
                     continue;
                 }
             }
