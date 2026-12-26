@@ -492,6 +492,11 @@ val musicPlayerRustFeatures: List<String> =
 // const tree = fileTree(repositoryRoot, { include: [...directories.map((dir) => `${relative(repositoryRoot, dir)}/**`), '.cargo/config.toml'], exclude: ['**/target/**'] });
 // ```
 val pathDependencyDirectories: List<File> = cargoPathPackageDirectories(headingNativeDir.file("Cargo.toml").asFile)
+val pathDependencyTopLevelFiles: FileCollection = files(pathDependencyDirectories.flatMap { directory ->
+    listOf("Cargo.toml", "Cargo.lock", "build.rs", "uniffi.toml")
+        .map { name -> File(directory, name) }
+        .filter { file -> file.isFile }
+})
 val rustSourceInputs: FileTree = fileTree(repositoryRoot) {
     pathDependencyDirectories.forEach { directory ->
         // What:
@@ -788,7 +793,7 @@ abstract class BuildHeadingHostTask @Inject constructor(
 // files are never rewritten; the generator's own settings come from search-core/uniffi.toml.
 val generateUniffiKotlin: TaskProvider<GenerateUniffiKotlinTask> = tasks.register<GenerateUniffiKotlinTask>("generateUniffiKotlin") {
     rustDirectory.set(headingNativeDir)
-    sources.from(rustSourceInputs, uniffiBindgenSourceInputs)
+    sources.from(rustSourceInputs, pathDependencyTopLevelFiles, uniffiBindgenSourceInputs)
     rustToolchain.set(rustToolchainIdentity)
     hostTarget.set(rustHostTarget)
     profile.set("release")
@@ -800,7 +805,7 @@ val generateUniffiKotlin: TaskProvider<GenerateUniffiKotlinTask> = tasks.registe
 
 val buildHeadingHost: TaskProvider<BuildHeadingHostTask> = tasks.register<BuildHeadingHostTask>("buildHeadingHost") {
     rustDirectory.set(headingNativeDir)
-    sources.from(rustSourceInputs)
+    sources.from(rustSourceInputs, pathDependencyTopLevelFiles)
     rustToolchain.set(rustToolchainIdentity)
     hostTarget.set(rustHostTarget)
     profile.set("debug")
