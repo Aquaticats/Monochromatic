@@ -2,7 +2,7 @@
 Title=Music Player
 Name=dev.monochromatic.musicplayer
 Branch=stable
-Url=https://music-player-flatpak.aquaticat.workers.dev/repo/
+Url=@MUSIC_PLAYER_FLATPAK_REPOSITORY_URL@/repo/
 SuggestRemoteName=music-player
 Homepage=https://aquati.cat
 IsRuntime=false

@@ -1,6 +1,6 @@
 [Flatpak Repo]
 Title=Music Player
-Url=https://music-player-flatpak.aquaticat.workers.dev/repo/
+Url=@MUSIC_PLAYER_FLATPAK_REPOSITORY_URL@/repo/
 Homepage=https://aquati.cat
 Comment=Desktop music player
 Description=Updates for the desktop music player

@@ -270,6 +270,7 @@ async function publishFlatpakRepository(): Promise<void> {
           await renderedTemplate({
             templatePath: join(DESCRIPTION_TEMPLATE_DIRECTORY, FLATPAKREPO_FILE_NAME,),
             publicKeyBase64,
+            repositoryUrl: baseUrl,
           },),
           'utf8',
         ),
@@ -280,6 +281,7 @@ async function publishFlatpakRepository(): Promise<void> {
           await renderedTemplate({
             templatePath: join(DESCRIPTION_TEMPLATE_DIRECTORY, FLATPAKREF_FILE_NAME,),
             publicKeyBase64,
+            repositoryUrl: baseUrl,
           },),
           'utf8',
         ),
@@ -389,6 +391,10 @@ async function publishFlatpakRepository(): Promise<void> {
       ...changed,
       ...changedDescriptions,
     ],);
+    /**
+     Bytes uploaded by this run.
+     */
+    let uploadedBytes = 0;
     for (const path of pathsToUpload) {
       /**
        Rendered description file bytes, when this key is one of them.
@@ -409,8 +415,10 @@ async function publishFlatpakRepository(): Promise<void> {
         body = descriptionBytes;
       }
       await uploadRepositoryFile({ baseUrl, path, body, writeToken, },);
+      uploadedBytes += body.byteLength;
+      say(`uploaded ${path} ${String(body.byteLength,)} bytes`,);
     }
-    say(`Flatpak repository now serves version ${version} (commit ${String(commit,)}); uploaded ${String(pathsToUpload.length,)} file(s), skipped ${String(afterFiles.length - changed.length,)} unchanged repository file(s).`,);
+    say(`Flatpak repository now serves version ${version} (commit ${String(commit,)}); uploaded ${String(pathsToUpload.length,)} file(s) ${String(uploadedBytes,)} bytes, skipped ${String(afterFiles.length - changed.length,)} unchanged repository file(s).`,);
   }
   finally {
     await stopGnupgAgent(gnupgHome,);

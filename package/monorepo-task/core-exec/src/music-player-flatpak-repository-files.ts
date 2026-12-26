@@ -33,6 +33,11 @@ export const FLATPAKREF_FILE_NAME = 'music-player.flatpakref';
 export const GPG_KEY_PLACEHOLDER = '@MUSIC_PLAYER_FLATPAK_GPG_KEY@';
 
 /**
+ Text in both templates replaced with the Worker origin.
+ */
+export const REPOSITORY_URL_PLACEHOLDER = '@MUSIC_PLAYER_FLATPAK_REPOSITORY_URL@';
+
+/**
  Local lock file OSTree writes beside the repository's `config`.
  */
 const OSTREE_LOCK_FILE_NAME = '.lock';
@@ -172,6 +177,8 @@ export async function localRepositoryFiles({
 
  @param publicKeyBase64 - base64 of the concatenated binary public keys
 
+ @param repositoryUrl - Worker origin with no trailing slash
+
  @returns template text with {@link GPG_KEY_PLACEHOLDER} replaced
 
  @throws {@link Error} When the template does not contain the placeholder
@@ -184,9 +191,11 @@ export async function localRepositoryFiles({
 export async function renderedTemplate({
   templatePath,
   publicKeyBase64,
+  repositoryUrl,
 }: {
   readonly templatePath: string;
   readonly publicKeyBase64: string;
+  readonly repositoryUrl: string;
 }): Promise<string> {
   /**
    Template text as committed.
@@ -201,7 +210,11 @@ export async function renderedTemplate({
   return template.replaceAll(
     GPG_KEY_PLACEHOLDER,
     publicKeyBase64,
-  );
+  )
+    .replaceAll(
+      REPOSITORY_URL_PLACEHOLDER,
+      repositoryUrl,
+    );
 }
 
 /**
