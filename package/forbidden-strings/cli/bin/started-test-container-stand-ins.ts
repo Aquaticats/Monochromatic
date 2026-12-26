@@ -359,7 +359,10 @@ export async function manifestOf(evidence: string,): Promise<Manifest> {
     ),
     'utf8',
   ),);
-  assert.ok(isManifest(parsed,), 'manifest.json has the manifest shape',);
+  assert.ok(
+    isManifest(parsed,),
+    'manifest.json has the manifest shape',
+  );
   return parsed;
 }
 
@@ -378,7 +381,16 @@ export async function manifestOf(evidence: string,): Promise<Manifest> {
 function isManifest(value: unknown,): value is Manifest {
   if ((typeof value) !== 'object') return false;
   if (value === null) return false;
-  return ['command', 'base', 'baseImageId', 'image', 'head', 'version', 'sources', 'tools',]
+  return [
+    'command',
+    'base',
+    'baseImageId',
+    'image',
+    'head',
+    'version',
+    'sources',
+    'tools',
+  ]
     .every(function isHeld(field: string,): boolean {
       return field in value;
     },);
