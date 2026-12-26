@@ -4548,7 +4548,7 @@ fn settle_all(world: &World) {
 fn an_amend_of_the_same_file_waits_behind_the_held_commit() {
     let (world, lock) = base_world("service-land-amend-same-file");
     plant_lock(lock.as_path());
-    let first: CommitRequest = request(&world, "first", "f.txt", "first\n");
+    let first: CommitRequest = request(&world, "first", "f.txt", "base f\nheld line\n");
     let held = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
     assert!(
         matches!(held.as_slice(), [Outcome::Held { .. }]),
@@ -4559,7 +4559,7 @@ fn an_amend_of_the_same_file_waits_behind_the_held_commit() {
         &world,
         "amend",
         "message of amended",
-        &[("f.txt", "first\namended extra\n")],
+        &[("f.txt", "base f\nheld line\namend extra\n")],
     );
     plant_lock(lock.as_path());
     let outcomes = land_batch(&world.context, 2, std::slice::from_ref(&amend)).expect("held");
@@ -4586,12 +4586,12 @@ fn an_amend_of_the_same_file_waits_behind_the_held_commit() {
     );
     assert_eq!(
         git_text(world.repo.as_path(), &["show", "HEAD^:f.txt"]),
-        "first",
+        "base f\nheld line",
         "the held commit keeps its own content"
     );
     assert_eq!(
         git_text(world.repo.as_path(), &["show", "HEAD:f.txt"]),
-        "first\namended extra",
+        "base f\nheld line\namend extra",
         "the amend's change is there once"
     );
     remove(world.root.as_path());
