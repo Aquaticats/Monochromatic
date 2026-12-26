@@ -395,6 +395,17 @@
 //!   the mode's own entry:
 //!   the record it reads and the files it writes or prints.
 //!
+//! - `origin_snapshot_mount_request.rs`:
+//!   the grammar and reading of one add's origin snapshot mount request.
+//!
+//! - `origin_snapshot_mount_handler.rs`:
+//!   the root half's work on an add's origin snapshot mount request:
+//!   proving it,
+//!   mounting the snapshot read-only,
+//!   answering with a receipt,
+//!   taking the mount away,
+//!   and reconciling a mount left behind.
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // the_root_modes_that_attach_and_unmount_zfs_clones/index.ts: one `export * from './file'` per module below.
