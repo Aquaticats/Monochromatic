@@ -146,8 +146,8 @@ mod tests {
     };
     use std::fs;
     use std::os::unix::fs::PermissionsExt;
+    use std::path::PathBuf;
     use std::process::Command;
-    use tempfile::TempDir;
 
     /// Run the words in a shell against a fake `nproc` and a fake `/proc/meminfo`.
     ///
@@ -159,7 +159,11 @@ mod tests {
     ) -> String {
         // Make a disposable folder holding the fake nproc and meminfo.
         // Why: The words must read a guest's own values without touching this machine's.
-        let folder = TempDir::new().expect("temp dir");
+        // The folder stands below this package's build folder.
+        // Why: The device behind the system's temporary folder is unknown.
+        let parent: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target");
+        fs::create_dir_all(parent.as_path()).expect("target folder exists");
+        let folder = tempfile::tempdir_in(parent.as_path()).expect("temp dir");
         let bin = folder.path().join("bin");
         fs::create_dir_all(bin.as_path()).expect("bin folder");
         let nproc = bin.join("nproc");
