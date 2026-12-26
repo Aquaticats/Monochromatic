@@ -265,7 +265,7 @@ fn start_exchange_helper(
             c
         }
         _ if account_makes_namespace => {
-            /// The shell words the account's own namespace helper runs.
+            // The shell words the account's own namespace helper runs.
             let inner: String = format!(
                 "unshare --user --map-root-user --mount --propagation private sh {} {} {} {} {} {}",
                 script.display(),
@@ -281,7 +281,7 @@ fn start_exchange_helper(
         }
         _ => {
             let mut c: Command = Command::new("unshare");
-            /// The command that makes the namespace as root and then becomes the account.
+            // The command that makes the namespace as root and then becomes the account.
             let inner: String = format!(
                 "exec setpriv --reuid={uid} --regid={gid} --clear-groups sh {} {} {} {} {} {}",
                 script.display(),
@@ -386,7 +386,7 @@ impl Drop for OriginFixtureCleanup {
 /// Let one helper act,
 /// and answer whether its exchange happened and what it said.
 fn finish_exchange_helper(
-    mut child: Child,
+    child: Child,
     trigger: &Path,
     result: &Path,
 ) -> (bool, String) {
