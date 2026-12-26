@@ -355,7 +355,8 @@ fn interrupt_a_start(pause: Duration) -> (String, Option<i32>, Duration, bool) {
     support::write_stand_in(
         case_dir,
         "stand-in-sleeper",
-        &serde_json::json!([{ "status": 0, "sleep_ms": 600_000 }]),
+        &serde_json::from_str::<Value>("[{\"status\":0,\"sleep_ms\":600000}]")
+            .expect("the sleeper's answer"),
     );
     let record_file: PathBuf = case_dir.join("started.pid");
     let mut command: Command = Command::new(env!("CARGO_BIN_EXE_guest_execution_live_step_probe"));
