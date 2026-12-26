@@ -137,7 +137,7 @@ fn relative_pool_path(
 /// Every folder's pool identity in one snapshot,
 /// by relative path.
 fn identities_in(
-    fixture: &Fixture,
+    _fixture: &Fixture,
     dataset: &str,
     snapshot: &str,
 ) -> HashMap<Vec<u8>, ObjectIdentity> {
@@ -348,17 +348,32 @@ fn write_file(
     std::fs::write(path.as_path(), bytes).expect("the fixture file");
 }
 
+/// One case of the real-pool controls.
+struct Case<'a> {
+    /// The case's name in the printed measurement.
+    label: &'a str,
+    /// Tracked paths of the earlier snapshot.
+    tracked_before: &'a HashSet<Vec<u8>>,
+    /// Tracked paths of the later snapshot.
+    tracked_after: &'a HashSet<Vec<u8>>,
+    /// Whether the index-tracked paths changed since the earlier snapshot.
+    tracked_changed: bool,
+    /// Whether the answer must be the walk.
+    expect_walk: bool,
+}
+
 /// Run one snapshot pair and compare the list route with the full walk.
 fn run_case(
     fixture: &Fixture,
     dataset: &str,
-    label: &str,
-    tracked_before: &HashSet<Vec<u8>>,
-    tracked_after: &HashSet<Vec<u8>>,
-    tracked_changed: bool,
-    expect_walk: bool,
+    case: Case<'_>,
     mutate: impl FnOnce(),
 ) {
+    let label: &str = case.label;
+    let tracked_before: &HashSet<Vec<u8>> = case.tracked_before;
+    let tracked_after: &HashSet<Vec<u8>> = case.tracked_after;
+    let tracked_changed: bool = case.tracked_changed;
+    let expect_walk: bool = case.expect_walk;
     let before: String = format!("{dataset}@{label}-before");
     let after: String = format!("{dataset}@{label}-after");
     let _snapshot: String = zfs_line(fixture, &["snapshot", before.as_str()]);
@@ -434,11 +449,10 @@ fn run_case(
         &mut tree,
     );
     match answer {
-        LeaveOutAnswer::FromList {
-            left_out,
-            list: new_list,
-            work,
-        } => {
+        LeaveOutAnswer::FromList(from_list) => {
+            let left_out: Vec<LeftOutFolder> = from_list.left_out;
+            let new_list: KeptList = from_list.list;
+            let work = from_list.work;
             assert!(
                 !expect_walk,
                 "case {label}: the list route answered from the list where the walk must answer"
@@ -538,7 +552,12 @@ fn the_pool_difference_agrees_with_the_full_walk_for_each_change() {
         &["create", "-o", format!("mountpoint={MOUNT}").as_str(), dataset.as_str()],
     );
     let _trial: Trial = Trial {
-        fixture: fixture.clone(),
+        fixture: Fixture {
+            root: fixture.root.clone(),
+            pool: fixture.pool.clone(),
+            sbin: fixture.sbin.clone(),
+            wrapper: fixture.wrapper.clone(),
+        },
         dataset: dataset.clone(),
     };
     fill_the_tree();
@@ -546,31 +565,37 @@ fn the_pool_difference_agrees_with_the_full_walk_for_each_change() {
     run_case(
         &fixture,
         dataset.as_str(),
-        "nothing-changed",
-        &tracked,
-        &tracked,
-        false,
-        false,
+        Case {
+            label: "nothing-changed",
+            tracked_before: &tracked,
+            tracked_after: &tracked,
+            tracked_changed: false,
+            expect_walk: false,
+        },
         || {},
     );
     run_case(
         &fixture,
         dataset.as_str(),
-        "one-file",
-        &tracked,
-        &tracked,
-        false,
-        false,
+        Case {
+            label: "one-file",
+            tracked_before: &tracked,
+            tracked_after: &tracked,
+            tracked_changed: false,
+            expect_walk: false,
+        },
         || write_file("keep/f1/file.txt", b"changed\n"),
     );
     run_case(
         &fixture,
         dataset.as_str(),
-        "folder-made",
-        &tracked,
-        &tracked,
-        false,
-        false,
+        Case {
+            label: "folder-made",
+            tracked_before: &tracked,
+            tracked_after: &tracked,
+            tracked_changed: false,
+            expect_walk: false,
+        },
         || {
             write_file("made/a.txt", b"a\n");
             write_file("made/b.txt", b"b\n");
@@ -579,11 +604,13 @@ fn the_pool_difference_agrees_with_the_full_walk_for_each_change() {
     run_case(
         &fixture,
         dataset.as_str(),
-        "folder-removed",
-        &tracked,
-        &tracked,
-        false,
-        false,
+        Case {
+            label: "folder-removed",
+            tracked_before: &tracked,
+            tracked_after: &tracked,
+            tracked_changed: false,
+            expect_walk: false,
+        },
         || {
             std::fs::remove_dir_all(Path::new(MOUNT).join("ignored/.pnpm-store"))
                 .expect("the ignored folder goes");
@@ -592,11 +619,13 @@ fn the_pool_difference_agrees_with_the_full_walk_for_each_change() {
     run_case(
         &fixture,
         dataset.as_str(),
-        "folder-renamed",
-        &tracked,
-        &tracked,
-        false,
-        false,
+        Case {
+            label: "folder-renamed",
+            tracked_before: &tracked,
+            tracked_after: &tracked,
+            tracked_changed: false,
+            expect_walk: false,
+        },
         || {
             std::fs::rename(
                 Path::new(MOUNT).join("keep/f4"),
@@ -608,11 +637,13 @@ fn the_pool_difference_agrees_with_the_full_walk_for_each_change() {
     run_case(
         &fixture,
         dataset.as_str(),
-        "file-replaced-by-folder",
-        &tracked,
-        &tracked,
-        false,
-        false,
+        Case {
+            label: "file-replaced-by-folder",
+            tracked_before: &tracked,
+            tracked_after: &tracked,
+            tracked_changed: false,
+            expect_walk: false,
+        },
         || {
             std::fs::remove_file(Path::new(MOUNT).join("plain.txt"))
                 .expect("the file goes");
@@ -625,22 +656,26 @@ fn the_pool_difference_agrees_with_the_full_walk_for_each_change() {
     run_case(
         &fixture,
         dataset.as_str(),
-        "ignored-folder-becomes-tracked",
-        &tracked,
-        &tracked_after,
-        true,
-        true,
+        Case {
+            label: "ignored-folder-becomes-tracked",
+            tracked_before: &tracked,
+            tracked_after: &tracked_after,
+            tracked_changed: true,
+            expect_walk: true,
+        },
         || {},
     );
     tracked = tracked_after;
     run_case(
         &fixture,
         dataset.as_str(),
-        "two-snapshots-far-apart",
-        &tracked,
-        &tracked,
-        false,
-        true,
+        Case {
+            label: "two-snapshots-far-apart",
+            tracked_before: &tracked,
+            tracked_after: &tracked,
+            tracked_changed: false,
+            expect_walk: true,
+        },
         || {
             for index in 0..30 {
                 write_file(
