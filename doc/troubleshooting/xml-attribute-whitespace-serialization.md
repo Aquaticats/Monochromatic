@@ -1053,6 +1053,20 @@ the version history (1.3.1 self round trip passes while conforming readers alrea
 and the downstream effect on xmltree with the fix reaching it unchanged.
 The thread's other half (carriage return in character data) is not addressed by this prototype.
 
+Checked again on 2026-12-25,
+post nothing:
+[kornelski/xml-rs#92](https://github.com/kornelski/xml-rs/pull/92),
+opened on 2026-10-18,
+adds the same escape for the tab,
+mends the carriage return in character data too,
+and brings tests for both.
+It is open and the maintainer has not answered yet.
+`xml` 1.4.0,
+the newest release
+(the crate is published as `xml` now),
+and `main` at `4550475` still write the tab as it is.
+Our comment would only repeat that pull request.
+
 ### Upstream filing decision: xmltree
 
 1.  **Is it really upstream's fault?**
@@ -1452,78 +1466,6 @@ Related: #43 (Canonical XML).
 
 Prepared with AI assistance;
 the reproduction and the test runs in this report were executed against the v0.31.2 tag.
-~~~
-
-### Draft comment for kornelski/xml-rs#88 (additive)
-
-The user chose to post this personally;
-tracked in issue #547 (2026-09-17).
-
-~~~md
-The attribute half has a one-line fix:
-`AttributeEscapes` (`src/escape.rs:81-90`) has arms for `\n` and `\r` but not `\t`.
-
-```diff
-     b'\n' => "&#xA;",
-     b'\r' => "&#xD;",
-+    b'\t' => "&#x9;",
- );
-```
-
-Tested on the `1.4.0` tag with the doc comment on `escape_str_attribute` updated,
-`test_escape_str_attribute` extended with `\t`,
-and this new test in `tests/event_writer.rs`:
-
-```rust
-#[test]
-fn attribute_whitespace_survives_reading_back() {
-    use xml::reader::XmlEvent as ReaderEvent;
-    use xml::writer::XmlEvent;
-
-    let value = "a\tb\nc\rd";
-    let mut b = Vec::new();
-    {
-        let mut w = EmitterConfig::new()
-            .write_document_declaration(false)
-            .create_writer(&mut b);
-        unwrap_all! {
-            w.write(XmlEvent::start_element("hello").attr("test", value));
-            w.write(XmlEvent::end_element())
-        }
-    }
-    assert_eq!(str::from_utf8(&b).unwrap(), "<hello test=\"a&#x9;b&#xA;c&#xD;d\" />");
-
-    let read_back = EventReader::new(b.as_slice())
-        .into_iter()
-        .find_map(|e| match e.unwrap() {
-            ReaderEvent::StartElement { attributes, .. } => Some(attributes[0].value.clone()),
-            _ => None,
-        })
-        .unwrap();
-    assert_eq!(read_back, value);
-}
-```
-
-`cargo test` (Rust 1.97.1): 157 passed, 0 failed, 2 ignored doctests, including `xmlconf`.
-Without the new arm, `test_escape_str_attribute` and the new test fail with the literal tab in the output.
-This does not touch the character-data `\r` half of this issue.
-
-Version history, from the same writer-to-reader check:
-the escape table is unchanged from 1.3.1, where xml-rs reads its own tab back unchanged,
-but `roxmltree` 0.21.1 (and any reader applying XML 1.0 section 3.3.3) already reads it as a space.
-#80 (`4e76ad5`, first released in 1.4.0) made the mismatch visible inside xml-rs.
-
-Downstream: `xmltree` 0.12.0 writes attributes through `EventWriter` unchanged,
-so its `write_with_config` output has the same literal tab;
-with this patch applied through `[patch.crates-io]`, xmltree output round-trips with no xmltree change.
-
-The rule for serializers is spelled out in XSLT and XQuery Serialization 3.1, section 5
-(https://www.w3.org/TR/xslt-xquery-serialization-31/#xml-output):
-"CR, NL, TAB, NEL and LINE SEPARATOR characters in attribute nodes MUST be output respectively
-as "&#xD;", "&#xA;", "&#x9;", "&#x85;", and "&#x2028;", or their equivalents."
-
-Prepared with AI assistance;
-the test runs in this comment were executed against the 1.4.0 tag.
 ~~~
 
 [xml10-avn]: https://www.w3.org/TR/xml/#AVNormalize
