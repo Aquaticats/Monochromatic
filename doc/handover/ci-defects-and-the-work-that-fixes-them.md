@@ -71,18 +71,15 @@ Being worked on:
   Nothing renews such lists by itself yet.
   A brief for that is written and waits for the branch that says which files judge a package,
   because a list of times must not make a run go over everything.
-- `perf/push-checks-the-test-files-of-a-large-package-run-on-several-machines`:
-  the tests of `mvm/cli` take 15 to 20 minutes in one go.
-  Its files are divided over machines by their measured times,
+- `perf/push-checks-the-parts-of-a-divided-package-take-about-the-same-time`:
+  since 2026-12-26T00:25-05:00 the test files of a large package are divided over machines,
   every file in exactly one part,
-  and the package is red when one part is;
-  all parts were green in run 51891304928.
-  The findings of style are cleared,
-  and it lands when its last run on GitHub is green.
-  After that:
-  two units stand in the reckoning,
-  so the four parts took from under 2 to 9 minutes,
-  and the two longest came to one machine.
+  and the package is red when one part is.
+  `mvm/cli` took 15 to 20 minutes in one go
+  and takes 1.5 to 5 minutes in four parts (run 51901013856).
+  The reckoning counts files with a known time in another unit than those without one,
+  so the parts are uneven.
+  A writer mends that.
 - `perf/push-checks-the-typescript-tests-look-at-the-packages-that-import-a-changed-file`:
   the tests run for every user of a changed package,
   over any number of steps,
