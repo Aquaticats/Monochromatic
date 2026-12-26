@@ -1966,21 +1966,26 @@ no reviewer from another vendor has read it.
   and the last job reports them together.
   The registry publish still waits for the plan,
   the quick job and the other jobs it needs.
-  The heavy Linux checks run in one job,
+  The heavy Linux checks run in three jobs:
   `heavy-linux`,
-  the checks the publish to the private registry waits for among them.
+  `build-monochromatic-lint` and `cargo-shadow-suite`.
+  `heavy-linux` holds the checks the publish to the private registry waits for among them,
+  the frozen-lockfile check,
+  the fuzz checks and the fast-subset tasks except the linter's release build.
   The scanner's and the linter's tests,
   the Git wrapper's sidecar tests,
   the wrapper fuzz sidecar's Clippy type check and the scanner's release build
   run in the Rust tests and Rust lint checks;
   the linter's release build,
   which no Rust check builds,
-  stays a fast-subset task in `heavy-linux`.
-  The job runs its selected fast-subset tasks through `ci-push-checks-heavy-linux.ts`
+  stays a fast-subset task in its own job,
+  `build-monochromatic-lint`.
+  `heavy-linux` runs its selected fast-subset tasks through `ci-push-checks-heavy-linux.ts`
   as one loop over the tasks the catalogue gives the job,
   which bills one minute where a matrix bills one per leg,
   and the loop publishes one `<check id>-outcome` answer per task;
-  the job's `outputs:` block,
+  `build-monochromatic-lint` runs its one fast-subset task through the same loop.
+  Each job's `outputs:` block,
   the task's own record step,
   and the last job's comparison all read that one name.
   The frozen-lockfile check
@@ -1993,7 +1998,12 @@ no reviewer from another vendor has read it.
   a direct Node program,
   because Pants has no Windows archive and the setup action installs it on Linux only.
   The `tsrs-filter` check runs the real-`tsrs` integration suite as its own step,
-  the `cargo-shadow-suite` check gives `heavy-linux` a lingering user manager,
+  and the `bash-poke-tui` check installs `tmux` (Ubuntu 26.04's runner image package
+  list names none) and runs the bash-poke terminal suite as its own step,
+  each with its own record step.
+  The `cargo-shadow-suite` job runs its check alone:
+  it installs `pkg-config`,
+  gives the job a lingering user manager,
   writes a `user@.service` drop-in that delegates `pids memory cpu io` and restarts the user manager after reloading the
   system manager,
   keeps `strace` and `sqlite3` installed as a guard for its private-namespace tests,
@@ -2006,15 +2016,7 @@ no reviewer from another vendor has read it.
   passes the suite's output,
   exit status and six named environment variables through,
   kills the service on a termination signal,
-  and runs the suite directly where no transient user service can start,
-  and the `bash-poke-tui` check installs `tmux` (Ubuntu 26.04's runner image package
-  list names none) and runs the bash-poke terminal suite as its own step,
-  each with its own record step.
-  The `rust-cli-fy` check fetches the registry crates its disposable fixtures resolve
-  with `cargo fetch --manifest-path package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml`
-  and the locked crates its fs-id calls need
-  with `cargo fetch --locked --manifest-path package/fs-id/core-rust/Cargo.toml`
-  and then runs `//package/fy/cli-rust:test` as its own step.
+  and runs the suite directly where no transient user service can start.
   The Oxlint package check is its own job,
   `oxlint-packages`,
   which needs only `quick`.
@@ -2042,15 +2044,20 @@ no reviewer from another vendor has read it.
   (see "The browser tests check").
   The other jobs are the macOS and Windows jobs of the two host-evidence checks,
   the Android app check's job and the Windows firewall tests job.
-- `pkg-config`,
-  the Rust toolchain with `rust-src` and `clippy`,
-  and the Rust trust cache are installed in the heavy Linux job alone,
-  and the trust cache is saved only from `main`.
+- each heavy Linux job installs only the tools its checks use:
+  `heavy-linux` installs `cargo-shadow`,
+  the Rust toolchain and the Rust trust cache,
+  `build-monochromatic-lint` installs the Rust toolchain alone,
+  and `cargo-shadow-suite` installs `pkg-config`,
+  `strace`,
+  `sqlite3`,
+  the Rust toolchain with `rustfmt` and `nextest`.
+  The trust cache is saved only from `main`.
 - the heavy Linux checks were one job until it took 38 to 61 minutes in runs of `main`
   while every other job was done after about 30.
-  `src/ci-push-checks-heavy-linux-times.data.ts` holds the measured time of each check of the job,
-  and `src/ci-push-checks-heavy-linux-times.unit.test.ts` holds the job to the longest leg a sharded check aims for.
-  A check added to the job needs a time there.
+  `src/ci-push-checks-heavy-linux-times.data.ts` holds the measured time of each check of the heavy Linux jobs,
+  and `src/ci-push-checks-heavy-linux-times.unit.test.ts` holds each job to ten minutes.
+  A check added to a heavy Linux job needs a time there.
   A check that only got slower is noticed when somebody measures it again.
 - `status` needs every other job and runs with `if: always()`.
   `ci-push-checks-status.ts` compares the plan's answers with each job's own `outputs` and conclusion,
@@ -2121,7 +2128,7 @@ no reviewer from another vendor has read it.
   that every value naming a runner value is an expression,
   each heavy job's `if`,
   the status job's own inputs and that it has no annotation token.
-- `src/ci-push-checks-heavy-linux-status.unit.test.ts` runs each job's loop program and the comparison program
+- `src/ci-push-checks-heavy-linux-status.unit.test.ts` runs each heavy Linux job's loop program that has loop tasks and the comparison program
   on one set of outputs,
   resolving each job's `outputs:` block the way the runner does,
   so a name one program writes and another reads is checked before a push.
@@ -3733,14 +3740,19 @@ once those jobs are gone.
 Two kinds are left out:
 
 - a crate whose `test` target another check's task runs,
-  when a change in the crate's folder starts that check:
-  `package/fy/cli-rust`,
-  whose suite `rust-cli-fy` runs;
+  when a change in the crate's folder starts that check;
 - a task an entry of `ci-push-checks-rust-tests-exemptions.data.ts` names:
   `package/cargo-shadow/cli`,
   whose suite `cargo-shadow-suite` runs as `test.push-check`,
   and `windows-access-rust` of `package/windows-firewall`,
   whose every test also runs on Windows in the Windows firewall tests check.
+
+The `package/fy/cli-rust` tests run here,
+and its runner needs fetch two sets of crates before its suite starts:
+`crates-without-lock:package/fy/cli-rust/tests/runner-registry-prefetch`
+for the registry crates its disposable fixtures resolve,
+and `crates:package/fs-id/core-rust`
+for the locked crates its fs-id calls need.
 
 The firewall's other crates are tested on both systems:
 they hold tests or expectations compiled only for systems other than Windows,
@@ -3886,7 +3898,9 @@ as long as the releases keep theirs.
   repository tools,
   a lingering user manager,
   unprivileged user namespaces,
-  a task that has to run first and another crate whose locked dependencies are fetched.
+  a task that has to run first,
+  another crate whose locked dependencies are fetched,
+  and a fixture manifest whose dependencies are fetched without a lock.
 - `skip_global_compinit=1` in `/etc/zsh/zshenv`,
   so that Ubuntu's global `zshrc` loads no completions:
   on the hosted image it stops a test's shell with a question about insecure folders.
@@ -5759,8 +5773,6 @@ and the id in the step's name is what tells their records apart:
   `tsrs-filter`.
 - `ci-push-checks-cargo-shadow-suite-v1`:
   `cargo-shadow-suite`.
-- `ci-push-checks-rust-cli-fy-v1`:
-  `rust-cli-fy`.
 - `ci-push-checks-semantic-bridge-v3`:
   the three `semantic-bridge-<platform>` checks.
   `v2` is the bump the corrected `package/ownership-marker/foreign-borrowed/` read path took:
