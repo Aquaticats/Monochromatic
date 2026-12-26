@@ -183,7 +183,12 @@ export async function runRunCommitGuestPhases({
    Whether this run may save its state: a port that keeps no new template takes a save only over one that stood.
    */
   const savesATemplate = templatePresent || (port.keepsNoNewTemplate !== true);
-  if (savesATemplate && (!templatePresent)
+  // A staged template needs its candidate disk marked before the command, while
+  // a snapshot save of a running machine freezes it, so a snapshot template waits
+  // until the command has ended and the template is saved once, after the command.
+  if (savesATemplate
+    && (port.templateIsStaged === true)
+    && (!templatePresent)
     && (!interrupted.flag)) {
     try {
       await port.createTemplate({
@@ -194,7 +199,7 @@ export async function runRunCommitGuestPhases({
         ...((worktree === undefined) ? {} : { worktree, }),
       },);
       earlyTemplate.created = true;
-      if (port.templateIsStaged !== true)
+      if (!port.templateIsStaged)
         templateState.saved = true;
     }
     catch (error: unknown) {
