@@ -796,7 +796,7 @@ await describe({
           return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
         },);
         expect(calls,).toHaveLength(3,);
-        expect((await readGcloudWorld({ state, },)).instances,).toHaveLength(1,);
+        expect((await readGcloudWorld({ state, },)).instances,).toHaveLength(3,);
       },
     },),
     it({

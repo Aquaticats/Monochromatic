@@ -1179,7 +1179,6 @@ await describe({
           sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
-        console.log(`BEAM-REAL-OUTPUT\n${result.stdout}\nBEAM-REAL-END`,);
         expect(result.stdout,).toContain('waiting for room on Beam',);
         expect(result.stdout,).toContain('--backend auto asks every place',);
         expect(result.stdout,).toContain('the account holds 30 vCPUs',);
