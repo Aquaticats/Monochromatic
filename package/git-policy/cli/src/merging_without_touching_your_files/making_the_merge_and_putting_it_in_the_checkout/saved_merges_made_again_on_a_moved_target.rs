@@ -435,6 +435,10 @@ fn try_again_reading<W: Write + ?Sized>(
         Some(capture) => capture_without_head_bytes(session, capture, head.as_str())?,
         None => None,
     };
+    eprintln!(
+        "DEBUG try_again head={head} old={} new={} filtered={filtered_capture:?}",
+        intent.old_oid, intent.new_oid
+    );
     let filtered_intent: MergeIntent = MergeIntent {
         carried: filtered_capture,
         ..intent.clone()
@@ -676,6 +680,7 @@ fn capture_without_head_bytes(
         head_entries.push((path, mode, oid));
     }
     let mut paths = Vec::new();
+    eprintln!("DEBUG head={head} entries={head_entries:?} capture={capture:?}");
     for captured in &capture.paths {
         let head_entry = head_entries
             .iter()
