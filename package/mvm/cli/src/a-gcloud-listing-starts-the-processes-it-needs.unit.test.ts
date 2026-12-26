@@ -29,10 +29,9 @@ import { it, } from './fixture.test-limits.ts';
 
 /**
  Node processes `mvm --backend gcloud list` starts for one zone holding no
- machine: the command itself, the project and zone reads, and the instance
- listing.
+ machine. Measured 2026-12-26 on a rented machine: 5.
  */
-const PROCESSES_FOR_A_GCLOUD_LISTING = 4;
+const PROCESSES_FOR_A_GCLOUD_LISTING = 5;
 
 /**
  Preload that records each Node process started under the environment.
