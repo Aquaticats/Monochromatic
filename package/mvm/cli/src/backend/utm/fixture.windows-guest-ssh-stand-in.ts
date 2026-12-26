@@ -133,13 +133,31 @@ else {
    Command body inside the script's try block, so the catch's own exit 1 is
    never taken for the command's status.
    */
-  const tryBody = /try \{\n([\s\S]*?)\nif \(\$null -ne \$LASTEXITCODE\)/u.exec(script,);
+  const tryStart = script.indexOf('try {\n',);
+  const tryEnd = script.indexOf('\nif ($null -ne $LASTEXITCODE)', tryStart + 6,);
+  const tryBody = ((tryStart === -1) || (tryEnd === -1))
+    ? ''
+    : script.slice(tryStart + 6, tryEnd,);
   /**
    First explicit whole-line exit status the command body carries, when one does.
    */
-  const exitMatch = /^exit (\d+)\s*$/mu.exec(tryBody?.[1] ?? '',);
-  if (exitMatch !== null)
-    process.exitCode = Number(exitMatch[1],);
+  const exitLine = tryBody
+    .split('\n',)
+    .map(function trimLine(line,) {
+      return line.trim();
+    },)
+    .find(function isExitLine(line,) {
+      return line.startsWith('exit ',);
+    },);
+  if (exitLine !== undefined) {
+    const exitDigits = exitLine.slice(5,)
+      .trim();
+    if ((exitDigits.length > 0) && Array.from(exitDigits,)
+      .every(function isDigit(digit,) {
+        return (digit >= '0') && (digit <= '9');
+      },))
+      process.exitCode = Number(exitDigits,);
+  }
 }
 
 /**

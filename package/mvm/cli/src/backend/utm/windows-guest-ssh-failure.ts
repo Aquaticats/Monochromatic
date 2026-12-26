@@ -6,9 +6,45 @@
  @module
  */
 
+import type { ReadonlyDeep, } from 'type-fest';
+
 import type { ExecResult, } from '../../exec.ts';
 
 //region Describing a failed attempt
+
+/**
+ Names what one failed SSH attempt got from its lower-case text.
+
+ @param lower - lower-case combined stderr and stdout of the attempt
+
+ @returns one verdict phrase
+ */
+function windowsGuestSshVerdict(lower: string,): string {
+  if (
+    (lower.includes('permission denied (',) && lower.includes('publickey',))
+    || lower.includes('no more authentication methods',)
+    || lower.includes('too many authentication failures',)
+  )
+    return 'the key is not taken by the guest';
+  if (
+    (lower.includes('channel 0: open failed',)
+      || lower.includes('connect failed: connection refused',)
+      || lower.includes('connection refused',))
+    && (!lower.includes('banner exchange',))
+  )
+    return 'nothing listens on the forwarded port';
+  if (
+    lower.includes('banner exchange',)
+    || lower.includes('connection closed',)
+    || lower.includes('connection reset',)
+    || lower.includes('kex_exchange_identification',)
+    || lower.includes('connection timed out',)
+    || lower.includes('operation timed out',)
+    || lower.includes('broken pipe',)
+  )
+    return 'the connection was refused before SSH answered';
+  return 'the SSH attempt got no answer';
+}
 
 /**
  Describes the last SSH attempt to a Windows guest: whether nothing listens on
@@ -31,7 +67,7 @@ export function describeWindowsGuestSshFailure({
   result,
   screenshotPath,
 }: {
-  readonly result: ExecResult;
+  readonly result: ReadonlyDeep<ExecResult>;
   readonly screenshotPath?: string;
 },): string {
   /**
@@ -43,32 +79,9 @@ export function describeWindowsGuestSshFailure({
    */
   const lower = text.toLowerCase();
   /**
-   What this attempt got.
+   Verdict phrase naming what the attempt got.
    */
-  const verdict = (
-    /permission denied \([^)]*publickey/u.test(lower,)
-    || lower.includes('no more authentication methods',)
-    || lower.includes('too many authentication failures',)
-  )
-    ? 'the key is not taken by the guest'
-    : (
-      (lower.includes('channel 0: open failed',)
-        || lower.includes('connect failed: connection refused',)
-        || lower.includes('connection refused',))
-      && (!lower.includes('banner exchange',))
-    )
-      ? 'nothing listens on the forwarded port'
-      : (
-        lower.includes('banner exchange',)
-        || lower.includes('connection closed',)
-        || lower.includes('connection reset',)
-        || lower.includes('kex_exchange_identification',)
-        || lower.includes('connection timed out',)
-        || lower.includes('operation timed out',)
-        || lower.includes('broken pipe',)
-      )
-        ? 'the connection was refused before SSH answered'
-        : 'the SSH attempt got no answer';
+  const verdict = windowsGuestSshVerdict(lower,);
   /**
    Picture sentence, when a picture was taken.
    */

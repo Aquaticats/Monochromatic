@@ -43,7 +43,7 @@ export function macGuestAttemptFolder({
 /**
  Folder chosen for one macOS attempt.
 
- @param args - machine name
+ @param name - machine name
 
  @returns attempt folder path
  */
@@ -59,14 +59,14 @@ export function macosAttemptFolder({ name, }: { readonly name: string; },): stri
 
  @param note - host note
 
- @returns the guest kind, or undefined when the folder carries neither prefix
+ @returns the guest kind, or 'none' when the folder carries neither prefix
 
  @example
  ```ts
  macGuestKindOfNote({ folder: '/Volumes/MacData/mvm/windows-win-1-abc' }); // 'windows'
  ```
  */
-export function macGuestKindOfNote(note: { readonly folder: string; },): MacGuestKind | undefined {
+export function macGuestKindOfNote(note: { readonly folder: string; },): MacGuestKind | 'none' {
   /**
    Last path part of the attempt folder.
    */
@@ -78,7 +78,7 @@ export function macGuestKindOfNote(note: { readonly folder: string; },): MacGues
     return 'macos';
   if (base.startsWith('windows-',))
     return 'windows';
-  return undefined;
+  return 'none';
 }
 
 /**
@@ -112,7 +112,7 @@ export function isWindowsNote(note: { readonly folder: string; },): boolean {
  @returns whether it is a macOS or Windows for Arm machine's note
  */
 export function isMacStarterNote(note: { readonly folder: string; },): boolean {
-  return macGuestKindOfNote(note,) !== undefined;
+  return macGuestKindOfNote(note,) !== 'none';
 }
 
 //endregion Folders and kind

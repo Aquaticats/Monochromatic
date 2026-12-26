@@ -491,7 +491,9 @@ export async function endMacMachine({
 /**
  Ends a macOS machine a note names.
 
- @param args - Mac alias and note
+ @param alias - Mac alias
+
+ @param note - host note
 
  @returns proof nothing remains, or what is left
  */
@@ -501,7 +503,6 @@ export async function endMacosMachine({
 }: {
   readonly alias: string;
   readonly note: HostNote;
-  readonly os: 'macos' | 'windows';
 },): Promise<HostEndOutcome> {
   return await endMacMachine({
     alias,

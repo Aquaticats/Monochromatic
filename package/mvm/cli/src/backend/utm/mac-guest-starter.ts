@@ -268,7 +268,7 @@ fi`;
 /**
  Makes sure the macOS guest helper stands on the Mac.
 
- @param args - SSH alias of the Mac
+ @param alias - SSH alias of the Mac
 
  @returns path of the helper binary on the Mac
  */
@@ -284,7 +284,7 @@ export async function ensureMacosGuestHelper({ alias, }: {
 /**
  Makes sure the Windows for Arm guest starter stands on the Mac.
 
- @param args - SSH alias of the Mac
+ @param alias - SSH alias of the Mac
 
  @returns path of the starter binary on the Mac
  */

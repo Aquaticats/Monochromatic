@@ -285,7 +285,7 @@ static void runBundle(const char *bundle, int port, double *deadline) {
     char firmwarePath[4096];
     snprintf(diskPath, sizeof(diskPath), "%s/Data/%s", bundle, imageName);
     snprintf(efiVarsPath, sizeof(efiVarsPath), "%s/Data/efi_vars.fd", bundle);
-    snprintf(firmwarePath, sizeof(firmwarePath), "%s/edk2-aarch64-code.fd", UTM_QEMU_RESOURCES);
+    snprintf(firmwarePath, sizeof(firmwarePath), "%s/edk2-aarch64-code.fd", bundle_parent_folder);
 
     char smp[128];
     snprintf(smp, sizeof(smp), "cpus=%d,sockets=1,cores=%d,threads=1", cpus, cpus);

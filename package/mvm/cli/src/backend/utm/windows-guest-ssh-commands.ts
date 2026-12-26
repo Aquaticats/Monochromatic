@@ -23,6 +23,12 @@ import { captureWindowsGuestScreen, } from './windows-guest-screendump.ts';
 const SSH_PROBE_PAUSE_MS = 1_000;
 
 /**
+ Milliseconds one SSH probe may take, so the last probe still reports the
+ OpenSSH timeout's own words instead of being cut off with no output.
+ */
+const SSH_PROBE_BOUND_MS = 12_000;
+
+/**
  Milliseconds a guest shutdown call may take before it is abandoned; the
  starter process bound follows.
  */
@@ -378,14 +384,20 @@ export async function waitForWindowsGuestSsh({
    */
   const startedAt = Date.now();
   /**
-   Last answer of one SSH probe, for the timeout's error.
+   Last informative answer of one SSH probe, for the timeout's error.
    */
-  let lastProbe: ExecResult = {
-    exitCode: 0,
-    stderr: '',
-    stdout: '',
+  const state: { probe: ExecResult } = {
+    probe: {
+      exitCode: 0,
+      stderr: '',
+      stdout: '',
+    },
   };
   while ((Date.now() - startedAt) < deadlineMs) {
+    /**
+     Milliseconds remaining before the deadline.
+     */
+    const remaining = deadlineMs - (Date.now() - startedAt);
     /**
      Answer of one SSH probe.
      */
@@ -393,41 +405,39 @@ export async function waitForWindowsGuestSsh({
     const probe = await runWindowsGuestScript({
       address,
       alias,
-      deadlineMs: Math.max(1_000, deadlineMs - (Date.now() - startedAt),),
+      deadlineMs: Math.min(SSH_PROBE_BOUND_MS, Math.max(1_000, remaining,),),
       keyPath,
       port,
       script: "Write-Output 'MVM_READY'",
     },);
-    lastProbe = probe;
     if ((probe.exitCode === 0) && probe.stdout.includes('MVM_READY',))
       return;
+    const probeText = `${probe.stderr}\n${probe.stdout}`.trim();
+    if (probeText !== '')
+      state.probe = probe;
+    else if ((remaining <= SSH_PROBE_BOUND_MS) && (state.probe.stderr === '') && (state.probe.stdout === ''))
+      state.probe = probe;
     /**
-     Milliseconds remaining before the deadline.
+     Milliseconds remaining after the probe.
      */
-    const remaining = deadlineMs - (Date.now() - startedAt);
-    if (remaining > 0) {
+    const afterProbe = deadlineMs - (Date.now() - startedAt);
+    if (afterProbe > 0) {
       // oxlint-disable-next-line no-await-in-loop -- wait between probes
-      await delay(Math.min(SSH_PROBE_PAUSE_MS, remaining,),);
+      await delay(Math.min(SSH_PROBE_PAUSE_MS, afterProbe,),);
     }
   }
   /**
    Picture path taken at the moment of the timeout, when the attempt folder is known.
    */
-  let screenshotPath: string | undefined;
-  if (folder !== undefined) {
-    try {
-      screenshotPath = await captureWindowsGuestScreen({
-        alias,
-        folder,
-      },);
-    }
-    catch {
-      // The error still names the last SSH attempt when the picture could not be taken.
-    }
-  }
+  const screenshotPath = (folder === undefined)
+    ? ''
+    : await captureWindowsGuestScreen({
+      alias,
+      folder,
+    },);
   throw new Error(`Windows guest on host ${alias} did not answer by SSH within ${String(deadlineMs,)} ms: ${describeWindowsGuestSshFailure({
-    result: lastProbe,
-    ...(screenshotPath === undefined ? {} : { screenshotPath, }),
+    result: state.probe,
+    ...(screenshotPath === '' ? {} : { screenshotPath, }),
   },)}`,);
 }
 
