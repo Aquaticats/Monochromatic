@@ -48,7 +48,9 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use std::ffi::OsStr;
 use std::path::{
@@ -57,7 +59,9 @@ use std::path::{
 };
 use std::process::{
     Child,
+    ChildStdin,
     Command,
+    Stdio,
 };
 use std::time::Duration;
 
@@ -855,6 +859,78 @@ fn two_commands_that_read_one_saved_merge_together_land_it_once() {
     release(&second);
     let (first_code, first_said): (Option<i32>, String) = ended(first);
     let (second_code, second_said): (Option<i32>, String) = ended(second);
+    let said: String = format!("first: {first_said}\nsecond: {second_said}");
+    println!("{said}");
+    assert_eq!((first_code, second_code), (Some(0), Some(0)), "{said}");
+    assert_one_command_finished_it(said.as_str());
+    assert_eq!(
+        answer(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
+        saved.new_oid
+    );
+    assert_landed_once(&fixture, repo.as_path(), said.as_str());
+    assert_both_edits_are_kept(repo.as_path());
+    remove_settled(&fixture);
+}
+
+/// What:
+///  Two commands that meet one saved merge,
+///  where the second finds the first holding the settle mark and leaves the merge to it,
+///  and the first meets an index lock a live Git command holds for a moment.
+/// Why:
+///  A real run showed both commands exiting 0 with neither reporting the finish:
+///  the second left the pass to the first,
+///  and the first met the optional index lock the second's own `git status` took and went on without waiting.
+///  Holding the first after its one look at a live Git lock,
+///  while the second passes it and runs its status,
+///  makes that order stand still,
+///  so the control is red without the second look and green with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// holdLiveGitLock(repo); const first = statusHeldAt('merge-recovery-planned'); const second = statusHeldAt('merge-recovery-planned');
+/// release(first); await reached('merge-recovery-lock-seen'); release(second); await secondEnds(); letLockGo(); release(first);
+/// expect(oneCommandFinishedIt); expect(head).toBe(saved.newOid);
+/// ```
+#[test]
+fn two_commands_that_meet_one_saved_merge_finish_it_behind_a_brief_live_git_lock() {
+    let fixture: Fixture = fixture("merge-held-lock-together-live-git");
+    let repo: PathBuf = carried_edit_repository(&fixture, "repo");
+    let saved: SavedMerge = save_behind_a_held_lock(&fixture, repo.as_path());
+    release_held_lock(repo.as_path());
+    // A live Git process that holds no lock itself, named by the PID file of the lock this control holds for a moment:
+    //  the classification reads it as a live Git command's lock.
+    let mut live_git: Command = Command::new(crate::support_program_names_and_time_bound::REAL_GIT);
+    live_git
+        .current_dir(repo.as_path())
+        .args(["cat-file", "--batch"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    let mut live_git: Child = spawn_owned(&mut live_git).expect("the live Git process starts");
+    let _live_stdin: ChildStdin = live_git.stdin.take().expect("the live Git process holds its input open");
+    let lock: PathBuf = repo.join(".git/index.lock");
+    let pid_file: PathBuf = lock_pid_path(repo.join(".git/index").as_path());
+    std::fs::write(lock.as_path(), b"").expect("the brief live Git lock stands");
+    std::fs::write(pid_file.as_path(), format!("pid {}\n", live_git.id()))
+        .expect("the lock's PID file names the live Git process");
+    let first: Held = status_held_at(&fixture, repo.as_path(), "merge-recovery-planned", "first");
+    let second: Held = status_held_at(&fixture, repo.as_path(), "merge-recovery-planned", "second");
+    release(&first);
+    wait_until_file(
+        first
+            .markers
+            .join("merge-recovery-lock-seen.reached")
+            .as_path(),
+        "the first command looking once at the live Git lock",
+    );
+    release(&second);
+    let (second_code, second_said): (Option<i32>, String) = ended(second);
+    std::fs::remove_file(lock.as_path()).expect("the brief live Git lock goes");
+    let _pid_gone = std::fs::remove_file(pid_file.as_path());
+    let _killed = live_git.kill();
+    let _reaped = wait_within(live_git, Duration::from_secs(30));
+    release(&first);
+    let (first_code, first_said): (Option<i32>, String) = ended(first);
     let said: String = format!("first: {first_said}\nsecond: {second_said}");
     println!("{said}");
     assert_eq!((first_code, second_code), (Some(0), Some(0)), "{said}");

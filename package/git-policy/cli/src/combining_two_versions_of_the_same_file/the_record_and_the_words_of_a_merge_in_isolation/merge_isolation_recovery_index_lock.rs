@@ -24,10 +24,23 @@ use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_anot
     CLEARS_A_DEAD_OWNERS_LOCK,
     IndexLook,
     look_at_the_index_lock_once,
+    look_at_the_index_lock_once_after_a_live_git_command_releases,
 };
 use crate::waiting_your_turn_to_change_git_files::which_commands_write_the_index_and_what_came_of_a_wait::index_wait_outcome::IndexWait;
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::{
+    Phase,
+    reach_transaction_phase,
+};
 use std::io::Write;
 use std::path::Path;
+use std::time::Duration;
+
+/// How long a live Git command has to release the index lock before a saved merge is left for the next command.
+/// Why:
+///  The measured holds of Git's own short commands in this repository were 15 to 100 ms (2026-11-03,
+///  measured beside `POLL_PAUSE` in `watching_the_lock_folder.rs`),
+///  so this bound covers one such hold and is still a short bound a lock that stays ends at.
+const LIVE_GIT_LOCK_LOOK_AGAIN_BOUND: Duration = Duration::from_millis(100);
 
 /// What:
 ///  Whether the recovery may write the index of `git_dir` now,
@@ -143,5 +156,29 @@ fn the_lock_of_a_merge_that_installed_nothing_stands_in_the_way<W: Write + ?Size
             !remove_a_dead_lock_and_say_so(index, out)
         }
         IndexLook::Held => true,
+        IndexLook::HeldByALiveGitCommand => {
+            if reach_transaction_phase(Phase::MergeRecoveryLockSeen, None).is_err() {
+                return true;
+            }
+            return match look_at_the_index_lock_once_after_a_live_git_command_releases(
+                index,
+                LIVE_GIT_LOCK_LOOK_AGAIN_BOUND,
+            ) {
+                IndexLook::Free => false,
+                IndexLook::LeftByAGoneProcess(pid) => {
+                    let _noted = out.write_all(
+                        dead_owner_diagnostic(
+                            crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of(index).as_path(),
+                            pid,
+                            THE_ENDING_SAYS_IT,
+                            CLEARS_A_DEAD_OWNERS_LOCK,
+                        )
+                        .as_bytes(),
+                    );
+                    !remove_a_dead_lock_and_say_so(index, out)
+                }
+                IndexLook::Held | IndexLook::HeldByALiveGitCommand => true,
+            };
+        }
     };
 }

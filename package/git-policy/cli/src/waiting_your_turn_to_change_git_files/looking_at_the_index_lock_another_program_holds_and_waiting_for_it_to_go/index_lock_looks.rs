@@ -20,6 +20,10 @@
 
 /// The place of the lock.
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
+/// The wait for a removal event on the lock's folder.
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::Watch;
+/// Whether a process's command name is Git's.
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::git_command_name::names_git_command;
 /// The bounded scan of open descriptors.
 use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_only_a_writer_counts;
 /// Evidence about the holder of a lock:
@@ -124,6 +128,10 @@ pub enum IndexLook {
     /// or nothing proves which:
     /// either way a merge with nothing of itself in the checkout does not wait.
     Held,
+    /// A live Git command holds it:
+    /// a short hold of Git's own reads or writes can go in a moment,
+    /// so a merge with nothing installed looks again within a short bound.
+    HeldByALiveGitCommand,
     /// The PID file names a process that no longer runs,
     /// so nothing will release it.
     LeftByAGoneProcess(
@@ -146,7 +154,7 @@ pub enum IndexLook {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const look = lookAtTheIndexLockOnce(realIndex); // 'free' | 'held' | { leftByAGoneProcess: pid }
+/// const look = lookAtTheIndexLockOnce(realIndex); // 'free' | 'held' | 'held-by-a-live-git-command' | { leftByAGoneProcess: pid }
 /// ```
 pub fn look_at_the_index_lock_once(real_index: &Path) -> IndexLook {
     if std::fs::symlink_metadata(lock_path_of(real_index)).is_err() {
@@ -154,8 +162,51 @@ pub fn look_at_the_index_lock_once(real_index: &Path) -> IndexLook {
     }
     return match look_at(real_index, &gather_here) {
         Proof::Dead(pid) => IndexLook::LeftByAGoneProcess(pid),
+        // A holder whose command is Git's can release the lock in a moment, which the caller may look again for; any other
+        //  live holder or an unproven one is left for the next command at once.
+        Proof::Alive(_, _, _, Some(command)) if names_git_command(command.as_str()) => {
+            IndexLook::HeldByALiveGitCommand
+        }
         Proof::Alive(..) | Proof::Nothing(_) => IndexLook::Held,
     };
+}
+
+/// What:
+///  The index lock after a live Git command was given up to `bound` to release it,
+///  watching the lock's folder so a release wakes the look at once.
+/// Why:
+///  A live Git command's own short lock holds `index.lock` for a few milliseconds,
+///  and a saved merge that met it would otherwise be left for the next command with neither of two commands finishing it.
+///  The wait is bounded by `bound`,
+///  so a lock that stays leaves the merge for the next command as before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const look = lookAtTheIndexLockOnceAfterALiveGitCommandReleases(index, ms(100));
+/// ```
+pub fn look_at_the_index_lock_once_after_a_live_git_command_releases(
+    real_index: &Path,
+    bound: Duration,
+) -> IndexLook {
+    let lock: std::path::PathBuf = lock_path_of(real_index);
+    let lock_name: std::ffi::OsString = lock
+        .file_name()
+        .map(std::ffi::OsStr::to_os_string)
+        .unwrap_or_default();
+    // The watch comes before the look: a release between the two is then seen as an event.
+    let watch: Option<Watch> = lock.parent().and_then(Watch::on);
+    if !lock.exists() {
+        return IndexLook::Free;
+    }
+    match watch.as_ref() {
+        Some(active) => {
+            let _still_watching: bool = active.wait(bound, lock_name.as_os_str());
+        }
+        None => {
+            std::thread::sleep(bound);
+        }
+    }
+    return look_at_the_index_lock_once(real_index);
 }
 
 /// What:

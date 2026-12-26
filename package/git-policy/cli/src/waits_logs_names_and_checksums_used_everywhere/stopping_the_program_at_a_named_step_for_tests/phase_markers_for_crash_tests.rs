@@ -216,6 +216,12 @@ pub enum Phase {
     /// Why:
     ///  A control holds two commands here and lets both finish one saved merge at once.
     MergeRecoveryPlanned,
+    /// A settle with nothing of its merge installed found the index lock held by a live Git command,
+    /// and has not yet looked again for that lock to go.
+    /// Why:
+    ///  A control holds two commands on one saved merge here and releases the brief live Git lock before
+    ///  the first looks again.
+    MergeRecoveryLockSeen,
     /// A settle that finishes a merge from its record wrote the merge's index entries and files,
     /// and has not yet moved the branch.
     /// Why:
@@ -266,6 +272,7 @@ pub const TRANSACTION_TEST_PHASES: &[Phase] = &[
     Phase::MergeSavedRecordWritten,
     Phase::MergeSavedMadeAgainMade,
     Phase::MergeRecoveryPlanned,
+    Phase::MergeRecoveryLockSeen,
     Phase::MergeRecoveryInstalled,
     Phase::PushRecordWritten,
     Phase::MergePushOwed,
@@ -328,6 +335,7 @@ impl Phase {
             Phase::MergeSavedRecordWritten => return "merge-saved-record-written",
             Phase::MergeSavedMadeAgainMade => return "merge-saved-made-again-made",
             Phase::MergeRecoveryPlanned => return "merge-recovery-planned",
+            Phase::MergeRecoveryLockSeen => return "merge-recovery-lock-seen",
             Phase::MergeRecoveryInstalled => return "merge-recovery-installed",
             Phase::PushRecordWritten => return "push-record-written",
             Phase::MergePushOwed => return "merge-push-owed",

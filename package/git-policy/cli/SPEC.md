@@ -28867,7 +28867,13 @@ because a command that went on would read the half-installed merge as another se
 A merge that installed nothing is settled from one look at the lock instead
 (`merge_isolation_recovery_index_lock.rs`):
 nothing of it is in the checkout,
-so a command says where the merge is saved and goes on at once,
+so a command says where the merge is saved and goes on at once;
+a lock held by a live Git command is looked at once more within a short bound (100 ms,
+the measured upper end of Git's own short holds,
+cited beside `POLL_PAUSE`),
+because two commands that meet one saved merge together must finish it,
+and a lock that outlasts the bound still leaves it for the next command,
+so no command waits for a lock that stays,
 a path that already holds the person's captured file and index entry is not written again
 (`merge_isolation_carry_apply_clear_and_restore_what_is_already_in_place.rs`),
 so putting back what never left asks for no lock,
@@ -30836,6 +30842,7 @@ numbered by occurrence as `merge-clear-file-<n>`),
 `merge-applied` (branch moved and record not yet removed),
 `merge-saved-record-written` (the saved record is durable and the record it replaces still stands),
 `merge-recovery-planned` (a recovery has read the records and settled none),
+`merge-recovery-lock-seen` (a settle with nothing of its merge installed found the index lock held by a live Git command and has not yet looked again),
 `merge-recovery-installed` (a recovery wrote the merge's index entries and files and has not moved the branch),
 `merge-carry-index` and `merge-carry-file`
 (the same two instants for the carry back),
