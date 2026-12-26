@@ -185,10 +185,11 @@ fn compare_after_all(
 /// What:
 ///  Answer a read of the mounted copy that could not show it untouched:
 ///  the word that ended the try alone,
-///  or the comparison that follows a changed copy.
+///  or the comparison that keeps the changed copy without unmounting it.
 /// Why:
 ///  A try that was asked to let go stops with the word,
-///  and a difference no read could settle goes to the comparison after the unmount.
+///  and a difference no read could settle goes to the comparison while the clone is still mounted,
+///  so a person's file in it stays at the slot.
 ///
 /// # Errors
 /// A command asked this try to let go,
@@ -198,20 +199,18 @@ fn compare_after_all(
 /// ```ts
 /// function aChangedCopyNotShown(reason, slot, everyEntry): Result {
 ///   if (theTryLetGo()) return err(refused(reason));
-///   compareAfterAll(slot, reason, everyEntry);
-///   return ok(undefined);
+///   return ok(compareAfterAll(slot, reason, everyEntry));
 /// }
 /// ```
 fn a_changed_copy_not_shown(
     reason: String,
     slot: &str,
     every_entry: EveryEntry,
-) -> Result<Option<Shown>, StepRefusal> {
+) -> Result<AsItWasMade, StepRefusal> {
     if the_try_let_go() {
         return Err(StepRefusal::refused(reason));
     }
-    let _kept_as_it_was: AsItWasMade = compare_after_all(slot, reason.as_str(), every_entry);
-    return Ok(None);
+    return Ok(compare_after_all(slot, reason.as_str(), every_entry));
 }
 
 /// The read and unmount behind [`unmount_a_clone_nobody_wrote_into`],
@@ -275,7 +274,10 @@ fn ask_and_unmount(
         if counted != made_with {
             shown = match show_the_mounted_copy_untouched(place, record, every_entry) {
                 Ok(found) => Some(found),
-                Err(reason) => a_changed_copy_not_shown(reason, place.slot, every_entry)?,
+                Err(reason) => match a_changed_copy_not_shown(reason, place.slot, every_entry) {
+                    Ok(made) => return Ok((made, lines)),
+                    Err(refusal) => return Err(refusal),
+                },
             };
         }
         hold_at(HOLD_BEFORE_THE_UNMOUNT_STEP)?;
