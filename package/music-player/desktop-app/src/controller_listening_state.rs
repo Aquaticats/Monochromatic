@@ -106,7 +106,7 @@ impl Controller {
     /// a lost front,
     /// another library and quitting need the place at once.
     pub(crate) fn flush_listening_state_now(&mut self) {
-        let position = self.audible_secs();
+        let position = self.place_to_save();
         let state = match self.listening_state_at(position) {
             Some(state) => state,
             None => return,
@@ -124,7 +124,7 @@ impl Controller {
         &mut self,
         debounced: bool,
     ) {
-        let position = self.audible_secs();
+        let position = self.place_to_save();
         let state = match self.listening_state_at(position) {
             Some(state) => state,
             None => return,
@@ -167,7 +167,7 @@ impl Controller {
     /// With a time of its own it would always look newer,
     /// and each start would ask the keystore for the track it holds sealed.
     pub(crate) fn time_of_the_present_place(&self) -> u64 {
-        let present: Option<(Vec<u8>, u64)> = match self.listening_state_at(self.audible_secs()) {
+        let present: Option<(Vec<u8>, u64)> = match self.listening_state_at(self.place_to_save()) {
             Some(state) => Some((state.path, state.position_secs.to_bits())),
             None => None,
         };

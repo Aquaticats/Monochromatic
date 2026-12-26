@@ -207,3 +207,14 @@ impl UpdateRelay {
         self.send(Update::Playing(false));
     }
 }
+
+/// Deliver a drive wait's notice through this relay.
+impl crate::drive_wait::UpdateDelivery for UpdateRelay {
+    /// Send one update to the window.
+    fn send_update(
+        &self,
+        update: Update,
+    ) {
+        self.send(update);
+    }
+}
