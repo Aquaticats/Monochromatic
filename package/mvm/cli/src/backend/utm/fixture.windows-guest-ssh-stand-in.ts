@@ -142,18 +142,22 @@ else {
     tryStart + 6,
   );
   /**
+   Whether the script carries the try opener.
+   */
+  const hasTryStart = script.includes('try {\n',);
+  /**
+   Whether the script carries the exit status check.
+   */
+  const hasTryEnd = script.includes('\nif ($null -ne $LASTEXITCODE)',);
+  /**
    Command body inside the script's try block.
    */
-  const missingStart = tryStart < 0;
-  const missingEnd = tryEnd < 0;
-  const tryBody = missingStart
-    ? ''
-    : missingEnd
-      ? ''
-      : script.slice(
-        tryStart + 6,
-        tryEnd,
-      );
+  const tryBody = (hasTryStart && hasTryEnd)
+    ? script.slice(
+      tryStart + 6,
+      tryEnd,
+    )
+    : '';
   /**
    First explicit whole-line exit status the command body carries, when one does.
    */
