@@ -170,14 +170,13 @@ pub(super) fn wait_for_the_receipt(
     let started: Instant = Instant::now();
     let liveness: TheRequestsLiveness<'static> = TheRequestsLiveness::live();
     let mut told_why: bool = false;
-    let mut last: ReceiptLook = ReceiptLook::None;
     loop {
-        last = fresh_answer(
+        let found: ReceiptLook = fresh_answer(
             look_at_the_receipt(clone_guid, nonce, operation),
             previous_text,
         );
-        if !matches!(last, ReceiptLook::None) {
-            return last;
+        if !matches!(found, ReceiptLook::None) {
+            return found;
         }
         let elapsed: std::time::Duration = started.elapsed();
         if elapsed >= A_FEW_SECONDS && !told_why {
@@ -206,7 +205,7 @@ pub(super) fn wait_for_the_receipt(
                 } => POLL_INTERVAL,
                 LivenessRead::NotAlive {
                     ..
-                } => return last,
+                } => return ReceiptLook::None,
             }
         };
         let pause: std::time::Duration = POLL_INTERVAL.min(left);

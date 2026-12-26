@@ -136,7 +136,7 @@ impl TheRequestsLiveness<'static> {
     ///  this machine's `/proc` and kstat folder.
     /// Why:
     ///  Reading the pool's write round needs no privilege.
-    pub const fn live() -> TheRequestsLiveness<'static> {
+    pub fn live() -> TheRequestsLiveness<'static> {
         return TheRequestsLiveness {
             kstat_root: Path::new(POOL_KSTAT_ROOT),
             proc_root: Path::new(PROC_ROOT),
@@ -149,7 +149,7 @@ impl TheRequestsLiveness<'static> {
     ///  so a bounded wait keeps its exact deadline.
     /// Why:
     ///  Controls of the old deadline need a wait that does not read the host they run on.
-    pub const fn dead() -> TheRequestsLiveness<'static> {
+    pub fn dead() -> TheRequestsLiveness<'static> {
         return TheRequestsLiveness {
             kstat_root: Path::new("/nonexistent-kstat-root"),
             proc_root: Path::new("/nonexistent-proc-root"),
