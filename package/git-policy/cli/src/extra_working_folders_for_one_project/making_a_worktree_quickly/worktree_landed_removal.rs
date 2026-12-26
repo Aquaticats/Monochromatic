@@ -302,6 +302,11 @@ pub(super) fn sweep_selected(
         // What: `let destination` is the main branch's name when that branch holds the tip.
         // Why:  work that stands on the main branch landed there, whichever merge is looking (issue 7273).
         let on_main_branch: Option<&str> = on_main.destination_of(branch.as_str(), tip);
+        // What: `unwrap_or` takes the main branch's name or, without one, the merge's own branch; `to_owned` copies it.
+        // Why:  this is the branch whose checkout the ignored files are compared with.
+        let destination: String = on_main_branch
+            .unwrap_or(sweep_destination.as_str())
+            .to_owned();
         // Another working branch that contains this tip is still built on, so its worktree stays and the reason names it.
         match a_branch_builds_on_tip(
             place.context,
@@ -392,11 +397,6 @@ pub(super) fn sweep_selected(
                 continue;
             }
         };
-        // What: `unwrap_or` takes the main branch's name or, without one, the merge's own branch; `to_owned` copies it.
-        // Why:  this is the branch whose checkout the ignored files are compared with.
-        let destination: String = on_main_branch
-            .unwrap_or(sweep_destination.as_str())
-            .to_owned();
         if destination != sweep_destination {
             sweep
                 .landed_earlier_on
