@@ -454,7 +454,8 @@ async function evidenceOf({
     /**
      The reader of the root `BUILD` for this check, when the plan has one.
      */
-    const rootReader = input.rootImpactReaders?.get(check.id,);
+    const rootReader = input.rootImpactReaders
+      ?.get(check.id,);
     return await fixedCheckCoverageOf({
       check,
       changed: range,

@@ -35,6 +35,11 @@ import { PACKAGE_TEST_RUNNER_NEEDS, } from './ci-push-checks-tested-package-runn
 import { TEST_TASK_LIST_PATH, } from './ci-push-checks-test-tasks-no-job-runs.ts';
 import { pantsTargetAddressOf, } from './pants-task-invocation.ts';
 import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+} from './ci-push-checks-types.ts';
+import {
   ROOT_BUILD_PATH,
   rootBuildImpactOf,
   type RootBuildImpact,
@@ -260,6 +265,47 @@ async function ownTextsOf({
 //region One reader for each check
 
 /**
+ What a fixed check's own task address names.
+
+ @param check - the check, whose task may be named
+
+ @returns the package folder and Pants address, or nothing when it names no package task
+
+ @example
+ ```ts
+ taskPlaceOf({ task: '//package/a/core:build' });
+ ```
+ */
+function taskPlaceOf(check: {
+  readonly task?: string;
+},): Absence<{
+  readonly folder: string;
+  readonly address: string;
+}> {
+  if (check.task === undefined) return NOTHING_FOUND;
+  /**
+   The Pants target address the task names.
+   */
+  const address = pantsTargetAddressOf({ task: check.task, },);
+  /**
+   Where its package path ends.
+   */
+  const colonAt = address.indexOf(':',);
+  if ((!address.startsWith('//',)) || (colonAt <= '//'.length)) return NOTHING_FOUND;
+  /**
+   The package folder holding the target.
+   */
+  const folder = address.slice(
+    '//'.length,
+    colonAt,
+  );
+  return folder === '' ? NOTHING_FOUND : present({
+    folder,
+    address,
+  },);
+}
+
+/**
  A reader of what a root `BUILD` change reaches, for each check that reads the file by its content.
 
  @param testable - what the package tests check can test
@@ -357,32 +403,6 @@ export function rootImpactReadersOf({
     };
   }
   /**
-   What a fixed check's own task address names.
-   */
-  function taskPlaceOf(check: { readonly task?: string; },): { readonly folder: string; readonly address: string; } | undefined {
-    if (check.task === undefined) return undefined;
-    /**
-     The Pants target address the task names.
-     */
-    const address = pantsTargetAddressOf({ task: check.task, },);
-    /**
-     Where its package path ends.
-     */
-    const colonAt = address.indexOf(':',);
-    if ((!address.startsWith('//',)) || (colonAt <= '//'.length)) return undefined;
-    /**
-     The package folder holding the target.
-     */
-    const folder = address.slice(
-      '//'.length,
-      colonAt,
-    );
-    return folder === '' ? undefined : {
-      folder,
-      address,
-    };
-  }
-  /**
    Each fixed check that runs one Pants task has a reader whose job runs that task in its package folder.
    */
   const readers = new Map<string, RootBuildImpactReader>([
@@ -438,13 +458,13 @@ export function rootImpactReadersOf({
       readerOf({
         job: check.job,
         readsOwnTexts: false,
-        foldersToRead: place === undefined ? folders : [...new Set([
+        foldersToRead: place.present ? [...new Set([
           ...folders,
-          place.folder,
-        ],),],
-        startsOf: place === undefined ? noTargets : function startsOfTask(folder: string,): readonly string[] {
-          return folder === place.folder ? [place.address,] : [];
-        },
+          place.value.folder,
+        ],),] : folders,
+        startsOf: place.present ? function startsOfTask(folder: string,): readonly string[] {
+          return folder === place.value.folder ? [place.value.address,] : [];
+        } : noTargets,
       },),
     );
   }

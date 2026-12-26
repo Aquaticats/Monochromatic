@@ -654,9 +654,9 @@ await describe({
             /**
              The reader the plan uses for one fixed check's root `BUILD` change.
              */
-            const rootReaderOfCheck = function rootReaderForCheck(check: PushCheck,) {
+            function rootReaderOfCheck(check: PushCheck,): () => Promise<RootBuildImpact> {
               if (check.task === undefined) {
-                return async function nothingReached() {
+                return async function nothingReached(): Promise<RootBuildImpact> {
                   return {
                     all: false,
                     reason: '',
@@ -680,7 +680,7 @@ await describe({
                 '//'.length,
                 colonAt,
               );
-              return async function impactFrom() {
+              return async function impactFrom(): Promise<RootBuildImpact> {
                 return rootBuildImpactOf({
                   before: roots.before,
                   after: roots.after,
@@ -710,7 +710,7 @@ await describe({
                   },
                 },);
               };
-            };
+            }
             /**
              The decisions of every fixed check.
              */

@@ -16,13 +16,16 @@ import {
   type CheckCoverage,
 } from './ci-push-checks-coverage.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import { packageListChangesAmongShared, } from './ci-push-checks-package-list-changes.ts';
-import type {
-  ChangedPaths,
-  CommitTextReader,
-  PushCheck,
+import {
+  packageListChangesAmongShared,
+  type PackageListChanges,
+} from './ci-push-checks-package-list-changes.ts';
+import {
+  WHOLE_TREE_START,
+  type ChangedPaths,
+  type CommitTextReader,
+  type PushCheck,
 } from './ci-push-checks-types.ts';
-import { WHOLE_TREE_START, } from './ci-push-checks-types.ts';
 import {
   ROOT_BUILD_PATH,
   type RootBuildImpact,
@@ -88,13 +91,108 @@ function checkRunsFolder({
     check,
     graph,
   },);
-  if (parts.folders.includes(folder,)) return true;
-  return parts.own.some(function covers(pattern: string,): boolean {
-    return patternNamesFolder({
-      pattern,
-      folder,
+  if (parts.folders
+    .includes(folder,)) return true;
+  return parts.own
+    .some(function covers(pattern: string,): boolean {
+      return patternNamesFolder({
+        pattern,
+        folder,
+      },);
     },);
-  },);
+}
+
+/**
+ The changed lists of one range, or an empty answer when a list cannot be read or compared.
+
+ @param options - the paths, patterns, range ends and file reader
+
+ @returns the compared lists and the folders their changed entries name
+
+ @example
+ ```ts
+ await listChangesOfRange({ paths, sharedPatterns: paths, jobFiles: paths, start, headCommit, textAt });
+ ```
+ */
+async function listChangesOfRange({
+  paths,
+  sharedPatterns,
+  jobFiles,
+  start,
+  headCommit,
+  textAt,
+}: {
+  readonly paths: readonly string[];
+  readonly sharedPatterns: readonly string[];
+  readonly jobFiles: readonly string[];
+  readonly start: string;
+  readonly headCommit: string;
+  readonly textAt: CommitTextReader;
+},): Promise<PackageListChanges> {
+  try {
+    return await packageListChangesAmongShared({
+      paths,
+      sharedPatterns,
+      jobFiles,
+      start,
+      headCommit,
+      textAt,
+    },);
+  }
+  catch (error) {
+    // A list that cannot be read or compared stays in the check's coverage whole.
+    void String(error,);
+    return {
+      readPaths: new Set<string>(),
+      listed: [],
+      foldersByPath: new Map(),
+    };
+  }
+}
+
+/**
+ Whether the changed root `BUILD` reaches a target one fixed check runs.
+
+ @param options - the check, the graph, the range's start and the root `BUILD` reader
+
+ @returns whether the root `BUILD` counts for the check
+
+ @example
+ ```ts
+ await rootBuildCountsFor({ check, graph, start, rootBuildImpactFrom });
+ ```
+ */
+async function rootBuildCountsFor({
+  check,
+  graph,
+  start,
+  rootBuildImpactFrom,
+}: {
+  readonly check: PushCheck;
+  readonly graph: DependencyGraph;
+  readonly start: string;
+  readonly rootBuildImpactFrom: RootBuildImpactReader;
+},): Promise<boolean> {
+  try {
+    /**
+     What the root `BUILD` change reaches.
+     */
+    const impact: RootBuildImpact = await rootBuildImpactFrom(start,);
+    if (impact.all) return true;
+    return impact.reached
+      .some(function isRun(folder: string,): boolean {
+        return checkRunsFolder({
+          check,
+          graph,
+          folder,
+        },);
+      },);
+  }
+  catch (error) {
+    // A root `BUILD` that cannot be read counts whole, as it did before.
+    void String(error,);
+    return true;
+  }
 }
 
 //endregion The folders a check runs
@@ -162,46 +260,26 @@ export async function fixedCheckCoverageOf({
   /**
    The changed lists that could be compared, and the folders their changed entries name.
    */
-  const listChanges = await packageListChangesAmongShared({
+  const listChanges = await listChangesOfRange({
     paths: readPaths,
     sharedPatterns: readPaths,
     jobFiles: readPaths,
     start: changed.start,
     headCommit,
     textAt,
-  },).catch(function unread() {
-    // A list that cannot be read or compared stays in the check's coverage whole.
-    return {
-      readPaths: new Set<string>(),
-      listed: [],
-      foldersByPath: new Map(),
-    };
   },);
   /**
    Whether the changed root `BUILD` reaches a target the check runs.
    */
-  let rootBuildCounts = true;
-  if (readPaths.includes(ROOT_BUILD_PATH,) && (rootBuildImpactFrom !== undefined)) {
-    try {
-      /**
-       What the root `BUILD` change reaches.
-       */
-      const impact: RootBuildImpact = await rootBuildImpactFrom(changed.start,);
-      rootBuildCounts = impact.all || impact.reached
-        .some(function isRun(folder: string,): boolean {
-          return checkRunsFolder({
-            check,
-            graph,
-            folder,
-          },);
-        },);
-    }
-    catch (error) {
-      // A root `BUILD` that cannot be read counts whole, as it did before.
-      void String(error,);
-      rootBuildCounts = true;
-    }
-  }
+  const rootBuildCounts = (readPaths.includes(ROOT_BUILD_PATH,))
+    && (rootBuildImpactFrom !== undefined)
+    ? await rootBuildCountsFor({
+      check,
+      graph,
+      start: changed.start,
+      rootBuildImpactFrom,
+    },)
+    : true;
   /**
    The read paths that still select this check.
    */
@@ -209,9 +287,13 @@ export async function fixedCheckCoverageOf({
     if (path === ROOT_BUILD_PATH) return rootBuildCounts;
     if (!listChanges.readPaths
       .has(path,)) return true;
-    return (listChanges.foldersByPath
+    /**
+     The packages the changed entry of this list names.
+     */
+    const folders = listChanges.foldersByPath
       .get(path,)
-      ?? [])
+      ?? [];
+    return folders
       .some(function isRun(folder: string,): boolean {
         return checkRunsFolder({
           check,
