@@ -1,6 +1,7 @@
 //! Compare live-step signal interruption cases with the captured records.
 
 use crate::support;
+use git_policy_cli_container_tests::guest_execution_live_steps_process::LONGEST_WAIT_FOR_A_START;
 use rustix::process::{
     Pid,
     Signal,
@@ -405,6 +406,21 @@ fn interrupt_a_start(pause: Duration) -> (String, Option<i32>, Duration, bool) {
         );
     }
     return (said, status.signal(), took, gone);
+}
+
+/// A start that does not end holds a signal only for its bound.
+#[test]
+fn a_start_that_never_ends_holds_a_signal_only_for_its_bound() {
+    let (said, signal, took, _gone) = interrupt_a_start(LONGEST_WAIT_FOR_A_START * 10);
+    assert!(
+        took >= LONGEST_WAIT_FOR_A_START && took < LONGEST_WAIT_FOR_A_START * 2,
+        "the wait took {took:?}: {said}"
+    );
+    assert!(
+        said.contains("this run had no step command still running"),
+        "{said}"
+    );
+    assert_eq!(signal, Some(Signal::INT.as_raw()));
 }
 
 /// A signal that arrives after a step started and before it is recorded still stops the step.
