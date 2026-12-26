@@ -4518,8 +4518,6 @@ that each individually listed ignored file matches the one in the checkout compa
 and that the records of its own Git directory are copied,
 and then it records the removal or destroys the subvolume,
 recording a notice for the person's next command.
-A service that cannot see every program of the computer runs no such sweep
-(see "A commit service that cannot see every program removes nothing").
 The service waits for one sweep no longer than `OBJECT_STEP_CEILING`.
 When that wait ends,
 the sweep thread stops by itself at its next worktree,
@@ -5097,60 +5095,67 @@ so the registration is finished exactly as a marked record's is,
 and nothing is left for the person.
 What still fails is reported with its path and with `git worktree prune` as the way forward.
 
-#### A commit service that cannot see every program removes nothing
+#### What the commit service's own removal keeps
 
 Before the commit service removes a worktree or a leftover folder by its own judgement,
-it asks whether it sees every program of this computer
-(`src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/whether_this_service_sees_every_program.rs`).
-It does not when it stands in another user namespace than the machine's first one,
-a container's included,
-or in another process namespace than the machine's first one,
-as a rootful container's service does while its user namespace is the first one,
-when it cannot read which of either namespace it stands in,
-or when it cannot list its process table,
-at the start of a look or in the middle of one.
-The namespaces are read from `/proc/self/ns/user` and `/proc/self/ns/pid`:
-each link spells its namespace's inode,
-and the kernel's `include/uapi/linux/nsfs.h` gives the first ones' as `USER_NS_INIT_INO` (`user:[4026531837]`)
-and `PID_NS_INIT_INO` (`pid:[4026531836]`).
+it asks who works in the folder with the process table it can read,
+the machine's `/proc` for the release and a fixture's own for a control:
+a visible process whose working folder,
+open file,
+root,
+program or command line names the folder keeps it,
+and is named in the reason;
+what the service cannot see keeps nothing.
 The question covers a landed sweep,
 a handed-over worktree removal,
 a ZFS clone's included,
 and the look at a leftover folder.
+A process table that cannot be listed keeps the worktree or folder for a later pass,
+as it did before.
 
-Where the answer is no,
-the service removes nothing and settles nothing:
+Everything else that protects work stays and is asked in a container or sandbox as outside one:
+tracked changes Git refuses to delete,
+untracked files Git refuses to delete,
+ignored files that the checkout compared with does not hold with the same bytes,
+a personal lock (`locked` in the registration),
+a worktree registered inside the candidate,
+a clone binding,
+an unfinished operation or a bisect mark,
+and the second look made immediately before the removal.
+Each is shown in a user namespace of its own by a control of
+`src/extra_working_folders_for_one_project/making_a_worktree_quickly/service_work_removals_in_a_user_namespace_tests.rs`.
 
-- the record goes back to `pending` with its tries untouched,
-  and the service asks for no later look on its account;
-- every other record of the queue runs as usual;
-- a starting service takes no claimed landed sweep back;
-- the person is told once for each such record,
-  on the next command of any worktree of the repository,
-  what waits,
-  why,
-  and what to do;
-- the next round of a service that sees every program takes the record,
-  and a commit in the repository starts such a round.
-
-If no such service ever comes,
-the record stays queued and the worktree or folder stands.
+What a service can learn across namespaces is the filesystem:
+the registration,
+the `.git` pointer,
+the worktree's identity beside the registration,
+the `locked` file,
+the wrapper's own claim records (a ZFS clone slot's claim read through `live_owner_of`,
+and the copy records of an ordinary add),
+the ignored and untracked files,
+and the object database are files of one filesystem and read the same from any namespace.
+The kernel shows no other namespace's processes here:
+a process table lists only processes visible in the caller's PID namespace,
+and a `/proc` mounted in a PID namespace shows only those (`pid_namespaces(7)`,
+"/proc and PID namespaces"),
+while `/proc/<pid>/cwd`,
+`root`,
+`exe` and `fd` of a process are governed by ptrace checks and user-namespace capability,
+so a service in another PID or user namespace sees the processes its namespace shows and nothing outside it.
+A `/proc` mounted with `hidepid` leaves other accounts' processes out of the listing;
+a program on another machine that shares the folder stands in no process table here.
 
 A removal a person types does not ask this question:
 `git worktree remove` typed in a container goes on as today,
 because that person asked for it and the command looks at the programs of the session it was typed in.
 The delete of a subvolume and the emptying of a trash folder that finish a removal already made do not ask it either.
-What a service in both first namespaces cannot learn about what it sees:
-a program on another machine that shares the folder,
-a network file system's other client or a virtual machine's guest,
-stands in no process table here,
-and a `/proc` mounted with `hidepid` leaves other accounts' processes out of the listing,
-which hide where they work in any case.
-A build with the `test-only-switches` feature,
-and no release,
-reads `CLI_GIT_TEST_ONLY_FIXTURE_SERVICE_SEES_ITS_FIXTURE`,
-with which the tests of the built program start their fixtures' services,
-so they run in a container as they run outside one.
+A container that sees a worktree's folder but not the repository's real place,
+or sees it under a different path,
+removes nothing by a mistaken path:
+the record names its common Git directory,
+the registration is read from that directory's `worktrees` folder and must be the canonicalized parent of the worktree's `.git` pointer,
+the worktree's identity beside the registration must match the folder standing at the recorded path,
+and a path that reads as gone is settled done without removing anything.
 
 #### A folder without the write bit, and what Git leaves behind
 
@@ -5227,17 +5232,16 @@ A later finish is made by the commit service alone
   so the finish waits for the next command a person sees.
 - A record whose worktree is still registered owes nothing:
   Git ended no removal.
-  It is dropped,
-  also by a commit service that cannot see every program,
+  It is dropped by any commit service,
   and nobody is told that the worktree is gone or asked to delete its folder.
 - A worktree whose path is not UTF-8 text is not finished later:
   its record stays,
   nothing queues it and nobody is told,
   and what Git left is deleted by hand.
 - The service first asks who works in the folder,
-  with the sight of every program that the other removals use.
+  with the process table the other removals use.
   Somebody there,
-  or no sight,
+  or a table that cannot be read,
   leaves the folder,
   says so once,
   and is asked again after a later command.

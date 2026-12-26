@@ -2403,11 +2403,10 @@ the worktree it ran in and the registrations that stood when it began,
 wakes the commit service of the repository's common Git directory,
 and returns.
 The service runs the sweep by itself,
-examining each candidate worktree and handing its removal either to the fast destroy or to a worktree-removal record.
-A service that cannot see every program of the computer,
-such as one in a container,
-runs no such sweep
-(see [A commit service that cannot see every program removes nothing][cannot-see]).
+examining each candidate worktree and handing its removal either to the fast destroy or to a worktree-removal record,
+in a container or sandbox as outside one:
+only evidence that a program uses the folder keeps it
+(see [What the commit service's own removal keeps][cannot-see]).
 When no service can be reached the merge prints one line saying the sweep is recorded and not woken,
 and the worktrees stay until a later command wakes a service.
 On your next command the repository names once,
@@ -2937,28 +2936,27 @@ or in a name a clear of it wrote,
 is treated as the wrapper's own,
 and nothing else in that Git directory is.
 
-## A commit service that cannot see every program removes nothing
+## What the commit service's own removal keeps
 
 The commit service removes a worktree or a leftover folder by itself
-only where it can tell whether any program of this computer works in it.
-It cannot when it runs in a user namespace or a process namespace of its own,
-which a sandbox or a container gives it,
-or when it cannot read the list of running programs.
-It then removes nothing and keeps the work queued,
-without using up its tries,
-and your next `git` command says once what waits and why.
+when it asks who works in the folder with the process table it can read.
+It asks that in a container or sandbox as outside one:
+a visible process working there keeps the folder,
+and is named in the reason;
+what it cannot see keeps nothing.
+A table it cannot read keeps the folder for a later pass.
 
-To let the work go on,
-make a commit in the repository from a terminal outside the sandbox or container,
-so the service there takes it.
-Or remove the worktree yourself with `git worktree remove`,
-or delete the leftover folder,
-when nothing there is yours.
+Everything else that protects work is asked in a container as outside:
+tracked changes,
+untracked and ignored files nothing proves are the wrapper's,
+a lock,
+a worktree registered inside,
+and the second look right before the removal.
 
 A `git worktree remove` you type inside a container works as it does anywhere else:
 you asked for it.
 
-[cannot-see]: #a-commit-service-that-cannot-see-every-program-removes-nothing
+[cannot-see]: #what-the-commit-services-own-removal-keeps
 
 ## Folders without the write bit, and what cannot be deleted
 
@@ -7105,9 +7103,9 @@ the worktree the merge ran in,
 and the registrations that stood when it began,
 and wakes the commit service;
 the merge returns as soon as the merge is complete.
-The service runs that sweep by itself
-(one that cannot see every program of the computer runs none:
-see [A commit service that cannot see every program removes nothing][cannot-see]):
+The service runs that sweep by itself,
+in a container or sandbox as outside one
+(see [What the commit service's own removal keeps][cannot-see]):
 every linked worktree whose checked-out branch that merge brought in is examined when
 it is recorded as one this program made,
 its branch holds a commit of its own,

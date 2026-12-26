@@ -42,14 +42,9 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool::pool_root_for;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_names::handle_path;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
-use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::whether_this_service_sees_every_program::{
-    SightOfEveryProgram,
-    an_empty_process_table,
-    sight_of_a_fixture_table,
-    stand_in_the_machines_first_namespaces as standing_in_the_first_user_namespace,
-};
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     age,
+    an_empty_process_table,
     remove,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
@@ -221,7 +216,7 @@ fn place_of<'a>(
     landed: &'a Landed,
     context: &'a crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     registered_before: &'a RegisteredBefore,
-    sight: &'a SightOfEveryProgram,
+    proc_root: &'a Path,
     git_dir: &'a Path,
 ) -> LandedPlace<'a> {
     return LandedPlace {
@@ -229,7 +224,7 @@ fn place_of<'a>(
         cwd: landed.main.as_path(),
         common_dir: landed.common.as_path(),
         current_root: Some(landed.main.as_path()),
-        sight,
+        proc_root,
         registered_before,
         git_dir,
         told: &no_service_answers,
@@ -512,13 +507,12 @@ fn land_feature_with_table_and_hearing(
     let after: String = head_of(landed.main.as_path());
     let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
-    let sight = sight_of_a_fixture_table(table);
     let place: LandedPlace<'_> = LandedPlace {
         context: &context,
         cwd: landed.main.as_path(),
         common_dir: landed.common.as_path(),
         current_root: Some(landed.main.as_path()),
-        sight: &sight,
+        proc_root: table,
         registered_before: &registered_before,
         git_dir: landed.common.as_path(),
         told,
@@ -670,13 +664,12 @@ fn sweep_of(
         git_context();
     let table: PathBuf = fixture.root.join("proc");
     std::fs::create_dir_all(table.as_path()).expect("an empty process table");
-    let sight = sight_of_a_fixture_table(table.as_path());
     let place: LandedPlace<'_> = LandedPlace {
         context: &context,
         cwd: run.worktree,
         common_dir: fixture.common.as_path(),
         current_root: Some(run.worktree),
-        sight: &sight,
+        proc_root: table.as_path(),
         registered_before: run.registered_before,
         git_dir: fixture.common.as_path(),
         told: &no_service_answers,
@@ -785,13 +778,12 @@ fn a_worktree_whose_branch_holds_no_commit_of_its_own_is_not_removed_by_another_
     std::fs::create_dir_all(table.as_path()).expect("an empty process table");
     // The common Git directory, where a handed-over removal is recorded: the record a person's own removal writes names it too.
     let own_git_dir: PathBuf = common.clone();
-    let sight = sight_of_a_fixture_table(table.as_path());
     let place: LandedPlace<'_> = LandedPlace {
         context: &context,
         cwd: merged_in.as_path(),
         common_dir: common.as_path(),
         current_root: Some(merged_in.as_path()),
-        sight: &sight,
+        proc_root: table.as_path(),
         registered_before: &registered_before,
         git_dir: own_git_dir.as_path(),
         told: &no_service_answers,
@@ -1048,13 +1040,12 @@ fn a_merge_run_again_after_a_refusal_looks_at_no_landed_worktree() {
         .as_ref()
         .expect("the registrations before the merge");
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
-    let sight = sight_of_a_fixture_table(table.as_path());
     let place: crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedPlace<'_> =
         place_of(
             &landed,
             &context,
             registered_before,
-            &sight,
+            table.as_path(),
             landed.common.as_path(),
         );
     let attempted: LandedSweep = sweep_landed_worktrees(
@@ -1430,12 +1421,11 @@ fn a_landed_worktree_with_a_process_inside_stays() {
     let after: String = head_of(landed.main.as_path());
     let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
-    let sight = sight_of_a_fixture_table(table.as_path());
     let place: LandedPlace<'_> = place_of(
         &landed,
         &context,
         &registered_before,
-        &sight,
+        table.as_path(),
         landed.common.as_path(),
     );
     // What: the sweep run while its service log entries are captured on this thread.
@@ -1721,12 +1711,11 @@ fn a_landed_worktree_whose_file_is_held_open_from_elsewhere_stays() {
     let after: String = head_of(landed.main.as_path());
     let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
-    let sight = sight_of_a_fixture_table(table.as_path());
     let place: LandedPlace<'_> = place_of(
         &landed,
         &context,
         &registered_before,
-        &sight,
+        table.as_path(),
         landed.common.as_path(),
     );
     let sweep: LandedSweep =
@@ -1867,12 +1856,11 @@ fn a_landed_worktree_the_command_itself_was_started_in_stays() {
     let after: String = head_of(landed.main.as_path());
     let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
-    let sight = sight_of_a_fixture_table(table.as_path());
     let place: LandedPlace<'_> = place_of(
         &landed,
         &context,
         &registered_before,
-        &sight,
+        table.as_path(),
         landed.common.as_path(),
     );
     let sweep: LandedSweep =
@@ -2453,12 +2441,11 @@ fn a_worktree_added_after_the_merge_is_not_removed_by_its_sweep() {
     let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
-    let sight = sight_of_a_fixture_table(table.as_path());
     let place: LandedPlace<'_> = place_of(
         &landed,
         &context,
         &registered_before,
-        &sight,
+        table.as_path(),
         landed.common.as_path(),
     );
     let sweep: LandedSweep = sweep_landed_worktrees(&place, before.as_str(), now.as_str(), "main");
@@ -2584,12 +2571,11 @@ fn a_nested_worktree_added_after_the_registrations_were_read_keeps_the_worktree_
     let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
-    let sight = sight_of_a_fixture_table(table.as_path());
     let place: LandedPlace<'_> = place_of(
         &landed,
         &context,
         &registered_before,
-        &sight,
+        table.as_path(),
         landed.common.as_path(),
     );
     // The programs a proof went past are words for a person, and this control reads the answer alone.
@@ -2762,12 +2748,11 @@ fn a_nested_worktree_added_while_the_removal_proves_the_worktree_clean_keeps_the
     let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
-    let sight = sight_of_a_fixture_table(table.as_path());
     let place: LandedPlace<'_> = place_of(
         &landed,
         &context,
         &registered_before,
-        &sight,
+        table.as_path(),
         landed.common.as_path(),
     );
     // The programs a proof went past are words for a person, and this control reads the answer alone.
@@ -2854,12 +2839,11 @@ fn a_push_failure_recorded_after_the_removal_snapshot_reaches_the_person() {
     let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
-    let sight = sight_of_a_fixture_table(table.as_path());
     let place: LandedPlace<'_> = place_of(
         &landed,
         &context,
         &registered_before,
-        &sight,
+        table.as_path(),
         landed.common.as_path(),
     );
     // The programs a proof went past are words for a person, and this control reads the answer alone.
@@ -3048,13 +3032,12 @@ fn a_worktree_whose_branch_was_reset_onto_another_branchs_commit_is_not_removed(
         git_context();
     let table: PathBuf = root.join("proc");
     std::fs::create_dir_all(table.as_path()).expect("an empty process table");
-    let sight = sight_of_a_fixture_table(table.as_path());
     let place: LandedPlace<'_> = LandedPlace {
         context: &context,
         cwd: merged_in.as_path(),
         common_dir: common.as_path(),
         current_root: Some(merged_in.as_path()),
-        sight: &sight,
+        proc_root: table.as_path(),
         registered_before: &registered_before,
         git_dir: common.as_path(),
         told: &no_service_answers,
@@ -3561,13 +3544,12 @@ fn a_merge_whose_service_does_not_answer_tells_it_once() {
             *asked.borrow_mut() += 1;
             return Err(String::from("no service answers here"));
         };
-    let sight = sight_of_a_fixture_table(table.as_path());
     let place: LandedPlace<'_> = LandedPlace {
         context: &context,
         cwd: landed.main.as_path(),
         common_dir: landed.common.as_path(),
         current_root: Some(landed.main.as_path()),
-        sight: &sight,
+        proc_root: table.as_path(),
         registered_before: &registered_before,
         git_dir: landed.common.as_path(),
         told: &silent,
@@ -4019,20 +4001,19 @@ fn sweep_with_recorded_candidates(
     candidates: &[(&str, &str)],
     proc_root: &Path,
 ) -> LandedSweep {
-    return sweep_by_sight(landed, candidates, &sight_of_a_fixture_table(proc_root));
+    return sweep_with_table(landed, candidates, proc_root);
 }
 
-/// The same sweep by a sight the control already holds,
-/// which lets it lose the table after the question was asked.
-fn sweep_by_sight(
+/// The same sweep over a process table the control names.
+fn sweep_with_table(
     landed: &Landed,
     candidates: &[(&str, &str)],
-    sight: &SightOfEveryProgram,
+    proc_root: &Path,
 ) -> LandedSweep {
     // What: the registrations the later merge saw before it started.
     // Why:  the sweep only examines worktrees that existed when its merge did.
     let registered_before: RegisteredBefore = registrations_now(landed);
-    return sweep_with_registrations(landed, candidates, sight, &registered_before);
+    return sweep_with_registrations(landed, candidates, proc_root, &registered_before);
 }
 
 /// What:
@@ -4047,7 +4028,7 @@ fn sweep_by_sight(
 fn sweep_with_registrations(
     landed: &Landed,
     candidates: &[(&str, &str)],
-    sight: &SightOfEveryProgram,
+    proc_root: &Path,
     registered_before: &RegisteredBefore,
 ) -> LandedSweep {
     // What: the durable sweep record the service reads.
@@ -4074,19 +4055,18 @@ fn sweep_with_registrations(
         landed,
         &context,
         registered_before,
-        sight,
+        proc_root,
         landed.common.as_path(),
     );
     return sweep_landed_worktrees_for_record(&place, &record, &LandedSweepControl::none(), None);
 }
 
 /// What:
-///  A landed worktree stays when the process table stops being listable during the sweep,
-///  one line in the service log says so,
-///  and the sight notes it,
-///  which is what leaves the sweep queued.
+///  A landed worktree stays when the process table cannot be listed during the sweep,
+///  and one line in the service log says so.
 /// Why:
-///  A table nobody can list proves no process is working there.
+///  A table nobody can list proves no process is working there,
+///  so the worktree stays with its reason.
 #[test]
 fn a_landed_worktree_stays_when_the_process_table_cannot_be_listed_and_logs_one_line() {
     let landed: Landed = a_repository_with_a_worktree("landed-process-table-unreadable");
@@ -4094,21 +4074,18 @@ fn a_landed_worktree_stays_when_the_process_table_cannot_be_listed_and_logs_one_
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
     let lost_table: PathBuf = landed.root.join("lost-process-table");
-    let sight: SightOfEveryProgram = sight_of_a_fixture_table(lost_table.as_path());
-    std::fs::remove_dir_all(lost_table.as_path()).expect("the table goes after the question");
     std::fs::write(lost_table.as_path(), b"not a directory")
         .expect("a file where the process table belongs");
     let feature_tip: String = head_of(landed.worktree.as_path());
     let mut swept: Option<LandedSweep> = None;
     let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
-        swept = Some(sweep_by_sight(
+        swept = Some(sweep_with_table(
             &landed,
             &[("refs/heads/feature", feature_tip.as_str())],
-            &sight,
+            lost_table.as_path(),
         ));
     });
     let first: LandedSweep = swept.expect("the sweep ran");
-    assert!(sight.lost().is_some(), "the sight noted the lost table");
     assert!(
         first.removed.is_empty() && first.handed_over.is_empty(),
         "nothing is removed when the process table cannot be listed: {first:?}"
@@ -4289,7 +4266,6 @@ fn a_kept_worktree_kept_again_is_named_again() {
     std::fs::write(secret.as_path(), b"PASSWORD=the person's own\n")
         .expect("an ignored file the person wrote after the add");
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
-    standing_in_the_first_user_namespace(table.as_path());
     let feature_tip: String = head_of(landed.worktree.as_path());
     let first_record = crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::LandedSweepRecord {
         landed_branch: String::from("main"),
@@ -4547,7 +4523,7 @@ fn a_kept_worktree_added_after_the_retrying_merge_stays_for_a_later_sweep() {
     let queued: LandedSweep = sweep_with_registrations(
         &landed,
         &[("refs/heads/other", tip.as_str())],
-        &sight_of_a_fixture_table(table.as_path()),
+        table.as_path(),
         &before_add,
     );
     assert!(
@@ -4796,12 +4772,11 @@ fn a_landed_hand_over_does_not_repeat_the_deletion_record_a_failed_destroy_attem
     let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
-    let sight = sight_of_a_fixture_table(table.as_path());
     let place: LandedPlace<'_> = place_of(
         &landed,
         &context,
         &registered_before,
-        &sight,
+        table.as_path(),
         landed.common.as_path(),
     );
     let stand: RefusingHandOverAndDestroy = RefusingHandOverAndDestroy;
@@ -5010,12 +4985,13 @@ fn a_landed_sweep_with_a_holder_in_the_worktree(
 const ANOTHER_USER_NAMESPACE: &str = "user:[4026532392]";
 
 /// What:
-///  A service in another user namespace leaves the landed worktree without looking for its holder.
+///  A service in another user namespace keeps the landed worktree whose process it sees,
+///  and names that process in the kept notice.
 /// Why:
-///  The second service issue 7253 found judged worktrees from a sandbox of its own;
-///  the judgement is a service's that can see.
+///  The process table the service reads shows the process in the worktree,
+///  and evidence that a program uses the folder keeps it wherever the service stands.
 #[test]
-fn another_user_namespace_leaves_the_landed_worktree() {
+fn another_user_namespace_keeps_the_landed_worktree_with_the_visible_process_named() {
     let (landed, table, item) =
         a_landed_sweep_with_a_holder_in_the_worktree("landed-another-user-namespace");
     std::fs::create_dir_all(table.join("self").join("ns")).expect("the namespace folder");
@@ -5029,35 +5005,31 @@ fn another_user_namespace_leaves_the_landed_worktree() {
         &item,
         table.as_path(),
     );
-    assert!(
-        matches!(&verdict, Verdict::LeftForAServiceThatSees(words) if words.contains("another user namespace")),
-        "{verdict:?}"
-    );
-    assert!(
-        landed.worktree.exists(),
-        "the worktree stays for a service that can see"
-    );
+    assert_eq!(verdict, Verdict::Done, "{verdict:?}");
+    assert!(landed.worktree.exists(), "the held worktree stays");
     let kept: Vec<String> = shown_notices(
         crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_worktree_notices(
             landed.common.as_path(),
         ),
     );
+    assert_eq!(kept.len(), 1, "the process kept and was named: {kept:?}");
     assert!(
-        kept.is_empty(),
-        "no holder was looked for and no kept notice was written: {kept:?}"
+        kept[0].contains("process 4242 is working in it"),
+        "the notice names the holder: {}",
+        kept[0]
     );
     remove(landed.root.as_path());
 }
 
 /// What:
-///  A service in the first user namespace judges the worktree as today.
+///  A service keeps the landed worktree whose process its table shows,
+///  and names that process in the kept notice.
 /// Why:
-///  The question stops only the services that cannot see.
+///  A visible process working in the folder is evidence that keeps it.
 #[test]
-fn the_first_user_namespace_judges_the_landed_worktree_as_today() {
+fn a_service_removes_the_landed_worktree_of_a_clean_repository() {
     let (landed, table, item) =
         a_landed_sweep_with_a_holder_in_the_worktree("landed-first-user-namespace");
-    standing_in_the_first_user_namespace(table.as_path());
     let verdict = crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::handle_landed_sweep(
         Some(&git_context()),
         &item,
@@ -5084,11 +5056,14 @@ fn the_first_user_namespace_judges_the_landed_worktree_as_today() {
 }
 
 /// What:
-///  A service that cannot read its user namespace leaves the landed worktree.
+///  A service whose namespace link cannot be read still keeps the landed worktree
+///  whose process the table shows,
+///  and names that process.
 /// Why:
-///  No answer is not proof that it sees every program.
+///  The namespace answer no longer stops the removal;
+///  the table's visible process is evidence that keeps the worktree.
 #[test]
-fn a_service_that_cannot_read_its_user_namespace_leaves_the_landed_worktree_queued() {
+fn a_service_without_a_namespace_link_keeps_the_landed_worktree_with_the_visible_process_named() {
     let (landed, table, item) =
         a_landed_sweep_with_a_holder_in_the_worktree("landed-unreadable-user-namespace");
     let verdict = crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::handle_landed_sweep(
@@ -5096,13 +5071,18 @@ fn a_service_that_cannot_read_its_user_namespace_leaves_the_landed_worktree_queu
         &item,
         table.as_path(),
     );
-    assert!(
-        matches!(&verdict, Verdict::LeftForAServiceThatSees(words) if words.contains("could not read which user namespace")),
-        "{verdict:?}"
+    assert_eq!(verdict, Verdict::Done, "{verdict:?}");
+    assert!(landed.worktree.exists(), "the held worktree stays");
+    let kept: Vec<String> = shown_notices(
+        crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_kept_notices::kept_worktree_notices(
+            landed.common.as_path(),
+        ),
     );
+    assert_eq!(kept.len(), 1, "the process kept and was named: {kept:?}");
     assert!(
-        landed.worktree.exists(),
-        "the worktree stays queued for a service that can see"
+        kept[0].contains("process 4242 is working in it"),
+        "the notice names the holder: {}",
+        kept[0]
     );
     remove(landed.root.as_path());
 }
@@ -5292,13 +5272,12 @@ fn a_sweep_record_listing_a_base_of_the_receiving_branch_examines_nothing() {
     let registered_before: RegisteredBefore = registrations_now(&landed);
     for (receiving, examined) in [("topic", 0), ("integration", 1)] {
         let table: PathBuf = an_empty_process_table(landed.root.as_path());
-        let sight = sight_of_a_fixture_table(table.as_path());
         let context = git_context();
         let place: LandedPlace<'_> = place_of(
             &landed,
             &context,
             &registered_before,
-            &sight,
+            table.as_path(),
             landed.common.as_path(),
         );
         let sweep: LandedSweep = sweep_landed_worktrees_for_record(
@@ -5584,3 +5563,8 @@ fn one_sweep_reads_each_landed_branchs_reflog_without_repeating_it() {
     }
     remove(root.as_path());
 }
+
+/// Controls that a service in a user namespace of its own removes and keeps by evidence alone.
+#[cfg(test)]
+#[path = "service_work_removals_in_a_user_namespace_tests.rs"]
+mod service_work_removals_in_a_user_namespace;

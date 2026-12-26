@@ -305,7 +305,7 @@ pub(crate) fn examine_and_remove(
     let look: SecondLook<'_> = SecondLook {
         context: place.context,
         common_dir: place.common_dir,
-        sight: place.sight,
+        proc_root: place.proc_root,
         landed_on,
         source: source_root,
     };
