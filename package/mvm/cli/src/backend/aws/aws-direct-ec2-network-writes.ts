@@ -12,7 +12,7 @@ import {
 import {
   describeAwsSecurityGroups,
   describeAwsVpcs,
-} from './aws-direct-ec2-reads.ts';
+} from './aws-direct-ec2-network-image-template-reads.ts';
 import {
   tagSpecificationParams,
   type ChangeBounds,

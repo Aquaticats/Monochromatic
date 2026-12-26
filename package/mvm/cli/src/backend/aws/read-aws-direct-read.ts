@@ -258,10 +258,6 @@ export function directReadOf({
       ...((signal === undefined) ? {} : { signal, }),
     },);
   if (service === 'scheduler') {
-    /**
-     Operation word and its arguments.
-     */
-    const [operation, ...rest] = operationArgs;
     if (operation !== 'list-schedules')
       return { kind: 'not-known', };
     if (!onlyOptions({

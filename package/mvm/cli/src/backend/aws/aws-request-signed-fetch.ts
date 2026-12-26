@@ -42,6 +42,11 @@ import type {
  @returns Amazon's response
 
  @throws when signing or fetch fails
+
+ @example
+ ```ts
+ const response = await signedFetch({ body, credentials, method: 'POST', protocol: 'query', region: 'us-east-1', sendState: { sent: false }, service: 'ec2', signal, url: 'https://ec2.us-east-1.amazonaws.com/' });
+ ```
  */
 export async function signedFetch({
   body,

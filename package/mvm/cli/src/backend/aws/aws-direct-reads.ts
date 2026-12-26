@@ -16,13 +16,15 @@ export type {
 } from './aws-direct-read-types.ts';
 export {
   describeAwsImages,
+  describeAwsLaunchTemplates,
+  describeAwsSecurityGroups,
+  describeAwsVpcs,
+} from './aws-direct-ec2-network-image-template-reads.ts';
+export {
   describeAwsInstances,
   describeAwsInstanceTypes,
-  describeAwsLaunchTemplates,
   describeAwsRegions,
-  describeAwsSecurityGroups,
   describeAwsSpotPriceHistory,
-  describeAwsVpcs,
 } from './aws-direct-ec2-reads.ts';
 export {
   getAwsDefaultServiceQuota,

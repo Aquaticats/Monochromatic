@@ -11,7 +11,9 @@ import {
   ec2Change,
   ec2LookAfterUncertain,
 } from './aws-direct-ec2-write-request.ts';
-import { describeAwsImages, } from './aws-direct-ec2-reads.ts';
+import {
+  describeAwsImages,
+} from './aws-direct-ec2-network-image-template-reads.ts';
 import {
   tagSpecificationParams,
   type ChangeBounds,

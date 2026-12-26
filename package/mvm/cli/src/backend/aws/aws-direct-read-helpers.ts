@@ -7,7 +7,10 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
-import type { AwsDirectReadOptions, } from './aws-direct-read-types.ts';
+import type {
+  AwsDirectReadOptions,
+  AwsInstanceFilter,
+} from './aws-direct-read-types.ts';
 import {
   sendAwsRequest,
   type AwsAnswerProtocol,
@@ -51,6 +54,49 @@ function isUnknownArray(value: unknown,): value is readonly unknown[] {
 }
 
 //region Helpers
+
+/**
+ Query parameters of a list of EC2 filters, numbered from one as Amazon reads them.
+
+ @param filters - filters asked
+
+ @returns flattened query parameters
+
+ @example
+ ```ts
+ filterParams([{ name: 'group-name', values: ['mvm-no-inbound'] }]); // Filter.1.Name and Filter.1.Value.1
+ ```
+ */
+export function filterParams(filters: readonly AwsInstanceFilter[],): readonly (readonly [
+  string,
+  string,
+])[] {
+  return filters.flatMap(function oneFilter(
+    filter,
+    index,
+  ) {
+    /**
+     One-based number of this filter.
+     */
+    const filterNumber = String(index + 1,);
+    return [
+      [
+        `Filter.${filterNumber}.Name`,
+        filter.name,
+      ] as const,
+      ...filter.values
+        .map(function oneValue(
+          value,
+          valueIndex,
+        ) {
+          return [
+            `Filter.${filterNumber}.Value.${String(valueIndex + 1,)}`,
+            value,
+          ] as const;
+        },),
+    ];
+  },);
+}
 
 /**
  Builds an EC2 Query form body.
