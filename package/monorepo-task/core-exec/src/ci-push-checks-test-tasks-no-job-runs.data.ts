@@ -9,7 +9,7 @@
  `ci-push-checks-rust-tests-exemptions.data.ts` with its reason, and counts as listed.
 
  A member is a Pants address or a glob over addresses: `*` stands for any characters but `/`, and `{a,b}` for either.
- A member of the group that no job runs yet also says what it would need to run in a job.
+ The group that no job runs yet keeps a `needs` entry for each member saying what it would need to run in a job.
 
  Imports only `node:` modules and sibling files that do, because the jobs run it with the runner's own Node.
 
