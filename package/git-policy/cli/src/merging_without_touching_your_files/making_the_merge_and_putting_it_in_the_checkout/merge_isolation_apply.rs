@@ -18,17 +18,11 @@
 //! const outcome = await apply(input, session, plan); // merge --ff-only, then the carry
 //! ```
 
-/// Diagnostics for the log.
-use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_handing_over_finished_merges::owe_the_push_of_a_merge;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The refusal findings.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_apply_findings::failure_text;
 /// The words a merge that could not be finished now prints,
 /// which its own file holds so this one stays inside the code-line limit.
-use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_apply_findings::{
-    WhyTheMergeIsSaved,
-    a_refused_cleanup,
-};
+use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_apply_findings::WhyTheMergeIsSaved;
 /// The carry of a merge that landed,
 /// its lines,
 /// and what a branch that moved under it does about them.
@@ -65,23 +59,17 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
     write_landed_record,
 };
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_reads::changes_between;
-/// The person's own work in the paths the merge changes:
-/// the clear before Git's update,
-/// the carry after it,
-/// and the ref that keeps their bytes.
-use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_ref::drop_capture_ref;
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_write_failures::CarryFailure;
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_writes::LockWait;
 /// The raw differences between the two commits of the merge.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_changes::Change;
 /// The questions an isolated merge asks Git.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::Session;
-/// The intent record,
-/// and its removing once the merge has ended.
-use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
-    MergeIntent,
-    remove_merge_intent,
-};
+/// What the record's end writes and drops once the carried work has ended,
+/// kept in a file of its own so this one stays inside the code-line limit.
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_apply_finishes_the_record::finish_the_record;
+/// The intent record.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::MergeIntent;
 /// Recovery of records.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::{
@@ -89,7 +77,6 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
     IsolatedMerge,
     IsolatedMergeInput,
     Plan,
-    TAG,
 };
 /// The command-line reading.
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_options::MergeShape;
@@ -353,60 +340,7 @@ pub fn apply(
         }
     }
     if carry_finished {
-        // The record's carry has ended, and that is written beside the record before the capture's ref is decided: a kill
-        //  between the two steps then leaves a record whose next settle needs nothing from the objects and drops a ref that is
-        //  dropped already or still there (`merge_isolation_journal.rs`, `mark_carry_finished`).
-        let finish_recorded: bool = match plan.carried {
-            Some(_) => {
-                match crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::mark_carry_finished(record.as_path()) {
-                    Ok(()) => true,
-                    Err(error) => {
-                        debug(TAG, format!("the finish of the merge's carried work could not be recorded: {error}").as_str());
-                        false
-                    }
-                }
-            }
-            None => true,
-        };
-        // The record was the last thing that named the capture, so its bytes are in the checkout and the ref goes first: a
-        //  deletion another command's lock blocked keeps the record, and the next command's recovery retries it instead of the
-        //  name being left for a person to clean up (a cross-vendor audit of alpha.12). A finish that could not be recorded
-        //  keeps both, so the next command does both again rather than dropping the name this one could not vouch for.
-        let gone: bool = match plan.carried {
-            Some(capture) if finish_recorded => drop_capture_ref(
-                &session.context,
-                git_dir,
-                root,
-                capture,
-                Some(record.as_path()),
-            ),
-            Some(_) => false,
-            None => true,
-        };
-        if gone {
-            // What: The push this merge's branch owes is written before the merge's record goes,
-            //       and a record whose push could not be queued stays for the next command.
-            // Why:  The hand-over runs after this command's answer, and a command killed before it would leave nothing.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // try { oweThePushOfAMerge(intent, newOid); removeMergeIntent(record); } catch (error) { log(error); }
-            // ```
-            match owe_the_push_of_a_merge(&session.context, git_dir, &intent, new_oid) {
-                Ok(()) => {
-                    if let Err(error) = remove_merge_intent(record.as_path()) {
-                        debug(
-                            TAG,
-                            format!("the merge record could not be removed: {error}").as_str(),
-                        );
-                    }
-                    reach_phase(Phase::MergeRecordRemoved)?;
-                }
-                Err(error) => debug(TAG, error.0.as_str()),
-            }
-        } else {
-            report_stderr.push_str(a_refused_cleanup(record.as_path()).as_str());
-        }
+        finish_the_record(session, plan, &intent, record.as_path(), &mut report_stderr)?;
     }
     return Ok(finished_report(
         session,

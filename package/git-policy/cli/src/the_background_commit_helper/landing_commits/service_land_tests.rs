@@ -4384,8 +4384,7 @@ fn an_index_lock_refused_for_a_storage_reason_whose_keep_is_refused_leaves_the_c
 }
 
 /// What:
-///  A new commit asked for while an earlier commit of its branch is held
-///  never passes it,
+///  A new commit asked for while an earlier commit of its branch is held never passes it,
 ///  even when the lock goes while the new commit is being tried.
 /// Why:
 ///  The new commit of the same file holds the earlier change too:
@@ -4541,8 +4540,7 @@ fn settle_all(world: &World) -> Vec<(crate::what_the_wrapper_and_the_commit_help
 }
 
 /// What:
-///  An amend of the same file typed while a commit of that file is held
-///  waits behind it and lands after it,
+///  An amend of the same file typed while a commit of that file is held waits behind it and lands after it,
 ///  leaving the held commit in the history with its message and the amend's change once.
 /// Why:
 ///  For Git the amend names the last landed commit,
@@ -4631,8 +4629,7 @@ fn an_amend_of_the_same_file_waits_behind_the_held_commit() {
 }
 
 /// What:
-///  An amend with `--no-edit` typed while a commit is held
-///  keeps the held commit and its own message in the history.
+///  An amend with `--no-edit` typed while a commit is held keeps the held commit and its own message in the history.
 /// Why:
 ///  The amend's message names the landed commit;
 ///  the held commit's message must not vanish.
@@ -4710,8 +4707,7 @@ fn an_amend_with_a_pathspec_keeps_the_held_other_file() {
 }
 
 /// What:
-///  An amend typed while two commits of the branch wait
-///  waits behind both and lands after them,
+///  An amend typed while two commits of the branch wait waits behind both and lands after them,
 ///  keeping both held commits with their messages and files.
 #[test]
 fn an_amend_waits_behind_two_held_commits() {

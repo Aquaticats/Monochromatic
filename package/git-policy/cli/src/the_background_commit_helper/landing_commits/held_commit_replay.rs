@@ -248,7 +248,11 @@ fn is_ancestor(
         held.repository.as_path(),
         &["merge-base", "--is-ancestor", prepared, head],
     );
-    return run_git(git, &request).is_ok_and(|output| return output.succeeded());
+    let output: Option<GitOutput> = run_git(git, &request).ok();
+    return match output {
+        Some(output) => output.succeeded(),
+        None => false,
+    };
 }
 
 /// What:

@@ -1,4 +1,16 @@
 {
+  "native/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/merge_isolation_apply_finishes_the_record.rs": {
+    "crate": "cli",
+    "folder": "making_the_merge_and_putting_it_in_the_checkout",
+    "file": "merge_isolation_apply_finishes_the_record",
+    "why": "It writes and drops the record of an isolated merge once its carried work has ended, so it stands with the writing half of the merge."
+  },
+  "native/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/merge_isolation_round_what_stands_in_front_of_the_merge.rs": {
+    "crate": "cli",
+    "folder": "making_the_merge_and_putting_it_in_the_checkout",
+    "file": "merge_isolation_round_what_stands_in_front_of_the_merge",
+    "why": "It reads the merge shape, the open merge and an earlier held commit before a round decides the merge, so it stands with the round."
+  },
   "native/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merge_made_again_commit.rs": {
     "crate": "cli",
     "folder": "making_the_merge_and_putting_it_in_the_checkout",

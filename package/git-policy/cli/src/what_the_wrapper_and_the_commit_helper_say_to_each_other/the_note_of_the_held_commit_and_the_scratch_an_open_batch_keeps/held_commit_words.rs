@@ -115,8 +115,7 @@ const HELD_COMMIT_LANDS_BY_ITSELF: &str = "this commit is kept and lands by itse
 ///  the commit is kept,
 ///  and lands after the earlier held commit of its branch once the lock is gone.
 /// Why:
-///  A commit that was asked for while an earlier commit of its branch was held
-///  waits behind that one,
+///  A commit that was asked for while an earlier commit of its branch was held waits behind that one,
 ///  and the person is told its place in the order the commits were made.
 ///
 /// In TS you'd write (pseudocode):
