@@ -1199,7 +1199,7 @@ run the real Git unchanged.
   type the same `git worktree add` again,
   or remove the slot from the main checkout,
   each typed from there,
-  which makes the try let go at its next folder or group of objects.
+  which makes the try let go at its next level of folders or group of objects.
   In the folder a failed add left with nobody holding it,
   the line names `git worktree add` to finish it,
   and for a registered slot also `git worktree remove` to remove it,

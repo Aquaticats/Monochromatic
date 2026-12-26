@@ -1381,6 +1381,20 @@ impl Fixture {
         return output_of_the_started_child(child);
     }
 
+    /// Run one add while nothing answers its mount requests,
+    /// so a clone that stands unmounted stays unmounted until the add has answered.
+    /// Why:
+    ///  `run_add` mounts the clone as soon as it sees it,
+    ///  and the words of an answer that names the mount would then depend on which of the two came first.
+    pub(super) fn run_add_while_nothing_mounts(
+        &self,
+        name: &str,
+    ) -> Output {
+        let mut command: Command = self.add_command(name, None);
+        let child: Child = spawn_owned(&mut command).expect("the add starts");
+        return output_of_the_started_child(child);
+    }
+
     /// While the add runs,
     /// serve the clone's mount and unmount requests at the slot as root,
     /// and file the receipt the unmount request waits for.

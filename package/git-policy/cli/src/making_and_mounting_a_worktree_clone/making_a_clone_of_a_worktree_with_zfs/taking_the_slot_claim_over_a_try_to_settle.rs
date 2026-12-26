@@ -129,7 +129,7 @@ const BETWEEN_TWO_ASKS: Duration = Duration::from_millis(50);
 ///  ask it to let go and look again after a short pause.
 /// Why:
 ///  The try reads every file of a clone and may stand for minutes,
-///  so a command that meets it asks it to stop at its next folder or object group
+///  so a command that meets it asks it to stop at its next level of folders or object group
 ///  and takes the claim when it has.
 ///  A claim held by another add or a removal is returned as the live owner,
 ///  because no record says its owner may be told to let go.

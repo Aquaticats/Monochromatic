@@ -18,9 +18,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { settleOne } from './unfinished_add_recovery';
+/// import { settleOne } from './unfinished_add_settling_one_slot';
 /// ```
-use super::unfinished_add_recovery::settle_one;
+use super::unfinished_add_settling_one_slot::settle_one;
 /// Import the sweep of cut-off add records that left nothing behind.
 use super::sweeping_the_cut_off_adds_with_nothing_left::sweep_cut_off_adds_with_nothing_left;
 use super::sweeping_the_cut_off_adds_with_nothing_left_pool::LivePoolLook;

@@ -7094,7 +7094,7 @@ a wrapped Git command other than a management command whose start directory,
   and that waiting for it,
   running the same `git worktree add` again,
   or removing the slot from the main checkout frees the person,
-  where the add or the removal makes the try let go at its next folder or group of objects;
+  where the add or the removal makes the try let go at its next level of folders or group of objects;
   otherwise every other command ends with a failure and one line that says the worktree is still being made,
   by which process,
   since when (the claim file's time),

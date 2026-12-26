@@ -19,10 +19,8 @@ use super::super::unfinished_add_attempts::{
     settle_the_unfinished_adds_with_nudge,
 };
 use super::super::unfinished_add_recovery_result::RecoveryEnd;
-use super::{
-    recover_unfinished_adds_before_a_command,
-    settle_one,
-};
+use super::super::unfinished_add_settling_one_slot::settle_one;
+use super::recover_unfinished_adds_before_a_command;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;

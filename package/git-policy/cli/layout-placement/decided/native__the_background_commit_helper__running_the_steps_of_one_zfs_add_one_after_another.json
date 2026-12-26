@@ -119,6 +119,18 @@
     "file": "unfinished_add_recovery_slots",
     "why": "It finds the slots whose unfinished records a wrapper command meets and resolves a path inside a slot to its real repository."
   },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/unfinished_add_recovery_refusals.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "unfinished_add_recovery_refusals",
+    "why": "It refuses a command that names a registration a rollback removes or stands beside a copied administration no record could settle."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/unfinished_add_settling_one_slot.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "unfinished_add_settling_one_slot",
+    "why": "It settles one slot's unfinished add under that slot's claim, by finishing its exchange or rolling it back, for a command, a typed removal and the commit service alike."
+  },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/unfinished_add_rollback_checks.rs": {
     "crate": "cli",
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",

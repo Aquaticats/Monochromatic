@@ -364,7 +364,7 @@ fn a_whole_worktree_recorded_cloned_keeps_a_persons_edit() {
         !fixture.mounted_at(slot.as_path()),
         "the clone stays unmounted before the resumed add"
     );
-    let resumed = fixture.run_add(name);
+    let resumed = fixture.run_add_while_nothing_mounts(name);
     let said: String = String::from_utf8_lossy(resumed.stderr.as_slice()).into_owned();
     let clone: String = fixture.clone(name);
     assert!(

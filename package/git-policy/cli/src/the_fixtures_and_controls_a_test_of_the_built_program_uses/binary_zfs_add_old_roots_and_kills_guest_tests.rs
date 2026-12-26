@@ -648,7 +648,7 @@ fn a_resumed_add_without_a_capture_refuses_and_keeps_the_worktree_file() {
         String::from_utf8_lossy(unmount.stderr.as_slice())
     );
     let _old = root_half_without_the_request(&fixture);
-    let resumed: Output = fixture.run_add(name);
+    let resumed: Output = fixture.run_add_while_nothing_mounts(name);
     let said: String = String::from_utf8_lossy(resumed.stderr.as_slice()).into_owned();
     assert!(
         !resumed.status.success(),

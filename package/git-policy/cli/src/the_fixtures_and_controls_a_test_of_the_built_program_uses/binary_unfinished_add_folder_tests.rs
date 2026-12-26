@@ -461,7 +461,7 @@ fn a_command_in_the_folder_of_an_add_the_commit_service_is_settling_says_so() {
         "from",
         "worktree remove --force",
         "makes the try let go",
-        "next folder or group of objects",
+        "next level of folders or group of objects",
     ];
     all_refused(&fixture, &case, case.slot.as_path(), &[], &words);
     let said: String = stderr_of(&typed(

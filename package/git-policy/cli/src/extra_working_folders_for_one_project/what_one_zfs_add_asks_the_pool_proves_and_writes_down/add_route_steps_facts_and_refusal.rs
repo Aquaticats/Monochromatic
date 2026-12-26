@@ -48,7 +48,10 @@ use super::add_zfs_own_destroy::TheWaitAnAddLends;
 /// import { TheWaitForAHolderToLeave } from './waitingForAHolderToLeave';
 /// ```
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::{
+    operand_under_a_dot_slash,
+    shell_quote,
+};
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::Path;
@@ -229,7 +232,7 @@ pub(super) fn the_way_to_finish_a_whole_worktree(
     mounted: bool,
 ) -> String {
     let slot: &Path = steps.route.destination.as_path();
-    let quoted_slot: String = shell_quote(slot.as_os_str().as_bytes());
+    let quoted_slot: String = operand_under_a_dot_slash(slot.as_os_str().as_bytes());
     let inside: String = format!(
         "run a Git command inside it, as in `git -C {quoted_slot} status`, which finishes the record and keeps every file"
     );
