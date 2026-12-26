@@ -102,6 +102,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_machine_prerequisites::check_abi;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_machine_prerequisites::check_device;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_machine_prerequisites::check_pool;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::zfs_checks_machine_prerequisites::DeviceState;
 use super::route_checks_facts::RouteFacts;
 
 /// What:
@@ -193,14 +194,19 @@ pub(crate) fn route_checks_with_inventory(
         Check::UnknownDotEntry,
         check_unknown_dot_entries(&facts.store),
     ));
-    reports.push(CheckReport::new(
-        Check::Delegation,
-        check_delegation(&facts.delegation),
-    ));
-    reports.push(CheckReport::new(
-        Check::DiffPermission,
-        check_diff_permission(&facts.delegation),
-    ));
+    let delegation_outcome: CheckOutcome = check_delegation(&facts.delegation);
+    let delegation_passed: bool = matches!(delegation_outcome, CheckOutcome::Pass { .. });
+    reports.push(CheckReport::new(Check::Delegation, delegation_outcome));
+    // What:     a hint about one optional permission is printed only on a machine whose
+    //           device opened and whose required grants are already in place.
+    // Why:      a machine with nothing of the route configured or without `/dev/zfs`
+    //           needs no permission hint, and the delegation finding already says what is missing.
+    if matches!(facts.device.state, DeviceState::Opens) && delegation_passed {
+        reports.push(CheckReport::new(
+            Check::DiffPermission,
+            check_diff_permission(&facts.delegation),
+        ));
+    }
     reports.push(CheckReport::new(
         Check::HandlerInstallation,
         check_handler_installation(&facts.installation),

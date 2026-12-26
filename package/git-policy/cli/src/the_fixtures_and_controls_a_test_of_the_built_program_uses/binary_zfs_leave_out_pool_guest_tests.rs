@@ -14,12 +14,14 @@
 //! ```
 
 use super::{
+    COMMAND_CEILING,
     Fixture,
     ORIGIN_SNAPSHOT_MOUNTS_FOLDER,
     guest,
     output_of_the_started_child,
     spawn_owned,
 };
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
 use git_policy_cli::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::{
     MANIFEST_FILE_NAME,
@@ -31,27 +33,37 @@ use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_qui
     DifferenceWork,
 };
 use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::{
+    mode_is_folder,
+    write_kept_list_atomically,
+};
+use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_list_format::{
     LEAVE_OUT_RULES_VERSION,
     KeptLeftOut,
     KeptList,
     ObjectIdentity,
-    SnapshotIdentity,
-    mode_is_folder,
     read_kept_list,
-    write_kept_list_atomically,
+};
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::{
+    SnapshotIdentity,
 };
 use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_changes::{
     LiveTwoSnapshots,
+};
+use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_types::{
     ObjectsOfTwoSnapshots,
     PoolDifference,
+};
+use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_change_records::{
     changes_from_pool_records,
 };
 use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_outs_from_kept_list_and_changes::{
+    leave_outs_from_kept_list_and_changes,
+};
+use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_changes_reconciler::{
     LeaveOutAnswer,
     LeftOutFolder,
     ListedChild,
     TreeOfTheSnapshot,
-    leave_outs_from_kept_list_and_changes,
 };
 use std::collections::{
     HashMap,
@@ -764,7 +776,8 @@ fn tracked_dirs_of(fixture: &Fixture) -> HashSet<Vec<u8>> {
         .env("HOME", fixture.home_folder())
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .args(["ls-files", "-z"]);
-    let output: Output = command.output().expect("git ls-files runs");
+    let output: Output =
+        output_of_within_bound(&mut command, COMMAND_CEILING).expect("git ls-files runs");
     assert!(
         output.status.success(),
         "git ls-files failed: {}",
@@ -881,8 +894,7 @@ enum AddCase {
     /// then the same command runs again.
     SecondKillBeforeListWrite,
     /// The first add stands;
-    /// the second add is killed after writing its temporary list and before
-    /// the rename;
+    /// the second add is killed after writing its temporary list and before the rename;
     /// then the same command runs again.
     SecondKillDuringListWrite,
 }
@@ -1064,7 +1076,8 @@ impl Drop for SnapshotMount {
     fn drop(&mut self) {
         let mut unmount: Command = Command::new("/usr/bin/umount");
         unmount.arg(self.mount.as_path());
-        let _unmounted: Output = unmount.output().expect("umount runs");
+        let _unmounted: Output =
+            output_of_within_bound(&mut unmount, COMMAND_CEILING).expect("umount runs");
     }
 }
 
@@ -1078,7 +1091,8 @@ fn mount_snapshot(snapshot: &str) -> SnapshotMount {
         .args(["-t", "zfs", "-o", "ro,nosuid,nodev"])
         .arg(snapshot)
         .arg(mount.as_path());
-    let mounted: Output = command.output().expect("mount runs");
+    let mounted: Output =
+        output_of_within_bound(&mut command, COMMAND_CEILING).expect("mount runs");
     assert!(
         mounted.status.success(),
         "the snapshot {snapshot} cannot be mounted: {}",
@@ -1107,7 +1121,8 @@ fn forget_the_earlier_add(
         }
         let mut unmount: Command = Command::new("/usr/bin/umount");
         unmount.arg(point);
-        let unmounted: Output = unmount.output().expect("umount runs");
+        let unmounted: Output =
+            output_of_within_bound(&mut unmount, COMMAND_CEILING).expect("umount runs");
         assert!(
             unmounted.status.success(),
             "the earlier add's mount at {point} cannot be unmounted: {}",
@@ -1151,7 +1166,8 @@ fn forget_the_earlier_add(
             "--force",
             path.to_str().expect("a text path"),
         ]);
-    let removed: Output = remove.output().expect("git worktree remove runs");
+    let removed: Output =
+        output_of_within_bound(&mut remove, COMMAND_CEILING).expect("git worktree remove runs");
     assert!(
         removed.status.success(),
         "the earlier worktree {slot} cannot be removed: {}",
@@ -1173,7 +1189,8 @@ fn reset_source(
         .env("HOME", fixture.home_folder())
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .args(["reset", "--hard", base]);
-    let output: Output = reset.output().expect("git reset runs");
+    let output: Output =
+        output_of_within_bound(&mut reset, COMMAND_CEILING).expect("git reset runs");
     assert!(
         output.status.success(),
         "the source cannot be reset: {}",

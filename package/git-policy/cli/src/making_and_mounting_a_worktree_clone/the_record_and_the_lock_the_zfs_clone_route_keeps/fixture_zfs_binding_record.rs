@@ -26,7 +26,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     RequestForm,
     SettleReason,
 };
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding_that_the_reader_refuses_for_a_control;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::open_or_create_home;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     DatasetGuid,
@@ -132,7 +132,8 @@ pub(crate) fn record_naming(
 ///  Publish one fixture record under a fixture's Git common directory.
 /// Why:
 ///  The readers under control take a common directory and find the home themselves,
-///  so a control writes through the release writer rather than by hand.
+///  so a control writes through the release writer's publication path,
+///  even when it deliberately writes a record the reader refuses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -144,7 +145,8 @@ pub(crate) fn publish_under(
     slot: &str,
 ) {
     let home: std::fs::File = open_or_create_home(common_dir).expect("the fixture home opens");
-    write_binding(&home, slot, record).expect("the fixture record writes");
+    write_binding_that_the_reader_refuses_for_a_control(&home, slot, record)
+        .expect("the fixture record writes");
 }
 
 /// What:

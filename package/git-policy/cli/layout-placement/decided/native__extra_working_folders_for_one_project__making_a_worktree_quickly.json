@@ -64,5 +64,53 @@
     "folder": "making_a_worktree_quickly",
     "file": "worktree_trash_protected_paths",
     "why": "It names the snapshot's tracked paths and refuses a registered nested worktree that holds tracked content before the leave-out moves anything."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_leave_out_list_format.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_leave_out_list_format",
+    "why": "It encodes and decodes the bytes of a kept leave-out list."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_leave_out_changes_reconciler.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_leave_out_changes_reconciler",
+    "why": "It holds the reconciliation state and the folder operations that turn a kept list into left-outs."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_leave_out_changes_validation.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_leave_out_changes_validation",
+    "why": "It checks a kept list and the changes since its snapshot before anything is reconciled."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_leave_out_pool_types.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_leave_out_pool_types",
+    "why": "It holds the pool difference range records, object facts and answers."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_leave_out_pool_change_records.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_leave_out_pool_change_records",
+    "why": "It turns the pool difference records into changed paths and counts the object ranges."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_leave_out_list_candidates.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_leave_out_list_candidates",
+    "why": "It lists the kept-list files standing in the record folder, newest snapshot first."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_leave_out_list_notes.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_leave_out_list_notes",
+    "why": "It writes one add's kept list, walks for its list and notes the list route in the timing record."
+  },
+  "native/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_trash_shared.rs": {
+    "crate": "cli",
+    "folder": "making_a_worktree_quickly",
+    "file": "worktree_trash_shared",
+    "why": "It holds the leave-out counts, snapshot note and path checks its walk and leave-out share."
   }
 }

@@ -121,7 +121,7 @@ pub fn finish_the_plans_binding(
         Ok(found) => found,
         Err(RecordRefusalAtTheFile::Missing) => {
             let files: Vec<String> = remove_the_inventories(home.as_path(), slot);
-            crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::remove_lists_for_slot(home.as_path(), slot);
+            crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::remove_lists_for_slot(home.as_path(), slot);
             return match the_files_are_gone(home.as_path(), files.as_slice()) {
                 true => TheBindingEnd::Missing {
                     files,
@@ -215,7 +215,7 @@ pub fn finish_the_plans_binding(
             }
         }
     }
-    crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_kept_list::remove_lists_for_slot(home.as_path(), slot);
+    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::remove_lists_for_slot(home.as_path(), slot);
     return match the_files_are_gone(home.as_path(), files.as_slice()) {
         true => TheBindingEnd::Removed {
             files,

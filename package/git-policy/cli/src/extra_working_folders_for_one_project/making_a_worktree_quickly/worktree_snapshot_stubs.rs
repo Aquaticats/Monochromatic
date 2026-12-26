@@ -34,7 +34,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_placeholders_hand_over::HandOver;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::is_directory_itself;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::is_directory_itself;
 use std::ffi::{
     OsStr,
     OsString,
