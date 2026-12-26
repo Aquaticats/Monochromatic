@@ -24,10 +24,10 @@ use crate::guest_options_backend_resolution::{
 use crate::guest_options_bounds::FOLDER_MODE;
 /// Import the guest facts record naming the guest and log folder the call works for.
 use crate::guest_options_guest_facts::GuestFacts;
-/// Import the running build of the gate's program.
-use crate::remote_ready_program_thread::RunningProgramBuild;
 /// Import the machines a destroy call selects.
 use crate::remote_machine_destroy::DestroyChoice;
+/// Import the running build of the gate's program.
+use crate::remote_ready_program_thread::RunningProgramBuild;
 /// Import the words and records of a checks call beside a gate.
 use crate::remote_verdict_checks_machine::{
     checks_machine_name_of,

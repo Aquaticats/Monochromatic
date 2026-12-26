@@ -196,7 +196,7 @@ pub fn rented_options_of(argv: &[String]) -> Result<RentedOptions, RentedMachine
             }
             let Some(_named_prefix) = prefix.as_deref() else {
                 return Err(RentedMachineError::new(String::from(
-                    "destroy --all needs the round's prefix: give '--prefix <the round's two letters>' so it ends every machine of that prefix"
+                    "destroy --all needs the round's prefix: give '--prefix <the round's two letters>' so it ends every machine of that prefix",
                 )));
             };
             return Ok(RentedOptions {
@@ -209,7 +209,7 @@ pub fn rented_options_of(argv: &[String]) -> Result<RentedOptions, RentedMachine
         }
         if prefix.is_some() {
             return Err(RentedMachineError::new(String::from(
-                "destroy with a machine's name reads the round's prefix from that name, so it takes no --prefix: give the machine's name alone, or give --all with --prefix to end every machine of a prefix"
+                "destroy with a machine's name reads the round's prefix from that name, so it takes no --prefix: give the machine's name alone, or give --all with --prefix to end every machine of a prefix",
             )));
         }
     }
@@ -217,7 +217,7 @@ pub fn rented_options_of(argv: &[String]) -> Result<RentedOptions, RentedMachine
     if name.is_empty() {
         if step == RentedStep::Destroy {
             return Err(RentedMachineError::new(String::from(
-                "no machine named: give the machine after destroy, as 'native:rented:destroy -- <machine>' does, or give --all with --prefix to end every machine of a prefix"
+                "no machine named: give the machine after destroy, as 'native:rented:destroy -- <machine>' does, or give --all with --prefix to end every machine of a prefix",
             )));
         }
         return Err(RentedMachineError::new(format!(
