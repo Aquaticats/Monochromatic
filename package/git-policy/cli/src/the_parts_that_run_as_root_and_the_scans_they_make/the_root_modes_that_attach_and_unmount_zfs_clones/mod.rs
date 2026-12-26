@@ -346,9 +346,6 @@
 //! - `pass_budget_file.rs`:
 //!   the complete account read and replaced under the run claim.
 //!
-//! - `the_request_named_by_an_event.rs`:
-//!   the one local mount or unmount request the cost decision may look at.
-//!
 //! - `pass_budget.rs`:
 //!   the elapsed pass time rule applied before a mark is removed.
 //!
@@ -379,12 +376,12 @@
 //!   where one run keeps an origin snapshot mount's private folders and records,
 //!   and the constants its paths and mount attributes are named by.
 //!
+//! - `origin_snapshot_mount_folders.rs`:
+//!   the root-owned folders and paths an origin snapshot mount uses.
+//!
 //! - `origin_snapshot_mount_record.rs`:
 //!   one record of an origin snapshot mount the handler made or began to make,
 //!   its text and its reading.
-//!
-//! - `origin_snapshot_mount_folders.rs`:
-//!   the root-owned folders and paths an origin snapshot mount uses.
 //!
 //! - `origin_snapshot_mount_calls.rs`:
 //!   the kernel mount calls an origin snapshot mount makes.
@@ -425,6 +422,9 @@
 //!   the root half's work on an add's origin snapshot mount request:
 //!   reconciling a mount left behind,
 //!   and the doctor's lines.
+//!
+//! - `the_request_named_by_an_event.rs`:
+//!   the one local mount or unmount request the cost decision may look at.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -785,11 +785,11 @@ pub mod adopt_worktree_parent_mode;
 /// Where one run keeps an origin snapshot mount's private folders and records.
 pub(crate) mod origin_snapshot_mount_places;
 
-/// One record of an origin snapshot mount the handler made or began to make.
-pub(crate) mod origin_snapshot_mount_record;
-
 /// The root-owned folders and paths an origin snapshot mount uses.
 pub(crate) mod origin_snapshot_mount_folders;
+
+/// One record of an origin snapshot mount the handler made or began to make.
+pub(crate) mod origin_snapshot_mount_record;
 
 /// The kernel mount calls an origin snapshot mount makes.
 pub(crate) mod origin_snapshot_mount_calls;
@@ -809,6 +809,9 @@ pub(crate) mod origin_snapshot_mount_answers;
 /// The root half's origin snapshot mount request,
 /// its reconcile and the doctor's lines.
 pub(crate) mod origin_snapshot_mount_handler;
+
+/// The named clone's possible unanswered request.
+pub(crate) mod the_request_named_by_an_event;
 
 /// What the checkout record holds,
 /// the field a later run finds different and why the mode recorded nothing.
@@ -976,9 +979,6 @@ pub(crate) mod pass_budget_record;
 
 /// The sweep folder's account of elapsed pass time.
 pub(crate) mod pass_budget_file;
-
-/// The named clone's possible unanswered request.
-pub(crate) mod the_request_named_by_an_event;
 
 /// The budget decision and the charge for a completed pass.
 pub(crate) mod pass_budget;
