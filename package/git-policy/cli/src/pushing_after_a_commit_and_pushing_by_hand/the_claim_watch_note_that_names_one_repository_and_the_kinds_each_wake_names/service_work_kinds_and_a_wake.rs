@@ -37,6 +37,7 @@ pub const SERVICE_KINDS: &[WorkKind] = &[
     WorkKind::Relink,
     WorkKind::SubvolumeDelete,
     WorkKind::SnapshotAhead,
+    WorkKind::Review,
     WorkKind::LandedSweep,
 ];
 
