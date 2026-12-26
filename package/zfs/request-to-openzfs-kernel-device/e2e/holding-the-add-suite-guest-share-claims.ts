@@ -206,10 +206,11 @@ export async function holdTheAddSuiteGuestShareClaims({
          The words after the option, of which the first is the time.
          */
         const [, afterTheOption = '',] = call.split(' --delete-after ',);
-        return Number.parseInt(
-          afterTheOption,
-          10,
-        ) > 0;
+        /**
+         The number before the unit of seconds.
+         */
+        const [seconds,] = afterTheOption.split('s ',);
+        return Number(seconds,) > 0;
       },),
   },);
   /**
