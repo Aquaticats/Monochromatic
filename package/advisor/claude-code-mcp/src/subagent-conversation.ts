@@ -8,7 +8,10 @@
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts/tagged.ts';
 import type { Logger, } from '@monochromatic-dev/logger-core/ts/types.ts';
-import { hasErrorCode, isRecord, } from '@monochromatic-dev/type-guard-core/ts';
+import {
+  hasErrorCode,
+  isRecord,
+} from '@monochromatic-dev/type-guard-core/ts';
 import { readFile, } from 'node:fs/promises';
 import {
   basename,
@@ -62,26 +65,6 @@ type SubagentDescription =
 //endregion Types
 
 //region Helpers
-
-/**
- Reports whether one character is ASCII whitespace.
-
- @param character - one UTF-16 code unit
-
- @returns whether it is space, tab, newline, carriage return or form feed
-
- @example
- ```ts
- isWhitespaceCharacter(' '); // true
- ```
- */
-function isWhitespaceCharacter(character: string,): boolean {
-  return (character === ' ')
-    || (character === '\t')
-    || (character === '\n')
-    || (character === '\r')
-    || (character === '\f');
-}
 
 /**
  Reports whether a transcript path sits directly inside a `subagents` folder.
@@ -141,35 +124,8 @@ function subagentMetaPathOf({ transcriptPath, }: {
  ```
  */
 function oneLineDescription(text: string,): string {
-  /**
-   Trimmed source text whose whitespace runs are collapsed.
-   */
-  const trimmed = text.trim();
-  /**
-   One-line words collected by slicing the source without rebuilding strings.
-   */
-  const words: string[] = [];
-  /**
-   Start offset of the next word.
-   */
-  let start = 0;
-  while (start < trimmed.length) {
-    while ((start < trimmed.length) && isWhitespaceCharacter(trimmed.charAt(start,),)) {
-      start += 1;
-    }
-    /**
-     End offset of the current word.
-     */
-    let end = start;
-    while ((end < trimmed.length) && (!isWhitespaceCharacter(trimmed.charAt(end,),))) {
-      end += 1;
-    }
-    if (end > start) {
-      words.push(trimmed.slice(start, end,),);
-    }
-    start = end;
-  }
-  return words.join(' ',);
+  /* oxlint-disable-next-line no-restricted-syntax/no-regex -- one bounded whitespace split on a short description is clearer than a manual scanner. */
+  return text.trim().split(/\s+/u,).join(' ',);
 }
 
 //endregion Helpers
@@ -227,7 +183,7 @@ async function readSubagentDescription({
     /**
      Raw description field.
      */
-    const description = parsed.description;
+    const { description, } = parsed;
     if ((typeof description) !== 'string') {
       log.debug(`subagent metadata file ${metaPath} carries no string description`,);
       return { kind: 'no-description', };
@@ -286,7 +242,6 @@ export type { SubagentDescription, };
 export {
   callingConversationLabel,
   isSubagentTranscriptPath,
-  isWhitespaceCharacter,
   oneLineDescription,
   readSubagentDescription,
   subagentMetaPathOf,

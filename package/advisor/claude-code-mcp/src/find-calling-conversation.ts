@@ -15,7 +15,10 @@ import type {
   FindCallingConversationOptions,
   FoundCallingConversation,
 } from './calling-conversation-types.ts';
-import { findScriptCallingConversation, } from './find-script-call-conversation.ts';
+import {
+  boundSearchNotesText,
+  findScriptCallingConversation,
+} from './find-script-call-conversation.ts';
 import { foundCallingConversationResult, } from './found-calling-conversation-result.ts';
 import { diagnosticLogger, } from './diagnostic-logger.ts';
 import {
@@ -311,7 +314,7 @@ async function findCallingConversation(
     logger.warn(`no assistant record held tool call ${resolved.toolUseId} within ${resolved.waitLimitMs} ms`,);
     throw new CallingConversationFinderError({
       kind: 'call-record-not-found',
-      message: `While waiting ${String(resolved.waitLimitMs,)} ms for tool call ${resolved.toolUseId} from session ${resolved.sessionId}, no complete assistant record holding that id appeared. Candidate session files were ${candidatesText}, together with their subagent files.${outcome.boundNotes.length === 0 ? '' : ` The tail search stopped at the ${String(CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES,)}-byte bound before the start of ${outcome.boundNotes.map(function noteText(note,) { return `${note.transcriptPath} (last ${String(note.searchedBytes,)} bytes)`; },).join(', ',)}.`}`,
+      message: `While waiting ${String(resolved.waitLimitMs,)} ms for tool call ${resolved.toolUseId} from session ${resolved.sessionId}, no complete assistant record holding that id appeared. Candidate session files were ${candidatesText}, together with their subagent files.${boundSearchNotesText({ notes: outcome.boundNotes, searchLimitBytes: CALLING_CONVERSATION_TAIL_SEARCH_LIMIT_BYTES, },)}`,
       sessionId: resolved.sessionId,
       projectFolder: resolved.projectFolder,
       toolUseId: resolved.toolUseId,

@@ -131,9 +131,13 @@ async function findScriptCallingConversation({
     logger: log,
   },);
   if (outcome.kind === 'found') {
-    log.debug(`script call ${toolUseId} found in ${outcome.location.transcriptPath}`,);
+    /**
+     Located transcript and end record of the script call.
+     */
+    const { location, } = outcome;
+    log.debug(`script call ${toolUseId} found in ${location.transcriptPath}`,);
     return await foundCallingConversationResult({
-      location: outcome.location,
+      location,
       logger: log,
     },);
   }
@@ -157,9 +161,16 @@ async function findScriptCallingConversation({
     },);
   }
   log.warn(`no main or subagent transcript held script call ${toolUseId} within ${waitLimitMs} ms`,);
+  /**
+   Sentence naming files whose earlier bytes the tail search bound skipped.
+   */
+  const boundNotesText = boundSearchNotesText({
+    notes: outcome.boundNotes,
+    searchLimitBytes,
+  },);
   throw new CallingConversationFinderError({
     kind: 'script-call-record-not-found',
-    message: `While waiting ${String(waitLimitMs,)} ms for the script call ${toolUseId} from session ${sessionId}, no complete assistant record holding that id appeared in the main session files ${candidatesText} or their subagent transcripts. A script call's own assistant record can be written later than the call itself, and the finder will not review another conversation by guess. Call the advisor tool directly from the conversation that needs the review instead of from a script, then call it again.${boundSearchNotesText({ notes: outcome.boundNotes, searchLimitBytes, },)}`,
+    message: `While waiting ${String(waitLimitMs,)} ms for the script call ${toolUseId} from session ${sessionId}, no complete assistant record holding that id appeared in the main session files ${candidatesText} or their subagent transcripts. A script call's own assistant record can be written later than the call itself, and the finder will not review another conversation by guess. Call the advisor tool directly from the conversation that needs the review instead of from a script, then call it again.${boundNotesText}`,
     sessionId,
     projectFolder,
     toolUseId,
@@ -168,4 +179,7 @@ async function findScriptCallingConversation({
 
 //endregion Public API
 
-export { findScriptCallingConversation, };
+export {
+  boundSearchNotesText,
+  findScriptCallingConversation,
+};

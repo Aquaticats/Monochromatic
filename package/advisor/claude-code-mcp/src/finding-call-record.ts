@@ -148,26 +148,26 @@ type ScriptCallSearchOutcome =
      */
     readonly location: LocatedCallRecord;
   }>
-  | Readonly<{
+    | Readonly<{
     /**
      More than one transcript holds a complete assistant record with the call id.
      */
-    readonly kind: 'ambiguous';
+      readonly kind: 'ambiguous';
     /**
      Every matching transcript in search order.
      */
-    readonly locations: readonly LocatedCallRecord[];
-  }>
-  | Readonly<{
+      readonly locations: readonly LocatedCallRecord[];
+    }>
+    | Readonly<{
     /**
      No transcript holds a complete assistant record with the call id.
      */
-    readonly kind: 'absent';
+      readonly kind: 'absent';
     /**
      Files whose earlier bytes were not read because the tail search bound was reached.
      */
-    readonly boundNotes: readonly SearchBoundNote[];
-  }>;
+      readonly boundNotes: readonly SearchBoundNote[];
+    }>;
 
 //endregion Types
 

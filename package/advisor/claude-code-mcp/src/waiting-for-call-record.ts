@@ -63,26 +63,26 @@ type ScriptExactWaitOutcome =
      */
     readonly location: LocatedCallRecord;
   }>
-  | Readonly<{
+    | Readonly<{
     /**
      More than one transcript held the call record.
      */
-    readonly kind: 'ambiguous';
+      readonly kind: 'ambiguous';
     /**
      Every matching transcript in search order.
      */
-    readonly locations: readonly LocatedCallRecord[];
-  }>
-  | Readonly<{
+      readonly locations: readonly LocatedCallRecord[];
+    }>
+    | Readonly<{
     /**
      The wait bound elapsed without a matching record.
      */
-    readonly kind: 'timed-out';
+      readonly kind: 'timed-out';
     /**
      Files whose earlier bytes were not read because the tail search bound was reached.
      */
-    readonly boundNotes: readonly SearchBoundNote[];
-  }>;
+      readonly boundNotes: readonly SearchBoundNote[];
+    }>;
 
 /**
  Outcome of waiting for a script call's newest started call record.
