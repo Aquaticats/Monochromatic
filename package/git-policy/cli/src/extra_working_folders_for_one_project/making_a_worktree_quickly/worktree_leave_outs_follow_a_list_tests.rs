@@ -437,6 +437,48 @@ fn asking_past_its_share_of_the_walk_time_answers_walk() {
     remove(root.as_path());
 }
 
+/// A kept list whose walk was too short to share any time answers walk with a plain reason.
+#[test]
+fn a_kept_list_from_too_short_a_walk_says_a_full_search_is_quicker() {
+    let root: PathBuf = fixture("follow-list-too-short");
+    let home: PathBuf = root.join("home");
+    std::fs::create_dir_all(home.as_path()).expect("the record home");
+    let tracked: std::collections::HashSet<Vec<u8>> = std::collections::HashSet::new();
+    let earlier: SnapshotIdentity = snapshot(1, 10);
+    write_kept_list_atomically(
+        home.join(leave_out_list_file_name("topic", earlier))
+            .as_path(),
+        &list_of(earlier, 1, 100, &tracked),
+    )
+    .expect("list");
+    let mut pool: FakePool = FakePool::empty();
+    pool.stand("topic", earlier, "pool/checkout@earlier");
+    let to: SnapshotIdentity = snapshot(9, 90);
+    let mut clock = || return 0u64;
+    let mut tree: FakeTree = tree();
+    let followed: Followed = follow_an_earlier_list(
+        home.as_path(),
+        to,
+        "pool/checkout@to",
+        &tracked,
+        Prune::main_checkout(),
+        &mut tree,
+        &mut pool,
+        &mut clock,
+        200,
+    );
+    assert_eq!(followed.way, "walk");
+    match followed.answer {
+        LeaveOutAnswer::Walk(reason) => {
+            assert!(reason.contains("a full search is quicker here"), "{reason}");
+            assert!(!reason.contains("passed 0 ms"), "{reason}");
+        }
+        LeaveOutAnswer::FromList(_) => panic!("a 1 ms walk gives the pool no share to ask in"),
+    }
+    assert_eq!(pool.difference_questions, 0);
+    remove(root.as_path());
+}
+
 /// A refused diff permission walks silently with one timing note.
 #[test]
 fn a_refused_diff_permission_walks_with_one_note() {

@@ -393,11 +393,20 @@ pub(crate) fn follow_an_earlier_list(
             .saturating_mul(1_000);
         let allowed_ms: u64 = asking_budget_ms(list.walk_ms);
         if elapsed_ms() >= allowed_ms {
-            return Followed {
-                answer: LeaveOutAnswer::Walk(format!(
+            let reason: String = if allowed_ms == 0 {
+                format!(
+                    "a full search is quicker here: the walk that made the kept list in {} took only {} ms, too little to give the pool a share of its time to ask in",
+                    candidate.path.display(),
+                    list.walk_ms
+                )
+            } else {
+                format!(
                     "the time spent asking the pool passed {allowed_ms} ms, the share of the walk's time the kept list in {} recorded",
                     candidate.path.display()
-                )),
+                )
+            };
+            return Followed {
+                answer: LeaveOutAnswer::Walk(reason),
                 way: "walk",
                 list_slot: Some(candidate.slot),
                 list_age_ms: Some(age_ms),

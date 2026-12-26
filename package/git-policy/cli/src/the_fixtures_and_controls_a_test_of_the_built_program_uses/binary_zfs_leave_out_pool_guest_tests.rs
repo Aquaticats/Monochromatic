@@ -725,9 +725,6 @@ const SECOND_SLOT: &str = "pool-list-b";
 /// Where a second add's origin snapshot is mounted for the full walk.
 const SECOND_SNAPSHOT_MOUNT: &str = "/root/leave-out-pool-snapshot-mount";
 
-/// How many ordinary folders the fixture carries so the walk has a measurable cost.
-const WALK_FILL_FOLDERS: usize = 3_000;
-
 /// The directories the index tracks something in,
 /// read the way the add reads them.
 fn tracked_dirs_of(fixture: &Fixture) -> HashSet<Vec<u8>> {
@@ -1289,6 +1286,92 @@ fn run_add_pair_case(
     reset_source(fixture, base);
 }
 
+/// On the small fixture a walk takes too little time to share,
+/// so the second add walks
+/// and its record says in plain words that a full search is quicker here.
+#[test]
+fn a_small_tree_takes_the_walk_and_says_a_full_search_is_quicker() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let base: String = fixture.git(&["rev-parse", "HEAD"]).trim().to_string();
+    let granted: Output = fixture.zfs(&[
+        "allow",
+        "-l",
+        "-u",
+        "0",
+        "diff",
+        fixture.checkout().as_str(),
+    ]);
+    assert!(
+        granted.status.success(),
+        "the diff permission is granted for the small tree arm: {}",
+        String::from_utf8_lossy(granted.stderr.as_slice())
+    );
+    remove_cases_in_source(&fixture);
+    remove_big_tree(&fixture);
+    fixture.clear_the_slot(FIRST_SLOT);
+    fixture.clear_the_slot(SECOND_SLOT);
+    reset_source(&fixture, base.as_str());
+    let first: Output = fixture.run_add(FIRST_SLOT);
+    assert!(
+        first.status.success(),
+        "small tree: the first add failed: {}",
+        String::from_utf8_lossy(first.stderr.as_slice())
+    );
+    let second: Output = fixture.run_add(SECOND_SLOT);
+    assert!(
+        second.status.success(),
+        "small tree: the second add failed: {}",
+        String::from_utf8_lossy(second.stderr.as_slice())
+    );
+    let timing: String = fixture.timing_record_line(SECOND_SLOT);
+    let record: serde_json::Value = serde_json::from_str(timing.as_str()).expect("a timing record");
+    assert_eq!(
+        record["notes"]["leaveOutWay"].as_str(),
+        Some("walk"),
+        "small tree: the second add must walk: {timing}"
+    );
+    let reason: String = record["notes"]["leaveOutListWalkReason"]
+        .as_str()
+        .unwrap_or("")
+        .to_string();
+    assert!(
+        reason.contains("a full search is quicker here"),
+        "small tree: the walk reason says a full search is quicker in plain words: {reason}"
+    );
+    assert!(
+        !reason.contains("passed 0 ms"),
+        "small tree: the walk reason does not talk of a 0 ms share: {reason}"
+    );
+    let second_record = fixture
+        .binding(SECOND_SLOT)
+        .expect("the second add's binding");
+    let mounted: SnapshotMount = mount_snapshot(second_record.origin_snapshot.as_str());
+    let tracked: HashSet<Vec<u8>> = tracked_dirs_of(&fixture);
+    let (full_left_out, _folders): (Vec<(Vec<u8>, bool)>, u64) =
+        whole_walk(mounted.mount.as_path(), &tracked);
+    let list: KeptList = list_of_slot(&fixture, SECOND_SLOT);
+    let listed: Vec<(Vec<u8>, bool)> = list
+        .entries
+        .iter()
+        .map(|entry| return (entry.relative.clone(), entry.checkout))
+        .collect();
+    assert_eq!(
+        listed, full_left_out,
+        "small tree: the second add's list and the full walk disagree"
+    );
+    println!(
+        "LEAVE_OUT_POOL_SMALL way=walk reason={reason:?} entries={}",
+        listed.len()
+    );
+    drop(mounted);
+    fixture.clear_the_slot(FIRST_SLOT);
+    fixture.clear_the_slot(SECOND_SLOT);
+    reset_source(&fixture, base.as_str());
+}
+
 /// A shorthand for one add twice across every named change.
 #[test]
 fn a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change() {
@@ -1313,7 +1396,7 @@ fn a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change() {
     let exclude: PathBuf = fixture.common().join("info").join("exclude");
     let previous_exclude: String = std::fs::read_to_string(exclude.as_path()).unwrap_or_default();
     let mut excluded: String = previous_exclude.clone();
-    for line in ["lo-case-*/", "lo-bulk/", "lo-big/"] {
+    for line in ["lo-case-*/", "lo-big/"] {
         if !excluded.lines().any(|held| return held == line) {
             excluded.push_str(line);
             excluded.push('\n');
@@ -1321,10 +1404,8 @@ fn a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change() {
     }
     std::fs::create_dir_all(exclude.parent().expect("the info folder")).expect("the info folder");
     std::fs::write(exclude.as_path(), excluded.as_bytes()).expect("the exclude grows");
-    for index in 0..WALK_FILL_FOLDERS {
-        let folder: String = format!("lo-bulk/f{}/d{}", index / 100, index % 100);
-        std::fs::create_dir_all(fixture.root.join(folder.as_str())).expect("a walk folder");
-    }
+    remove_big_tree(&fixture);
+    make_big_tree(&fixture);
     for case in [
         AddCase::NothingChanged,
         AddCase::BuildMade,
@@ -1346,7 +1427,6 @@ fn a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change() {
         run_add_pair_case(&fixture, base.as_str(), case);
     }
     remove_cases_in_source(&fixture);
-    make_big_tree(&fixture);
     for pair in 0..5 {
         fixture.clear_the_slot(FIRST_SLOT);
         fixture.clear_the_slot(SECOND_SLOT);
@@ -1386,6 +1466,14 @@ fn a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change() {
             list_left_out.entries.len(),
             full_left_out,
             "pair {pair}: the list-way add left out the same count"
+        );
+        let full_entries: u64 = note_u64(&full_record, "leaveOutEntriesListed");
+        let list_entries: u64 = note_u64(&list_record, "leaveOutEntriesListed");
+        let factor: u64 = (full_entries / (full_left_out as u64).max(1)).max(1);
+        assert!(
+            list_entries.saturating_mul(factor) <= full_entries,
+            "pair {pair}: the list way listed {list_entries} entries where the full search listed {full_entries} over {full_left_out} left-out folders, so it must list at most {} by the factor {factor}",
+            full_entries / factor
         );
         print_measurement(pair, "list", &list_record, list_left_out.entries.len());
         fixture.clear_the_slot(FIRST_SLOT);
@@ -1430,6 +1518,15 @@ fn make_big_tree(fixture: &Fixture) {
             .expect("an extra file");
         }
     }
+}
+
+/// One count a timing record's notes hold as decimal text.
+fn note_u64(
+    record: &serde_json::Value,
+    key: &str,
+) -> u64 {
+    let text: &str = record["notes"][key].as_str().unwrap_or("0");
+    return text.parse().unwrap_or(0);
 }
 
 /// Print one measurement line from one add's timing record.
