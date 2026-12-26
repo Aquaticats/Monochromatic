@@ -131,7 +131,7 @@ export function closureSampleOf({
   readonly preparedFolders?: ReadonlySet<string>;
 },): SampleProfile {
   return {
-    allWays: ['plain', 'prepared',],
+    allWays: ['plain', 'system-packages', 'prepared',],
     candidates: folders,
     waysOf: function waysOfClosure(folder: string,): readonly string[] {
       /**
