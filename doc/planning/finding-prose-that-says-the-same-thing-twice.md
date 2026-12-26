@@ -234,6 +234,34 @@ so common tools can open and search the file.
   adding one changes the header,
   and it has nowhere to look up a text.
 
+### Which score decides
+
+**Written by Claude**,
+measured on 2026-12-26 with the 108 judged pairs.
+The averaged score of `rerank-2.5`,
+asked with the instruction,
+decides what is shown.
+The score of `rerank-3-lite` only picks what the second model reads.
+
+- The report on everything shows pairs from 0.72 up.
+  Of the 84 judged pairs that come from the repository it shows 18,
+  15 of them real,
+  and finds 15 of the 22 real ones.
+  Of the twelve hand-made rewordings it finds eight.
+  With `rerank-3-lite` from 0.8 up it would be 14 of 16,
+  14 of 22,
+  and one of twelve.
+- The check of a change shows pairs from 0.62 up:
+  29 pairs,
+  20 of them real,
+  and eleven of the twelve rewordings.
+
+The judged pairs were drawn in equal numbers from each band of scores,
+and low bands hold far more pairs,
+so the share of false pairs in real use will be higher than this near the cut-off.
+Claude judged one of these pairs differently on two readings,
+which shows how firm the labels are.
+
 ### First real run
 
 On 2026-12-26 `duplicate-prose embed` gave all 95065 different texts of the repository a vector:
