@@ -3842,7 +3842,7 @@ the_background_commit_helper::landing_commits::owed_index_repair fn exclude_what
 the_background_commit_helper::landing_commits::owed_index_repair fn exclude_with_note
 the_background_commit_helper::landing_commits::owed_index_repair fn excluded_notice
 the_background_commit_helper::landing_commits::owed_index_repair fn unreadable_notice
-what_a_landed_commit_owes_the_index::owed_index_update fn exclude_or_stop
+the_background_commit_helper::landing_commits::owed_index_exclude_or_stop fn exclude_or_stop
 what_a_landed_commit_owes_the_index::owed_index_update fn remove
 what_a_landed_commit_owes_the_index::owed_index_update fn settle
 what_a_landed_commit_owes_the_index::owed_index_update fn settled_path_of
@@ -12172,9 +12172,9 @@ rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::the_guar
 saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_store pub use other::Directory
 saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_store pub use other::OpenFailure
 saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::discarded_store pub use other::Store
-the_background_commit_helper::landing_commits::service_land_follow::index_reset enum IndexPaths
-the_background_commit_helper::landing_commits::service_land_follow::index_reset fn reset_entries
-the_background_commit_helper::landing_commits::service_land_follow::index_reset fn reset_entries_awaiting
+what_a_landed_commit_owes_the_index::service_land_follow_index_reset enum IndexPaths
+what_a_landed_commit_owes_the_index::service_land_follow_index_reset fn reset_entries
+what_a_landed_commit_owes_the_index::service_land_follow_index_reset fn reset_entries_awaiting
 #   in worktree/worktree_ladder.rs: the module `other` is not reached by a `pub mod` chain,
 #   and the statement publishes 4 of its names at the public path.
 extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder pub use other::Ladder
