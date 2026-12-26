@@ -199,46 +199,6 @@ const PICTURE_TEXT: &str = "I am a big cat.";
 const LOG_MARKER: &str = "the frame drew the source text";
 
 /// What:
-///     Prints every thread of a running program with its processor time so far,
-///     to find an eager startup step.
-/// Why:
-///     A temporary measurement of which thread spends the subject's first-picture processor time.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function printThreadTimes(pid: number): void
-/// ```
-fn print_thread_times(pid: u32) {
-    // The thread name and processor nanoseconds of each thread.
-    let mut rows: Vec<(u64, String)> = Vec::new();
-    if let Ok(tasks) = fs::read_dir(format!("/proc/{pid}/task")) {
-        for task in tasks.flatten() {
-            // The folder of one thread.
-            let folder = task.path();
-            // The thread's name from the kernel.
-            let comm = fs::read_to_string(folder.join("comm"))
-                .unwrap_or_default()
-                .trim()
-                .to_string();
-            // The first field is the thread's processor nanoseconds.
-            let ns = fs::read_to_string(folder.join("schedstat"))
-                .ok()
-                .and_then(|text| {
-                    text.split_whitespace()
-                        .next()
-                        .and_then(|word| word.parse::<u64>().ok())
-                })
-                .unwrap_or(0);
-            rows.push((ns, comm));
-        }
-    }
-    rows.sort_by(|left, right| right.0.cmp(&left.0));
-    for (ns, comm) in rows {
-        println!("THREAD {comm} {:.1} ms", ns as f64 / 1_000_000.0);
-    }
-}
-
-/// What:
 ///     The two timed programs behind the shared comparison's sides,
 ///     lent beside the compositor that starts them and the path of the log they write into.
 ///     `'a` names how long the borrowed compositor lives.
@@ -320,7 +280,7 @@ impl TimeASide for IdeAndEmptyWindow<'_> {
                 //   return false;
                 // };
                 // ```
-                let mut ready = |child: &mut Child| {
+                let mut ready = |_child: &mut Child| {
                     let text = fs::read_to_string(&*log_path).unwrap_or_default();
                     let offset = usize::try_from(start).unwrap_or(0);
                     if offset >= text.len() {
@@ -329,9 +289,6 @@ impl TimeASide for IdeAndEmptyWindow<'_> {
                     for line in text[offset..].lines() {
                         if line.contains(LOG_MARKER) && line.contains(PICTURE_TEXT) {
                             seen = line.to_string();
-                            if std::env::var_os("IDE_SPEED_THREAD_TIMES").is_some() {
-                                print_thread_times(child.id());
-                            }
                             return true;
                         }
                     }

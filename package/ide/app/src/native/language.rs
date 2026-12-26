@@ -344,6 +344,17 @@ impl LanguageBinding {
 /// ```ts
 /// function bind(window, source, navigation, root: string, worker: LanguageWorker | Error): LanguageBinding
 /// ```
+/// What:
+///  Only tests and test support bind a worker they started themselves;
+///  the production window uses `bind_after_first_frame`.
+/// Why:
+///  Keeping this out of the binary leaves no unused binding function in a release build.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // if (import.meta.env.TEST) export function bind(...) {}
+/// ```
+#[cfg(test)]
 pub(super) fn bind(
     window: &AppWindow,
     source: &Rc<RefCell<State>>,
