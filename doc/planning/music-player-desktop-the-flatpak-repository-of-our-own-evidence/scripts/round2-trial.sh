@@ -38,8 +38,9 @@ make_bundle 2
 make_bundle 3
 make_bundle 4
 
-node package/monorepo-task/core-exec/src/chromapm.ts install
-pants --no-pantsd export-codegen //package/config/flatpak-r2-worker:build
+if [ ! -f package/config/flatpak-r2-worker/dist/final/neutral/worker.mjs ]; then
+  pants --no-pantsd export-codegen //package/config/flatpak-r2-worker:build
+fi
 TOKEN=trial-write-token
 printf 'FLATPAK_WRITE_TOKEN=%s\n' "$TOKEN" > package/config/flatpak-r2-worker/.dev.vars
 chmod 600 package/config/flatpak-r2-worker/.dev.vars
