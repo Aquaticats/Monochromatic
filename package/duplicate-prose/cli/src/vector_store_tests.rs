@@ -20,6 +20,16 @@
 /// import * as vectorStore from './vector_store.ts';
 /// ```
 use super::*;
+/// What:
+///     `repository_root_above` walks up from a given folder to the checkout root.
+/// Why:
+///     The root-walk test starts it in a made-up folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { repositoryRootAbove } from './tracked_files.ts';
+/// ```
+use crate::tracked_files::repository_root_above;
 /// Import the file-system helpers for the repository-root walk test.
 /// What:
 ///     `std::fs::create_dir_all` makes the fixture folders and `std::fs::write` makes the `.git` file.
@@ -112,13 +122,13 @@ fn the_root_walk_stops_at_the_nearest_git_entry() {
     fs::create_dir_all(&nested).expect("make the nested fixture folder");
     fs::create_dir_all(repo.join(".git")).expect("make a .git directory like a main checkout");
     let found_directory: PathBuf =
-        find_repository_root_from(nested.as_path()).expect("the .git directory is found");
+        repository_root_above(nested.as_path()).expect("the .git directory is found");
     assert_eq!(found_directory, repo);
     fs::remove_dir_all(repo.join(".git")).expect("remove the .git directory");
     fs::write(repo.join(".git"), "gitdir: /elsewhere\n")
         .expect("make a .git file like a linked worktree");
     let found_file: PathBuf =
-        find_repository_root_from(nested.as_path()).expect("the .git file is found");
+        repository_root_above(nested.as_path()).expect("the .git file is found");
     assert_eq!(found_file, repo);
 }
 

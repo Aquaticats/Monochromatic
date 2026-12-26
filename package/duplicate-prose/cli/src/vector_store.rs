@@ -73,6 +73,18 @@ use std::path::{
 };
 
 /// What:
+///     `repository_root` finds the checkout root from whatever folder the command starts in.
+/// Why:
+///     The database lies at that root,
+///     where the settings file and the tracked paths are looked up too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { repositoryRoot } from './tracked_files.ts';
+/// ```
+use crate::tracked_files::repository_root;
+
+/// What:
 ///     The folder under the repository root that holds local duplicate-prose state.
 /// Why:
 ///     It is one hidden local folder,
@@ -109,70 +121,6 @@ pub const DATABASE_FILE_NAME: &str = "index.sqlite";
 /// const SCHEMA_VERSION = 1;
 /// ```
 pub const SCHEMA_VERSION: i64 = 1;
-
-/// What:
-///     Finds the root folder of the Git checkout the command runs in.
-/// Why:
-///     The database belongs at the repository root even when the command is started from a subfolder,
-///     and this repository's Git wrapper refuses a Git question asked below the root
-///     (`doc/troubleshooting/cli-git-require-root-refuses-a-tools-git-question.md`);
-///     walking up to the nearest folder holding `.git` finds the root without that closed loop.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function repositoryRoot(): string {
-///   let current = process.cwd();
-///   while (true) {
-///     if (existsSync(path.join(current, '.git'))) return current;
-///     const parent = path.dirname(current);
-///     if (parent === current) throw new Error('not inside a Git checkout');
-///     current = parent;
-///   }
-/// }
-/// ```
-pub(crate) fn repository_root() -> Result<PathBuf, String> {
-    // `current_dir` starts the walk at the folder the command was started in.
-    let start: PathBuf = std::env::current_dir().map_err(|error| {
-        return format!(
-            "cannot read the current folder: {error}; run duplicate-prose inside the repository's Git checkout, then run it again"
-        );
-    })?;
-    return find_repository_root_from(start.as_path());
-}
-
-/// What:
-///     Walks up from one folder to the nearest folder holding a `.git` directory or file.
-/// Why:
-///     Stopping at the nearest `.git` handles both a main checkout (folder) and a linked worktree (file),
-///     and lets a unit test check the walk from a made-up folder without changing the process folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function findRepositoryRootFrom(start: string): string {
-///   let candidate = start;
-///   while (true) {
-///     if (existsSync(path.join(candidate, '.git'))) return candidate;
-///     const parent = path.dirname(candidate);
-///     if (parent === candidate) throw new Error('not inside a Git checkout');
-///     candidate = parent;
-///   }
-/// }
-/// ```
-pub(crate) fn find_repository_root_from(start: &Path) -> Result<PathBuf, String> {
-    // `to_path_buf` owns the starting folder for the walk below.
-    let mut candidate: PathBuf = start.to_path_buf();
-    loop {
-        if candidate.join(".git").exists() {
-            return Ok(candidate);
-        }
-        if !candidate.pop() {
-            return Err(format!(
-                "{}: no folder above holds a .git entry, so this is not inside a Git checkout; run duplicate-prose inside the repository's Git checkout, then run it again",
-                start.display()
-            ));
-        }
-    }
-}
 
 /// What:
 ///     Builds the absolute database path at the repository root.

@@ -1923,3 +1923,72 @@ It was installed with Microsoft's public setup key and not activated.
   activation,
   Windows Update,
   TPM and Secure Boot.
+
+## One real run of the Windows Sandbox backend through mvm
+
+**Written by Claude**,
+2026-12-26,
+unapproved and non-final.
+The measurements below are from one real invocation on x13-win through the
+branch feat/mvm-cli-windows-sandbox-on-the-windows-computer.
+Before the start the host reported 21.8 GiB of memory programs could have and
+no mvm-* temporary scheduled task.
+
+### winapp on the host
+
+winapp 0.9.0 (x64 release zip,
+SHA-256 matching the Microsoft release) and
+its four runtime DLLs stand in C:\ProgramData\mvm\winapp.
+winapp needs outgoing connections for its own program file,
+C:\ProgramData\mvm\winapp\winapp.exe,
+so a firewall that asks must allow that one program to use the network;
+no port,
+folder or other setting is needed.
+
+### Create, copy, run and end
+
+The sandbox was created under the identity 62b44978-73c6-4be8-a42d-56db06de3300
+through a temporary scheduled task named mvm-sbx-<attempt> in the signed-in
+session, non-elevated; every winapp target call named that identity with
+--expect-sandbox, and the task script minimized any Windows Sandbox window.
+
+- mvm --backend windows-sandbox --host x13-win create sb-1:
+  exit 0 in 27.778 s,
+  note ready with the identity above,
+  wsb list --raw showing that sandbox.
+- push of a host .cmd file:
+  exit 0 in 15.323 s.
+- exec sb-1 -- cmd.exe /c mvm-real-both.cmd:
+  exit 7 in 7.915 s,
+  stdout mvm-real-stdout-line,
+  stderr mvm-real-stderr-line.
+- push of a 65536-byte binary:
+  exit 0 in 9.087 s.
+- pull of that binary:
+  exit 0 in 9.348 s;
+  both SHA-256 values equal.
+- destroy sb-1:
+  exit 0 in 23.658 s;
+  wsb list --raw was empty,
+  no
+  WindowsSandbox process stood,
+  and no mvm-* scheduled task remained.
+
+A first binary push with the file encoded inside the PowerShell command failed
+in 3.8 s with the kept SSH connection to host x13-win broke before the command
+answered:
+the base64 text of 65536 bytes exceeded the Windows command-line
+limit.
+The upload was moved onto standard input;
+the times above are after
+that fix.
+
+### What stayed on the host
+
+After the run,
+C:\ProgramData\mvm held winapp (the program and its DLLs),
+the existing notes.json and a folder of another run;
+the temporary attempt
+folder and the sandbox were gone,
+and no mvm-* scheduled task remained.
+The winapp installation stays for the later tasks.

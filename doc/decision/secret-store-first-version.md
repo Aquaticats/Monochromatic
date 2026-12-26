@@ -150,8 +150,12 @@ and a folder that does not belong to the administrator.
 
 ### Using it
 
-- `secret init fish` gives every new terminal stand-ins,
-  with one line in the settings of fish.
+- `secret init` gives every new terminal stand-ins,
+  with one line in the settings of fish,
+  bash or zsh.
+  The person ticks the shells in a list,
+  which the installation shows as well.
+  The owner asked for that list.
 - `secret shell` does the same for one shell of any kind.
 - `secret list`,
   `status` and `check` need no confirmation and show no values.
@@ -266,6 +270,44 @@ chosen by Claude:
 The owner also said that Bazel
 "effectively keeps its service alive while you're actively using it".
 Until then only questions and connections had counted as use.
+
+After installing that version the owner said:
+"its install should also offer to add itself to the end of rc files of every installed terminal,
+using a multi-select TUI."
+Claude chose the details:
+
+- The list shows what is there now,
+  so ticking adds the line and taking the tick away removes it.
+- It runs as the person after the administrator's part is done,
+  because the files are theirs.
+- Every shell is ticked in advance,
+  as the owner asked after seeing it with only the usual one.
+  One that somebody turned down is remembered and not suggested again.
+- It is one small file of our own.
+  No library for it is in use in this repository,
+  and each one would bring others into a program that handles secrets.
+
+Claude had also asked the owner not to type `secret shell` any more.
+The owner answered
+that a sentence like this means the program
+"doesn't protects against misuse when it can do it cheaply".
+So these are caught now:
+
+- `secret shell` where everything is there already,
+  or where no rule gives a stand-in,
+  says so and starts nothing.
+- A value behind the name in `secret set` is refused,
+  because the shell keeps the line in its history.
+- `secret init fish` typed by hand says where its line belongs.
+- `secret set` and `secret rules` say when the other half is still missing.
+- `secret show` and `secret remove` notice a name that does not exist before `sudo` asks.
+
+The owner also said about the question of `sudo`
+that it "should always be explained JIT before it shows".
+So `secret` says in one sentence what is about to be allowed,
+right before every question.
+The part of the program that starts `sudo` cannot be used without that sentence.
+`sudo` neither uses a remembered answer nor remembers this one.
 
 ### Left for later
 
