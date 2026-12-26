@@ -214,6 +214,9 @@ function outcomeOf({
 
  @param steps - every step the job reported
 
+ @param checksElsewhere - ids with a space between them of checks that another machine of the same job runs. A step of one
+ of them that was skipped is no failure here; one that ran is judged like any other
+
  @returns each check that was selected or ran and did not succeed
 
  @throws {@link Error} When the catalogue names no check for the job, which means the step that runs this is in the wrong
@@ -228,10 +231,12 @@ export function failedChecksOf({
   job,
   checksRun,
   steps,
+  checksElsewhere = '',
 }: {
   readonly job: string;
   readonly checksRun: string;
   readonly steps: ReadonlyMap<string, StepResult>;
+  readonly checksElsewhere?: string;
 },): readonly FailedCheck[] {
   /**
    The checks the catalogue gives this job.
@@ -244,6 +249,10 @@ export function failedChecksOf({
    The ids the plan selected.
    */
   const selected = new Set(checksRun.split(' ',),);
+  /**
+   The ids another machine of this job runs.
+   */
+  const elsewhere = new Set(checksElsewhere.split(' ',),);
   return ofJob.filter(function didNotPass(check: PushCheck,): boolean {
     /**
      What the check's work ended as.
@@ -253,6 +262,7 @@ export function failedChecksOf({
       id: check.id,
     },);
     if (outcome === SUCCEEDED) return false;
+    if ((outcome === SKIPPED) && elsewhere.has(check.id,)) return false;
     return selected.has(check.id,) || ((outcome !== '') && (outcome !== SKIPPED));
   },)
     .map(function reportOf(check: PushCheck,): FailedCheck {

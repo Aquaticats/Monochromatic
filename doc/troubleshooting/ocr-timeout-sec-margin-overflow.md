@@ -405,90 +405,108 @@ Values that fail:
       "Harness B" fails pre-patch,
       passes post-patch,
       and the pre-existing `TestHTTPClientWithHeaderTimeout` passes post-patch.
+- Checked again on 2026-12-25.
+  `v1.15.2`,
+  released that day,
+  and `main` at `4280894` still have the fault.
+  In a clean `node:24` container `timeout_sec` 9223372006 got its answer in 0.1 s;
+  9223372007 failed after 13.9 s and 9223372036 after 12.7 s,
+  both with `http2: timeout awaiting response headers`;
+  9223372037 is refused when it is set.
+  The function is at `internal/llm/client.go:62` now and the check at `internal/llm/resolver.go:230`.
+  The searches of that day found no report and no open pull request about it.
+- The patch was carried over to `main` at `4280894`.
+  Its new test fails without the change and passes with it,
+  and the other tests of `internal/llm` pass.
 - Decision:
-  all six constraints hold,
-  so the draft issue in "Draft issue" is fileable as-is.
-  Not filed:
-  the default policy is to not file,
-  filing is an external action awaiting the user's decision,
-  and the filer must complete the AI/LLM disclosure truthfully.
+  the text under "Text to post" is ready for the owner to post.
+  The project wants the person who files to state the help of an AI
+  and to have read everything a program wrote,
+  so no agent posts it.
 
-## Draft issue
+## Text to post
 
-Fileable as-is once the filer completes the disclosure field.
+The form is `bug_report.yml`;
+each heading is one of its fields,
+and the box under "AI/LLM Disclosure" stays unticked.
+A reader from another vendor went through the text on 2026-12-25,
+and what that reader found is worked in.
+
+Before posting:
+
+- Make [the reproduction](https://github.com/Aquaticat/open-code-review-timeout-sec-overflow-reproduction) public.
+- Read the two linked places in the source and the patch,
+  since the project asks the poster to understand them.
+- Post it signed in as yourself,
+  and link the new issue in [1132](https://github.com/Aquaticats/Monochromatic/issues/1132).
+
+The risk is small and not zero:
+the text shows the poster's account to strangers,
+and a maintainer can hold a report they find careless against it.
 
 ~~~md
-**Title:** `timeout_sec` near the documented maximum overflows the +30s
-`ResponseHeaderTimeout` margin, failing every HTTP/2 request instantly
+Title: `timeout_sec` from 9223372007 to 9223372036 is accepted, but LLM requests then fail with a header timeout
 
-**Labels:** bug
+### OpenCodeReview Version
 
-**Version:** v1.13.1 (`8eb8334`); `main` as of 2026-10-17 carries the same code.
+open-code-review v1.15.2 (e5fa828b) linux/amd64, built at: 2026-12-25T13:54:32Z
 
-**LLM Provider:** custom provider, protocol `openai`,
-HTTPS endpoint negotiating HTTP/2.
+### Operating System
 
-**Description:**
+Linux (x86_64)
 
-`ValidateTimeoutSec` accepts up to 9223372036 seconds, and its rejection
-message advertises that maximum (`internal/llm/resolver.go:230-243`).
-`httpClientWithHeaderTimeout` then computes
-`ResponseHeaderTimeout = timeout + responseHeaderTimeoutMargin` as a plain
-int64 nanosecond addition (`internal/llm/client.go:56` and `:74`).
-For every `timeout_sec` in `9223372007..9223372036` the sum wraps negative
-(measured: `9223372036` gives `-9223372007709551616 ns`).
-Go's HTTP/2 transport arms its header timer on `d != 0`, so the negative
-duration fires immediately: every request fails with
-`http2: timeout awaiting response headers`, `shouldRetry` treats the
-nil-response transport error as retryable, and one logical call burns six
-instant attempts (about 15s total).
-The per-request `WithRequestTimeout` deadline (about 292 years) can never fire
-first, so nothing masks the broken timer.
-HTTP/1-only endpoints fail the other way: the `d > 0` arming check silently
-drops the cap and requests hang.
+### Installation Method
 
-**Reproduction:**
+npm (global)
+
+### LLM Provider
+
+OpenAI
+
+### Bug Description
+
+`ocr config set` accepts a `timeout_sec` of up to 9223372036. With a value from 9223372007 to 9223372036, a request to an OpenAI-compatible provider over HTTP/2 fails with `http2: timeout awaiting response headers`. With 9223372006 the same request works. Someone who wants no limit is likely to pick the highest accepted value.
+
+[`httpClientWithHeaderTimeout`](https://github.com/alibaba/open-code-review/blob/428089487c36fb6a6212076958ef53b389d25ff9/internal/llm/client.go#L57-L69) adds 30 seconds to the configured timeout. For these values the sum no longer fits in a `time.Duration` and becomes negative. [`ValidateTimeoutSec`](https://github.com/alibaba/open-code-review/blob/428089487c36fb6a6212076958ef53b389d25ff9/internal/llm/resolver.go#L237-L241) checks the value without the 30 seconds.
+
+### Steps to Reproduce
+
+No account is needed: a working request gets a 401 for the made-up key.
+
+1. Configure a provider:
 
 ```sh
-ocr config set provider myprovider   # any openai-protocol provider on HTTPS/h2
-ocr config set custom_providers.myprovider.timeout_sec 9223372036
-time ocr llm test
-# Error: llm request failed: Post ".../chat/completions": http2: timeout awaiting response headers
-# real ~15s (six instant attempts plus backoff), regardless of endpoint speed
+ocr config set provider demo
+ocr config set custom_providers.demo.url https://api.openai.com/v1
+ocr config set custom_providers.demo.protocol openai
+ocr config set custom_providers.demo.model gpt-4o-mini
+ocr config set custom_providers.demo.api_key not-a-real-key
 ```
 
-Source-level probe (fails pre-fix, passes with the suggested patch):
+2. Run `ocr config set custom_providers.demo.timeout_sec 9223372006` and `ocr llm test`. It ends within a second with `401 Unauthorized`.
+3. Run `ocr config set custom_providers.demo.timeout_sec 9223372007` and `ocr llm test`. It ends after about 14 seconds with the error under "Logs / Error Output".
 
-```go
-d, _ := ValidateTimeoutSec(9223372036)   // accepted: "max 9223372036"
-c := httpClientWithHeaderTimeout(d)      // package llm
-// c.Transport.(*http.Transport).ResponseHeaderTimeout == -9223372007709551616
+The same steps as a GitHub Actions workflow: https://github.com/Aquaticat/open-code-review-timeout-sec-overflow-reproduction
+
+### Expected Behavior
+
+Step 3 gives the same 401 as step 2.
+
+### Logs / Error Output
+
+```shell
+Error: llm request failed: Post "https://api.openai.com/v1/chat/completions": http2: timeout awaiting response headers
 ```
 
-**Suggested fix:** saturate the sum in `httpClientWithHeaderTimeout`
-(`internal/llm/client.go:74`):
+### AI/LLM Disclosure
 
-```go
-headerTimeout := timeout + responseHeaderTimeoutMargin
-if headerTimeout < timeout {
-    // int64 nanosecond overflow: saturate instead of wrapping negative,
-    // which would arm Go's HTTP/2 header timer in the already-expired state.
-    headerTimeout = time.Duration(math.MaxInt64)
-}
-t.ResponseHeaderTimeout = headerTimeout
-```
+- [ ] I didn't use AI/LLM to assist or generate the content above.
 
-Alternative: tighten the `ValidateTimeoutSec` cap to
-`(math.MaxInt64 - int64(responseHeaderTimeoutMargin)) / int64(time.Second)`
-(9223372006) and update the error text.
-The saturating fix additionally protects the `OCR_LLM_TIMEOUT` env path and any
-future caller that skips validation.
+### Additional Context
 
-**AI/LLM Disclosure:** AI-assisted.
-Diagnosis, source trace, live reproduction, and the prototype patch were
-produced by a DeepSeek Harness agent at the request of the person running this
-configuration; a human observed the original symptom and reviewed the recorded
-commands and outputs.
+A `timeout_sec` of 9223372006 or less avoids it. In `httpClientWithHeaderTimeout`, limiting the timeout to `math.MaxInt64` minus the 30 seconds before adding them fixes it. A test with the highest accepted value fails without that change and passes with it.
+
+AI use: Claude Code with claude-opus-5-6 ran the steps, traced the cause and wrote this text. An earlier look at the same fault used DeepSeek Harness.
 ~~~
 
 [#1161]: https://github.com/alibaba/open-code-review/issues/1161

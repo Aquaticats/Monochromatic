@@ -186,7 +186,10 @@ fn move_into(
     kept: &Path,
 ) -> std::io::Result<()> {
     std::fs::create_dir_all(kept)?;
-    let _bytes: u64 = std::fs::copy(home.join(binding_name(slot)), kept.join(binding_name(slot)))?;
+    let _bytes: u64 = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::copy_file_bytes_by_reading_and_writing(
+        home.join(binding_name(slot)).as_path(),
+        kept.join(binding_name(slot)).as_path(),
+    )?;
     return std::fs::rename(
         home.join(compare_clone_name(slot)),
         kept.join(compare_clone_name(slot)),

@@ -4,7 +4,7 @@
 //!  Every started container uses the default memory,
 //!  CPUs,
 //!  process cap and disk weight,
-//!  while compile and lint containers use the measured 8g build memory,
+//!  while compile and lint containers use the measured build memory bound,
 //!  and `podman build` uses the shared CFS quota bounds.
 //!
 //! In TS you'd write (pseudocode):
@@ -15,8 +15,11 @@
 
 /// Import the ordered environment map.
 use crate::fuzz_command_environment::FuzzEnvironment;
-/// Import the fuzz build memory constant already captured for this campaign.
-use crate::fuzz_options_images::BUILD_MEMORY;
+/// Import the fuzz build memory and CPU constants already captured for this campaign.
+use crate::fuzz_options_images::{
+    BUILD_CPUS,
+    BUILD_MEMORY,
+};
 /// Import the injected disk-weight options record.
 use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::DiskWeightOptions;
 /// Import the shared container limit record and argument builders.
@@ -85,6 +88,7 @@ pub fn fuzz_command_bounds(environment: &FuzzEnvironment) -> FuzzCommandBounds {
     let defaults: ContainerLimits = default_container_limits();
     let mut build_defaults: ContainerLimits = defaults.clone();
     build_defaults.memory = String::from(BUILD_MEMORY);
+    build_defaults.cpus = f64::from(BUILD_CPUS);
     return FuzzCommandBounds {
         run_limits: started_container_limits(&defaults, environment),
         build_limits: started_container_limits(&build_defaults, environment),

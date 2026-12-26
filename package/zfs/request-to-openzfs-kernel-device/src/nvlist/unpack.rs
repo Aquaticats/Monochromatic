@@ -54,11 +54,7 @@ impl NvList {
         check_version(version)?;
         let nvflag: u32 = cursor.read_u32()?;
         let pairs: Vec<NvPair> = decode_pairs(&mut cursor, 0)?;
-        return Ok(NvList {
-            version,
-            nvflag,
-            pairs,
-        });
+        return Ok(NvList::from_parts(version, nvflag, pairs));
     }
 }
 

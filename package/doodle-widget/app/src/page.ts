@@ -8,6 +8,7 @@ import { hHtml as h, } from '@monochromatic-dev/hyperscript-core/ts';
 
 import { renderAttribution, } from './page-attribution.ts';
 import { renderToolbar, } from './page-toolbar.ts';
+import { PDF_EXPORTER_SOURCE_ELEMENT_ID, } from './pdf-exporter-source-element-id.ts';
 
 /**
  Renders the canvas container with drawing surface and overlay layers.
@@ -62,6 +63,8 @@ function renderCanvasContainer(): string {
  
  @param js - client-side JavaScript string
  
+ @param pdfExporterJs - separately bundled PDF exporter JavaScript source, carried as inert JSON text until first use
+ 
  @param svgBackgrounds - processed SVG background strings, one per page
  
  @param sourceUrl - browsable URL to the package source code on GitHub
@@ -72,18 +75,20 @@ function renderCanvasContainer(): string {
  
  @example
  ```ts
- const html = renderPage({ css: 'body {}', js: 'console.log("ok")', svgBackgrounds: [], sourceUrl: 'https://github.com/...' });
+ const html = renderPage({ css: 'body {}', js: 'console.log("ok")', pdfExporterJs: '', svgBackgrounds: [], sourceUrl: 'https://github.com/...' });
  ```
  */
 export function renderPage(
   {
     css,
     js,
+    pdfExporterJs,
     svgBackgrounds,
     sourceUrl,
   }: {
     readonly css: string;
     readonly js: string;
+    readonly pdfExporterJs: string;
     svgBackgrounds: readonly string[];
     readonly sourceUrl: string;
   },
@@ -94,6 +99,14 @@ export function renderPage(
    tag sequence. `\u003c` is a valid JSON escape for `<`.
    */
   const backgroundsJson = JSON.stringify(svgBackgrounds,)
+    .replaceAll(
+    '<',
+    String.raw`\u003c`,
+    );
+  /**
+   Escaped JSON text of the separately bundled PDF exporter, kept inert until the first PDF export.
+   */
+  const pdfExporterJson = JSON.stringify(pdfExporterJs,)
     .replaceAll(
     '<',
     String.raw`\u003c`,
@@ -171,6 +184,14 @@ export function renderPage(
                 type: 'application/json',
               },
               html: backgroundsJson,
+            },),
+            h({
+              tag: 'script',
+              attrs: {
+                id: PDF_EXPORTER_SOURCE_ELEMENT_ID,
+                type: 'application/json',
+              },
+              html: pdfExporterJson,
             },),
             h({
               tag: 'script',

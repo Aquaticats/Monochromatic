@@ -180,12 +180,12 @@ fn create(
 #[cfg(test)]
 #[path = "a_person_and_a_desktop_for_channel_tests.rs"]
 pub(crate) mod of_a_test;
-/// Tests of a channel's creation against a private bus with a stand-in for Plasma.
-#[cfg(test)]
-#[path = "creating_a_channel_tests.rs"]
-mod tests;
 /// Tests of what is refused,
 /// fails and hangs.
 #[cfg(test)]
 #[path = "creating_a_channel_refusal_tests.rs"]
 mod refusal_tests;
+/// Tests of a channel's creation against a private bus with a stand-in for Plasma.
+#[cfg(test)]
+#[path = "creating_a_channel_tests.rs"]
+mod tests;

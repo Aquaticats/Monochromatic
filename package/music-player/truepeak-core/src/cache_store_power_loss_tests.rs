@@ -37,7 +37,13 @@ const RECORD: usize = 16;
 /// How many segments of a size make a merge.
 const FAN_IN: usize = 8;
 /// Every way one written file can be left.
-const WAYS: [Left; 5] = [Left::Whole, Left::Empty, Left::Half, Left::Zeros, Left::Before];
+const WAYS: [Left; 5] = [
+    Left::Whole,
+    Left::Empty,
+    Left::Half,
+    Left::Zeros,
+    Left::Before,
+];
 
 /// One way a file written without being forced to the disk can be left.
 #[derive(Clone, Copy, Debug)]
@@ -140,13 +146,22 @@ fn answered(
         let mut found: u64 = 0;
         for id in (number * BATCH)..((number + 1) * BATCH) {
             let mut records: Vec<Vec<u8>> = Vec::new();
-            store.get(0, id, &mut records).expect("a lookup after a power loss succeeds");
+            store
+                .get(0, id, &mut records)
+                .expect("a lookup after a power loss succeeds");
             for record in &records {
-                assert_eq!(record[8..], (!id).to_le_bytes(), "a value that was never written");
+                assert_eq!(
+                    record[8..],
+                    (!id).to_le_bytes(),
+                    "a value that was never written"
+                );
             }
             found += u64::from(!records.is_empty());
         }
-        assert!(found == 0 || found == BATCH, "batch {number} answered in part");
+        assert!(
+            found == 0 || found == BATCH,
+            "batch {number} answered in part"
+        );
         out.push(found == BATCH);
     }
     return out;
@@ -170,7 +185,10 @@ fn cut_every_way(
         .filter(|(name, bytes)| return before.get(*name) != Some(*bytes))
         .map(|(name, _)| return name)
         .collect();
-    let deleted: Vec<&String> = before.keys().filter(|name| return !after.contains_key(*name)).collect();
+    let deleted: Vec<&String> = before
+        .keys()
+        .filter(|name| return !after.contains_key(*name))
+        .collect();
     let mut choice: Vec<usize> = vec![0; written.len() + deleted.len()];
     loop {
         let mut files: Files = after.clone();
@@ -241,9 +259,15 @@ fn unforced_saves_cut_anywhere_keep_what_was_there_and_answer_nothing_false() {
     let after = copy_of(&scratch.0);
     cut_every_way(&scratch.0, &before, &after, &mut |told| {
         let mut reopened = Store::open(&scratch.0, config(true)).expect("open after a power loss");
-        assert!(answered(&mut reopened, 4)[0], "the earlier batch is gone: {told}");
+        assert!(
+            answered(&mut reopened, 4)[0],
+            "the earlier batch is gone: {told}"
+        );
         reopened.save(&[batch(4)]).expect("save after a power loss");
-        assert!(answered(&mut reopened, 5)[4], "the new batch is not found: {told}");
+        assert!(
+            answered(&mut reopened, 5)[4],
+            "the new batch is not found: {told}"
+        );
     });
 }
 
@@ -266,7 +290,10 @@ fn saves_after_a_merge_cut_anywhere_keep_the_merged_levels() {
     cut_every_way(&scratch.0, &before, &after, &mut |told| {
         let mut writing = Store::open(&scratch.0, config(true)).expect("open after a power loss");
         let found = answered(&mut writing, next + 2);
-        assert!(found[..FAN_IN].iter().all(|held| return *held), "merged levels are gone: {told}");
+        assert!(
+            found[..FAN_IN].iter().all(|held| return *held),
+            "merged levels are gone: {told}"
+        );
     });
 }
 
@@ -293,7 +320,10 @@ fn saves_after_a_quick_restart_cut_anywhere_keep_the_merged_levels() {
     cut_every_way(&scratch.0, &before, &after, &mut |told| {
         let mut writing = Store::open(&scratch.0, config(true)).expect("open after a power loss");
         let found = answered(&mut writing, next + 3);
-        assert!(found[..FAN_IN].iter().all(|held| return *held), "merged levels are gone: {told}");
+        assert!(
+            found[..FAN_IN].iter().all(|held| return *held),
+            "merged levels are gone: {told}"
+        );
     });
 }
 
@@ -306,7 +336,10 @@ fn a_lock_rebuild_cut_anywhere_leaves_the_old_records_or_the_new() {
     let before = copy_of(&scratch.0);
     let mut writing = Store::open(&scratch.0, config(false)).expect("open");
     writing.replace_all(&[batch(1)]).expect("rebuild");
-    assert_eq!(writing.stats.fsyncs, 0, "a lock rebuild forces nothing to the disk");
+    assert_eq!(
+        writing.stats.fsyncs, 0,
+        "a lock rebuild forces nothing to the disk"
+    );
     drop(writing);
     let after = copy_of(&scratch.0);
     cut_every_way(&scratch.0, &before, &after, &mut |told| {
@@ -314,7 +347,10 @@ fn a_lock_rebuild_cut_anywhere_leaves_the_old_records_or_the_new() {
         let found = answered(&mut reopened, 2);
         // Zeros of the right length pass the opening and fail at the first read, which drops the segment.
         // The old records are gone by then; locks are made again from the secret.
-        assert!(found[0] || found[1] || told.contains("Zeros"), "no records at all: {told}");
+        assert!(
+            found[0] || found[1] || told.contains("Zeros"),
+            "no records at all: {told}"
+        );
     });
 }
 
@@ -331,7 +367,9 @@ fn a_merge_drops_a_segment_it_cannot_read_instead_of_failing_for_ever() {
     }
     let mut writing = Store::open(&scratch.0, config(true)).expect("open");
     for number in 1..(FAN_IN as u64 + 1) {
-        writing.save(&[batch(number)]).expect("a save beside a broken segment succeeds");
+        writing
+            .save(&[batch(number)])
+            .expect("a save beside a broken segment succeeds");
     }
     let found = answered(&mut writing, FAN_IN as u64 + 1);
     assert!(!found[0]);

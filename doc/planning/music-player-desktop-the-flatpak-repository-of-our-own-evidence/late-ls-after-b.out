@@ -1,0 +1,2 @@
++ sudo --non-interactive --user=late --set-home -- env HOME=/home/late XDG_RUNTIME_DIR=/home/late/runtime XDG_DATA_HOME=/home/late/.local/share XDG_CACHE_HOME=/home/late/.cache XDG_CONFIG_HOME=/home/late/.config flatpak remote-ls --user oldkey
+musicplayer	dev.monochromatic.musicplayer		stable

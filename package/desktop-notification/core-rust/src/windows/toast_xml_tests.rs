@@ -241,7 +241,10 @@ fn a_cut_keeps_whole_characters_and_is_marked() {
     // ```ts
     // expect(a).toEqual(b);
     // ```
-    assert!(xml.contains("<text>ééé…</text><text>👍👍👍…</text>"), "{xml}");
+    assert!(
+        xml.contains("<text>ééé…</text><text>👍👍👍…</text>"),
+        "{xml}"
+    );
     let whole = notice_xml(&long, false, Some(longest_text(&long)));
     assert!(!whole.contains('…'), "{whole}");
 }

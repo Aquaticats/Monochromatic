@@ -38,6 +38,18 @@ use windows::Win32::Foundation::{
     HLOCAL,
     LocalFree,
 };
+/// Imports the SID-to-text conversion call.
+/// What:
+///     `ConvertSidToStringSidW` turns a binary SID into its `S-1-...` text;
+///     `ConvertSidToStringSidW` belongs to the authorization module with the other SDDL helpers.
+/// Why:
+///     The pipe name and its permission list both name the user by SID text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Native Win32 SID conversion.
+/// ```
+use windows::Win32::Security::Authorization::ConvertSidToStringSidW;
 /// Imports the security calls that read the current user's SID.
 /// What:
 ///     `GetTokenInformation` copies the token's user entry;
@@ -57,18 +69,6 @@ use windows::Win32::Security::{
     TOKEN_USER,
     TokenUser,
 };
-/// Imports the SID-to-text conversion call.
-/// What:
-///     `ConvertSidToStringSidW` turns a binary SID into its `S-1-...` text;
-///     `ConvertSidToStringSidW` belongs to the authorization module with the other SDDL helpers.
-/// Why:
-///     The pipe name and its permission list both name the user by SID text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Native Win32 SID conversion.
-/// ```
-use windows::Win32::Security::Authorization::ConvertSidToStringSidW;
 /// Imports the session-lookup and process calls.
 /// What:
 ///     `ProcessIdToSessionId` maps this process to its Windows session number;
@@ -225,9 +225,8 @@ pub(crate) fn address_of(app_id: &str) -> Result<PipeAddress, String> {
     // ```ts
     // const name = `\\\\.\\pipe\\monochromatic-opened-files-${safeApp}.${session}.${sid}`;
     // ```
-    let name: String = format!(
-        "\\\\.\\pipe\\monochromatic-opened-files-{safe_app}.{session}.{sid}"
-    );
+    let name: String =
+        format!("\\\\.\\pipe\\monochromatic-opened-files-{safe_app}.{session}.{sid}");
     // What:     `sddl` is a protected DACL with one allow-all entry for this person's SID.
     // Why:      Only this person may connect to or read the pipe.
     //
@@ -331,9 +330,7 @@ fn current_user_sid() -> Result<String, String> {
     // const probe = getTokenInformation(token, TokenUser, null, 0, needed);
     // ```
     // SAFETY: a zero-length query with a valid token and output length slot.
-    let probe = unsafe {
-        GetTokenInformation(token.raw(), TokenUser, None, 0, &mut needed)
-    };
+    let probe = unsafe { GetTokenInformation(token.raw(), TokenUser, None, 0, &mut needed) };
     // What:     `match probe` expects the insufficient-buffer error and rejects any other failure.
     // Why:      The expected error is how Windows reports the required size.
     //

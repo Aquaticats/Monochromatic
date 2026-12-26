@@ -162,7 +162,10 @@ impl FactStore {
         // ```ts
         // return new FactStore(identity);
         // ```
-        return FactStore { identity, kept: ValuesByPath::default() };
+        return FactStore {
+            identity,
+            kept: ValuesByPath::default(),
+        };
     }
 
     /// How many facts are stored.
@@ -283,12 +286,31 @@ impl FactStore {
         // ```ts
         // const known = (fact.durationSecs !== undefined ? DURATION : 0) | ...;
         // ```
-        let known: u8 = (if fact.duration_secs.is_some() { DURATION } else { 0 })
-            | (if fact.gain.is_some() { GAIN } else { 0 })
-            | (if fact.measured_peak.is_some() { PEAK } else { 0 })
-            | (if fact.measured_by.is_some() { MEASURED_HERE } else { 0 })
-            | (if fact.content_id.is_some() { CONTENT } else { 0 })
-            | (if fact.gone_since_day.is_some() { GONE } else { 0 });
+        let known: u8 = (if fact.duration_secs.is_some() {
+            DURATION
+        } else {
+            0
+        }) | (if fact.gain.is_some() { GAIN } else { 0 })
+            | (if fact.measured_peak.is_some() {
+                PEAK
+            } else {
+                0
+            })
+            | (if fact.measured_by.is_some() {
+                MEASURED_HERE
+            } else {
+                0
+            })
+            | (if fact.content_id.is_some() {
+                CONTENT
+            } else {
+                0
+            })
+            | (if fact.gone_since_day.is_some() {
+                GONE
+            } else {
+                0
+            });
         // `unwrap_or(0.0)` and `unwrap_or(0)` store zero for an absent value.
         return Numbers {
             size: fact.size,

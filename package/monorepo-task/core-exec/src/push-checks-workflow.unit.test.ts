@@ -1888,6 +1888,28 @@ await describe({
           },
         },),
         it({
+          name: 'lets only the Android job say that another of its machines runs a check, on the machine without the linter',
+          fn: async () => {
+            for (const id of [QUICK_JOB, ...HEAVY_JOB_IDS,]) {
+              /**
+               The environment lines of the job's last step that name checks of another machine.
+               */
+              const said = (stepsOf({ job: jobOf({ id, },), },).at(-1,)?.lines ?? []).filter(function namesThem(line,): boolean {
+                return line.includes('CHECKS_ELSEWHERE:',);
+              },)
+                .map(function trimmed(line,): string {
+                  return line.trim();
+                },);
+              expect({ id, said, },).toStrictEqual({
+                id,
+                said: id === 'music-player-android-app'
+                  ? [`CHECKS_ELSEWHERE: \${{ matrix.linter != true && 'linter-kotlin' || '' }}`,]
+                  : [],
+              },);
+            }
+          },
+        },),
+        it({
           name: 'finds every check under the id that step looks for, a step of the check\'s own id or the loop\'s step',
           fn: async () => {
             for (const check of CHECK_CATALOGUE) {
