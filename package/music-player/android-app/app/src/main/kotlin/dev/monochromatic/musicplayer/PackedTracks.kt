@@ -229,27 +229,14 @@ internal class PackedTracks(
     }
 
     /**
-     * The position of the track with this address, or -1. An address made from its path is found by binary
-     * search; any other is compared with what each row holds, making no row and no string.
+     * The position of the track with this address, or -1. An address made from its path is found by binary search;
+     * any other is found through the list's address index, so no lookup walks over every row.
      */
-    fun positionOfUri(uri: String): Int {
-        /** Found by its path, which is the quick way. */
-        val byPath: Int = positionOfPathUri(uri)
-        if (byPath >= 0) {
-            return byPath
-        }
-        /** Where the last part of the address begins. */
-        val cut: Int = uri.lastIndexOf('/') + 1
-        /** Its last part. */
-        val tail: String = uri.substring(cut)
-        /** What the address begins with. */
-        val base: String = uri.substring(0, cut)
-        return heldPosition(uri, base, tail, documentIdIn(base, tail))
-    }
+    fun positionOfUri(uri: String): Int = byAddress.positionOf(uri)
 
     /**
      * The position of the track with this address when the address can be made from its path, or -1. Costs a binary
-     * search whatever the answer, where [positionOfUri] goes on to compare every row.
+     * search whatever the answer.
      */
     fun positionOfPathUri(uri: String): Int {
         // What:     `lastIndexOf('/') + 1` is where the last part begins; `substring` cuts as in TS.
@@ -346,76 +333,6 @@ internal class PackedTracks(
             position += 1
         }
         return -1
-    }
-
-    /**
-     * The position of the first row holding this address as an id, a number or text, or -1. Rows are read in the
-     * order they were added, which is the order they lie in memory.
-     */
-    private fun heldPosition(uri: String, base: String, tail: String, documentId: String?): Int {
-        // What:     `?.let { ... }` runs the block only when the value is not null, the block's `it` being that value.
-        // Why:      the bytes a row holding this document id would have.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const idBytes = documentId === undefined ? undefined : packText(documentId);
-        // ```
-        /** The bytes a row holding this document id would have. */
-        val idBytes: ByteArray? = documentId?.let { packText(it) }
-        /** The number a row would hold, and what stands before it in the id; a media row has nothing there. */
-        val numbered: NumberedId? = numberedIdIn(documentId ?: tail)
-        /** The bytes a row holding the whole address would have. */
-        val uriBytes: ByteArray = packText(uri)
-        // What:     `ArrayList<Int>()` is a growable list of numbers.
-        // Why:      the places holding the address; normally one.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const matches: number[] = [];
-        // ```
-        /** Places holding the address. */
-        val matches = ArrayList<Int>()
-        // An order that lost songs holds places beyond its size, and places below it that are no song of it.
-        for (place in order) {
-            comparedRow()
-            /** How its address is made. */
-            val form: Byte = rows.addressForm(place)
-            /** Whether this row's address is the one looked for. */
-            val same: Boolean = if (form == ADDRESS_HELD_WHOLE) {
-                rows.holds(place, uriBytes)
-            } else if (form == ADDRESS_FROM_NUMBER && numbered != null) {
-                rows.addressValue(place) == numbered.number && rows.stem(place).base == base &&
-                    rows.stem(place).idPrefix == numbered.idPrefix
-            } else if (form == ADDRESS_FROM_DOCUMENT_ID && idBytes != null) {
-                rows.holds(place, idBytes) && rows.stem(place).base == base
-            } else {
-                false
-            }
-            if (same) {
-                matches.add(place)
-            }
-        }
-        if (matches.isEmpty()) {
-            return -1
-        }
-        if (matches.size == 1) {
-            // What:     `indexOf` on an `IntArray` compares plain numbers.
-            // Why:      asking a list whether it holds each number would make an object for every row.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return order.indexOf(matches[0]);
-            // ```
-            return order.indexOf(matches[0])
-        }
-        // What:     `indexOfFirst { ... }` is `findIndex` with an arrow function; `it` is the element.
-        // Why:      several rows with one address: the first of them in the list's order, as `indexOf` would answer.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return order.findIndex((place) => matches.includes(place));
-        // ```
-        return order.indexOfFirst { it in matches }
     }
 }
 
