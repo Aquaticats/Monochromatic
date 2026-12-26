@@ -9,7 +9,6 @@
  @module
  */
 
-import { existsSync, } from 'node:fs';
 import { readFile, } from 'node:fs/promises';
 
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
@@ -24,6 +23,7 @@ import {
   type JobAnswer,
   type StatusInput,
 } from './ci-push-checks-status-logic.ts';
+import { sayOnStandardError, } from './github-actions-step-support.ts';
 
 //region The words these reads are written in
 
@@ -161,15 +161,28 @@ const PUBLISH_START_JOBS: readonly string[] = [
  ```
  */
 export async function linterKotlinOutcomeIn({ path, }: { readonly path: string; },): Promise<string> {
-  if ((path === '') || (!existsSync(path,))) return '';
-  /**
-   What the leg's step wrote, with the line break after it.
-   */
-  const text = await readFile(
-    path,
-    'utf8',
-  );
-  return text.trim();
+  if (path === '') return '';
+  try {
+    /**
+     What the leg's step wrote, with the line break after it.
+     */
+    const text = await readFile(
+      path,
+      'utf8',
+    );
+    return text.trim();
+  }
+  catch (error) {
+    if (
+      Error.isError(error,)
+        && ('code' in error)
+        && (error.code === 'ENOENT')
+    ) {
+      sayOnStandardError(`The Kotlin linter handed over no outcome: there is no file ${path}.`,);
+      return '';
+    }
+    throw error;
+  }
 }
 
 /**
