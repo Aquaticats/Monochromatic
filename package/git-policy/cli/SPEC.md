@@ -6660,13 +6660,11 @@ and every step reads the state a kill at the step before it leaves:
 - The root half also mounts the add's origin snapshot read-only at a private place for a moment
   (owner's words,
   2026-12-25).
-  The account writes the clone's local property
-  `org.monochromatic:git-worktree-origin-snapshot-mount-request`
+  The account writes the clone's local property `org.monochromatic:git-worktree-origin-snapshot-mount-request`
   with the request grammar `v1|<nonce>|<mount|unmount>|<clone GUID>|<snapshot GUID>|<snapshot creation txg>|<account>|<add pid>|<add birth>`.
   The handler proves the request against the pool and the checkout's account,
   mounts the snapshot read-only with `nosuid`,
-  `nodev` and `noexec`
-  at `/run/git-worktree-clone-mount-sweeps/origin-snapshots/<nonce>/snapshot`
+  `nodev` and `noexec` at `/run/git-worktree-clone-mount-sweeps/origin-snapshots/<nonce>/snapshot`
   below a root-owned private folder with mode `0710` whose only other access is a named-user ACL entry giving the checkout's account search alone,
   so other accounts cannot reach the nonce even when they share the account's primary group and the account cannot exchange the mount point under a standing mount;
   the exchange works at any time for a holder of a private mount namespace made before the mount landed,
@@ -7100,8 +7098,7 @@ the line of an add that stays,
 and once the line a finished try left.
 Every other command elsewhere asks the service in the same way and prints nothing;
 a command that stands in the slot or names it prints the finished try's line too.
-The service
-starts its tries at unfinished adds on a thread of its own beside its other work,
+The service starts its tries at unfinished adds on a thread of its own beside its other work,
 with no pass-wide claim:
 each slot is claimed on its own,
 so two services both finish their rounds and the repository's relink,
@@ -17452,8 +17449,7 @@ on the commit path:
   and so does a branch that moves again between that step and recovery.
   A conflict with what the target now holds,
   uncommitted changes to a file the merge writes,
-  and a question about the merge that Git does not answer
-  leave the record for the next command to try again,
+  and a question about the merge that Git does not answer leave the record for the next command to try again,
   with one line saying that the saved merge still waits,
   what it waits for,
   the `git merge <commit>` that lands the saved commit by hand,
@@ -17681,8 +17677,7 @@ now inside these bounds:
   every readable process,
   within `HOLDER_SCAN_TIME_BUDGET`) has open,
   this process has no other descriptor on,
-  and no live Git using this very index
-  is removed and the commit lands (owner,
+  and no live Git using this very index is removed and the commit lands (owner,
   2026-11-07,
   "Service removes it").
   Only a live Git that uses this very index keeps the lock:
@@ -17734,8 +17729,7 @@ now inside these bounds:
   the moved file is compared with the judged file by device,
   inode,
   size,
-  birth time where available and
-  modification time,
+  birth time where available and modification time,
   another file is linked back whole when its name is free,
   and a lock replaced meanwhile is never removed;
   a third lock that took the name while the wrong file was aside stays,
@@ -24290,8 +24284,18 @@ it is a release whose format this build does not read,
 a write whose tail a file system lost after the flush that promised it,
 or a person's edit.
 
-The records of a landing that published a commit are flushed by a background task of the service,
-and a batch it answered back because no task takes it is never retried:
+The records of a landing that published a commit are flushed by a background task of the service.
+Each waiting record holds an open file,
+so the records waiting for that task hold at most an eighth of the service's soft limit of open files
+(a queue that is empty takes any batch);
+without that bound a disk that stalls while commits land leaves no file to open,
+and the next landing is refused as `unavailable`
+(shown on 2026-12-26 with the syncs held:
+1,019 of 1,024 files open after 144 landings,
+"Too many open files (os error 24)").
+A batch the task answered back,
+because the queue is full or because no task takes it,
+is never retried:
 the landing's bytes then reach the disk only by the operating system's write-back,
 which a machine crash loses as it loses any write the page cache held.
 That is the same trade a service's own way out makes,

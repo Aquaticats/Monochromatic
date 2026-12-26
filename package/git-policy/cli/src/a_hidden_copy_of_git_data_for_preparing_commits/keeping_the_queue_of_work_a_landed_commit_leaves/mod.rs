@@ -30,13 +30,16 @@
 //!   and the sentence a command says about one.
 //! - `landed_sweep_one_per_repository.rs`:
 //!   the right of one landed sweep to run for a repository while its thread is alive.
+//! - `work_item_recovery_of_a_gone_claimant.rs`:
+//!   what the recovery asks about a claim's holder before it asks the lease.
+//! - `claim_expiry_and_temporary_names.rs`:
+//!   the wait until a held claim may be looked at again,
+//!   and a recovery's temporary file names.
 //! - `a_filling_waits_for_a_relink_of_its_worktree.rs`:
 //!   whether a filling record must stay pending while a relink of its worktree stands.
 //! - `work_item_claim_taking.rs`:
 //!   the steps that take one pending record out of the queue,
 //!   and the stamp that keeps a claim's lease readable.
-//! - `claim_every_pending_record_for_controls.rs`:
-//!   claiming every pending item of given kinds for a control.
 //! - `claiming_a_batch_of_pending_records.rs`:
 //!   claiming a bounded batch of pending records for one look of the drain.
 //! - `work_item_settling.rs`:
@@ -51,14 +54,9 @@
 //!   and finding what is already there.
 //! - `work_item_holding.rs`:
 //!   the steps of a work item that waits for its producer's approval.
-//! - `work_item_recovery_of_a_gone_claimant.rs`:
-//!   what the recovery asks about a claim's holder before it asks the lease.
 //! - `landed_sweep_progress.rs`:
 //!   the worktrees one landed sweep has already looked at,
 //!   so its next try goes on with the worktrees that are left.
-//! - `claim_expiry_and_temporary_names.rs`:
-//!   the wait until a held claim may be looked at again,
-//!   and a recovery's temporary file names.
 //! - `work_item_recovery.rs`:
 //!   returning claims whose lease ran out to `pending` or `failed`,
 //!   and removing a recovery's stray temporary files.
