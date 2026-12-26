@@ -95,7 +95,7 @@
     "ws": "catalog:",
     "@monochromatic-dev/computer-load-core": "workspace:*"
   },
-  "version": "0.0.369",
+  "version": "0.0.370",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

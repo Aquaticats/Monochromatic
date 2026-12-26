@@ -68,11 +68,12 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   then start one script for everything that needs it.
 - **`podman-lean`** `0.1.0-alpha.2` runs each hour by its own user timer,
   enabled 2026-12-24 at 20:05.
-  **`cargo-shadow`** `0.1.5-alpha.67` is installed,
+  **`cargo-shadow`** `0.1.5-alpha.68` is installed,
   without its Podman part and with the working `cargo fetch` of issue 7213.
   Issues 7277 and 7213 close when both have been seen in use.
-  `0.1.5-alpha.68` is being released (task 278);
-  its install follows that of the wrapper.
+  On `main` since then:
+  a refusal counts only its findings (task 279).
+  It goes out with the next release.
 - **`mvm`.**
   `auto` is the combined provider of this computer,
   Beam,
@@ -170,9 +171,9 @@ the others that of 2026-12-25 13:20.
     their searches took 29,347 s together,
     18.3 s at the median.
     On a real pool the search takes 33 to 34 ms with the list and 874 to 905 ms without.
-    Open:
-    a second add killed while it writes its list leaves `.claude/cli-git-trash`,
-    which its own restart does not explain.
+    Joined.
+    A try of the commit service to settle a cut-off add held a snapshot of the clone for 131 s;
+    now it lets go between groups of objects.
     It needs the ZFS permission `diff` on the dataset of the main checkout.
     The owner's yes of 2026-12-25 covers only the dataset that holds the worktree clones:
     ask with the next install.
@@ -192,8 +193,15 @@ the others that of 2026-12-25 13:20.
     No real case is known.
     Joined.
 
+  - `fix/git-policy-cli-an-add-takes-its-claim-from-the-service` (task 282):
+    an add typed again after a kill is refused while the commit service tries to settle the first one,
+    although `README.md` names that add as the way to finish.
+    A removal already gets the claim from the service;
+    an author gives the add the same way.
+
   When all are joined,
-  one whole ZFS suite runs over them together.
+  the linter's findings of the joined branch are cleared
+  and one whole ZFS suite runs over them together.
 - **An add typed inside a linked worktree** (task 265) copies the ignored files of that worktree one by one:
   268 s for 80,462 files on 2026-12-26,
   where an add from the main checkout took 16 to 38 s while the disk was free.
@@ -403,13 +411,6 @@ the others that of 2026-12-25 13:20.
   the dev tools in the bases,
   and `auto`.
   UTM may be closed and opened again when it hangs and no machine runs.
-- **Teardown tests of `mvm` can hang for two minutes** (task 280):
-  a stand-in killed between making its lock and naming itself in it left an empty lock,
-  since 2026-12-26 06:31.
-  Only tests are met.
-  The repair is in its last whole check and lands by itself when that is green;
-  until then,
-  a landing check that meets it is repeated.
 - **Before `mvm` reaches either computer from a normal shell**,
   AppArmor has to let `ssh` and `ssh-keygen` write `mvm`'s keys and logs
   ([why][apparmor-hosts]).

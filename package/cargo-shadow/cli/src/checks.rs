@@ -80,7 +80,7 @@ use crate::lockfile::LockedVersion;
 /// ```
 use crate::policy::{
     owners_can_change_verdict,
-    release_age_problems,
+    release_age_problems_with_cause,
     trust_problems,
 };
 /// What:
@@ -103,6 +103,9 @@ pub struct CheckOutcome {
     pub problems: Vec<String>,
     /// Findings reported without refusing (release age with `minimumReleaseAgeStrict = false`).
     pub warnings: Vec<String>,
+    /// Whether the release-age check refused a version,
+    /// so callers attach the way back without reading a finding text.
+    pub release_age_refused: bool,
 }
 
 /// One version the trust policy refuses,
@@ -293,6 +296,7 @@ pub fn check_release_age(
     // Typed binding: `findings: Vec<String>`.
     // Constructor `Vec::new()`: an empty owned collection or a boxed value.
     let mut findings: Vec<String> = Vec::new();
+    let mut release_age_refused: bool = false;
     for (name, name_versions) in group_by_name(versions) {
         // What:     `expr?` is the propagation operator: if `expr` is `Err` (or `None`) the whole function returns that failure at once, otherwise the success value is unwrapped and used.
         // Why:      A failure stops the step at its source and reaches the caller as a returned value, with no `try`/`catch` in between.
@@ -325,15 +329,19 @@ pub fn check_release_age(
             // Typed binding: `pubtime: &str`.
             let pubtime: &str = times.get(&version).map(String::as_str).unwrap_or("");
             // Borrow `&name`: lends the value without copying or giving it away.
-            findings.extend(release_age_problems(
-                &name, &version, pubtime, settings, now,
-            ));
+            let (age_findings, is_young_release): (Vec<String>, bool) =
+                release_age_problems_with_cause(&name, &version, pubtime, settings, now);
+            if is_young_release {
+                release_age_refused = true;
+            }
+            findings.extend(age_findings);
         }
     }
     if settings.minimum_release_age_strict {
         // `Ok(...)`: builds the success or the failure variant of a `Result`.
         // Constructor `Vec::new()`: an empty owned collection or a boxed value.
         return Ok(CheckOutcome {
+            release_age_refused,
             problems: findings,
             warnings: Vec::new(),
         });
@@ -341,6 +349,7 @@ pub fn check_release_age(
     // `Ok(...)`: builds the success or the failure variant of a `Result`.
     // Constructor `Vec::new()`: an empty owned collection or a boxed value.
     return Ok(CheckOutcome {
+        release_age_refused: false,
         problems: Vec::new(),
         warnings: findings,
     });
@@ -674,6 +683,7 @@ pub fn check_policy(
             // `Ok(...)`: builds the success or the failure variant of a `Result`.
             // Constructor `Vec::new()`: an empty owned collection or a boxed value.
             Ok(CheckOutcome {
+                release_age_refused: false,
                 problems,
                 warnings: Vec::new(),
             })

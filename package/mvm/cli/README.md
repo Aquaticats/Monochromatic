@@ -156,8 +156,22 @@ The base keeps the date it was made:
 a base older than 30 days is renewed,
 and a base older than Microsoft's 180 evaluation days is refused with a line naming the date,
 because a copy inherits that clock.
-The answer file for the unattended install is a temporary ISO on the host that is removed once the base stands;
-its password is made per base,
+Windows Setup is never started and no boot key is pressed:
+the maker first checks the SSH session can mount the evaluation ISO read-only and read its image with DISM,
+then mounts the ISO and a new dynamic VHDX read-only on the host and gives every GPT partition (EFI,
+reserved,
+Windows) an access path under mvm's own folder and no drive letter,
+applies image index 1 of `sources\install.wim` with `Expand-WindowsImage`,
+writes the boot files with `bcdboot`,
+and copies the answer file into `Windows\Panther\unattend.xml`;
+only the `specialize` and `oobeSystem` passes of the answer file remain.
+The partitions are given back and the ISO and disk dismounted in a `finally`;
+the next making clears whatever a killed maker left by the paths its making record names and by nothing else.
+A generation 2 machine then starts on that disk alone for the first start;
+while it waits the maker asks PowerShell Direct in bounded looks,
+takes a Hyper-V thumbnail and keeps it when no answer comes for 90 seconds,
+and stores the picture on the host beside the bases and locally under mvm's data folder in `stall-pictures/`.
+The base's password is made per base,
 24 characters with every class Windows asks for,
 written to `windows-credentials.json` in the base folder by `icacls` readable only by the account that runs mvm and SYSTEM,
 and passed to host PowerShell scripts on standard input alone,
@@ -205,7 +219,9 @@ names what was waited for and keeps the thumbnail the host saved,
 and a cut-off create is cleaned by the next create of the same name.
 Without `--image windows` the Linux path changes in no way.
 The stand-in tests are in `src/backend/hyper-v/windows-base.unit.test.ts`
-and `src/backend/hyper-v/windows-machine.unit.test.ts`.
+and `src/backend/hyper-v/windows-machine.unit.test.ts`;
+the latest real-computer state is in
+`doc/planning/mvm-on-the-windows-computer-and-the-mac-evidence.md`.
 
 ### macOS machines on the Mac
 

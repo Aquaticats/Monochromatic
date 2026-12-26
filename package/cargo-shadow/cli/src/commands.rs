@@ -562,6 +562,7 @@ pub fn run_command(command: Command) -> i32 {
                         print_findings(
                             "Install refused; no Cargo.lock was left changed",
                             &report.problems,
+                            report.way_back.as_deref(),
                         );
                         INSTALL_FAILED_EXIT_CODE
                     }
@@ -624,6 +625,7 @@ pub fn run_command(command: Command) -> i32 {
                         print_findings(
                             "Update refused; every Cargo.lock was restored",
                             &report.problems,
+                            report.way_back.as_deref(),
                         );
                         INSTALL_FAILED_EXIT_CODE
                     }

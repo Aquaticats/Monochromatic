@@ -131,8 +131,9 @@ struct Worker {
     /// opened on first use and dropped after a failure.
     line: Poster,
     /// The files the user was already told about,
-    /// so that no file is announced twice.
-    ledger: Ledger,
+    /// so that no file is announced twice;
+    /// read from the keystore and disk only when a report needs it.
+    ledger: Option<Ledger>,
 }
 
 /// Methods of `UnplayableNotifier`.
@@ -149,7 +150,7 @@ impl UnplayableNotifier {
         let line = Poster::session(config.identity);
         let worker = Worker {
             line,
-            ledger: Ledger::new(),
+            ledger: None,
         };
         let thread = NotifierThread::spawn("unplayable-notification", move |receiver| {
             worker.run(receiver);
@@ -260,11 +261,17 @@ impl Worker {
         receiver: &Receiver<Input>,
     ) {
         tracing::debug!("unplayable notifier thread running");
-        self.ledger = Ledger::restore();
         loop {
             match receiver.recv() {
                 Ok(Input::Report(paths)) => self.handle(paths.as_slice()),
-                Ok(Input::Recovered(paths)) => self.ledger.recovered(&paths),
+                Ok(Input::Recovered(paths)) => {
+                    if self.ledger.is_none() {
+                        self.ledger = Ledger::restore_if_present();
+                    }
+                    if let Some(ledger) = self.ledger.as_mut() {
+                        ledger.recovered(&paths);
+                    }
+                }
                 Ok(Input::Stop) | Err(_) => break,
             }
         }
@@ -281,11 +288,26 @@ impl Worker {
         &mut self,
         paths: &[PathBuf],
     ) {
-        let Some(batch) = self.ledger.prepare(paths) else {
+        if paths.is_empty() {
+            return;
+        }
+        if self.ledger.is_none() {
+            self.ledger = Some(Ledger::restore());
+        }
+        let Some(batch) = self
+            .ledger
+            .as_mut()
+            .expect("the ledger was just restored")
+            .prepare(paths)
+        else {
             return;
         };
         match self.deliver(&batch.notice) {
-            Ok(()) => self.ledger.delivered(batch),
+            Ok(()) => {
+                if let Some(ledger) = self.ledger.as_mut() {
+                    ledger.delivered(batch);
+                }
+            }
             Err(error) => self.line.failed(
                 "unplayable-file notification could not be posted; broken files are marked on their rows only",
                 &error,
