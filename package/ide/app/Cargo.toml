@@ -19,6 +19,10 @@ required-features = ["gui"]
 default = ["gui"]
 # The repository manifest owner makes Slint unconditional. Gate only UI codegen.
 gui = []
+# The window's first-picture speed test runs on a computer with no graphics card, where only Mesa's llvmpipe CPU
+# Vulkan adapter is listed. This feature lets that test accept a CPU adapter; the shipped build and every other target
+# leave it off and still refuse CPU adapters. The test.wayland target builds the test binary with this feature.
+cpu-vulkan-for-tests = []
 
 [dependencies]
 anyhow = { workspace = true }
@@ -95,6 +99,12 @@ tempfile = { workspace = true }
 # guarantee; its README requires an exact `=` version equal to the resolved `slint` version (1.19.1).
 # Raise both together.
 i-slint-backend-testing = { workspace = true }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+# The first-picture speed test starts the built program in the repository's headless nested compositor and times it
+# against an empty Slint window in turns through the shared speed-comparison crate.
+monochromatic-nested-wayland-session-starting-a-program-in-a-test = { path = "../../nested-wayland-session/starting-a-program-in-a-test-rust", version = "=0.1.0-alpha.1" }
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
 
 [build-dependencies]
 slint-build = { workspace = true }
