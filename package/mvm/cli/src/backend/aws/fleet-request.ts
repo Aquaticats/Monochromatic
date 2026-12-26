@@ -28,6 +28,7 @@ import {
   runAws,
   tellAws,
 } from './runner.ts';
+import { readAws, } from './read-aws.ts';
 import type { AwsMarket, } from './sizes-candidates.ts';
 
 /**
@@ -233,7 +234,7 @@ export async function awsLaunchTemplates(region: string,): Promise<readonly {
   /**
    What Amazon answered.
    */
-  const answer = await runAws({
+  const answer = await readAws({
     args: [
       'ec2',
       'describe-launch-templates',

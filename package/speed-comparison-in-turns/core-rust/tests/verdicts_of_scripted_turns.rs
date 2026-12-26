@@ -401,7 +401,8 @@ fn expecting_within_stops_on_a_subject_over_its_bound() {
 #[test]
 #[should_panic(expected = "this run says nothing about it")]
 fn expecting_within_stops_on_a_run_that_says_nothing() {
-    judged_scripted(10, vec![10, 20, 20, 10]).expect_within("scripted");
+    // Twice the one arm of the control and as long as the other, with the bound between the two.
+    judged_scripted(20, vec![10, 20, 20, 10]).expect_within("scripted");
 }
 
 /// Without a counted round there is no verdict to give.

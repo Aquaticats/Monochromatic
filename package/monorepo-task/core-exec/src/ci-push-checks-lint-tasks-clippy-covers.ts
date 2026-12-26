@@ -184,21 +184,20 @@ function isCoveredBody({
       },)
   ) return true;
   /**
-   The targets this body starts.
+   The tasks the body starts.
    */
-  const invoked = body.invokes;
-  if (invoked.length === 0) return false;
-  return invoked
-    .every(function isRunAlready(address: string,): boolean {
-      /**
-       The started task as a folder and a name.
-       */
-      const started = addressOf({
-        from: folder,
-        address,
-      },);
-      return isRun(`//${started.folder}:${started.name}`,);
+  const { invokes, } = body;
+  if (invokes.length === 0) return false;
+  return invokes.every(function isRunAlready(address: string,): boolean {
+    /**
+     The started task as a folder and a name.
+     */
+    const started = addressOf({
+      from: folder,
+      address,
     },);
+    return isRun(`//${started.folder}:${started.name}`,);
+  },);
 }
 
 /**
@@ -293,17 +292,18 @@ export function lintTasksClippyCovers({
           targets,
           name,
         },);
-        if (
-          (bodies.length > 0)
-            && bodies.every(function isCovered(body: BuildTarget,): boolean {
-              return isCoveredBody({
-                body,
-                folder,
-                isRun,
-                runSignatures,
-              },);
-            },)
-        ) covered.add(`//${folder}:${name}`,);
+        /**
+         Whether each of them is covered.
+         */
+        const areCovered = bodies.every(function isCovered(body: BuildTarget,): boolean {
+          return isCoveredBody({
+            body,
+            folder,
+            isRun,
+            runSignatures,
+          },);
+        },);
+        if ((bodies.length > 0) && areCovered) covered.add(`//${folder}:${name}`,);
       }
     }
   }

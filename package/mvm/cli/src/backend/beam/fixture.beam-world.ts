@@ -210,6 +210,21 @@ export type BeamWorld = {
    */
   readonly execRefusal?: string;
   /**
+   Words a guest command must contain for the scenario's refusal to answer it,
+   letting setup and status-read execs answer normally; absent refuses every one.
+   */
+  readonly execRefusalContains?: string;
+  /**
+   Standard output written before the scenario's refusal, for a case checking
+   streamed lines arrive once.
+   */
+  readonly execRefusalStdout?: string;
+  /**
+   Standard error written before the scenario's refusal, for a case checking
+   streamed lines arrive once.
+   */
+  readonly execRefusalStderr?: string;
+  /**
    Whether a general `beam vm exec` answers only once the case releases the
    stand-in.
    */

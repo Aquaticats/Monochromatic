@@ -263,6 +263,21 @@ type StandInWorld = {
    CLI failure such as Beam refusing an answer larger than its gRPC message.
    */
   readonly execRefusal?: string;
+  /**
+   Words a guest command must contain for the scenario's refusal to answer it,
+   letting setup and status-read execs answer normally; absent refuses every one.
+   */
+  readonly execRefusalContains?: string;
+  /**
+   Standard output written before the scenario's refusal, for a case checking
+   streamed lines arrive once.
+   */
+  readonly execRefusalStdout?: string;
+  /**
+   Standard error written before the scenario's refusal, for a case checking
+   streamed lines arrive once.
+   */
+  readonly execRefusalStderr?: string;
   readonly execHeld?: boolean;
   /**
    Piece of a pulled file that comes back empty with status 0, and how many
@@ -1237,7 +1252,27 @@ async function vmExec({
    The world as it stood.
    */
   const world = await readWorld();
-  if (world.execRefusal !== undefined) {
+  /**
+   Whether the scripted refusal names no command or names this one.
+   */
+  const refusalMatches = (world.execRefusalContains === undefined)
+    ? true
+    : command.join(' ',)
+      .includes(world.execRefusalContains,);
+  /**
+   Whether this exec is the scenario's refused long-output command.
+   */
+  const refusalApplies = (world.execRefusal !== undefined)
+    && refusalMatches;
+  if (refusalApplies) {
+    if (world.execRefusalStdout !== undefined) {
+      process.stdout
+        .write(world.execRefusalStdout,);
+    }
+    if (world.execRefusalStderr !== undefined) {
+      process.stderr
+        .write(world.execRefusalStderr,);
+    }
     process.stderr
       .write(world.execRefusal,);
     process.exitCode = 1;
@@ -1327,6 +1362,59 @@ async function vmExec({
         },
       },);
     return;
+  }
+  /**
+   Words of a command read through a shell: the shell, its option and the line.
+   */
+  const [
+    shell,
+    option,
+    shellLine = '',
+  ] = command;
+  /**
+   Prefix a status-read `cat` command starts with.
+   */
+  const catPrefix = "cat -- '";
+  if ((shell === 'sh')
+    && (option === '-c')
+    && shellLine.startsWith(catPrefix,)
+    && shellLine.endsWith("'",)) {
+    /**
+     Path the command reads, without its closing quote.
+     */
+    const guestPath = shellLine.slice(
+      catPrefix.length,
+      -1,
+    );
+    if (guestPath.length > 0) {
+      /**
+       Content saved by a push or a scenario.
+       */
+      const saved = await readGuestFile({
+        guestPath,
+        name,
+        world,
+      },);
+      if (saved === NO_SAVED_FILE) {
+        answerJson({
+          status: 1,
+          value: {
+            exit_code: 1,
+            stderr: `cat: ${guestPath}: No such file or directory\n`,
+            stdout: '',
+          },
+        },);
+        return;
+      }
+      answerJson({
+        value: {
+          exit_code: 0,
+          stderr: '',
+          stdout: saved.toString('utf8',),
+        },
+      },);
+      return;
+    }
   }
   if ((world.execFailsOn !== undefined) && (command[2] === world.execFailsOn)) {
     answerJson({
