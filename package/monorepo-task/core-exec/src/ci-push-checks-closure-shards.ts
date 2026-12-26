@@ -156,16 +156,19 @@ export type ClosureFamilyItem = {
  ```
  */
 function familyMillisecondsOf(item: ClosureFamilyItem,): number {
-  return item.folders
-    .reduce(
-      function addPackage(
-        total: number,
-        folder: string,
-      ): number {
-        return total + closurePackageMillisecondsOf({ folder, },);
-      },
-      0,
-    );
+  /**
+   The family's packages.
+   */
+  const { folders, } = item;
+  return folders.reduce(
+    function addPackage(
+      total: number,
+      folder: string,
+    ): number {
+      return total + closurePackageMillisecondsOf({ folder, },);
+    },
+    0,
+  );
 }
 
 /**
@@ -182,14 +185,22 @@ function familyMillisecondsOf(item: ClosureFamilyItem,): number {
  ```
  */
 export function closureFamiliesOf({ folders, }: { readonly folders: readonly string[]; },): readonly ClosureFamilyItem[] {
-  return [...Map.groupBy(
+  /**
+   The families, each with its folders in the order given.
+   */
+  const families = Map.groupBy(
     folders,
     closureFamilyOf,
-  ).entries(),]
-    .map(function familyItem([
-      family,
-      familyFolders,
+  );
+  return [...families.entries(),]
+    .map(function familyItem(entry: readonly [
+      string,
+      readonly string[],
     ],): ClosureFamilyItem {
+      /**
+       The family name and its folders.
+       */
+      const [family, familyFolders,] = entry;
       return {
         family,
         folders: familyFolders,
