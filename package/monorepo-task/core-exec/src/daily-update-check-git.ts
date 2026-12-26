@@ -20,8 +20,7 @@ import { git, } from './daily-update-effects.ts';
  ```
  */
 export function isPluginBundleLockFile(path: string,): boolean {
-  return (path === 'pnpm-lock.yaml') || (path === 'chromapm.lock.json')
-    || (path === 'browserslist-data.lock.json');
+  return (path === 'pnpm-lock.yaml') || (path === 'browserslist-data.lock.json');
 }
 
 /**

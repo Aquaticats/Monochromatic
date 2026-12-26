@@ -940,8 +940,7 @@ with its own directory.
 
 #### The plugin bundles GitHub built
 
-When the commits this run landed moved `pnpm-lock.yaml`,
-`chromapm.lock.json` or `browserslist-data.lock.json`,
+When the commits this run landed moved `pnpm-lock.yaml` or `browserslist-data.lock.json`,
 the check phase calls `takePluginBundlesForUpdate` in `src/daily-update-plugin-bundles.ts`.
 It looks for a finished `push-checks` run of the last update commit whose `plugin-bundles` step failed,
 reading only runs started by `push`,
