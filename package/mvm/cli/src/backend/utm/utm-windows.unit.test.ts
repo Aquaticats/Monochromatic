@@ -32,6 +32,7 @@ import {
   folderStands,
   HOST_ROOT_FOLDER_ENV,
   HOSTS_FILE_ENV,
+  hostNotePath,
   isWindowsNote,
   macStarterBinary,
   macStarterFolder,
@@ -46,6 +47,7 @@ import {
   windowsBaseBundle,
   windowsGuestPortFor,
   windowsPowerShellScriptFromWords,
+  writeHostFileWhole,
 } from '../../../dist/final/node/index.mjs';
 
 //region Fixtures
@@ -421,9 +423,11 @@ await describe({
           const oldFolder = join(world.root, 'windows-win-cut-old',);
           await mkdir(oldFolder, { recursive: true, },);
           await writeFile(join(oldFolder, 'stray.txt',), 'leftover',);
-          await writeFile(
-            join(world.root, 'notes.json',),
-            JSON.stringify([{
+          await writeHostFileWhole({
+            alias: world.alias,
+            os: 'macos',
+            path: hostNotePath({ attempt: 'old-attempt', os: 'macos', },),
+            text: JSON.stringify({
               attempt: 'old-attempt',
               backend: 'utm',
               computer: 'test',
@@ -432,8 +436,8 @@ await describe({
               name: 'win-cut',
               pid: 1,
               state: 'making',
-            },],),
-          );
+            },),
+          },);
           await createMachine({ name: 'win-cut', world, },);
           expect(await pathStands(oldFolder,),).toBe(false,);
           let notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
@@ -445,13 +449,15 @@ await describe({
           expect(macStarterProcessPath(firstFolder,),).toContain('guest-process',);
           expect(windowsBaseBundle(),).toBe(world.baseBundle,);
           // A create cut off after its starter started leaves a making note and a live starter.
-          const notesPath = join(world.root, 'notes.json',);
-          const raw = JSON.parse(await readFile(notesPath, 'utf8',),) as Record<string, unknown>[];
-          for (const entry of raw) {
-            if (entry.attempt === notes[0]?.attempt)
-              entry.state = 'making';
-          }
-          await writeFile(notesPath, JSON.stringify(raw,),);
+          const noteText = await readFile(join(world.root, 'notes', `${notes[0]?.attempt ?? ''}.json`,), 'utf8',);
+          const raw = JSON.parse(noteText,) as Record<string, unknown>;
+          raw.state = 'making';
+          await writeHostFileWhole({
+            alias: world.alias,
+            os: 'macos',
+            path: hostNotePath({ attempt: notes[0]?.attempt ?? '', os: 'macos', },),
+            text: JSON.stringify(raw,),
+          },);
           await createMachine({ name: 'win-cut', world, },);
           expect(await pathStands(firstFolder,),).toBe(false,);
           const firstKeyFolder = join(world.state, 'utm-data', 'keys', firstMachineId,);
