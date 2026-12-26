@@ -55,10 +55,7 @@ use std::path::{
 use super::sweeping_the_cut_off_adds_with_nothing_left_record_folder::add_record_names;
 use super::sweeping_the_cut_off_adds_with_nothing_left_record_folder::slots_to_look_at;
 
-pub(crate) use super::sweeping_the_cut_off_adds_with_nothing_left_pool::{
-    LivePoolLook,
-    PoolLook,
-};
+use super::sweeping_the_cut_off_adds_with_nothing_left_pool::PoolLook;
 
 /// Why a slot's record cannot go yet,
 /// naming the proof that is missing.
