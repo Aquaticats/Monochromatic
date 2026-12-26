@@ -186,6 +186,9 @@
 //!   and the one request of the commit service.
 //! - `unfinished_add_recovery.rs`:
 //!   the scan a wrapper command runs before Git when it meets an unfinished add.
+//! - `sweeping_the_cut_off_adds_with_nothing_left_record_folder.rs`:
+//!   the file names one add leaves in the record folder,
+//!   and the slots that folder names for a sweep.
 //! - `sweeping_the_cut_off_adds_with_nothing_left.rs`:
 //!   what sweeps the records of cut-off adds whose clone,
 //!   snapshot,
@@ -426,6 +429,10 @@ mod unfinished_add_notices;
 
 /// The commit service's one try to settle each unfinished add.
 pub(crate) mod unfinished_add_attempts;
+
+/// The file names one add leaves in the record folder,
+/// and the slots that folder names for a sweep.
+pub(crate) mod sweeping_the_cut_off_adds_with_nothing_left_record_folder;
 
 /// Removing the records of a cut-off add that left nothing behind.
 pub(crate) mod sweeping_the_cut_off_adds_with_nothing_left;

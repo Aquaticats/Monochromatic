@@ -1,6 +1,5 @@
 //! What:
-//!  The doctor's hint about the `diff` permission a ZFS add asks for when it
-//!  follows an earlier kept leave-out list.
+//!  The doctor's hint about the `diff` permission a ZFS add asks for when it follows an earlier kept leave-out list.
 //! Why:
 //!  Without `diff` the add still walks every folder,
 //!  so the missing permission is a hint with the command that grants it,

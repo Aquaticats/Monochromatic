@@ -167,9 +167,11 @@ fn a_converted_path_holds_gits_bytes_after_the_conversion_write() {
     let unconverted_before: u64 = std::fs::metadata(repo.join(UNCONVERTED))
         .expect("the plain path")
         .ino();
-    let converted_before: u64 = std::fs::metadata(repo.join(CONVERTED))
-        .expect("the converted path")
-        .ino();
+    // The old file stays open until the end: a file system gives the number of a file that is gone to the next one,
+    //  and then a file written anew could not be told from the old one.
+    let old_file: std::fs::File =
+        std::fs::File::open(repo.join(CONVERTED)).expect("the converted path");
+    let converted_before: u64 = old_file.metadata().expect("the converted path").ino();
     // The private index waits inside the destination's own Git directory, which is the file Git is pointed at while the
     // worktree holds none of that name.
     let admin: PathBuf = repo.join(".git");
@@ -206,6 +208,7 @@ fn a_converted_path_holds_gits_bytes_after_the_conversion_write() {
         converted_after, converted_before,
         "Git wrote the file: a checkout passes over a file its entry still matches"
     );
+    drop(old_file);
     assert_eq!(
         std::fs::read(repo.join(CONVERTED)).expect("Git's bytes"),
         CONVERTED_CHECKOUT

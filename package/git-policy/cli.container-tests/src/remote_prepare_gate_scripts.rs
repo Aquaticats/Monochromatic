@@ -153,9 +153,11 @@ fn check_crates_lines_of() -> Vec<String> {
         ))
     ));
     let mut lines: Vec<String> = vec![settings];
-    lines.extend(RENTED_CHECK_CRATE_MANIFESTS.iter().map(|manifest| {
-        return line_as_the_account(&format!("cargo fetch --locked --manifest-path {manifest}"));
-    }));
+    for manifest in RENTED_CHECK_CRATE_MANIFESTS.iter() {
+        lines.push(line_as_the_account(&format!(
+            "cargo fetch --locked --manifest-path {manifest}"
+        )));
+    }
     return lines;
 }
 

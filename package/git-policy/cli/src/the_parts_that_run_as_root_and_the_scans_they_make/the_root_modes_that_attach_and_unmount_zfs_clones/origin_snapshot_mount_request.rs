@@ -1,23 +1,19 @@
 //! What:
-//!  The durable request of one ZFS worktree add that its origin snapshot
-//!  be mounted read-only at a private path,
+//!  The durable request of one ZFS worktree add that its origin snapshot be mounted read-only at a private path,
 //!  or taken away again:
 //!  its grammar,
 //!  its text,
 //!  its reading and its refusals.
 //! Why:
-//!  The owner chose on 2026-12-25 that a new worktree is checked against the
-//!  frozen copy:
+//!  The owner chose on 2026-12-25 that a new worktree is checked against the frozen copy:
 //!  the snapshot comes first and the notes are read from it
 //!  (`doc/decision/owner-answers-of-2026-12-25-on-the-questions-backlog.md`,
 //!  "A new worktree is checked against the frozen copy").
 //!  The account writes this local user property on the clone dataset;
 //!  ZED's history event reaches the root handler,
-//!  which proves the identity
-//!  from the pool before it mounts anything.
+//!  which proves the identity from the pool before it mounts anything.
 //!  The older intent grammar is untouched,
-//!  so an account half that does not
-//!  write this property sees exactly what it saw before.
+//!  so an account half that does not write this property sees exactly what it saw before.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -50,8 +46,7 @@ const MAXIMUM_REQUEST_BYTES: usize = 224;
 const MAXIMUM_BIRTH_BYTES: usize = 64;
 
 /// The marker the root handler's `--help` text carries when it knows this request.
-/// An account half checks the installed root file's help for this marker before
-/// it asks for a snapshot mount,
+/// An account half checks the installed root file's help for this marker before it asks for a snapshot mount,
 /// so an older root half gives it words it can act on.
 pub(crate) const ROOT_HELP_MARKER: &str = "origin-snapshot-mount-request";
 
@@ -188,8 +183,13 @@ impl RequestRefusal {
 /// Read one canonical decimal count,
 /// refusing a sign or leading zero.
 fn canonical_count(text: &str) -> Option<u64> {
-    if text.is_empty() || !text.bytes().all(|byte| return byte.is_ascii_digit()) {
+    if text.is_empty() {
         return None;
+    }
+    for byte in text.bytes() {
+        if !byte.is_ascii_digit() {
+            return None;
+        }
     }
     if text.len() > 1 && text.starts_with('0') {
         return None;
@@ -250,44 +250,70 @@ pub(crate) fn parse_request(text: &str) -> Result<OriginSnapshotMountRequest, Re
             word: String::from(*operation_word),
         });
     };
-    let nonce: RequestNonce = RequestNonce::parse(digits)
-        .map_err(|refusal| return RequestRefusal::Nonce(refusal.message()))?;
-    let dataset_guid: DatasetGuid = DatasetGuid::parse(dataset)
-        .map_err(|refusal| return RequestRefusal::Guid(refusal.message()))?;
-    let snapshot_guid: DatasetGuid = DatasetGuid::parse(snapshot)
-        .map_err(|refusal| return RequestRefusal::Guid(refusal.message()))?;
-    let snapshot_createtxg: u64 = canonical_count(createtxg).ok_or_else(|| {
-        return RequestRefusal::Count {
-            field: "snapshot creation transaction",
-            value: String::from(*createtxg),
-        };
-    })?;
-    let account_number: u64 = canonical_count(account).ok_or_else(|| {
-        return RequestRefusal::Count {
-            field: "account",
-            value: String::from(*account),
-        };
-    })?;
-    let read_account: u32 = u32::try_from(account_number).map_err(|_| {
-        return RequestRefusal::Count {
-            field: "account",
-            value: String::from(*account),
-        };
-    })?;
-    let owner_pid: i64 = canonical_count(pid)
-        .and_then(|value| return i64::try_from(value).ok())
-        .filter(|value| return *value > 0)
-        .ok_or_else(|| {
-            return RequestRefusal::OwnerPid {
+    let nonce: RequestNonce = match RequestNonce::parse(digits) {
+        Ok(nonce) => nonce,
+        Err(refusal) => return Err(RequestRefusal::Nonce(refusal.message())),
+    };
+    let dataset_guid: DatasetGuid = match DatasetGuid::parse(dataset) {
+        Ok(guid) => guid,
+        Err(refusal) => return Err(RequestRefusal::Guid(refusal.message())),
+    };
+    let snapshot_guid: DatasetGuid = match DatasetGuid::parse(snapshot) {
+        Ok(guid) => guid,
+        Err(refusal) => return Err(RequestRefusal::Guid(refusal.message())),
+    };
+    let snapshot_createtxg: u64 = match canonical_count(createtxg) {
+        Some(value) => value,
+        None => {
+            return Err(RequestRefusal::Count {
+                field: "snapshot creation transaction",
+                value: String::from(*createtxg),
+            });
+        }
+    };
+    let account_number: u64 = match canonical_count(account) {
+        Some(value) => value,
+        None => {
+            return Err(RequestRefusal::Count {
+                field: "account",
+                value: String::from(*account),
+            });
+        }
+    };
+    let read_account: u32 = match u32::try_from(account_number) {
+        Ok(value) => value,
+        Err(_too_large) => {
+            return Err(RequestRefusal::Count {
+                field: "account",
+                value: String::from(*account),
+            });
+        }
+    };
+    let owner_pid: i64 = match canonical_count(pid) {
+        Some(value) => match i64::try_from(value) {
+            Ok(pid_value) if pid_value > 0 => pid_value,
+            _ => {
+                return Err(RequestRefusal::OwnerPid {
+                    value: String::from(*pid),
+                });
+            }
+        },
+        None => {
+            return Err(RequestRefusal::OwnerPid {
                 value: String::from(*pid),
-            };
-        })?;
-    if birth.is_empty()
-        || birth.len() > MAXIMUM_BIRTH_BYTES
-        || birth.bytes().any(|byte| {
-            return byte.is_ascii_control() || byte == b' ' || byte == REQUEST_SEPARATOR as u8;
-        })
-    {
+            });
+        }
+    };
+    let mut birth_is_valid: bool = !birth.is_empty() && birth.len() <= MAXIMUM_BIRTH_BYTES;
+    if birth_is_valid {
+        for byte in birth.bytes() {
+            if byte.is_ascii_control() || byte == b' ' || byte == REQUEST_SEPARATOR as u8 {
+                birth_is_valid = false;
+                break;
+            }
+        }
+    }
+    if !birth_is_valid {
         return Err(RequestRefusal::OwnerBirth {
             value: String::from(*birth),
         });
