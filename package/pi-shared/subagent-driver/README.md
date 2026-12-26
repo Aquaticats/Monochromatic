@@ -14,7 +14,8 @@ Every driven run is handed `--tools +grep,+find` on Pi's command line
 so the agent has Pi's built-in `grep` and `find` tools
 whether or not the owner's settings enable an extension that provides them.
 The rule exists because `@ff-labs/pi-fff` 0.9.6 indexes the whole checkout on start:
-it read 3.4 to 7.5 GB and made millions of read calls in runs measured on 2026-12-26.
+the owner measured 3.4 to 7.5 GB and millions of read calls in runs on 2026-12-26,
+and a throwaway-repo check of `/proc/<pid>/io` showed the same rise at session start.
 Its `ffgrep` and `fffind` tools and `@` completion are lost when the owner removes it from Pi's packages;
 the plain tools replace them.
 The extension and the measurement are in

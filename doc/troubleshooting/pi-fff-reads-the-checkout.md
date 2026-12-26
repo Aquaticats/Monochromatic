@@ -81,6 +81,9 @@ and `syscr` and `read_bytes` were read from `/proc/<pid>/io` every 0.5 s:
 - A commit at 4 s:
   a further 149 read calls,
   no full rescan.
+- A merge at 4 s:
+  a further 324 read calls and about 1 MB,
+  a rescan of the changed paths.
 
 The earlier 40 s measurement on one worktree in
 `resume-codex-session-01a295da-2026-12-22/what-the-file-finder-reads.ts`
@@ -109,6 +112,17 @@ A run or session that does load it gets the reads above.
 - Every driven run is handed `--tools +grep,+find` by
   `package/pi-shared/subagent-driver/src/pi-command-line-of-a-run.ts`,
   so Pi's built-in `grep` and `find` tools are present in the run.
+  A headless session created through Pi's SDK with `tools: ["+grep","+find"]`
+  had active tools `read`,
+  `bash`,
+  `edit`,
+  `write`,
+  `grep`,
+  `find`;
+  without the modifier only `read`,
+  `bash`,
+  `edit`,
+  `write`.
   The driver's README and `drive-pi-subagent.unit.test.ts` hold the control.
 - Do not pass `--no-extensions` to Pi to remove this extension:
   it also removes the owner's other extensions (including the `process` tool the driver reads)
@@ -148,6 +162,12 @@ Written by the pi-reads-look run on 2026-12-26.
 Done:
 source trace at the versions above,
 throwaway-repo process counters,
-worktree comparison in the run's report.
+SDK check that `--tools +grep,+find` activates the built-in tools.
 Open:
-the library's default full content index was not rebuilt on this worktree after the owner change.
+the library's default full content index was not rebuilt on this worktree after the owner change,
+and no counter was taken on this worktree for the no-extension arm;
+only the throwaway repository and the earlier record quoted above were measured.
+A long tool call that changes no file was not measured on this checkout;
+only the gitignore-change,
+new-files,
+commit and merge events were.
