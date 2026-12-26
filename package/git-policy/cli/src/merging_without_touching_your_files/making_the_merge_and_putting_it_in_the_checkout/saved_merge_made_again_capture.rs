@@ -67,7 +67,7 @@ pub(super) fn capture_without_head_bytes(
 /// ```ts
 /// const captureWithoutEntries = (capture, oldListing, headListing) => { const byPath = new Map(capture.paths.map((p, i) => [p.path, i])); for (const entry of records(oldListing).concat(records(headListing))) { const at = byPath.get(entry.path); if (at !== undefined) matchLayers(capture.paths[at], entry); } return capture; };
 /// ```
-pub(super) fn capture_without_entries(
+pub(crate) fn capture_without_entries(
     capture: &crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_carry_parts::Capture,
     old_listing: &[u8],
     head_listing: &[u8],
@@ -145,5 +145,5 @@ pub(super) fn capture_without_entries(
 
 /// How many listing entries the capture filter looked up in the test build.
 #[cfg(test)]
-pub(super) static CAPTURE_LOOKUPS: std::sync::atomic::AtomicUsize =
+pub(crate) static CAPTURE_LOOKUPS: std::sync::atomic::AtomicUsize =
     std::sync::atomic::AtomicUsize::new(0);
