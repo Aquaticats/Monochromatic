@@ -109,3 +109,46 @@ fn a_zfs_attempt_records_only_its_own_answer() {
         },
     );
 }
+
+/// What:
+///  A ZFS decline hands its reason to the ordinary add's timing record.
+/// Why:
+///  The declined route discards its own measurements,
+///  so the ordinary route must say why no clone was made.
+#[test]
+fn a_declined_zfs_route_reason_reaches_the_ordinary_record() {
+    use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+    use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_on_route;
+    use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::{ADD_TIMING_FILE, finish};
+    run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "a_declined_zfs_route_reason_reaches_the_ordinary_record",
+        || {
+            let root: PathBuf = fixture("zfs-route-decline-reason");
+            let common: PathBuf = root.join(".git");
+            std::fs::create_dir_all(common.as_path()).expect("make the shared Git directory");
+            let declined = super::report_zfs_attempt(&common, true, "main checkout", || {
+                return Ok(Answered::Declined(
+                    Decline::a_source_the_proof_could_not_read(String::from("unreadable")),
+                ));
+            });
+            assert_eq!(declined, None);
+            begin_on_route(common.clone(), true, None, "main checkout");
+            finish(0);
+            let text: String = std::fs::read_to_string(common.join(ADD_TIMING_FILE))
+                .expect("the ordinary add wrote its timing");
+            let row: serde_json::Value = text
+                .lines()
+                .last()
+                .map(|line| return serde_json::from_str(line).expect("a timing record"))
+                .expect("one timing record");
+            assert!(
+                row["notes"]["whyNoClone"]
+                    .as_str()
+                    .is_some_and(|why| return why.contains("unreadable")),
+                "the ordinary add's record names why the clone route declined: {row}"
+            );
+            remove(root.as_path());
+        },
+    );
+}
