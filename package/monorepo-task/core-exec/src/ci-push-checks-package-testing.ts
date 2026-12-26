@@ -103,6 +103,7 @@ export {
   actionFilesUsedBy,
   importClosureOf,
   jobFilesOf,
+  jobProgramFilesOf,
   jobTextOf,
   programsStartedBy,
 } from './ci-push-checks-package-tests-job-files.ts';

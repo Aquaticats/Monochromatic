@@ -282,6 +282,8 @@ export function packagePlannerOf({
           ...rootImpact,
           ...jobFiles,
           cargoFolders,
+          headCommit,
+          textAt,
         },);
       },
       matrixOf: closureShardMatrixOf,
