@@ -488,8 +488,16 @@ await describe({
           Buffer.from('0000000049454e44ae426082', 'hex',),
         ],);
         expect(isWholePng(whole,),).toBe(true,);
-        expect(isWholePng(Buffer.from('89504e470d0a1a0a', 'hex',),),).toBe(false,);
-        expect(isWholePng(Buffer.from('89504e470d0a1a0a62756479', 'hex',),),).toBe(false,);
+        /**
+         Signature alone, with no end chunk.
+         */
+        const signatureOnly = Buffer.from('89504e470d0a1a0a', 'hex',);
+        /**
+         Signature and body, with no end chunk.
+         */
+        const bodyOnly = Buffer.from('89504e470d0a1a0a62756479', 'hex',);
+        expect(isWholePng(signatureOnly,),).toBe(false,);
+        expect(isWholePng(bodyOnly,),).toBe(false,);
       },
       timeout: 60_000,
     },),
