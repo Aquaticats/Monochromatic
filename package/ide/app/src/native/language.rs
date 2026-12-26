@@ -476,16 +476,14 @@ fn bind_with_worker(
         //   try { language.worker = start(); } catch (error) { language.failure = String(error); }
         // }
         // ```
-        if current.start_after_first_frame.is_some()
-            && tick_source.borrow().gpu.shown_offset().is_some()
-        {
-            if let Some(start) = current.start_after_first_frame.take() {
-                match start() {
-                    Ok(started) => current.worker = Some(started),
-                    Err(error) => {
-                        tracing::error!(?error, "language support is unavailable for this window");
-                        current.failure = Some(format!("{error:#}"));
-                    }
+        // When the first frame has drawn, take the deferred start once and run it.
+        let first_frame_drawn = tick_source.borrow().gpu.shown_offset().is_some();
+        if first_frame_drawn && let Some(start) = current.start_after_first_frame.take() {
+            match start() {
+                Ok(started) => current.worker = Some(started),
+                Err(error) => {
+                    tracing::error!(?error, "language support is unavailable for this window");
+                    current.failure = Some(format!("{error:#}"));
                 }
             }
         }

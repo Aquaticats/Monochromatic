@@ -158,14 +158,14 @@ fn run(
         // Resolve new project opens and classify source using the same reusable syntax engine,
         // building it on the first request and keeping it for later requests.
         // What: `get_or_insert_with` builds the engine once when the slot is empty;
-        //       `|` is a closure that takes no arguments and returns the engine's `Result`.
+        //       `SyntaxEngine::new` is the function it calls to make one.
         // Why: A worker created at startup and never asked to read has no engine to build or keep.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // syntax ??= SyntaxEngine.new();
         // ```
-        let engine = syntax.get_or_insert_with(|| return SyntaxEngine::new());
+        let engine = syntax.get_or_insert_with(SyntaxEngine::new);
         let reply = crate::reload_read::prepare(request.request, request.workspace, engine);
         if let Err(error) = replies.send(reply) {
             tracing::debug!(%error, "source reload worker reply receiver closed");

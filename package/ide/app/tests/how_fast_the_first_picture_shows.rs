@@ -273,8 +273,8 @@ impl TimeASide for IdeAndEmptyWindow<'_> {
             Side::Subject => {
                 // How much of the shared log is already old output from earlier turns.
                 let start = fs::metadata(&*log_path)
-                    .map(|metadata| metadata.len(),)
-                    .unwrap_or(0,);
+                    .map(|metadata| metadata.len())
+                    .unwrap_or(0);
                 // The log line that showed the fixture text, once a check sees it.
                 let mut seen = String::new();
                 // What:     A closure checks the log appended after `start` for the marker line with the fixture text.
@@ -342,8 +342,10 @@ impl TimeASide for IdeAndEmptyWindow<'_> {
 #[ignore = "needs the nested compositor; run through the test.wayland Pants target"]
 fn the_source_navigator_shows_the_file_text_about_as_soon_as_an_empty_slint_window() {
     // The test's folders, including the throwaway home the program gets.
-    let folder: headless::TestFolder =
-        headless::TestFolder::new(env!("CARGO_TARGET_TMPDIR"), "source-navigator-first-picture");
+    let folder: headless::TestFolder = headless::TestFolder::new(
+        env!("CARGO_TARGET_TMPDIR"),
+        "source-navigator-first-picture",
+    );
     // The project root the program is asked to open.
     let project: PathBuf = folder.path.join("project");
     fs::create_dir(&project).expect("make the fixture project folder");
@@ -379,11 +381,7 @@ fn the_source_navigator_shows_the_file_text_about_as_soon_as_an_empty_slint_wind
     // ```
     let subject: headless::TimedProgram = headless::TimedProgram {
         path: env!("CARGO_BIN_EXE_monochromatic-ide").into(),
-        arguments: vec![
-            project.into(),
-            "--file".into(),
-            "view.txt".into(),
-        ],
+        arguments: vec![project.into(), "--file".into(), "view.txt".into()],
         environment: vec![
             (
                 "RUST_LOG".to_owned(),
