@@ -1,28 +1,6 @@
 //! The real client with the real server:
 //! how a link travels from the desktop to the browser.
 
-/// The client's desk.
-/// What:
-///     `crate::` starts a path at this test program's own top.
-/// Why:
-///     Every test uses one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Desk } from './running_client.ts';
-/// ```
-use crate::running_client::Desk;
-/// The client's program.
-/// What:
-///     The path Cargo built it at.
-/// Why:
-///     Tests with their own environment or arguments start it themselves.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { CLIENT_PROGRAM } from './running_client.ts';
-/// ```
-use crate::running_client::CLIENT_PROGRAM;
 /// The fixture browsers' tools.
 /// What:
 ///     The module `fixtures`:
@@ -35,6 +13,39 @@ use crate::running_client::CLIENT_PROGRAM;
 /// import * as fixtures from './fixtures.ts';
 /// ```
 use crate::fixtures;
+/// The client's program.
+/// What:
+///     The path Cargo built it at.
+/// Why:
+///     Tests with their own environment or arguments start it themselves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CLIENT_PROGRAM } from './running_client.ts';
+/// ```
+use crate::running_client::CLIENT_PROGRAM;
+/// The client's desk.
+/// What:
+///     `crate::` starts a path at this test program's own top.
+/// Why:
+///     Every test uses one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Desk } from './running_client.ts';
+/// ```
+use crate::running_client::Desk;
+/// The server's program.
+/// What:
+///     The path Cargo built it at.
+/// Why:
+///     The tests look for its processes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SERVER_PROGRAM } from './running_server.ts';
+/// ```
+use crate::running_server::SERVER_PROGRAM;
 /// Wait for a condition that no window shows.
 /// What:
 ///     `wait_without_a_session` asks a closure until it answers true,
@@ -47,17 +58,6 @@ use crate::fixtures;
 /// import { waitWithoutASession } from './running_server.ts';
 /// ```
 use crate::running_server::wait_without_a_session;
-/// The server's program.
-/// What:
-///     The path Cargo built it at.
-/// Why:
-///     The tests look for its processes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SERVER_PROGRAM } from './running_server.ts';
-/// ```
-use crate::running_server::SERVER_PROGRAM;
 /// The method that makes a file's `file://` address.
 /// What:
 ///     `FileExt` is GIO's trait with `for_path` and `uri`.
@@ -312,7 +312,9 @@ fn a_profile_row_gives_the_browser_the_client_s_surroundings_and_it_outlives_the
     fixtures::write_program(&browser, STAYING_BROWSER);
     // The first client starts the server, with its own folder and variable.
     let mut starting = desk.command(Path::new(CLIENT_PROGRAM));
-    starting.arg("https://example.test/starts-the-server").env("MARKER", "of the first client");
+    starting
+        .arg("https://example.test/starts-the-server")
+        .env("MARKER", "of the first client");
     let mut first = desk.start(starting);
     desk.hosting.wait_for_windows(1);
     desk.hosting.wait_for_text("Helium · Work");
@@ -340,7 +342,9 @@ fn a_profile_row_gives_the_browser_the_client_s_surroundings_and_it_outlives_the
     desk.hosting.wait_for_windows(0);
     let arguments = desk.hosting.started_with(&browser);
     let data = std::fs::canonicalize(&desk.hosting.fixtures.helium_data).expect("the profile data");
-    let address = gio::File::for_path(pages.join(HOSTILE_PAGE)).uri().to_string();
+    let address = gio::File::for_path(pages.join(HOSTILE_PAGE))
+        .uri()
+        .to_string();
     assert_eq!(
         arguments,
         [
@@ -351,7 +355,9 @@ fn a_profile_row_gives_the_browser_the_client_s_surroundings_and_it_outlives_the
         ]
     );
     let surroundings = record(&browser, "surroundings");
-    wait_without_a_session("the browser's surroundings", || return surroundings.is_file());
+    wait_without_a_session("the browser's surroundings", || {
+        return surroundings.is_file();
+    });
     let written = std::fs::read_to_string(&surroundings).expect("read the surroundings");
     let lines: Vec<&str> = written.lines().collect();
     assert_eq!(lines.len(), 6, "{written}");
@@ -362,15 +368,23 @@ fn a_profile_row_gives_the_browser_the_client_s_surroundings_and_it_outlives_the
     assert_eq!(Path::new(lines[0]), pages_as_the_system_names_them);
     assert_eq!(lines[1], "of the second \"client\" #2 雪");
     let parent_at_its_start: i32 = lines[2].parse().expect("a process number");
-    assert_ne!(parent_at_its_start, server, "the server started the browser");
+    assert_ne!(
+        parent_at_its_start, server,
+        "the server started the browser"
+    );
     let process: i32 = lines[3].parse().expect("a process number");
     desk.end_the_servers();
-    assert!(parent_of_a_running_process(server).is_none(), "the server still runs");
+    assert!(
+        parent_of_a_running_process(server).is_none(),
+        "the server still runs"
+    );
     let parent = parent_of_a_running_process(process).expect("the browser still runs");
     assert_ne!(parent, server);
     assert!(!record(&browser, "ended").exists(), "the browser was ended");
     std::fs::write(record(&browser, "stop"), "").expect("tell the browser to end");
-    wait_without_a_session("the browser's end", || return record(&browser, "ended").is_file());
+    wait_without_a_session("the browser's end", || {
+        return record(&browser, "ended").is_file();
+    });
 }
 
 /// What:
@@ -406,7 +420,10 @@ fn a_browser_that_cannot_be_started_shows_why_and_another_row_still_works() {
     desk.hosting.key("enter");
     client.succeeded();
     desk.hosting.wait_for_windows(0);
-    assert_eq!(desk.hosting.opened_by_the_plain_browser(), "https://example.test/missing");
+    assert_eq!(
+        desk.hosting.opened_by_the_plain_browser(),
+        "https://example.test/missing"
+    );
     desk.end_the_servers();
 }
 
@@ -430,7 +447,8 @@ fn a_plain_row_that_fails_shows_the_program_s_words_and_another_row_still_works(
     desk.hosting.wait_for_windows(1);
     desk.hosting.wait_for_text("Alpha Browser");
     let applications = desk.hosting.folder.home().join(".local/share/applications");
-    std::fs::remove_file(applications.join("alpha-browser.desktop")).expect("remove the application");
+    std::fs::remove_file(applications.join("alpha-browser.desktop"))
+        .expect("remove the application");
     desk.hosting.key("enter");
     desk.hosting.wait_for_text(
         "Could not open Alpha Browser. The application alpha-browser.desktop is no longer registered.",
@@ -441,7 +459,10 @@ fn a_plain_row_that_fails_shows_the_program_s_words_and_another_row_still_works(
     client.succeeded();
     let browser = desk.hosting.fixtures.helium_wrapper.clone();
     let arguments = desk.hosting.started_with(&browser);
-    assert_eq!(arguments.last().map(String::as_str), Some("https://example.test/unregistered"));
+    assert_eq!(
+        arguments.last().map(String::as_str),
+        Some("https://example.test/unregistered")
+    );
     desk.end_the_servers();
 }
 
@@ -512,16 +533,26 @@ fn a_killed_client_s_window_closes() {
 fn the_client_s_focus_permission_reaches_its_window() {
     let mut desk = Desk::new("client-focus-permission");
     let mut clients = Vec::new();
-    for (number, variable) in ["XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID"].into_iter().enumerate() {
+    for (number, variable) in ["XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID"]
+        .into_iter()
+        .enumerate()
+    {
         let mut command = desk.command(Path::new(CLIENT_PROGRAM));
-        command.arg("https://example.test/focus").env(variable, "a-permission-of-this-test");
+        command
+            .arg("https://example.test/focus")
+            .env(variable, "a-permission-of-this-test");
         clients.push(desk.start(command));
         desk.hosting.wait_for_windows(number + 1);
     }
     let mut plain = desk.client("https://example.test/no-permission");
     desk.hosting.wait_for_windows(3);
     let log = desk.server_log();
-    assert_eq!(log.matches("window opened with its focus permission\n").count(), 2, "{log}");
+    assert_eq!(
+        log.matches("window opened with its focus permission\n")
+            .count(),
+        2,
+        "{log}"
+    );
     assert_eq!(log.matches("window opened\n").count(), 1, "{log}");
     for left in [2, 1, 0] {
         desk.hosting.key("esc");
@@ -553,7 +584,10 @@ fn a_waiting_client_has_loaded_no_library_but_the_c_library_s_own() {
     let maps = std::fs::read_to_string(format!("/proc/{}/maps", client.child.id()))
         .expect("read the client's mapped files");
     let loaded = crate::without_a_compositor::libraries_named_in(&maps);
-    assert!(loaded.iter().any(|name| return name.starts_with("libc.so")), "{maps}");
+    assert!(
+        loaded.iter().any(|name| return name.starts_with("libc.so")),
+        "{maps}"
+    );
     assert_eq!(
         crate::without_a_compositor::libraries_beyond_the_c_library_s_own(&loaded),
         Vec::<String>::new(),

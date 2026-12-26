@@ -38,6 +38,8 @@
 //! - `server_replacements.rs`:
 //!   what the client does when it cannot use the server it meets.
 
+/// The browser list kept in memory and followed.
+mod browser_list_followed;
 /// What:
 ///     `mod name;` makes the file of that name part of this test program.
 /// Why:
@@ -48,12 +50,6 @@
 /// import './choosing_a_row.ts';
 /// ```
 mod choosing_a_row;
-/// The fixture browsers.
-mod fixtures;
-/// A server in its compositor.
-mod running_server;
-/// A desktop for the real client.
-mod running_client;
 /// The client's file kept in memory while the server runs.
 ///
 /// What:
@@ -68,14 +64,18 @@ mod running_client;
 /// ```
 #[path = "client_file_in_memory_on_linux.rs"]
 mod client_file_in_memory;
-/// What the client does when it cannot use a server.
-mod server_replacements;
-/// The browser list kept in memory and followed.
-mod browser_list_followed;
-/// The real client with the real server.
-mod the_client;
+/// The fixture browsers.
+mod fixtures;
+/// A desktop for the real client.
+mod running_client;
+/// A server in its compositor.
+mod running_server;
 /// The server's life.
 mod server_lifetime;
+/// What the client does when it cannot use a server.
+mod server_replacements;
+/// The real client with the real server.
+mod the_client;
 /// The picker that runs on its own.
 mod the_picker_on_its_own;
 /// The windows of requests.

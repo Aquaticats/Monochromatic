@@ -28,6 +28,18 @@ use std::io::{
     BufReader,
     Write,
 };
+/// Starting another program with control over its files.
+/// What:
+///     `CommandExt` adds `pre_exec`,
+///     which runs a closure in the child before it execs the helper.
+/// Why:
+///     The helper must inherit no other file of the server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No Node equivalent: `spawn` options close other descriptors.
+/// ```
+use std::os::unix::process::CommandExt;
 /// A borrowed path.
 /// What:
 ///     `Path` is a path someone else owns.
@@ -41,18 +53,6 @@ use std::io::{
 /// // Built in, so there is nothing to import: a `string`.
 /// ```
 use std::path::Path;
-/// Starting another program with control over its files.
-/// What:
-///     `CommandExt` adds `pre_exec`,
-///     which runs a closure in the child before it execs the helper.
-/// Why:
-///     The helper must inherit no other file of the server.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No Node equivalent: `spawn` options close other descriptors.
-/// ```
-use std::os::unix::process::CommandExt;
 /// A started program and its streams.
 /// What:
 ///     `Child` is the handle of a started helper;

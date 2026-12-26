@@ -7,6 +7,17 @@
 //! No test has a service manager or any bus of this machine:
 //! the only buses the client's environment names are the compositor's private ones.
 
+/// Start a compositor that hosts no server.
+/// What:
+///     The module `running_server`.
+/// Why:
+///     The client starts its own server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as runningServer from './running_server.ts';
+/// ```
+use crate::running_server;
 /// The compositor a test's programs draw on.
 /// What:
 ///     `crate::` starts a path at this test program's own top;
@@ -19,17 +30,6 @@
 /// import type { RunningServer } from './running_server.ts';
 /// ```
 use crate::running_server::RunningServer;
-/// Start a compositor that hosts no server.
-/// What:
-///     The module `running_server`.
-/// Why:
-///     The client starts its own server.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as runningServer from './running_server.ts';
-/// ```
-use crate::running_server;
 /// Wait for a condition that no window shows.
 /// What:
 ///     `wait_without_a_session` asks a closure until it answers true,
@@ -199,7 +199,11 @@ impl Client {
             );
             std::thread::sleep(std::time::Duration::from_millis(20));
         };
-        assert!(status.success(), "the client ended with {status}: {}", self.said());
+        assert!(
+            status.success(),
+            "the client ended with {status}: {}",
+            self.said()
+        );
     }
 }
 
@@ -266,7 +270,10 @@ impl Desk {
             .env("NO_COLOR", "1")
             .env("HOME", &home)
             .env("XDG_CACHE_HOME", home.join(".cache"))
-            .env("XDG_DATA_DIRS", self.hosting.folder.path.join("no-system-data"))
+            .env(
+                "XDG_DATA_DIRS",
+                self.hosting.folder.path.join("no-system-data"),
+            )
             .env("XDG_RUNTIME_DIR", &self.hosting.runtime)
             .env("WAYLAND_DISPLAY", &self.display)
             .env("DBUS_SESSION_BUS_ADDRESS", &self.session_bus)
@@ -283,7 +290,11 @@ impl Desk {
         mut command: Command,
     ) -> Client {
         self.started += 1;
-        let errors = self.hosting.folder.path.join(format!("client-{}.errors", self.started));
+        let errors = self
+            .hosting
+            .folder
+            .path
+            .join(format!("client-{}.errors", self.started));
         let file = std::fs::File::create(&errors).expect("make the client's error file");
         let output = std::fs::File::create(errors.with_extension("output"))
             .expect("make the client's output file");
@@ -292,7 +303,10 @@ impl Desk {
             .stderr(std::process::Stdio::from(file))
             .spawn()
             .expect("start the client");
-        return Client { child, errors };
+        return Client {
+            child,
+            errors,
+        };
     }
 
     /// Starts the client for one link,

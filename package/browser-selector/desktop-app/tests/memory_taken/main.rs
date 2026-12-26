@@ -23,18 +23,6 @@
 /// ```
 #[path = "../picker_in_a_nested_wayland_session/fixtures.rs"]
 mod fixtures;
-/// A compositor hosting a program and the server's answers.
-/// What:
-///     `running_server` starts the headless compositor and answers the server's messages.
-/// Why:
-///     The test starts the real server in the compositor itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import './running_server.ts';
-/// ```
-#[path = "../picker_in_a_nested_wayland_session/running_server.rs"]
-mod running_server;
 /// A desktop for the real client.
 /// What:
 ///     `running_client` gives the test a disposable home,
@@ -48,6 +36,18 @@ mod running_server;
 /// ```
 #[path = "../picker_in_a_nested_wayland_session/running_client.rs"]
 mod running_client;
+/// A compositor hosting a program and the server's answers.
+/// What:
+///     `running_server` starts the headless compositor and answers the server's messages.
+/// Why:
+///     The test starts the real server in the compositor itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './running_server.ts';
+/// ```
+#[path = "../picker_in_a_nested_wayland_session/running_server.rs"]
+mod running_server;
 /// The pages a waiting server's next window needs kept in memory.
 /// What:
 ///     `#[path = "..."] mod name;` makes the named file a module under that module name.

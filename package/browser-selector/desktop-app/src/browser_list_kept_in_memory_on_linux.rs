@@ -355,9 +355,7 @@ impl BrowserList {
         let initial = browser_discovery::find_choices_with_browsers(
             initial_browsers.clone(),
             &mut |folder: &Path, role: browser_discovery::SourceFolder| {
-                if !follow_folder(&known, &mut initial_followed, folder, role)
-                    && failed.is_none()
-                {
+                if !follow_folder(&known, &mut initial_followed, folder, role) && failed.is_none() {
                     failed = Some(folder.to_path_buf());
                 }
             },
@@ -429,7 +427,10 @@ impl BrowserList {
         // `if let Err(error)` says in the log that no thread could be started.
         if let Err(error) = spawned {
             let _ = followable.swap(false, Ordering::AcqRel);
-            log_cannot_follow(&logged_fallback, &format!("no thread could be started: {error}"));
+            log_cannot_follow(
+                &logged_fallback,
+                &format!("no thread could be started: {error}"),
+            );
         }
         return Self {
             current,
@@ -616,9 +617,7 @@ fn read_the_list(
     let fresh = browser_discovery::find_choices_with_browsers(
         browsers,
         &mut |folder: &Path, role: browser_discovery::SourceFolder| {
-            if !follow_folder(known, &mut fresh_followed, folder, role)
-                && failed.is_none()
-            {
+            if !follow_folder(known, &mut fresh_followed, folder, role) && failed.is_none() {
                 failed = Some(folder.to_path_buf());
             }
         },

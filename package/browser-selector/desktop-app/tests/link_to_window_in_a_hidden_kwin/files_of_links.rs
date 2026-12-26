@@ -6,17 +6,6 @@
 //! under `strace`;
 //! the client finds it running.
 
-/// The picker's session.
-/// What:
-///     `PickerSession` of the file beside this one.
-/// Why:
-///     The links are shown in it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { PickerSession } from './picker_in_the_session.ts';
-/// ```
-use crate::picker_in_the_session::PickerSession;
 /// The client's program.
 /// What:
 ///     The path Cargo built it at.
@@ -28,6 +17,17 @@ use crate::picker_in_the_session::PickerSession;
 /// import { CLIENT_PROGRAM } from './picker_in_the_session.ts';
 /// ```
 use crate::picker_in_the_session::CLIENT_PROGRAM;
+/// The picker's session.
+/// What:
+///     `PickerSession` of the file beside this one.
+/// Why:
+///     The links are shown in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PickerSession } from './picker_in_the_session.ts';
+/// ```
+use crate::picker_in_the_session::PickerSession;
 /// The server's program.
 /// What:
 ///     The path Cargo built it at.
@@ -239,7 +239,9 @@ fn paths(
 ) -> Vec<String> {
     return calls
         .iter()
-        .filter(|call| return call.runs_a_program == runs && call.moment >= from && call.moment <= to)
+        .filter(|call| {
+            return call.runs_a_program == runs && call.moment >= from && call.moment <= to;
+        })
         .map(|call| return call.path.clone())
         .collect();
 }
@@ -296,7 +298,10 @@ fn client_opened_files(
             return !call.runs_a_program
                 && call.moment >= from
                 && call.moment <= to
-                && matches!(call.called.as_str(), "open" | "openat" | "openat2" | "creat");
+                && matches!(
+                    call.called.as_str(),
+                    "open" | "openat" | "openat2" | "creat"
+                );
         })
         .map(|call| return call.path.clone())
         .collect();
@@ -328,12 +333,16 @@ fn finished_record(
     // ```
     let mut record = String::new();
     let of_the_process = format!("{process} ");
-    wait_for("the tracer's record of a program's end", &session.kwin, || {
-        record = std::fs::read_to_string(file).unwrap_or_default();
-        return record
-            .lines()
-            .any(|line| return line.starts_with(&of_the_process) && line.contains("+++"));
-    });
+    wait_for(
+        "the tracer's record of a program's end",
+        &session.kwin,
+        || {
+            record = std::fs::read_to_string(file).unwrap_or_default();
+            return record
+                .lines()
+                .any(|line| return line.starts_with(&of_the_process) && line.contains("+++"));
+        },
+    );
     return record;
 }
 
@@ -402,7 +411,9 @@ pub fn trace_links(
         // ```ts
         // const started = Date.now();
         // ```
-        let started = SystemTime::now().duration_since(UNIX_EPOCH).expect("a clock after 1970");
+        let started = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("a clock after 1970");
         let mut client = session
             .command("strace")
             .args(strace_options(&record))
@@ -412,21 +423,35 @@ pub fn trace_links(
             .stdout(std::process::Stdio::null())
             .spawn()
             .expect("start the client under strace");
-        wait_for("the traced link's window to be shown", &session.kwin, || {
-            return window_in_log(&server_log, from)
-                .is_some_and(|window| return window.first_frame_shown.is_some());
-        });
+        wait_for(
+            "the traced link's window to be shown",
+            &session.kwin,
+            || {
+                return window_in_log(&server_log, from)
+                    .is_some_and(|window| return window.first_frame_shown.is_some());
+            },
+        );
         // The link ends here: its window is on the screen.
-        let shown = SystemTime::now().duration_since(UNIX_EPOCH).expect("a clock after 1970");
+        let shown = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("a clock after 1970");
         client.kill().expect("end the client");
         client.wait().expect("wait for the client's end");
-        wait_for("the server to close the traced link's window", &session.kwin, || {
-            return written_since(&server_log, from).contains("window closed");
-        });
+        wait_for(
+            "the server to close the traced link's window",
+            &session.kwin,
+            || {
+                return written_since(&server_log, from).contains("window closed");
+            },
+        );
         // `std::thread::sleep` waits.
         std::thread::sleep(SETTLING);
         // `(a, b, c)` is a triple, a tuple.
-        spans.push((started, shown, finished_record(session, &record, client.id())));
+        spans.push((
+            started,
+            shown,
+            finished_record(session, &record, client.id()),
+        ));
     }
     session.end_the_server();
     let status = server.wait().expect("wait for the traced server's end");
@@ -463,5 +488,8 @@ pub fn trace_links(
             programs_started_by_the_server: paths(&server_calls, true, *from, *to),
         });
     }
-    return Traced { links, programs_run };
+    return Traced {
+        links,
+        programs_run,
+    };
 }

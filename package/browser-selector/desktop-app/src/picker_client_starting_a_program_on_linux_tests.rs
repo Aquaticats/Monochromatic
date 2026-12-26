@@ -14,17 +14,6 @@
 /// import { LONGEST_REASON } from './picker_client_starting_a_program_on_linux.ts';
 /// ```
 use super::LONGEST_REASON;
-/// The function under test.
-/// What:
-///     `start` of the file under test.
-/// Why:
-///     Every test calls it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { start } from './picker_client_starting_a_program_on_linux.ts';
-/// ```
-use super::start;
 /// The description of a program to start.
 /// What:
 ///     `program_to_start` of the file under test.
@@ -37,6 +26,17 @@ use super::start;
 /// import { programToStart } from './picker_client_starting_a_program_on_linux.ts';
 /// ```
 use super::program_to_start;
+/// The function under test.
+/// What:
+///     `start` of the file under test.
+/// Why:
+///     Every test calls it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { start } from './picker_client_starting_a_program_on_linux.ts';
+/// ```
+use super::start;
 /// Whether to wait for a program.
 /// What:
 ///     `HowToStart` of the shared crate.
@@ -116,10 +116,16 @@ fn shell(
 #[test]
 fn a_waited_for_program_succeeds_with_status_zero_and_fails_with_its_words() {
     // `assert_eq!` fails unless the two are equal; `Ok(())` is success with no value.
-    assert_eq!(shell(HowToStart::WaitUntilItEnds, "echo quiet >&2; exit 0"), Ok(()));
+    assert_eq!(
+        shell(HowToStart::WaitUntilItEnds, "echo quiet >&2; exit 0"),
+        Ok(())
+    );
     // `Err(...)` is the failure case; `.to_owned()` copies fixed text into owned text.
     assert_eq!(
-        shell(HowToStart::WaitUntilItEnds, "printf 'no \"browser\" #1 雪\\n' >&2; exit 3"),
+        shell(
+            HowToStart::WaitUntilItEnds,
+            "printf 'no \"browser\" #1 雪\\n' >&2; exit 3"
+        ),
         Err("no \"browser\" #1 雪".to_owned())
     );
     assert_eq!(
@@ -150,7 +156,10 @@ fn a_program_that_leaves_another_holding_its_streams_is_still_answered_and_long_
     // ```
     let began = std::time::Instant::now();
     assert_eq!(
-        shell(HowToStart::WaitUntilItEnds, "sleep 20 >/dev/null & echo gone >&2; exit 1"),
+        shell(
+            HowToStart::WaitUntilItEnds,
+            "sleep 20 >/dev/null & echo gone >&2; exit 1"
+        ),
         Err("gone".to_owned())
     );
     // `.elapsed()` is the time since then; `Duration::from_secs` is a span of seconds.
@@ -185,7 +194,13 @@ fn a_program_that_leaves_another_holding_its_streams_is_still_answered_and_long_
 #[test]
 fn a_program_left_running_is_not_waited_for() {
     let began = std::time::Instant::now();
-    assert_eq!(shell(HowToStart::LeaveItRunning, "exec >/dev/null 2>&1; sleep 20; exit 1"), Ok(()));
+    assert_eq!(
+        shell(
+            HowToStart::LeaveItRunning,
+            "exec >/dev/null 2>&1; sleep 20; exit 1"
+        ),
+        Ok(())
+    );
     assert!(began.elapsed() < std::time::Duration::from_secs(15));
 }
 

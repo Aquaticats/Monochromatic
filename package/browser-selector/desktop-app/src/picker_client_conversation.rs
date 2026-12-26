@@ -250,7 +250,9 @@ pub(crate) fn have_the_picker_shown(
             Heard::ServerLeft | Heard::Answer(Answer::OtherVersion) => continue,
             // `.to_owned()` copies fixed text into owned text; `Err(...)` is the failure case of `Result`.
             Heard::Answer(Answer::OtherDesktopSession) => {
-                return Err("the picker server shows its windows in another desktop session".to_owned());
+                return Err(
+                    "the picker server shows its windows in another desktop session".to_owned(),
+                );
             }
             Heard::Answer(Answer::Done) => return Ok(()),
             // What:     `Answer::Start { how, program, arguments }` takes the case's values out under those names.
@@ -266,7 +268,9 @@ pub(crate) fn have_the_picker_shown(
                 arguments,
             }) => return start_what_was_chosen(connection, how, program, arguments),
             Heard::NotUnderstood(error) => {
-                return Err(format!("the picker server's answer could not be understood ({error})"));
+                return Err(format!(
+                    "the picker server's answer could not be understood ({error})"
+                ));
             }
         }
     }
@@ -306,7 +310,9 @@ fn start_what_was_chosen(
         // ```
         let report = match starting_a_program::start(how, &program, &arguments) {
             Ok(()) => Report::Started,
-            Err(text) => Report::Failed { text },
+            Err(text) => Report::Failed {
+                text,
+            },
         };
         // What:     `let _ = ...` discards the answer of the write.
         // Why:      The server may have closed its end already, after the user cancelled: what it said before is
