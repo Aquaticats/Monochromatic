@@ -767,6 +767,7 @@ await describe({
         expect(result.stdout,).not.toContain('someone@example.com',);
         expect(result.stdout,).toContain('1 try in',);
         expect(result.stdout,).toContain('use --backend auto',);
+        expect(result.stdout,).not.toContain('--backend gcloud',);
         expect(result.stdout,).toContain('--quota-wait-seconds',);
         expect(result.stdout,).toContain('Google Cloud accepted mvm-dev',);
         expect(result.stdout,).toContain('Google Cloud',);

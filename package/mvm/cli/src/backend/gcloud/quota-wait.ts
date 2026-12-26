@@ -259,6 +259,7 @@ export function gcloudQuotaWaitDescription({
   readonly requestVcpus: number;
   readonly zone: string;
 },): {
+  readonly chosenBackend: string;
   readonly lead: string;
   readonly quota: string;
   readonly reason: string;
@@ -298,6 +299,7 @@ export function gcloudQuotaWaitDescription({
    */
   const other = (otherOptionsHadNoPlace === true) ? '; other options had no place' : '';
   return {
+    chosenBackend: 'gcloud',
     lead: `on Google Cloud for ${fullName} in ${zone} on the ${model} model${other}`,
     quota,
     reason: gcloudFailureText({
