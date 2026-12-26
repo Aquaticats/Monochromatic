@@ -232,40 +232,75 @@ No trust or blocklist file was found at the top of the repository.
 It was applied to the published build;
 upstream's own tests were not run.
 
-### Readiness
+### Checked again on 2026-12-25
 
-- Latest releases:
-  the plugin 0.31.3 is the latest.
-  With `rolldown` 1.6.0,
-  the latest,
-  the reproduction printed `0` then `1` on a rented machine on 2026-12-25.
-- Reproduction by others:
-  the steps above run from a clean folder.
-  A public repository with a workflow that shows the failure was not made.
-- Upstream's own tests with the diff:
-  not run.
+- The plugin 0.31.3 and `rolldown` 1.6.0 are the newest releases;
+  the reproduction keeps the unused module with the delay and drops it without,
+  and drops it in both cases with the change of "Prototype".
+- The project's own tests were run in a `node:24` container with and without the change.
+  Some of them time out there on their own limit,
+  another set each time.
+  `with tsconfig declaration=false` failed once with the change and once without;
+  run by themselves,
+  those tests passed in every one of the alternating rounds of both.
+- The project's rules that day:
+  the form `bug_report.yml` of `sxzz/.github`,
+  a minimal reproduction is required,
+  and a pull request has to name the AI and leave the box about human review to a human.
+- The searches of that day found no report of this.
+- [The reproduction](https://github.com/Aquaticat/rolldown-plugin-dts-side-effects-depend-on-load-order-reproduction) fails in two runs at the step "Expected" and nowhere else.
+- A DeepSeek model,
+  another vendor than the writer's,
+  looked for rules the text breaks;
+  what it found was weighed and worked in.
 
-So no recommendation to file is made yet.
-Filing puts the poster's account in front of strangers,
-and a report judged low-effort can be held against it.
+The boxes under "Validations" speak for the poster:
+the owner has read the linked guide and code of conduct,
+or reads them before the text is posted.
 
-~~~text
-# draft, not ready: no public reproduction repository and upstream's tests not run with the diff
-Title: Source files loaded by the dts resolver ignore "sideEffects": false
+Posting puts the owner's account in front of strangers,
+and a maintainer can hold a report they find careless against it;
+whether to post is the owner's decision.
+
+### Text to post
+
+~~~md
+Title: Source files loaded by the dts resolver ignore `"sideEffects": false`
 
 ### Reproduction link or steps
 
-[the five files and the command of "Without chance"]
+https://github.com/Aquaticat/rolldown-plugin-dts-side-effects-depend-on-load-order-reproduction
+
+`package.json` says `"sideEffects": false`. `src/index.ts` imports `./noisy.ts`, uses nothing of it but a type, and `noisy.ts` calls `console.log`.
+
+With rolldown-plugin-dts 0.31.3 and rolldown 1.6.0, `npx rolldown -c` drops `noisy.ts` from `index.js`, as it should. `SLOW=1 npx rolldown -c` keeps it: the config then delays the JavaScript import of `./noisy.ts`, so the load by the dts resolver comes first.
 
 ### Describe the bug
 
-The dts resolver loads source files with this.load({ id, packageJsonPath }). Rolldown creates the module from that
-load, without moduleSideEffects, so a module of a "sideEffects": false package counts as having side effects whenever
-this load comes before the JavaScript import is resolved. The order differs between builds, so the same sources give
-other JavaScript: a statement kept or dropped, a module in another chunk, another chunk hash.
+The same sources give different JavaScript, depending on which load comes first. Without any delay in the config, one of our packages came out in two versions.
 
-Passing moduleSideEffects: rolldownResolution.moduleSideEffects beside packageJsonPath fixes the reproduction.
-Same call as #394 / #401, the sibling property.
+The dts resolver [loads the source file](https://github.com/sxzz/rolldown-plugin-dts/blob/fb6ab23412/src/resolver.ts#L128-L135) with `packageJsonPath` but without `moduleSideEffects`, so Rolldown treats the module as having side effects.
+
+Passing `moduleSideEffects: rolldownResolution.moduleSideEffects` to that `load` as well fixes the reproduction. It is the same call as in #394.
+
+### Validations
+
+- [x] Follow our [Code of Conduct](https://github.com/sxzz/.github/blob/main/CODE_OF_CONDUCT.md)
+- [x] Read the [Contributing Guide](https://github.com/sxzz/contribute).
+- [x] Check that there isn't already an issue that reports the same bug to avoid creating a duplicate.
+- [x] Check that this is a concrete bug. For Q&A, please open a GitHub Discussion instead.
+- [x] The provided reproduction is a [minimal reproducible](https://stackoverflow.com/help/minimal-reproducible-example) of the bug.
+
+### Contributions
+
+- [ ] I am willing to submit a PR to fix this issue
+- [ ] I am willing to submit a PR with failing tests (actually just go ahead and do it, thanks!)
+
+### Compensating engineering work will speed up resolution and support the project
+
+- [ ] I'm willing to offer $16 for financial support
+
+Written by an agent (Claude Code, claude-opus-5-6).
 ~~~
 
 [load]: https://github.com/sxzz/rolldown-plugin-dts/blob/fb6ab23412c975ef47490760d906f8f6ed26a28d/src/resolver.ts#L128-L135
