@@ -25,13 +25,13 @@ did move pacman to the next server.
 The installed tool inside `docker.io/cachyos/cachyos-v4:latest` is CachyOS's pacman fork
 at version `7.1.0.r9.g54d9411-6` (`pacman --version` and `pacman -Qi pacman` in that image on
 2026-12-26).
-The source behavior below was read from `54d94116164b0b2202c6061c4a59c6f3e70820d8`
+The source behavior in this file was read from `54d94116164b0b2202c6061c4a59c6f3e70820d8`
 (`git describe --tags --long --abbrev=7` prints `v7.1.0-9-g54d9411`),
 and checked against CachyOS's fork at
 [`663941f641595667f4e21052ea54060414bfeec3`](https://github.com/CachyOS/pacman/commit/663941f641595667f4e21052ea54060414bfeec3),
 where `dload.c` and `signing.c` are identical and `be_sync.c` has the same download and validation
 sequence with sqlite database parsing added.
-The links below point at that fork commit.
+The source links in this file point at that fork commit.
 
 ### The database list and its signature come from one mirror
 
@@ -266,16 +266,17 @@ and `signing.c` and the same `be_sync.c` validation path line for line apart fro
 
 Catalog that works cleanly:
 a fresh `pacman --sync --refresh` where the first mirror answers 404 for a database file takes the next mirror.
-That path is `curl_check_finished_download` lines 528-556 and `curl_retry_next_server` lines 438-455 above,
+That path is `curl_check_finished_download` lines 528-556 and `curl_retry_next_server` lines 438-455,
 shown by push run 51937708363 on 2026-12-25 when `cdn77.cachyos.org` answered 404 and pacman continued.
 A refresh whose mirror answers with a valid database and signature succeeds as usual.
 
 Catalog that fails:
 a mirror that answers with a database list and a `.sig` that does not fit it.
-The observed pair is the symptom above from push run 51976546105 on 2026-12-26.
+The observed pair is the one under "Symptom",
+from push run 51976546105 on 2026-12-26.
 The failing path is `sync_db_validate` lines 113-135,
 `_alpm_check_pgp_helper` lines 855-862,
-`_alpm_process_siglist` lines 960-973 and `sync_syncdbs` lines 167-180 above.
+`_alpm_process_siglist` lines 960-973 and `sync_syncdbs` lines 167-180.
 
 ### The reproduction harness and its runs
 
@@ -392,8 +393,8 @@ The source change is in `package/test-harness/core-matrix/src/pacman-mirror-retr
 
 Decision:
 do not file a report to CachyOS or to pacman's project.
-The task brief says no report is to be made;
-the draft below stays in this file as a record.
+Nobody asked for a report;
+the draft in this section stays as a record.
 
 The 6-constraint check:
 

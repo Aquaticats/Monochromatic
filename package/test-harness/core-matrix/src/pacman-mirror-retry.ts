@@ -30,8 +30,8 @@ import {
 /**
  How many times a refresh with an invalid database signature is made again after the first attempt.
 
- The owner's brief asks for a small fixed number of times; three retries give four attempts in all, enough to step past
- a broken mirror while keeping a build that meets only bad mirrors bounded.
+ Three retries give four attempts in all, enough to step past a broken mirror while keeping a build that meets only bad
+ mirrors bounded.
  */
 export const PACMAN_MIRROR_RETRY_COUNT = 3;
 
