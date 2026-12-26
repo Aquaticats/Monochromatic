@@ -9,7 +9,7 @@
  */
 
 import {
-  scriptOfThisProgramsWorkers,
+  scriptOfTheMvmCommand,
   startDetachedProcess,
 } from '../background-process.ts';
 
@@ -41,10 +41,10 @@ export const AWS_BAKE_START_ENV = 'MVM_AWS_BAKE_START';
 
  @example
  ```ts
- const started = startAwsDevToolsImageBake({ region: 'us-east-1', rl });
+ const started = await startAwsDevToolsImageBake({ region: 'us-east-1', rl });
  ```
  */
-export function startAwsDevToolsImageBake({
+export async function startAwsDevToolsImageBake({
   region,
   rl,
   root,
@@ -55,17 +55,17 @@ export function startAwsDevToolsImageBake({
     readonly info: (message: string,) => void
   };
   readonly root?: string;
-}): boolean {
+}): Promise<boolean> {
   if ((process.env[AWS_BAKE_START_ENV] ?? '') === '0') {
     rl.debug('MVM_AWS_BAKE_START is 0, so no AWS dev-tools image bake was started',);
     return false;
   }
   /**
-   Script of this program, which the detached worker runs again, when it answers a worker's words.
+   Script of the mvm command, which the detached worker runs.
    */
-  const entry = scriptOfThisProgramsWorkers();
+  const entry = await scriptOfTheMvmCommand();
   if (entry === '') {
-    rl.debug('this program answers no background worker\'s words, so no AWS dev-tools image bake was started',);
+    rl.debug('no mvm command stands beside this code, so no AWS dev-tools image bake was started',);
     return false;
   }
   startDetachedProcess({

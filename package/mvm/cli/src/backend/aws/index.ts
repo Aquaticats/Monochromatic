@@ -2,8 +2,10 @@
  AWS backend: a machine is made, reached, given files, listed and destroyed
  through the `aws` command, with SSH inside a Session Manager connection,
  `sizes` asks which machines a request may get, and `run-commit` runs one
- command line on a fresh machine without keeping a template. `run`, clones and
- images are not built, and each is refused naming itself.
+ command line on a fresh machine, booted from the region's dev-tools image of
+ the day when one stands there, without keeping a template. `remove-image`
+ removes such an image. `run`, clones and templates are not built, and each is
+ refused naming itself.
 
  @module
  */
@@ -35,7 +37,7 @@ import {
 function notBuilt(command: string,): () => Promise<never> {
   return function refuse(): Promise<never> {
     return Promise.reject(new Error(
-      `mvm ${command} is not built yet for the aws backend: create, exec, push, pull, list, destroy, leftovers, run-commit and sizes work there`,
+      `mvm ${command} is not built yet for the aws backend: create, exec, push, pull, list, destroy, leftovers, remove-image, run-commit and sizes work there`,
     ),);
   };
 }

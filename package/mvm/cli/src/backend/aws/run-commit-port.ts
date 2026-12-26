@@ -87,7 +87,7 @@ export function createAwsRunCommitPort(): RunCommitPort {
           tag: 'awsRunCommitStoredImageBake',
           l,
         },);
-        startAwsDevToolsImageBake({
+        await startAwsDevToolsImageBake({
           region: choice.region,
           rl,
         },);
