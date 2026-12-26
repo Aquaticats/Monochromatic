@@ -208,92 +208,47 @@ const fn fixed(
 }
 
 /// What:
-///      `define_scheme_spec!` declares `SchemeSpec` once:
-///      the struct's fields and `scheme_rows`,
-///      which walks them,
-///      both expand from its single token list.
+///      `struct SchemeSpec { ... }`:
+/// how each table-driven role of one scheme is obtained.
 /// Why:
-///       Rust cannot enumerate a struct's fields,
-///       so a second hand-written list of them would silently skip a role added later;
-///       generating the walk from the same declaration makes the gray ceiling and the gray tests see every row.
-///       Each entry's right-hand side is the row's hyphenated name used by the theme tests.
+///       The two constants below are the only place lightness targets live.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const SCHEME_SPEC_ROWS = [["canvas", "canvas"], /* ... */] as const;
-/// type SchemeSpec = Record<(typeof SCHEME_SPEC_ROWS)[number][0], Role>;
+/// type SchemeSpec = Record<"canvas" | "deck" | /* ... */ "onErrorContainer", Role>;
 /// ```
-macro_rules! define_scheme_spec {
-    (
-        $(
-            $(#[$field_doc:meta])*
-            $field:ident => $fixture_name:literal,
-        )*
-    ) => {
-        /// What:
-        ///      `pub(super) struct SchemeSpec { ... }`:
-        /// how each table-driven role of one scheme is obtained.
-        /// Why:
-        ///       The two constants below are the only place lightness targets live.
-        ///
-        /// In TS you'd write (pseudocode):
-        /// ```ts
-        /// type SchemeSpec = Record<"canvas" | "deck" | /* ... */ "onErrorContainer", Role>;
-        /// ```
-        #[derive(Clone, Copy, Debug)]
-        pub(super) struct SchemeSpec {
-            $(
-                $(#[$field_doc])*
-                pub(super) $field: Role,
-            )*
-        }
-
-        /// What:
-        ///      `scheme_rows(spec)` lists every row of one scheme's table with its hyphenated name.
-        /// Why:
-        ///       The gray ceiling and the gray tests filter this one list for `Role::Neutral`,
-        ///       so a role added as neutral is counted without a second hand-written list.
-        pub(super) fn scheme_rows(spec: &SchemeSpec) -> Vec<(&'static str, Role)> {
-            return vec![
-                $(
-                    ($fixture_name, spec.$field),
-                )*
-            ];
-        }
-    };
-}
-
-define_scheme_spec! {
+#[derive(Clone, Copy, Debug)]
+pub(super) struct SchemeSpec {
     /// The page background.
-    canvas => "canvas",
+    pub(super) canvas: Role,
     /// The playback deck background.
-    deck => "deck",
+    pub(super) deck: Role,
     /// The background of the playing row.
-    current_row => "current-row",
+    pub(super) current_row: Role,
     /// Menus and search header surface.
-    surface_high => "surface-high",
+    pub(super) surface_high: Role,
     /// Primary text and icons.
-    on_surface => "on-surface",
+    pub(super) on_surface: Role,
     /// Secondary text and icons.
-    on_surface_variant => "on-surface-variant",
+    pub(super) on_surface_variant: Role,
     /// Borders and strong dividers.
-    outline => "outline",
+    pub(super) outline: Role,
     /// Hairline dividers.
-    outline_variant => "outline-variant",
+    pub(super) outline_variant: Role,
     /// Accent fill and accent text.
-    primary => "primary",
+    pub(super) primary: Role,
     /// Content on the accent fill.
-    on_primary => "on-primary",
+    pub(super) on_primary: Role,
     /// Selected segment and rail cell fill.
-    secondary_container => "secondary-container",
+    pub(super) secondary_container: Role,
     /// Content on the selected fill.
-    on_secondary_container => "on-secondary-container",
+    pub(super) on_secondary_container: Role,
     /// Error text and icons.
-    error => "error",
+    pub(super) error: Role,
     /// Error card fill.
-    error_container => "error-container",
+    pub(super) error_container: Role,
     /// Content on the error card.
-    on_error_container => "on-error-container",
+    pub(super) on_error_container: Role,
 }
 
 /// What:
@@ -371,8 +326,17 @@ pub(super) const LIGHT_SPEC: SchemeSpec = SchemeSpec {
 /// Math.max(...Object.values(spec).filter((role) => "neutral" in role).map((role) => role.neutral.chroma))
 /// ```
 pub(super) fn gray_tint_ceiling(spec: &SchemeSpec) -> f64 {
+    let rows: [Role; 7] = [
+        spec.deck,
+        spec.current_row,
+        spec.surface_high,
+        spec.on_surface,
+        spec.on_surface_variant,
+        spec.outline,
+        spec.outline_variant,
+    ];
     let mut ceiling: f64 = 0.0;
-    for (_name, row) in scheme_rows(spec) {
+    for row in rows {
         let Role::Neutral(neutral) = row else {
             continue;
         };
