@@ -471,7 +471,7 @@ fn make_private_folder(
         ));
     }
     let facts: std::fs::Metadata = match folder.metadata() {
-        Ok(facts) => facts,
+        Ok(metadata) => metadata,
         Err(error) => {
             return Err(format!(
                 "the private snapshot folder `{name}` could not be read back ({error})"
@@ -812,7 +812,7 @@ fn mount_for_request(
     record.mount_id = Some(mount_id);
     write_record(places, &record)?;
     let folder_facts: std::fs::Metadata = match folder.metadata() {
-        Ok(facts) => facts,
+        Ok(metadata) => metadata,
         Err(error) => {
             return Err(format!(
                 "the mounted snapshot folder {} could not be read ({error})",
