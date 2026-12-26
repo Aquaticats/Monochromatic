@@ -183,12 +183,13 @@ export function gradleBuildCacheEntryNamesOf({ lines, }: {
 export function gradleBuildCacheDigestOf({ fileNames, }: {
   readonly fileNames: readonly string[];
 },): string {
+  /**
+   The file names once each, in the order the digest hashes them.
+   */
+  const sortedNames = [...fileNames,].toSorted()
+    .join('\n',);
   return createHash('sha256',)
-    .update(
-      [...fileNames,].toSorted()
-        .join('\n',),
-      'utf8',
-    )
+    .update(sortedNames,)
     .digest('hex',);
 }
 
@@ -469,11 +470,8 @@ async function gradlePropertiesTextOf(path: string,): Promise<string> {
     );
   }
   catch (error) {
-    if (
-      Error.isError(error,)
-      && ('code' in error)
-      && (error.code === 'ENOENT')
-    ) return '';
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT')) return '';
     throw error;
   }
 }
