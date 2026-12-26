@@ -48,8 +48,7 @@
 //! so the third Git's lock and nobody's index are overwritten.
 //!  A merge whose wait met a Git lock PID file naming a number this process table does not have removes that
 //!  very lock here too,
-//!  on the same proof and with the one requirement on the PID file changed (`Disuse`,
-//!  `remove_if_the_owner_is_gone`),
+//!  on the same proof and asking the one function `remove_if_unowned`,
 //!  so a merge repairs what a commit repairs
 //!  (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
 //!  finding 3).
@@ -120,29 +119,17 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 pub(crate) const UNREADABLE_PROCESS_REASON: &str = "PID ";
 
 /// What:
-///  The removal a merge makes:
-/// the empty `index.lock` of `index` whose PID file names a number this process table does not have,
-///  on the same proof as the service's removal,
-///  saying what it acted on.
+///  The removal on the evidence a PID file names a number this process table does not have,
+///  kept for controls of that proof.
 /// Why:
-///   A Git killed under `core.lockfilePid` leaves exactly that,
-/// and a merge that waited on it once repeated its wait and then refused with advice that could not work
-/// (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
-/// finding 3);
-/// the commit service repaired what a merge refused.
-/// A lock with content,
-/// one carrying the service's marker,
-/// a PID file naming a process this table has,
-/// a holder the scan saw,
-/// a scan that did not finish,
-/// and a lock that is not a plain file all leave it where it is.
-///  Only Linux can scan every process,
-/// so elsewhere nothing is proven and nothing is removed.
+///   The merge and the commit service both ask `remove_if_unowned` now,
+///  and this entry point shows the same body against the older evidence of disuse.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// removeIfTheOwnerIsGone(platform, index, scan) // 'removed' | 'changed' | 'kept'
 /// ```
+#[cfg(test)]
 pub(crate) fn remove_if_the_owner_is_gone(
     platform: &Platform,
     index: &Path,

@@ -239,11 +239,12 @@ pub(crate) fn remove_a_dead_lock_in_the_way(
     // const outcome = removeIfUnowned(SYSTEM, realIndex, theBoundedHolderScan);
     // if (outcome.kind === 'removed') { out.write(toldWords(outcome.proof)); }
     // ```
-    if let Unheld::Removed(proof) = remove_if_unowned(
+    let outcome: Unheld = remove_if_unowned(
         &SYSTEM,
         real_index,
         &the_bounded_holder_scan_where_only_a_writer_counts,
-    ) {
+    );
+    match outcome {
         // What:     `let _noted =` keeps and drops the `Result` of the write; `.as_bytes()` views the text as bytes.
         // Why:      A closed standard error must not fail a command whose lock is already gone.
         //
@@ -251,6 +252,21 @@ pub(crate) fn remove_a_dead_lock_in_the_way(
         // ```ts
         // try { out.write(toldWords(proof)); } catch {}
         // ```
-        let _noted = out.write_all(told_words(&proof).as_bytes());
+        Unheld::Removed(proof) => {
+            let _noted = out.write_all(told_words(&proof).as_bytes());
+        }
+        Unheld::Changed => {
+            // What: the lock's path, built from the index path.
+            // Why: another step may have removed the very lock this command judged, and then the command goes on.
+            let lock: PathBuf = real_index.with_file_name("index.lock");
+            if std::fs::symlink_metadata(lock.as_path()).is_err() {
+                let line: String = format!(
+                    "monochromatic-git-policy-cli: another step removed the empty index lock {}; the command goes on.\n",
+                    lock.display()
+                );
+                let _noted = out.write_all(line.as_bytes());
+            }
+        }
+        Unheld::Kept => {}
     }
 }

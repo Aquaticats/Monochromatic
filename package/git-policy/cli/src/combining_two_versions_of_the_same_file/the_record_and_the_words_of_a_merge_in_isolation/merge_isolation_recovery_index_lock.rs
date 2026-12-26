@@ -16,7 +16,7 @@
 
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::SYSTEM;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::{
-    remove_if_the_owner_is_gone,
+    remove_if_unowned,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::Unheld;
 use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_holder_wait::wait_for_index_release_while_finishing_a_merge;
@@ -158,15 +158,15 @@ fn the_lock_of_a_merge_that_installed_nothing_stands_in_the_way<W: Write + ?Size
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const cleared = (gitDir) => removeIfTheOwnerIsGone(gitDir) === 'removed';
+/// const cleared = (gitDir) => removeIfUnowned(gitDir) === 'removed' || (changed && !exists(gitDir + '/index.lock'));
 /// ```
 fn clear_the_lock_a_gone_owner_left(git_dir: &Path) -> bool {
-    return matches!(
-        remove_if_the_owner_is_gone(
-            &SYSTEM,
-            git_dir.join("index").as_path(),
-            &the_bounded_holder_scan_where_only_a_writer_counts
-        ),
-        Unheld::Removed(_)
+    let outcome: Unheld = remove_if_unowned(
+        &SYSTEM,
+        git_dir.join("index").as_path(),
+        &the_bounded_holder_scan_where_only_a_writer_counts,
     );
+    return matches!(outcome, Unheld::Removed(_))
+        || (matches!(outcome, Unheld::Changed)
+            && std::fs::symlink_metadata(git_dir.join("index.lock").as_path()).is_err());
 }

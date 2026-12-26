@@ -25,7 +25,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 /// Removing an index lock a gone process left,
 /// on the commit service's proof of disuse.
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::{
-    remove_if_the_owner_is_gone,
+    remove_if_unowned,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_proof::Unheld;
 /// Scanning every readable process for a descriptor on that lock.
@@ -148,14 +148,15 @@ fn why_the_checkout_is_not_written_now(git_dir: &Path) -> Option<WhyTheMergeIsSa
             // A lock a gone process left is removed on the proof the commit service acts on, so a merge repairs what a commit
             //  repairs (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`, finding 3). A lock that proof does
             //  not cover (it holds content, it stands behind a service's marker, a process has it open) stays where it is.
-            if !matches!(
-                remove_if_the_owner_is_gone(
-                    &SYSTEM,
-                    git_dir.join("index").as_path(),
-                    &the_bounded_holder_scan_where_only_a_writer_counts
-                ),
-                Unheld::Removed(_)
-            ) {
+            let outcome: Unheld = remove_if_unowned(
+                &SYSTEM,
+                git_dir.join("index").as_path(),
+                &the_bounded_holder_scan_where_only_a_writer_counts,
+            );
+            let gone: bool = matches!(outcome, Unheld::Removed(_))
+                || (matches!(outcome, Unheld::Changed)
+                    && std::fs::symlink_metadata(git_dir.join("index.lock").as_path()).is_err());
+            if !gone {
                 why = Some(WhyTheMergeIsSaved::NotTheCommandsToClear);
             }
         }
