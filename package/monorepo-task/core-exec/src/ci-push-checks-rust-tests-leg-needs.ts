@@ -153,7 +153,7 @@ export function crateLegNeedsOf({
         ...need,
         needs: need.needs
           .filter(function isForTheSharedParser(word: string,): boolean {
-            return !namesCrate(word,) && (word !== FIREFOX_NEED);
+            return (!namesCrate(word,)) && (word !== FIREFOX_NEED);
           },),
       };
     },),

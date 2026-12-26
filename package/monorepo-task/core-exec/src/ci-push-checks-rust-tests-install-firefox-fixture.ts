@@ -10,7 +10,10 @@
  @module
  */
 
-import { dirname, join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 import {
   FAKE_RECORD_DIRECTORY_VARIABLE,
@@ -29,7 +32,10 @@ import {
 /**
  The prepare-runner program under test.
  */
-const PROGRAM = join(import.meta.dirname, 'ci-push-checks-rust-tests-prepare-runner.ts',);
+const PROGRAM = join(
+  import.meta.dirname,
+  'ci-push-checks-rust-tests-prepare-runner.ts',
+);
 
 /**
  A crate whose tests need Firefox.
@@ -109,7 +115,8 @@ function programsOf({ fixture, }: { readonly fixture: StepFixture; },): string {
 /**
  The fixture with its stand-in `gpg` and `sudo`, and its `curl` answering the signing key.
 
- @param options - The key's answer status and body
+ @param keyStatus - Status the fixture's curl answers the signing key address with
+ @param keyBody - Body the fixture's curl answers the signing key address with
 
  @returns the disposable runner
 
@@ -150,7 +157,9 @@ export async function prepareFixture({
 /**
  Runs the prepare-runner program for one leg.
 
- @param request - The fixture, the leg's crates and extra environment
+ @param fixture - Disposable runner
+ @param packages - Crate folders the leg names
+ @param env - Extra environment variables for the step
 
  @returns what the step left
 
@@ -231,10 +240,63 @@ export async function recordedCalls({
  ```
  */
 export async function standInCalls(fixture: StepFixture,): Promise<readonly StandInCall[]> {
-  return await recordedCalls({
+  /**
+   The parsed JSON lines of the shared call file.
+   */
+  const records = await recordedCalls({
     fixture,
     name: CALLS_FILE,
-  },) as readonly StandInCall[];
+  },);
+  return records.flatMap(function callOf(value: unknown,): readonly StandInCall[] {
+    /**
+     The call this line holds, when it is one.
+     */
+    const call = standInCallOf(value,);
+    return call === undefined ? [] : [call,];
+  },);
+}
+
+/**
+ Narrows one recorded JSON value to a stand-in call.
+
+ @param value - Parsed JSON line
+
+ @returns the call, or nothing when the line is not one
+
+ @example
+ ```ts
+ const call = standInCallOf({ program: 'gpg', args: [], });
+ ```
+ */
+function standInCallOf(value: unknown,): StandInCall | undefined {
+  if (((typeof value) !== 'object') || (value === null)) return undefined;
+  if ((!('program' in value)) || (!('args' in value))) return undefined;
+  /**
+   The recorded program name.
+   */
+  const program = Reflect.get(
+    value,
+    'program',
+  );
+  /**
+   The recorded argument list.
+   */
+  const args = Reflect.get(
+    value,
+    'args',
+  );
+  if (((typeof program) !== 'string') || (!Array.isArray(args,))) return undefined;
+  /**
+   The arguments that are strings.
+   */
+  const words = args.filter(function isWord(word: unknown,): word is string {
+    return (typeof word) === 'string';
+  },);
+  if (words.length !== args.length) return undefined;
+  return {
+    program,
+    args: words,
+  };
 }
 
 /**

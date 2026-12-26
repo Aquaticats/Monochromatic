@@ -107,7 +107,8 @@ await describe({
         expect(calls.filter(function isGpg(call: StandInCall,): boolean {
           return call.program === 'gpg';
         },),).toStrictEqual([],);
-        expect(sudoTouchedPackages(sudoCallsOf(calls,),),).toBe(false,);
+        const touched = sudoTouchedPackages(sudoCallsOf(calls,),);
+        expect(touched,).toBe(false,);
         expect(await recordedCalls({
           fixture,
           name: 'curl-calls.jsonl',
@@ -128,7 +129,8 @@ await describe({
         expect(calls.filter(function isGpg(call: StandInCall,): boolean {
           return call.program === 'gpg';
         },),).toStrictEqual([],);
-        expect(sudoTouchedPackages(sudoCallsOf(calls,),),).toBe(false,);
+        const touched = sudoTouchedPackages(sudoCallsOf(calls,),);
+        expect(touched,).toBe(false,);
         expect(await recordedCalls({
           fixture,
           name: 'curl-calls.jsonl',
@@ -152,7 +154,8 @@ await describe({
         expect(calls.some(function isGpg(call: StandInCall,): boolean {
           return call.program === 'gpg';
         },),).toBe(true,);
-        expect(sudoTouchedPackages(sudoCallsOf(calls,),),).toBe(false,);
+        const touched = sudoTouchedPackages(sudoCallsOf(calls,),);
+        expect(touched,).toBe(false,);
       },
     },),
     it({
@@ -167,7 +170,9 @@ await describe({
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toContain('could not be read by gpg',);
         expect(run.stderr,).toContain('update FIREFOX_SIGNING_KEY_FINGERPRINT',);
-        expect(sudoTouchedPackages(sudoCallsOf(await standInCalls(fixture,),),),).toBe(false,);
+        const calls = await standInCalls(fixture,);
+        const touched = sudoTouchedPackages(sudoCallsOf(calls,),);
+        expect(touched,).toBe(false,);
       },
     },),
     it({
@@ -185,7 +190,8 @@ await describe({
         expect(calls.filter(function isGpg(call: StandInCall,): boolean {
           return call.program === 'gpg';
         },),).toStrictEqual([],);
-        expect(sudoTouchedPackages(sudoCallsOf(calls,),),).toBe(false,);
+        const touched = sudoTouchedPackages(sudoCallsOf(calls,),);
+        expect(touched,).toBe(false,);
       },
     },),
   ],

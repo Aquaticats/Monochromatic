@@ -127,9 +127,15 @@ const FIREFOX_APT_PREFERENCES_TEXT = [
  */
 async function programOnPath(name: string,): Promise<boolean> {
   /**
+   This process's raw `PATH`, empty when unset.
+   */
+  const pathText = process.env
+    .PATH
+    ?? '';
+  /**
    The folders `PATH` lists, in search order.
    */
-  const folders = (process.env.PATH ?? '')
+  const folders = pathText
     .split(':',)
     .filter(function nonEmpty(folder: string,): boolean {
       return folder !== '';
@@ -198,11 +204,18 @@ async function downloadAndInstall({
     /**
      What the downloaded key holds, in words.
      */
+    /**
+     The primary key fingerprints gpg reported.
+     */
+    const fingerprints = read.fingerprints;
+    /**
+     What the downloaded key holds, in words.
+     */
     const found = read.error !== ''
       ? `could not be read by gpg (${read.error})`
-      : read.fingerprints.length === 0
+      : fingerprints.length === 0
         ? 'names no primary key fingerprint'
-        : `has fingerprint ${read.fingerprints.join(', ',)}`;
+        : `has fingerprint ${fingerprints.join(', ',)}`;
     failWith({
       message: `::error::The Firefox repository signing key downloaded from ${FIREFOX_SIGNING_KEY_URL} ${found}, not Mozilla's documented ${FIREFOX_SIGNING_KEY_FINGERPRINT}. Do not trust the repository or install Firefox from it; check https://support.mozilla.org/en-US/kb/manually-install-firefox-linux for Mozilla's current key and fingerprint, then update FIREFOX_SIGNING_KEY_FINGERPRINT in package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-install-firefox.ts if Mozilla replaced the key.`,
       status: 1,
