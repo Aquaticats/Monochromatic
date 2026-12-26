@@ -65,17 +65,18 @@ function isCoveredBody({
   readonly isRun: (address: string,) => boolean;
 },): boolean {
   if (body.runnable === CARGO_RUNNABLE) return COMMANDS_CLIPPY_COVERS.has(body.args[0] ?? '',);
-  return (body.invokes.length > 0) && body.invokes
-    .every(function isRunAlready(address: string,): boolean {
-      /**
-       The started task as a folder and a name.
-       */
-      const started = addressOf({
-        from: folder,
-        address,
+  return (body.invokes.length > 0)
+    && body.invokes
+      .every(function isRunAlready(address: string,): boolean {
+        /**
+         The started task as a folder and a name.
+         */
+        const started = addressOf({
+          from: folder,
+          address,
+        },);
+        return isRun(`//${started.folder}:${started.name}`,);
       },);
-      return isRun(`//${started.folder}:${started.name}`,);
-    },);
 }
 
 /**
@@ -145,13 +146,13 @@ export function lintTasksClippyCovers({
         },);
         if (
           (bodies.length > 0)
-          && bodies.every(function isCovered(body: BuildTarget,): boolean {
-            return isCoveredBody({
-              body,
-              folder,
-              isRun,
-            },);
-          },)
+            && bodies.every(function isCovered(body: BuildTarget,): boolean {
+              return isCoveredBody({
+                body,
+                folder,
+                isRun,
+              },);
+            },)
         ) covered.add(`//${folder}:${name}`,);
       }
     }
