@@ -36,8 +36,10 @@ import {
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 import {
   packageInputsOf,
+  targetsIn,
   type CommitTextReader,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
+import { oxlintTaskNamesOf, } from '../dist/final/node/package-test-kinds-testing.mjs';
 import recordedVersionOnlyRanges from './ci-push-checks-oxlint-version-only-ranges/fixture.json' with { type: 'json', };
 
 //region Fixtures
@@ -296,13 +298,15 @@ const REPOSITORY_LINTABLE: LintableFolders = (function lintableOf(): LintableFol
       -'/BUILD'.length,
     );
     present.add(folder,);
-    if (readFileSync(
-      join(
-        REPOSITORY_ROOT,
-        path,
-      ),
-      'utf8',
-    ).includes('name="lint.oxlint",',)) linted.add(folder,);
+    if (oxlintTaskNamesOf({
+      targets: targetsIn(readFileSync(
+        join(
+          REPOSITORY_ROOT,
+          path,
+        ),
+        'utf8',
+      ),),
+    },).length > 0) linted.add(folder,);
   }
   return {
     linted,

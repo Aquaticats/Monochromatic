@@ -57,11 +57,11 @@ const defaultBaseImage = 'docker.io/cachyos/cachyos:latest';
 /**
  Every CachyOS image on its `latest` tag that the resolver may choose, one per CPU level.
  */
-const cachyosLatestImages: readonly string[] = [
+const cachyosLatestImages: ReadonlySet<string> = new Set([
   'docker.io/cachyos/cachyos-v4:latest',
   'docker.io/cachyos/cachyos-v3:latest',
   defaultBaseImage,
-];
+]);
 
 /**
  Prefix of an image ID in `podman image inspect` output that is not part of the content-addressed ID.
@@ -112,7 +112,7 @@ export type BuiltImage = {
 export function assertCachyosLatestBaseImage(base: string): void {
   if (base.includes('@sha256:'))
     throw new ScannerVerificationError(`${base} carries a digest, and a base image carries no digest (doc/decision/container-base-distro.md).`);
-  if (!cachyosLatestImages.includes(base))
+  if (!cachyosLatestImages.has(base))
     throw new ScannerVerificationError(`${base} is not a CachyOS image on its latest tag; a base image carries no version tag or bare image ID (doc/decision/container-base-distro.md).`);
 }
 
@@ -154,7 +154,8 @@ export async function resolveBaseImage(): Promise<BaseImage> {
   /**
    The one argument the resolver printed.
    */
-  const argument = resolved.stdout.trim();
+  const argument = resolved.stdout
+    .trim();
   /**
    Prefix the printed argument has to carry for a Containerfile to read it.
    */
@@ -199,7 +200,8 @@ export async function resolveBaseImage(): Promise<BaseImage> {
    What the store's own answer held: the image's ID, or nothing when the host holds no copy.
    */
   const printed = inspected.status === 0
-    ? inspected.stdout.trim()
+    ? inspected.stdout
+      .trim()
     : '';
   /**
    The content-addressed ID of the copy this host holds, without the `sha256:` prefix.

@@ -119,6 +119,7 @@ function targetOf(folder: string, windowTest = false,): PackageTestTarget {
     typeCheckTask: '',
     windowTestTask: windowTest ? `//${folder}:test.wayland` : '',
     testTasks: [],
+    lintTasks: [],
     taskDependencyFolders: [],
     tsconfigFolders: [],
     outsideReads: [],

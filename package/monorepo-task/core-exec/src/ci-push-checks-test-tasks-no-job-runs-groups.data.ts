@@ -3,8 +3,9 @@
 
  The quick job fails for a task that no job runs and no group names, for a member of a group that a job runs or that names
  no task any more, and for a program entry whose text is gone. The package tests job runs every test, check and verify
- task of a package that does no work with Cargo, that no group names and that the container tests job does not run, so
- this file is where one is left out. A crate test task that the Rust tests check leaves out by name stands in
+ task of a package that does no work with Cargo, every Node-only lint task that no other job runs and no task it already
+ runs covers and that no group names, and the container tests job's tasks themselves, so this file is where one is left
+ out. A crate test task that the Rust tests check leaves out by name stands in
  `ci-push-checks-rust-tests-exemptions.data.ts` with its reason, and counts as listed.
 
  A member is a Pants address or a glob over addresses: `*` stands for any characters but `/`, and `{a,b}` for either.
@@ -191,12 +192,9 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
       '//package/ide/app:lint.rustfmt',
       '//package/linter/monochromatic-lint-closure:lint.rustfmt',
       '//package/linter/monochromatic-lint:lint.rustfmt',
-      '//package/music-player/desktop-app:lint',
-      '//package/nested-wayland-session/cli:lint',
       '//package/pi-plugin/openference:lint.types.check',
       '//package/pi-plugin/qwen-token-plan-individual:lint.types.check',
       '//package/pi-plugin/vercel-token-pass:lint.types.check',
-      '//package/terminal/app:lint',
     ],
   },
   {

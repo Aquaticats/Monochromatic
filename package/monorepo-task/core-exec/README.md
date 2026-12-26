@@ -2719,7 +2719,9 @@ is read by its content instead,
 as "A change of the root `BUILD`" says.
 The daily run lints every package whatever changed.
 Of the changed packages and their dependents,
-only those whose `BUILD` file declares a `lint.oxlint` task are listed.
+only those whose `BUILD` file declares an Oxlint task,
+chosen by what its targets run,
+are listed.
 A red package that no longer declares it stays listed and stays red;
 one that left the tree is let go.
 A leg whose list names no package fails and records nothing,
@@ -2931,8 +2933,15 @@ check and verify task the package declares,
 one after another,
 after the unit tests
 (what a test task is:
-["Test, lint and inspection tasks no job runs"](#test-lint-and-inspection-tasks-no-job-runs)).
+["Test, lint and inspection tasks no job runs"](#test-lint-and-inspection-tasks-no-job-runs)),
+and every other lint task the package declares
+whose own targets all run Node and do no work with `cargo`,
+Oxlint,
+the repository linter or Podman,
+that a task it already runs does not cover,
+after those tests and before the window test.
 A task added later runs with nothing else changed.
+The Oxlint job runs every Oxlint task a package declares.
 Not run here:
 a task that does any of its work with `cargo`;
 the target named `test`,
@@ -3182,7 +3191,7 @@ and an unknown `types` entry).
 Only the type check reported an error in a file under a folder Oxlint ignores (`src/logs/`),
 and no tracked source file lay in such a folder that day.
 What the type check adds is therefore:
-packages with a `lint.types` target and no `lint.oxlint` one,
+packages with a `lint.types` target and no Oxlint task,
 files Oxlint ignores,
 diagnostics a dependency's source gets under its consumer's compiler options,
 and the package's own declared check run as it declares it.
@@ -5762,12 +5771,15 @@ the Android app's host checks (Clippy,
 Detekt and Android Lint),
 the Playwright tasks of the browser tests job and the drift checks' tasks;
 the type checks of the package tests job;
-the Oxlint tasks of each package whose `BUILD` file declares `lint.oxlint`;
+the Oxlint tasks of each package whose `BUILD` file declares one,
+chosen by what its targets run;
 the Rust lint job's Clippy tasks (`lint.clippy`,
 `lint.clippy.windows`,
 or `lint.types` where it runs Clippy),
 and every other lint task of such a crate that does nothing but `cargo check` or Clippy,
-which that Clippy covers (`ci-push-checks-lint-tasks-clippy-covers.ts`),
+does the same body work as a lint task a job runs,
+or whose inline Node script only runs Cargo `check` or `clippy` through `runCargo`,
+which that job's run covers (`ci-push-checks-lint-tasks-clippy-covers.ts`),
 its Clippy runs for the Windows and macOS code
 and its `format.rust.check` checks;
 the repository linter tasks whose name is `lint.monochromatic-lint`;

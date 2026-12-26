@@ -87,6 +87,10 @@ export type PackageTestTarget = {
    */
   readonly testTasks: readonly string[];
   /**
+   The task references of its other lint tasks, ordered.
+   */
+  readonly lintTasks: readonly string[];
+  /**
    The other package folders whose tasks those targets run first, so a change to them changes what the package reads.
    */
   readonly taskDependencyFolders: readonly string[];
@@ -196,6 +200,7 @@ export function packageTestTargetOf({
     typeCheckTask: tasks.typeCheckTask,
     windowTestTask: tasks.windowTestTask,
     testTasks: tasks.testTasks,
+    lintTasks: tasks.lintTasks,
     taskDependencyFolders: dependencyFoldersOfAddresses({
       addresses: tasks.targetNames
         .flatMap(function dependenciesOfTarget(name: string,): readonly string[] {

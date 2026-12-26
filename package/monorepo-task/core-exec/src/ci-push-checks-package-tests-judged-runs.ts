@@ -257,6 +257,8 @@ async function judgedPartOf({
 
  @param testTasks - its other test, check and verify tasks
 
+ @param lintTasks - its other lint tasks
+
  @param tools - what the shard checks with
 
  @param unitTestFiles - the part's files when this runs one part of the package's unit test files
@@ -275,6 +277,7 @@ async function judgedPartOf({
    testsFirst: false,
    windowTestTask: '',
    testTasks: [],
+   lintTasks: [],
    tools,
  });
  ```
@@ -287,6 +290,7 @@ export async function judgedRunsOf({
   testsFirst,
   windowTestTask,
   testTasks,
+  lintTasks,
   tools,
   unitTestFiles,
   otherWork = true,
@@ -298,6 +302,7 @@ export async function judgedRunsOf({
   readonly testsFirst: boolean;
   readonly windowTestTask: string;
   readonly testTasks: readonly string[];
+  readonly lintTasks?: readonly string[];
   readonly tools: RunTools;
   readonly unitTestFiles?: readonly string[];
   readonly otherWork?: boolean;
@@ -349,6 +354,15 @@ export async function judgedRunsOf({
     }
   }
   if (testsFirst) await checkTypes();
+  /* oxlint-disable eslint/no-await-in-loop -- the lint tasks share the checkout's build outputs, so they run one after another. */
+  for (const task of otherWork ? (lintTasks ?? []) : []) {
+    runs.push(await judgedTestTaskOf({
+      folder,
+      task,
+      tools,
+    },),);
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
   if (otherWork && (windowTestTask !== '')) {
     /**
      What the window test left.
