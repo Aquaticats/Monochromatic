@@ -282,3 +282,100 @@ The summaries and pictures of this round are in scratch `keep/round2`.
 `mvm list --prefix mp-eject-arms-1` said no VM begins the prefix,
 `gcloud compute instances` and `disks` filtered by `eject-arms` were empty,
 and no bucket with that name was listed.
+
+## Round 3: ten first ejections per arm, and the unfinished mend
+
+**Written by Claude.**
+The arm trial ran on a rented `mp-eject-arms-2`
+(c3-highcpu-8 SPOT in asia-south2-a),
+with the same Windows Server 2025 guest and stick.
+The temporary switch program was built from `keep/round2/switch.patch`
+for `x86_64-pc-windows-gnullvm` with llvm-mingw release 20261215;
+its sha256 is `25d125c69cb54d0013ecb810b722d3ccdd9259b3c365109bfd5e83fc46625aa4`.
+It is in scratch `keep/round3/player.exe`;
+every row of the trial is in `keep/round3/results.tsv`,
+written as each trial ended.
+The machine,
+the three transfer buckets
+(`mp-eject-arms-2-ts`,
+`-ts2`,
+`-ts3`)
+and the buckets' objects were destroyed at 12:27Z;
+`mvm list --prefix mp-eject-arms-2` said no VM begins the prefix,
+event/instance/disk/image filters by `eject-arms` were empty
+and no `mp-eject-arms-2` bucket was listed.
+
+Arms,
+ten first ejections each,
+in rounds A B C D:
+
+- A,
+  as main is:
+  6 ejected,
+  4 refused.
+- B,
+  stamp takes the open-on-drive guard and is refused while the drive leaves:
+  10 ejected,
+  0 refused.
+- C,
+  answer waits for the folder watcher's unwatch:
+  0 ejected,
+  10 refused.
+- D,
+  no write between the question and the answer:
+  6 ejected,
+  4 refused.
+
+The positive control before the rounds ejected in 324 ms.
+The control after the rounds was refused once (event 225 `System` process 4)
+and a repeat ejected in 407 ms;
+both rows are in `results.tsv`.
+Every refusal logged `let go ... clear=true still_open=0`
+(answer after 1.6 to 41.5 ms) and event 225 named `System`,
+process 4.
+Every ejection reported `gone` between 36 and 385 ms,
+with `none` for event 225.
+
+**Written by Claude judgement:**
+B was the only arm with no refusal in ten
+(10 of 10 against A 6 of 10 and D 6 of 10;
+one-sided Fisher exact 0.043 against A,
+0.021 against A and D pooled),
+and against C ten of ten against zero of ten.
+That is weaker than ten against three,
+but B matches the code reading (a metadata stamp that is neither counted
+nor refused),
+so the mend below was started as the next question.
+C's ten refusals of ten say that waiting for the watcher unwatch
+did not help;
+why closing that handle went with every refusal was not examined.
+D,
+skipping the write,
+left the refusal rate where A was.
+So the figures rule out the watcher wait and the between-question write
+as the single thing that lets the first ejection succeed,
+and leave the uncounted metadata stamp as the candidate.
+
+### The mend, not yet tested red and green nor tried in the guest
+
+**Written by Claude.**
+The worktree holds a proposed mend in the place that counts what is open:
+`OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp` in
+`package/music-player/desktop-app/src/files_on_the_drive.rs`
+counts a stamp as open without counting it as a file,
+and `measure/one_track.rs` holds that guard across
+`shared.sweeps.drive.stamp(path)` and gives the track back when refused.
+`measure/drive_in_memory_tests.rs` has the test
+`a_stamp_on_the_drive_is_counted_so_an_eject_waits_and_no_stamp_starts_after_it_leaves`.
+The red run,
+the green run and the ten-with-mend against ten-without run
+were not finished before the hour ended:
+the Linux test build was still compiling its dependencies when the machine was destroyed.
+Next command:
+rent a machine,
+rebuild the same gnullvm target from the worktree,
+run that test without and with the two source changes,
+then build the Windows program with the mend and run ten first ejections
+with it beside ten without,
+in turns,
+in the guest.
