@@ -167,23 +167,23 @@ export function currentHost(): Host {
  
  @internal
  */
+// oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- Mirrors NodeJS.ProcessEnv, whose index values are string | undefined.
 export function dedicatedHost(environment: Readonly<Record<string, string | undefined>>): boolean {
   return (environment.GITHUB_ACTIONS === 'true') || (environment.CI === 'true');
 }
 
 /**
- CPU count and memory size that are {@link hostShare} of a host, rounded down.
- 
+ CPU count and memory size that are a share of a host, rounded down.
  
  @returns At least one CPU and {@link minimumMemoryGiB} GiB, so a small host still gets a working container.
  
  @param host - Maximum CPU count and memory of the machine.
  
- @param share - Share of the host the machine may use, {@link hostShare} by default.
+ @param share - Share of the host the machine may use.
  
  @internal
  */
-export function hostBound(host: Host, share: number = hostShare): HostBound {
+function boundOf({ host, share }: { readonly host: Host; readonly share: number }): HostBound {
   return {
     cpus: Math.max(
       1,
@@ -195,6 +195,20 @@ export function hostBound(host: Host, share: number = hostShare): HostBound {
         ** VALUE_30))
     ),
   };
+}
+
+/**
+ CPU count and memory size that are {@link hostShare} of a host, rounded down.
+ 
+ 
+ @returns At least one CPU and {@link minimumMemoryGiB} GiB, so a small host still gets a working container.
+ 
+ @param host - Maximum CPU count and memory of the machine.
+ 
+ @internal
+ */
+export function hostBound(host: Host): HostBound {
+  return boundOf({ host, share: hostShare });
 }
 
 /**
@@ -300,7 +314,7 @@ export function containerBounds(
   /**
    The share value.
    */
-  const share = hostBound(host, dedicatedHost(environment) ? dedicatedHostShare : hostShare);
+  const share = boundOf({ host, share: dedicatedHost(environment) ? dedicatedHostShare : hostShare });
   /**
    The cpus value.
    */
