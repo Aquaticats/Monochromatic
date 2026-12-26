@@ -1872,7 +1872,8 @@ gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>
 Both jobs call the same `music-player-desktop` action with `tests_only`,
 so the Windows tests still go through `music-player-windows-tests` and the macOS tests keep their one set of steps.
 A new run for the same branch cancels the older one.
-The Windows job uses `nscloud-windows-2022-amd64-8x16`:
+By hand,
+the Windows job uses `nscloud-windows-2022-amd64-8x16`:
 it took 7.87 job minutes where the machine with 16 processors took 7.23 for twice the units,
 in one measurement each
 (**Written by Claude**,
@@ -1886,7 +1887,12 @@ Branch runs restore and save none;
 main saves,
 as `doc/decision/ci-caching.md` requires.
 The workflow reads `contents` only and uses no secret.
-Which push-check paths would start it is proposed in
+
+No push starts these tests.
+Each night they run on `main` when something they read changed since their last green night,
+as the check `music-player-desktop-tests` of `.github/workflows/push-checks.yml`.
+At night the Windows job takes GitHub's `windows-2025` and the Mac job stays on Namespace.
+What the check reads is listed in
 [the planning record](../../../doc/planning/music-player-tests-on-windows-and-mac-for-a-branch.md).
 
 ## Taskbar progress
