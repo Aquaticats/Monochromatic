@@ -494,8 +494,7 @@ the others that of 2026-12-25 13:20.
   A trial that only read gave the same answers as the program:
   a full price listing over 23 regions takes 6.4 s and 0.9 s of processor time,
   where `aws` is started 94 times today.
-  The plan is `doc/planning/mvm-asks-amazon-without-the-aws-program.md`
-  on `feat/mvm-cli-mvm-asks-amazon-directly`.
+  The plan is `doc/planning/mvm-asks-amazon-without-the-aws-program.md` on `feat/mvm-cli-mvm-asks-amazon-directly`.
   The keys,
   the signed request and seven readers are built;
   seven real reads equal the program's answers field for field (2026-12-26 14:12).
@@ -520,8 +519,7 @@ the others that of 2026-12-25 13:20.
   a machine is switched off and gone in 3.2 s.
   A Linux machine without a network is refused with what its base lacks.
   Next:
-  a machine without network (the Mac's three kinds answered on 2026-12-26 as in
-  the [evidence][windows-mac-evidence]),
+  a machine without network (the Mac's three kinds answered on 2026-12-26 as in the [evidence][windows-mac-evidence]),
   the dev tools with `run-commit`,
   and `auto`,
   in the order of [the plan][windows-mac-plan] ([evidence][windows-mac-evidence]).
@@ -544,8 +542,7 @@ the others that of 2026-12-25 13:20.
   the Mac's own `sips` turns them into PNG.
   A picture of a macOS or a Linux machine,
   and a machine without a network,
-  are refused with the reasons recorded in
-  [`mvm-on-the-windows-computer-and-the-mac-evidence.md`];
+  are refused with the reasons recorded in [`mvm-on-the-windows-computer-and-the-mac-evidence.md`];
   UTM may be closed and opened again when it hangs and no machine runs.
 - **Before `mvm` reaches either computer from a normal shell**,
   AppArmor has to let `ssh` and `ssh-keygen` write `mvm`'s keys and logs
