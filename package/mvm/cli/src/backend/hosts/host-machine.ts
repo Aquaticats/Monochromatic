@@ -297,7 +297,7 @@ export async function beginHostMachine({
       const previous = notes.find(function sameMachine(note,) {
         return note.name === name;
       },);
-      if (previous !== undefined) {
+      if ((previous !== undefined) && (previous.state !== 'making')) {
         if (previous.state === 'ready') {
           /**
            Whether the host still lists the machine the ready note names.
