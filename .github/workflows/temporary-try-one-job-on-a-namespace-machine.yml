@@ -8,6 +8,11 @@ on:
         required: true
         type: string
         default: 'package/music-player/desktop-app package/ide/app package/fy/cli-rust package/forbidden-strings/core'
+      change-line:
+        description: Change one source line after the trial and rerun that crate.
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -49,4 +54,5 @@ jobs:
       - name: Run the trial crates with Cargo fingerprint logging
         env:
           PACKAGES: ${{ inputs.packages || 'package/music-player/desktop-app package/ide/app package/fy/cli-rust package/forbidden-strings/core' }}
+          TRIAL_CHANGE_LINE: ${{ inputs.change-line }}
         run: node package/monorepo-task/core-exec/src/ci-trial-unchanged-crates.ts

@@ -84,6 +84,26 @@ async function main(): Promise<void> {
   catch (error) {
     process.stdout.write(`TRIAL-WRAPPER missing ${String(error,)}\n`,);
   }
+  if (process.env.TRIAL_CHANGE_LINE === 'true') {
+    const changedPath = 'package/forbidden-strings/core/src/ast/smart.rs';
+    const original = await readFile(changedPath, 'utf8',);
+    await writeFile(changedPath, `${original}\n// trial changed line\n`, 'utf8',);
+    const started = Date.now();
+    const run = await runCrateTest({
+      folder: 'package/forbidden-strings/core',
+      cwd,
+    },);
+    const compiled = run.output
+      .split('\n',)
+      .filter(function isCompiling(line: string,): boolean {
+        return /Compiling \S+ v\d/.test(line,);
+      },)
+      .map(function crateOf(line: string,): string {
+        return line.trim();
+      },);
+    process.stdout.write(`TRIAL-CHANGED-LINE file=${changedPath} status=${String(run.status,)} seconds=${((Date.now() - started) / 1000).toFixed(1,)} compilings=${String(compiled.length,)} crates=${JSON.stringify(compiled,)}
+`,);
+  }
 }
 
 await main();
