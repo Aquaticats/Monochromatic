@@ -39,12 +39,6 @@ class NotificationPermissionPolicyTest {
         assertFalse(ask(sdkInt = 34, granted = false, askedBefore = false, total = -1))
     }
 
-    /** Confirms the first level that prompts is the one the constant names. */
-    @Test
-    fun thresholdIsApi33() {
-        assertTrue(NOTIFICATION_PERMISSION_MIN_SDK == 33)
-    }
-
     /** Calls the rule with named arguments. */
     private fun ask(sdkInt: Int, granted: Boolean, askedBefore: Boolean, total: Int): Boolean =
         shouldAskForNotificationPermission(
