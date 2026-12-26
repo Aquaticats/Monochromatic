@@ -1,8 +1,7 @@
 /**
  A manual run that names packages: each named check that decides package by package looks at the named packages it can check
  and at no other, and a named check that cannot be narrowed to packages runs whole. It is how a mend is proven without
- checking every package, and how a product release has its suites run at a commit
- (`product-release-proof-start.ts`).
+ checking every package.
 
  Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
 

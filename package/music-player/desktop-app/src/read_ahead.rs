@@ -273,16 +273,38 @@ pub(super) fn fresh_for(
     let now: Option<Stamp> = match waiter {
         Some((wait, ticket)) => {
             let owned = path.to_path_buf();
-            match wait.drive_call(ticket, move || return std::fs::metadata(&owned)) {
-                Some(Ok(metadata)) => Some(Stamp::of(&metadata)),
-                Some(Err(_)) => None,
+            // What:     `wait.drive_call(ticket, closure)` runs the closure on the drive-answer thread;
+            //           the closure calls `metadata_while_the_drive_stays` and returns `Option<Metadata>`.
+            // Why:      the helper counts the metadata look as open and refuses it while the drive is leaving.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // match (wait.driveCall(ticket, () => metadataWhileTheDriveStays(owned))) {
+            //   case { some: { some: metadata } }: return Stamp.of(metadata);
+            //   case { some: { none: {} } }: return undefined;
+            //   case undefined: return Freshness.WaitEnded;
+            // }
+            // ```
+            match wait.drive_call(ticket, move || {
+                return crate::peakcache::metadata_while_the_drive_stays(&owned);
+            }) {
+                Some(Some(metadata)) => Some(Stamp::of(&metadata)),
+                Some(None) => None,
                 None => return Freshness::WaitEnded,
             }
         }
-        None => match std::fs::metadata(path) {
-            Ok(metadata) => Some(Stamp::of(&metadata)),
-            Err(_) => None,
-        },
+        // What: `metadata_while_the_drive_stays(path)` returns the file's metadata or `None`.
+        // Why: the helper counts the look as open and refuses a leaving drive.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const metadata = metadataWhileTheDriveStays(path);
+        // return metadata === undefined ? undefined : Stamp.of(metadata);
+        // ```
+        // `.as_ref()` lends what the option holds, so `Stamp::of` can look at it.
+        None => crate::peakcache::metadata_while_the_drive_stays(path)
+            .as_ref()
+            .map(Stamp::of),
     };
     return match now {
         Some(current) if current == stamp => Freshness::Fresh,

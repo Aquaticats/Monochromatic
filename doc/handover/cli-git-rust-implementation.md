@@ -31,11 +31,11 @@ in `doc/troubleshooting/` and in the lane evidence files `doc/handover/cli-git-*
 The append-only log that preceded this page ends at commit `e10b8186bc`;
 `git show e10b8186bc:doc/handover/cli-git-rust-implementation.md` prints it.
 
-## Current state at 2026-12-25
+## Current state at 2026-12-26
 
 - **Git wrapper.**
-  Release `0.6.1-alpha.146` is installed for the account and as root handler,
-  both since 2026-12-25 21:35.
+  Release `0.6.1-alpha.147` is installed for the account since 2026-12-26 06:55;
+  the root handler is still `0.6.1-alpha.146`.
   `MINIMUM_GIT_VERSION` is 2.56.0;
   this computer has Git 2.56.1,
   while Arch has 2.98.0 since 2026-12-22.
@@ -68,11 +68,12 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   then start one script for everything that needs it.
 - **`podman-lean`** `0.1.0-alpha.2` runs each hour by its own user timer,
   enabled 2026-12-24 at 20:05.
-  **`cargo-shadow`** `0.1.5-alpha.67` is installed,
+  **`cargo-shadow`** `0.1.5-alpha.68` is installed,
   without its Podman part and with the working `cargo fetch` of issue 7213.
   Issues 7277 and 7213 close when both have been seen in use.
-  `0.1.5-alpha.68` is being released (task 278);
-  its install follows that of the wrapper.
+  On `main` since then:
+  a refusal counts only its findings (task 279).
+  It goes out with the next release.
 - **`mvm`.**
   `auto` is the combined provider of this computer,
   Beam,
@@ -119,61 +120,34 @@ the others that of 2026-12-25 13:20.
 
 ### Git wrapper and its gate
 
-- **Release and install `0.6.1-alpha.147`.**
-  The integration branch is `feat/git-policy-cli-adds-from-the-snapshot-and-old-records-go`;
-  each part is read by the session before it is joined.
-  When all are in:
-  the `uses/` links set again from the linter's output,
-  `main` merged,
-  the whole suite,
-  then gate,
-  ZFS suite,
-  a read by Sonnet,
-  publishing and the install for the account.
-  The root handler needs one touch of the owner's security key:
+- **Install the root half of `0.6.1-alpha.147`.**
+  It needs one touch of the owner's security key:
   ask first,
   then start one script ([the runbook][sudo-touch]).
-  Afterwards run `doctor` and look at real adds,
-  removals and pushes.
-- **Joined into that branch already:**
-  - an untouched copied file holds no landed worktree (task 244).
-    Met again with alpha.146:
-    two landed worktrees stay only for one generated file that `main` has made anew since;
-  - finished work records go (task 248);
-    56,879 lay in the main checkout;
-  - the cleanup in a container goes by evidence too (task 251);
-  - the record of a cut-off add goes when nothing of that add is left (task 223).
-    After the install the records of this computer's 38 cut-off slots must go by themselves;
-  - a typed push asks the remote again when the service moved it meanwhile (task 258);
-  - a landed worktree stays only when another unfinished branch was built on its tip,
-    and the line names that branch (task 252).
-    A branch the landed work went on into is no such branch.
-
-  - the folder loops are gone and every use has its link (task 257).
-
-  - a held commit keeps what was staged meanwhile (task 264);
-  - the service lands a held commit by itself once its lock is gone (task 259).
-
-  - a dead empty index lock holds no commit (task 246,
-    issue 7289);
-  - a copied file tells by its birth time that it came with the add,
-    so a new name beside it holds no landed worktree (task 264);
-  - the removal of a plain worktree that was cut off is finished by the next one (task 262).
-
-  It is on `main` since 2026-12-26 06:08 (merge `363dabe9e45`),
-  and GitHub builds the release:
-  first `crate-release.yml`,
-  then `cargo-publish.yml`;
-  only `gh release view` shows that it is published.
-  Then the unit `install-147-6360` installs the account's half by itself.
-  **Left**:
-  the root half,
-  with one touch of the owner's key.
   The same question asks for the ZFS permission `diff` on the dataset of the main checkout
   and for the AppArmor rules for the Mac and the Windows computer,
   each for itself;
   `one-touch-147.sh.txt` in the session's scratch folder does what was accepted.
-  The checks of each part stand in `keep/alpha-147-checks.md` of the session's scratch folder.
+  Afterwards run `doctor` and look at real adds,
+  removals and pushes.
+- **Repairs of alpha.147 that close with one real use each**:
+  - an untouched copied file holds no landed worktree (task 244);
+  - finished work records go (task 248);
+  - a typed push asks the remote again when the service moved it meanwhile (task 258);
+  - a landed worktree stays only when another unfinished branch was built on its tip,
+    and the line names that branch (task 252);
+  - the service lands a held commit by itself once its lock is gone (task 259);
+  - a dead empty index lock holds no commit (task 246,
+    issue 7289);
+  - the removal of a plain worktree that was cut off is finished by the next one (task 262).
+- **`doctor` of alpha.147 warns falsely of nine missing folders** (task 281).
+  The sweep of cut-off adds took 40 records away at the install,
+  as it should (task 223),
+  and left the one add that is really unfinished.
+  `doctor` explained missing folders from those records:
+  nine quiet lines became findings that speak of lost work.
+  Nothing is lost.
+  An author mends it on `fix/git-policy-cli-doctor-still-knows-a-swept-cut-off-add`.
 - **The release after that** holds the two faster adds:
   - `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills` (task 213):
     an add takes its snapshot first and reads index,
@@ -197,9 +171,9 @@ the others that of 2026-12-25 13:20.
     their searches took 29,347 s together,
     18.3 s at the median.
     On a real pool the search takes 33 to 34 ms with the list and 874 to 905 ms without.
-    Open:
-    a second add killed while it writes its list leaves `.claude/cli-git-trash`,
-    which its own restart does not explain.
+    Joined.
+    A try of the commit service to settle a cut-off add held a snapshot of the clone for 131 s;
+    now it lets go between groups of objects.
     It needs the ZFS permission `diff` on the dataset of the main checkout.
     The owner's yes of 2026-12-25 covers only the dataset that holds the worktree clones:
     ask with the next install.
@@ -207,22 +181,33 @@ the others that of 2026-12-25 13:20.
     the root half's last step before an unmount follows a link put there meanwhile.
     Found by reading;
     no attack has shown it.
+    Joined.
   - `perf/git-policy-cli-build-folders-are-filled-soon-after-the-add` (task 121):
     of 348 fillings the median waited 367 s,
     behind housekeeping claimed before them.
-    They get a lane of their own and one line each in the timing log.
+    They have a lane of their own and one line each in the timing log.
+    Joined;
+    measure the wait again from those lines after the install.
   - `fix/git-policy-cli-a-file-older-than-its-worktree-always-keeps-it` (task 276):
     an older folder moved into a worktree while its add still runs counts as brought by the add.
     No real case is known.
+    Joined.
+
+  - `fix/git-policy-cli-an-add-takes-its-claim-from-the-service` (task 282):
+    an add typed again after a kill is refused while the commit service tries to settle the first one,
+    although `README.md` names that add as the way to finish.
+    A removal already gets the claim from the service;
+    an author gives the add the same way.
 
   When all are joined,
-  one whole ZFS suite runs over them together.
+  the linter's findings of the joined branch are cleared
+  and one whole ZFS suite runs over them together.
 - **An add typed inside a linked worktree** (task 265) copies the ignored files of that worktree one by one:
   268 s for 80,462 files on 2026-12-26,
   where an add from the main checkout took 16 to 38 s while the disk was free.
   It has to clone the main checkout too,
   and the timing record has to say why no clone was made.
-  Starts when both faster adds are joined.
+  An author works on it on `perf/git-policy-cli-an-add-typed-in-a-worktree-clones-the-main-checkout`.
 - **A new commit behind a held one of its branch** (task 268) can still land first
   when the lock goes while the new one is being tried.
   When both change one file,
@@ -253,12 +238,6 @@ the others that of 2026-12-25 13:20.
   7310,
   7313,
   7315 and 7316.
-- **The ZFS suite in a quarter of an hour** (task 272),
-  on `perf/zfs-e2e-the-add-suite-in-a-quarter-of-an-hour`.
-  It runs over two guests and one for the account arm in 991.8 s;
-  its author lets the guests be made beside each other
-  and refuses a wrong guest count before anything is rented.
-  It lands on `main` before the parts of the next release run their suite.
 - **Mend what the reviews of alpha.143 found** (task 134).
   Left:
   the command's own pass still shares 8,192 entries over its roots;
@@ -422,20 +401,16 @@ the others that of 2026-12-25 13:20.
 - **Build machines on the Mac** (task 171).
   Linux machines through UTM are on `main` since 2026-12-26 02:23,
   macOS machines since 02:32.
-  Windows for Arm answers for real on `feat/mvm-cli-windows-for-arm-machines-on-the-mac`:
-  making 31 s,
-  a command 2.5 s,
-  a file 2.3 s,
-  ending 8.6 s.
-  Its tests and lint are being finished.
+  Windows for Arm machines since 2026-12-26 09:25 (`cb8ab41fa6e`):
+  making 32 s,
+  a command 2.1 s,
+  ending 6.4 s.
+  Left:
+  its base without a click,
+  screenshots and a machine without network,
+  the dev tools in the bases,
+  and `auto`.
   UTM may be closed and opened again when it hangs and no machine runs.
-- **The output of a Windows Sandbox** is read as text and changes on the way (task 274),
-  found by reading.
-  An author shows it on the real computer
-  and reads the bytes.
-- **A wait for room says its reason once and then nothing** (task 267):
-  a run waited 40 minutes for Google while the project's 128 processors were taken.
-  An author gives it a line every few minutes.
 - **Before `mvm` reaches either computer from a normal shell**,
   AppArmor has to let `ssh` and `ssh-keygen` write `mvm`'s keys and logs
   ([why][apparmor-hosts]).

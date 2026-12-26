@@ -653,5 +653,41 @@ await describe({
         },);
       },
     },),
+    it({
+      name: 'prints the HTTPS write line for the first try and stays quiet on a retry of a wait',
+      fn: async (ctx,) => {
+        await using fixture = await prepareGcloudHttpsFixture({ project: PROJECT, },);
+        const standIn = createGcloudHttpsWriteStandIn({ waitPolls: 1, },);
+        await using server = await startGcloudHttpsServer(standIn.handler,);
+        /**
+         Lines the logger printed.
+         */
+        const printed: string[] = [];
+        ctx.sinon.stub(console, 'info',).callsFake(function capture(word: unknown,): void {
+          printed.push(String(word,),);
+        },);
+        await withGcloudHttpsEnvironment({
+          apiUrl: server.apiUrl,
+          fixture,
+          work: async () => {
+            const first = await runGcloud({ args: diskCreateArgs('mvm-wt-a',), },);
+            expect(first.status,).toBe(0,);
+            const retry = await runGcloud({
+              args: diskCreateArgs('mvm-wt-b',),
+              quiet: true,
+            },);
+            expect(retry.status,).toBe(0,);
+          },
+        },);
+        /**
+         Lines saying a write went over HTTPS.
+         */
+        const httpsLines = printed.filter(function isHttps(line,) {
+          return line.includes('went over HTTPS',);
+        },);
+        expect(httpsLines,).toHaveLength(1,);
+        expect(await fixture.calls(),).toEqual([],);
+      },
+    },),
   ],
 },);

@@ -13,10 +13,8 @@
 name: push-checks
 
 # A record is written by a push to main, and by the daily run for the checks that run at night, so the other events run
-# the same checks and establish nothing for the plan. A manual run records two checks, the Rust tests and the Android
-# app's, for the releases that take those suites' results at a commit
-# (package/monorepo-task/core-exec/src/product-release-proof.ts); the Rust tests record then names the crates the run
-# looked at.
+# the same checks and establish nothing for the plan. A manual run records the Rust tests and the Android app's checks
+# too, so a person can qualify a branch or commit; the Rust tests record then names the crates the run looked at.
 on:
   push:
     branches: ['main']
@@ -2109,12 +2107,6 @@ jobs:
       - name: record music-player-android-app ci-push-checks-music-player-android-app-v1 part=${{ matrix.shard }}/${{ matrix.shards }} state=0
         if: ${{ !cancelled() && (needs.plan.outputs.check-music-player-android-app-record == 'on-success' || github.event_name == 'workflow_dispatch') && needs.plan.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
         run: echo The Android music player checks passed at this commit
-      # Read by the product releases alone (product-release-proof.ts). The record step of this check is written only when
-      # it passed, which leaves a failed check looking like one that never ran, and a release would take an older pass. The
-      # plan, the night, the registry and the crate release read record steps, which this is not.
-      - name: failed music-player-android-app ci-push-checks-music-player-android-app-v1
-        if: ${{ !cancelled() && steps.music-player-android-app.outcome == 'failure' }}
-        run: echo The Android music player checks ran and did not pass at this commit
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         env:

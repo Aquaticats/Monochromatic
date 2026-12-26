@@ -28,7 +28,7 @@ and a short text in `package/music-player/changelog/<version>.md`.
 Add both in a commit on `main` or on a branch;
 a dispatch with `dry-run=false` from `main` also starts it.
 The first alpha of a plain version whose tag does not exist yet may be lower than that plain version.
-An alpha runs no proof job,
+An alpha runs no `tests` and no `android-checks` job,
 no speed check,
 no test or smoke test step,
 no Flatpak repository publish and no public release check;
@@ -203,7 +203,27 @@ The nextest profile `limits` in the desktop app's `.config/nextest.toml` selects
 so a caller missing from it fails the ordinary suite.
 A second job,
 `turns`,
-will compare the last release against this build taking turns and is not written yet.
+starts the last released player and this build in turns on one runner,
+in the nested compositor with a few thousand short songs,
+and times what a person waits for:
+the first songs on the screen,
+from a click until it plays,
+and from closing the window until the process is gone.
+It fails when this build takes more than one frame of a 60 Hz screen longer than the last release and more than a
+quarter longer;
+the log's `SPEED` lines name each figure and what decided
+(`tests/how_fast_the_desktop_player_is.rs`).
+The last release is the newest tag that is no alpha and not this version,
+so a dry run of a version that is out already compares with the one before it.
+In its first run,
+[51958432781](https://github.com/Aquaticats/Monochromatic/actions/runs/51958432781),
+0.2.0 showed its first songs after 159 ms where 0.1.21 took 219,
+played a clicked song after 9 ms instead of 19,
+and closed in 39 ms instead of 17,
+which the job refuses.
+**Written by Claude:**
+that stays as it is,
+because closing takes the window off the screen first and then saves.
 
 Run the limits by hand from `package/music-player/desktop-app`:
 
@@ -228,15 +248,21 @@ The product has one version.
 Its single source is the `version` line of the `[package]` table in `package/music-player/desktop-app/Cargo.toml`.
 The Android app reads it at build time:
 `versionName` is the version,
-and `versionCode` is `major * 10000 + minor * 100 + patch` (version `0.1.0` is code `100`,
-`1.2.3` is code `10203`).
+and `versionCode` is `(major * 10000 + minor * 100 + patch) * 100 + suffix`,
+where the suffix is 99 for a plain version and N for `-alpha.N`
+(version `1.2.3` is code `1020399`,
+`1.2.3-alpha.1` is code `1020301`).
+So an alpha installs over the version before it,
+and the plain version installs over its alphas.
 
 The rules the workflow enforces,
 and fails loudly on:
 
-- The version is plain `MAJOR.MINOR.PATCH`,
-  with minor and patch at most 99.
-  A suffix such as `-beta.1` is refused,
+- The version is `MAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH-alpha.N`,
+  with minor and patch at most 99 and N at most 98.
+  Any other suffix,
+  such as `-beta.1`,
+  is refused,
   because it would give two versions the same Android code.
 - `package/music-player/android-app/rust/Cargo.toml` carries the same version.
   Bump both files together;
@@ -323,28 +349,18 @@ and fails loudly on:
     `gh run list --workflow music-player-release.yml` and
     `gh run watch <run id> --interval 60`
     ([why a minute](../troubleshooting/gh-run-watch-asks-for-every-job-and-rate-limit-shows-another-count.md)).
-    The `proof` job beside the builds makes sure the push checks passed the product's tests at this commit,
-    starts them itself when no run has or will,
-    and only then lets the Android app be built and signed,
-    and the files be attested and published
-    ([why](../decision/a-product-release-takes-a-commit-the-push-checks-passed.md)).
-    Its log and the run's summary name the runs that passed them.
-    If it refuses because a test is red,
-    its error names the suite,
-    the failing tests,
-    the run and the commit that run tested.
-    Read that run:
-    when the failure is not the commit's,
-    run its failed jobs again with `gh run rerun <that run's id> --failed`,
-    which GitHub takes also for a run a release started,
-    whose branch is gone,
-    and then re-run the failed jobs of this release.
-    Otherwise release a commit that passes.
-    If it gave up waiting,
-    run `gh run rerun <run id> --failed` once the run it waits for has ended.
-    A proof can hold the workflow's release group for hours,
-    and GitHub keeps one waiting run per group,
-    so a further release run takes the place of the one that waits.
+    The `tests` job beside the builds runs the Rust tests of the crates the player is built from,
+    through `.github/actions/release-rust-tests`,
+    and `build-android`,
+    the checksums job and the release job need it
+    ([why](../decision/a-product-release-runs-its-own-tests.md)).
+    The `android-checks` job runs the Android host checks (`music-player-android-app`) in two legs,
+    and `build-android` and the checksums job need it too,
+    so no APK is signed with the release key before both passed.
+    The release starts no other run and waits for none.
+    Nothing is attested,
+    tagged or published before the `tests` and `android-checks` jobs succeeded;
+    a red test fails its job and its log names the test.
     Check the platform plan in the `detect` summary and confirm the release job actually ran.
     In the layout after 0.1.16 the same job prepares the desktop notices once.
     Five desktop runners cover both Linux and Windows architectures and Apple silicon.
@@ -816,6 +832,38 @@ and the job `proof` would have stopped the run after its builds.
 Look at the last push run of main first,
 by the command named with the second run
 (**Written by Claude**).
+
+The fourth run,
+51948335447 of 2026-12-26,
+published nothing
+(**Written by Claude**):
+
+- Three tests of a pulled drive rename a folder,
+  which Windows refuses while the folder watcher still holds it.
+  They had come to main two hours before and never run on Windows.
+  They wait until it is let go now (`rename_once_it_is_let_go`).
+  A change to the desktop player runs on Windows and the Mac before it lands:
+  `gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>`.
+
+The fifth run,
+51951776237 of 2026-12-26,
+published 0.2.0,
+and only its last job,
+`verify-published`,
+failed
+(**Written by Claude**):
+
+- The runner's node stops at `await using` in the check's programs.
+  The job sets up the repository's pinned node first now,
+  as every job that starts one of these programs has to.
+- With that node the check stood still for a cause nobody saw,
+  because ending the whole job lost its log.
+  The step has a bound of its own now,
+  which keeps the log.
+- On a rented machine the installed Flatpak did not start:
+  its bus proxies listen on a socket in the runtime folder,
+  and the path had 112 characters where Linux takes 107.
+  With a shorter folder the check passed there and on GitHub.
 
 ### Music Player 0.1.16 rehearsal (2026-12-16T20:50:52-05:00)
 
@@ -1426,6 +1474,44 @@ With the published archives the resulting text matched the original body plus th
 The automatic insertion has yet to run on a new production version.
 
 [release-0121]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.21
+
+### Published Music Player 0.2.0 (2026-12-26T08:58:43-05:00)
+
+The [production workflow][platforms-0200] published [0.2.0][release-0200] from `f160018bb95`.
+**Written by Claude:**
+the coordinating Claude session started the run,
+checked the files and wrote this record.
+
+Every build and test job passed.
+The run took 40 minutes for Windows x64,
+50 for Linux x64 on a slow runner,
+41 for Linux ARM64 and 5 for the Mac file,
+which a Namespace machine built.
+
+The job `verify-published` failed in that run before it checked anything,
+because the runner's own node cannot read the check's programs.
+The same job,
+with the pinned node and a shorter folder for Flatpak's sockets,
+passed against the public release later that morning
+([its run][verify-0200]):
+
+- all 17 public files carry an attestation,
+  and the 16 that `SHA256SUMS` lists match it;
+- the Linux x64 program says `music-player 0.2.0`;
+- the Flatpak installs from the player's own repository with the README's command,
+  says 0.2.0,
+  trusts the signing key that both description files name,
+  and shows its song list on a headless screen;
+- the help page,
+  the READMEs and the changelog answer at the tag.
+
+Nobody has installed the released files on a phone,
+a Mac or a Windows computer yet.
+No owner assessment of the published version is recorded.
+
+[platforms-0200]: https://github.com/Aquaticats/Monochromatic/actions/runs/51951776237
+[release-0200]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.0
+[verify-0200]: https://github.com/Aquaticats/Monochromatic/actions/runs/51962150942
 
 ## Limits of platform testing
 

@@ -530,7 +530,7 @@ fn check_direct(
                 };
             return Err(format!(
                 "{name} is not a direct dependency of {crate_dir}, so --precise cannot pin it (pnpm: ERR_PNPM_UPDATE_VERSION_ON_INDIRECT_DEP; use [patch] or a direct requirement in Cargo.toml).\n{}",
-                crate::policy::way_back_lines(lock_path.as_str(), lock_path.as_str())
+                crate::policy_way_back::way_back_lines(lock_path.as_str(), lock_path.as_str())
             ));
         }
     }
@@ -567,6 +567,7 @@ fn report_install(
                 print_findings(
                     "Install refused; no Cargo.lock was left changed",
                     &report.problems,
+                    report.way_back.as_deref(),
                 );
                 INSTALL_FAILED_EXIT_CODE
             }

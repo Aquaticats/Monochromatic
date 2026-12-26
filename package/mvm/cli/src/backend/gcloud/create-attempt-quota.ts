@@ -57,6 +57,7 @@ export async function recordGcloudFamilyQuotaRefusal({
   nextOption,
   project,
   quota,
+  quiet = false,
   refusals,
   rl,
   zones,
@@ -68,6 +69,7 @@ export async function recordGcloudFamilyQuotaRefusal({
   readonly nextOption?: GcloudCreateOption;
   readonly project: GcloudProject;
   readonly quota: GcloudRegionQuotaRefusal;
+  readonly quiet?: boolean;
   readonly refusals: string[];
   readonly rl: GcloudLog;
   readonly zones: readonly string[];
@@ -98,13 +100,15 @@ export async function recordGcloudFamilyQuotaRefusal({
    */
   const sentence = `${attempt.machineType} in ${attempt.zone} (${model}): Quota '${quota.metric}' is full in region ${region}${outcomeSentence}`;
   refusals.push(sentence,);
-  rl.info(gcloudFamilyQuotaRefusalLine({
-    attempt,
-    model,
-    ...((nextOption === undefined) ? {} : { nextOption, }),
-    quota: {
-      ...quota,
-      region,
-    },
-  },),);
+  if (!quiet) {
+    rl.info(gcloudFamilyQuotaRefusalLine({
+      attempt,
+      model,
+      ...((nextOption === undefined) ? {} : { nextOption, }),
+      quota: {
+        ...quota,
+        region,
+      },
+    },),);
+  }
 }

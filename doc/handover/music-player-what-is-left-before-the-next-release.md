@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-26 04:59 (UTC-05:00).
+State of 2026-12-26 09:52 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -8,71 +8,47 @@ The decisions are in [`decisions.md`](../../package/music-player/design/decision
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
-## Release 0.2.0 is running
+## Release 0.2.0 is out
 
-Run [51948335447](https://github.com/Aquaticats/Monochromatic/actions/runs/51948335447),
-started from main at 07:33 on 2026-12-26 (**Written by Claude**).
-Before it publishes,
-one look can still stop it with `gh run cancel`:
-pictures of the Mac window,
-which is built with a newer Apple SDK now.
+[Published](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.0) on 2026-12-26 at 08:58
+by run [51951776237](https://github.com/Aquaticats/Monochromatic/actions/runs/51951776237).
+All files match `SHA256SUMS` and their attestations,
+the Linux program says its version,
+and the Flatpak repository and the pages answer.
+The download page leads to it.
 
-The runs before it published nothing;
-what stopped them is in [the release runbook](../runbook/release-the-music-player.md),
-"Failure modes a previous run met".
-The Mac file comes from a Namespace machine
-([D186](../../package/music-player/design/decisions.md)).
+The Flatpak installs from our own repository and starts;
+[the record](../runbook/release-the-music-player.md) says what was checked.
 
-When the run has ended:
+Left of it:
 
-- the public downloads and their attestations,
-  as the runbook says;
-- the Flatpak installed from the repository of our own on a rented machine
-  ([its runbook](../runbook/music-player-flatpak-repository.md));
-- the address of the help page that the app opens;
-- `package/music-player/README.md` names 0.2.0 instead of 0.1.21;
-- the release's record in the runbook;
-- the released file on the owner's phone.
+- The released file on the owner's phone,
+  once it is plugged in again.
 
-## Running
+## The first alpha is running
+
+0.2.1-alpha.1,
+started by its commit on main as run
+[51963880980](https://github.com/Aquaticats/Monochromatic/actions/runs/51963880980).
+It carries two fixes since 0.2.0,
+which also belong into the changelog of the next plain version:
+
+- Windows ejects a stick at the first try,
+  also while its songs are measured.
+- macOS asks for no keychain password at the first start after an update.
+
+No alpha of the player came out before,
+so its run also shows whether the short path of the release workflow works.
+After it,
+its files are checked by hand,
+because an alpha has no `verify-published`.
+
+## Before a change lands
 
 The session reads the whole difference of a branch before it lands.
-
-Finished and on main since 05:30,
-so they come with 0.2.0:
-
-- Windows notifications that are clicked.
-- The last song among a million on Android.
-- The single Flatpak file updates itself too.
-- The release tries its own public files
-  (job `verify-published`),
-  and the player's time limits are a job of the release
-  ([D184](../../package/music-player/design/decisions.md)).
-- The place in the song when a stick comes back under another letter,
-  and the USB stick cases that nobody had tried.
-- The two Windows builds of a release take less time
-  ([measured](../planning/music-player-windows-second-build-measured-2026-12-26.md));
-  the next release that is not an alpha shows how much.
-- Alphas of the player come out of the release workflow
-  ([D185](../../package/music-player/design/decisions.md),
-  [the runbook's section](../runbook/release-the-music-player.md#an-alpha-release));
-  no alpha has tried it yet.
-
-Still being worked on,
-each on its own branch:
-
-- The release times the new version against the last one,
-  `test/music-player-desktop-app-a-test-that-times-two-players-in-turns`.
-- Windows refuses a first ejection while songs are measured,
-  because a look at a file's size and date was not counted as open:
-  the mend is written,
-  its proof is being made,
-  `test/music-player-desktop-app-why-windows-refuses-to-eject-a-stick-being-measured`.
-- How the Mac window looks and works when built with the newer Apple SDK,
-  `ci/music-player-the-mac-window-built-with-the-newer-apple-sdk`.
-- How long the long release builds take on bigger Namespace machines,
-  a proposal for the owner,
-  `ci/music-player-the-long-release-builds-on-bigger-namespace-machines`.
+A change to the desktop player runs on Windows and the Mac before it lands:
+`gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>`
+([proposal for the push checks](../planning/music-player-tests-on-windows-and-mac-for-a-branch.md)).
 
 ## On the owner's phone
 
