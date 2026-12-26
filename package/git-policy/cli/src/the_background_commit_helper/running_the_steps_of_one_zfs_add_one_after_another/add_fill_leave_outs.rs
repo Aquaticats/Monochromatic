@@ -54,10 +54,10 @@ use std::path::{
 ///  so what it would walk there is shorter than the list written before the first move;
 ///  it takes the no-list branch and keeps that complete list.
 pub(crate) fn list_route_is_used(
-    resumed: bool,
+    _resumed: bool,
     has_origin_identity: bool,
 ) -> bool {
-    return !resumed && has_origin_identity;
+    return has_origin_identity;
 }
 
 /// The trash the leave-out makes for the clone,
