@@ -58,6 +58,11 @@ use crate::installing::{
         prepare_the_state,
         put,
     },
+    master_keys_on_this_computer::{
+        LockTo,
+        Locked,
+        make_the_usual_ones,
+    },
     telling_other_programs::tell,
     texts_for_other_programs::{
         door_for,
@@ -99,6 +104,7 @@ use crate::places_on_this_computer::{
         FOR_SUDO,
         GROUP,
         UNITS,
+        folder_files,
         unit_of,
     },
 };
@@ -164,13 +170,17 @@ const ONLY_NAMED_PROGRAMS: &str = "/proc/sys/kernel/apparmor_restrict_unprivileg
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function install(program: string): number
+/// function install(program: string, lockTo?: LockTo): number
 /// ```
-pub fn install(program: &Path) -> Result<i32, String> {
+pub fn install(
+    program: &Path,
+    lock_to: Option<LockTo>,
+) -> Result<i32, String> {
     let person: Person = Person::who_asked_the_administrator()?;
     let group: u32 = make_the_group()?;
     put_the_command_in_place(program, group)?;
     let folder = prepare_the_folder(&person)?;
+    make_the_usual_ones(&folder, lock_to)?;
     let port: u16 = prepare_the_state(&person, &folder)?;
     renew_certificates(person.number)?;
     tell_sudo()?;
@@ -180,42 +190,23 @@ pub fn install(program: &Path) -> Result<i32, String> {
     say("");
     say("  secret set NAME   adds a secret");
     say("  secret rules      says which programs and sites get it");
-    say("  secret shell      starts a shell with stand-ins");
+    say("  secret init       gives every new terminal stand-ins");
+    say("  secret shell      starts one shell with stand-ins");
     say("  secret check      says what is not in order");
     say("");
-    if person.shell.ends_with("fish") {
-        say(
-            "To have stand-ins in every new terminal, add this at the end of ~/.config/fish/config.fish:",
-        );
-        say(&format!("  {}", line_for_fish()));
+    say("Each secret is locked with one of two master keys, and secret set asks which:");
+    say("  this-computer  for what you could simply get again; it opens only here");
+    say("  with-a-copy    for everything else; you keep a copy of this master key");
+    if Locked::read(&folder.at(folder_files::HOW_LOCKED)).is_some_and(Locked::uses_the_chip) {
         say("");
+        say("Before you update the BIOS or change its settings, type:");
+        say("  secret before-bios-update");
     }
-    say("Your backup copies the secrets, but it cannot copy the key that opens them.");
-    say("Without the key they are lost. To see it and keep a copy elsewhere, type:");
-    say("  sudo cat ~/.config/secret/key");
     if sudo_never_asks(Some(&person.name)) {
         say("");
         say(&format!("Please note: {IT_NEVER_ASKS}."));
     }
     return Ok(0);
-}
-
-/// What:
-/// The line that gives every new terminal stand-ins.
-/// Why:
-/// After an uninstallation it does nothing,
-/// and scripts that fish runs do not need it.
-/// The full path starts the right command,
-/// whatever PATH says.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const lineForFish = () => `test -x ${COMMAND}; and status is-interactive; and ${COMMAND} init fish | source`;
-/// ```
-fn line_for_fish() -> String {
-    return format!(
-        "test -x {COMMAND}; and status is-interactive; and {COMMAND} init fish | source"
-    );
 }
 
 /// What:

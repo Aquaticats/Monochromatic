@@ -148,7 +148,11 @@ async function runNotices(
 ): Promise<StepRun> {
   return await fixture.run({
     command: [process.execPath, PROGRAM, step,],
-    env: extra,
+    env: {
+      // Named, so the test says the same on a runner, which sets it, and on a developer's machine.
+      GITHUB_ACTIONS: 'true',
+      ...extra,
+    },
   },);
 }
 
@@ -189,6 +193,7 @@ await describe({
             expect(run.status,).toBe(0,);
             expect(await callsOf(fixture, 'rustup',),).toEqual([
               ['toolchain', 'install', 'nightly-2026-12-17', '--profile', 'minimal', '--no-self-update',],
+              ['default', 'nightly-2026-12-17',],
             ],);
             expect(await callsOf(fixture, 'cargo',),).toEqual([
               ['binstall', '--no-confirm', '--version', '0.9.2', 'cargo-about',],
@@ -296,7 +301,9 @@ await describe({
             },);
             const source = join(fixture.checkout, 'package/music-player/desktop-app/target/THIRD-PARTY-LICENSES.txt',);
             await mkdir(join(fixture.checkout, 'package/music-player/desktop-app/target',), { recursive: true, },);
-            await writeFile(source, 'license notices\n',);
+            const notices = 'license notices\nCompiled into the program from rustc 1.2.3. This is the notice that toolchain ships\n';
+            await writeFile(source, notices,);
+            await fixture.writeProgram({ name: 'rustc', source: 'console.log("rustc 1.2.3");', },);
             const run = await runNotices({
               fixture,
               step: 'write-notices',
@@ -307,8 +314,31 @@ await describe({
               ['--no-pantsd', 'export-codegen', '//package/music-player/desktop-app:notices',],
             ],);
             expect(await readFile(join(fixture.checkout, 'dist/music-player-1.2.3-desktop-third-party-licenses.txt',), 'utf8',),)
-              .toBe('license notices\n',);
+              .toBe(notices,);
             expect(run.stdout,).toContain('music-player-1.2.3-desktop-third-party-licenses.txt',);
+          },
+        },),
+        it({
+          name: 'stops before creating dist when the notices name another compiler than the job has',
+          fn: async function otherCompiler() {
+            await using fixture = await createStepFixture();
+            await fixture.writeProgram({ name: 'pants', source: 'process.exit(0);', },);
+            await fixture.writeProgram({ name: 'rustc', source: 'console.log("rustc 1.2.3");', },);
+            await mkdir(join(fixture.checkout, 'package/music-player/desktop-app/target',), { recursive: true, },);
+            await writeFile(
+              join(fixture.checkout, 'package/music-player/desktop-app/target/THIRD-PARTY-LICENSES.txt',),
+              'Compiled into the program from rustc 1.2.2. This is the notice that toolchain ships\n',
+            );
+            const run = await runNotices({
+              fixture,
+              step: 'write-notices',
+              extra: { VERSION: '1.2.3', },
+            },);
+            expect(run.status,).toBe(1,);
+            expect(run.stdout,).toContain('::error::The notices name rustc 1.2.2, and this job builds the program with rustc 1.2.3',);
+            expect(
+              await exists(join(fixture.checkout, 'dist',),),
+            ).toBe(false,);
           },
         },),
         it({

@@ -150,6 +150,7 @@ export async function supervisePiRun(
     maskingArguments,
     sessionForPi,
     copyOfResumedSession,
+    sessionWorkedIn,
   } = await whatPiIsHandedForARun({
     options,
     environment,
@@ -169,7 +170,10 @@ export async function supervisePiRun(
    The run's starts: Pi until one of them takes the prompt, or until the starts or their time run out.
    */
   const starts = await startsOfARun({
-    options,
+    options: (sessionWorkedIn === undefined) ? options : {
+      ...options,
+      sessionWorkedIn,
+    },
     record,
     inbox: settled.inbox,
     deadline: settled.deadline,

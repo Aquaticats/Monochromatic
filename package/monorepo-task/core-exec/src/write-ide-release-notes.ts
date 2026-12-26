@@ -15,14 +15,10 @@
  ```
  */
 
-import {
-  readFile,
-  writeFile,
-} from 'node:fs/promises';
+import { readFile, } from 'node:fs/promises';
 
 import {
   failWith,
-  requiredEnvironment,
   runStep,
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
@@ -30,6 +26,7 @@ import {
   compilersSentence,
   ideReleaseNotes,
 } from './ide-release-notes.ts';
+import { writeReleaseNotes, } from './write-release-notes.ts';
 
 /**
  Reads the compiler line a build leg uploaded.
@@ -65,25 +62,13 @@ async function compilerOf(arch: string,): Promise<string> {
 }
 
 await runStep(async function writeIdeReleaseNotes(): Promise<void> {
-  /**
-   The notes with every value in place.
-   */
-  const notes = ideReleaseNotes({
-    version: requiredEnvironment('VERSION',),
-    sha: requiredEnvironment('SHA',),
-    runUrl: requiredEnvironment('RUN_URL',),
-    tag: requiredEnvironment('TAG',),
-    repository: requiredEnvironment('REPO',),
-    rustc: compilersSentence({
-      x64: await compilerOf('x64',),
-      arm64: await compilerOf('arm64',),
-    },),
+  await writeReleaseNotes(async function notesOf(values): Promise<string> {
+    return ideReleaseNotes({
+      ...values,
+      rustc: compilersSentence({
+        x64: await compilerOf('x64',),
+        arm64: await compilerOf('arm64',),
+      },),
+    },);
   },);
-  await writeFile(
-    'notes.md',
-    notes,
-    'utf8',
-  );
-  process.stdout
-    .write(notes,);
 },);

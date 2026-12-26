@@ -519,7 +519,7 @@ Read the message:
   section 2(b)).
   Reread the badge's file name and license in `logo/README.md` of the Slint repository,
   and move the commit in the image URL to the current Slint `master` head.
-  Then replace `desktop-app/notices/slint-royalty-free-2.0.md` and the SHA-256 in `bin/third-party-notices.mjs`.
+  Then replace `desktop-app/notices/slint-royalty-free-2.0.md` and the SHA-256 in `package/third-party-notices/core/src/slint-license.ts`.
   A new license identifier (a version other than `LicenseRef-Slint-Royalty-free-2.0`) fails the gate first;
   see `doc/troubleshooting/cargo-about-licenseref-text-is-dropped.md` for why the script supplies the text.
   A rewrap by this repository is the other cause,
@@ -538,7 +538,7 @@ Read the message:
   `package/music-player/android-app/app/build.gradle.kts`.
   Only Apache-2.0 is allowed,
   because the notices script carries only its text;
-  another license needs its text added to `desktop-app/bin/third-party-notices.mjs` as well.
+  another license needs its text added to the `licenseTexts` table of `desktop-app/bin/third-party-notices.ts` as well.
 - A desktop build failing in `build.rs` with `MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES is true`,
   or the Android build failing in `thirdPartyLicensesAsset`,
   means the notices file did not reach the build.
@@ -624,6 +624,60 @@ The 0.1.15 release run 47446746918 met one more on its first attempt:
   What that gives up:
   a PipeWire output whose first report underruns now passes the scenario,
   which still requires the stream to be linked to the null sink.
+
+The first run for 0.2.0,
+51918166737 of 2026-12-26,
+published nothing.
+Its Flatpak,
+Alpine and Windows for ARM jobs run in a release and in dry runs only,
+and the last whole dry run was a day old (51770634398),
+so what had changed since then showed there first
+(**Written by Claude**):
+
+- Six tests of the sound loop,
+  on Windows for ARM,
+  and one of them also on Alpine and in the push checks,
+  emptied the ring a thousand times before the thread that reads the next song had run once.
+  They wait for it now (`package/music-player/desktop-app/src/pump_sound_for_tests.rs`).
+- The bar for opening ten thousand songs had no figure for the unoptimized build the tests run in.
+  Windows needs 600 to 667 ms there,
+  alone and beside other tests,
+  so starting the job again would not have helped.
+- A test that starts a `dbus-daemon` used the system's own configuration file,
+  which the Flatpak runtime does not have.
+  It brings its own now.
+- The Alpine container that builds the nested compositor saw only that crate's folder,
+  and the crate had begun to name another one by path.
+  It sees the whole `package/` folder now,
+  as the containers of the desktop app do,
+  and `music-player-alpine-action.unit.test.ts` looks at every container.
+
+The second run,
+51922051945 of 2026-12-26,
+published nothing either
+(**Written by Claude**):
+
+- The push checks at the released commit and the Mac met three more tests that fail when a busy machine delays one thread:
+  the search beside a merge,
+  the folders asked while a song file is open,
+  and a second start while the first one still ends.
+  Each is proven red with a late thread and green with its mend,
+  but for the last,
+  which could not be made red again;
+  its failure now says which place and which levels are there.
+  To find what was left of this kind,
+  the whole suite ran with eight tests at once on two processors:
+  two of 2,521 failed,
+  both by giving up too early.
+- Times decide nothing in the ordinary suite any more
+  ([D184](../../package/music-player/design/decisions.md)).
+- The trial start on Alpine waited for the log line of a list that comes as one piece.
+  Started with one song,
+  the player puts the list together from batches and writes another line.
+- The license notices had moved into `package/third-party-notices/core`,
+  and the Flatpak build takes only the folders it knows.
+  A folder that the player's tests read and no `Cargo.toml` names belongs into `sourceFolders`
+  in `bin/build-flatpak-from-the-commit.ts`.
 
 ### Music Player 0.1.16 rehearsal (2026-12-16T20:50:52-05:00)
 

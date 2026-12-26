@@ -36,6 +36,8 @@ import {
   PANTS_PROGRAM,
   pantsExportCodegenArgsOf,
 } from './pants-task-invocation.ts';
+import { requireNoticesToNameTheCompiler, } from './require-notices-to-name-the-compiler.ts';
+import { makeToolchainTheDefaultOfARunner, } from './rustup-default-toolchain-of-a-runner.ts';
 
 //region The two converted steps
 
@@ -133,6 +135,10 @@ async function installLockedRustTools(): Promise<void> {
   await appendToRunnerFile({
     variable: 'GITHUB_ENV',
     text: `RUSTUP_TOOLCHAIN=${toolchain}\n`,
+  },);
+  await makeToolchainTheDefaultOfARunner({
+    toolchain,
+    cwd: process.cwd(),
   },);
   /**
    Where cargo-binstall is unpacked.
@@ -233,6 +239,10 @@ async function writeDesktopNotices(): Promise<void> {
   await runProgramOrEnd({
     file: PANTS_PROGRAM,
     args: pantsExportCodegenArgsOf({ task: '//package/music-player/desktop-app:notices', },),
+    cwd: process.cwd(),
+  },);
+  await requireNoticesToNameTheCompiler({
+    notices: 'package/music-player/desktop-app/target/THIRD-PARTY-LICENSES.txt',
     cwd: process.cwd(),
   },);
   await runProgramOrEnd({

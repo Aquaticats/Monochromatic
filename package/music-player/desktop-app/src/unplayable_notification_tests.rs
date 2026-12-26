@@ -218,7 +218,7 @@ fn dropping_every_handle_without_shutdown_still_delivers_what_was_posted_and_end
     let notifier = UnplayableNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
     notifier.report(&files(&["a.wav"]));
     drop(notifier);
-    let end = Instant::now() + Duration::from_secs(5);
+    let end = Instant::now() + crate::time_limits_for_tests::A_HANG;
     while calls.lock().expect("not poisoned").is_empty() && Instant::now() < end {
         std::thread::sleep(Duration::from_millis(20));
     }

@@ -18,7 +18,7 @@ use std::sync::{
 };
 
 /// How long a thing that should happen is waited for.
-const PATIENCE: Duration = Duration::from_secs(20);
+const PATIENCE: Duration = crate::time_limits_for_tests::A_HANG;
 /// How long a thing that should not happen is waited for.
 const QUIET: Duration = Duration::from_millis(300);
 /// The place the tests seek to.

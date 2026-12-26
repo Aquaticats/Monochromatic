@@ -1,7 +1,7 @@
 /**
- The "Check the archive" step of `.github/workflows/ide-release.yml`: opens the archive the way a user opens it. The
- program inside it must be the verified one, print the release's version and the notices the release carries, and the
- launcher entry must be valid. This checks the bytes that are attested.
+ The "Check the archive" step of a product's release workflow: opens the archive the way a user opens it. The program
+ inside it must be the verified one, print the release's version and the notices the release carries, and the launcher
+ entry must be valid. This checks the bytes that are attested.
 
  @module
  */
@@ -21,12 +21,10 @@ import {
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
 import {
-  IDE_ARCHIVE_FILES,
-  IDE_DESKTOP_ENTRY,
-  IDE_PROGRAM_NAME,
-  ideNoticesName,
-  ideStageName,
-} from './ide-release-layout.ts';
+  type ReleaseProduct,
+  releaseNoticesName,
+  releaseStageName,
+} from './product-release-layout.ts';
 import { versionLineOf, } from './program-version-line.ts';
 import { runProgramIntoFileOrEnd, } from './run-program-into-file.ts';
 
@@ -72,20 +70,24 @@ async function filesBelow(folder: string,): Promise<readonly string[]> {
 
  @param work - A folder for the two lists
 
+ @param expectedFiles - The files the product's archive holds
+
  @throws {@link StepExitError} With status 1 when the lists differ
 
  @example
  ```ts
- await checkContents({ root: 'unpacked/ide-0.2.0-linux-x64', work: 'unpacked', },);
+ await checkContents({ root: 'unpacked/ide-0.2.0-linux-x64', work: 'unpacked', expectedFiles: IDE_ARCHIVE_FILES, },);
  ```
  */
 async function checkContents(
   {
     root,
     work,
+    expectedFiles,
   }: {
     readonly root: string;
     readonly work: string;
+    readonly expectedFiles: readonly string[];
   },
 ): Promise<void> {
   /**
@@ -95,7 +97,7 @@ async function checkContents(
   /**
    The files a release archive holds.
    */
-  const expected = IDE_ARCHIVE_FILES.join('\n',);
+  const expected = expectedFiles.join('\n',);
   if (listing === expected)
     return;
   say('::error::Unexpected archive contents.',);
@@ -127,16 +129,18 @@ async function checkContents(
 
 /**
  Checks the archive of this leg. Reads `VERSION`, `ARCH`, `PROGRAM` (the verified executable) and `RUNNER_TEMP`, whose
- `ide-assets` folder holds the archive and the notices.
+ `<product.id>-assets` folder holds the archive and the notices.
+
+ @param product - The product released
 
  @throws {@link StepExitError} With status 1 or the failing command's status
 
  @example
  ```ts
- await checkIdeArchive();
+ await checkReleaseArchive(IDE_RELEASE_PRODUCT);
  ```
  */
-export async function checkIdeArchive(): Promise<void> {
+export async function checkReleaseArchive(product: ReleaseProduct,): Promise<void> {
   /**
    The released version.
    */
@@ -144,7 +148,8 @@ export async function checkIdeArchive(): Promise<void> {
   /**
    The name of the archive's top folder.
    */
-  const stageName = ideStageName({
+  const stageName = releaseStageName({
+    product,
     version,
     arch: requiredEnvironment('ARCH',),
   },);
@@ -157,14 +162,17 @@ export async function checkIdeArchive(): Promise<void> {
    */
   const assets = join(
     temporary,
-    'ide-assets',
+    `${product.id}-assets`,
   );
   /**
    The notices file the release carries.
    */
   const notices = join(
     assets,
-    ideNoticesName(version,),
+    releaseNoticesName({
+      product,
+      version,
+    },),
   );
   /**
    Where the archive is unpacked.
@@ -198,6 +206,7 @@ export async function checkIdeArchive(): Promise<void> {
   await checkContents({
     root,
     work: extract,
+    expectedFiles: product.archiveFiles,
   },);
   /**
    The archived program.
@@ -205,7 +214,7 @@ export async function checkIdeArchive(): Promise<void> {
   const archived = join(
     root,
     'bin',
-    IDE_PROGRAM_NAME,
+    product.programName,
   );
   /**
    The version line the archived program prints.
@@ -215,7 +224,7 @@ export async function checkIdeArchive(): Promise<void> {
   /**
    The line it must print.
    */
-  const expected = `${IDE_PROGRAM_NAME} ${version}`;
+  const expected = `${product.programName} ${version}`;
   if (printed !== expected) {
     say(`::error::The archived program printed '${printed}', expected '${expected}'.`,);
     throw new StepExitError(1,);
@@ -270,7 +279,7 @@ export async function checkIdeArchive(): Promise<void> {
       root,
       'share',
       'applications',
-      IDE_DESKTOP_ENTRY,
+      product.desktopEntry,
     ),],
     cwd: process.cwd(),
   },);

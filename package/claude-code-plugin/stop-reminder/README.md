@@ -91,12 +91,18 @@ The judge picks one of the following situations.
 - `leaves_open_work` asks it to address work it can do itself.
   This label was added on 2026-10-19 after the announcement check missed a list of unfinished items.
 - `waits_on_user` directs the agent to the host's question tool unless a question is already pending or unanswered.
-- `waits_on_background_work` initially blocks if Claude Code reports no running job and the current turn's
-  transcript holds no host evidence of a live peer session.
+- `waits_on_background_work` initially blocks if Claude Code reports no running job and the reply does not wait
+  for a live peer session.
   A running job,
   Codex's unknown job state,
-  or that evidence releases the wait.
-  Without evidence it blocks and the reminder tells the agent to list the peer sessions.
+  or such a peer releases the wait.
+  A peer counts when the current turn's transcript holds host evidence of it
+  and the reply speaks of it,
+  by its name or as "session".
+  Words such as "this session" mean the agent's own and do not count.
+  Otherwise it blocks,
+  and the reminder tells the agent to look at the output of a run that should be going
+  and to list the peer sessions.
   A `ListAgents` result counts only when it lists a busy peer session,
   and evidence from before the last human turn does not count.
   The hook reads the Code Mode `ListAgents` record captured from Claude Code 2.1.347 (a virtual assistant call

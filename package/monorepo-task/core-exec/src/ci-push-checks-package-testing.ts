@@ -25,6 +25,7 @@ export {
 } from './ci-push-checks-package-tests-window.ts';
 export {
   buildLayoutOf,
+  unitTestBuildFoldersOf,
   type PackageNeeds,
   type PackageNeedsReader,
 } from './ci-push-checks-package-tests-builds.ts';
@@ -67,7 +68,6 @@ export {
   packageTestsShardFoldersOf,
   packageTestsShardMatrixOf,
   packageTestsShardWorksOf,
-  testedPackageMillisecondsOf,
 } from './ci-push-checks-package-tests-shards.ts';
 export {
   PACKAGE_PART_TARGET_MILLISECONDS,
@@ -79,16 +79,25 @@ export {
 export {
   averageFileMillisecondsOf,
   fileMillisecondsOf,
+  longestFirstFilesOf,
   packageMeasuredMillisecondsOf,
+  testedPackageMillisecondsOf,
+  TYPE_CHECK_MILLISECONDS,
+  unknownFileMillisecondsOf,
+} from './ci-push-checks-package-test-file-times.ts';
+export {
   packageTestPartitionOf,
   packageTestWorkPartOf,
   packageTestWorksOf,
   packageTestWorksOfSelection,
-  TYPE_CHECK_MILLISECONDS,
   unitTestFilesOfPackage,
   workKeyOf,
   type PackageTestWork,
 } from './ci-push-checks-package-test-parts-of-packages.ts';
+export {
+  PACKAGE_TESTS_RUNNER_PROCESSORS,
+  unitTestFilesAtATime,
+} from './root-unit-test-discovery-workers.ts';
 export {
   fileTimesFromJobLog,
   fileTimeTextOfLine,
@@ -122,13 +131,21 @@ export {
   type PackageTestTarget,
 } from './ci-push-checks-package-tests-targets.ts';
 export {
+  allRunnerNeedWays,
   environmentNeededBy,
   legNeedsOf,
+  runnerNeedWayOf,
   stepsNeededBy,
   type LegNeeds,
   type NeededStep,
   type PackageRunnerNeed,
 } from './ci-push-checks-package-tests-runner-needs.ts';
+export {
+  CORE_EXEC_PACKAGE_FOLDER,
+  jobProgramNoteOf,
+  sampleTestRunWaysOf,
+  type TestRunSample,
+} from './ci-push-checks-package-tests-sample.ts';
 export {
   addressOf,
   closureInputsOf,
@@ -142,12 +159,12 @@ export { pantsTargetAddressOf, } from './pants-task-invocation.ts';
 export {
   ownBuildsOf,
   type OwnBuildTarget,
-  type PackageOwnBuild,
 } from './ci-push-checks-package-tests-builds.ts';
 export {
   PACKAGE_TEST_OWN_BUILDS,
   PACKAGE_TEST_RUNNER_NEEDS,
 } from './ci-push-checks-tested-package-runner-needs.data.ts';
+export type { PackageOwnBuild, } from './ci-push-checks-package-tests-runner-needs.ts';
 export {
   actionFilesUsedBy,
   importClosureOf,

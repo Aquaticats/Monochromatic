@@ -16,9 +16,8 @@ It needs Linux with systemd.
 # in any folder
 secret set GH_TOKEN      # asks for the value and does not show it
 secret rules             # opens your editor
-secret shell             # starts a shell with stand-ins
-gh pr list               # works as usual in there
-exit
+secret init              # gives every new terminal stand-ins
+gh pr list               # works as usual in a new terminal
 ```
 
 - `secret list` shows the names of your secrets and where each may go.
@@ -32,24 +31,141 @@ exit
 - `secret set NAME` asks for the value first.
   `sudo` comes after it,
   and with that you confirm the change.
+- Before `sudo` asks,
+  `secret` always says what you are about to allow.
+  A question without such a line does not come from `secret`.
 - For a value with several lines,
   type `secret set NAME < file`.
+- `secret before-bios-update` belongs before every BIOS update,
+  as [its own section](#before-a-bios-update) explains.
+
+## Two master keys
+
+Every secret is locked with a master key,
+and the installation makes two of them.
+For a new secret,
+`secret set` asks whether you could simply get it again if this computer were gone.
+
+- Yes,
+  such as an API key from a website:
+  the master key `this-computer` locks it.
+  It opens only on this computer,
+  so a stolen disk or a copy of your backup is useless for it.
+  You have nothing to keep.
+- No,
+  such as the password of your backup:
+  the master key `with-a-copy` locks it.
+  `secret key` shows that master key,
+  and you keep a copy of it elsewhere,
+  such as in a password manager.
+  Without the copy these secrets are lost with this computer.
+
+`secret list` says which master key a secret has.
+It keeps that one until you remove the secret.
+In a script,
+`secret set --master-key this-computer NAME` answers the question in advance.
+`secret new-master-key NAME` makes another master key,
+if you want to keep more things apart.
+
+### How tightly `this-computer` is locked
+
+The installation asks this if your computer offers a choice.
+
+1.  To this computer,
+    with its security chip (TPM).
+    Somebody who has the whole computer and starts it with a system of their own could still open these secrets.
+2.  Also to its startup check as it is now (Secure Boot).
+    This stops somebody who turns the check off to do that,
+    and it is what the installation recommends.
+3.  Also to its BIOS as it is now.
+    This stops somebody who replaces the BIOS with a manipulated one.
+
+`secret install --lock-to chip`,
+`secure-boot` or `bios` changes it later.
+
+Without a chip,
+or when the chip does not work,
+the master key is locked to this disk.
+Everything works then,
+but whoever gets a copy of the whole disk can open the secrets of `this-computer`.
+With Secure Boot turned off,
+it is locked to the chip alone.
+The installation and `secret check` tell you when it is so.
+If you turn Secure Boot on later,
+type `secret install` afterwards,
+and it asks how tightly.
+
+## Before a BIOS update
+
+Type this first:
+
+```sh
+# in any folder
+secret before-bios-update
+```
+
+Then do the update.
+After the next start of the computer there is nothing left to do:
+`secret` locks its master keys to the computer again by itself.
+Until that start,
+whoever gets a copy of the whole disk could open the secrets of `this-computer`.
+
+Type it as well before you
+
+- change settings of the BIOS,
+  above all those of Secure Boot and of the security chip (TPM),
+- install an update for `UEFI dbx`,
+  which `fwupdmgr` offers and which changes the lists of Secure Boot.
+
+If you start the computer for something else in between,
+type it again.
+
+### If you forgot it
+
+Some updates change nothing that matters,
+and then everything works as before.
+Otherwise the secrets of `this-computer` do not open any more.
+`secret check` says so.
+
+- If you changed a setting,
+  change it back and start the computer again.
+  Everything is as before.
+- If not,
+  type `secret after-bios-update`.
+  It makes a new master key and names the secrets that need a new value.
+  The old master key is kept,
+  in case it opens again one day.
+
+Secrets that are locked with `with-a-copy` are never affected.
 
 ## In every terminal
 
-With one line in the settings of fish,
-every new terminal has stand-ins and you type programs as usual.
-
-```fish
-# ~/.config/fish/config.fish, below everything that changes PATH
-test -x /usr/local/bin/secret; and status is-interactive; and /usr/local/bin/secret init fish | source
+```sh
+# in any folder
+secret init
 ```
+
+It shows fish,
+bash and zsh,
+if they are on your computer,
+and you tick the ones that should have stand-ins in every new terminal.
+All of them are ticked at first,
+and one that you turned down stays without a tick.
+You then type programs as usual.
+The installation shows the same list.
+A tick adds one line at the end of the file that the shell reads,
+and taking the tick away removes it again.
+To see that line,
+type `secret init fish`.
 
 - Changed rules count from the next command on,
   also in terminals that are already open.
+  In bash it is the next prompt.
 - A rule with `inFolders` counts in these folders and in everything inside them.
   Its variables are there after `cd` into one,
   and gone after `cd` out of it.
+  In bash that counts from the next prompt,
+  and not yet in `cd project && program`.
 - A program that needs `secret run` is typed as usual too,
   if its rule names one path.
   fish cannot send such a program into the background with `&`.
@@ -65,7 +181,9 @@ test -x /usr/local/bin/secret; and status is-interactive; and /usr/local/bin/sec
   A firewall that asks about each program sees `/usr/local/bin/secret` for all of them.
 - The service stays for as long as such a terminal is open.
 
-bash and other shells have no such line yet and use `secret shell`.
+Any other shell can use `secret shell`.
+Where everything is there already,
+that says so and starts nothing.
 
 ## Seeing it in the prompt
 
@@ -219,6 +337,8 @@ If a folder comes first in which your programs can write,
 one of them could put a false `secret` there and get what you type.
 `secret check` names the folder,
 and the line that puts `/usr/local/bin` in front.
+In a terminal that `secret init` prepared this cannot happen,
+so nothing is said there.
 That line has to stay below every other line that changes `PATH`.
 
 ## When a program does not work
@@ -247,11 +367,11 @@ That line has to stay below every other line that changes `PATH`.
   as with every `ssh-agent`.
 - Your own programs,
   if `sudo` never asks for your password.
-  Any of them can then become the administrator and read the key.
+  Any of them can then become the administrator and read the master keys.
   `secret check` tells you when that is so.
 - The minutes after you confirmed something else with `sudo`.
   In most setups it does not ask again in that terminal for a while,
-  and any program running there can then read the key.
+  and any program running there can then read the master keys.
   Only `secret` itself asks every time.
   `sudo --reset-timestamp` ends that time at once.
 - A program that changes the settings of your shell.
@@ -267,17 +387,17 @@ That line has to stay below every other line that changes `PATH`.
 ```sh
 # in the folder with the program
 ./secret install         # asks for your password
-secret uninstall         # takes everything away but your secrets
+secret uninstall         # takes everything away but your secrets, also from the files of your shells
 ```
 
 - `~/.config/secret/` belongs to the administrator.
-  It has the key,
+  It has the master keys,
   the secrets,
   the rules and a folder for app passwords in it.
-  A backup of your home folder copies all of it but the key.
-  Keep a copy of the key elsewhere.
+  A backup that runs as yourself copies all of it but the master keys.
 - The secrets are in the format of [age](https://age-encryption.org/v1).
-  `age --decrypt --identity key secrets/NAME.age` opens one without this program.
+  With the line from `secret key` in a file called `key`,
+  `age --decrypt --identity key NAME.with-a-copy.age` opens one without this program.
   It takes a recent `age`:
   1.3.1 can do it and 1.1.1 cannot.
 - `/usr/local/bin/secret` has a group of its own.

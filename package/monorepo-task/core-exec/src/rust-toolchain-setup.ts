@@ -36,6 +36,7 @@ import {
   runStep,
   say,
 } from './github-actions-step-support.ts';
+import { makeToolchainTheDefaultOfARunner, } from './rustup-default-toolchain-of-a-runner.ts';
 
 //region The lock's row and the step's name for it
 
@@ -197,7 +198,8 @@ async function addRequestedComponents(
 //region The whole step
 
 /**
- Installs the toolchain the lock names, hands it to the job through `GITHUB_ENV`, and prints the compiler it got.
+ Installs the toolchain the lock names, hands it to the job through `GITHUB_ENV` and to Pants tasks as rustup's default,
+ and prints the compiler it got.
 
  The print is `rustc --version --verbose` read through `rustup run`, because this step's own environment predates the line
  it appended: the release, the commit and the host of the compiler are then in the log of every job that builds with it,
@@ -242,6 +244,10 @@ async function installLockedRustToolchain(): Promise<void> {
   await appendToRunnerFile({
     variable: 'GITHUB_ENV',
     text: `${TOOLCHAIN_VARIABLE}=${recorded}\n`,
+  },);
+  await makeToolchainTheDefaultOfARunner({
+    toolchain: recorded,
+    cwd: process.cwd(),
   },);
   await addRequestedComponents({
     lock,

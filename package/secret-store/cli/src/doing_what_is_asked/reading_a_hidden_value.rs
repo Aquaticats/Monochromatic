@@ -120,7 +120,7 @@ const TAKE_ALL_BACK: u8 = 0x15;
 /// ```ts
 /// class Hidden { [Symbol.dispose]() { process.stdin.setRawMode(false); } }
 /// ```
-struct Hidden {
+pub struct Hidden {
     /// How the terminal was before.
     before: Termios,
 }
@@ -146,7 +146,7 @@ impl Hidden {
     /// ```ts
     /// constructor()
     /// ```
-    fn begin() -> io::Result<Hidden> {
+    pub fn begin() -> io::Result<Hidden> {
         let before: Termios = tcgetattr(io::stdin())?;
         let mut hidden: Termios = before.clone();
         hidden.local_modes &= !(LocalModes::ECHO | LocalModes::ICANON | LocalModes::ISIG);

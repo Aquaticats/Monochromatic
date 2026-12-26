@@ -137,6 +137,7 @@ use secret_store::{
     },
     keeping_secrets_in_files::{
         app_passwords::FolderOfAppPasswords,
+        master_keys::MasterKeys,
         names_of_secrets::SecretName,
         one_file_for_each_secret::FolderOfSecrets,
         the_key::TheKey,
@@ -280,7 +281,7 @@ impl Trial {
             stand_ins,
             secrets,
             app_passwords: FolderOfAppPasswords::at(folder.clone()),
-            key,
+            keys: MasterKeys::only(key),
             certificates: SiteCertificates::from_text(&ours.certificate, &ours.key)
                 .expect("can be read"),
             outside: Outside::trusting(trusting(&theirs)).expect("can be used"),

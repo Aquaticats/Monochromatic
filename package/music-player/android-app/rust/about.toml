@@ -1,5 +1,5 @@
 # cargo-about configuration for the license notices of the Android app's native library (libmusicplayer_native.so).
-# The android-app `notices` target (../BUILD) runs ../../desktop-app/bin/third-party-notices.mjs from this folder;
+# The android-app `notices` target (../BUILD) runs ../../desktop-app/bin/third-party-notices.ts from this folder;
 # it checks every crate against this file with `cargo-about generate --frozen --fail` and writes the APK's
 # THIRD-PARTY-LICENSES.txt. Decision: ../../../../doc/decision/music-player-third-party-licenses.md.
 

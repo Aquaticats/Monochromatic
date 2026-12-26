@@ -13,6 +13,8 @@ use crate::folder_question::hung_drive::HungDrive;
 use crate::peakcache::CacheHandle;
 use crate::refresh_test_support::TempTree;
 use crate::session::Session;
+/// Holds a time to its limit in a release build and only prints it in the ordinary suite.
+use crate::time_limits_for_tests::hold_to_the_limit;
 use std::path::{
     Path,
     PathBuf,
@@ -26,7 +28,7 @@ use std::time::{
     Instant,
 };
 
-const PROMPT: Duration = Duration::from_secs(20);
+const PROMPT: Duration = crate::time_limits_for_tests::A_HANG;
 /// The place stored for the chosen folder.
 const PLACE: f64 = 41.0;
 /// A place inside the tone fixture,
@@ -862,10 +864,7 @@ fn a_named_song_is_loaded_within_the_press_bar_while_the_walk_is_held() {
     }
     let took: Duration = started.elapsed();
     println!("NAMED SONG loaded in {:?}", took);
-    assert!(
-        took < PRESS_BAR,
-        "the named song waited {took:?} for a walk that was held, longer than the press bar {PRESS_BAR:?}"
-    );
+    hold_to_the_limit(took, PRESS_BAR, "loading a named song beside a held walk");
     drop(gate);
     rig.wait_for_the_list_with("music/a.flac", 3);
     quit(rig.controller);

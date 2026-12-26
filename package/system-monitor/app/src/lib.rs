@@ -7,6 +7,10 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `licenses.rs`:
+//!   the license notices the program carries
+//! - `command_line.rs`:
+//!   the options the program accepts
 //! - `history.rs`:
 //!   the last readings of every line
 //! - `thinning.rs`:
@@ -113,6 +117,8 @@ mod arrangement;
 /// resizing,
 /// stacking and hiding graphs.
 mod arranging;
+/// The options the program accepts.
+mod command_line;
 /// What the pointer is in the middle of.
 mod doing;
 /// The outlines of a graph.
@@ -141,6 +147,8 @@ mod history;
 mod known_lines;
 /// How the window is drawn.
 mod launcher;
+/// The license notices the program carries.
+mod licenses;
 /// Lines and readings for tests.
 #[cfg(test)]
 mod lines_for_tests;
@@ -208,5 +216,17 @@ mod window_settings;
 mod window_state;
 
 // `pub use` hands an item on under this crate's own name, like `export { ... } from`.
+/// What the command line can ask for.
+pub use crate::command_line::{
+    HELP_TEXT,
+    Request,
+    VERSION_LINE,
+    parse_arguments,
+};
+/// The license notices and the printer.
+pub use crate::licenses::{
+    NOTICES,
+    write_notices,
+};
 /// Opens the window and runs until it is closed.
 pub use crate::program::run;

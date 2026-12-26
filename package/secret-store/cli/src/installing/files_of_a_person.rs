@@ -100,22 +100,17 @@ use crate::certificates_for_sites::the_authority::{
 use crate::installing::texts_for_other_programs::FIRST_RULES;
 
 /// What:
-/// The key,
-/// the secrets and replacing a file at once.
+/// Replacing a file at once.
 /// Why:
-/// A new key is made only when there are no secrets yet.
+/// A reader never sees half of one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FolderOfSecrets, TheKey } from '../keeping_secrets_in_files/index.ts';
+/// import { writeInOneStep } from '../keeping_secrets_in_files/writing_a_file_in_one_step.ts';
 /// ```
-use crate::keeping_secrets_in_files::{
-    one_file_for_each_secret::FolderOfSecrets,
-    the_key::TheKey,
-    writing_a_file_in_one_step::{
-        Access,
-        write_in_one_step,
-    },
+use crate::keeping_secrets_in_files::writing_a_file_in_one_step::{
+    Access,
+    write_in_one_step,
 };
 
 /// What:
@@ -184,7 +179,7 @@ const FOR_THE_OWNER: u32 = 0o700;
 /// ```ts
 /// const A_KEY = { mode: 0o600 };
 /// ```
-const A_KEY: Access = Access {
+pub const A_KEY: Access = Access {
     mode: 0o600,
     group: None,
 };
@@ -198,7 +193,7 @@ const A_KEY: Access = Access {
 /// ```ts
 /// const FOR_EVERYONE = { mode: 0o644 };
 /// ```
-const FOR_EVERYONE: Access = Access {
+pub const FOR_EVERYONE: Access = Access {
     mode: 0o644,
     group: None,
 };
@@ -254,6 +249,7 @@ pub fn prepare_the_folder(person: &Person) -> Result<TheFolder, String> {
         (".", FOR_THE_GROUP),
         (folder_files::SECRETS, PASSED_ON_TO_FILES),
         (folder_files::APP_PASSWORDS, PASSED_ON_TO_FILES),
+        (folder_files::MASTER_KEYS, FOR_THE_GROUP),
     ] {
         let inside: PathBuf = folder.at(name);
         make_a_folder(&inside, FOR_THE_OWNER)?;
@@ -266,7 +262,6 @@ pub fn prepare_the_folder(person: &Person) -> Result<TheFolder, String> {
             &inside,
         )?;
     }
-    make_the_key(&folder)?;
     let rules: PathBuf = folder.at(folder_files::RULES);
     if !is_there(&rules)? {
         put(&rules, FIRST_RULES.as_bytes(), FOR_EVERYONE)?;
@@ -275,30 +270,31 @@ pub fn prepare_the_folder(person: &Person) -> Result<TheFolder, String> {
 }
 
 /// What:
-/// Makes the key if there is none.
+/// Opens the folder of a person,
+/// if it is the one from the installation.
 /// Why:
-/// If there are secrets already,
-/// a new key could not open any of them.
-/// The person then has to bring the old one back.
+/// A program could have put another one in its place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function makeTheKey(folder: TheFolder): void
+/// function openTheFolderOf(person: Person): TheFolder
 /// ```
-fn make_the_key(folder: &TheFolder) -> Result<(), String> {
-    let path: PathBuf = folder.at(folder_files::KEY);
-    if is_there(&path)? {
-        return Ok(());
-    }
-    let secrets: FolderOfSecrets = FolderOfSecrets::at(folder.at(folder_files::SECRETS));
-    return match secrets.what_is_there() {
-        Ok(found) if found.names.is_empty() => {
-            put(&path, TheKey::new_random().to_text().as_bytes(), A_KEY)
+pub fn open_the_folder_of(person: &Person) -> Result<TheFolder, String> {
+    let record: PathBuf = state_of(person.number).join(state_files::NUMBER_OF_THE_FOLDER);
+    let recorded: u64 = match fs::read_to_string(&record) {
+        Ok(text) => match text.trim().parse::<u64>() {
+            Ok(number) => number,
+            Err(problem) => return Err(format!("{} is damaged: {problem}", record.display())),
+        },
+        Err(_) => {
+            return Err(format!(
+                "it is not installed for {} yet; type: secret install",
+                person.name
+            ));
         }
-        Ok(found) => Err(format!(
-            "there are {} secrets and the key for them is missing; put your copy of it at ~/.config/secret/key and try again",
-            found.names.len()
-        )),
+    };
+    return match TheFolder::open(&folder_of(person), ADMINISTRATOR, Some(recorded)) {
+        Ok(folder) => Ok(folder),
         Err(problem) => Err(problem.to_string()),
     };
 }
