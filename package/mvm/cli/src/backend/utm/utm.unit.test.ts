@@ -394,6 +394,16 @@ async function readAgentPlist({
 
 //endregion Fixtures
 
+/**
+ Answer of one list call in the gone-note create control.
+ */
+type ListingResult =
+  | { readonly failed: false; }
+  | {
+    readonly failed: true;
+    readonly error: unknown;
+  };
+
 await describe({
   name: 'the UTM backend on Mac stand-ins',
   concurrency: 1,
@@ -1021,10 +1031,7 @@ await describe({
               pauseRelease: release,
             },),
           );
-          const listing = (async function runListing(): Promise<
-            | { readonly failed: false }
-            | { readonly failed: true; readonly error: unknown }
-          > {
+          const listing = (async function runListing(): Promise<ListingResult> {
             try {
               await utmBackend.list({ host: world.alias, },);
               return { failed: false, };

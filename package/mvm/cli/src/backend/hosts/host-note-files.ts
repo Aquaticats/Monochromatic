@@ -297,7 +297,11 @@ export async function readHostNoteFiles({
   /**
    Sources read from every answer line.
    */
-  const lines = answer.stdout.split('\n',);
+  /**
+   Standard output of the host read.
+   */
+  const stdout = answer.stdout;
+  const lines = stdout.split('\n',);
   /**
    Sources state before any answer line was read.
    */

@@ -145,10 +145,16 @@ export async function readHostNotes({
       name: file.name,
       text: file.text,
     },);
-    if ((parsed.kind === 'damaged') || seenAttempts.has(parsed.note.attempt))
+    if (parsed.kind === 'damaged')
       continue;
-    notes.push(parsed.note,);
-    seenAttempts.add(parsed.note.attempt,);
+    /**
+     The whole note read from this file.
+     */
+    const note = parsed.note;
+    if (seenAttempts.has(note.attempt,))
+      continue;
+    notes.push(note,);
+    seenAttempts.add(note.attempt,);
   }
   /**
    Old single notes file's text, absent when it stands not there.

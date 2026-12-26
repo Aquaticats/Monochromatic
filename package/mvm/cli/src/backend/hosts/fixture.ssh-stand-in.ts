@@ -2475,7 +2475,7 @@ async function main(): Promise<number> {
   /**
    Remote words of this invocation.
    */
-  const remoteWords = parsed.remoteWords;
+  const { remoteWords, } = parsed;
   /**
    Remote words joined for the pause check.
    */

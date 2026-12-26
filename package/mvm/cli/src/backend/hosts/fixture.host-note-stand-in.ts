@@ -37,7 +37,11 @@ export const SSH_STAND_IN: string = join(
  */
 export const SHORT_RUNTIME: string = await (async function makeShortRuntime(): Promise<string> {
   await mkdir(
-    join(homedir(), 'temp', 'agent',),
+    join(
+      homedir(),
+      'temp',
+      'agent',
+    ),
     { recursive: true, },
   );
   return await mkdtemp(join(
@@ -57,12 +61,33 @@ export type HostNoteWorld = {
   readonly state: string;
 };
 
+/**
+ The variables and callback one withEnv call carries.
+ */
+export type WithEnvArgs<T> = {
+  readonly env: Readonly<Record<string, string>>;
+  readonly fn: () => Promise<T>;
+};
+
 //endregion Constants
 
 //region World and environment
 
 /**
  Builds stand-in environment for one world.
+
+ @param alias - host alias in the stand-in
+
+ @param root - host root folder on this computer
+
+ @param state - ssh stand-in state folder
+
+ @returns environment variables naming that world
+
+ @example
+ ```ts
+ const env = envOf({ alias: 'mac-host', root, state });
+ ```
  */
 export function envOf({
   alias,
@@ -77,11 +102,17 @@ export function envOf({
     MVM_FAKE_HOST_ALIAS: alias,
     MVM_FAKE_SSH_DIR: state,
     [HOST_ROOT_FOLDER_ENV]: root,
-    [HOSTS_FILE_ENV]: join(state, 'hosts.jsonc',),
+    [HOSTS_FILE_ENV]: join(
+      state,
+      'hosts.jsonc',
+    ),
     MVM_HOST_COMMAND_TIMEOUT_MS: '30000',
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '500',
-    MVM_HOST_SSH_COMMAND: JSON.stringify([process.execPath, SSH_STAND_IN,],),
+    MVM_HOST_SSH_COMMAND: JSON.stringify([
+      process.execPath,
+      SSH_STAND_IN,
+    ],),
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
   };
 }
@@ -103,16 +134,16 @@ export function envOf({
 export async function withEnv<T>({
   env,
   fn,
-}: {
-  readonly env: Readonly<Record<string, string>>;
-  readonly fn: () => Promise<T>;
-},): Promise<T> {
+}: WithEnvArgs<T>,): Promise<T> {
   /**
    Variables before this call, to restore after.
    */
   const prior = new Map<string, string>();
   for (const [key, value,] of Object.entries(env,)) {
-    prior.set(key, process.env[key] ?? '',);
+    prior.set(
+      key,
+      process.env[key] ?? '',
+    );
     process.env[key] = value;
   }
   /**
@@ -122,7 +153,10 @@ export async function withEnv<T>({
     [Symbol.dispose](): void {
       for (const [key, value,] of prior) {
         if (value === '')
-          Reflect.deleteProperty(process.env, key,);
+          Reflect.deleteProperty(
+            process.env,
+            key,
+          );
         else
           process.env[key] = value;
       }
@@ -134,31 +168,65 @@ export async function withEnv<T>({
 /**
  Makes a host root and ssh state folder and writes one host's world and hosts
  file entry.
+
+ @returns the throwaway world folder, root and ssh state
+
+ @example
+ ```ts
+ const world = await makeWorld();
+ ```
  */
 export async function makeWorld(): Promise<HostNoteWorld> {
   /**
    Folder holding this world's host root and ssh state.
    */
-  const folder = await mkdtemp(join(homedir(), 'temp', 'agent', 'nhw-',),);
+  const folder = await mkdtemp(join(
+    homedir(),
+    'temp',
+    'agent',
+    'nhw-',
+  ),);
   /**
    Root folder mvm keeps its files in on the stand-in host.
    */
-  const root = join(folder, 'host-root',);
+  const root = join(
+    folder,
+    'host-root',
+  );
   /**
    State folder of the stand-in ssh.
    */
-  const state = join(folder, 'ssh-state',);
-  await mkdir(root, { recursive: true, },);
-  await mkdir(state, { recursive: true, },);
+  const state = join(
+    folder,
+    'ssh-state',
+  );
+  await mkdir(
+    root,
+    { recursive: true, },
+  );
+  await mkdir(
+    state,
+    { recursive: true, },
+  );
   await writeFile(
-    join(state, 'mac-host.json',),
+    join(
+      state,
+      'mac-host.json',
+    ),
     JSON.stringify({ mode: 'ok', },),
   );
   await writeFile(
-    join(state, 'hosts.jsonc',),
+    join(
+      state,
+      'hosts.jsonc',
+    ),
     JSON.stringify({ hosts: { 'mac-host': { backends: ['utm',], }, }, },),
   );
-  return { folder, root, state, };
+  return {
+    folder,
+    root,
+    state,
+  };
 }
 
 //endregion World and environment
@@ -167,6 +235,19 @@ export async function makeWorld(): Promise<HostNoteWorld> {
 
 /**
  Builds one note.
+
+ @param attempt - attempt identifier
+
+ @param name - machine name
+
+ @param state - note state, ready when absent
+
+ @returns one test note
+
+ @example
+ ```ts
+ const note = noteOf({ attempt: 'a-1', name: 'mac-1' });
+ ```
  */
 export function noteOf({
   attempt,
@@ -190,12 +271,28 @@ export function noteOf({
     pid: 1,
   };
   return state === 'making'
-    ? { ...base, state, }
-    : { ...base, machineId: `machine-${attempt}`, state, };
+    ? {
+      ...base,
+      state,
+    }
+    : {
+      ...base,
+      machineId: `machine-${attempt}`,
+      state,
+    };
 }
 
 /**
  Writes one note into the host's notes folder directly.
+
+ @param note - note to write
+
+ @param root - host root folder
+
+ @example
+ ```ts
+ await writeNoteFile({ note, root });
+ ```
  */
 export async function writeNoteFile({
   note,
@@ -203,19 +300,35 @@ export async function writeNoteFile({
 }: {
   readonly note: HostNote;
   readonly root: string;
-}): Promise<void> {
+},): Promise<void> {
   await mkdir(
-    join(root, 'notes',),
+    join(
+      root,
+      'notes',
+    ),
     { recursive: true, },
   );
   await writeFile(
-    join(root, 'notes', `${note.attempt}.json`,),
+    join(
+      root,
+      'notes',
+      `${note.attempt}.json`,
+    ),
     `${JSON.stringify(note)}\n`,
   );
 }
 
 /**
  Whether a path stands.
+
+ @param path - path to look at
+
+ @returns whether it exists
+
+ @example
+ ```ts
+ const there = await pathStands('/a/b');
+ ```
  */
 export async function pathStands(path: string,): Promise<boolean> {
   try {
@@ -231,6 +344,13 @@ export async function pathStands(path: string,): Promise<boolean> {
 
 /**
  Waits for a file to stand, bounded.
+
+ @param path - path to wait for
+
+ @example
+ ```ts
+ await waitForFile(reached);
+ ```
  */
 export async function waitForFile(path: string,): Promise<void> {
   /**
@@ -249,12 +369,33 @@ export async function waitForFile(path: string,): Promise<void> {
 
 /**
  Counts the stand-in ssh calls in a state folder.
+
+ @param state - ssh stand-in state folder
+
+ @returns number of logged ssh calls
+
+ @example
+ ```ts
+ const calls = await hostCallCount({ state });
+ ```
  */
 export async function hostCallCount({ state, }: { readonly state: string; },): Promise<number> {
   try {
-    return (await readFile(join(state, 'calls.jsonl',), 'utf8',))
-      .split('\n',)
-      .filter(Boolean,).length;
+    /**
+     Log of ssh invocations.
+     */
+    const callLog = await readFile(
+      join(
+        state,
+        'calls.jsonl',
+      ),
+      'utf8',
+    );
+    /**
+     Lines of the call log.
+     */
+    const callLines = callLog.split('\n',);
+    return callLines.filter(Boolean,).length;
   }
   catch (error: unknown) {
     if (!Error.isError(error,))
