@@ -513,6 +513,17 @@ mod kind_shell_path_entries;
 mod kind_shell_path_shell_files;
 
 /// What:
+///  `markdown_cut_points` says where a Markdown text may be cut.
+/// Why:
+///  Parts of a split text must begin at a paragraph and never inside a code block.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function overflowStartOffset(source: string, skipBytes: number): number | undefined
+/// ```
+mod markdown_cut_points;
+
+/// What:
 ///  `kind_split_lines` implements the `split-lines` kind:
 /// split one UTF-8 text file on line boundaries into byte-bounded files under a directory,
 /// optionally skipping a leading byte prefix already covered elsewhere,
@@ -578,6 +589,18 @@ pub mod kind_toml_keys;
 /// export class RuleRegistry { register(kind: string, builder: RuleBuilder): void; build(config: Config): Rule[] }
 /// ```
 pub mod registry;
+
+/// What:
+///  `plan_report` holds what a planned run learned,
+/// and who writes and reads each path.
+/// Why:
+///  Fresh and cached rule plans are entered and judged by the same code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type PlanReport = { owners: Map<string, string>; errors: Diagnostic[] };
+/// ```
+mod plan_report;
 
 /// What:
 ///  `plan` runs every rule in config order against a view and validates the whole run.
