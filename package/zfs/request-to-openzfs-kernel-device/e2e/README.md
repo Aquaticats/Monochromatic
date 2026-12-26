@@ -235,6 +235,9 @@ which `prepare` only asserts;
 forwarded for a backend that has no named catalogue size.
 `--delete-after <duration>` is forwarded to `mvm create`,
 which has Google Cloud delete the machine after that time and refuses it on other providers.
+`zfs-add-suite` gives each of its guests at Google Cloud such an end by itself,
+the sum of the bounds of the steps that guest runs,
+so a run that is killed leaves no machine standing.
 `--kernel-release <release>` names the kernel the prepared guest must boot,
 and defaults to the release the guest answers with,
 printed before anything is built against it.
