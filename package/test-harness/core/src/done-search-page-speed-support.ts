@@ -134,7 +134,11 @@ function expectedSearchTitles(query: string,): string[] {
   const needle = query.toLowerCase();
   return MADE_UP_TASKS
     .filter(function mentionsQuery(task,): boolean {
-      return [task.title, task.description, ...task.tags,]
+      return [
+        task.title,
+        task.description,
+        ...task.tags,
+      ]
         .some(function contains(text,): boolean {
           return text.toLowerCase()
             .includes(needle,);
@@ -254,7 +258,11 @@ async function startDoneServerProcess({
         [HOST_VARIABLE]: LOOPBACK_HOST,
         [COMPLETIONS_URL_VARIABLE]: UNREACHABLE_COMPLETIONS_URL,
       },
-      stdio: ['ignore', 'pipe', 'pipe',],
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
       timeout: SERVER_LIFETIME_MS,
     },
   );
@@ -262,9 +270,12 @@ async function startDoneServerProcess({
    Standard error lines collected to explain a failure to start.
    */
   const errorOutput: string[] = [];
-  server.stderr.on('data', function collectError(chunk: Buffer,) {
-    errorOutput.push(String(chunk,),);
-  },);
+  server.stderr.on(
+    'data',
+    function collectError(chunk: Buffer,): void {
+      errorOutput.push(String(chunk,),);
+    },
+  );
   /**
    Promise that resolves once the server process ends.
    */
@@ -404,17 +415,25 @@ export async function answerDoneSearchFirstUse({
     .fill(SEARCH_QUERY,);
   await page.waitForURL(function isSearchResults(url,): boolean {
     return (url.pathname === SEARCH_PATH)
-      && (url.searchParams.get('q',) === SEARCH_QUERY);
+      && (url.searchParams
+        .get('q',) === SEARCH_QUERY);
   },);
   /**
    First title the made-up tasks require in the results.
    */
-  const expectedTitle = EXPECTED_SEARCH_TITLES[0];
+  const expectedTitle = EXPECTED_SEARCH_TITLES
+    .at(0,);
   if (expectedTitle === undefined)
     throw new Error(`the made-up tasks hold no title matching ${SEARCH_QUERY}`,);
-  await expect(
-    page.getByRole('button', { name: expectedTitle, exact: true, },),
-  ).toBeVisible();
+  /**
+   Button the result card shows for the expected title.
+   */
+  const expectedCard = page.getByRole('button', {
+    name: expectedTitle,
+    exact: true,
+  },);
+  await expect(expectedCard,)
+    .toBeVisible();
   /**
    Titles the task cards show once the results are drawn.
    */
@@ -435,11 +454,13 @@ export async function answerDoneSearchFirstUse({
     query: SEARCH_QUERY,
     titles,
   };
-  expect(answer,).toEqual({
-    query: SEARCH_QUERY,
-    titles: EXPECTED_SEARCH_TITLES,
-  },);
-  process.stdout.write(`${pageName} page answered its first input: ${JSON.stringify(answer,)}\n`,);
+  expect(answer,)
+    .toEqual({
+      query: SEARCH_QUERY,
+      titles: EXPECTED_SEARCH_TITLES,
+    },);
+  process.stdout
+    .write(`${pageName} page answered its first input: ${JSON.stringify(answer,)}\n`,);
 }
 
 //endregion First use
