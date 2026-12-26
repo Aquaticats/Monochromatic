@@ -7082,7 +7082,9 @@ whose slot shows no mount and no folder,
 and whose slot claim no living command holds:
 it publishes `<slot>.swept` in place of the records it takes,
 then those records go with one line each saying so,
-so `doctor` tells the slot apart from a folder a person deleted by hand,
+so `doctor` tells the slot apart from a folder a person deleted by hand;
+the next add that registers that slot name removes the mark,
+whichever route copies the worktree.
 and any other record gets its reason written once into its attempt record for `doctor` to show.
 An add at `snapshotted`,
 `cloned`,
@@ -24572,6 +24574,10 @@ so it must not run beside the relink of the same worktree,
 nor beside that worktree's trash emptying,
 its snapshot ahead,
 or the delete of its subvolume.
+A filling whose worktree has a relink record pending,
+claimed or being recovered stays pending without spending a try;
+a relink claim whose holder process is gone is taken back at once,
+so the filling does not wait for a dead process's lease.
 The prewarm of another worktree runs beside it.
 The filling holds its worktree's turn for its whole run,
 and the relink,

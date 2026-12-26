@@ -252,3 +252,42 @@ fn a_clone_needs_its_own_creation_record_and_the_whole_matching_lock() {
     assert_eq!(creation(), None, "new binding at the same pathname");
     assert!(!added_by_the_wrapper(admin, &one.slot));
 }
+
+/// What:
+///  A fresh ZFS add that records its clone binding clears an old swept mark of the same slot.
+/// Why:
+///  The mark describes an earlier cut-off add's folder,
+///  not the clone this add has just completed and registered;
+///  keeping it would hide a later hand deletion from doctor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recordClone(common, slot, binding); expect(exists(mark)).toBe(false);
+/// ```
+#[cfg(target_os = "linux")]
+#[test]
+fn a_zfs_add_clears_the_slots_swept_mark() {
+    use super::record_clone;
+    use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
+        binding_encoding::FolderIdentity,
+        binding_words::Phase,
+        fixture_zfs_binding_record::{a_registered_slot, publish_under, record_naming},
+        lock_words::lock_file_bytes,
+        registration_home::{SWEPT_CUT_OFF_ADD_SUFFIX, home_folder, slot_of},
+    };
+    let one = a_registered_slot("zfs-add-swept-mark");
+    let admin = &one.registration;
+    let mut binding = record_naming(Phase::Filled, &one.slot, admin, Some(one.pointer.clone()));
+    binding.repository = one.common.as_os_str().as_encoded_bytes().to_vec();
+    binding.repository_identity = FolderIdentity::of_folder(&one.common).expect("common folder");
+    binding.registration_identity = Some(FolderIdentity::of_folder(admin).expect("registration"));
+    publish_under(&one.common, &binding, "one");
+    std::fs::write(admin.join("locked"), lock_file_bytes(&binding.nonce)).expect("managed lock");
+    let home = home_folder(&one.common);
+    std::fs::create_dir_all(home.as_path()).expect("the record folder");
+    let slot: String = slot_of(one.slot.as_path()).expect("the slot name");
+    let mark: PathBuf = home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"));
+    std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
+    record_clone(&one.common, &one.slot, &binding).expect("fresh add");
+    assert!(!mark.exists(), "the ZFS add cleared the old mark");
+}

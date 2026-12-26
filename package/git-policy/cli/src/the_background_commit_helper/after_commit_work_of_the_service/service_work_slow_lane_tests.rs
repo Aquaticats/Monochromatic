@@ -36,7 +36,29 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that
     SERVICE_KINDS,
     SLOW_KINDS,
 };
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next_of;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::{
+    claim_next_of,
+    claim_next,
+};
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery::requeue_expired;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
+    RECOVERING,
+    parse_claim_name,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::{
+    CopyOwner,
+    copy_owner_of_process,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::{
+    CLAIMANTS,
+    TAG_LENGTH,
+};
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use std::process::{
+    Child,
+    Command,
+};
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
@@ -186,6 +208,10 @@ struct Counted {
     trashes: AtomicUsize,
     /// How many reviews ran.
     reviews: AtomicUsize,
+    /// How many fillings ran.
+    prewarms: AtomicUsize,
+    /// How many relinks ran.
+    relinks: AtomicUsize,
 }
 
 impl WorkHandlers for Counted {
@@ -217,6 +243,22 @@ impl WorkHandlers for Counted {
         &self,
         _item: &WorkItem,
     ) -> Verdict {
+        return Verdict::Done;
+    }
+
+    fn prewarm(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        self.prewarms.fetch_add(1, Ordering::SeqCst);
+        return Verdict::Done;
+    }
+
+    fn relink(
+        &self,
+        _item: &WorkItem,
+    ) -> Verdict {
+        self.relinks.fetch_add(1, Ordering::SeqCst);
         return Verdict::Done;
     }
 }
@@ -1728,5 +1770,171 @@ fn a_filling_starts_while_other_work_stands_in_the_queue() {
     );
     let _let_go = held.let_go.send(());
     drop(lane);
+    remove(staged.root.as_path());
+}
+
+fn a_relink_record(staged: &Stage) -> WorkItem {
+    return WorkItem {
+        kind: WorkKind::Relink,
+        repository: staged.repo.clone(),
+        git_dir: staged.repo.join(".git"),
+        branch_ref: String::from("refs/heads/main"),
+        oid: String::from("7777777777777777777777777777777777777777"),
+        parent: String::new(),
+        created: String::from("2026-11-10T18:20:53.000Z"),
+        tries: 0,
+        transport: false,
+    };
+}
+
+fn a_filling_record(staged: &Stage) -> WorkItem {
+    return WorkItem {
+        kind: WorkKind::Prewarm,
+        repository: staged.repo.clone(),
+        git_dir: staged.repo.join(".git"),
+        branch_ref: String::from("refs/monochromatic/cargo-prewarm"),
+        oid: String::from("cccccccccccccccccccccccccccccccccccccccc"),
+        parent: String::from("not a payload"),
+        created: String::from("2026-11-10T18:20:53.000Z"),
+        tries: 0,
+        transport: false,
+    };
+}
+
+fn age_pending(work: &Path, prefix: &str, seconds: u64) {
+    let pending: PathBuf = state_directory(work, PENDING);
+    for entry in std::fs::read_dir(pending).expect("pending").flatten() {
+        if entry.file_name().to_string_lossy().starts_with(prefix) {
+            let file = std::fs::File::open(entry.path()).expect("the record");
+            file.set_modified(std::time::SystemTime::now() - Duration::from_secs(seconds))
+                .expect("age the record");
+        }
+    }
+}
+
+async fn drain_slow_kinds(
+    git_dir: &Path,
+    handlers: Arc<Counted>,
+    kinds: &'static [WorkKind],
+) -> Option<Duration> {
+    return drain_the_slow_work_of_kinds_awaiting(
+        git_dir,
+        handlers.as_ref(),
+        HOUSEKEEPING_OF_ONE_ROUND,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE,
+        TheHostOfABatch::Stated(LARGE_HOST),
+        kinds,
+    )
+    .await;
+}
+
+#[test]
+fn a_filling_older_than_a_pending_relink_waits_then_runs_after_the_relink() {
+    let staged: Stage = stage("slow-lane-filling-after-pending-relink");
+    let git_dir: PathBuf = staged.repo.join(".git");
+    let work: PathBuf = work_directory(git_dir.as_path());
+    let relink: WorkItem = a_relink_record(&staged);
+    let filling: WorkItem = a_filling_record(&staged);
+    enqueue(work.as_path(), &relink).expect("relink written");
+    enqueue(work.as_path(), &filling).expect("filling written");
+    age_pending(work.as_path(), "prewarm-", 60);
+    let counted: Arc<Counted> = Arc::new(Counted::default());
+    let waited: Option<Duration> = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_slow_kinds(
+        git_dir.as_path(),
+        Arc::clone(&counted),
+        PREWARM_KINDS,
+    ));
+    assert!(waited.is_some(), "the filling left a later look");
+    assert_eq!(counted.prewarms.load(Ordering::SeqCst), 0, "the filling did not start");
+    assert!(
+        names_in_at(work.as_path(), PENDING).iter().any(|name| name.starts_with("prewarm-")),
+        "the filling stayed pending without spending a try"
+    );
+    assert!(names_in_at(work.as_path(), CLAIMED).is_empty());
+    let _ = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_slow_kinds(
+        git_dir.as_path(),
+        Arc::clone(&counted),
+        OTHER_SLOW_KINDS,
+    ));
+    assert_eq!(counted.relinks.load(Ordering::SeqCst), 1, "the relink ran first");
+    let _ = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_slow_kinds(
+        git_dir.as_path(),
+        Arc::clone(&counted),
+        PREWARM_KINDS,
+    ));
+    assert_eq!(counted.prewarms.load(Ordering::SeqCst), 1, "the filling ran after the relink");
+    remove(staged.root.as_path());
+}
+
+#[test]
+fn a_filling_waits_while_another_living_process_holds_the_relink_claim() {
+    let staged: Stage = stage("slow-lane-filling-after-held-relink");
+    let git_dir: PathBuf = staged.repo.join(".git");
+    let work: PathBuf = work_directory(git_dir.as_path());
+    let relink: WorkItem = a_relink_record(&staged);
+    let filling: WorkItem = a_filling_record(&staged);
+    enqueue(work.as_path(), &relink).expect("relink written");
+    enqueue(work.as_path(), &filling).expect("filling written");
+    age_pending(work.as_path(), "relink-", 60);
+    let claimed = claim_next(work.as_path(), &ClaimTime::read())
+        .expect("claim")
+        .expect("the relink");
+    assert!(claimed.name.starts_with("relink-"));
+    let counted: Arc<Counted> = Arc::new(Counted::default());
+    let waited: Option<Duration> = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_slow_kinds(
+        git_dir.as_path(),
+        Arc::clone(&counted),
+        PREWARM_KINDS,
+    ));
+    assert!(waited.is_some(), "the filling left a later look");
+    assert_eq!(counted.prewarms.load(Ordering::SeqCst), 0, "the filling did not start");
+    assert!(names_in_at(work.as_path(), PENDING).iter().any(|name| name.starts_with("prewarm-")));
+    remove(staged.root.as_path());
+}
+
+#[test]
+fn a_filling_runs_after_a_dead_relink_holder_is_taken_back() {
+    let staged: Stage = stage("slow-lane-filling-after-dead-relink");
+    let git_dir: PathBuf = staged.repo.join(".git");
+    let work: PathBuf = work_directory(git_dir.as_path());
+    let relink: WorkItem = a_relink_record(&staged);
+    enqueue(work.as_path(), &relink).expect("relink written");
+    let taken: ClaimTime = ClaimTime::read();
+    let claimed = claim_next(work.as_path(), &taken)
+        .expect("claim")
+        .expect("the relink");
+    let (generation, _stamp) = parse_claim_name(claimed.name.as_str()).expect("a claim's name");
+    let record: PathBuf = work.join(CLAIMANTS).join(&generation[..TAG_LENGTH]);
+    let mut command: Command = Command::new("sleep");
+    command.arg("60");
+    let mut child: Child = spawn_owned(&mut command).expect("a process");
+    let owner: CopyOwner = copy_owner_of_process(child.id()).expect("its name");
+    child.kill().expect("kill");
+    let _status = wait_within(child, Duration::from_secs(5)).expect("reaped");
+    std::fs::write(record.join("process"), owner.token()).expect("the dead claimant");
+    let moved: usize = requeue_expired(
+        work.as_path(),
+        &taken.advanced(Duration::from_millis(1)),
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE,
+        5,
+    );
+    assert_eq!(moved, 1, "the dead relink claim was taken back at once");
+    assert!(names_in_at(work.as_path(), PENDING).iter().any(|name| name.starts_with("relink-")));
+    assert!(names_in_at(work.as_path(), RECOVERING).is_empty());
+    let filling: WorkItem = a_filling_record(&staged);
+    enqueue(work.as_path(), &filling).expect("filling written");
+    let counted: Arc<Counted> = Arc::new(Counted::default());
+    let _ = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_slow_kinds(
+        git_dir.as_path(),
+        Arc::clone(&counted),
+        OTHER_SLOW_KINDS,
+    ));
+    assert_eq!(counted.relinks.load(Ordering::SeqCst), 1);
+    let _ = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_slow_kinds(
+        git_dir.as_path(),
+        Arc::clone(&counted),
+        PREWARM_KINDS,
+    ));
+    assert_eq!(counted.prewarms.load(Ordering::SeqCst), 1, "the filling ran once the dead relink was cleared");
     remove(staged.root.as_path());
 }

@@ -209,6 +209,8 @@ pub(crate) struct ClaimsOfALook {
     pub(crate) waiting_for_programs: Vec<Reading>,
     /// The landed sweeps it left waiting because another sweep of the repository is running.
     pub(crate) waiting_for_sweep: Vec<LandedSweepWaiting>,
+    /// The filling records it left pending because a relink of their worktree is pending or claimed.
+    pub(crate) waiting_for_relink: Vec<String>,
 }
 
 /// What:
@@ -241,6 +243,7 @@ pub(crate) fn claim_all_of(
     let mut claimed: Vec<Claimed> = Vec::new();
     let mut waiting_for_programs: Vec<Reading> = Vec::new();
     let mut waiting_for_sweep: Vec<LandedSweepWaiting> = Vec::new();
+    let mut waiting_for_relink: Vec<String> = Vec::new();
     let claims_pushes: bool = kinds.contains(&WorkKind::Push);
     let claims_sweeps: bool = kinds.contains(&WorkKind::LandedSweep);
     // What: whether this look already claimed a landed sweep of this directory.
@@ -281,6 +284,10 @@ pub(crate) fn claim_all_of(
             waiting_for_sweep.push(waiting);
             continue;
         }
+        if filling_waits_for_relink(id.as_str(), work_dir) {
+            waiting_for_relink.push(String::from(id));
+            continue;
+        }
         // Each claim carries the reading of the moment it is taken, not of the start of the round, which a long round makes
         //  most of a lease old.
         if let Some(taken) = take_entry(
@@ -299,6 +306,7 @@ pub(crate) fn claim_all_of(
         claimed,
         waiting_for_programs,
         waiting_for_sweep,
+        waiting_for_relink,
     });
 }
 
@@ -332,6 +340,7 @@ pub(crate) fn claim_batch_of(
     let mut claimed: Vec<Claimed> = Vec::new();
     let mut waiting_for_programs: Vec<Reading> = Vec::new();
     let mut waiting_for_sweep: Vec<LandedSweepWaiting> = Vec::new();
+    let mut waiting_for_relink: Vec<String> = Vec::new();
     // What: whether this look already claimed a landed sweep of this directory.
     // Why:  one sweep at a time per repository, and the running registry covers sweeps another look started.
     // In TS: `let claimedSweep = false;`
@@ -385,6 +394,10 @@ pub(crate) fn claim_batch_of(
                 waiting_for_sweep.push(waiting);
                 continue;
             }
+            if filling_waits_for_relink(id.as_str(), work_dir) {
+                waiting_for_relink.push(String::from(id));
+                continue;
+            }
             if kind != WorkKind::Push && taken >= limit {
                 break;
             }
@@ -418,6 +431,7 @@ pub(crate) fn claim_batch_of(
                 claimed,
                 waiting_for_programs,
                 waiting_for_sweep,
+                waiting_for_relink,
             });
         }
     }
@@ -425,7 +439,75 @@ pub(crate) fn claim_batch_of(
         claimed,
         waiting_for_programs,
         waiting_for_sweep,
+        waiting_for_relink,
     });
+}
+
+/// What:
+///  Whether the pending record `id` is a filling that must stay pending because a relink record of its worktree is pending,
+///  claimed or being recovered.
+/// Why:
+///  A filling writes inside its worktree,
+///  and the relink of that worktree runs its tool installs there too,
+///  so the filling never runs before or beside that relink.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const waits = (id, workDir) => {
+///   if (!id.startsWith('prewarm-')) return false;
+///   const item = decode(read(join(workDir, 'pending', id)));
+///   return ['pending', 'claimed', 'recovering'].some((state) => readdir(join(workDir, state)).some((name) => name.startsWith('relink-') && decode(read(join(workDir, state, name))).repository === item.repository));
+/// };
+/// ```
+fn filling_waits_for_relink(
+    id: &str,
+    work_dir: &Path,
+) -> bool {
+    if !id.starts_with(format!("{}-", WorkKind::Prewarm.name()).as_str()) {
+        return false;
+    }
+    let text: String = match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(state_directory(work_dir, PENDING).join(id).as_path()) {
+        Ok(text) => text,
+        Err(_unreadable) => return false,
+    };
+    let item: WorkItem = match WorkItem::decode(text.as_str()) {
+        Ok(decoded) => decoded,
+        Err(_refused) => return false,
+    };
+    return relink_record_stands_for(work_dir, item.repository.as_path());
+}
+
+/// What:
+///  Whether any relink record of `repository` is pending,
+///  claimed or being recovered.
+/// Why:
+///  A filling leaves its record where it is while a relink of the same worktree can still run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const relinkStands = (workDir, repository) => ['pending', 'claimed', 'recovering'].some((state) => entriesOf(workDir, state).some((name) => name.startsWith('relink-') && decode(read(join(workDir, state, name))).repository === repository));
+/// ```
+fn relink_record_stands_for(
+    work_dir: &Path,
+    repository: &Path,
+) -> bool {
+    for state in [PENDING, CLAIMED, RECOVERING] {
+        for (name, _modified) in entries_oldest_first(work_dir, state) {
+            if !name.starts_with(format!("{}-", WorkKind::Relink.name()).as_str()) {
+                continue;
+            }
+            let path: PathBuf = state_directory(work_dir, state).join(name.as_str());
+            let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(path.as_path()) else {
+                continue;
+            };
+            if let Ok(item) = WorkItem::decode(text.as_str())
+                && item.repository.as_path() == repository
+            {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -547,9 +629,14 @@ fn take_entry(
         return Ok(None);
     }
     // What: `*kind == WorkKind::Push` compares the value behind the reference with the push kind.
-    // Why:  Who holds a push is written down before the claim exists, so no claim of a push looks abandoned.
-    if *kind == WorkKind::Push {
+    // Why:  Who holds a push or a relink is written down before the claim exists, so a claim of either is judged by its
+    //  holder and not by its lease alone.
+    if *kind == WorkKind::Push || *kind == WorkKind::Relink {
         crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::announce_claimant(work_dir);
+    }
+    // A filling of a worktree leaves its record pending while a relink of that worktree can still run.
+    if *kind == WorkKind::Prewarm && filling_waits_for_relink(id, work_dir) {
+        return Ok(None);
     }
     let name: String = claim_file_name(id, new_generation()?.as_str(), now);
     let staged: PathBuf = state_directory(work_dir, RECOVERING).join(name.as_str());

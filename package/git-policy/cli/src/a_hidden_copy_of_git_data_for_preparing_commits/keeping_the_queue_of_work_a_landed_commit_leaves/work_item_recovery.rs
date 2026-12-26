@@ -63,6 +63,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
     LeaseRanOut,
     forget_the_records_of_ended_claimants,
     holder_of_a_push,
+    holder_of_a_relink,
     lease_left,
 };
 /// Import the judgement's answers and the writer of this process's record.
@@ -273,11 +274,20 @@ pub fn next_claim_expiry(
             }
             // What: `match` picks by what can be told about the holder.
             // Why:  A gone holder's push, and the push a gone holder's program still sends, are looked at again after the
-            //  short pause a look takes for no time left, rather than at the end of the lease.
-            let left: Duration = match holder_of_a_push(work_dir, name.as_str()) {
-                Claimant::Gone | Claimant::PushRuns => Duration::ZERO,
-                Claimant::Runs | Claimant::Unjudged => {
-                    lease_left(now, &stamp_of_entry(name.as_str(), modified), lease)
+            //  short pause a look takes for no time left, rather than at the end of the lease; a relink claim is looked at
+            //  again after the short pause too, so a holder that ended is noticed without waiting a whole lease.
+            let held: Claimant = match holder_of_a_push(work_dir, name.as_str()) {
+                Claimant::Unjudged => holder_of_a_relink(work_dir, name.as_str()),
+                judged => judged,
+            };
+            let left: Duration = if name.starts_with(format!("{}-", WorkKind::Relink.name()).as_str()) {
+                Duration::ZERO
+            } else {
+                match held {
+                    Claimant::Gone | Claimant::PushRuns => Duration::ZERO,
+                    Claimant::Runs | Claimant::Unjudged => {
+                        lease_left(now, &stamp_of_entry(name.as_str(), modified), lease)
+                    }
                 }
             };
             least = Some(match least {
@@ -401,7 +411,9 @@ fn recover(
 ) -> Option<Option<WorkItem>> {
     let id: &str = id_of_entry(name);
     // Each take is by a process that may hold the claim for a moment, so it is written down like a claim's taker.
-    if id.starts_with(format!("{}-", WorkKind::Push.name()).as_str()) {
+    if id.starts_with(format!("{}-", WorkKind::Push.name()).as_str())
+        || id.starts_with(format!("{}-", WorkKind::Relink.name()).as_str())
+    {
         announce_claimant(work_dir);
     }
     // A claim by an earlier release was not checked when it was queued;

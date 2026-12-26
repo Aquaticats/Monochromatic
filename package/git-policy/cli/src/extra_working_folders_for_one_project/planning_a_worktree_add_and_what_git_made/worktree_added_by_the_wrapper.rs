@@ -33,6 +33,7 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::waits_logs_names_and_checksums_used_everywhere::reading_the_pathnames_git_prints_and_the_hook_paths_it_configures::hooks_path_values::without_the_terminator;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_registration_proof::registration_of;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::clear_swept_mark;
 #[cfg(target_os = "linux")]
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::{
     binding_record::BindingRecord,
@@ -94,6 +95,7 @@ pub fn record(
 ) -> Result<(), String> {
     let admin: PathBuf =
         registration_of(common_dir, worktree).map_err(RegistrationRefusal::into_words)?;
+    clear_swept_mark(common_dir, worktree)?;
     let mut bytes: Vec<u8> = worktree.as_os_str().as_bytes().to_vec();
     bytes.push(b'\n');
     return write_creation(&admin, &bytes);
@@ -236,6 +238,7 @@ pub(crate) fn record_clone(
             "the completed add, registration and managed lock do not agree",
         ));
     }
+    clear_swept_mark(common, slot)?;
     return write_creation(&admin, &clone_marker(binding));
 }
 

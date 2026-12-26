@@ -38,6 +38,11 @@ use git_policy_cli::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::b
 use git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::is_subvolume_root;
 use git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::read_mount_facts;
 use git_policy_cli::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_notices::DESTROY_NOTICE;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+    SWEPT_CUT_OFF_ADD_SUFFIX,
+    home_folder,
+    slot_of,
+};
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -914,5 +919,40 @@ fn every_clone_option_makes_a_snapshot_with_a_clean_status() {
     for entry in std::fs::read_dir(fixture.root.as_path()).expect("list") {
         eprintln!("LEFT {:?}", entry.expect("entry").file_name());
     }
+    remove(&fixture);
+}
+
+/// What:
+///  An ordinary add that registers a slot name clears an old swept mark of that name.
+/// Why:
+///  The mark describes an earlier cut-off add's folder,
+///  not the worktree the wrapper has just registered;
+///  keeping it would make doctor explain away a later deletion by hand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// write(mark); wrapped(repo, ['worktree', 'add', '-b', 'topic', '../topic']); expect(exists(mark)).toBe(false);
+/// ```
+#[test]
+fn an_ordinary_add_clears_the_slots_swept_mark() {
+    let fixture: Fixture = fixture("ordinary-add-swept");
+    if !on_btrfs_or_acknowledged(&fixture, "ordinary-add-swept") {
+        remove(&fixture);
+        return;
+    }
+    let repo: PathBuf = populated_repository(&fixture, false);
+    let destination: PathBuf = fixture.root.join("topic");
+    let slot: String = slot_of(destination.as_path()).expect("the slot name");
+    let home: PathBuf = home_folder(repo.join(".git").as_path());
+    std::fs::create_dir_all(home.as_path()).expect("the record folder");
+    let mark: PathBuf = home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"));
+    std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
+    let created: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "-b", "topic", "../topic"],
+    );
+    assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
+    assert!(!mark.exists(), "the ordinary add cleared the old mark");
     remove(&fixture);
 }

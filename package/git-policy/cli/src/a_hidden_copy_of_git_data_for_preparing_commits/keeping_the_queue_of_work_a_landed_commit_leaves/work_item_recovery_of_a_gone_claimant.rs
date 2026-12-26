@@ -141,7 +141,11 @@ impl ClaimExpiry for LeaseRanOut<'_> {
         // What: `match` picks one answer per variant of `Claimant`.
         // Why:  A gone holder frees a push at once, and anything else waits the lease. That holds for a push that still
         //       runs too: nothing ends one that hangs, a second push of the same commit does no harm, and none at all does.
-        return match holder_of_a_push(self.work_dir, claim) {
+        let holder: Claimant = match holder_of_a_push(self.work_dir, claim) {
+            Claimant::Unjudged => holder_of_a_relink(self.work_dir, claim),
+            judged => judged,
+        };
+        return match holder {
             Claimant::Gone => true,
             Claimant::PushRuns | Claimant::Runs | Claimant::Unjudged => {
                 self.now.elapsed_since(stamp) > self.lease
@@ -172,6 +176,31 @@ pub(crate) fn holder_of_a_push(
     }
     // What: `let Some((generation, _stamp)) = ... else` unpacks the pair or leaves.
     // Why:  A claim of an earlier release names no generation.
+    let Some((generation, _stamp)) = parse_claim_name(claim) else {
+        return Claimant::Unjudged;
+    };
+    return claimant_of(work_dir, generation);
+}
+
+/// What:
+///  What can be told about the holder of a relink claim,
+///  which is `Unjudged` for every other claim.
+/// Why:
+///  A relink the add runs itself in another process is a claim held by that process,
+///  and a filling of the same worktree waits while it is held;
+///  a killed process must not keep the filling waiting for a whole lease.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holderOfARelink = (workDir, claim) => isRelink(claim) ? claimantOf(workDir, generationOf(claim)) : 'unjudged';
+/// ```
+pub(crate) fn holder_of_a_relink(
+    work_dir: &Path,
+    claim: &str,
+) -> Claimant {
+    if !claim.starts_with(format!("{}-", WorkKind::Relink.name()).as_str()) {
+        return Claimant::Unjudged;
+    }
     let Some((generation, _stamp)) = parse_claim_name(claim) else {
         return Claimant::Unjudged;
     };

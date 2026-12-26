@@ -44,6 +44,30 @@ pub const BINDING_SUFFIX: &str = ".binding";
 pub(crate) const RETIRED_MOUNT_SUFFIX: &str = ".retired";
 
 /// What:
+///  Removes the mark the cut-off add sweep leaves at a slot when a new worktree takes that slot name.
+/// Why:
+///  An old mark describes an old add's folder,
+///  not the worktree now registered under that name;
+///  a later worktree that is deleted by hand must not be explained away by it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// clearSweptMark(commonDir, destination); // unlink `${slotOf(destination)}.swept`
+/// ```
+pub(crate) fn clear_swept_mark(
+    common_dir: &Path,
+    destination: &Path,
+) -> Result<(), String> {
+    let slot: String = slot_of(destination)?;
+    let mark: PathBuf = home_folder(common_dir).join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"));
+    return match std::fs::remove_file(mark.as_path()) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(format!("the swept mark {} cannot be removed ({error})", mark.display())),
+    };
+}
+
+/// What:
 ///  The mark the cut-off add sweep leaves in place of the records it removes.
 /// Why:
 ///  Doctor reads it to say the recorded folder is missing because a cut-off add left no clone,

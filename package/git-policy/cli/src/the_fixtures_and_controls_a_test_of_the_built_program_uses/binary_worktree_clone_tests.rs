@@ -53,6 +53,11 @@ use git_policy_cli::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_
     is_subvolume_root,
 };
 use git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_rung_limits::the_smallest_mean_tracked_file;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+    SWEPT_CUT_OFF_ADD_SUFFIX,
+    home_folder,
+    slot_of,
+};
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -673,5 +678,45 @@ fn a_source_over_the_changed_path_cut_says_gits_checkout_wrote_the_worktree() {
         repo.as_path(),
         fixture.root.join("plain").as_path(),
     );
+    remove(&fixture);
+}
+
+/// What:
+///  A reflink add that registers a slot name clears an old swept mark of that name.
+/// Why:
+///  The mark belongs to an earlier cut-off add's folder,
+///  not to the worktree this add has just created and registered;
+///  a later hand deletion must not be explained by the old mark.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// write(mark); wrapped(repo, ['worktree', 'add', '-b', 'topic', '../topic']); expect(exists(mark)).toBe(false);
+/// ```
+#[test]
+fn a_reflink_add_clears_the_slots_swept_mark() {
+    let name: &str = "a_reflink_add_clears_the_slots_swept_mark";
+    let fixture: Fixture = fixture("reflink-add-swept");
+    if !on_a_reflink_capable_fixture(&fixture, name) {
+        remove(&fixture);
+        return;
+    }
+    let repo: PathBuf = ordinary_repository(&fixture);
+    let destination: PathBuf = fixture.root.join("topic");
+    let slot: String = slot_of(destination.as_path()).expect("the slot name");
+    let home: PathBuf = home_folder(repo.join(".git").as_path());
+    std::fs::create_dir_all(home.as_path()).expect("the record folder");
+    let mark: PathBuf = home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"));
+    std::fs::write(mark.as_path(), b"cut-off add\n").expect("an old mark");
+    let created: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "-b", "topic", "../topic"],
+    );
+    assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
+    assert!(
+        is_subvolume_root(destination.as_path()).expect("probe"),
+        "the reflink ladder served the add"
+    );
+    assert!(!mark.exists(), "the reflink add cleared the old mark");
     remove(&fixture);
 }

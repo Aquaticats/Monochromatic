@@ -245,6 +245,12 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
             });
         }
         crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::landed_sweeps_waiting(work_dir.as_path(), claims.waiting_for_sweep.as_slice(), &mut look_again);
+        if !claims.waiting_for_relink.is_empty() {
+            look_again = Some(match look_again {
+                Some(sooner) => sooner.min(LOOK_AGAIN_AFTER_DEFERRING),
+                None => LOOK_AGAIN_AFTER_DEFERRING,
+            });
+        }
         let claimed: Vec<Claimed> = claims.claimed;
         for item in &claimed {
             held.hold(item);
