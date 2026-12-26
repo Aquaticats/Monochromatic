@@ -97,14 +97,16 @@ a ready note of that name refuses as a name in use.
 `leftovers` names what lies in that folder without a note and removes nothing.
 Everything else on the host is somebody's and is never listed,
 counted or ended.
-Making a machine on those backends is not built yet:
-`create` refuses after reading the hosts file,
-the files hold the note written before a machine,
-the hold for one maker at a time,
-which is asked once a second and names its holder's process,
-computer,
-time and file,
-and the memory check.
+The `windows-sandbox` backend makes one sandbox at a time on the Windows host:
+`create` starts it under an identity mvm chose through a temporary scheduled task in the signed-in session,
+`exec`,
+`push` and `pull` name that identity with `--expect-sandbox`,
+and `destroy` ends exactly the sandbox the note names.
+A sandbox already open is refused and touched in no way;
+a create cut off in the middle leaves a note whose next clean-up ends exactly its sandbox.
+The `hyper-v` and `utm` backends still refuse making a machine,
+holding the note written before a machine,
+the hold for one maker at a time and the memory check.
 
 ## Backends
 
