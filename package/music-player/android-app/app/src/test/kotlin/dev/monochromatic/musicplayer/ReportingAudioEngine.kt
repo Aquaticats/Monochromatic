@@ -27,6 +27,9 @@ class ReportingAudioEngine : AudioEngine {
     /** Every seek position the controller asked for, in seconds and in order, which a resume case reads. */
     val seeks: MutableList<Double> = mutableListOf()
 
+    /** True when a seek only sends its message, so the playhead moves when a case sets it on a later frame. */
+    var seekDeferred: Boolean = false
+
     /** Number of times the controller asked the engine to pause. */
     var pauseCount: Int = 0
 
@@ -100,10 +103,12 @@ class ReportingAudioEngine : AudioEngine {
         setPlaying(false)
     }
 
-    /** Records the seek position and moves the playhead there, as the real engine's worker does. */
+    /** Records the seek position and moves the playhead there, as the real engine's worker does, unless deferred. */
     override fun seekTo(positionSec: Double) {
         seeks += positionSec
-        positionSecValue = positionSec
+        if (!seekDeferred) {
+            positionSecValue = positionSec
+        }
     }
 
     /** Ignores the output gain, which no row test reads. */
