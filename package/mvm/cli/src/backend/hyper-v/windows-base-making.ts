@@ -288,7 +288,8 @@ export function parseWindowsStallLines(stdout: string,): WindowsStallLines {
     }
     if (trimmed.startsWith('DISCS_RELEASED ',)) {
       found.discsReleased = trimmed.split(' ',)
-        .at(-1,);
+        .at(-1,)
+        ?? '';
       continue;
     }
     if (trimmed.startsWith('DISCS_FAILED ',)) {

@@ -49,16 +49,14 @@ import {
   HYPER_V_DISK_FILE,
 } from './create-facts.ts';
 import { baseFolderOf, } from './base-image-facts.ts';
-import {
-  HYPERV_WINDOWS_DIRECT_MILLISECONDS,
-  windowsBaseOf,
-} from './windows-base-making.ts';
-import { windowsBaseOf as windowsBasePathOf, } from './windows-base.ts';
+import { HYPERV_WINDOWS_DIRECT_MILLISECONDS, } from './windows-base-making.ts';
+import { windowsBaseOf, } from './windows-base.ts';
 import {
   HYPERV_WINDOWS_GUEST_USER,
   windowsCredentialsPathOf,
 } from './windows-base-facts.ts';
 import {
+  parseWindowsPictureLines,
   windowsMachineComputerName,
   windowsMachineMarker,
   WINDOWS_MACHINE_PICTURE_FILE,
@@ -76,10 +74,9 @@ import {
   windowsMachineStartScript,
 } from './windows-machine-scripts.ts';
 import {
+  keepStallPicture,
   parseWindowsDirectLook,
-  parseWindowsPictureLines,
 } from './windows-base-making.ts';
-import { keepStallPicture, } from './windows-base-making.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -497,7 +494,7 @@ export async function createWindowsHyperVMachine({
   /**
    Path of the read-only Windows base, made or renewed as needed.
    */
-  const baseDiskPath = await windowsBasePathOf({
+  const baseDiskPath = await windowsBaseOf({
     host: {
       alias,
       backends: ['hyper-v',],
