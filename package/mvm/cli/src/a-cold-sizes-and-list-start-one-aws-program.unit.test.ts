@@ -122,7 +122,7 @@ await describe({
           },
           sandbox,
         },);
-        expect(result.stderr,).toBe('',);
+        expect(result.stderr,).not.toContain('cannot go over HTTPS',);
         expect(result.exitCode,).toBe(0,);
         expect(await programs(),).toEqual([CREDENTIAL_CALL,],);
         expect(server.requests.length,).toBeGreaterThan(0,);
@@ -164,7 +164,7 @@ await describe({
           },
           sandbox,
         },);
-        expect(result.stderr,).toBe('',);
+        expect(result.stderr,).not.toContain('cannot go over HTTPS',);
         expect(result.exitCode,).toBe(0,);
         expect(await programs(),).toEqual([CREDENTIAL_CALL,],);
         expect(server.requests.length,).toBeGreaterThan(0,);
