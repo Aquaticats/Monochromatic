@@ -150,11 +150,50 @@ its password is made per base,
 written to `windows-credentials.json` in the base folder by `icacls` readable only by the account that runs mvm and SYSTEM,
 and passed to host PowerShell scripts on standard input alone,
 never on a command line and never printed.
-What works so far is the Windows base itself:
-`mvm --backend hyper-v create <name> --image windows` makes or renews the base and then refuses without creating a machine,
-naming the base path and saying that creating and running a Windows machine from it is open.
+`mvm --backend hyper-v create <name> --image windows` makes or renews the base when needed,
+then makes a machine from it as a differencing child disk inside the machine's attempt folder,
+never a copy of the base.
+`exec`,
+`push`,
+`pull`,
+`list`,
+`destroy`,
+`destroy --all` of this checkout only,
+`--delete-after` and the clean-up of a cut-off create work for that machine.
+Commands and files go over PowerShell Direct from the Windows computer itself
+(`New-PSSession -VMId`),
+with both streams apart,
+the exit status,
+every byte including the last newline,
+and `push` and `pull` compare the content by its SHA-256 hash.
+The password is read from the base's credentials file on the Windows computer
+and handed to the guest script on standard input:
+never on a command line,
+never printed,
+never on this computer.
+A command of cmd and one of PowerShell both work.
+The machine's attempt folder is named `windows-<name>` below mvm's folder,
+and its `windows-machine.json` marker tells a Windows machine from a Linux one.
+Each machine gets its own Windows computer name,
+at most 15 characters:
+`mvm-<name>` when it fits,
+otherwise a shortened name with a hash of the full name,
+so two machines of one base differ in the name Windows asks to be unique.
+What stays equal in every child of one base:
+the domain SID,
+the Windows machine identifier,
+the SSH host keys,
+the Administrator password and the evaluation clock and licence key.
+Those equal values do not matter for throwaway workgroup machines,
+which join no domain and live briefly;
+two machines of one base on one network still differ in computer name,
+and Hyper-V gives each its own hardware address.
+A machine whose Windows never answers PowerShell Direct before the bound
+names what was waited for and keeps the thumbnail the host saved,
+and a cut-off create is cleaned by the next create of the same name.
 Without `--image windows` the Linux path changes in no way.
-The stand-in tests are in `src/backend/hyper-v/windows-base.unit.test.ts`.
+The stand-in tests are in `src/backend/hyper-v/windows-base.unit.test.ts`
+and `src/backend/hyper-v/windows-machine.unit.test.ts`.
 
 ### macOS machines on the Mac
 
