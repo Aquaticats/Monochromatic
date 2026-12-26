@@ -380,7 +380,11 @@ await describe({
             },),
             platform: 'darwin' as const,
           },
-        ] as const).map(({ label, files, platform, },) => it({
+        ] as readonly {
+          readonly label: string;
+          readonly files: Map<string, string>;
+          readonly platform?: NodeJS.Platform;
+        }[]).map(({ label, files, platform, },) => it({
           name: `answers MemAvailable when ${label}`,
           fn: async () => {
             expect(await memoryHeadroomBytes(sourcesWith({
@@ -555,7 +559,12 @@ await describe({
             directories: () => ({}),
             platform: 'darwin' as const,
           },
-        ] as const).map(({ label, directories, selfCgroup, platform, },) => it({
+        ] as readonly {
+          readonly label: string;
+          readonly directories: () => Record<string, Record<string, string>>;
+          readonly selfCgroup?: string;
+          readonly platform?: NodeJS.Platform;
+        }[]).map(({ label, directories, selfCgroup, platform, },) => it({
           name: `returns the affinity-mask answer when ${label}`,
           fn: async () => {
             expect(await availableProcessors({
