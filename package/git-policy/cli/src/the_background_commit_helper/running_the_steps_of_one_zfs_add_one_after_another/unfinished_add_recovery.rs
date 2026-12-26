@@ -303,7 +303,7 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
         // A set-aside copy the service keeps is named as an add that stays is: to a `git worktree` command, and to a
         //  command that stands in its slot or names it.
         add_the_kept_set_aside_lines(
-            lines,
+            &mut lines,
             directory.as_path(),
             a_worktree_command,
             targeted.as_slice(),
@@ -342,15 +342,15 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
             ) {
                 continue;
             }
+            let inside_slot: Option<&Path> =
+                the_slot_stood_in(targeted.as_slice(), common.as_path(), slot);
             // A worktree listing inside the slot is read-only, and no refusal or settle stops it.
-            if a_worktree_list
-                && the_slot_stood_in(targeted.as_slice(), common.as_path(), slot).is_some()
-            {
+            if a_worktree_list && inside_slot.is_some() {
                 continue;
             }
             // Only a command inside the worktree settles it itself. For every other command the add costs a record
             //  read: the commit service makes the try.
-            if the_slot_stood_in(targeted.as_slice(), common.as_path(), slot).is_none() {
+            if inside_slot.is_none() {
                 // Every command asks the service; only a `git worktree` command is told of the add.
                 let said: Option<String> =
                     what_a_command_elsewhere_says(&meeting, real_git, overlay);

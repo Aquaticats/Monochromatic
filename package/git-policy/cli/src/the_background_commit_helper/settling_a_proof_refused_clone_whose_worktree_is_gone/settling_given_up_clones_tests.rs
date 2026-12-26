@@ -361,8 +361,7 @@ fn a_clone_its_slot_still_names_is_left_alone() {
     assert!(planted.folder.exists());
 }
 
-/// A clone that was destroyed but whose origin snapshot another record still owes
-/// ends its look as `done`,
+/// A clone that was destroyed but whose origin snapshot another record still owes ends its look as `done`,
 /// never `running`,
 /// and the next pass finishes it once the snapshot can go.
 #[test]
