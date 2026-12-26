@@ -43,15 +43,17 @@ use crate::search_index_rank::{
 };
 /// Imports the track fields that ranking a bucket's members reads.
 use crate::search_index_view::TrackView;
+/// Imports the page's result limit that a cached answer must cover.
+use crate::search_results::SEARCH_RESULT_LIMIT;
 
 /// What:
-///      `pub(crate) const TRACK_KEEP: usize = 500`.
+///      `pub(crate) const TRACK_KEEP: usize = SEARCH_RESULT_LIMIT`.
 ///  How many best tracks one cached answer keeps.
 /// Why:
-///       A result list shows at most five hundred rows,
-/// and the whole answer is the best five hundred of the cached tracks and the folders,
-/// so five hundred tracks are enough.
-pub(crate) const TRACK_KEEP: usize = 500;
+///       A result list shows at most `SEARCH_RESULT_LIMIT` rows,
+/// and the whole answer is the best tracks of the cached tracks and the folders,
+/// so that many tracks are enough and the two limits cannot drift apart.
+pub(crate) const TRACK_KEEP: usize = SEARCH_RESULT_LIMIT;
 
 /// What:
 ///      `const REBUILD_ABOVE: usize = 200_000`.
