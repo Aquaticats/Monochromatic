@@ -432,13 +432,13 @@ the others that of 2026-12-25 13:20.
   the dev tools in the bases,
   and `auto`.
   UTM may be closed and opened again when it hangs and no machine runs.
-- **A stopped run at Google can hang for two minutes** in its teardown tests and leave a disk (task 280).
-  Met in two of four whole runs on 2026-12-26;
-  an author looks for the cause.
-  Until it is known,
-  a landing check of `mvm` that meets it is repeated,
-  and the root half of alpha.147 waits,
-  since the installed release is one of the things that changed on the test machine.
+- **Teardown tests of `mvm` can hang for two minutes** (task 280):
+  a stand-in killed between making its lock and naming itself in it left an empty lock,
+  since 2026-12-26 06:31.
+  Only tests are met.
+  The repair is on `fix/mvm-cli-an-ended-google-run-never-hangs-for-two-minutes`;
+  until it lands,
+  a landing check that meets it is repeated.
 - **A wait for room says its reason once and then nothing** (task 267):
   a run waited 40 minutes for Google while the project's 128 processors were taken.
   An author gives it a line every few minutes.
