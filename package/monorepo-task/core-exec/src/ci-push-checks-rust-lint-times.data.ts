@@ -1,7 +1,8 @@
 /**
- The measured time of each crate's Clippy and rustfmt check, used to size and fill the Rust lint job's shards.
+ The measured wall time of each crate's Clippy and rustfmt check, used to size and fill the Rust lint job's shards.
 
- `ci-push-checks-rust-lint-times.data.json` holds each crate's time in milliseconds by folder.
+ `ci-push-checks-rust-lint-times.data.json` holds each crate's time in milliseconds by folder, taken while up to the
+ machine's share of crates ran beside it.
  `ci-push-checks-renew-measured-times.ts` renews it each night from the newest finished whole runs of `main`,
  and a crate no run has measured takes the default.
 
