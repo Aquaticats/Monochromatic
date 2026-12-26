@@ -45,15 +45,6 @@ import dev.monochromatic.musicplayer.search.SearchResultKind as SharedSearchResu
 // import type { SearchRow as SharedSearchRow } from "dev.monochromatic.musicplayer.search";
 // ```
 import dev.monochromatic.musicplayer.search.SearchRow as SharedSearchRow
-// What:     `import dev.monochromatic.musicplayer.search.SharedSearchIndex` brings in the shared index object.
-// Why:      The one-shot `searchLibrary` owns one such object for the duration of its call.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { SharedSearchIndex } from "dev.monochromatic.musicplayer.search";
-// ```
-import dev.monochromatic.musicplayer.search.SharedSearchIndex
-
 // What:     `const val SEARCH_RESULT_LIMIT: Int = 500` caps how many results one search returns.
 // Why:      A huge library must not build an unbounded list, and the result reports when the cap cut it short.
 //
@@ -284,40 +275,4 @@ private fun sharedRowResult(row: SharedSearchRow, uriAt: (Int) -> String?): Sear
         parentHighlights = row.parentHighlights.map { range -> SearchHighlight(range.start, range.end) },
         trackUri = trackUri,
     )
-}
-
-// What:     `fun searchLibrary(query: String, tracks: List<Track>, available: Boolean): SearchState` answers one
-//           Search query against a list of tracks by indexing them once.
-// Why:      The page must know which of the five states applies, and a source failure must win over the query state.
-//           The running app keeps one shared index alive instead (D112); this one-shot form serves callers that hold a
-//           plain list, and it builds the same shared index, so both give the same answers.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function searchLibrary(query: string, tracks: Track[], available: boolean): SearchState { /* index, then search */ }
-// ```
-/**
- * Evaluates one query against the library and reports the page state.
- *
- * An unavailable source wins over a blank query, so a known failure is never hidden behind the search prompt (D69).
- * A blank query, or one that normalizes to no terms, returns `EmptyQuery`. A usable source with no tracks returns
- * `EmptyInventory`, which is not a finished no-match (D69). A complete evaluation with no hit returns `NoMatch`.
- * Otherwise the results are ordered and cut at `SEARCH_RESULT_LIMIT`.
- */
-fun searchLibrary(query: String, tracks: List<Track>, available: Boolean): SearchState {
-    if (!available) {
-        return SearchState.Unavailable
-    }
-    /** Shared index of the given tracks, in list order so a track's number is its position in the list. */
-    val index = SharedSearchIndex(0UL)
-    try {
-        if (tracks.isNotEmpty()) {
-            /** Whether the generated paths landed in the fresh index. */
-            val accepted: Boolean = index.append(0UL, tracks.map { track -> track.displayPath })
-            check(accepted) { "the fresh shared index refused its first append" }
-        }
-        return sharedAnswerState(index.search(query)) { position -> tracks.getOrNull(position)?.uri }
-    } finally {
-        index.close()
-    }
 }

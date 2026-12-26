@@ -148,7 +148,7 @@ import dev.monochromatic.musicplayer.core.paginate
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { searchLibrary, SearchState, TemplateEditorState, TemplateKind } from "./core";
+// import { sampleSearchLibrary, SearchState, TemplateEditorState, TemplateKind } from "./core";
 // ```
 import dev.monochromatic.musicplayer.core.SearchState
 import dev.monochromatic.musicplayer.core.TemplateEditorState
@@ -158,12 +158,20 @@ import dev.monochromatic.musicplayer.core.FeedbackQueue
 import dev.monochromatic.musicplayer.core.FirstRunState
 import dev.monochromatic.musicplayer.core.libraryDisplayName
 import dev.monochromatic.musicplayer.core.TemplateKind
-import dev.monochromatic.musicplayer.core.searchLibrary
+import dev.monochromatic.musicplayer.core.sharedAnswerState
 import dev.monochromatic.musicplayer.core.TrashRecord
 import dev.monochromatic.musicplayer.core.TrashRoute
 import dev.monochromatic.musicplayer.core.trackFileNameOf
 import dev.monochromatic.musicplayer.core.trackMenuActionsFor
 import dev.monochromatic.musicplayer.core.trashUndoMessage
+// What:     `SharedSearchIndex` is the shared Rust index the debug scenes search with.
+// Why:      The sample library needs one-shot search without touching production main sources.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { SharedSearchIndex } from "./search";
+// ```
+import dev.monochromatic.musicplayer.search.SharedSearchIndex
 
 // What:     `const val EXTRA_PICKER: String = "picker"` is the intent extra that starts the cover picker open.
 // Why:      The screenshot runs need the picker open without tapping, so the extra sets the starting state.
@@ -909,6 +917,28 @@ private fun sampleOverlayScene(
     }
 }
 
+// What:     `private fun sampleSearchLibrary(query, tracks)` answers one sample Search query from a plain list.
+// Why:      The debug screenshots draw Search without depending on a production one-shot search helper.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const sampleSearchLibrary = (query: string, tracks: Track[]) => sharedAnswerState(new SharedSearchIndex(0).search(query), ...);
+// ```
+private fun sampleSearchLibrary(query: String, tracks: List<Track>): SearchState {
+    /** Shared index of the sample tracks, in list order so a track's number is its position in the list. */
+    val index = SharedSearchIndex(0UL)
+    try {
+        if (tracks.isNotEmpty()) {
+            /** Whether the generated paths landed in the fresh index. */
+            val accepted: Boolean = index.append(0UL, tracks.map { track -> track.displayPath })
+            check(accepted) { "the fresh shared index refused its first append" }
+        }
+        return sharedAnswerState(index.search(query)) { position -> tracks.getOrNull(position)?.uri }
+    } finally {
+        index.close()
+    }
+}
+
 // What:     `@Composable private fun sampleSearchPage(...)` draws Search for one query over the sample library.
 // Why:      The captures need each Search state drawn with the deck and folder browser that the inner layout keeps.
 //
@@ -920,7 +950,7 @@ private fun sampleOverlayScene(
 @Composable
 private fun sampleSearchPage(query: String, model: PlayerContentModel, actions: PlayerContentActions) {
     /** Search state the page draws for the query over the sample library. */
-    val results: SearchState = searchLibrary(query = query, tracks = SAMPLE_TRACKS, available = true)
+    val results: SearchState = sampleSearchLibrary(query = query, tracks = SAMPLE_TRACKS)
     searchPage(
         creaseWidthPx = rememberCrease().widthPxOrNull,
         state = results,
