@@ -85,11 +85,11 @@ export function machinesChosenBy(expression: string,): readonly string[] {
     -EXPRESSION_END.length,
   )
     .trim();
+  if ((!inner.startsWith('(',)) || (!inner.includes(END_OF_CONDITION,))) return [];
   /**
    Where the condition's closing parenthesis stands.
    */
   const conditionEnd = inner.lastIndexOf(END_OF_CONDITION,);
-  if ((!inner.startsWith('(',)) || (conditionEnd < 0)) return [];
   /**
    The texts after the condition, cut at each quote: those with an odd position stood inside quotes.
    */
