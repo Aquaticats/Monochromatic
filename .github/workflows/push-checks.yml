@@ -1144,7 +1144,7 @@ jobs:
           PACKAGES: ${{ needs.plan.outputs.check-closure-rust-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
           START_LIMIT_MINUTES: '65'
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-changed.ts
+        run: node package/monorepo-task/core-exec/src/temporary-measure-closure-target-disk.ts
 # The record step runs whenever the lint step wrote its state, including when a package is red, so the packages that
 # passed are recorded at this head while the red ones stay selected for the next push. Each shard writes its own part,
 # and the plan reads the record only when every shard's part is present.
