@@ -100,7 +100,7 @@ pub fn next_claim_expiry(
 
 /// The reading in a claim's file name,
 /// or for a claim by an earlier release the wall-clock time of its last stamp.
-fn stamp_of_entry(
+pub(crate) fn stamp_of_entry(
     name: &str,
     modified: SystemTime,
 ) -> ClaimTime {
