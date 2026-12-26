@@ -320,8 +320,93 @@ fn pulled_out(
 /// ```ts
 /// function defaultOutputName(): string | undefined
 /// ```
+/// What Windows names the default output now and what it is called;
+/// read fresh from WASAPI because cpal caches the endpoint enumerator.
+#[cfg(target_os = "windows")]
+fn windows_default_output() -> Option<(String, String)> {
+    use windows::Win32::Media::Audio::{
+        IMMDeviceEnumerator,
+        MMDeviceEnumerator,
+        eConsole,
+        eRender,
+    };
+    use windows::Win32::System::Com::{
+        CLSCTX_ALL,
+        COINIT_MULTITHREADED,
+        CoCreateInstance,
+        CoInitializeEx,
+    };
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let enumerator: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+        let device = enumerator.GetDefaultAudioEndpoint(eRender, eConsole).ok()?;
+        let id = device.GetId().ok()?.to_string();
+        let name = windows_device_friendly_name(&device)?;
+        return Some((id, name));
+    }
+}
+
+/// The friendly name of one Windows endpoint;
+/// none when its property store cannot be read.
+#[cfg(target_os = "windows")]
+fn windows_device_friendly_name(device: &windows::Win32::Media::Audio::IMMDevice) -> Option<String> {
+    use windows::Win32::Devices::Properties::DEVPKEY_Device_FriendlyName;
+    use windows::Win32::System::Com::{
+        STGM_READ,
+        StructuredStorage::PropVariantToStringAlloc,
+    };
+    unsafe {
+        let store = device.OpenPropertyStore(STGM_READ).ok()?;
+        let value = store.GetValue(&DEVPKEY_Device_FriendlyName).ok()?;
+        return Some(PropVariantToStringAlloc(&value).ok()?.to_string());
+    }
+}
+
+/// What Windows lists as playing now,
+/// by friendly name;
+/// none when the endpoint list cannot be read at all.
+#[cfg(target_os = "windows")]
+fn windows_output_names() -> Option<Vec<String>> {
+    use windows::Win32::Media::Audio::{
+        DEVICE_STATE_ACTIVE,
+        IMMDeviceEnumerator,
+        MMDeviceEnumerator,
+        eRender,
+    };
+    use windows::Win32::System::Com::{
+        CLSCTX_ALL,
+        COINIT_MULTITHREADED,
+        CoCreateInstance,
+        CoInitializeEx,
+    };
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let enumerator: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+        let collection = enumerator.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE).ok()?;
+        let count = collection.GetCount().ok()?;
+        let mut names = Vec::with_capacity(count as usize);
+        for index in 0..count {
+            let Ok(device) = collection.Item(index) else {
+                continue;
+            };
+            if let Some(name) = windows_device_friendly_name(&device) {
+                names.push(name);
+            }
+        }
+        return Some(names);
+    }
+}
+
+/// What the system calls its default output now.
 fn default_output_name() -> Option<String> {
-    return Some(cpal::default_host().default_output_device()?.id().ok()?.to_string());
+    #[cfg(target_os = "windows")]
+    {
+        return windows_default_output().map(|(_, name)| return name);
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        return Some(cpal::default_host().default_output_device()?.id().ok()?.to_string());
+    }
 }
 
 /// The default output opened as its own concrete endpoint on Windows,
@@ -329,8 +414,8 @@ fn default_output_name() -> Option<String> {
 fn default_output_device(host: &cpal::Host) -> Option<cpal::Device> {
     #[cfg(target_os = "windows")]
     {
-        let wanted = host.default_output_device()?.id().ok()?.to_string();
-        let devices = host.output_devices().ok()?;
+        let wanted = windows_default_output()?.1;
+        let devices = cpal::default_host().output_devices().ok()?;
         for device in devices {
             if device.id().ok().is_some_and(|id| return id.to_string() == wanted) {
                 return Some(device);
@@ -898,8 +983,11 @@ impl Output {
         if note == NOTHING {
             return false;
         }
-        // What:     `output_devices()` lists what can play now; an error is unknown, not an empty list.
+        // What:     the active output endpoints, read fresh on Windows; an error is unknown, not an empty list.
         // Why:      The old device is looked for among them.
+        #[cfg(target_os = "windows")]
+        let present: Option<Vec<String>> = windows_output_names();
+        #[cfg(not(target_os = "windows"))]
         let present: Option<Vec<String>> = cpal::default_host()
             .output_devices()
             .ok()
