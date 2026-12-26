@@ -708,8 +708,8 @@ fn a_slow_next_song_follows_without_a_gap() {
     assert!(!controller.clock.is_draining(), "the ring is not drained");
     // Half of what the ring holds is heard while the drive is still silent.
     let mut half = [0.0_f32; 8_000];
-    let given = consumer.pop_slice(&mut half);
-    heard.extend_from_slice(&half[..given]);
+    let heard_first = consumer.pop_slice(&mut half);
+    heard.extend_from_slice(&half[..heard_first]);
     controller.pump_audio();
     assert!(!controller.clock.is_draining(), "the ring still plays on");
     hung.release();

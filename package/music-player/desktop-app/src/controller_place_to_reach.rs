@@ -45,17 +45,20 @@ impl Controller {
         if !secs.is_finite() {
             return;
         }
-        // What:     `match` on an `Option`, Rust's "value or nothing"; `clone()` copies the path to keep.
+        // What:     `let Some(path) = ... else { ... }` takes the path out of an `Option`, Rust's "value or nothing",
+        //           or leaves; `clone()` copies the path to keep.
         // Why:      The place counts only while this very song is selected.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.placeToReach = currentPath === undefined ? undefined : [currentPath, secs];
+        // if (currentPath === undefined) { this.placeToReach = undefined; return; }
+        // this.placeToReach = [currentPath, secs];
         // ```
-        self.place_to_reach = match self.queue.current_path() {
-            Some(path) => Some((path.clone(), secs)),
-            None => None,
+        let Some(path) = self.queue.current_path() else {
+            self.place_to_reach = None;
+            return;
         };
+        self.place_to_reach = Some((path.clone(), secs));
     }
 
     /// What:
