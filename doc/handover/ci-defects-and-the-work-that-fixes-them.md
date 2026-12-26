@@ -339,10 +339,7 @@ so each gap is confirmed before a test is written.
 13 have every kind.
 
 - **12 packages still need a speed test** (rule `HFM` in `AGENTS.md`),
-  counted at 2026-12-25T21:06-05:00,
-  beside `config/mount-860`,
-  a new package without an entry,
-  which its session was told about.
+  counted at 2026-12-25T21:06-05:00.
   Eight have a writer or a landing,
   and four belong to work of other sessions:
   `chromapm/cli`,
