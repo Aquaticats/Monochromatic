@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-25T20:08-05:00.
+as of 2026-12-25T20:12-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -173,19 +173,21 @@ on 2026-12-24 a landing broke `pants-setup.unit.test.ts` through a shared fixtur
   the tests of every TypeScript package and Clippy and rustfmt of every crate among them,
   and shows the packages listed on this page red.
 - **What is red on `main`**,
-  by its run 51864025345 (commit of 2026-12-25T18:25-05:00),
-  four jobs of 26 where the run before had nine:
-  - nine committed plugin bundles were not what their sources build,
-    since the daily update moved the bundler;
-    they are built again and in the queue of landings;
-  - `music-player/truepeak-core`,
-    whose tests did not compile for Windows,
-    and `opened-files/core-rust`,
-    not formatted;
-    both are with the music player's session;
+  by its run 51872324308 (commit of 2026-12-25T19:40-05:00,
+  not ended when this was written),
+  three jobs where the run before had four:
+  - nine committed plugin bundles,
+    built again on `main` since 19:50;
+  - `opened-files/core-rust`,
+    not formatted,
+    which goes with the music player's branch for Windows;
+  - `sound-engine/core-rust`,
+    new that evening,
+    whose speed test starts with too little work for the clock of GitHub's machines;
+    the music player's session has the cause;
   - files over 300 lines of code:
     those of the Git wrapper are with its session,
-    `music-player/desktop-app/src/main.rs` with the music player's.
+    `music-player/desktop-app/src/main.rs` goes with the same branch for Windows.
 - **A whole push run of `main` takes 35 minutes** (51828763379),
   where it took 41 in the morning of 2026-12-25 and 60 to 80 in the night before.
   What it waits for,
