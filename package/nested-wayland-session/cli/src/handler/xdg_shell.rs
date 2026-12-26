@@ -426,7 +426,6 @@ pub fn handle_commit(
         if !initial_configure_sent {
             if waits_for_mapping {
                 window.toplevel().unwrap().send_configure();
-                crate::focus::focus_surface(state, surface.clone());
             } else {
                 crate::focus::configure_then_focus(
                     || {
