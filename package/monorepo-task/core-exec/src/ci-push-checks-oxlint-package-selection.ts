@@ -46,6 +46,11 @@ import {
   namedListOf,
   sharedInputsChangedOf,
 } from './ci-push-checks-reason-lists.ts';
+import {
+  CORE_EXEC_PACKAGE_FOLDER,
+  sampleTestRunWaysOf,
+  selectionWithSampleOf,
+} from './ci-push-checks-package-tests-sample.ts';
 import { toolLockChangeMovesRows, } from './ci-push-checks-tool-lock-rows.ts';
 import {
   WHOLE_TREE_START,
@@ -151,12 +156,24 @@ export function selectOxlintPackages({
       ?? false);
   },);
   /**
-   The inputs that select every package.
+   The changed files among the files the job runs, ordered.
+   */
+  const changedJobFiles = jobFiles === undefined
+    ? []
+    : orderedFoldersOf(jobFiles.filter(function isChanged(path: string,): boolean {
+      return paths.includes(path,);
+    },),);
+  /**
+   The inputs that select every package, keeping the job's files that are also named shared inputs.
    */
   const shared = sharedPatternsWithJobFiles({
     patterns: OXLINT_SHARED_INPUT_PATTERNS,
     ...(jobFiles === undefined ? {} : { jobFiles, }),
-  },);
+  },)
+    .filter(function isNotOnlyAJobFile(pattern: string,): boolean {
+      return (jobFiles === undefined) || (!jobFiles.includes(pattern,))
+        || OXLINT_SHARED_INPUT_PATTERNS.includes(pattern,);
+    },);
   if (changed.start === WHOLE_TREE_START) {
     return {
       all: true,
@@ -238,22 +255,46 @@ export function selectOxlintPackages({
     ],
     graph,
   },);
+  /**
+   The packages the push reaches and keeps red, before the sample.
+   */
+  const reachedPackages = orderedFoldersOf([
+    ...keptRedPackagesOf({
+      redPackages,
+      ...(lintable === undefined ? {} : { lintable, }),
+    },),
+    ...[
+      ...reached,
+      ...(rootBuild?.listed ?? []),
+    ].filter(function canBeLinted(folder: string,): boolean {
+      return lintable?.linted
+        .has(folder,)
+        ?? true;
+    },),
+  ],);
+  if (changedJobFiles.length === 0) return {
+    all: false,
+    packages: reachedPackages,
+  };
   return {
     all: false,
-    packages: orderedFoldersOf([
-      ...keptRedPackagesOf({
-        redPackages,
-        ...(lintable === undefined ? {} : { lintable, }),
+    ...selectionWithSampleOf({
+      reachedPackages,
+      changedJobFiles,
+      sample: sampleTestRunWaysOf({
+        profile: {
+          candidates: lintable?.linted ?? new Set([...reachedPackages, CORE_EXEC_PACKAGE_FOLDER,],),
+          allWays: lintable?.sample?.allWays ?? ['linted',],
+          waysOf: lintable?.sample?.waysOf ?? function linted(): readonly string[] {
+            return ['linted',];
+          },
+          ...(lintable?.sample?.costOf === undefined ? {} : { costOf: lintable.sample.costOf, }),
+        },
       },),
-      ...[
-        ...reached,
-        ...(rootBuild?.listed ?? []),
-      ].filter(function canBeLinted(folder: string,): boolean {
-        return lintable?.linted
-          .has(folder,)
-          ?? true;
-      },),
-    ],),
+      candidates: lintable?.linted ?? new Set([...reachedPackages, CORE_EXEC_PACKAGE_FOLDER,],),
+      always: [CORE_EXEC_PACKAGE_FOLDER,],
+      runs: 'lint',
+    },),
   };
 }
 

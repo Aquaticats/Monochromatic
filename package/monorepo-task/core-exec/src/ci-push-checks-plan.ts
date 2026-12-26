@@ -197,6 +197,7 @@ export type PlanInput = {
    The folders whose `BUILD` file declares an Oxlint task, which a manual run may name for the Oxlint check.
    */
   readonly lintedFolders?: ReadonlySet<string>;
+  readonly oxlintSample?: import('./ci-push-checks-package-tests-sample.ts').SampleProfile;
   /**
    For each check that reads the root `BUILD` by its content, by its id, a reader of what a change of that file reaches;
    a check without one keeps the file as a shared input.
@@ -340,6 +341,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       ...(input.textsAt === undefined ? {} : { textsAt: input.textsAt, }),
       ...(input.rootImpactReaders === undefined ? {} : { rootImpactReaders: input.rootImpactReaders, }),
       ...(input.jobFilesReaders === undefined ? {} : { jobFilesReaders: input.jobFilesReaders, }),
+      ...(input.oxlintSample === undefined ? {} : { oxlintSample: input.oxlintSample, }),
     },);
     if (planner.present) {
       /**

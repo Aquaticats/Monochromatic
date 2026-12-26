@@ -12,6 +12,12 @@ import {
   sharedPatternsWithJobFiles,
   type JobFilesReader,
 } from './ci-push-checks-job-files-as-shared-inputs.ts';
+import { PLAYWRIGHT_TEST_KINDS, } from './ci-push-checks-browser-tests-kinds.ts';
+import { browserSuiteMillisecondsOf, } from './ci-push-checks-browser-tests-shards.ts';
+import {
+  sampleTestRunWaysOf,
+  selectionWithSampleOf,
+} from './ci-push-checks-package-tests-sample.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
   selectTestedPackages,
@@ -144,6 +150,13 @@ export async function decideBrowserTestsCheck({
         readonly changed: ChangedPaths;
         readonly redPackages: readonly string[];
       },): Promise<PackageSelection> {
+        /**
+         The job's files, which select the sample rather than every suite.
+         */
+        const { jobFiles, } = await jobFilesOfRange({
+          changed,
+          ...(jobFilesFrom === undefined ? {} : { jobFilesFrom, }),
+        },);
         return await selectTestedPackages({
           changed,
           redPackages,
@@ -153,11 +166,37 @@ export async function decideBrowserTestsCheck({
           textAt,
           sharedInputPatterns: sharedPatternsWithJobFiles({
             patterns: BROWSER_TESTS_SHARED_INPUT_PATTERNS,
-            ...(await jobFilesOfRange({
-              changed,
-              ...(jobFilesFrom === undefined ? {} : { jobFilesFrom, }),
-            },)),
-          },),
+            ...(jobFiles === undefined ? {} : { jobFiles, }),
+          },)
+            .filter(function isNotOnlyAJobFile(pattern: string,): boolean {
+              return (jobFiles === undefined) || (!jobFiles.includes(pattern,));
+            },),
+          ...(jobFiles === undefined ? {} : { jobFiles, }),
+          sampleSelectionOf: function sampleSuitesOf({
+            reachedPackages,
+            changedJobFiles,
+          },) {
+            return selectionWithSampleOf({
+              reachedPackages,
+              changedJobFiles,
+              sample: sampleTestRunWaysOf({
+                profile: {
+                  candidates: new Set(suites.tested.keys(),),
+                  allWays: PLAYWRIGHT_TEST_KINDS.map(function taskOf(kind,): string {
+                    return kind.task;
+                  },),
+                  waysOf: function waysOfSuite(folder: string,): readonly string[] {
+                    return suites.suiteKinds?.get(folder,) ?? PLAYWRIGHT_TEST_KINDS.map(function taskOf(kind,): string {
+                      return kind.task;
+                    },);
+                  },
+                  costOf: browserSuiteMillisecondsOf,
+                },
+              },),
+              candidates: new Set(suites.tested.keys(),),
+              runs: 'browser tests',
+            },);
+          },
           rootInputsShared: true,
           everyPackageAction: 'runs every package\'s browser tests',
           ...(await rootBuildOfRange({

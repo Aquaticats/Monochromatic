@@ -206,6 +206,7 @@ export function packagePlannerOf({
   textsAt,
   rootImpactReaders,
   jobFilesReaders,
+  oxlintSample,
 }: {
   readonly id: string;
   readonly record: RecordState;
@@ -226,6 +227,7 @@ export function packagePlannerOf({
   readonly textsAt?: CommitTextsReader;
   readonly rootImpactReaders?: ReadonlyMap<string, RootBuildImpactReader>;
   readonly jobFilesReaders?: ReadonlyMap<string, JobFilesReader>;
+  readonly oxlintSample?: import('./ci-push-checks-package-tests-sample.ts').SampleProfile;
 },): Absence<PackagePlanner> {
   /**
    This check's reader of the root `BUILD`, when it reads that file by its content.
@@ -267,6 +269,7 @@ export function packagePlannerOf({
             ? {}
             : {
               lintable: {
+                ...(oxlintSample === undefined ? {} : { sample: oxlintSample, }),
                 linted: lintedFolders,
                 present: new Set([
                   ...testable.present,

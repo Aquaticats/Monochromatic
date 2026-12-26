@@ -2630,8 +2630,13 @@ its Pants settings and workspace install files,
 the root `oxlint.config.ts` and `.eslintignore`,
 the shared Oxlint configuration package and its rolldown build configuration,
 the plugin packages and the workspace packages their sources import,
-the TypeScript configuration packages,
-and the task folder whose job files `ci-push-checks-job-files-as-shared-inputs.ts` finds.
+the TypeScript configuration packages.
+A change to a file the job itself runs selects `package/monorepo-task/core-exec` and one package for each build way
+(no build,
+`build:js`,
+`build`),
+the package with the fewest tracked files per way.
+The plan's reason line names the changed program and says how many packages the sample adds.
 The two lock files and every changed `package.json` are read by their content:
 a change of `pnpm-lock.yaml` selects the packages whose resolved dependencies changed and their dependents,
 a change of `chromapm.lock.json` selects every package only when a row that runs the lint changed,
@@ -3242,10 +3247,13 @@ over the packages with browser or end-to-end tests:
   or through a relative path its `tsconfig.json` names.
 - A package whose build targets declare they read a changed file.
 - Every package the record names red.
-- Every package when an input all suites share changes:
+- The suites the push reaches and one suite for each test kind (`//:test.browser`,
+  `//:test.e2e`),
+  the suite with the least measured time,
+  when a file the job itself runs changes;
+  the plan's reason line names the changed program and says how many packages the sample adds.
+- Every suite when an input all suites share changes:
   what selects every package for the package tests check,
-  the programs the job runs under `package/monorepo-task/`,
-  as "A change under `package/monorepo-task/`" says,
   `playwright.Dockerfile`,
   `playwright.browser.config.ts`,
   `playwright.e2e.config.ts`,

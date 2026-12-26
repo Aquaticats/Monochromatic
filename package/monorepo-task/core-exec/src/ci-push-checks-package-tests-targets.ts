@@ -327,6 +327,7 @@ export type TestablePackages = {
    every package. Empty until the plan reads them from the commit.
    */
   readonly jobFiles: readonly string[];
+  readonly suiteKinds?: ReadonlyMap<string, readonly string[]>;
   /**
    Reads the file import graph of one commit, when the plan supplies it.
    */

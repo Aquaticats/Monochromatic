@@ -33,7 +33,11 @@ import {
   sharedPatternsOfPackageTests,
   TOOL_LOCK_PATH,
 } from './ci-push-checks-package-tests-shared-inputs.ts';
-import { selectionWithTestSampleOf, } from './ci-push-checks-package-tests-sample.ts';
+import {
+  CORE_EXEC_PACKAGE_FOLDER,
+  sampleTestRunWaysOf,
+  selectionWithSampleOf,
+} from './ci-push-checks-package-tests-sample.ts';
 import type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 import { graphWithTaskEdges, } from './ci-push-checks-package-tests-task-edges.ts';
 import {
@@ -114,6 +118,8 @@ export async function selectTestedPackages({
   rootInputsShared = false,
   importGraph,
   everyPackageAction = 'tests every package',
+  jobFiles = testable.jobFiles,
+  sampleSelectionOf,
 }: {
   readonly changed: ChangedPaths;
   readonly redPackages: readonly string[];
@@ -127,6 +133,14 @@ export async function selectTestedPackages({
   readonly rootInputsShared?: boolean;
   readonly importGraph?: ImportGraph;
   readonly everyPackageAction?: string;
+  readonly jobFiles?: readonly string[];
+  readonly sampleSelectionOf?: (request: {
+    readonly reachedPackages: readonly string[];
+    readonly changedJobFiles: readonly string[];
+  },) => {
+    readonly packages: readonly string[];
+    readonly note: string
+  };
 },): Promise<PackageSelection> {
   /**
    The changed paths, in the order the range listed them.
@@ -143,7 +157,7 @@ export async function selectTestedPackages({
   /**
    The changed files the job itself runs, ordered.
    */
-  const changedJobFiles = orderedFoldersOf(testable.jobFiles
+  const changedJobFiles = orderedFoldersOf(jobFiles
     .filter(function isChanged(path: string,): boolean {
       return paths.includes(path,);
     },),);
@@ -161,7 +175,7 @@ export async function selectTestedPackages({
   const listChanges = await packageListChangesAmongShared({
     paths,
     sharedPatterns: shared,
-    jobFiles: testable.jobFiles,
+    jobFiles,
     start: changed.start,
     headCommit,
     textAt,
@@ -355,7 +369,7 @@ export async function selectTestedPackages({
           },): boolean {
             return !isAmongSharedPaths({
               path: start.program,
-              patterns: testable.jobFiles,
+              patterns: jobFiles,
             },);
           },),
       }),
@@ -391,11 +405,15 @@ export async function selectTestedPackages({
   };
   return {
     all: false,
-    ...selectionWithTestSampleOf({
-      reachedPackages,
-      changedJobFiles,
-      tested: testable.tested,
-    },),
+    ...(sampleSelectionOf === undefined
+      ? selectionWithSampleOf({
+        reachedPackages,
+        changedJobFiles,
+        sample: sampleTestRunWaysOf({ tested: testable.tested, },),
+        candidates: new Set(testable.tested.keys(),),
+        always: [CORE_EXEC_PACKAGE_FOLDER,],
+      },)
+      : sampleSelectionOf({ reachedPackages, changedJobFiles, },)),
   };
 }
 
