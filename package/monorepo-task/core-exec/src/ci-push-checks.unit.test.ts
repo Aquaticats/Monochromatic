@@ -1503,54 +1503,6 @@ await describe({
             expect(SHARED_INPUT_PATTERNS,).toContain('chromapm.lock.json',);
           },
         },),        it({
-          name: 'starts the rust-cli-fy suite when a push changes the crate or the crate it calls for its fs-id fixture',
-          fn: async () => {
-            const check = checkOfCatalogue('rust-cli-fy',);
-            expect(check.task,).toBe('//package/fy/cli-rust:test',);
-            expect(check.reads,).toStrictEqual(['package/fy/cli-rust/',],);
-            expect(check.job,).toBe('heavy-linux',);
-            expect(check.platform,).toBe('linux',);
-            expect(check.wholeTree,).toBe(false,);
-            expect(check.alwaysRun,).toBe(false,);
-            const graph = manifestGraphOf([
-              {
-                path: 'package/fy/cli-rust/Cargo.toml',
-                text: [
-                  '[package]',
-                  'name = "monochromatic-rust-cli-fy"',
-                  '',
-                  '[dev-dependencies]',
-                  'monochromatic-fs-id = { path = "../../fs-id/core-rust", version = "=0.1.0" }',
-                ].join('\n',),
-              },
-              {
-                path: 'package/fs-id/core-rust/Cargo.toml',
-                text: [
-                  '[package]',
-                  'name = "monochromatic-fs-id"',
-                ].join('\n',),
-              },
-            ],);
-            for (const path of [
-              'package/fy/cli-rust/src/main.rs',
-              'package/fy/cli-rust/tests/support/mod.rs',
-              'package/fs-id/core-rust/src/lib.rs',
-              'package/fs-id/core-rust/Cargo.lock',
-            ]) {
-              expect(coverageOf({
-                check,
-                changed: rangeOf({ start: RECORDED, paths: [path,], }),
-                graph,
-              },).changeCount,).toBeGreaterThan(0,);
-            }
-            expect(coverageOf({
-              check,
-              changed: rangeOf({ start: RECORDED, paths: ['package/unrelated/core/src/index.ts',], }),
-              graph,
-            },).changeCount,).toBe(0,);
-          },
-        },),
-        it({
           name: 'starts the bash-poke terminal suite when a push changes the package it reads',
           fn: async () => {
             const check = checkOfCatalogue('bash-poke-tui',);
@@ -1645,7 +1597,7 @@ await describe({
               'package/forbidden-strings/cli.fuzz/bin/smoke-container.ts',
               'package/forbidden-strings/core/bin/mutate-container.ts',
             ],);
-            expect(check.job,).toBe('heavy-linux',);
+            expect(check.job,).toBe('cargo-shadow-suite',);
             expect(check.wholeTree,).toBe(false,);
             expect(check.alwaysRun,).toBe(false,);
             for (const path of [

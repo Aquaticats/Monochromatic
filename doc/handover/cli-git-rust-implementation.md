@@ -223,49 +223,76 @@ the others that of 2026-12-25 13:20.
   A constant moved on 2026-12-25 had broken `cli.fuzz`,
   and alpha.147 passed the gate all the same.
 - **State of the parts of the next release,
-  2026-12-26 at 13:52.**
-  Each is joined into `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills`
-  only after its own whole suite.
-  Joined:
-  the linter's findings in files nobody else changes (task 285),
-  root claims a clone by one name (task 288),
-  the service of a deleted repository ends within a minute (task 286),
-  and a killed add that went back runs again (task 287),
-  with the first state of the leave-out list it builds on.
-  Last checks running:
-  a filling waits for the relink (task 288,
-  `fix/git-policy-cli-the-filling-waits-for-the-relink` at `206b0059c2a`),
-  the quick way to an add typed in a worktree (task 265,
-  `perf/git-policy-cli-an-add-typed-in-a-worktree-clones-the-main-checkout` at `014e5a36099`),
-  and the leave-out list (task 254,
-  `fix/git-policy-cli-doctor-knows-the-kept-lists` at `686ecf36ae0`,
-  which holds `fix/git-policy-cli-the-kept-list-equals-the-walk`).
-  Its permission is `zfs allow -d`,
+  2026-12-26 at 14:25.**
+  All parts but one are joined into `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills`
+  (`1e8a66d4a95`),
+  each after its own whole suite.
+  Missing:
+  a repeated add takes its claim from the service (task 282,
+  `fix/git-policy-cli-an-add-takes-its-claim-from-the-service`),
+  and the answers to the read of 2026-12-26 at 14:45 (task 295),
+  each confirmed in the code:
+  a stopped add can end in a worktree nothing can remove,
+  or in a record every later command refuses
+  (`fix/git-policy-cli-a-stopped-add-leaves-no-stuck-record`);
+  a second add resets a worktree a person already works in
+  (`fix/git-policy-cli-a-second-add-keeps-a-worktree-in-use`);
+  a removal left the kept leave-out list behind (mended at `f451259244b`).
+  A Claude Sonnet reader found on 2026-12-26 at 13:42 four rare interruptions
+  in which it writes over a person's work or never records a finished worktree.
+  All four are mended at `b2f19055bca`;
+  their controls and both suites are still to come.
+  The leave-out list (task 254) needs `zfs allow -d` on the dataset of the main checkout,
   shown on a real pool;
   `-l` grants nothing,
   because ZFS checks a snapshot against descendent grants only.
   Without the permission every add walks,
   so the list is not used on this computer yet.
-  Still being mended:
-  a repeated add takes its claim from the service (task 282).
-  A Claude Sonnet reader found on 2026-12-26 at 13:42 four rare interruptions
-  in which it writes over a person's work or never records a finished worktree
-  (findings 1 to 3b);
-  its author has them.
-  Held commits (task 268) go into the release after this one.
+  Two of its tests on a real pool were wrong themselves and are mended;
+  they run with the ZFS suite of the release.
+  Left to do after the last join:
+  a second person reads tasks 282 and 295 (254 and 287 are read),
+  then the whole suite,
+  the ZFS suite,
+  the gate,
+  the release and the install.
+- **Held commits** (task 268) go into the release after this one.
   The second merge of one pull is made by the reconcile of the automatic push,
   which did not know a merge the remote holds under another id
   (`auto_push_reconcile_run.rs`);
-  mended at `47b1be41529`,
-  not yet shown red without the change.
-  Left to read by a second person before the release:
-  tasks 254 and 287,
-  and what task 282 changes now.
-- **A landing answered with "unavailable"** in three whole suites of 2026-12-26 (12:56,
-  13:11 and 13:16;
-  task 291),
-  never in real use between 06:55 and 13:21 of that day:
-  `fix/git-policy-cli-a-landing-is-answered-unavailable` looks for the cause.
+  mended,
+  on `fix/git-policy-cli-a-new-commit-lands-behind-a-held-one` at `90a381a57e7`.
+  It is not ready:
+  the whole suite of 14:15 has 25 reds of its own,
+  most of them because a merge now owes a push where no remote exists (`26466eafb48`),
+  and the pull behind a held commit was red in 17 of 30 rounds.
+  Back with its author since 14:49.
+- **A landing answered with "unavailable"** (task 291) in five whole suites of 2026-12-26 since 12:53,
+  after 257 and 275 landings where the log says it;
+  never in real use between 06:55 and 13:21.
+  The cause is open.
+  A queue of open files in the background sync was suspected,
+  but at the end of the service only one batch of 1 to 6 records waited.
+  `fix/git-policy-cli-a-landing-is-answered-unavailable` bounds that queue and writes the system's words to the log;
+  it is not joined until a run has shown the cause.
+- **A removal gives up while the pool still writes** (task 294),
+  met by two removals of another session on 2026-12-26 between 14:29 and 14:31;
+  nothing was lost and both went through at 14:35.
+  One waited 30 seconds for root's receipt while three write rounds of the pool took 18.7,
+  30.2 and 15.0 seconds.
+  The other was held by a `du` in another shell,
+  which the message did not name.
+  `fix/git-policy-cli-a-removal-waits-while-the-pool-writes`,
+  for the release after the next one.
+- **A real case for the next release**:
+  `.claude/worktrees/pi-ci-count-launcher`,
+  left by an add cut off on 2026-12-25 at 05:52 and by a removal that did not end
+  (`doctor` names it as `blocked-removal`);
+  its branch is on `main`.
+  Remove it with `git worktree remove` after the install of the next release and record what happens (tasks 223 and 262).
+- **Two services of one worktree started 6 ms apart** (task 293) in two whole suites of 2026-12-26 (13:11 and 13:57),
+  and the index did not catch up with a held commit.
+  `fix/git-policy-cli-one-service-starts-for-one-worktree` looks whether a person can meet it.
 - **The linter's findings of the next release** (task 285):
   those in files nobody changes are cleared on `style/git-policy-cli-the-next-release-has-no-linter-finding`,
   the others by the author of each file.
@@ -467,11 +494,12 @@ the others that of 2026-12-25 13:20.
   A trial that only read gave the same answers as the program:
   a full price listing over 23 regions takes 6.4 s and 0.9 s of processor time,
   where `aws` is started 94 times today.
-  The plan is `doc/planning/mvm-asks-amazon-without-the-aws-program.md`
-  on `feat/mvm-cli-mvm-asks-amazon-directly`.
-  An author builds the keys,
-  the signed request and the readers;
-  the switch of the reads follows,
+  The plan is `doc/planning/mvm-asks-amazon-without-the-aws-program.md` on `feat/mvm-cli-mvm-asks-amazon-directly`.
+  The keys,
+  the signed request and seven readers are built;
+  seven real reads equal the program's answers field for field (2026-12-26 14:12).
+  They land once every check is clean,
+  then the callers are switched,
   then the changes.
 - **Reach and change Google's machines without `gcloud`** (task 247).
   On `main`,
@@ -491,8 +519,7 @@ the others that of 2026-12-25 13:20.
   a machine is switched off and gone in 3.2 s.
   A Linux machine without a network is refused with what its base lacks.
   Next:
-  a machine without network (the Mac's three kinds answered on 2026-12-26 as in
-  the [evidence][windows-mac-evidence]),
+  a machine without network (the Mac's three kinds answered on 2026-12-26 as in the [evidence][windows-mac-evidence]),
   the dev tools with `run-commit`,
   and `auto`,
   in the order of [the plan][windows-mac-plan] ([evidence][windows-mac-evidence]).
@@ -515,8 +542,7 @@ the others that of 2026-12-25 13:20.
   the Mac's own `sips` turns them into PNG.
   A picture of a macOS or a Linux machine,
   and a machine without a network,
-  are refused with the reasons recorded in
-  [`mvm-on-the-windows-computer-and-the-mac-evidence.md`];
+  are refused with the reasons recorded in [`mvm-on-the-windows-computer-and-the-mac-evidence.md`];
   UTM may be closed and opened again when it hangs and no machine runs.
 - **Before `mvm` reaches either computer from a normal shell**,
   AppArmor has to let `ssh` and `ssh-keygen` write `mvm`'s keys and logs

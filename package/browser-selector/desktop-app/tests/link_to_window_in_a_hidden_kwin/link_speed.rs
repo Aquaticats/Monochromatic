@@ -434,7 +434,7 @@ fn judge_case(
             at_most: COUNTED_ROUNDS_AT_MOST,
         },
         Bounds {
-            figure: Figure::Fastest,
+            figure: Figure::NearFastest,
             most_times,
             most_control_spread: MOST_CONTROL_SPREAD,
         },

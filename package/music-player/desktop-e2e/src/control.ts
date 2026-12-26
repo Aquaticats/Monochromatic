@@ -231,6 +231,39 @@ export async function sendCommand(
 }
 
 /**
+ Builds the path of one screenshot in a session's shots directory.
+ 
+ @param shotsDir - directory the screenshots go into
+ 
+ @param label - session label that prefixes screenshot names
+ 
+ @param name - shot name
+ 
+ @returns the screenshot file path
+ 
+ @example
+ ```ts
+ shotFile({ shotsDir: '/work/shots', label: 'wide', name: 'ring', },); // '/work/shots/wide-ring.png'
+ ```
+ */
+export function shotFile(
+  {
+    shotsDir,
+    label,
+    name,
+  }: {
+    readonly label: string;
+    readonly name: string;
+    readonly shotsDir: string;
+  },
+): string {
+  return join(
+    shotsDir,
+    `${label}-${name}.png`,
+  );
+}
+
+/**
  Builds the control operations for one compositor.
  
  @param socket - path of the control socket
@@ -374,10 +407,11 @@ export function createControl(
       /**
        Screenshot file, named by session label and shot name.
        */
-      const file = join(
+      const file = shotFile({
         shotsDir,
-        `${label}-${name}.png`,
-      );
+        label,
+        name,
+      },);
       await waitForWindow();
       await ok('move 2 2',);
       await wait(SHOT_SETTLE_MS,);

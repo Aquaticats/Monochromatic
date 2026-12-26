@@ -22,14 +22,6 @@ import org.junit.Test
 // ```
 /** Verifies the fallback picks the last row before the position, not the first row of the list. */
 class LibraryIndexNearTest {
-    /** Builds one track row entry with the given library index. */
-    private fun row(index: Int): TrackListEntry = TrackListEntry.RowEntry(
-        TrackRowModel(indexInLibrary = index, title = "Track $index", supportingLine = null, isCurrent = false),
-    )
-
-    /** Builds one subfolder header entry. */
-    private fun header(name: String): TrackListEntry = TrackListEntry.HeaderEntry(name = name, trackCount = 1)
-
     // What:     `@Test fun aHeaderAtTheEndNamesTheLastRowBeforeIt()` checks the fallback from a header position.
     // Why:      The user is looking at the end of the list, so the rows just above the header are the ones on screen.
     //

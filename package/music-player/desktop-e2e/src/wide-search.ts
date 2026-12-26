@@ -11,8 +11,6 @@
  @packageDocumentation
  */
 
-import { join, } from 'node:path';
-
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
 import {
@@ -33,6 +31,7 @@ import {
   searchFieldsWatched,
 } from './conditions.ts';
 import type { RunContext, } from './context.ts';
+import { shotFile, } from './control.ts';
 import { expect, } from './errors.ts';
 import {
   diffBox,
@@ -164,10 +163,11 @@ export async function checkSearchAndTooltip(
       /**
        Screenshot file with the tooltip showing.
        */
-      const file = join(
-        session.shots,
-        `${session.label}-tooltip-search.png`,
-      );
+      const file = shotFile({
+        shotsDir: session.shots,
+        label: session.label,
+        name: 'tooltip-search',
+      },);
       await session.ok(`screenshot ${file}`,);
 
       /**

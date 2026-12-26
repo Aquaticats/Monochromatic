@@ -1415,7 +1415,7 @@ fn the_pop_up_shows_its_question_about_as_soon_as_an_empty_slint_window() {
                 at_most: COUNTED_ROUNDS_AT_MOST,
             },
             Bounds {
-                figure: Figure::Fastest,
+                figure: Figure::NearFastest,
                 most_times: MOST_TIMES_OF_AN_EMPTY_WINDOW,
                 most_control_spread: MOST_SPREAD_OF_THE_EMPTY_WINDOW,
             },

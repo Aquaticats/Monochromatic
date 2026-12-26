@@ -5,10 +5,10 @@
  checked with `rust/avoidable-closure` alone.
 
  This entry reads the plan's `PACKAGES` list and the matrix's `SHARD` value, warms the Dylint driver the rule loads with
- the same warm command `lint-monochromatic-lint.ts` runs, gives that run and every package the one Cargo target folder
- `ci-push-checks-closure-build-folder.ts` names, checks each package through
- `ci-push-checks-closure-packages.ts`, writes the state token the record step carries, and turns the check's status into
- the step's. Imports only `node:` modules and sibling files that do, because the job runs it with the runner's Node.
+ the same warm command `lint-monochromatic-lint.ts` runs, gives each family of packages the Cargo target folder
+ `ci-push-checks-closure-build-folder.ts` names, checks them through `ci-push-checks-closure-package-pool.ts`, writes
+ the state token the record step carries, and turns the check's status into the step's. Imports only `node:` modules and
+ sibling files that do, because the job runs it with the runner's Node.
 
  @example
  ```bash
@@ -16,13 +16,21 @@
  ```
  */
 
-import { closureBuildEnvironmentOf, } from './ci-push-checks-closure-build-folder.ts';
-import { closureChangedPackages, } from './ci-push-checks-closure-packages.ts';
+import {
+  closureBuildEnvironmentOf,
+  removeClosureBuildFolderOf,
+} from './ci-push-checks-closure-build-folder.ts';
+import { closureChangedPackages, } from './ci-push-checks-closure-package-pool.ts';
 import { encodeClosureRecordState, } from './ci-push-checks-closure-record-state.ts';
+import {
+  closureFamilyOf,
+  closureShardFoldersOf,
+} from './ci-push-checks-closure-shards.ts';
 import {
   parseOxlintShard,
   shardTokenOf,
 } from './ci-push-checks-oxlint-shards.ts';
+import { startDeadlineOf, } from './ci-push-checks-per-package-step.ts';
 import {
   CLOSURE_LIBRARY_PATH,
   isProgramFile,
@@ -128,9 +136,27 @@ async function runClosureCheck(): Promise<void> {
    */
   const partToken = shardTokenOf({ shard, },);
   /**
-   The folder the warm run and every package build into.
+   The moment this step started, from which its start limit counts.
    */
-  const build = closureBuildEnvironmentOf({ runnerTemp: RUNNER_TEMP ?? '', },);
+  const startedAt = Date.now();
+  /**
+   This leg's package folders, from which the first family's target folder warms the driver.
+   */
+  const folders = closureShardFoldersOf({
+    packages: PACKAGES ?? '',
+    shard,
+  },);
+  /**
+   The family whose target folder the warm run builds into, empty when the leg has no package.
+   */
+  const warmFamily = folders[0] === undefined ? '' : closureFamilyOf(folders[0],);
+  /**
+   The folder the warm run builds into.
+   */
+  const build = closureBuildEnvironmentOf({
+    runnerTemp: RUNNER_TEMP ?? '',
+    family: warmFamily,
+  },);
   /**
    The environment every child of the check reads.
    */
@@ -145,18 +171,38 @@ async function runClosureCheck(): Promise<void> {
     packages: PACKAGES ?? '',
     cwd,
     shard,
+    deadline: startDeadlineOf(startedAt,),
+    buildEnvironmentOf: function buildOfFamily(family: string,) {
+      return closureBuildEnvironmentOf({
+        runnerTemp: RUNNER_TEMP ?? '',
+        family,
+      },);
+    },
+    afterFamily: async function removeFamilyBuildFolder(family: string,) {
+      await removeClosureBuildFolderOf({
+        runnerTemp: RUNNER_TEMP ?? '',
+        family,
+      },);
+    },
     run: async function runInToolchain(request,) {
+      /**
+       The request without the environment this step gives every program.
+       */
+      const {
+        environment: requestEnvironment,
+        ...program
+      } = request;
       /**
        What the program left, with the toolchain and proxy path the warm step settled.
        */
       const result = await runProgram({
-        ...request,
+        ...program,
         captureStdout: true,
         captureStderr: true,
         env: {
           PATH: environment.PATH ?? '',
           RUSTUP_TOOLCHAIN: environment.RUSTUP_TOOLCHAIN ?? '',
-          ...build,
+          ...requestEnvironment,
         },
       },);
       return {
