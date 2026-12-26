@@ -26,6 +26,7 @@ import { runCommand, } from './command.ts';
 import { expect, } from './errors.ts';
 import { pathExists, } from './files.ts';
 import { numbersBelow, } from './numbers-below.ts';
+import { COLD_START_BOUND_MS, } from './timing.ts';
 
 /**
  Samples per second of every generated tone.
@@ -127,6 +128,12 @@ export const LONG_TONES = [
     hertz: 294,
   },
 ] as const;
+
+/**
+ Longest the external library generator may run before it is killed. It shares the cold-start bound, the package's
+ measured budget for work that reads files under disk contention (`COLD_START_BOUND_MS` in `src/timing.ts`).
+ */
+const LIBRARY_GENERATOR_TIMEOUT_MS: number = COLD_START_BOUND_MS;
 
 /**
  Builds a 4-byte ASCII chunk tag.
@@ -354,6 +361,8 @@ async function writeFallbackBase(library: string,): Promise<void> {
  
  @param generatorPath - path of the library generator script; the fallback is used when the file is absent
  
+ @param generatorTimeoutMs - how long the generator may run; defaults to `LIBRARY_GENERATOR_TIMEOUT_MS`
+ 
  @returns the library directory
  
  @throws CheckFailureError when the generator fails
@@ -367,8 +376,10 @@ export async function buildLibrary(
   {
     root,
     generatorPath,
+    generatorTimeoutMs = LIBRARY_GENERATOR_TIMEOUT_MS,
   }: {
     readonly generatorPath: string;
+    readonly generatorTimeoutMs?: number;
     readonly root: string;
   },
 ): Promise<{ readonly library: string; }> {
@@ -407,6 +418,7 @@ export async function buildLibrary(
         '--materialize',
         library,
       ],
+      timeoutMs: generatorTimeoutMs,
     },);
     expect({
       condition: generated.status === 0,

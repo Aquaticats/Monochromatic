@@ -10,7 +10,8 @@ different file family).
 
 ## The problem
 
-The repo has one `Cargo.toml` per crate and no Cargo workspace.
+The repo has one `Cargo.toml` per crate and no Cargo workspace
+(see [`doc/decision/no-root-cargo-workspace.md`](../decision/no-root-cargo-workspace.md)).
 Every crate is its own workspace root,
 several with an explicit empty `[workspace]` table (`package/music-player/truepeak-core/Cargo.toml`,
 `package/music-player/android-app/rust/Cargo.toml`).

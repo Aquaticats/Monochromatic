@@ -2,8 +2,8 @@
  Sharding for the closure rule check: how many matrix jobs a run starts from the measured package times, and the
  matrix the workflow expands.
 
- The packages of one shard build into one Cargo target folder, so a dependency that two of them build with the same
- version and features is compiled once in the shard. The packages of one folder below `package/`, such as the crates of
+ The packages of one shard run in a bounded pool, families beside each other and the packages of one family one after
+ another in a Cargo target folder of the family's own. The packages of one folder below `package/`, such as the crates of
  `package/git-policy`, depend on much the same, so they stay together: split over shards, each shard compiles those
  dependencies again.
  Each such family has the sum of its measured package times {@link closurePackageMillisecondsOf} reads, and the families
@@ -41,11 +41,12 @@ export const CLOSURE_MEASURED_SETUP_MILLISECONDS: number = 180_000;
 
 /**
  How many times faster one Namespace machine of 16 processors checks packages than the list of GitHub's measured times
- says. Every package took 783 seconds on one of 32 on 2026-12-26 with nothing built before, and 356 with what the last run
- built (run 51942160373), where the list sums to 2,659. One package is checked after another, so the further processors
- were idle.
+ says. Run 51983480556 checked all 80 packages in 598 seconds with six families beside each other on one machine of 16
+ processors and 32 GiB, where the list sums to 2,659 seconds and the sequential run 51970761269 took 835 seconds. It is
+ 4.45 times faster than the list, rounded down to four; it is 1.40 times faster than the sequential run and did not reach
+ the two times the task asked for.
  */
-export const CLOSURE_TIMES_FASTER_ON_NAMESPACE: number = 3;
+export const CLOSURE_TIMES_FASTER_ON_NAMESPACE: number = 4;
 
 //endregion The measured shard sizing
 
@@ -112,6 +113,108 @@ function millisecondsOfClosureFolder(folder: string,): number {
 }
 
 /**
+ The family a Rust package folder belongs to: the folder below `package/` that holds it.
+
+ @param folder - the package folder
+
+ @returns the family, such as `package/git-policy`
+
+ @example
+ ```ts
+ closureFamilyOf('package/git-policy/cli'); // 'package/git-policy'
+ ```
+ */
+export function closureFamilyOf(folder: string,): string {
+  /**
+   The folder's first two segments, such as `package` and `git-policy`.
+   */
+  const segments = folder.split(
+    '/',
+    2,
+  );
+  return segments.join('/',);
+}
+
+/**
+ One family of packages the pool checks, one package after another.
+ */
+export type ClosureFamilyItem = {
+  readonly family: string;
+  readonly folders: readonly string[];
+};
+
+/**
+ How long one family's packages take one after another, by their listed times.
+
+ @param item - the family and its folders
+
+ @returns the time in milliseconds
+
+ @example
+ ```ts
+ familyMillisecondsOf({ family: 'package/a', folders: ['package/a/core'] });
+ ```
+ */
+function familyMillisecondsOf(item: ClosureFamilyItem,): number {
+  /**
+   The family's packages.
+   */
+  const { folders, } = item;
+  return folders.reduce(
+    function addPackage(
+      total: number,
+      folder: string,
+    ): number {
+      return total + closurePackageMillisecondsOf({ folder, },);
+    },
+    0,
+  );
+}
+
+/**
+ The families of some packages, the one with the longest listed time first, so that it does not run on alone at the end
+ of a leg that checks several families at once.
+
+ @param folders - the package folders
+
+ @returns each family with its folders in the order given
+
+ @example
+ ```ts
+ closureFamiliesOf({ folders: ['package/a/core', 'package/a/cli'] }); // [{ family: 'package/a', folders: [...] }]
+ ```
+ */
+export function closureFamiliesOf({ folders, }: { readonly folders: readonly string[]; },): readonly ClosureFamilyItem[] {
+  /**
+   The families, each with its folders in the order given.
+   */
+  const families = Map.groupBy(
+    folders,
+    closureFamilyOf,
+  );
+  return [...families.entries(),]
+    .map(function familyItem(entry: readonly [
+      string,
+      readonly string[],
+    ],): ClosureFamilyItem {
+      /**
+       The family name and its folders.
+       */
+      const [family, familyFolders,] = entry;
+      return {
+        family,
+        folders: familyFolders,
+      };
+    },)
+    .toSorted(function longerFirst(
+      left: ClosureFamilyItem,
+      right: ClosureFamilyItem,
+    ): number {
+      return familyMillisecondsOf(right,) - familyMillisecondsOf(left,);
+    },);
+}
+
+/**
  The selected package folders, grouped by the folder below `package/` that holds them.
 
  @param packages - the plan's package list
@@ -127,16 +230,7 @@ function millisecondsOfClosureFolder(folder: string,): number {
 function familiesOf({ packages, }: { readonly packages: string; },): ReadonlyMap<string, readonly string[]> {
   return Map.groupBy(
     selectedFoldersOf({ packages, },),
-    function familyOf(folder: string,): string {
-      /**
-       The folder's first two segments, such as `package` and `git-policy`.
-       */
-      const segments = folder.split(
-        '/',
-        2,
-      );
-      return segments.join('/',);
-    },
+    closureFamilyOf,
   );
 }
 

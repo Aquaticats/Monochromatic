@@ -14,6 +14,8 @@
 /// Imports the instant type that times how long splitting the notices into lines takes.
 use std::time::Instant;
 
+/// Imports the focus zones that the window reports as integers.
+use music_player::keymap::FocusZone;
 /// Imports the embedded license notices.
 use music_player::licenses::NOTICES;
 /// Imports the model traits and the shared string that expose the notice text to the window.
@@ -170,7 +172,7 @@ pub(crate) fn open_licenses(window: &AppWindow) {
         state.route = Route::Licenses;
     }
     let focus = window.global::<crate::Focus>();
-    if focus.get_zone() == 7 {
+    if FocusZone::from_int(focus.get_zone()) == FocusZone::TextField {
         focus.set_zone(0);
         focus.set_label("".into());
     }

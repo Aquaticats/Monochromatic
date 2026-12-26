@@ -75,15 +75,21 @@ await describe({
           name: 'gives each job its own tasks, and every task to exactly one job',
           fn: async () => {
             /**
+             The heavy Linux jobs that carry fast-subset tasks.
+             */
+            const loopJobs = HEAVY_LINUX_JOBS.filter(function isLoopJob(job: string,): boolean {
+              return fastSubsetTasksOf({ job, },).length > 0;
+            },);
+            /**
              The ids of each job's tasks, one list per job in the jobs' order.
              */
-            const idsByJob = HEAVY_LINUX_JOBS.map(function idsOfJob(job: string,): readonly string[] {
+            const idsByJob = loopJobs.map(function idsOfJob(job: string,): readonly string[] {
               return loopTasksOfJob({ job, },)
                 .map(function idOf(task: SubsetTask,): string {
                   return task.id;
                 },);
             },);
-            for (const [at, job,] of HEAVY_LINUX_JOBS.entries()) {
+            for (const [at, job,] of loopJobs.entries()) {
               for (const id of idsByJob[at] ?? []) {
                 expect(CHECK_CATALOGUE.find(function isCheck(check,): boolean {
                   return check.id === id;

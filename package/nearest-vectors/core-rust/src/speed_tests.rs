@@ -878,7 +878,7 @@ fn the_byte_search_takes_at_most_a_fraction_of_the_plain_f32_search() {
             at_most: ROUNDS_AT_MOST,
         },
         Bounds {
-            figure: Figure::Fastest,
+            figure: Figure::NearFastest,
             most_times: MOST_TIMES_OF_PLAIN_SEARCH,
             most_control_spread: MOST_CONTROL_SPREAD,
         },

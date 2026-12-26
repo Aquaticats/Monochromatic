@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-26 12:21 (UTC-05:00).
+State of 2026-12-26 14:32 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -50,6 +50,51 @@ Each night the same tests run on `main` when something they read changed since t
 as the check `music-player-desktop-tests` of `push-checks`.
 That finds what landed without a run by hand;
 it does not replace the run before landing.
+
+## The open issues at GitHub
+
+On 2026-12-26 every open issue about the player was read against the code of that day,
+199 of them,
+by agents of the coordinating session (**Written by Claude**):
+63 had been mended before and are released,
+50 no longer apply,
+2 are settled by a decision,
+59 hold and cost nobody anything,
+21 are real,
+and 4 lost their mend in a later change.
+
+- Closed:
+  what is released and in use on a computer,
+  what concerns tests and tools,
+  and what no longer applies.
+- Open until release 0.2.0 is on the owner's phone:
+  the mended ones of the Android app
+  (each has a comment of 2026-12-16 that says what was mended).
+- On `main` since 2026-12-26 and in no release yet:
+  the priority of the sound thread on Windows (issue 6263),
+  the window's code,
+  the checks that drive the window,
+  the documents and the design pages' checks.
+- Being mended,
+  each on its own branch:
+  the Android app
+  (it asks for the position only while it is visible),
+  its tests,
+  the desktop app.
+- The unit tests of the Android app take 12 to 14 minutes at GitHub.
+  Two branches shorten that:
+  four test processes with a smaller heap,
+  and the Rust parts of the build kept from one run to the next.
+  The CI session adds the cache entry when it is told the task names,
+  the outputs and the size
+  ([what was measured](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).
+- Issues 1083 and 1064 wait for a run of `package/debounced-folder-watch/core-rust`'s tests on a Mac.
+- Left open and not started:
+  70 issues that ask to replace patterns (regular expressions) with other code,
+  66 of them in pages and tools of the design.
+  Nobody using the player meets them,
+  and such wishes stay open until the owner asks for them
+  ([the owner's words of 2026-12-17](questions-for-the-owner.md)).
 
 ## On the owner's phone
 

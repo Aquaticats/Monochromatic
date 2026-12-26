@@ -58,9 +58,11 @@ import {
   type Outcome,
   printLine,
   type Totals,
+  requireOneOutcome,
   writeReport,
 } from './report.ts';
 import {
+  SESSION_RULES,
   type SessionName,
   sessionsFor,
 } from './selection.ts';
@@ -225,6 +227,36 @@ export async function runChosenSessions<Context,>(
 }
 
 /**
+ The session group prefixes the refusal message names.
+ */
+const SESSION_PREFIXES: readonly string[] = SESSION_RULES.flatMap(function prefixesOf(
+  rule,
+): readonly string[] {
+  return rule.prefixes;
+},);
+
+/**
+ Lists the sessions the filter selects, refusing a non-empty filter that selects none instead of running nothing green.
+ 
+ @param only - the check filter; empty for every session
+ 
+ @returns the selected sessions in run order
+ 
+ @throws CheckFailureError when a non-empty filter selects no session
+ */
+function sessionsToRun(only: string,): readonly SessionName[] {
+  /**
+   The sessions the filter selects.
+   */
+  const names = sessionsFor({ only, },);
+  if ((only !== '') && (names.length === 0))
+    throw new CheckFailureError(
+      `the filter "${only}" selects no session; use a check id or one of the session prefixes: ${SESSION_PREFIXES.join(', ',)}`,
+    );
+  return names;
+}
+
+/**
  Runs the sessions the filter selects, with the private sink alive around them.
  
  @param base - scratch directory of the run
@@ -237,11 +269,13 @@ export async function runChosenSessions<Context,>(
  
  @param display - where every session's compositor draws
  
+ @param names - the sessions to run, in order
+ 
  @throws SafetyStopError when the app plays anywhere but the private sink
  
  @example
  ```ts
- await runSessions({ config, base, library, recorder, display, },);
+ await runSessions({ config, base, library, recorder, display, names, },);
  ```
  */
 async function runSessions(
@@ -251,11 +285,13 @@ async function runSessions(
     library,
     recorder,
     display,
+    names,
   }: {
     readonly base: string;
     readonly config: RunConfig;
     readonly display: DisplayMode;
     readonly library: string;
+    readonly names: readonly SessionName[];
     readonly recorder: RunContext['recorder'];
   },
 ): Promise<void> {
@@ -279,7 +315,7 @@ async function runSessions(
   };
   await runChosenSessions({
     context,
-    names: sessionsFor({ only: config.only, },),
+    names,
     recorder,
     runners: SESSION_RUNNERS,
   },);
@@ -295,8 +331,8 @@ async function runSessions(
  
  @returns every outcome and the counts; failed checks are reported in the result, not thrown
  
- @throws CheckFailureError when a precondition fails, the library or the private sink cannot be set up, or a selected
- session has no runner
+ @throws CheckFailureError when the filter selects no session or matches no check, a precondition fails, the library or
+ the private sink cannot be set up, or a selected session has no runner
  
  @throws SafetyStopError when the app plays anywhere but the private sink
  
@@ -319,6 +355,11 @@ export async function runE2e(
     tag: runE2e.name,
     l: logger,
   },);
+
+  /**
+   The sessions to run; a non-empty filter that selects none fails here before anything starts.
+   */
+  const names = sessionsToRun(config.only,);
 
   /**
    Where every session's compositor draws, decided before anything starts.
@@ -400,6 +441,7 @@ export async function runE2e(
     library,
     recorder,
     display,
+    names,
   },);
 
   /**
@@ -418,6 +460,10 @@ export async function runE2e(
       force: true,
     },
   );
+  requireOneOutcome({
+    outcomes: recorder.outcomes(),
+    only: config.only,
+  },);
   return {
     outcomes: recorder.outcomes(),
     totals,

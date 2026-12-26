@@ -1,6 +1,6 @@
 /**
- Fetching one Cargo package's locked dependencies, which a job does before the step that compiles the package, so a
- registry that cannot be reached reads as that and not as a broken build.
+ Fetching one Cargo package's dependencies, locked or not, which a job does before the step that compiles the package,
+ so a registry that cannot be reached reads as that and not as a broken build.
 
  Imports only `node:` modules and sibling files that do, because the jobs run it with the runner's own Node.
 
@@ -36,6 +36,7 @@ export type CargoProgramRunner = (request: {
   readonly file: string;
   readonly args: readonly string[];
   readonly cwd: string;
+  readonly environment?: Readonly<Record<string, string>>;
 }) => Promise<CargoProgramAnswer>;
 
 //endregion What runs a program
@@ -48,7 +49,7 @@ export type CargoProgramRunner = (request: {
 export const CARGO_PROGRAM = 'cargo';
 
 /**
- One package's locked Cargo dependencies fetched into the registry cache.
+ One package's Cargo dependencies fetched into the registry cache, locked to its manifest when asked.
 
  @param folder - the package folder, from the checkout root
 
@@ -56,31 +57,65 @@ export const CARGO_PROGRAM = 'cargo';
 
  @param run - what runs Cargo
 
+ @param locked - whether Cargo refuses to change the manifest's `Cargo.lock`
+
+ @param environment - build variables the fetch runs with, beside the ones the job has
+
  @returns Cargo's answer
 
  @example
  ```ts
- const answer = await fetchLockedPackage({ folder: 'package/wg/cli-quicker-exempt', cwd, run });
+ const answer = await fetchPackage({ folder: 'package/wg/cli-quicker-exempt', cwd, locked: true, run });
  ```
  */
-export function fetchLockedPackage({
+export function fetchPackage({
   folder,
   cwd,
   run,
+  locked,
+  environment,
 }: {
   readonly folder: string;
   readonly cwd: string;
   readonly run: CargoProgramRunner;
+  readonly locked: boolean;
+  readonly environment?: Readonly<Record<string, string>>;
 },): Promise<CargoProgramAnswer> {
   return run({
     file: CARGO_PROGRAM,
     args: [
       'fetch',
-      '--locked',
+      ...locked ? ['--locked',] : [],
       '--manifest-path',
       `${folder}/Cargo.toml`,
     ],
     cwd,
+    ...(environment === undefined ? {} : { environment, }),
+  },);
+}
+
+/**
+ {@inheritDoc fetchPackage}
+
+ @returns Cargo's answer
+ */
+export function fetchLockedPackage({
+  folder,
+  cwd,
+  run,
+  environment,
+}: {
+  readonly folder: string;
+  readonly cwd: string;
+  readonly run: CargoProgramRunner;
+  readonly environment?: Readonly<Record<string, string>>;
+},): Promise<CargoProgramAnswer> {
+  return fetchPackage({
+    folder,
+    cwd,
+    run,
+    locked: true,
+    ...(environment === undefined ? {} : { environment, }),
   },);
 }
 
