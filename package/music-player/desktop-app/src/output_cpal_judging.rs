@@ -26,7 +26,7 @@ use cpal::ErrorKind;
 /// ```ts
 /// const endsStream = (kind: ErrorKind): boolean => !["xrun", "realtimeDenied", "deviceChanged"].includes(kind);
 /// ```
-fn ends_stream(kind: ErrorKind) -> bool {
+pub(super) fn ends_stream(kind: ErrorKind) -> bool {
     return !matches!(
         kind,
         ErrorKind::Xrun | ErrorKind::RealtimeDenied | ErrorKind::DeviceChanged

@@ -950,6 +950,9 @@ mod windows;
 /// ```
 #[path = "output_cpal_judging.rs"]
 mod judging;
+/// The note code the tests use to mean the device was not available.
+#[cfg(test)]
+use judging::DEVICE_NOT_AVAILABLE;
 /// The Windows judging rules,
 /// re-exported for the Windows helpers and their tests.
 #[cfg(any(target_os = "windows", test))]
@@ -961,7 +964,6 @@ use judging::{
 /// The judging rules that hold on every system,
 /// re-exported for this module.
 use judging::{
-    DEVICE_NOT_AVAILABLE,
     NOTHING,
     ROUTE_ENDED,
     ends_stream,
