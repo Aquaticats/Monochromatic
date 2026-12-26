@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 // What:     `class PageMeasureRefreshTest` groups the cases of the page measure refresh.
@@ -505,7 +506,7 @@ class PageMeasureRefreshTest {
         val seenByRead: MutableList<List<String>> = CopyOnWriteArrayList()
         /** Measures published so far. */
         val known: java.util.concurrent.atomic.AtomicReference<Map<String, TrackMeasure>> =
-            java.util.concurrent.atomic.AtomicReference(emptyMap())
+            java.util.concurrent.atomic.AtomicReference<Map<String, TrackMeasure>>(emptyMap())
         /** The refresh under test. */
         val refresh: Job = launch {
             pageMeasurePasses(
