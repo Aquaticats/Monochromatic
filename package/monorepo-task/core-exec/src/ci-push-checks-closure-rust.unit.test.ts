@@ -1162,7 +1162,7 @@ await describe({
               return request.file === 'monochromatic-lint';
             },)
               .map(function folderOf(request,) {
-                return request.args.at(-1,);
+                return request.args.at(-1,) ?? '';
               },)
               .toSorted(function byPath(left: string, right: string,): number {
                 return left.localeCompare(right,);
