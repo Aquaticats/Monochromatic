@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T10:32-05:00.
+as of 2026-12-26T10:45-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -170,6 +170,24 @@ Being worked on:
   Its session starts `music-player-tests-on-windows-and-mac.yml` by hand before a change to the player lands.
   A writer adds a run each night on GitHub's machines when what they read has changed
   (`ci/the-players-windows-and-mac-tests-run-each-night-when-what-they-read-changed`).
+
+- **The night's container and fuzz tasks were red and no push showed it**
+  (run 51937708363,
+  the first whole night with fuzz runs):
+  - Nine container tasks of `forbidden-strings/cli`,
+    `nested-wayland-session/cli`,
+    `terminal/app` and `music-player/desktop-app` mount crates folder by folder
+    and lack the helper crates the speed tests brought.
+    A writer mends the mounts and adds a check every push runs
+    (`fix/container-tasks-mount-every-crate-their-crate-depends-on-by-path`).
+  - `deepmerge-ts.fuzz` binds its coverage baseline to a version the daily update moved
+    (`fix/a-version-bump-of-a-fuzzed-library-leaves-no-red-coverage-check`).
+  - `conf.fuzz` reached 11 functions where its baseline has 12
+    (`fix/upstream-fork-conf-fuzz-coverage-does-not-hang-on-chance`).
+  - `forbidden-strings/cli.fuzz:smoke.embedding.container` found no `cargo-shadow`;
+    the branch of the Rust checks gives it one.
+  - Two tests of `git-policy/cli:native.test.container` failed by themselves;
+    the wrapper's session mended one and is checking the other.
 
 Since 2026-12-26T10:04-05:00 every crate has a format check,
 and `package-test-kinds` is red for one without.
