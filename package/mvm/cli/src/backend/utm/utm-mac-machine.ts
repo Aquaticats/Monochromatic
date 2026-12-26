@@ -294,6 +294,7 @@ export async function createMacMachine({
         'run',
         bundle,
         ...((kind === 'windows') ? [String(port ?? 0,),] : []),
+        ...((deadlineEpoch === undefined) ? [] : [String(deadlineEpoch,),]),
       ]
         .map(function q(word,) {
           return posixQuote(word,);
