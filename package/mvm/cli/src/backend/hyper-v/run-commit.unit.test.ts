@@ -257,12 +257,10 @@ async function waitFor(condition: () => Promise<boolean>, label: string,): Promi
  One port with a machine already made by the stand-in host.
  */
 async function createdPort({
-  extra,
   name,
   memoryGiB = 1,
   vcpus = 1,
 }: {
-  readonly extra?: Readonly<Record<string, string>>;
   readonly name: string;
   readonly memoryGiB?: number;
   readonly vcpus?: number;
