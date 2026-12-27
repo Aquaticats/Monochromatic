@@ -33,7 +33,7 @@ export struct Choices {
     // Empty when at least one of them has a total.
     why-no-total: string,
     is-total: bool,
-    // Tenths of the page, or 0 when the graphs differ.
+    // Twelfths of the page, or 0 when the graphs differ.
     width: int,
     height: int,
     // Seconds, 0 for the span of all other graphs, or -1 when the graphs differ.
@@ -69,6 +69,15 @@ export global Arranging {
     in-out property <[HiddenGraph]> hidden;
     // The span all graphs share, as text.
     in-out property <string> common-span;
+    // How many steps the width and the height of the page have. The program sets it.
+    in-out property <int> whole-page: 1;
+
+    // What a person did just now, or empty text. The number tells two messages with the same words apart.
+    in-out property <string> message;
+    in-out property <int> message-number;
+    // Takes back what the message says, and nothing else.
+    callback take-message-back();
+    callback forget-message();
 
     callback page-size(width: length, height: length, gap: length);
     // Places are dots from the top left corner of the page.
@@ -83,8 +92,8 @@ export global Arranging {
     callback un-merge();
     callback stack(is-stacked: bool);
     callback show-total(is-total: bool);
-    callback resize-width(tenths: int);
-    callback resize-height(tenths: int);
+    callback resize-width(twelfths: int);
+    callback resize-height(twelfths: int);
     callback set-span(seconds: int);
     // With nothing selected, this starts selecting by clicks.
     callback duplicate();

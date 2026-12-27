@@ -33,30 +33,13 @@ use monochromatic_file_read_ahead::{
     PIECE_BYTES,
     Stamp,
 };
+use monochromatic_waiting_in_tests::wait_for;
 
 // The pause between two looks.
 const LOOK: Duration = Duration::from_millis(2);
 // The first and the second part of the test track, told apart by their sign.
 const FIRST: i16 = i16::MAX / 2 + 1;
 const SECOND: i16 = -FIRST;
-
-// Looks until the answer is there.
-fn wait_for<T>(
-    what: &str,
-    mut look: impl FnMut() -> Option<T>,
-) -> T {
-    let start = Instant::now();
-    loop {
-        if let Some(found) = look() {
-            return found;
-        }
-        assert!(
-            start.elapsed() < crate::time_limits_for_tests::A_HANG,
-            "never saw {what}"
-        );
-        std::thread::sleep(LOOK);
-    }
-}
 
 // The first sample of the next block that has sound, as a device asking over and over would hear it.
 fn next_sound(
@@ -358,7 +341,7 @@ impl Drive for Hanging {
         self.entered.store(true, Ordering::SeqCst);
         let (lock, signalled) = &*self.released;
         let mut open = lock.lock().expect("gate");
-        let end = Instant::now() + crate::time_limits_for_tests::A_HANG;
+        let end = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
         while !*open && Instant::now() < end {
             let wait = Duration::from_millis(10).min(end.saturating_duration_since(Instant::now()));
             open = signalled.wait_timeout(open, wait).expect("gate").0;
@@ -441,7 +424,7 @@ fn a_drive_that_hangs_at_the_next_track_does_not_hold_up_the_playing_one() {
     let start = Instant::now();
     while !entered.load(Ordering::SeqCst) {
         assert!(
-            start.elapsed() < crate::time_limits_for_tests::A_HANG,
+            start.elapsed() < monochromatic_waiting_in_tests::A_HANG,
             "the next track was never read from its drive"
         );
         std::thread::sleep(LOOK);

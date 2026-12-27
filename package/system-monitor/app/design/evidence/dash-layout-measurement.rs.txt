@@ -1,0 +1,65 @@
+use dash::*;
+use std::hint::black_box;
+use std::time::Instant;
+fn best(rounds: usize, calls: usize, mut work: impl FnMut()) -> (f64, f64) {
+    let mut all: Vec<f64> = (0..rounds).map(|_| { let start = Instant::now(); for _ in 0..calls { work(); } start.elapsed().as_nanos() as f64 / calls as f64 }).collect();
+    all.sort_by(f64::total_cmp); (all[rounds / 2], all[rounds * 9 / 10])
+}
+/// Turning points of at least TURN dots, found by looking both ways, without the code under test.
+fn peaks(p: &[Place]) -> Vec<usize> {
+    (1..p.len() - 1).filter(|&i| {
+        [1.0f32, -1.0].iter().any(|s| {
+            let y = |k: usize| p[k].y * s;
+            let mut left = false; for k in (0..i).rev() { if y(k) >= y(i) { break; } if y(i) - y(k) >= TURN { left = true; break; } }
+            let mut right = false; for k in i + 1..p.len() { if y(k) > y(i) { break; } if y(i) - y(k) >= TURN { right = true; break; } }
+            left && right
+        })
+    }).collect()
+}
+fn main() {
+    let file = std::env::args().nth(1).expect("lines");
+    let lines: Vec<(String, Vec<Place>)> = serde_json::from_str::<serde_json::Value>(&std::fs::read_to_string(file).unwrap()).unwrap().as_array().unwrap().iter().map(|l| (l["name"].as_str().unwrap().to_string(), l["points"].as_array().unwrap().iter().map(|p| Place { x: p[0].as_f64().unwrap(), y: p[1].as_f64().unwrap() as f32 }).collect())).collect();
+    let patterns = [("dashes", Pattern { ink: 6.0, gap: 3.0, dot: 0.0 }), ("dots", Pattern { ink: 2.0, gap: 2.5, dot: 0.0 }), ("dash-dot", Pattern { ink: 7.0, gap: 2.5, dot: 2.0 })];
+    let (mut total, mut lost_old, mut lost_new, mut moved) = (0usize, 0usize, 0usize, 0usize);
+    let mut text = String::new();
+    for (_, places) in &lines { for (_, pattern) in patterns {
+        let mut along = vec![0.0f64]; for w in places.windows(2) { along.push(along.last().unwrap() + (w[1].x - w[0].x).hypot(f64::from(w[1].y - w[0].y))); }
+        let tops = peaks(places);
+        let holes = ordinary(places, pattern, 0.0, &mut text);
+        total += tops.len();
+        lost_old += tops.iter().filter(|&&i| holes.iter().any(|h| h.0 < along[i] && along[i] < h.1)).count();
+        let mut d = Dashes::new(pattern);
+        let mut earlier: Vec<Gap> = Vec::new();
+        for p in places { d.push(*p); let mut now = Vec::new(); d.each_gap(|g| now.push(g)); let keep = d.finished(); if earlier[..] != now[..earlier.len().min(now.len())] { moved += 1; } earlier = now[..keep].to_vec(); }
+        d.each_gap(|g| for &i in &tops { if (g.after as usize) < i && i < g.before as usize { lost_new += 1; if lost_new <= 6 { println!("lost {i} of {} in {:?}: {:?}", places.len(), g, &places[i.saturating_sub(3)..(i + 4).min(places.len())]); } } });
+    } }
+    println!("turning points {total}, in a gap with ordinary dashes {lost_old}, with the new layout {lost_new}, finished gaps that moved later {moved}");
+    let mut all: Vec<[f64; 6]> = Vec::new();
+    for (_name, places) in &lines {
+        let pattern = patterns[0].1;
+        let n = places.len();
+        let mut path = femtovg::Path::new();
+        for (i, p) in places.iter().enumerate() { if i == 0 { path.move_to(p.x as f32, p.y); } else { path.line_to(p.x as f32, p.y); } }
+        let renderer = best(41, 400, || { black_box(black_box(&path).dashed(&[6.0, 3.0], 0.0)); });
+        let mut again = Dashes::new(pattern);
+        let whole = best(41, 400, || { again.clear(); for p in black_box(places) { again.push(*p); } black_box(&again); });
+        let mut pieces = n; again.each_gap(|_| pieces += 1);
+        // A line that has run for long: each round adds one reading and lets one go.
+        let mut d = Dashes::new(pattern);
+        let dx = places[n - 1].x / (n - 1) as f64;
+        let mut k = 0usize;
+        let mut one = |d: &mut Dashes| { let p = places[k % n]; d.push(Place { x: k as f64 * dx, y: p.y }); d.forget_before((k as f64 - n as f64) * dx); k += 1; };
+        for _ in 0..4 * n { one(&mut d); }
+        let next = best(41, 4000, || one(&mut d));
+        let left = 0.0;
+        let mut full = Dashes::new(pattern); for p in places { full.push(*p); }
+        let write_new = best(41, 400, || { full.write(left, &mut text); black_box(&text); });
+        let new_len = text.len();
+        let write_old = best(41, 400, || { solid(places, left, &mut text); black_box(&text); });
+        let _ = new_len; all.push([renderer.0, whole.0, whole.0 / pieces as f64, next.0, write_old.0, write_new.0]);
+    }
+    for (k, what) in ["renderer's own dashes, whole line", "new layout, whole line", "new layout, per piece (point or gap)", "new layout, one new reading", "text of a solid line", "text of a dashed line"].iter().enumerate() {
+        let mut v: Vec<f64> = all.iter().map(|a| a[k]).collect(); v.sort_by(f64::total_cmp);
+        println!("{what}: lowest {:.1}, median {:.1}, highest {:.1} ns", v[0], v[v.len() / 2], v[v.len() - 1]);
+    }
+}

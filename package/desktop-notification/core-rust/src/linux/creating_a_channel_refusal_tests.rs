@@ -21,13 +21,13 @@ use crate::linux::recording_server::{
     Arrived,
     PrivateBus,
 };
-use crate::time_limits_for_tests::{
-    A_HANG,
-    hold_to_the_limit,
-};
 use crate::what_every_system_shares::notice::{
     Channel,
     Notice,
+};
+use monochromatic_waiting_in_tests::{
+    A_HANG,
+    hold_to_the_limit,
 };
 
 #[test]

@@ -40,14 +40,14 @@ fn pressure(
 /// `assert_eq!` fails when the two differ,
 /// like `expect(a).toEqual(b)`.
 #[test]
-fn the_load_is_three_averages() {
+fn the_load_is_the_average_of_one_minute() {
     let kernel: AKernel = AKernel::new();
     kernel.write("proc/loadavg", "1.50 2.25 3.00 2/300 999\n");
     let mut sheet: Sheet = Sheet::default();
     LoadAndPressure::default().read(&kernel.folders, 0.0, &mut sheet);
     assert_eq!(value_of(&sheet, "load/1"), Some(1.5));
-    assert_eq!(value_of(&sheet, "load/5"), Some(2.25));
-    assert_eq!(value_of(&sheet, "load/15"), Some(3.0));
+    // The longer averages are the past of this one, which the graph shows itself.
+    assert_eq!(sheet.lines().len(), 1);
     // A kernel without pressure files has only that.
     assert_eq!(titles_of(&sheet), ["Load"]);
 }

@@ -69,7 +69,7 @@ use super::parts::*;
 /// ```
 use crate::cache_budget;
 /// Import the one hang limit every test waits under.
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// Import the standard memory-size query for the entry layout test.
 /// What:

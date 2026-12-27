@@ -10,17 +10,19 @@
 //! export class Disks { read({ folders, seconds, sheet }): void }
 //! ```
 
-/// The description of a line and the places of the groups.
+/// The description of a line and the place of its first graph.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type FirstGraph, type Line, type Unit, place } from './a_line.ts';
+/// import { type FirstGraph, FirstPlace, type Line, Part, Shows, type Unit } from './a_line.ts';
 /// ```
 use crate::a_line::{
     FirstGraph,
+    FirstPlace,
     Line,
+    Part,
+    Shows,
     Unit,
-    place,
 };
 /// Where the kernel's files are,
 /// and the reader of a small file.
@@ -151,7 +153,6 @@ impl Disks {
                 return;
             }
         };
-        let mut position: u32 = 0;
         for disk in &disks.0 {
             let known: Option<String> = match self.models.get(&disk.name) {
                 Some(answer) => answer.clone(),
@@ -164,8 +165,7 @@ impl Disks {
             let Some(model) = known else {
                 continue;
             };
-            self.put(disk, &model, position, seconds, sheet);
-            position += 1;
+            self.put(disk, &model, seconds, sheet);
         }
     }
 
@@ -174,7 +174,6 @@ impl Disks {
         &mut self,
         disk: &DiskStat,
         model: &str,
-        position: u32,
         seconds: f64,
         sheet: &mut Sheet,
     ) {
@@ -183,13 +182,13 @@ impl Disks {
             key: format!("disk/{name}/speed"),
             title: name.to_string(),
             stacked: false,
-            place: place::DISK_SPEED,
+            place: FirstPlace::of(Part::Disk, name, Shows::Speed),
         };
         let operations = FirstGraph {
             key: format!("disk/{name}/operations"),
             title: format!("{name} ops"),
             stacked: false,
-            place: place::DISK_OPERATIONS + position,
+            place: FirstPlace::of(Part::Disk, name, Shows::Operations),
         };
         for (what, label, count, unit, sum, graph) in [
             (

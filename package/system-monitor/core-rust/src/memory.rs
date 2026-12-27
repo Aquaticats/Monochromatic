@@ -11,17 +11,19 @@
 //! export class Memory { read({ folders, seconds, sheet }): void }
 //! ```
 
-/// The description of a line and the places of the groups.
+/// The description of a line and the place of its first graph.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type FirstGraph, type Line, type Unit, place } from './a_line.ts';
+/// import { type FirstGraph, FirstPlace, type Line, Part, Shows, type Unit } from './a_line.ts';
 /// ```
 use crate::a_line::{
     FirstGraph,
+    FirstPlace,
     Line,
+    Part,
+    Shows,
     Unit,
-    place,
 };
 /// Where the kernel's files are.
 ///
@@ -83,6 +85,9 @@ const PROGRAMS: &str = "Programs";
 ///     a language model can be split between the three.
 pub const MEMORY_IN_USE: &str = "memory in use";
 
+/// The name of swap among the devices of the memory.
+const SWAP: &str = "swap";
+
 /// What adding up what moves in and out of swap gives.
 const SWAP_TRAFFIC: &str = "swap traffic";
 
@@ -134,7 +139,7 @@ fn graph(
     key: &str,
     title: &str,
     stacked: bool,
-    place: u32,
+    place: FirstPlace,
 ) -> FirstGraph {
     return FirstGraph {
         key: key.to_string(),
@@ -167,7 +172,12 @@ fn put_memory(
     let programs: u64 = memory
         .mem_total
         .saturating_sub(memory.mem_free + memory.buffers + files + zfs);
-    let parts: FirstGraph = graph("memory", "Memory", true, place::MEMORY);
+    let parts: FirstGraph = graph(
+        "memory",
+        "Memory",
+        true,
+        FirstPlace::of(Part::Memory, "", Shows::Amount),
+    );
     for (key, name, value) in [
         ("memory/programs", PROGRAMS, Some(programs)),
         // `then_some` makes `Some` only when the condition holds: no ZFS, no line for it.
@@ -201,7 +211,12 @@ fn put_memory(
                 Unit::Bytes,
                 // `free --total` adds the two up as well: together they are what does not fit elsewhere.
                 Some(MEMORY_IN_USE),
-                &graph("swap", "Swap", false, place::SWAP),
+                &graph(
+                    "swap",
+                    "Swap",
+                    false,
+                    FirstPlace::of(Part::Memory, SWAP, Shows::Amount),
+                ),
             ),
             Reading {
                 value: memory.swap_total.saturating_sub(memory.swap_free) as f64,
@@ -253,7 +268,12 @@ impl Memory {
                 return;
             }
         };
-        let traffic: FirstGraph = graph("swap-traffic", "Swap traffic", false, place::SWAP_TRAFFIC);
+        let traffic: FirstGraph = graph(
+            "swap-traffic",
+            "Swap traffic",
+            false,
+            FirstPlace::of(Part::Memory, SWAP, Shows::Speed),
+        );
         for (key, name, count) in [("swap/in", "In", "pswpin"), ("swap/out", "Out", "pswpout")] {
             // `counts.0` is the first field of a type whose fields have no names: here the map itself.
             let Some(number) = counts.0.get(count) else {
@@ -294,7 +314,12 @@ impl Memory {
         seconds: f64,
         sheet: &mut Sheet,
     ) {
-        let size: FirstGraph = graph("zfs-cache-size", "ZFS cache", false, place::ZFS_CACHE);
+        let size: FirstGraph = graph(
+            "zfs-cache-size",
+            "ZFS cache",
+            false,
+            FirstPlace::of(Part::ZfsCache, "", Shows::Amount),
+        );
         for (key, name, value) in [
             ("zfs-cache/size", "In use", cache.size),
             ("zfs-cache/target", "Size it aims for", cache.target),
@@ -314,7 +339,7 @@ impl Memory {
             "zfs-cache-reads",
             "ZFS cache reads",
             true,
-            place::ZFS_CACHE + 1,
+            FirstPlace::of(Part::ZfsCache, "", Shows::Operations),
         );
         for (key, name, count) in [
             ("zfs-cache/hits", "Answered from memory", cache.hits),

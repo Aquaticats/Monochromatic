@@ -24,13 +24,6 @@ use crate::amounts::{
     room_on_a_scale,
     written,
 };
-/// The number at the top of a graph.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { topOfTheScale } from './drawing.ts';
-/// ```
-use crate::drawing::top_of_the_scale;
 /// The state of the program.
 ///
 /// In TS you'd write (pseudocode):
@@ -38,6 +31,13 @@ use crate::drawing::top_of_the_scale;
 /// import { type Monitor } from './monitor.ts';
 /// ```
 use crate::monitor::Monitor;
+/// The number at the top of a graph.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { topOfTheScale } from './values_of_a_graph.ts';
+/// ```
+use crate::values_of_a_graph::top_of_the_scale;
 /// What a number counts.
 ///
 /// In TS you'd write (pseudocode):
@@ -93,7 +93,7 @@ impl Monitor {
         if !can_outgrow_its_room(lines.unit) {
             return longest;
         }
-        let top: f64 = top_of_the_scale(lines, &self.history, self.span(graph));
+        let top: f64 = top_of_the_scale(lines, &self.read.history, self.span(graph));
         for number in [top, top * HALF] {
             let text: String = written(lines.unit, number);
             if text.chars().count() > longest.chars().count() {
