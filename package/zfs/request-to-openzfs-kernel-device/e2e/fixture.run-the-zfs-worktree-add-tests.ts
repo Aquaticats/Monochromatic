@@ -8,6 +8,10 @@
  ```
  */
 
+import {
+  refuseZedDenialsLines,
+} from './apparmor-zed-profile.ts';
+
 /**
  Reuse the exact Cargo selection of the build. An unqualified nextest run would rebuild a wrapper
  without the test switches and let the interrupted adds go to completion.
