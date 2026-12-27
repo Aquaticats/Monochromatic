@@ -10,7 +10,7 @@ past-tense wording after `PostToolUse`.
 
 Examples:
 
-- `Bash`:
+- `Bash` or `PowerShell`:
    `✳ Running git status` while running,
   `✳ Ran git status` after completion.
 - `Read`:
