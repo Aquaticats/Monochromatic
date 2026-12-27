@@ -40,9 +40,9 @@ use std::time::{
 /// (the CachyOS image,
 /// systemd as the container's first process,
 /// the user manager of the container's git user):
-/// twenty questions over `/run/user/<uid>/systemd/private` took 0.853 to 1.713 ms,
-/// median 0.887 ms
-/// (`keep/manager-timing.log` of the run's scratch folder).
+/// twenty questions over `/run/user/<uid>/systemd/private` took 0.803 to 1.678 ms,
+/// median 0.953 ms
+/// (the run's scratch log `keep/manager-timing.log`).
 /// 200 ms is over a hundred times the slowest of them,
 /// and a silent manager delays one call by no more than a fifth of a second.
 const ANSWER_LIMIT: Duration = Duration::from_millis(200);
