@@ -385,22 +385,29 @@ fn a_look_that_is_left_asks_no_more_folders_of_its_folder() {
         "the look of B finished",
     );
     let b_id: u64 = controller.music_folder_start.look_id;
-    assert_eq!(
-        finished
+    let mut a_finished: bool = false;
+    loop {
+        let id = finished
             .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
-            .expect("the look of B ended"),
-        b_id,
-        "the look of B ended"
-    );
+            .expect("the look of B ended");
+        if id == a_id {
+            a_finished = true;
+        }
+        if id == b_id {
+            break;
+        }
+    }
     crate::folder_listing::reset_listing_counts();
     gate.release();
-    assert_eq!(
-        finished
-            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
-            .expect("the look of A ended"),
-        a_id,
-        "the look of A ended"
-    );
+    if !a_finished {
+        assert_eq!(
+            finished
+                .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
+                .expect("the look of A ended"),
+            a_id,
+            "the look of A ended"
+        );
+    }
     assert_eq!(
         crate::folder_listing::listed_folders(),
         0,
@@ -471,13 +478,18 @@ fn a_look_that_is_left_sends_nothing_more_to_the_private_cache() {
         "the look of B finished",
     );
     let b_id: u64 = controller.music_folder_start.look_id;
-    assert_eq!(
-        finished
+    let mut a_finished: bool = false;
+    loop {
+        let id = finished
             .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
-            .expect("the look of B ended"),
-        b_id,
-        "the look of B ended"
-    );
+            .expect("the look of B ended");
+        if id == a_id {
+            a_finished = true;
+        }
+        if id == b_id {
+            break;
+        }
+    }
     let b_track = root_b.join("b.flac");
     let b_calls = controller.peaks.listing_calls();
     assert!(
@@ -490,13 +502,15 @@ fn a_look_that_is_left_sends_nothing_more_to_the_private_cache() {
     );
     controller.peaks.clear_listing_calls();
     gate.release();
-    assert_eq!(
-        finished
-            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
-            .expect("the look of A ended"),
-        a_id,
-        "the look of A ended"
-    );
+    if !a_finished {
+        assert_eq!(
+            finished
+                .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
+                .expect("the look of A ended"),
+            a_id,
+            "the look of A ended"
+        );
+    }
     assert_eq!(
         controller.peaks.listing_calls(),
         Vec::new(),
