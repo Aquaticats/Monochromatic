@@ -543,6 +543,7 @@ impl Control {
     }
 }
 
+/// Polls the engine state without locking.
 impl super::Engine {
     /// What:
     ///      `pub fn play_when_ready(&self) -> bool`.

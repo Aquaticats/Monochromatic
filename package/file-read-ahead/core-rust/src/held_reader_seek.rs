@@ -1,6 +1,8 @@
 //! Moves a held reader's place and moves the leading reader's window of pieces.
 
+/// Import the held reader whose place moves.
 use super::HeldReader;
+/// Import the standard I/O seeking and error types.
 use std::io::{
     Error,
     ErrorKind,

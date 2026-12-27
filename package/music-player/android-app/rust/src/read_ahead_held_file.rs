@@ -96,6 +96,8 @@ use std::sync::{
     Mutex,
     PoisonError,
 };
+/// Import the prober hint.
+use symphonia::core::formats::probe::Hint;
 /// Import the shared probe inputs and the reader interface.
 /// What:
 ///     `probe_inputs_from_read_at` reads only a short prefix of a non-FLAC file,

@@ -40,6 +40,7 @@ pub(crate) struct InventedFile {
     pub(crate) cluster_bytes: usize,
 }
 
+/// Wraps an EBML element with an eight-byte size.
 fn ebml(
     id: &[u8],
     payload: &[u8],
@@ -54,6 +55,7 @@ fn ebml(
     return out;
 }
 
+/// Encodes an EBML unsigned integer element.
 fn ebml_uint(
     id: &[u8],
     value: u64,
@@ -70,6 +72,7 @@ fn ebml_uint(
     return ebml(id, &payload);
 }
 
+/// Encodes an EBML string element.
 fn ebml_string(
     id: &[u8],
     text: &str,
@@ -77,6 +80,7 @@ fn ebml_string(
     return ebml(id, text.as_bytes());
 }
 
+/// Encodes an EBML unsigned integer with a fixed byte width.
 fn ebml_uint_fixed(
     id: &[u8],
     value: u64,
@@ -89,6 +93,7 @@ fn ebml_uint_fixed(
     return ebml(id, &payload);
 }
 
+/// Encodes an EBML float element.
 fn ebml_float(
     id: &[u8],
     value: f64,
@@ -96,6 +101,7 @@ fn ebml_float(
     return ebml(id, &value.to_be_bytes());
 }
 
+/// Builds one SimpleBlock payload with optional fixed-size lacing.
 fn block_bytes(
     relative_ms: i16,
     laces: usize,

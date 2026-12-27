@@ -1,5 +1,6 @@
 //! Test-only drive and held-file helpers for `read_ahead_files.rs`.
 
+/// Import the parent module's held-file names and helpers.
 use super::*;
 
 /// Lets every held file go.
@@ -41,6 +42,7 @@ pub(crate) fn play_without_room(
     });
 }
 
+/// Test-only access to a held file.
 impl ReadAhead {
     /// The playing and the next held file,
     /// for tests.
