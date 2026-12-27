@@ -4,6 +4,8 @@
 //! Why:
 //! The work with start files lives in the package that every tool uses.
 //! This file only says what `async-prompt` hands to it.
+//! No other command offers the list:
+//! all of them run from the hook at every prompt.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -102,22 +104,6 @@ const COMMENT: &str =
 /// const HOW_IT_IS_STARTED = 'async-prompt init';
 /// ```
 const HOW_IT_IS_STARTED: &str = "async-prompt init";
-
-/// What:
-/// The commands of `async-prompt` that offer the list once while no shell has its hook.
-/// Why:
-/// Only a command a person types may open a list,
-/// and `init` shows the list by itself.
-/// `start`,
-/// `render` and the hidden `worker` run from the hook at every prompt,
-/// so they never look at a start file or ask a question,
-/// and a new command stays quiet until it is named here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const COMMANDS_THAT_OFFER_THE_LIST: string[] = [];
-/// ```
-pub(crate) const COMMANDS_THAT_OFFER_THE_LIST: &[&str] = &[];
 
 /// What:
 /// What `async-prompt` hands the package.
@@ -256,44 +242,6 @@ pub fn explain_the_line(shell: PromptShell) -> Result<i32, String> {
         &home,
         &variable,
     ));
-}
-
-/// What:
-/// Offers the list once when no shell has the line of `async-prompt`.
-/// Why:
-/// A person who types a command of the tool learns about the line,
-/// and an agent is told the command that needs no question.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function offerWhenNoShellHasIt(): void
-/// ```
-pub fn offer_when_no_shell_has_it() -> Result<(), String> {
-    let home: PathBuf = home()?;
-    package::offer_when_no_shell_has_it(&tool(), &home, &variable);
-    return Ok(());
-}
-
-/// What:
-/// Offers the list when a person uses a command of `async-prompt` while no shell has its line.
-/// Why:
-/// Only the commands named in the list beside it count,
-/// so the hook's commands never read a start file or ask a question.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function offerWhenAPersonUsesACommand(arguments: string[]): void {
-///   if (COMMANDS_THAT_OFFER_THE_LIST.includes(arguments[0])) offerWhenNoShellHasIt();
-/// }
-/// ```
-pub fn offer_when_a_person_uses_a_command(arguments: &[OsString]) -> Result<(), String> {
-    let Some(command) = arguments.first().and_then(|word| return word.to_str()) else {
-        return Ok(());
-    };
-    if COMMANDS_THAT_OFFER_THE_LIST.contains(&command) {
-        return offer_when_no_shell_has_it();
-    }
-    return Ok(());
 }
 
 /// What:

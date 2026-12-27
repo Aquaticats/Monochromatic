@@ -135,26 +135,23 @@ use crate::running_a_prompt_worker::painting_the_reserved_rows::PaintingSettings
 /// ```
 use crate::printing_the_hook_for_a_shell::hook_text_for_each_shell::hook_text;
 
-/// Import the modes and the offer of the start-file package.
+/// Import the modes of the start-file package.
 /// What:
 /// `every_shell`,
 /// `no_shell`,
-/// `offer_to_every_shell`,
-/// `explain_the_line` and `offer_when_a_person_uses_a_command` change or explain start files.
+/// `offer_to_every_shell` and `explain_the_line` change or explain start files.
 /// Why:
-/// The `init` command and a person's commands reach the start files through them.
+/// The `init` command reaches the start files through them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { everyShell, noShell, offerToEveryShell, explainTheLine, offerWhenAPersonUsesACommand } from '../putting_the_hook_into_every_shell/offering_to_every_shell.ts';
+/// import { everyShell, noShell, offerToEveryShell, explainTheLine } from '../putting_the_hook_into_every_shell/offering_to_every_shell.ts';
 /// ```
 use crate::putting_the_hook_into_every_shell::offering_to_every_shell::{
-    COMMANDS_THAT_OFFER_THE_LIST,
     every_shell,
     explain_the_line,
     no_shell,
     offer_to_every_shell,
-    offer_when_a_person_uses_a_command,
 };
 
 /// Import the start function.
@@ -398,21 +395,6 @@ fn run_init(init_arguments: InitArguments) -> i32 {
 /// ```
 pub fn run_cli(arguments: Vec<OsString>) -> i32 {
     // What:
-    // `offered_command` copies the first typed word only when a command can offer the list.
-    // Why:
-    // `render` and the worker run at every prompt,
-    // so with the empty list they copy nothing and keep their speed.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const offeredCommand = COMMANDS_THAT_OFFER_THE_LIST.length === 0 ? undefined : arguments[1];
-    // ```
-    let offered_command: Option<OsString> = if COMMANDS_THAT_OFFER_THE_LIST.is_empty() {
-        None
-    } else {
-        arguments.get(1).cloned()
-    };
-    // What:
     // `CommandLine::parse_from(arguments)` reads the words the shell passed.
     // For `--version`, `--help` or a wrong option it prints the text and ends the program by itself,
     // with the exit code clap chose.
@@ -424,22 +406,6 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
     // const commandLine = parseCommandLine(arguments);
     // ```
     let command_line: CommandLine = CommandLine::parse_from(arguments);
-    // What:
-    // `offer_when_a_person_uses_a_command` offers the list once for a named command.
-    // `let _written` ignores a closed standard error because the command's answer still stands.
-    // Why:
-    // The hook's `start`, `render` and worker commands are never named in that list,
-    // so they never read a start file or ask a question at a prompt.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (offeredCommand !== undefined) offerWhenAPersonUsesACommand([offeredCommand]);
-    // ```
-    if let Some(command) = offered_command
-        && let Err(problem) = offer_when_a_person_uses_a_command(&[command])
-    {
-        let _written: std::io::Result<()> = writeln!(std::io::stderr(), "{problem}");
-    }
     // What:
     // `match command_line.command` picks the chosen job and runs it,
     // and the `let result: Result<(), String>` binding keeps the outcome for the exit code.
