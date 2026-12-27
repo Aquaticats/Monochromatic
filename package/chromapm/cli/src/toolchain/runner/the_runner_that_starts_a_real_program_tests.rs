@@ -141,6 +141,27 @@ fn the_shipped_runner_names_a_program_whose_answer_passes_the_bound() {
 }
 
 /// What:
+/// Starts the fixture named by `exact_test` in a process of its own and answers what it printed.
+/// Why:
+/// The shipped bound is read from the standard error of whichever process runs the fixture,
+/// so the control starts this test binary again on the one fixture test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theShippedRunnerFixtureOutput(exactTest: string): Output { return spawnSync(process.execPath, ['--exact', exactTest, '--ignored', '--nocapture', '--test-threads=1']); }
+/// ```
+fn the_shipped_runner_fixture_output(exact_test: &str) -> std::process::Output {
+    return std::process::Command::new(std::env::current_exe().expect("the test binary's own path"))
+        .arg("--exact")
+        .arg(exact_test)
+        .arg("--ignored")
+        .arg("--nocapture")
+        .arg("--test-threads=1")
+        .output()
+        .expect("start the fixture the shipped runner waits for");
+}
+
+/// What:
 /// The shipped runner says nothing about an answer that took less than its bound,
 /// read from the standard error of a process that ran it.
 /// Why:
@@ -153,15 +174,7 @@ fn the_shipped_runner_names_a_program_whose_answer_passes_the_bound() {
 /// so a bound below that shows up as a line the record says must not be there.
 #[test]
 fn the_shipped_runner_is_silent_for_a_program_that_answers_inside_the_bound() {
-    let output =
-        std::process::Command::new(std::env::current_exe().expect("the test binary's own path"))
-            .arg("--exact")
-            .arg(THE_PROGRAM_THAT_ANSWERS_INSIDE_THE_BOUND)
-            .arg("--ignored")
-            .arg("--nocapture")
-            .arg("--test-threads=1")
-            .output()
-            .expect("start the fixture the shipped runner waits for");
+    let output = the_shipped_runner_fixture_output(THE_PROGRAM_THAT_ANSWERS_INSIDE_THE_BOUND);
     assert!(
         output.status.success(),
         "the fixture's own wait ended with an answer: {:?} {}",
@@ -172,6 +185,31 @@ fn the_shipped_runner_is_silent_for_a_program_that_answers_inside_the_bound() {
     assert!(
         !printed.contains("still waiting for"),
         "an answer inside the bound prints no line about waiting: {printed}"
+    );
+}
+
+/// What:
+/// A child test name that matches no test is refused rather than reported as a silent fixture.
+/// Why:
+/// The child test binary exits successfully when its exact filter matches nothing,
+/// so the helper must fail with the words saying the child test ran no test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(() => theShippedRunnerFixtureOutput('toolchain::runner::no_such_test')).toThrow(/ran no test/);
+/// ```
+#[test]
+fn a_missing_child_test_name_is_refused() {
+    // The missing name is one no test of this binary answers to.
+    let missing: &str = "toolchain::runner::no_such_test";
+    let outcome = std::panic::catch_unwind(|| the_shipped_runner_fixture_output(missing));
+    let message: String = format!(
+        "{:?}",
+        outcome.expect_err("a missing child test name is refused")
+    );
+    assert!(
+        message.contains(&format!("the child test {missing} ran no test")),
+        "the refusal names the test that ran no test: {message}"
     );
 }
 
