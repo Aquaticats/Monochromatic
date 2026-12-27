@@ -6634,7 +6634,7 @@ and the id in the step's name is what tells their records apart:
 - `ci-push-checks-changed-tree-v1`:
   `forbidden-strings`,
   the whole tree.
-- `ci-push-checks-static-changed-v5`:
+- `ci-push-checks-static-changed-v6`:
   `lint`,
   the changed Markdown,
   Rust and workflow files,
@@ -6651,6 +6651,8 @@ and the id in the step's name is what tells their records apart:
   `v5` is the bump the whole-tree run on a rule change took:
   a `v4` record could be written by a push that changed a configuration or the linter's release
   and read none of the unchanged files they judge.
+  `v6` is the bump removing the git wrapper's layout exemption took:
+  a `v5` record could be written by a push whose wrapper layout findings passed while they were exempted.
 - `ci-push-checks-oxlint-packages-v6`:
   `oxlint-packages`,
   the packages the plan selected or every package when the record is absent or unreadable,
