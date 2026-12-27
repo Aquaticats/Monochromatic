@@ -55,6 +55,11 @@ const LIST_FILE_NAME = 'runs.txt';
 const MISSING_PATH_CODE = 'ENOENT';
 
 /**
+ The absence of a shared list file, which is what a read answers when no writer has made one yet.
+ */
+export const NO_GITHUB_RUNS_LIST: unique symbol = Symbol('no shared GitHub runs list file at this path yet');
+
+/**
  How many runs the list keeps, newest first.
  */
 export const MAX_KEPT_GITHUB_RUNS: number = 1_000;
@@ -68,6 +73,11 @@ export const MAX_FOLLOWED_GITHUB_RUNS: number = 10;
  How many characters of a run's commit the list keeps.
  */
 const COMMIT_PREFIX_CHARACTERS: number = 11;
+
+/**
+ How many words of a run's line hold its number, status and conclusion.
+ */
+const RUN_STATE_WORD_COUNT: number = 3;
 
 /**
  How long one ask of GitHub may take, in milliseconds.
@@ -99,9 +109,9 @@ export type GithubRun = {
   readonly status: string;
 
   /**
-   How a completed run ended, or nothing while it still runs.
+   How a completed run ended, absent while it still runs.
    */
-  readonly conclusion: string | null;
+  readonly conclusion?: string;
 
   /**
    The workflow's name.
@@ -209,7 +219,7 @@ export function parseGithubRunsList({ shown, }: { readonly shown: string },): Gi
   /**
    The timestamp text, empty when the header names none.
    */
-  const askedAtText = (headerEnd === -1)
+  const askedAtText = (headerEnd === (-1))
     ? ''
     : header.slice(
       headerPrefix.length,
@@ -225,9 +235,15 @@ export function parseGithubRunsList({ shown, }: { readonly shown: string },): Gi
   const runs = new Map<number, string>();
   for (const line of lines.slice(1,)) {
     /**
+     The line's first word, its run number.
+     */
+    const firstWord = line
+      .split(' ', RUN_STATE_WORD_COUNT,)
+      .at(0);
+    /**
      The run's number, which only a line starting with a positive whole number carries.
      */
-    const id = Number(line.split(' ', 1,)[0],);
+    const id = Number(firstWord,);
     if (Number.isInteger(id,) && (id > 0)) {
       runs.set(
         id,
@@ -255,14 +271,18 @@ export function parseGithubRunsList({ shown, }: { readonly shown: string },): Gi
  ```
  */
 export function githubRunLineOf({ run, }: { readonly run: GithubRun },): string {
+  /**
+   The commit's short prefix, which is what the list keeps.
+   */
+  const commit = run.head_sha.slice(
+    0,
+    COMMIT_PREFIX_CHARACTERS,
+  );
   return [
     `${String(run.id,)} ${run.status} ${run.conclusion ?? '-'}`,
     run.name,
     run.head_branch,
-    run.head_sha.slice(
-      0,
-      COMMIT_PREFIX_CHARACTERS,
-    ),
+    commit,
     run.event,
     run.created_at,
     run.updated_at,
@@ -327,27 +347,48 @@ export function githubRunFromAnswer(value: unknown,): GithubRun {
   /**
    The run's number.
    */
-  const id = record.id;
+  const { id, } = record;
   if ((typeof id) !== 'number') {
     throw new Error('gh api answered a run without a numeric id',);
   }
   /**
-   The run's conclusion, which is a text when it is there and nothing otherwise.
+   The run's conclusion, which is a text when it is there and absent otherwise.
    */
-  const conclusion = record.conclusion;
-  if ((conclusion !== null) && ((typeof conclusion) !== 'string')) {
+  const { conclusion, } = record;
+  if ((conclusion !== null) && (conclusion !== undefined) && ((typeof conclusion) !== 'string')) {
     throw new Error(`gh api answered run ${String(id,)} with a conclusion that is no text`,);
   }
   return {
     id,
-    status: textFieldOf({ record, field: 'status', },),
-    conclusion,
-    name: textFieldOf({ record, field: 'name', },),
-    head_branch: textFieldOf({ record, field: 'head_branch', },),
-    head_sha: textFieldOf({ record, field: 'head_sha', },),
-    event: textFieldOf({ record, field: 'event', },),
-    created_at: textFieldOf({ record, field: 'created_at', },),
-    updated_at: textFieldOf({ record, field: 'updated_at', },),
+    status: textFieldOf({
+      record,
+      field: 'status',
+    },),
+    ...((typeof conclusion === 'string') ? { conclusion, } : {}),
+    name: textFieldOf({
+      record,
+      field: 'name',
+    },),
+    head_branch: textFieldOf({
+      record,
+      field: 'head_branch',
+    },),
+    head_sha: textFieldOf({
+      record,
+      field: 'head_sha',
+    },),
+    event: textFieldOf({
+      record,
+      field: 'event',
+    },),
+    created_at: textFieldOf({
+      record,
+      field: 'created_at',
+    },),
+    updated_at: textFieldOf({
+      record,
+      field: 'updated_at',
+    },),
   };
 }
 
@@ -415,7 +456,7 @@ export function githubRunStateOfLine({ line, }: { readonly line: string },): {
    */
   const parts = line.split(
     ' ',
-    3,
+    RUN_STATE_WORD_COUNT,
   );
   return {
     status: parts[1] ?? '',
@@ -460,8 +501,6 @@ export function githubRunsListText({
 
  @param askedAt - when the list was written, as an ISO time
 
- @returns nothing once the file stands whole
-
  @example
  ```ts
  await writeGithubRunsList({ file: '/state/pi-github-runs/runs.txt', lines: [], askedAt: '2026-12-27T04:16:15.433Z', });
@@ -503,7 +542,7 @@ export async function writeGithubRunsList({
 
  @param file - the shared list's file
 
- @returns the list's text, or nothing when the file is missing
+ @returns the list's text, or {@link NO_GITHUB_RUNS_LIST} when the file is missing
 
  @throws the error the read gave, other than a missing file
 
@@ -512,7 +551,7 @@ export async function writeGithubRunsList({
  const shown = await readGithubRunsListOrNothing({ file: '/state/pi-github-runs/runs.txt', });
  ```
  */
-export async function readGithubRunsListOrNothing({ file, }: { readonly file: string },): Promise<string | undefined> {
+export async function readGithubRunsListOrNothing({ file, }: { readonly file: string },): Promise<string | typeof NO_GITHUB_RUNS_LIST> {
   try {
     return await readFile(
       file,
@@ -522,7 +561,7 @@ export async function readGithubRunsListOrNothing({ file, }: { readonly file: st
   catch (error) {
     // A list nobody has written yet is exactly what the caller asked about.
     if (errorCodeOf(error,) === MISSING_PATH_CODE) {
-      return undefined;
+      return NO_GITHUB_RUNS_LIST;
     }
     throw error;
   }
@@ -556,13 +595,29 @@ export async function askGithubFor({ path, }: { readonly path: string },): Promi
   },);
   if (answer.status !== 0) {
     /**
+     What the failed call printed on standard error.
+     */
+    const stderrText = answer.stderr.trim();
+    /**
+     Why the failed call never ran to an exit, when it never did.
+     */
+    const problemText = answer.problem ?? '';
+    /**
      What the failed call said, which is its standard error when it wrote one.
      */
-    const said = answer.stderr.trim() || answer.problem || `gh exited with status ${String(answer.status,)}`;
-    throw new Error(`gh api ${path} failed: ${said.slice(
+    const said = (stderrText !== '')
+      ? stderrText
+      : ((problemText !== '')
+        ? problemText
+        : `gh exited with status ${String(answer.status,)}`);
+    /**
+     The opening of the failure's explanation that the error carries.
+     */
+    const reason = said.slice(
       0,
       ASK_ERROR_CHARACTERS,
-    )}`,);
+    );
+    throw new Error(`gh api ${path} failed: ${reason}`,);
   }
   return JSON.parse(answer.stdout,);
 }

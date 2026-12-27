@@ -20,6 +20,7 @@ import {
   DEFAULT_SECONDS_BETWEEN_ASKS,
   MAX_FOLLOWED_GITHUB_RUNS,
   MAX_KEPT_GITHUB_RUNS,
+  NO_GITHUB_RUNS_LIST,
   askGithubFor,
   defaultGithubRunsListFile,
   githubRunFromAnswer,
@@ -31,7 +32,9 @@ import {
   writeGithubRunsList,
   type GithubRun,
 } from './github-runs-list.ts';
+import { optionIn, } from './option-in.ts';
 import { parseCommandLine, } from './parse-command-line-options.ts';
+import { isRecord, } from './read-pi-fields.ts';
 import {
   type RequiredOption,
   requiredSeconds,
@@ -124,60 +127,68 @@ if (usageWasAsked({
  */
 const words = argv.slice(2,);
 
+parseCommandLine({
+  commandLine: words,
+  options: {
+    repository: { type: 'string', },
+    file: { type: 'string', },
+    'seconds-between-asks': { type: 'string', },
+  },
+  usage: USAGE,
+  errorOf: keepGithubRunsOptionsErrorOf,
+},);
+
 /**
- What the option parser read.
+ The repository option as the caller wrote it.
  */
-let values: Readonly<Record<string, unknown>>;
-try {
-  const parsed = parseCommandLine({
-    commandLine: words,
-    options: {
-      repository: { type: 'string', },
-      file: { type: 'string', },
-      'seconds-between-asks': { type: 'string', },
-    },
-    usage: USAGE,
-    errorOf: keepGithubRunsOptionsErrorOf,
-  },);
-  values = parsed.values;
-}
-catch (error) {
-  if (error instanceof KeepGithubRunsOptionsError) {
-    throw error;
-  }
-  throw new KeepGithubRunsOptionsError(
-    `${String(error,)}\nUsage: ${USAGE}`,
-    { cause: error, },
-  );
-}
+const repositoryGiven = optionIn({
+  commandLine: words,
+  option: '--repository=',
+},);
 
 /**
  The repository whose runs are listed.
  */
-const repository = (values.repository === undefined)
+const repository = (repositoryGiven === '')
   ? DEFAULT_GITHUB_REPOSITORY
   : requiredText(optionOf({
-    value: values.repository,
+    value: repositoryGiven,
     name: 'repository',
   },),);
 
 /**
+ The file option as the caller wrote it.
+ */
+const fileGiven = optionIn({
+  commandLine: words,
+  option: '--file=',
+},);
+
+/**
  The shared list's file.
  */
-const file = (values.file === undefined)
+const file = (fileGiven === '')
   ? defaultGithubRunsListFile()
   : requiredText(optionOf({
-    value: values.file,
+    value: fileGiven,
     name: 'file',
   },),);
 
 /**
+ The seconds-between-asks option as the caller wrote it.
+ */
+const secondsBetweenAsksGiven = optionIn({
+  commandLine: words,
+  option: '--seconds-between-asks=',
+},);
+
+/**
  Seconds between two asks of GitHub.
  */
-const secondsBetweenAsks = (values['seconds-between-asks'] === undefined)
+const secondsBetweenAsks = (secondsBetweenAsksGiven === '')
   ? DEFAULT_SECONDS_BETWEEN_ASKS
   : requiredSeconds(optionOf({
-    value: values['seconds-between-asks'],
+    value: secondsBetweenAsksGiven,
     name: 'seconds-between-asks',
   },),);
 
@@ -195,8 +206,12 @@ const lines = new Map<number, string>();
  What the list held when this command started, so the runs in it are told over even before the first answer.
  */
 const shown = await readGithubRunsListOrNothing({ file, },);
-if (shown !== undefined) {
-  for (const [id, line,] of parseGithubRunsList({ shown, },).runs) {
+if (shown !== NO_GITHUB_RUNS_LIST) {
+  /**
+   The list as it stood when this command started.
+   */
+  const held = parseGithubRunsList({ shown, },);
+  for (const [id, line,] of held.runs) {
     lines.set(
       id,
       line,
@@ -219,24 +234,23 @@ if (shown !== undefined) {
  ```
  */
 function workflowRunsIn(answer: unknown,): readonly GithubRun[] {
+  if (!isRecord(answer,)) {
+    throw new Error('gh api answered no workflow_runs list',);
+  }
   /**
    The answer's `workflow_runs` field, read as anything because GitHub's JSON is not checked here.
    */
-  const runs = ((typeof answer) === 'object') && (answer !== null) && ('workflow_runs' in answer)
-    ? answer.workflow_runs
-    : undefined;
+  const { workflow_runs: runs, } = answer;
   if (!Array.isArray(runs,)) {
     throw new Error('gh api answered no workflow_runs list',);
   }
-  return runs.map(function runOf(value,) {
+  return runs.map(function runOf(value: unknown,) {
     return githubRunFromAnswer(value,);
   },);
 }
 
 /**
  Takes one ask of GitHub, updates the held lines and writes the list whole.
-
- @returns nothing once the list is written, or once a failed ask has been logged
 
  @example
  ```ts
@@ -264,20 +278,31 @@ async function oneAsk(): Promise<void> {
      Runs this command holds that are not over and were pushed off the first page, at most a page's worth of asks.
      */
     const followed = [...lines,]
-      .filter(function notSeenAndNotOver(entry,) {
-        return (!seen.has(entry[0],))
-          && (githubRunStateOfLine({ line: entry[1], },).status !== 'completed');
+      .filter(function notSeenAndNotOver(entry: readonly [number, string],) {
+        /**
+         Whether this run was already on GitHub's first page this time.
+         */
+        const seenThisAsk = seen.has(entry[0],);
+        /**
+         The run's status and conclusion from the line this command holds.
+         */
+        const heldState = githubRunStateOfLine({ line: entry[1], },);
+        return (!seenThisAsk) && (heldState.status !== 'completed');
       },)
       .slice(
-        0,
-        MAX_FOLLOWED_GITHUB_RUNS,
+      0,
+      MAX_FOLLOWED_GITHUB_RUNS,
       );
+    /* oxlint-disable eslint/no-await-in-loop -- one held run at a time, at most a page's worth, so a failed ask marks only that run and the next ask goes on; see doc/lint/sequential-awaits.md */
     for (const [id, previous,] of followed) {
       try {
         /**
          The run as GitHub answered its own ask.
          */
         const answeredRun = await askGithubFor({ path: `${repositoryPath}actions/runs/${String(id,)}`, },);
+        /**
+         The run as this command reads GitHub's answer.
+         */
         const run = githubRunFromAnswer(answeredRun,);
         lines.set(
           id,
@@ -294,22 +319,34 @@ async function oneAsk(): Promise<void> {
             conclusion: 'unknown',
           },),
         );
-        console.error(`run ${String(id,)} could not be read: ${String(error,).slice(
+        /**
+         The failure's text as the log line carries it.
+         */
+        const failureText = String(error,);
+        /**
+         The failure's opening that the log line keeps.
+         */
+        const failureReason = failureText.slice(
           0,
           LOG_FAILURE_CHARACTERS,
-        )}`,);
+        );
+        console.error(`run ${String(id,)} could not be read: ${failureReason}`,);
       }
     }
+    /* oxlint-enable eslint/no-await-in-loop */
     /**
      The earliest runs past the number the list keeps, newest first.
      */
     const kept = [...lines,]
-      .toSorted(function newestFirst(left, right,) {
+      .toSorted(function newestFirst(
+        left: readonly [number, string],
+        right: readonly [number, string],
+      ) {
         return right[0] - left[0];
       },)
       .slice(
-        0,
-        MAX_KEPT_GITHUB_RUNS,
+      0,
+      MAX_KEPT_GITHUB_RUNS,
       );
     lines.clear();
     for (const [id, line,] of kept) {
@@ -320,7 +357,7 @@ async function oneAsk(): Promise<void> {
     }
     await writeGithubRunsList({
       file,
-      lines: kept.map(function lineOf(entry,) {
+      lines: kept.map(function lineOf(entry: readonly [number, string],) {
         return entry[1];
       },),
       askedAt: new Date()
@@ -329,10 +366,18 @@ async function oneAsk(): Promise<void> {
   }
   catch (error) {
     // A failed ask is logged and the next one goes on, so an outage delays the list rather than ending its writer.
-    console.error(`asking GitHub for runs failed: ${String(error,).slice(
+    /**
+     The failure's text as the log line carries it.
+     */
+    const failureText = String(error,);
+    /**
+     The failure's opening that the log line keeps.
+     */
+    const failureReason = failureText.slice(
       0,
       LOG_FAILURE_CHARACTERS,
-    )}`,);
+    );
+    console.error(`asking GitHub for runs failed: ${failureReason}`,);
   }
 }
 

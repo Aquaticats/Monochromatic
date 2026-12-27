@@ -18,12 +18,14 @@ import { setTimeout as wait, } from 'node:timers/promises';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
 import {
   DEFAULT_SECONDS_BETWEEN_ASKS,
+  NO_GITHUB_RUNS_LIST,
   STALE_ASKS_IN_A_ROW,
   defaultGithubRunsListFile,
   githubRunStateOfLine,
   parseGithubRunsList,
   readGithubRunsListOrNothing,
 } from './github-runs-list.ts';
+import { optionIn, } from './option-in.ts';
 import { parseCommandLine, } from './parse-command-line-options.ts';
 import {
   type RequiredOption,
@@ -67,6 +69,11 @@ export const WAIT_RUN_DEADLINE_STATUS: number = 3;
  Seconds between two looks at the list when the caller names another none.
  */
 const DEFAULT_PERIOD_SECONDS: number = 5;
+
+/**
+ The absence of a line for the run in the list yet.
+ */
+const NO_RUN_LINE: unique symbol = Symbol('the shared GitHub runs list holds no line for this run yet');
 
 /**
  A command line this command cannot use.
@@ -138,88 +145,114 @@ if (usageWasAsked({
  */
 const words = argv.slice(2,);
 
+parseCommandLine({
+  commandLine: words,
+  options: {
+    run: { type: 'string', },
+    file: { type: 'string', },
+    'deadline-seconds': { type: 'string', },
+    'period-seconds': { type: 'string', },
+    'seconds-between-asks': { type: 'string', },
+  },
+  usage: USAGE,
+  errorOf: waitGithubRunOptionsErrorOf,
+},);
+
 /**
- What the option parser read.
+ The run option as the caller wrote it.
  */
-let values: Readonly<Record<string, unknown>>;
-try {
-  const parsed = parseCommandLine({
-    commandLine: words,
-    options: {
-      run: { type: 'string', },
-      file: { type: 'string', },
-      'deadline-seconds': { type: 'string', },
-      'period-seconds': { type: 'string', },
-      'seconds-between-asks': { type: 'string', },
-    },
-    usage: USAGE,
-    errorOf: waitGithubRunOptionsErrorOf,
-  },);
-  values = parsed.values;
-}
-catch (error) {
-  if (error instanceof WaitGithubRunOptionsError) {
-    throw error;
-  }
-  throw new WaitGithubRunOptionsError(
-    `${String(error,)}\nUsage: ${USAGE}`,
-    { cause: error, },
-  );
-}
+const runGiven = optionIn({
+  commandLine: words,
+  option: '--run=',
+},);
 
 /**
  The run's number.
  */
 const runId = requiredPositiveNumber(optionOf({
-  value: values.run,
+  value: runGiven,
   name: 'run',
 },),);
 if (!Number.isInteger(runId,)) {
-  throw new WaitGithubRunOptionsError(`--run must be a whole run number; it was "${String(values.run,)}".\nUsage: ${USAGE}`,);
+  throw new WaitGithubRunOptionsError(`--run must be a whole run number; it was "${runGiven}".\nUsage: ${USAGE}`,);
 }
+
+/**
+ The file option as the caller wrote it.
+ */
+const fileGiven = optionIn({
+  commandLine: words,
+  option: '--file=',
+},);
 
 /**
  The shared list's file.
  */
-const file = (values.file === undefined)
+const file = (fileGiven === '')
   ? defaultGithubRunsListFile()
   : requiredText(optionOf({
-    value: values.file,
+    value: fileGiven,
     name: 'file',
   },),);
+
+/**
+ The deadline-seconds option as the caller wrote it.
+ */
+const deadlineGiven = optionIn({
+  commandLine: words,
+  option: '--deadline-seconds=',
+},);
 
 /**
  How long this wait may take, in seconds.
  */
 const deadlineSeconds = requiredSeconds(optionOf({
-  value: values['deadline-seconds'],
+  value: deadlineGiven,
   name: 'deadline-seconds',
 },),);
 
 /**
+ The period-seconds option as the caller wrote it.
+ */
+const periodGiven = optionIn({
+  commandLine: words,
+  option: '--period-seconds=',
+},);
+
+/**
  How long to wait between two looks, in seconds.
  */
-const periodSeconds = (values['period-seconds'] === undefined)
+const periodSeconds = (periodGiven === '')
   ? DEFAULT_PERIOD_SECONDS
   : requiredSeconds(optionOf({
-    value: values['period-seconds'],
+    value: periodGiven,
     name: 'period-seconds',
   },),);
 
 /**
+ The seconds-between-asks option as the caller wrote it.
+ */
+const secondsBetweenAsksGiven = optionIn({
+  commandLine: words,
+  option: '--seconds-between-asks=',
+},);
+
+/**
  Seconds between two asks of GitHub, which sets how old a list may be before nobody is renewing it.
  */
-const secondsBetweenAsks = (values['seconds-between-asks'] === undefined)
+const secondsBetweenAsks = (secondsBetweenAsksGiven === '')
   ? DEFAULT_SECONDS_BETWEEN_ASKS
   : requiredSeconds(optionOf({
-    value: values['seconds-between-asks'],
+    value: secondsBetweenAsksGiven,
     name: 'seconds-between-asks',
   },),);
 
 /**
  How old the list's first line may be before this command says nobody is renewing the list.
  */
-const staleAfterMilliseconds = STALE_ASKS_IN_A_ROW * secondsBetweenAsks * MILLISECONDS_PER_SECOND;
+const staleAfterMilliseconds = STALE_ASKS_IN_A_ROW
+  * secondsBetweenAsks
+  * MILLISECONDS_PER_SECOND;
 
 /**
  When this wait must be over, as milliseconds since the epoch.
@@ -259,10 +292,10 @@ async function waitForRun(): Promise<number> {
      */
     const now = Date.now();
     /**
-     The run's line when the list holds it.
+     The run's line when the list holds it, or NO_RUN_LINE before anyone wrote it.
      */
-    let runLine: string | undefined;
-    if (shown !== undefined) {
+    let runLine: string | typeof NO_RUN_LINE = NO_RUN_LINE;
+    if (shown !== NO_GITHUB_RUNS_LIST) {
       /**
        The list's header and lines.
        */
@@ -277,18 +310,27 @@ async function waitForRun(): Promise<number> {
            How many seconds old the list is, rounded to a whole second.
            */
           const ageSeconds = Math.round(age / MILLISECONDS_PER_SECOND,);
-          process.stderr.write(`the list ${file} has stopped being renewed: nobody has written it since ${list.askedAtText} (${String(ageSeconds,)} s ago, older than ${String(STALE_ASKS_IN_A_ROW,)} asks of ${String(secondsBetweenAsks,)} s); ${START_WRITER_LINE}\n`,);
+          process.stderr
+            .write(`the list ${file} has stopped being renewed: nobody has written it since ${list.askedAtText} (${String(ageSeconds,)} s ago, older than ${String(STALE_ASKS_IN_A_ROW,)} asks of ${String(secondsBetweenAsks,)} s); ${START_WRITER_LINE}\n`,);
           return WAIT_RUN_STALE_LIST_STATUS;
         }
       }
-      runLine = list.runs.get(runId,);
-      if (runLine !== undefined) {
+      /**
+       The run's line as the list holds it, when it holds one.
+       */
+      const foundLine = list.runs
+        .get(runId,);
+      if (foundLine !== undefined) {
+        runLine = foundLine;
+      }
+      if (runLine !== NO_RUN_LINE) {
         /**
          The run's own status and conclusion.
          */
         const state = githubRunStateOfLine({ line: runLine, },);
         if (state.status === 'completed') {
-          process.stdout.write(`${runLine}\n`,);
+          process.stdout
+            .write(`${runLine}\n`,);
           return (state.conclusion === 'success') ? WAIT_RUN_SUCCEEDED_STATUS : WAIT_RUN_OTHER_CONCLUSION_STATUS;
         }
       }
@@ -298,7 +340,8 @@ async function waitForRun(): Promise<number> {
      */
     const left = deadline - now;
     if (left <= 0) {
-      process.stderr.write(`the deadline passed after ${String(deadlineSeconds,)} s and run ${String(runId,)} is not over: ${runLine ?? `the list ${file} holds no line for it`}\n`,);
+      process.stderr
+        .write(`the deadline passed after ${String(deadlineSeconds,)} s and run ${String(runId,)} is not over: ${(runLine === NO_RUN_LINE) ? `the list ${file} holds no line for it` : runLine}\n`,);
       return WAIT_RUN_DEADLINE_STATUS;
     }
     await wait(Math.min(

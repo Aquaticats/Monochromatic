@@ -42,12 +42,12 @@ const execFileAsync = promisifyExecFile(execFile,);
 /**
  The writer command's source, which the test runs as a program.
  */
-const KEEP_COMMAND = new URL('./keep-the-list-of-github-runs.ts', import.meta.url,).pathname;
+const KEEP_COMMAND = new URL('keep-the-list-of-github-runs.ts', import.meta.url,).pathname;
 
 /**
  The waiter command's source, which the test runs as a program.
  */
-const WAIT_COMMAND = new URL('./wait-for-a-github-run.ts', import.meta.url,).pathname;
+const WAIT_COMMAND = new URL('wait-for-a-github-run.ts', import.meta.url,).pathname;
 
 /**
  The header suffix every list carries after its timestamp.
@@ -65,6 +65,11 @@ const TEST_SHA_PREFIX_CHARACTERS = 11;
 const TEST_BOUND_MILLISECONDS = 5_000;
 
 /**
+ The absence of a file's text, which a read of a file that is not there answers with.
+ */
+const NO_FILE_TEXT: unique symbol = Symbol('no file at this path');
+
+/**
  A fixture folder the test throws away.
  */
 type Fixture = {
@@ -76,6 +81,16 @@ type Fixture = {
   readonly plan: string;
   readonly counts: string;
   readonly ghLog: string;
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ The writer process a test started and the streams it collects.
+ */
+type StartedWriter = {
+  readonly child: ChildProcessWithoutNullStreams;
+  readonly stdout: string[];
+  readonly stderr: string[];
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
 
@@ -95,14 +110,14 @@ const STAND_IN_GH_BODY = [
   "const fs = require('node:fs');",
   "const path = require('node:path');",
   'const args = process.argv.slice(2);',
-  "fs.appendFileSync(process.env.STAND_IN_GH_LOG, `${args.join(' ')}\\n`);",
+  "fs.appendFileSync(process.env.STAND_IN_GH_LOG, `$" + "{args.join(' ')}\\n`);",
   "const api = args[1] ?? '';",
   "const after = api.split('/actions/runs')[1] ?? '';",
-  "const key = after.startsWith('/') ? after.slice(1).split(/[\\/?]/)[0] : 'list';",
+  String.raw`const key = after.startsWith('/') ? after.slice(1).split(/[\/?]/)[0] : 'list';`,
   "const plan = JSON.parse(fs.readFileSync(process.env.STAND_IN_GH_PLAN, 'utf8'));",
   "const answers = key === 'list' ? plan.list : plan.runs?.[key];",
   'if (!Array.isArray(answers) || answers.length === 0) {',
-  "  process.stderr.write(`stand-in gh: no answer planned for ${api}\\n`);",
+  "  process.stderr.write(`stand-in gh: no answer planned for $" + "{api}\\n`);",
   '  process.exit(2);',
   '}',
   "const countFile = path.join(process.env.STAND_IN_GH_COUNTS, key);",
@@ -285,7 +300,7 @@ async function setPlan({
 function runOf({
   id,
   status = 'in_progress',
-  conclusion = null,
+  conclusion,
   name = 'push-checks',
   branch = 'main',
   sha = 'abcdef1234567890',
@@ -293,7 +308,7 @@ function runOf({
 }: {
   readonly id: number;
   readonly status?: string;
-  readonly conclusion?: string | null;
+  readonly conclusion?: string;
   readonly name?: string;
   readonly branch?: string;
   readonly sha?: string;
@@ -302,7 +317,7 @@ function runOf({
   return {
     id,
     status,
-    conclusion,
+    ...((conclusion === undefined) ? {} : { conclusion, }),
     name,
     head_branch: branch,
     head_sha: sha,
@@ -327,7 +342,7 @@ function runOf({
 function lineOf({
   id,
   status = 'in_progress',
-  conclusion = null,
+  conclusion,
   name = 'push-checks',
   branch = 'main',
   sha = 'abcdef1234567890',
@@ -335,7 +350,7 @@ function lineOf({
 }: {
   readonly id: number;
   readonly status?: string;
-  readonly conclusion?: string | null;
+  readonly conclusion?: string;
   readonly name?: string;
   readonly branch?: string;
   readonly sha?: string;
@@ -385,18 +400,18 @@ async function writeList({
 }
 
 /**
- Reads a file, or answers nothing when it is not there.
+ Reads a file, or answers {@link NO_FILE_TEXT} when it is not there.
 
  @param file - the file to read
 
- @returns its text, or nothing when it is missing
+ @returns its text, or {@link NO_FILE_TEXT} when it is missing
 
  @example
  ```ts
  const shown = await fileTextOrNothing(fixture.list);
  ```
  */
-async function fileTextOrNothing(file: string,): Promise<string | undefined> {
+async function fileTextOrNothing(file: string,): Promise<string | typeof NO_FILE_TEXT> {
   try {
     return await readFile(
       file,
@@ -405,10 +420,30 @@ async function fileTextOrNothing(file: string,): Promise<string | undefined> {
   }
   catch (error) {
     if ((error as { readonly code?: unknown; }).code === 'ENOENT') {
-      return undefined;
+      return NO_FILE_TEXT;
     }
     throw error;
   }
+}
+
+/**
+ Reads a list file as text, or answers empty text when the file is not there yet.
+
+ @param file - the file to read
+
+ @returns its text, or empty text when the file is missing
+
+ @example
+ ```ts
+ const shown = await shownListTextOf(fixture.list);
+ ```
+ */
+async function shownListTextOf(file: string,): Promise<string> {
+  /**
+   The file's text, or the absence of the file.
+   */
+  const shown = await fileTextOrNothing(file,);
+  return (shown === NO_FILE_TEXT) ? '' : shown;
 }
 
 /**
@@ -452,7 +487,7 @@ function environmentOf(fixture: Fixture,): Readonly<Record<string, string>> {
 
  @example
  ```ts
- const writer = await startWriter({ fixture, words: ['--seconds-between-asks=0.02'], });
+ const writer = startWriter({ fixture, words: ['--seconds-between-asks=0.02'], });
  ```
  */
 function startWriter({
@@ -461,12 +496,7 @@ function startWriter({
 }: {
   readonly fixture: Fixture;
   readonly words: readonly string[];
-},): {
-  readonly child: ChildProcessWithoutNullStreams;
-  readonly stdout: string[];
-  readonly stderr: string[];
-  readonly stop: () => Promise<void>
-} {
+},): StartedWriter {
   /**
    The writer process.
    */
@@ -499,7 +529,7 @@ function startWriter({
     child,
     stdout,
     stderr,
-    async stop() {
+    async [Symbol.asyncDispose]() {
       if ((child.exitCode !== null) || (child.signalCode !== null)) {
         return;
       }
@@ -640,7 +670,7 @@ await describe({
             /**
              The writer process.
              */
-            const writer = startWriter({
+            await using writer = startWriter({
               fixture,
               words: [
                 '--repository=owner/name',
@@ -648,51 +678,50 @@ await describe({
                 '--seconds-between-asks=0.02',
               ],
             },);
-            try {
-              await waitUntil({
-                what: 'the shared list to hold both runs',
-                condition: async () => {
-                  /**
-                   The file's text, when it is there.
-                   */
-                  const shown = await fileTextOrNothing(fixture.list,);
-                  return (shown !== undefined) && shown.includes('200 completed success',);
-                },
-              },);
-              /**
-               The list's lines.
-               */
-              const shown = (await fileTextOrNothing(fixture.list,)) ?? '';
-              /**
-               Every line of the list.
-               */
-              const lines = shown.split('\n',);
-              /**
-               The header's timestamp text.
-               */
-              const timestamp = lines[0]?.slice('# asked '.length, -HEADER_SUFFIX.length).trim() ?? '';
-              expect(lines[0]?.endsWith(HEADER_SUFFIX,),).toBe(true,);
-              expect(timestamp,).not.toBe('',);
-              expect(Number.isFinite(Date.parse(timestamp,),),).toBe(true,);
-              expect(lines[1],).toBe(lineOf({
-                id: 200,
-                status: 'completed',
-                conclusion: 'success',
-              },),);
-              expect(lines[2],).toBe(lineOf({ id: 100, }),);
-              expect(lines[3],).toBe('',);
-              /**
-               What the stand-in `gh` was asked.
-               */
-              const log = await readFile(
-                fixture.ghLog,
-                { encoding: 'utf8', },
-              );
-              expect(log,).toContain('api repos/owner/name/actions/runs?per_page=100\n',);
-            }
-            finally {
-              await writer.stop();
-            }
+            await waitUntil({
+              what: 'the shared list to hold both runs',
+              condition: async () => {
+                /**
+                 The file's text, when it is there.
+                 */
+                const shown = await fileTextOrNothing(fixture.list,);
+                return (shown !== NO_FILE_TEXT) && shown.includes('200 completed success',);
+              },
+            },);
+            /**
+             The list's lines.
+             */
+            const shown = await shownListTextOf(fixture.list,);
+            /**
+             Every line of the list.
+             */
+            const lines = shown.split('\n',);
+            /**
+             The header's timestamp text.
+             */
+            const timestamp = lines[0]?.slice('# asked '.length, -HEADER_SUFFIX.length).trim() ?? '';
+            expect(lines[0]?.endsWith(HEADER_SUFFIX,),).toBe(true,);
+            expect(timestamp,).not.toBe('',);
+            /**
+             The header's timestamp as milliseconds.
+             */
+            const timestampMilliseconds = Date.parse(timestamp,);
+            expect(Number.isFinite(timestampMilliseconds,),).toBe(true,);
+            expect(lines[1],).toBe(lineOf({
+              id: 200,
+              status: 'completed',
+              conclusion: 'success',
+            },),);
+            expect(lines[2],).toBe(lineOf({ id: 100, }),);
+            expect(lines[3],).toBe('',);
+            /**
+             What the stand-in `gh` was asked.
+             */
+            const log = await readFile(
+              fixture.ghLog,
+              { encoding: 'utf8', },
+            );
+            expect(log,).toContain('api repos/owner/name/actions/runs?per_page=100\n',);
           },
         },),
         it({
@@ -736,63 +765,58 @@ await describe({
             /**
              The writer process.
              */
-            const writer = startWriter({
+            await using writer = startWriter({
               fixture,
               words: [
                 `--file=${fixture.list}`,
                 '--seconds-between-asks=0.02',
               ],
             },);
-            try {
-              await waitUntil({
-                what: 'run 100 to be followed after it left the first page',
-                condition: async () => {
-                  /**
-                   The file's text, when it is there.
-                   */
-                  const shown = await fileTextOrNothing(fixture.list,);
-                  return (shown !== undefined) && shown.includes(lineOf({
-                    id: 100,
-                    status: 'completed',
-                    conclusion: 'success',
-                  },),);
-                },
-              },);
-              /**
-               The list's lines.
-               */
-              const shown = (await fileTextOrNothing(fixture.list,)) ?? '';
-              /**
-               Every line of the list.
-               */
-              const lines = shown.split('\n',);
-              expect(lines[1],).toBe(lineOf({
-                id: 300,
-                status: 'completed',
-                conclusion: 'success',
-              },),);
-              expect(lines[2],).toBe(lineOf({
-                id: 200,
-                status: 'completed',
-                conclusion: 'success',
-              },),);
-              expect(lines[3],).toBe(lineOf({
-                id: 100,
-                status: 'completed',
-                conclusion: 'success',
-              },),);
-              /**
-               What the stand-in `gh` was asked.
-               */
-              const log = await readFile(
-                fixture.ghLog,
-                { encoding: 'utf8', },
-              );
-              expect(log,).toContain('api repos/Aquaticats/Monochromatic/actions/runs/100\n',);
-            }
-            finally {
-              await writer.stop();
-            }
+            await waitUntil({
+              what: 'run 100 to be followed after it left the first page',
+              condition: async () => {
+                /**
+                 The file's text, when it is there.
+                 */
+                const shown = await fileTextOrNothing(fixture.list,);
+                return (shown !== NO_FILE_TEXT) && shown.includes(lineOf({
+                  id: 100,
+                  status: 'completed',
+                  conclusion: 'success',
+                },),);
+              },
+            },);
+            /**
+             The list's lines.
+             */
+            const shown = await shownListTextOf(fixture.list,);
+            /**
+             Every line of the list.
+             */
+            const lines = shown.split('\n',);
+            expect(lines[1],).toBe(lineOf({
+              id: 300,
+              status: 'completed',
+              conclusion: 'success',
+            },),);
+            expect(lines[2],).toBe(lineOf({
+              id: 200,
+              status: 'completed',
+              conclusion: 'success',
+            },),);
+            expect(lines[3],).toBe(lineOf({
+              id: 100,
+              status: 'completed',
+              conclusion: 'success',
+            },),);
+            /**
+             What the stand-in `gh` was asked.
+             */
+            const log = await readFile(
+              fixture.ghLog,
+              { encoding: 'utf8', },
+            );
+            expect(log,).toContain('api repos/Aquaticats/Monochromatic/actions/runs/100\n',);
           },
         },),
         it({
@@ -814,44 +838,39 @@ await describe({
             /**
              The writer process.
              */
-            const writer = startWriter({
+            await using writer = startWriter({
               fixture,
               words: [
                 `--file=${fixture.list}`,
                 '--seconds-between-asks=0.02',
               ],
             },);
-            try {
-              await waitUntil({
-                what: 'the next ask to write the list',
-                condition: async () => {
-                  /**
-                   The file's text, when it is there.
-                   */
-                  const shown = await fileTextOrNothing(fixture.list,);
-                  return (shown !== undefined) && shown.includes(lineOf({ id: 100, }),);
-                },
-              },);
-              /**
-               What the writer logged.
-               */
-              const logged = writer.stderr.join('',);
-              expect(logged,).toContain('asking GitHub for runs failed',);
-              expect(logged,).toContain('rate limit',);
-              /**
-               What the stand-in `gh` was asked.
-               */
-              const log = await readFile(
-                fixture.ghLog,
-                { encoding: 'utf8', },
-              );
-              expect(log.split('\n',).filter(function notEmpty(line,) {
-                return line !== '';
-              },).length,).toBeGreaterThanOrEqual(2,);
-            }
-            finally {
-              await writer.stop();
-            }
+            await waitUntil({
+              what: 'the next ask to write the list',
+              condition: async () => {
+                /**
+                 The file's text, when it is there.
+                 */
+                const shown = await fileTextOrNothing(fixture.list,);
+                return (shown !== NO_FILE_TEXT) && shown.includes(lineOf({ id: 100, }),);
+              },
+            },);
+            /**
+             What the writer logged.
+             */
+            const logged = writer.stderr.join('',);
+            expect(logged,).toContain('asking GitHub for runs failed',);
+            expect(logged,).toContain('rate limit',);
+            /**
+             What the stand-in `gh` was asked.
+             */
+            const log = await readFile(
+              fixture.ghLog,
+              { encoding: 'utf8', },
+            );
+            expect(log.split('\n',).filter(function notEmpty(line,) {
+              return line !== '';
+            },).length,).toBeGreaterThanOrEqual(2,);
           },
         },),
         it({
@@ -883,33 +902,28 @@ await describe({
             /**
              The writer process.
              */
-            const writer = startWriter({
+            await using writer = startWriter({
               fixture,
               words: [
                 `--file=${fixture.list}`,
                 '--seconds-between-asks=0.02',
               ],
             },);
-            try {
-              await waitUntil({
-                what: 'the held line of run 100 to say completed unknown',
-                condition: async () => {
-                  /**
-                   The file's text, when it is there.
-                   */
-                  const shown = await fileTextOrNothing(fixture.list,);
-                  return (shown !== undefined) && shown.includes(lineOf({
-                    id: 100,
-                    status: 'completed',
-                    conclusion: 'unknown',
-                  },),);
-                },
-              },);
-              expect(writer.stderr.join('',),).toContain('run 100 could not be read',);
-            }
-            finally {
-              await writer.stop();
-            }
+            await waitUntil({
+              what: 'the held line of run 100 to say completed unknown',
+              condition: async () => {
+                /**
+                 The file's text, when it is there.
+                 */
+                const shown = await fileTextOrNothing(fixture.list,);
+                return (shown !== NO_FILE_TEXT) && shown.includes(lineOf({
+                  id: 100,
+                  status: 'completed',
+                  conclusion: 'unknown',
+                },),);
+              },
+            },);
+            expect(writer.stderr.join('',),).toContain('run 100 could not be read',);
           },
         },),
         it({
@@ -933,26 +947,21 @@ await describe({
             /**
              The writer process.
              */
-            const writer = startWriter({
+            await using writer = startWriter({
               fixture,
               words: ['--seconds-between-asks=0.02',],
             },);
-            try {
-              await waitUntil({
-                what: 'the list under XDG_STATE_HOME',
-                condition: async () => {
-                  /**
-                   The file's text, when it is there.
-                   */
-                  const shown = await fileTextOrNothing(stateFile,);
-                  return (shown !== undefined) && shown.includes(lineOf({ id: 100, }),);
-                },
-              },);
-              expect(await fileTextOrNothing(stateFile,),).toContain(lineOf({ id: 100, }),);
-            }
-            finally {
-              await writer.stop();
-            }
+            await waitUntil({
+              what: 'the list under XDG_STATE_HOME',
+              condition: async () => {
+                /**
+                 The file's text, when it is there.
+                 */
+                const shown = await fileTextOrNothing(stateFile,);
+                return (shown !== NO_FILE_TEXT) && shown.includes(lineOf({ id: 100, }),);
+              },
+            },);
+            expect(await shownListTextOf(stateFile,),).toContain(lineOf({ id: 100, }),);
           },
         },),
       ],
@@ -981,47 +990,42 @@ await describe({
             /**
              The writer process.
              */
-            const writer = startWriter({
+            await using writer = startWriter({
               fixture,
               words: [
                 `--file=${fixture.list}`,
                 '--seconds-between-asks=0.05',
               ],
             },);
-            try {
-              await waitUntil({
-                what: 'the writer to make the list before the run appears',
-                condition: async () => {
-                  /**
-                   The file's text, when it is there.
-                   */
-                  const shown = await fileTextOrNothing(fixture.list,);
-                  return (shown !== undefined) && shown.startsWith('# asked ',);
-                },
-              },);
-              /**
-               What the waiter answered.
-               */
-              const ran = await runWaiter({
-                fixture,
-                words: [
-                  '--run=100',
-                  `--file=${fixture.list}`,
-                  '--deadline-seconds=5',
-                  '--period-seconds=0.02',
-                  '--seconds-between-asks=1',
-                ],
-              },);
-              expect(ran.status,).toBe(0,);
-              expect(ran.stdout,).toBe(`${lineOf({
-                id: 100,
-                status: 'completed',
-                conclusion: 'success',
-              },)}\n`,);
-            }
-            finally {
-              await writer.stop();
-            }
+            await waitUntil({
+              what: 'the writer to make the list before the run appears',
+              condition: async () => {
+                /**
+                 The file's text, when it is there.
+                 */
+                const shown = await fileTextOrNothing(fixture.list,);
+                return (shown !== NO_FILE_TEXT) && shown.startsWith('# asked ',);
+              },
+            },);
+            /**
+             What the waiter answered.
+             */
+            const ran = await runWaiter({
+              fixture,
+              words: [
+                '--run=100',
+                `--file=${fixture.list}`,
+                '--deadline-seconds=5',
+                '--period-seconds=0.02',
+                '--seconds-between-asks=1',
+              ],
+            },);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stdout,).toBe(`${lineOf({
+              id: 100,
+              status: 'completed',
+              conclusion: 'success',
+            },)}\n`,);
           },
         },),
         it({
