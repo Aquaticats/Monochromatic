@@ -381,6 +381,31 @@ impl Page {
         self.select_these(&copies);
     }
 
+    /// The names of the selected graphs in the settings file,
+    /// in the order of the page.
+    pub fn names_of_selected(&self) -> Vec<String> {
+        let mut names: Vec<String> = Vec::new();
+        for graph in self.chosen() {
+            names.push(graph.name.clone());
+        }
+        return names;
+    }
+
+    /// What:
+    ///     Says that the names of the selected graphs were copied.
+    /// Why:
+    ///     Nothing on the page shows it.
+    pub fn tell_about_copied_names(&mut self) {
+        let names: Vec<String> = self.names_of_selected();
+        // `[only]` matches a list with exactly one element.
+        let text: String = match &names[..] {
+            [] => return,
+            [only] => format!("Copied \"{only}\""),
+            _ => format!("Copied {} names", names.len()),
+        };
+        self.tell(text, false);
+    }
+
     /// Takes the selected graphs off the page.
     /// A copy is gone,
     /// and the last graph with its lines is only hidden.

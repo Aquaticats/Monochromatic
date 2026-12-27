@@ -15,10 +15,10 @@
 import { readFile, } from 'node:fs/promises';
 
 import {
-  anyState,
   chordKeys,
   focusIs,
 } from './actions.ts';
+import { keyStateLine, } from './conditions.ts';
 import { CheckFailureError, } from './errors.ts';
 import { numbersBelow, } from './numbers-below.ts';
 import { pollUntilDeadline, } from './poll.ts';
@@ -100,13 +100,13 @@ export async function visibleTrackTitles(session: Session,): Promise<readonly st
     what: 'the track list',
   },);
   /**
-   Sends one key and returns the state it caused, or the latest state when the key changed nothing.
+   Sends one key and returns the state line the key itself caused, or the latest state when the key wrote none.
    
    @param key - compositor key name
    
    @returns the state after the key
    */
-  async function tolerantKey(key: string,): Promise<Awaited<ReturnType<Session['last']>>> {
+  async function stateAfterKey(key: string,): Promise<Awaited<ReturnType<Session['last']>>> {
     /**
      Sequence number before the key, so an old state cannot count as its effect.
      */
@@ -115,8 +115,8 @@ export async function visibleTrackTitles(session: Session,): Promise<readonly st
     try {
       return await session.waitState({
         after,
-        predicate: anyState,
-        what: `a state line after ${key}`,
+        predicate: keyStateLine,
+        what: `the state line of ${key}`,
         timeoutMs: TOLERANT_STEP_MS,
       },);
     }
@@ -129,7 +129,7 @@ export async function visibleTrackTitles(session: Session,): Promise<readonly st
   /**
    State with the ring on the first row after Home.
    */
-  const first = await tolerantKey('home',);
+  const first = await stateAfterKey('home',);
   /**
    Titles collected so far.
    */
@@ -141,7 +141,7 @@ export async function visibleTrackTitles(session: Session,): Promise<readonly st
      State after stepping the ring down one row.
      */
     // oxlint-disable-next-line eslint/no-await-in-loop -- Each Down press depends on the row the previous one reached.
-    const next = await tolerantKey('down',);
+    const next = await stateAfterKey('down',);
     /**
      Title now under the ring.
      */

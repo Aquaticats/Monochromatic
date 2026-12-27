@@ -17,7 +17,7 @@ keywords = ["podman", "shadow", "shim", "containers"]
 license = "LGPL-3.0-or-later"
 readme = "README.md"
 repository = "https://github.com/Aquaticats/Monochromatic.git"
-description = "Shadows podman: before it runs the real podman, it deals with five Podman quirks and then replaces itself with podman, keeping standard output and the exit status podman's own. Started under its own name its `lean` subcommand removes what Podman leaves behind after its age."
+description = "Shadows podman: before it runs the real podman, it deals with six Podman quirks and then replaces itself with podman, keeping standard output and the exit status podman's own. Started under its own name its `lean` subcommand removes what Podman leaves behind after its age."
 
 [package.metadata.binstall]
 pkg-url = "{ repo }/releases/download/{ name }-v{ version }/{ name }-{ version }-{ target }{ archive-suffix }"
