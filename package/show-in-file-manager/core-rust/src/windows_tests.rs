@@ -8,6 +8,10 @@ use std::path::{
     PathBuf,
 };
 use std::sync::mpsc;
+use std::time::{
+    Duration,
+    Instant,
+};
 
 use monochromatic_waiting_in_tests::wait_for;
 
@@ -328,6 +332,47 @@ fn close_windows_outside(
     }
 }
 
+/// Diagnostic dump of one shell window for the temporary debugging run.
+fn diagnose_window(window: &IDispatch) -> String {
+    let browser: IWebBrowser2 = match window.cast() {
+        Ok(browser) => browser,
+        Err(error) => return format!("cast browser: {error}"),
+    };
+    let handle: isize = match unsafe { browser.HWND() } {
+        Ok(handle) => handle.0,
+        Err(error) => return format!("hwnd: {error}"),
+    };
+    let mut out: String = format!("handle={handle} ");
+    let document_dispatch: IDispatch = match unsafe { browser.Document() } {
+        Ok(document) => document,
+        Err(error) => return out + &format!("document: {error}"),
+    };
+    let document: IShellFolderViewDual = match document_dispatch.cast() {
+        Ok(document) => document,
+        Err(error) => return out + &format!("cast document: {error}"),
+    };
+    let items: FolderItems = match unsafe { document.SelectedItems() } {
+        Ok(items) => items,
+        Err(error) => return out + &format!("selecteditems: {error}"),
+    };
+    let count: i32 = match unsafe { items.Count() } {
+        Ok(count) => count,
+        Err(error) => return out + &format!("count: {error}"),
+    };
+    out.push_str(&format!("count={count} "));
+    for index in 0..count {
+        let variant: VARIANT = variant_i32(index);
+        match unsafe { items.Item(&variant) } {
+            Ok(item) => match unsafe { item.Path() } {
+                Ok(path) => out.push_str(&format!("item{index}={} ", path.display())),
+                Err(error) => out.push_str(&format!("item{index} path: {error} ")),
+            },
+            Err(error) => out.push_str(&format!("item{index}: {error} ")),
+        }
+    }
+    return out;
+}
+
 /// What:
 ///     `wait_for_selection` waits until a new Explorer window selects one item matching `expected_file`.
 /// Why:
@@ -339,8 +384,8 @@ fn wait_for_selection(
     expected_file: &Path,
 ) -> Vec<String> {
     let expected: String = expected_file.display().to_string();
-    let what: String = format!("Explorer to select {expected}");
-    return wait_for(&what, || {
+    let started: Instant = Instant::now();
+    loop {
         let windows: Vec<ExplorerWindow> = explorer_windows(shell);
         let mut selected: Vec<String> = Vec::new();
         let mut found_window: bool = false;
@@ -354,10 +399,21 @@ fn wait_for_selection(
             }
         }
         if found_window && selected.len() == 1 && path_matches(&selected[0], &expected) {
-            return Some(selected);
+            return selected;
         }
-        return None;
-    });
+        if started.elapsed() > Duration::from_secs(3) {
+            let count: i32 = unsafe { shell.Count() }.unwrap_or_default();
+            let mut details: Vec<String> = Vec::new();
+            for index in 0..count {
+                let variant: VARIANT = variant_i32(index);
+                if let Ok(dispatch) = unsafe { shell.Item(&variant) } {
+                    details.push(diagnose_window(&dispatch));
+                }
+            }
+            panic!("no selection after 3s; windows={details:?} baseline={baseline:?}");
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
 }
 
 /// What:
