@@ -120,3 +120,10 @@ each as a check of its own beside `lint.types`,
 because both sidecar packages use public items of the wrapper,
 and a moved constant broke the fuzz package in a release the gate had passed.
 The checks and gate scripts also fetch the crates of those two sidecars with the other check crates.
+
+## Without the environment launcher
+
+On 2026-12-27 the expected `--flavor` refusal sentence in `cases.json` was edited as text,
+not recaptured:
+the command it tells a person to type is `mvm --backend <kind> sizes ...`,
+without `launcher exec --`.
