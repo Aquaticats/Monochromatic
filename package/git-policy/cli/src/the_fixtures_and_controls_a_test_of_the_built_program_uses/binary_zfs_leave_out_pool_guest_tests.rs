@@ -1984,6 +1984,91 @@ fn a_real_add_twice_leaves_out_what_the_full_walk_does_for_each_change() {
         .expect("the exclude is restored");
 }
 
+/// A writer keeps the pool busy while the second add follows the kept list.
+#[test]
+fn a_busy_pool_still_lets_the_kept_list_serve_the_add() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let granted: Output = fixture.zfs(&[
+        "allow",
+        "-l",
+        "-u",
+        "0",
+        "diff",
+        fixture.checkout().as_str(),
+    ]);
+    assert!(
+        granted.status.success(),
+        "the diff permission is granted for the list arm: {}",
+        String::from_utf8_lossy(granted.stderr.as_slice())
+    );
+    let exclude: PathBuf = fixture.common().join("info").join("exclude");
+    let previous_exclude: String = std::fs::read_to_string(exclude.as_path()).unwrap_or_default();
+    let mut excluded: String = previous_exclude.clone();
+    for line in ["lo-big/"] {
+        if !excluded.lines().any(|held| return held == line) {
+            excluded.push_str(line);
+            excluded.push('\n');
+        }
+    }
+    std::fs::create_dir_all(exclude.parent().expect("the info folder")).expect("the info folder");
+    std::fs::write(exclude.as_path(), excluded.as_bytes()).expect("the exclude grows");
+    remove_big_tree(&fixture);
+    make_big_tree(&fixture);
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(FIRST_SLOT);
+    fixture.clear_the_slot(SECOND_SLOT);
+    let full: Output = fixture.run_add(FIRST_SLOT);
+    assert!(
+        full.status.success(),
+        "the full-search add failed: {}",
+        String::from_utf8_lossy(full.stderr.as_slice())
+    );
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let stop_writer = std::sync::Arc::clone(&stop);
+    let busy_path: PathBuf = fixture.root.join(".git").join("cli-busy-writer.tmp");
+    let writer = std::thread::spawn(move || {
+        use std::io::Write as _;
+        let block: Vec<u8> = vec![7u8; 1 << 20];
+        while !stop_writer.load(std::sync::atomic::Ordering::Relaxed) {
+            if let Ok(mut file) = std::fs::OpenOptions::new()
+                .create(true)
+                .write(true)
+                .truncate(true)
+                .open(busy_path.as_path())
+            {
+                let _ = file.write_all(block.as_slice());
+                let _ = file.sync_all();
+            }
+        }
+    });
+    let listed: Output = fixture.run_add(SECOND_SLOT);
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    let _joined = writer.join();
+    assert!(
+        listed.status.success(),
+        "the list-way add failed while the pool was busy: {}",
+        String::from_utf8_lossy(listed.stderr.as_slice())
+    );
+    let list_record: serde_json::Value =
+        serde_json::from_str(fixture.timing_record_line(SECOND_SLOT).as_str())
+            .expect("the list add's timing record");
+    assert_eq!(
+        list_record["notes"]["leaveOutWay"].as_str(),
+        Some("list"),
+        "the busy pool still lets the kept list serve the add: {}",
+        fixture.timing_record_line(SECOND_SLOT)
+    );
+    let _ = std::fs::remove_file(busy_path.as_path());
+    fixture.clear_the_slot(FIRST_SLOT);
+    fixture.clear_the_slot(SECOND_SLOT);
+    remove_big_tree(&fixture);
+    std::fs::write(exclude.as_path(), previous_exclude.as_bytes())
+        .expect("the exclude is restored");
+}
+
 /// The folders of `first` that `second` lacks,
 /// as text for a failure's message.
 fn only_in_the_first(

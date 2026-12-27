@@ -1356,6 +1356,8 @@ run the real Git unchanged.
   The list records the folders the earlier full walk left out and the walk's duration,
   keyed by the origin snapshot's GUID and creation transaction group.
   An add follows the newest matching list while the time spent asking the pool about changed objects stays under a quarter of that walk time.
+  It asks the pool for object facts eight at a time,
+  as a walk's list asks its left-out folders' identities eight at a time.
   Asking needs the `diff` permission on the checkout dataset's snapshots,
   granted with `zfs allow -d -u <account> diff <dataset>`.
   Without it the add walks every folder,

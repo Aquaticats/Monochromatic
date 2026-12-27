@@ -7106,6 +7106,8 @@ A removal takes the slot's lists away before its binding,
 so a slot never stands with a list alone,
 which the service's sweep would take for a cut-off add.
 A later add follows the newest matching list while the time spent asking the pool about changed objects stays under a quarter of the recorded walk time;
+the add asks the pool for object facts eight at a time,
+and a walk's list asks its left-out folders' identities eight at a time too;
 a refused `diff` permission makes it walk every folder and print one timing note.
 Asking needs the `diff` permission on the snapshots of the checkout dataset,
 granted with `zfs allow -d -u <account> diff <dataset>`;
