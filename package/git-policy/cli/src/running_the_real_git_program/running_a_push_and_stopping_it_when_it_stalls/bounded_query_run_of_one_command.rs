@@ -322,10 +322,9 @@ pub(crate) async fn run_bounded_git_held(
         return Err(flood_of(arguments, cap));
     }
     // A request that could not be written whole leaves the command answering from a prefix of it, so a status of its own is not
-    //  an answer made from the request, unless the command closed its input itself: then its words and status are the answer and
-    //  the broken pipe is only noted. The count is the writer's own finished result: a writer descheduled between its last write
-    //  and its count has the request out already, so the answer waits for it up to the ceiling, and a writer still held after
-    //  that is the blocked case the count names.
+    //  an answer made from the request. The count is the writer's own finished result: a writer descheduled between its last
+    //  write and its count has the request out already, so the answer waits for it up to the ceiling, and a writer still held
+    //  after that is the blocked case the count names.
     if ended.is_ok()
         && let Some(mut writing) = writer
     {
