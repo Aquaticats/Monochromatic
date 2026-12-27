@@ -289,7 +289,9 @@ PowerShell means version 7 or newer.
 When no shell has the line yet,
 `chromapm doctor` offers the list once to a person at a terminal,
 and an agent or script gets one sentence with `chromapm init --every-shell` in it.
-Other commands stay quiet.
+Other commands stay quiet,
+including `chromapm allow`,
+`chromapm forbid` and `chromapm install`.
 
 `chromapm doctor` also names a start-file line that loads `.cache/path.bash`
 or `.cache/path.fish`,
@@ -1155,7 +1157,7 @@ for example `cargo:cargo-fuzz@0.13.2`).
 and every `options` field except `cargoGit` (replaced by `git:<url>@<revision>`)
 and `assetPattern` (renamed `asset`) carry over unchanged.
 
-**The `{version}` placeholder is required.**
+The `{version}` placeholder is required.
 Where a field must equal the resolved version,
 the converter must write `{version}`,
 never today's literal:
@@ -2256,7 +2258,7 @@ The entry the command writes carries the three fields a request and its route se
   and the file's own order.
   A comment beside the last entry stays with that entry:
   the comma goes in front of it and the new entry after it.
-- **It lands without the comment that says why the tool is there.**
+- It lands without the comment that says why the tool is there.
   Only a person knows that,
   so the command prints
   `chromapm install: no comment says why <id> is there; write one beside its entry in <plan file>`;
@@ -2304,7 +2306,7 @@ No other row moves,
 exactly as with `chromapm update <those ids>`,
 and the report prints `chromapm install: locked <id> <version> ...` for each.
 
-- **Frozen:**
+- Frozen:
   with `--frozen-lockfile`,
   or when a CI environment is detected,
   `install` resolves nothing into an existing lock:
@@ -2326,7 +2328,7 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
   `CONTINUOUS_INTEGRATION`,
   `RUN_ID`,
   or a CI vendor's own variable (for example `GITHUB_ACTIONS`) means CI.
-- **`--no-frozen-lockfile`:**
+- `--no-frozen-lockfile`:
   resolves even in CI,
   like pnpm's `--no-frozen-lockfile`.
   The two switches cannot be combined.
@@ -2348,7 +2350,7 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
   so a lock written without one would install everything except the entry that started the run
   (a plain `update` holds instead,
   see "A tool whose lookup fails is held").
-- **Offline-fixable edits:**
+- Offline-fixable edits:
   a plan that differs from the lock only in what `install --lockfile-only --offline` fixes
   (`bins`,
   `env`,
@@ -3871,8 +3873,8 @@ and what it removes.
 Three records decide it,
 and they are not one rule:
 
-- **Any tool keeps its two newest finished versions and every version a known lock pins,
-  and at most those wherever the pass can place every name it holds.**
+- Any tool keeps its two newest finished versions and every version a known lock pins,
+  and at most those wherever the pass can place every name it holds.
   That is the owner's answer of 2026-11-15,
   a limit:
   "Only keep the newest 2 of any tool",
@@ -3881,14 +3883,14 @@ and they are not one rule:
   "Newest two plus pinned",
   at `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
   lines 25 to 29.
-- **A crate this repository publishes,
+- A crate this repository publishes,
   while a known lock names it,
   keeps every version that is not older than its newest finished copy,
   an unfinished one among them,
   and every older one goes,
   pinned or not;
   it keeps every version when none of them finished,
-  and none when no known lock names it.**
+  and none when no known lock names it.
   "stale versions are deleted immediately after a new version is provisioned",
   at `doc/decision/chromapm-adoption.md`,
   lines 366 to 370;
@@ -3934,8 +3936,8 @@ which landed as commit `ca42afc97e` on 2026-12-04T10:00:21-05:00.
 So a copy no known lock names and outside the tool's two newest finished versions goes,
 and a copy whose install did not finish takes no place among the two and is judged as it was before.
 
-**A name the version order cannot place is ordered by the number it ends with,
-and one it still cannot place is kept and named in one line.**
+A name the version order cannot place is ordered by the number it ends with,
+and one it still cannot place is kept and named in one line.
 A name is compared as a version first (`compare_versions`),
 and that order answers Equal for many names that are not dotted numbers:
 `b1391` and `b1399` are one version to it,
@@ -3979,7 +3981,7 @@ it carries the `current` link that names the version that runs,
 so its own release archives keep the newest finished version alone,
 which is the stricter record the bullet above states.
 
-**A version stays only on readable evidence that a process uses it.**
+A version stays only on readable evidence that a process uses it.
 The owner decided on 2026-12-23 that the store cleanup follows evidence rather than program identity:
 no program list,
 name,
@@ -4035,7 +4037,7 @@ and a hidden process that uses a copy without leaving readable evidence may see 
 The store keeps the `current` link and the run instructions that name the newest version,
 so a program started from `current` after the pass uses the copy that stays.
 
-**A downloaded archive stays only while a readable process record names it.**
+A downloaded archive stays only while a readable process record names it.
 The owner decided on 2026-12-23 that an archive that was downloaded and unpacked is no copy a program can be using,
 so every version's download directory under `<toolchain root>/downloads/<tool>/<version>/`
 and every flat file directly inside `<toolchain root>/downloads` is removed or listed by `store prune`
@@ -4054,7 +4056,7 @@ and `a_version_download_directory_a_process_names_stays` shows a version's downl
 process record names its archive.
 The unpacked version directory is what programs run and map.
 
-**A pass that deleted nothing says how much room the versions it kept take.**
+A pass that deleted nothing says how much room the versions it kept take.
 When the report's empty sentence is printed and a version no known lock names stays because readable evidence shows a
 running process uses it,
 the sentence names the total bytes those versions take,
@@ -4062,8 +4064,8 @@ so a person learns why the store still holds copies the keep rule would otherwis
 The room is measured before the deletions from the copies the process check keeps,
 and the count appears for a dry run and a real pass alike.
 
-**The known locks are read again immediately before each deletion,
-and a version a lock names by then stays.**
+The known locks are read again immediately before each deletion,
+and a version a lock names by then stays.
 That is the owner's answer of 2026-11-15,
 "Read again before each deletion (Recommended)",
 at `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
