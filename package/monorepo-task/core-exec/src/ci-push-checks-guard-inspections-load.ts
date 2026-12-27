@@ -529,9 +529,8 @@ export async function changedCaseTokensOfList({
     },);
   }
   return own.filter(function changed(item: GuardInspectionCase,): boolean {
-    return earlier.value.get(item.name,)
-      ?.canonical
-      !== item.canonical;
+    const earlierCase = earlier.value.get(item.name,);
+    return earlierCase === undefined || earlierCase.canonical !== item.canonical;
   },)
     .map(function tokenOf(item: GuardInspectionCase,): string {
       return item.token;
