@@ -176,10 +176,16 @@ the others that of 2026-12-25 13:20.
   Three authors close what that showed,
   for the next release:
   - the plain way brings the ignored files too (task 305,
-    `fix/git-policy-cli-the-plain-way-brings-the-ignored-files-too`);
+    `fix/git-policy-cli-the-plain-way-brings-the-ignored-files-too`):
+    whole run and ZFS suite green;
+    it is to copy at once only what a first command needs,
+    because pnpm links all 253 packages in one to three seconds
+    and the other 52,000 entries are caches;
   - root says why it does not answer,
     and `doctor` knows it after an install (task 306,
-    `fix/git-policy-cli-root-says-why-it-does-not-answer`);
+    `fix/git-policy-cli-root-says-why-it-does-not-answer`):
+    the readiness record keeps its form,
+    because the account's half and root's half are never installed at the same moment;
   - the ZFS suite runs under the workstation's AppArmor rules,
     which get a home in the repository (task 307,
     `test/git-policy-cli-the-zfs-suite-runs-under-the-apparmor-rules`).
@@ -196,21 +202,43 @@ the others that of 2026-12-25 13:20.
   because root mounts nothing over a folder with entries.
   Nothing was lost;
   its owner has removed it.
-  Two authors since 19:09,
-  for the next release:
-  no Git command writes beside an unmounted worktree (task 303,
-  `fix/git-policy-cli-no-git-beside-an-unmounted-worktree`),
-  and files found there are kept and the worktree is mounted again (task 304,
-  `fix/git-policy-cli-files-below-an-unmounted-worktree-are-kept`).
-- **Held commits** (task 268) go into the next release,
-  on `fix/git-policy-cli-a-new-commit-lands-behind-a-held-one`.
-  Both parts are written and read:
-  a second merge of one pull is not made again,
-  the folder loops and blocking pauses are gone,
-  and the service's fast-forward takes the mark that keeps two merges of a worktree apart.
-  An author joins them with alpha.148 since 19:47 and clears two reds of the whole suite,
-  one of them a saved merge that met a live index lock.
-  Claude Sonnet reads the whole before it joins a release.
+  For the next release:
+  - a command there asks for the mount back or refuses in one line,
+    a shell left below the mount enters the mounted worktree,
+    and the commit service leaves its work pending meanwhile (task 303,
+    `fix/git-policy-cli-no-git-beside-an-unmounted-worktree`);
+    read,
+    the proof on a real pool runs;
+  - files found there are moved aside whole and the worktree is mounted again (task 304,
+    `fix/git-policy-cli-files-below-an-unmounted-worktree-are-kept`);
+    read,
+    the claim during the move and the last runs are open.
+- **Held commits** (task 268) go into a release only when the findings of two second reads are mended.
+  A commit lands in its order behind an earlier one that waits for a lock,
+  and a pull or merge behind it is saved and lands after it,
+  on `fix/git-policy-cli-a-new-commit-lands-behind-a-held-one` (`c6e82257fca`).
+  ZFS suite 135 of 135.
+  Two Claude Sonnet readers found sixteen points on 2026-12-26,
+  seven of which can lose work.
+  Five authors mend them since 20:54,
+  each on a branch of its own from that commit;
+  they are joined afterwards and read once more:
+  - what shows that a merge was installed is a marker and no guess from files
+    (on the branch itself);
+  - a saved pull waits,
+    and no command waits for a lock that stays
+    (`fix/git-policy-cli-a-saved-pull-waits-and-no-command-waits-for-a-lock`);
+  - a commit left out of a held batch is told so (task 310,
+    `fix/git-policy-cli-a-commit-left-out-of-a-held-batch-is-told-so`):
+    **alpha.148 has this fault too**.
+    When two commits of one worktree name the same file and their batch is held by a lock,
+    the second is told "made and held" with exit 0 while its change is only in the working file;
+  - two held commits of one file both land
+    (`fix/git-policy-cli-two-held-commits-of-one-file-both-land`).
+    The second is carried with the first as its merge base,
+    decided by Claude because `git commit -- <paths>` records the files as they stand;
+  - a saved merge waits while its branch is locked
+    (`fix/git-policy-cli-a-saved-merge-waits-while-its-branch-is-locked`).
 - **Two commands that meet one saved merge together** (task 298) could both leave it to the next command,
   seen once in a whole suite on 2026-12-26 at 15:27;
   nothing is lost.
