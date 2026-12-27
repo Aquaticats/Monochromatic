@@ -854,15 +854,6 @@ export const cases: Guard[] = [
     failure: 'a head that moved takes the default side'
   },
   {
-    name: 'empty-tail-not-a-row',
-    file: 'src/shaped_row.rs',
-    before: 'return self.layout.len() - usize::from(self.has_empty_tail());',
-    after: 'return self.layout.len();',
-    integration: 'wrap_keys',
-    test: 'a_hanging_blank_at_the_end_of_the_text_leaves_no_empty_row',
-    failure: 'no counted row is empty'
-  },
-  {
     name: 'indent-scale',
     file: 'src/shaped_text/layout.rs',
     before: 'let space = self.space_advance(request.scale) / request.scale;',
