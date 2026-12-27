@@ -90,7 +90,9 @@ fn start_process(
         .stderr(Stdio::null())
         .spawn()
         .expect("start the fixture process");
-    let process: FixtureProcess = FixtureProcess { child };
+    let process: FixtureProcess = FixtureProcess {
+        child,
+    };
     let comm_file: PathBuf = PathBuf::from(format!("/proc/{}/comm", process.id()));
     let deadline: Instant = Instant::now() + Duration::from_secs(5);
     while Instant::now() < deadline {
