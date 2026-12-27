@@ -15287,12 +15287,22 @@ and 8 leftovers are a small price for never failing one.
 
 ### A stale untracked cache never decides a refusal or a keeping
 
-Git's untracked cache can keep a folder listed as \ after its last
-non-ignored file was deleted while ignored files remain. A status answer that
-would refuse or keep is asked a second time with \n(or \), only when the first answer would refuse or
-keep. This covers the removal of a worktree and its resume, the service's real
-\, the copy of an add, a merge over a checkout and the
-dirty check policy. A real new file in that folder still refuses and keeps.
-The sweep's cleanliness scan uses \ and an
-ignored-directory listing, neither of which met the stale line; \ asks
+Git's untracked cache can keep a folder listed as `?? pkg/b/` after its last
+non-ignored file was deleted while ignored files remain.
+A status answer that
+would refuse or keep is asked a second time with `GIT_DISABLE_UNTRACKED_CACHE=1`
+(or `-c core.untrackedCache=false`),
+only when the first answer would refuse or
+keep.
+This covers the removal of a worktree and its resume,
+the service's real
+`git worktree remove`,
+the copy of an add,
+a merge over a checkout and the
+dirty check policy.
+A real new file in that folder still refuses and keeps.
+The sweep's cleanliness scan uses `ls-files --others --exclude-standard` and an
+ignored-directory listing,
+neither of which met the stale line;
+`doctor` asks
 no such status and does not meet it either.

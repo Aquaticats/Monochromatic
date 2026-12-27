@@ -33191,16 +33191,27 @@ no step uploads to npm.
 
 ### A stale untracked cache never decides a refusal or a keeping
 
-Git's untracked cache can keep a folder listed as \ after its last
-non-ignored file was deleted while ignored files remain. A question asked of
+Git's untracked cache can keep a folder listed as `?? pkg/b/` after its last
+non-ignored file was deleted while ignored files remain.
+A question asked of
 Git whose answer would refuse or keep is asked a second time with
-\ (or \ where the
-run has no environment field), and only when the first answer would refuse or
-keep, so the ordinary quick answer stays one run. This covers the removal of a
-worktree and its resume (\, and the service's real
-\), the copy of an add (\), a merge over a
-checkout (\) and the dirty check policy (\). A real
-new file in that folder still refuses and keeps. The sweep's own cleanliness
-scan uses \ and an ignored-directory
-listing, neither of which met the stale line; \ asks no status and does
+`GIT_DISABLE_UNTRACKED_CACHE=1` (or `-c core.untrackedCache=false` where the
+run has no environment field),
+and only when the first answer would refuse or
+keep,
+so the ordinary quick answer stays one run.
+This covers the removal of a
+worktree and its resume (`reported_outside`,
+and the service's real
+`git worktree remove`),
+the copy of an add (`changed_paths`),
+a merge over a
+checkout (`dirty_paths`) and the dirty check policy (`worktree_dirty`).
+A real
+new file in that folder still refuses and keeps.
+The sweep's own cleanliness
+scan uses `ls-files --others --exclude-standard` and an ignored-directory
+listing,
+neither of which met the stale line;
+`doctor` asks no status and does
 not meet it either.
