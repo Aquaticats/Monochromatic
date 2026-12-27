@@ -223,7 +223,7 @@ async function podman(command: readonly string[]): Promise<ProcessResult<string>
  */
 await buildGuardScriptedServer({
   artifact,
-  arguments: guardPodmanArguments({
+  podmanArguments: guardPodmanArguments({
     source,
     cache,
     cargoHome,

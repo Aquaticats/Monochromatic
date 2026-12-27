@@ -46,7 +46,8 @@ const BYTES_PER_KIBIBYTE = 1_024;
 /**
  Bytes of the scripted-server build log kept for a failed build.
  */
-const SERVER_BUILD_LOG_MAX_BYTES = 16 * BYTES_PER_KIBIBYTE * BYTES_PER_KIBIBYTE;
+const SERVER_BUILD_LOG_MAX_BYTES = 16 * BYTES_PER_KIBIBYTE
+  * BYTES_PER_KIBIBYTE;
 
 /**
  Which driver a guard inspection renders through.
@@ -290,7 +291,9 @@ export function guardScriptedServerBuildCommand(): readonly string[] {
  Why: the native window tests start the server from beside the test binary, and no case's cargo command
  builds it, so a machine whose cache holds no integration test build yet failed every language window test.
 
- @param input - artifact folder for the log and podman arguments of the build container
+ @param artifact - folder for the build log
+
+ @param podmanArguments - podman arguments of the build container
 
  @throws when the build exits nonzero; the message names the artifact folder holding its log
 
@@ -298,10 +301,10 @@ export function guardScriptedServerBuildCommand(): readonly string[] {
  */
 export async function buildGuardScriptedServer({
   artifact,
-  arguments: podmanArguments
+  podmanArguments
 }: {
   readonly artifact: string;
-  readonly arguments: readonly string[];
+  readonly podmanArguments: readonly string[];
 }): Promise< void > {
   /**
    The finished build container.

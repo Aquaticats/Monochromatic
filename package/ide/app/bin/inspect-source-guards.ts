@@ -149,7 +149,7 @@ console.log(`SOURCE_GUARD_ARTIFACT=${  artifact}`);
  */
 await buildGuardScriptedServer({
   artifact,
-  arguments: guardPodmanArguments({
+  podmanArguments: guardPodmanArguments({
     source,
     cache,
     cargoHome,
