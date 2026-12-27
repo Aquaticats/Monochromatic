@@ -48,10 +48,10 @@ fn played_to_open(
     let length = file.metadata().expect("the fixture's size").len();
     let mut player = ReadAhead::default();
     player.set_room(16 * PIECE_BYTES);
-    let source = player.play_file(1, file, Some(length));
-    let held = source.held_file().expect("the playing file is held");
+    let playing = player.play_file(1, file, Some(length));
+    let held = playing.held_file().expect("the playing file is held");
     let source =
-        decode::open_media_source_with_held(Box::new(source), Hint::new(), Some(held.clone()))
+        decode::open_media_source_with_held(Box::new(playing), Hint::new(), Some(held.clone()))
             .expect("the file opens");
     return (player, held, source);
 }

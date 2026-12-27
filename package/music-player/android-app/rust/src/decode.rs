@@ -126,12 +126,6 @@ use symphonia::core::codecs::audio::{
 /// import { CodecParameters } from "symphonia/codecs";
 /// ```
 use symphonia::core::codecs::CodecParameters;
-/// Import the video codec identifier type.
-use symphonia::core::codecs::video::VideoCodecId;
-/// Import the still-picture codec identifier.
-use symphonia::core::codecs::video::well_known::CODEC_ID_MJPEG;
-/// Import the four-character code type.
-use symphonia::core::common::FourCc;
 
 /// What:
 ///      `use symphonia::core::errors::Error;` imports symphonia's own error enum
