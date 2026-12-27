@@ -163,8 +163,12 @@ and 4 lost their mend in a later change.
   (**Written by Claude**).
   Being worked on,
   on `fix/uniffi-kotlin-jni-a-closed-object-refuses-calls-instead-of-reading-freed-memory`.
-  With upstream's commit of 2026-12-23 six tests of the Android search fail (2026-12-26),
-  so the branch must not land before the cause is found.
+  With upstream's commit of 2026-12-23 six tests of the Android search fail (2026-12-26);
+  with the commit before it,
+  where our own change was merged,
+  they pass,
+  so the branch pins that one.
+  Why the later one breaks the search is being looked for.
 - On the same branch:
   in the Kotlin code UniFFI generates,
   a method called on a closed object reads freed memory instead of failing,
