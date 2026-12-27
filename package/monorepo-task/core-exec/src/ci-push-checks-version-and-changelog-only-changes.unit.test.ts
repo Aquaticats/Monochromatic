@@ -818,7 +818,7 @@ await describe({
               .map(function idOf(decision,) {
                 return decision.id;
               },),).toStrictEqual(expectedRunning,);
-            expect(byId.get('package-test-kinds',)?.run,).toBe(false,);
+            expect(byId.get('package-test-kinds',)?.run,).toBe(true,);
             expect(byId.get('catalog-specifiers',)?.run,).toBe(false,);
             expect(byId.get('plugin-bundles',)?.run,).toBe(false,);
             expect(byId.get('env-local-json-container',)?.run,).toBe(false,);

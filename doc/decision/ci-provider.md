@@ -79,12 +79,30 @@ What stays on GitHub's machines:
   because Gradle does not use more processors there;
   GitHub's take 12 to 21 minutes and 16 in the middle,
   so a move saves about eight minutes and not twelve.
-- The release of a Rust crate.
+- The release of a Rust crate,
+  except its Mac archive.
   Its jobs waited for a machine for most of the 33 minutes of run 51943652747
   while the Rust tests held up to twelve of GitHub's twenty;
   run 52026225487 took 19 minutes on 2026-12-26,
   17 of them work,
   so a move cannot save the twelve minutes the owner named.
+  The Mac archive of a release now builds on `nscloud-macos-sequoia-arm64-6x14`,
+  because GitHub gave its job no machine:
+  in run 52129105227,
+  the release of `monochromatic-chromapm` 0.3.0-alpha.18,
+  `build-binary (…, aarch64-apple-darwin)` waited 15 minutes and then 17,
+  was cancelled both times with "The job was not acquired by Runner of type hosted even after multiple attempts",
+  and only the third attempt got a GitHub machine,
+  in 3.6 minutes.
+  A dry run of `cargo-publish.yml` on a branch (`monochromatic-chromapm`,
+  run 52140768102)
+  built and verified the same archive on `nsc-runner-9b66l4mqt797u`.
+  Its build job holds `contents: read` alone and names no secret;
+  it takes no cache label and uses no cache volume,
+  because a release reads nothing a branch can write.
+  The job that signs every archive holds `id-token: write` and `attestations: write`
+  and stays on GitHub's `ubuntu-latest`,
+  as every job that holds a secret does.
 - A job that holds a secret,
   until the owner has said that the secret may go there.
   The quick checks hold the list of the string scanner.

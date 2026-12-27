@@ -1,0 +1,8 @@
+{
+  "native/uploading_large_files/reading_what_a_push_would_upload/exact_large_files_a_push_introduces_unix_readers.rs": {
+    "crate": "cli",
+    "folder": "reading_what_a_push_would_upload",
+    "file": "exact_large_files_a_push_introduces_unix_readers",
+    "why": "It reads the object store, the refs and the commits a push introduces, from which the narrowing of the upload plan beside it decides on Unix."
+  }
+}

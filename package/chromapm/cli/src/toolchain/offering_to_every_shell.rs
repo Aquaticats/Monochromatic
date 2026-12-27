@@ -121,6 +121,21 @@ const HOW_IT_IS_STARTED: &str = "chromapm init";
 const COMMANDS_THAT_OFFER_THE_LIST: &[&str] = &["doctor"];
 
 /// What:
+/// The shell expression of the person's bin folder that the start-file line puts on `PATH`.
+/// Why:
+/// `init` links `chromapm` into that folder,
+/// and the line must find it there in a new terminal whose `PATH` does not yet hold the folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { THE_PERSONS_BIN_FOLDER_IN_A_START_FILE, aNewTerminalNeedsThePersonsBinFolder } from './the_link_that_puts_chromapm_on_a_new_terminals_path.ts';
+/// ```
+use super::the_link_that_puts_chromapm_on_a_new_terminals_path::{
+    THE_PERSONS_BIN_FOLDER_IN_A_START_FILE,
+    a_new_terminal_needs_the_persons_bin_folder,
+};
+
+/// What:
 /// What `chromapm` hands the package.
 /// Why:
 /// Its hook counts in shells without a prompt too,
@@ -136,6 +151,30 @@ pub(crate) fn tool() -> Tool {
     return Tool::new(TOOL_NAME, COMMENT, HOW_IT_IS_STARTED, &Shell::ALL)
         .in_shells_without_a_prompt_too()
         .replacing_earlier_start_commands(&["chromapm hook"]);
+}
+
+/// What:
+/// The same tool for a line that is written now:
+/// it names the person's bin folder when a new terminal would not find `chromapm` without it.
+/// Why:
+/// Most people have that folder on `PATH`,
+/// and their line stays short.
+/// Reading a start file needs no such question,
+/// because both forms of the line are recognized by the command in them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const toolToWrite = (home: string, variable): Tool =>
+///   aNewTerminalNeedsThePersonsBinFolder(home, variable) ? tool().puttingAFolderOnPath('$HOME/.local/bin') : tool();
+/// ```
+fn tool_to_write(
+    home: &Path,
+    variable: &impl Fn(&str) -> Option<OsString>,
+) -> Tool {
+    if a_new_terminal_needs_the_persons_bin_folder(home, variable) {
+        return tool().putting_a_folder_on_path(THE_PERSONS_BIN_FOLDER_IN_A_START_FILE);
+    }
+    return tool();
 }
 
 /// What:
@@ -180,7 +219,7 @@ pub(crate) fn offer_to_every_shell(
     home: &Path,
     variable: &impl Fn(&str) -> Option<OsString>,
 ) -> Result<i32, String> {
-    return package::offer_to_every_shell(&tool(), home, variable);
+    return package::offer_to_every_shell(&tool_to_write(home, variable), home, variable);
 }
 
 /// What:
@@ -196,7 +235,7 @@ pub(crate) fn every_shell(
     home: &Path,
     variable: &impl Fn(&str) -> Option<OsString>,
 ) -> Result<i32, String> {
-    return package::every_shell(&tool(), home, variable);
+    return package::every_shell(&tool_to_write(home, variable), home, variable);
 }
 
 /// What:
@@ -231,7 +270,7 @@ pub(crate) fn explain_the_line(
     home: &Path,
     variable: &impl Fn(&str) -> Option<OsString>,
 ) -> i32 {
-    return package::explain_the_line(&tool(), shell, home, variable);
+    return package::explain_the_line(&tool_to_write(home, variable), shell, home, variable);
 }
 
 /// What:
@@ -256,5 +295,5 @@ pub(crate) fn offer_when_a_person_uses_a_command(
     if !COMMANDS_THAT_OFFER_THE_LIST.contains(&command) {
         return;
     }
-    package::offer_when_no_shell_has_it(&tool(), home, variable);
+    package::offer_when_no_shell_has_it(&tool_to_write(home, variable), home, variable);
 }

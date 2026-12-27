@@ -31,6 +31,10 @@ import {
   repeatCommandsOf,
   type PushCheck,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
+import {
+  MOST_NAMESPACE_LEGS_OXLINT,
+  MOST_NAMESPACE_LEGS_PACKAGE_TESTS,
+} from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import { machinesChosenBy, } from './machines-a-runs-on-expression-chooses-from-fixture.ts';
 
 //region Reading the workflow as the runner does
@@ -131,6 +135,8 @@ const RUNNER_OF_PLATFORM = new Map<string, string>([
  */
 const NAMESPACE_CACHE_TAG_OF_JOB = new Map<string, string>([
   ['closure-rust', 'nscloud-cache-tag-push-checks-closure-rust-with-file-times',],
+  ['oxlint-packages', 'nscloud-cache-tag-push-checks-oxlint-packages-with-file-times',],
+  ['package-tests', 'nscloud-cache-tag-push-checks-package-tests-with-file-times',],
   ['rust-lint', 'nscloud-cache-tag-push-checks-rust-lint-with-file-times',],
   ['rust-tests', 'nscloud-cache-tag-push-checks-rust-tests-with-file-times',],
 ],);
@@ -1654,13 +1660,22 @@ await describe({
                 const publisher = LOOPED_TASK_IDS.has(check.id,)
                   ? `steps.tasks.outputs.${check.id}-outcome`
                   : `steps.${check.id}.outcome`;
-                if ((check.id === 'rust-lint') || (check.id === 'rust-tests')) {
+                /**
+                 The static output names this check publishes its Namespace legs' outcomes under, or nothing when the check
+                 publishes one outcome for its job.
+                 */
+                const mostNamespaceLegs = check.id === 'oxlint-packages'
+                  ? MOST_NAMESPACE_LEGS_OXLINT
+                  : (check.id === 'package-tests'
+                    ? MOST_NAMESPACE_LEGS_PACKAGE_TESTS
+                    : (((check.id === 'rust-lint') || (check.id === 'rust-tests')) ? MOST_NAMESPACE_LEGS : 0));
+                if (mostNamespaceLegs > 0) {
                   const outcomeLines = outputs.filter(function isOutcomeName(line: string,): boolean {
                     return line.trim()
                       .startsWith(`${check.id}-outcome-`,);
                   },);
-                  expect(outcomeLines,).toHaveLength(MOST_NAMESPACE_LEGS,);
-                  for (let shard = 1; shard <= MOST_NAMESPACE_LEGS; shard += 1) {
+                  expect(outcomeLines,).toHaveLength(mostNamespaceLegs,);
+                  for (let shard = 1; shard <= mostNamespaceLegs; shard += 1) {
                     expect(outputs,).toContain(
                       `      ${check.id}-outcome-${String(shard,)}: \${{ matrix.namespace == true && matrix.shard == ${String(shard,)} && ${publisher} || '' }}`,
                     );
@@ -2121,6 +2136,37 @@ await describe({
           },
         },),
         it({
+          name: 'takes the machines input with github as its default and hands it to the plan',
+          fn: async () => {
+            /**
+             The input's own lines, from its key to the next input or the end of the block.
+             */
+            const inputAt = LINES.indexOf('      machines:',);
+            expect(inputAt,).toBeGreaterThanOrEqual(0,);
+            /**
+             The input's block, ending at the next key of the same depth.
+             */
+            const block = children({
+              lines: LINES,
+              keyAt: inputAt,
+            },);
+            expect(block.join('\n',),).toContain('        default: github',);
+            /**
+             The plan step, whose environment reads the input.
+             */
+            const planSteps = stepsOf({ job: jobOf({ id: PLAN_JOB, },), },);
+            /**
+             The plan step's environment lines.
+             */
+            const planText = planSteps
+              .map(function linesOf(step: WorkflowStep,): string {
+                return step.lines.join('\n',);
+              },)
+              .join('\n',);
+            expect(planText,).toContain(`CI_PUSH_CHECKS_MACHINES: \${{ inputs.machines }}`,);
+          },
+        },),
+        it({
           name: 'run every other job on a machine the matrix does not name',
           fn: async () => {
             for (const id of [QUICK_JOB, ...HEAVY_JOB_IDS,]) {
@@ -2471,6 +2517,10 @@ await describe({
             expect(guard,).toContain('!cancelled()',);
             expect(guard,).toContain(`needs.plan.outputs.check-package-tests-runs == 'true'`,);
             expect(guard,).toContain(`steps.needs.outputs.scanner != 'yes' || steps.scanner-install.outcome == 'success'`,);
+            // Both steps read the leg's machine group so a split leg reads only its own packages.
+            for (const at of [prepareAt, testsAt,]) {
+              expect((steps[at]?.lines ?? []).join('\n',),).toContain(`GROUP: \${{ matrix.group }}`,);
+            }
           },
         },),
       ],
