@@ -141,8 +141,8 @@ export async function holdTheAddSuiteStopAndBackendClaims({
   },);
   hold({
     claim: 'with --backend auto a suite part keeps mvm auto and the delegated account share goes to Google Cloud with an end',
-    holds: (autoPart.kind === 'auto',)
-      && (autoAccount.kind === 'gcloud',)
+    holds: (autoPart.kind === 'auto')
+      && (autoAccount.kind === 'gcloud')
       && (autoAccountEnd.deleteAfter !== undefined),
   },);
   /**
@@ -174,7 +174,7 @@ export async function holdTheAddSuiteStopAndBackendClaims({
   },);
   hold({
     claim: 'a list of backends spreads the shares in order and gives the delegated account share a cloud that is not Beam',
-    holds: (partOne.kind === 'beam',) && (partTwo.kind === 'gcloud',) && (listAccount.kind === 'gcloud',),
+    holds: (partOne.kind === 'beam') && (partTwo.kind === 'gcloud') && (listAccount.kind === 'gcloud'),
   },);
   /**
    Whether naming Beam alone for a suite is refused for the delegated account share.
