@@ -1024,3 +1024,74 @@ fn a_real_git_killed_between_its_files_and_its_index_leaves_a_refused_half_insta
     let _removed_pid = std::fs::remove_file(lock_pid_file.as_path());
     remove(world.parent.as_path());
 }
+
+/// What:
+///  A file saved in the instant before a refused branch write keeps its bytes when the install is put back,
+///  the other paths go back to the branch,
+///  and the command goes on.
+/// Why:
+///  Only a path still holding the merge's content is the install's to put back;
+///  a newer save is the person's and is named,
+///  and the path is the index's and the file's each on its own.
+#[test]
+fn a_file_saved_before_the_refused_branch_write_keeps_its_bytes_when_the_install_is_put_back() {
+    let world: World = world("merge-recovery-save-before-refused-write");
+    let record: PathBuf = deferred_record_of(
+        &world,
+        "45454545-0000-4000-8000-000000000045",
+        "refs/cli-git/kept/45",
+    );
+    let lock: PathBuf = world.git_dir.join("refs/heads/main.lock");
+    let lock_for_hook: PathBuf = lock.clone();
+    let repo_for_hook: PathBuf = world.repo.clone();
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+        "before-the-branch-write",
+        std::rc::Rc::new(move || {
+            std::fs::write(lock_for_hook.as_path(), b"").expect("the branch lock stands");
+            std::fs::write(repo_for_hook.join("f.txt"), b"the person's newer save\n")
+                .expect("the person's save");
+        }),
+    );
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the install is put back and the command goes on");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    let text: String = String::from_utf8_lossy(said.as_slice()).into_owned();
+    assert_eq!(
+        outcomes[0].action,
+        MergeRecoveryAction::IndexHeld(IndexHeldAt {
+            the_merges_entries_in_the_checkout: false,
+            landed: false,
+            branch_moved: false,
+        }),
+        "the saved merge waits whole and the command goes on: {text}"
+    );
+    assert_eq!(
+        std::fs::read(world.repo.join("f.txt")).expect("f.txt"),
+        b"the person's newer save\n",
+        "the newer save keeps its bytes: {text}"
+    );
+    assert!(
+        text.contains("f.txt") && text.contains("left as it is"),
+        "the path left as it is is named: {text}"
+    );
+    assert!(
+        !world.repo.join("dir/new.txt").exists(),
+        "the added path is put back to the branch: {text}"
+    );
+    assert_eq!(
+        std::fs::read(world.repo.join("gone.txt")).expect("gone.txt"),
+        b"gone base\n",
+        "the deleted path is put back to the branch: {text}"
+    );
+    assert!(
+        !crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::install_marker_exists(record.as_path()),
+        "the install marker is gone once the install is put back"
+    );
+    assert!(
+        record.exists(),
+        "the record stays whole for the next command"
+    );
+    let _removed = std::fs::remove_file(lock.as_path());
+    remove(world.parent.as_path());
+}

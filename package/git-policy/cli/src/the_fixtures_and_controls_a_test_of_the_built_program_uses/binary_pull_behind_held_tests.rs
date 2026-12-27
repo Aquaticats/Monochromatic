@@ -163,7 +163,14 @@ fn a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round: usize) {
 /// ```
 #[test]
 fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip() {
-    let fixture: Fixture = fixture("pull-moved-by-held-commit");
+    for round in 0..20 {
+        a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip_once(round);
+    }
+}
+
+/// One round of the pull whose branch moved by the held commit control.
+fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip_once(round: usize) {
+    let fixture: Fixture = fixture(format!("pull-moved-by-held-commit-{round}").as_str());
     crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
     let repo: PathBuf = diverged_with_remote(&fixture);
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
