@@ -198,6 +198,14 @@ const secondsBetweenAsks = (secondsBetweenAsksGiven === '')
 const repositoryPath = `repos/${repository}/`;
 
 /**
+ One run's number and the line the list holds for it.
+ */
+type GithubRunEntry = readonly [
+  number,
+  string,
+];
+
+/**
  Every run line this command holds, by its number, including runs that were pushed off GitHub's first page.
  */
 const lines = new Map<number, string>();
@@ -278,7 +286,7 @@ async function oneAsk(): Promise<void> {
      Runs this command holds that are not over and were pushed off the first page, at most a page's worth of asks.
      */
     const followed = [...lines,]
-      .filter(function notSeenAndNotOver(entry: readonly [number, string],) {
+      .filter(function notSeenAndNotOver(entry: GithubRunEntry,) {
         /**
          Whether this run was already on GitHub's first page this time.
          */
@@ -339,8 +347,8 @@ async function oneAsk(): Promise<void> {
      */
     const kept = [...lines,]
       .toSorted(function newestFirst(
-        left: readonly [number, string],
-        right: readonly [number, string],
+        left: GithubRunEntry,
+        right: GithubRunEntry,
       ) {
         return right[0] - left[0];
       },)
@@ -357,7 +365,7 @@ async function oneAsk(): Promise<void> {
     }
     await writeGithubRunsList({
       file,
-      lines: kept.map(function lineOf(entry: readonly [number, string],) {
+      lines: kept.map(function lineOf(entry: GithubRunEntry,) {
         return entry[1];
       },),
       askedAt: new Date()

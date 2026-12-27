@@ -67,7 +67,7 @@ const TEST_BOUND_MILLISECONDS = 5_000;
 /**
  The absence of a file's text, which a read of a file that is not there answers with.
  */
-const NO_FILE_TEXT: unique symbol = Symbol('no file at this path');
+const NO_FILE_TEXT: unique symbol = Symbol('the runs list file holds no text at this path');
 
 /**
  A fixture folder the test throws away.
@@ -110,14 +110,14 @@ const STAND_IN_GH_BODY = [
   "const fs = require('node:fs');",
   "const path = require('node:path');",
   'const args = process.argv.slice(2);',
-  "fs.appendFileSync(process.env.STAND_IN_GH_LOG, `$" + "{args.join(' ')}\\n`);",
+  `fs.appendFileSync(process.env.STAND_IN_GH_LOG, \`\${args.join(' ')}\\n\`);`,
   "const api = args[1] ?? '';",
   "const after = api.split('/actions/runs')[1] ?? '';",
   String.raw`const key = after.startsWith('/') ? after.slice(1).split(/[\/?]/)[0] : 'list';`,
   "const plan = JSON.parse(fs.readFileSync(process.env.STAND_IN_GH_PLAN, 'utf8'));",
   "const answers = key === 'list' ? plan.list : plan.runs?.[key];",
   'if (!Array.isArray(answers) || answers.length === 0) {',
-  "  process.stderr.write(`stand-in gh: no answer planned for $" + "{api}\\n`);",
+  `  process.stderr.write(\`stand-in gh: no answer planned for \${api}\\n\`);`,
   '  process.exit(2);',
   '}',
   "const countFile = path.join(process.env.STAND_IN_GH_COUNTS, key);",

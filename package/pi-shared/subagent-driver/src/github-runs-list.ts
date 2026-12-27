@@ -237,8 +237,10 @@ export function parseGithubRunsList({ shown, }: { readonly shown: string },): Gi
     /**
      The line's first word, its run number.
      */
-    const firstWord = line
-      .split(' ', RUN_STATE_WORD_COUNT,)
+    const firstWord = line.split(
+      ' ',
+      RUN_STATE_WORD_COUNT,
+    )
       .at(0);
     /**
      The run's number, which only a line starting with a positive whole number carries.
@@ -274,10 +276,11 @@ export function githubRunLineOf({ run, }: { readonly run: GithubRun },): string 
   /**
    The commit's short prefix, which is what the list keeps.
    */
-  const commit = run.head_sha.slice(
+  const commit = run.head_sha
+    .slice(
     0,
     COMMIT_PREFIX_CHARACTERS,
-  );
+    );
   return [
     `${String(run.id,)} ${run.status} ${run.conclusion ?? '-'}`,
     run.name,
@@ -355,7 +358,9 @@ export function githubRunFromAnswer(value: unknown,): GithubRun {
    The run's conclusion, which is a text when it is there and absent otherwise.
    */
   const { conclusion, } = record;
-  if ((conclusion !== null) && (conclusion !== undefined) && ((typeof conclusion) !== 'string')) {
+  if ((conclusion !== null)
+    && (conclusion !== undefined)
+    && ((typeof conclusion) !== 'string')) {
     throw new Error(`gh api answered run ${String(id,)} with a conclusion that is no text`,);
   }
   return {
@@ -364,7 +369,7 @@ export function githubRunFromAnswer(value: unknown,): GithubRun {
       record,
       field: 'status',
     },),
-    ...((typeof conclusion === 'string') ? { conclusion, } : {}),
+    ...(((typeof conclusion) === 'string') ? { conclusion, } : {}),
     name: textFieldOf({
       record,
       field: 'name',
@@ -597,7 +602,8 @@ export async function askGithubFor({ path, }: { readonly path: string },): Promi
     /**
      What the failed call printed on standard error.
      */
-    const stderrText = answer.stderr.trim();
+    const stderrText = answer.stderr
+      .trim();
     /**
      Why the failed call never ran to an exit, when it never did.
      */
