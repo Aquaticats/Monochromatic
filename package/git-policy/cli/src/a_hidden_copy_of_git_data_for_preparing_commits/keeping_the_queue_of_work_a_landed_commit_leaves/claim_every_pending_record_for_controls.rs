@@ -20,6 +20,7 @@ use super::work_item_record::Claimed;
 use super::work_item_claim_taking::{
     ClaimsOfALook,
     take_entry,
+    unfinished_add_waits_for_slot_claim,
     waiting_push_record,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
@@ -62,6 +63,7 @@ pub(crate) fn claim_all_of(
     let mut waiting_for_programs: Vec<Reading> = Vec::new();
     let mut waiting_for_sweep: Vec<LandedSweepWaiting> = Vec::new();
     let mut waiting_for_relink: Vec<String> = Vec::new();
+    let mut waiting_for_slot: Vec<String> = Vec::new();
     let claims_pushes: bool = kinds.contains(&WorkKind::Push);
     let claims_sweeps: bool = kinds.contains(&WorkKind::LandedSweep);
     // What: whether this look already claimed a landed sweep of this directory.
@@ -106,6 +108,10 @@ pub(crate) fn claim_all_of(
             waiting_for_relink.push(String::from(id));
             continue;
         }
+        if unfinished_add_waits_for_slot_claim(work_dir, id.as_str()) {
+            waiting_for_slot.push(String::from(id));
+            continue;
+        }
         // Each claim carries the reading of the moment it is taken, not of the start of the round, which a long round makes
         //  most of a lease old.
         if let Some(taken) = take_entry(
@@ -125,5 +131,6 @@ pub(crate) fn claim_all_of(
         waiting_for_programs,
         waiting_for_sweep,
         waiting_for_relink,
+        waiting_for_slot,
     });
 }
