@@ -40,12 +40,35 @@ Install commands,
 network calls and destructive commands were not run;
 for those the report cites the source and the syntax probe,
 and says when a finding rests on source alone.
-Windows was not run because this brief puts it out of scope;
-Windows findings rest on source alone and say so.
-Plain verdicts rest on reading each package's source and README for shell invocation,
+Windows and macOS were not run because the rules this brief carries put them out
+of scope (`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`);
+this run also chose not to rent a Windows guest through `mvm` to run F17 or the
+Windows parts of F11 to F14;
+those findings rest on source alone and say so.
+Plain verdicts rest on a production-source search with `rg -l` over `.ts`,
+`.rs`,
+`.sh`,
+`.bash`,
+`.zsh`,
+`.fish` and `.ps1` files,
+excluding `node_modules`,
+`target`,
+`dist`,
+`bundle`,
+docs,
+tests,
+fixtures and
+assets,
+for shell invocation,
+shell names,
+`SHELL`,
 start files,
+history,
 completion,
-history and typed-line reading.
+`/bin/sh`,
+`/bin/bash` and `shell: true`.
+The completion-specific search found only `secret`'s three completion texts and
+a zsh test-environment line in `monorepo-task/core-exec`.
 
 A plain program that starts no shell and reads no shell file gets one line in the list.
 A README line was counted as a finding when it is an install,
@@ -206,8 +229,7 @@ and the verdict.
   ccgr):
   see F11.
 - `package/claude-code-plugin/hook-type`:
-  Claude Code type library;
-  shell-neutral.
+  see F13.
 - `package/claude-code-plugin/prompt-time` (bins:
   ccpt):
   plain program;
@@ -257,9 +279,11 @@ and the verdict.
 - `package/config/cosign`:
   see F24.
 - `package/config/dotfiles`:
-  library,
-  config or binless entry;
-  no shell-facing code.
+  config files baked into the dev VM image under `~/.config`
+  (`kdeglobals`,
+  `odytty.conf`,
+  `xdg-terminals.list`);
+  no program.
 - `package/config/dprint`:
   library,
   config or binless entry;
@@ -625,8 +649,7 @@ and the verdict.
   no shell-facing code.
 - `package/ide/app` (bins:
   monochromatic-ide):
-  plain program;
-  shell-neutral.
+  see F26.
 - `package/imitated-storage/core`:
   library,
   config or binless entry;
@@ -1680,17 +1703,26 @@ and the smallest mend.
 - Files:
   `package/claude-code-plugin/source/src/handler/guardrail.ts:245`,
   `295`,
-  `package/claude-code-plugin/guardrail/.claude-plugin/plugin.json`.
+  `package/claude-code-plugin/guardrail/.claude-plugin/plugin.json`,
+  `package/claude-code-plugin/hook-type/src/tool-inputs-union.ts:54`.
 - Meets:
+  Claude Code has a PowerShell tool:
+  `doc/decision/claude-code-bash-blocking-timeout.md:104` to `106` says the change
+  applies to the Bash tool only and `PowerShell is unchanged`,
+  and `doc/troubleshooting/claude-code-subagent-background-wait-context-dump.md:108`
+  quotes the `Bash or PowerShell tool command` setting;
+  the local hook type map has no PowerShell entry and its `Bash` input only;
   the plugin's PreToolUse hook has no tool matcher and receives every tool,
   but the handler checks only `tool_name === 'Bash'`;
-  a `PowerShell` tool call reaches the final `if (event.tool_name !== 'Agent') return {}`
+  a PowerShell tool call reaches the final
+  `if (event.tool_name !== 'Agent') return {}`
   and is allowed without any of the shell checks.
 - Tried:
-  source inspection;
+  source and doc inspection;
   no PowerShell tool was available on this host.
 - Mend:
-  handle the PowerShell tool with equivalent checks or refuse it explicitly
+  add the PowerShell tool input shape to `hook-type`,
+  then handle the tool with equivalent checks or refuse it explicitly
   until such a handler exists,
   and add a fixture with a PowerShell tool event.
 
@@ -1698,16 +1730,17 @@ and the smallest mend.
 
 - Files:
   `package/claude-code-plugin/bash-output-filter/README.md:247`,
+  `doc/decision/claude-code-bash-blocking-timeout.md:104` to `106`,
   `package/claude-code-plugin/source/src/handler/bash-output-filter/index.ts:116` to `118`,
   `183`,
   `package/claude-code-plugin/bash-output-filter/.claude-plugin/plugin.json`.
 - Meets:
   PreToolUse is matched for `Bash` only,
   and the handler returns `{}` for any tool name other than `Bash`;
-  the README says `PowerShell is unchanged`;
+  the README and decision say `PowerShell is unchanged`;
   PowerShell tool calls get no output filtering and no foreground timeout.
 - Tried:
-  source inspection;
+  source and doc inspection;
   no PowerShell tool was available on this host.
 - Mend:
   add a PowerShell PreToolUse matcher and handler branch with a pwsh-safe wrapper
@@ -1715,22 +1748,28 @@ and the smallest mend.
   or state the refusal explicitly in the hook output;
   add a PowerShell event fixture.
 
-### F13 `terminal-title` maps Bash only
+### F13 `claude-code-plugin/hook-type` and `terminal-title` map Bash only
 
 - Files:
+  `package/claude-code-plugin/hook-type/src/tool-inputs-union.ts:50` to `54`,
   `package/claude-code-plugin/source/src/handler/terminal-title/tool-titles.ts:22` to `28`,
   `package/agent-harness-shared/terminal-title/src/entries.ts:227`,
   `package/pi-plugin/terminal-title/src/tool-titles.ts:24`.
 - Meets:
-  Claude Code and Pi title a shell command only for `Bash` or `bash`;
-  a PowerShell tool call receives a generic or fallback title with no command summary.
+  the hook type map lists `Bash` and no PowerShell tool;
+  the Claude Code type library has no input shape for the PowerShell tool that
+  the decision and troubleshooting docs name;
+  Claude Code titles a shell command only for `Bash`;
+  a PowerShell tool call receives a generic or fallback title with no command summary;
+  Pi maps only its `bash` tool.
 - Tried:
-  source inspection;
+  source and doc inspection;
   no PowerShell tool was available on this host.
 - Mend:
-  add a PowerShell tool entry for its command field once the host input shape is read,
+  add a PowerShell input shape to `hook-type`,
+  add its title entry for the command field once the host input shape is confirmed,
   and test it;
-  Pi has only the `bash` tool today.
+  Pi's tool map has only `bash`.
 
 ### F14 `codex-plugin/bash-limit` handles Bash events and POSIX shell source only
 
@@ -1767,9 +1806,8 @@ and the smallest mend.
   so fish,
   zsh and pwsh users' `!` lines run in a different shell.
 - Tried:
-  source inspection;
-  no Pi session was started;
-  `/bin/bash` exists on this host.
+  importing `resolveShell` with `SHELL=/usr/bin/fish` and a `PATH` holding the
+  four shells returned `{"command":"/bin/bash","args":["-c"]}`.
 - Mend:
   resolve the user's shell through the available Pi setting or `$SHELL`,
   use `-c` for fish and zsh and `-Command` for pwsh,
@@ -1812,7 +1850,8 @@ and the smallest mend.
   the owner's four shells mean PowerShell 7 or newer only.
 - Tried:
   source inspection only;
-  Windows was not run because this brief puts it out of scope.
+  Windows was not run because the rules in the brief put it out of scope,
+  and this run chose not to rent a Windows guest through `mvm`.
 - Mend:
   use the `pwsh.exe` profile and command line,
   ensure the guest image carries PowerShell 7,
@@ -1832,8 +1871,12 @@ and the smallest mend.
   leaving zsh,
   fish and pwsh histories in the image too.
 - Tried:
-  source inspection;
-  the scan function was not run against a built image.
+  running `privateMaterialFindingsIn` over a disposable root holding
+  `.bash_history`,
+  `.zsh_history`,
+  fish `fish_history` and pwsh
+  `ConsoleHost_history.txt`;
+  it reported shell-history for `.bash_history` and `.zsh_history` only.
 - Mend:
   add the fish and PowerShell history paths to both the scanner and cleanup,
   remove `.zsh_history` in cleanup,
@@ -1856,8 +1899,11 @@ and the smallest mend.
   `quoted` escapes a single quote with POSIX `'\''` only,
   which is not PowerShell quoting.
 - Tried:
-  source inspection;
-  no sudo prompt was triggered because it needs authentication.
+  `readSudoRequest` over a fake proc tree with sudo started by pwsh,
+  itself started by claude,
+  returned program `pwsh` and notice title
+  `pwsh is asking for sudo`;
+  `noticeText` rendered the word `it's` as `'it'\''s'` in POSIX quoting.
 - Mend:
   add `pwsh` and `powershell` to the starters,
   pass the found shell's kind to the notice text or use a shell-neutral escape,
@@ -1992,54 +2038,60 @@ User-facing lines:
 
 - Backslash continuation only,
   failing in pwsh:
-  `package/advisor/claude-code-mcp/README.md:76` to `78`,
-  `package/claude-cpu-cap/daemon/README.md:778` to `782`,
-  `package/config/sudo-request-notice/README.md:68` to `72`,
-  `package/config/tofu/README.md:91` to `93` and `212` to `219`,
-  `package/crate-release/cli/README.md:891` to `897`,
-  `package/desktop-notification/core/README.md:64` to `67`,
-  `package/firewall/ivpn-ipv6-rule-repair/README.md:259` to `269` and `388` to `393`,
-  `package/hardware-error/watch/README.md:555` to `560`,
+  `package/advisor/claude-code-mcp/README.md:78`,
+  `package/claude-cpu-cap/daemon/README.md:779` to `782`,
+  `package/config/sudo-request-notice/README.md:70` to `72`,
+  `package/config/tofu/README.md:92` to `93` and `213` to `219`,
+  `package/crate-release/cli/README.md:896` to `897`,
+  `package/desktop-notification/core/README.md:66` to `67`,
+  `package/firewall/ivpn-ipv6-rule-repair/README.md:261` to `269` and `390` to `392`,
+  `package/hardware-error/watch/README.md:557` to `559`,
   `package/music-player/desktop-app/README.md:805`,
-  `881` to `885`,
-  `896`,
-  `2003` to `2007`,
+  `881`,
+  `2003`,
+  `2006` to `2007`,
   `2649` to `2650`,
   `2689` to `2690`,
-  `package/open-code-review-issue/cli/README.md:126` to `181`,
-  `package/search-fetch/mcp/README.md:104` to `107`,
-  `package/terminal-recording/readme-images/README.md:48` to `52`,
-  `package/terminal-recording/recorder/README.md:477` to `481`,
-  `546` to `550`,
-  `573` to `576`,
-  `package/terminal-recording/windows-desktop-video/README.md:56` to `58`,
-  `package/windows-firewall/windows-access-rust/README.md:148` to `154`,
-  `package/wg/cli-quicker-exempt/README.md:132` to `135`.
+  `package/mvm/cli/README.md:1457`,
+  `6460`,
+  `6698`,
+  `package/open-code-review-issue/cli/README.md:127` to `181`,
+  `package/search-fetch/mcp/README.md:106`,
+  `package/terminal-recording/readme-images/README.md:50` to `53`,
+  `package/terminal-recording/recorder/README.md:480` to `483`,
+  `548` to `549`,
+  `575` to `576`,
+  `package/terminal-recording/windows-desktop-video/README.md:58` to `60`,
+  `package/windows-firewall/windows-access-rust/README.md:149` to `155`,
+  `package/wg/cli-quicker-exempt/README.md:133` to `134`.
 - `export` or environment assignment,
   failing in pwsh,
   and in fish for standalone assignment and for `${VAR:-default}`:
   `package/claude-code-plugin/source/README.md:209`,
   `package/pi-plugin/spawn/README.md:106`,
-  `package/config/cosign/README.md:16` to `24`,
-  `package/config/pnpr/README.md:242` to `253`,
-  `package/duplicate-prose/cli/README.md:107` to `113`,
-  `package/environment/launcher/README.md:87` to `88` and `119` to `121`,
+  `package/config/cosign/README.md:18`,
+  `24`,
+  `package/config/pnpr/README.md:244` to `252`,
+  `package/duplicate-prose/cli/README.md:109` to `113`,
+  `package/environment/launcher/README.md:88` and `120` to `121`,
   `package/file-enforcer/cli/README.md:296` to `303`,
-  `package/forbidden-strings/cli/README.md:179` to `192`,
-  `324` to `329`,
-  `851` to `854`,
+  `package/forbidden-strings/cli/README.md:180` to `192`,
+  `329`,
+  `852` to `854`,
   `package/music-player/desktop-app/README.md:847`,
+  `884`,
+  `896`,
   `package/mvm/cli/README.md:4282` to `4283`,
-  `4290` to `4294`,
+  `4292` to `4293`,
   `6443`,
   `6557`,
   `package/pi-plugin/bash-poke/README.md:248`,
   `package/pi-shared/subagent-driver/README.md:1594`,
   `1909` to `1913`,
-  `4852` to `4867`,
-  `5235` to `5253`,
-  `6606` to `6611`,
-  `6643`,
+  `4852` to `4866`,
+  `5235` to `5252`,
+  `6607` to `6611`,
+  `6644`,
   `package/terminal-exec/cli/README.md:45`,
   `227`,
   `package/codex-plugin/bash-limit/README.md:72` to `103`.
@@ -2063,24 +2115,24 @@ They share F24's syntax results and mend.
 
 - Backslash continuation,
   failing in pwsh:
-  `package/fy/cli-rust/README.md:247` to `248`,
+  `package/fy/cli-rust/README.md:248`,
   `package/git-policy/cli/README.md:11722`,
-  `package/logger/core/README.md:494` to `499`,
+  `package/logger/core/README.md:496` to `499`,
   `package/monorepo-task/core-exec/README.md:1678` to `1680`,
   `4524` to `4526`,
-  `package/music-player/search-core/README.md:143` to `153`,
-  `package/mutation-test/cli-cargo-mutants/README.md:88` to `92`,
-  `312` to `313`,
-  `package/nested-wayland-session/cli/README.md:431` to `433`,
-  `943` to `946`,
-  `1132` to `1135`,
-  `1299` to `1302`,
-  `package/ssg/aquati.cat/README.md:602` to `617`.
+  `package/music-player/search-core/README.md:145` to `153`,
+  `package/mutation-test/cli-cargo-mutants/README.md:90` to `92`,
+  `313`,
+  `package/nested-wayland-session/cli/README.md:433`,
+  `945` to `946`,
+  `1134` to `1135`,
+  `1300` to `1302`,
+  `package/ssg/aquati.cat/README.md:605` to `618`.
 - Environment assignment before a command,
   failing in pwsh:
-  `package/monorepo-task/core-exec/README.md:1679`,
-  `package/upstream-fork/deepmerge-ts.fuzz/README.md:239`,
-  `256`.
+  `package/monorepo-task/core-exec/README.md:1680`,
+  `package/upstream-fork/deepmerge-ts.fuzz/README.md:241`,
+  `258` to `259`.
 - Mend:
   put each command on one line,
   or add a pwsh and fish line where the assignment carries meaning.
@@ -2093,6 +2145,24 @@ Checked and found portable:
 `package/rss/app/README.md:100` to `110` (a `.env` file,
 not shell syntax),
 and `package/cpu-temperature/cli/README.md:82` to `84` (a unit config file).
+
+### F26 `ide/app` has no fish or PowerShell grammar
+
+- Files:
+  `package/ide/app/src/bin/ide-runtime.rs:42` to `65`,
+  `package/ide/app/tests/syntax_inventory.rs:253` to `269`.
+- Meets:
+  the IDE runtime's pinned Helix grammar list contains `bash` and `batch`,
+  but no fish or PowerShell grammar;
+  a person editing `.fish` or `.ps1` gets no grammar for those shells,
+  and the syntax inventory tests cover only a shell script read as bash.
+- Tried:
+  source inspection;
+  the IDE window was not opened.
+- Mend:
+  add the fish and PowerShell grammar ids to `GRAMMARS`,
+  update the language inventory test,
+  and rebuild the runtime asset.
 
 ## Tasks
 
@@ -2169,11 +2239,12 @@ Recording tasks depend on the recorder tasks T14 to T16.
   or refuse it explicitly,
   and add the event fixture.
 - T11:
-  Title PowerShell tool calls in terminal-title.
+  Add PowerShell tool shape and title entry.
   F13.
-  Read the host's PowerShell input shape,
-  add its tool entry,
-  and add a title test.
+  Add the PowerShell input shape to `hook-type`,
+  read the host's PowerShell tool input,
+  add the terminal-title entry,
+  and add tests.
 - T12:
   Name or extend the shell boundary in codex-plugin/bash-limit.
   F14.
@@ -2364,6 +2435,12 @@ Recording tasks depend on the recorder tasks T14 to T16.
   Keep each command's meaning and check it with `bash -n`,
   `zsh -n`,
   `fish --no-execute` and the PowerShell parser.
+- T44:
+  Add fish and PowerShell grammars to ide/app.
+  F26.
+  Add the grammar ids to `GRAMMARS`,
+  extend the syntax inventory tests,
+  and rebuild the runtime asset.
 
 ## Checks run
 
@@ -2380,10 +2457,24 @@ Recording tasks depend on the recorder tasks T14 to T16.
   the search-fetch migration,
   the shell-script classifier,
   the start-file masking reader and `task-command --shell`.
+  Their output files are `keep/shell-syntax-probe.txt`,
+  `keep/tool-probe.txt`,
+  `keep/tool-probe-more.txt` and `keep/extra-probes-2026-12-27T06-15.txt`.
+- The extra probes in `keep/extra-probes-2026-12-27T06-15.txt` ran the
+  `bash-poke` resolver with `SHELL=/usr/bin/fish`,
+  the `mvm` scanner over a disposable image root,
+  the sudo-notice reader over a fake proc tree with a pwsh parent,
+  and a controlled pwsh dot-source.
+- The first pwsh dot-source of `.cache/path.bash` in `keep/tool-probe-more.txt`
+  made pwsh hand that `.bash` file to `/usr/bin/xdg-open`;
+  on the host the `kde-open` helper aborted with a core dump.
+  No window appeared or was used,
+  and the controlled stand-in `xdg-open` in `extra-probes` confirmed the call.
 - `pants --no-pantsd export-codegen //:check.files` ran and exited 1 on two
   generated files this run did not touch:
   `.agents/rules/agents-overflow-01.md` and `.agents/rules/agents-overflow-02.md`.
-  Both differ under the `agents-md-antigravity-overflow` rule,
+  The whole output is in `keep/check-files.txt`;
+  both differ under the `agents-md-antigravity-overflow` rule,
   and this run touched neither.
 - The temporary systemd scope started for that check was stopped;
   no probe shell,
@@ -2404,12 +2495,16 @@ Recording tasks depend on the recorder tasks T14 to T16.
   or whether the tool should print both a POSIX and a PowerShell form.
 - F1 fish background handling needs either a fish wrapper for rule programs
   or an owner limit recorded in the README.
-- F17 and the Windows parts of F11 to F14 were not run because Windows is out of
-  scope for this run;
+- F17 and the Windows parts of F11 to F14 were not run because the rules in the
+  brief put Windows out of scope,
+  and this run chose not to rent a Windows guest through `mvm`;
   they rest on source reading and need a Windows check.
 - The recordings for the five hooked tools will grow when each shell is added;
   the owner may choose which recordings stay in the READMEs.
 - The probes and their measurements are in this run's keep folder beside the
-  report;
+  report at `keep/shell-syntax-probe.txt`,
+  `keep/tool-probe.txt`,
+  `keep/tool-probe-more.txt`,
+  `keep/extra-probes-2026-12-27T06-15.txt` and `keep/check-files.txt`;
   they are not cited as evidence in place of the source lines and real-shell
   results stated here.
