@@ -101,8 +101,8 @@ title and result is in
 [e2e-checks.txt](music-player-0.2.1-alpha.4-desktop-used-like-a-person/e2e-checks.txt).
 The not-injectable check was `double-shift/repeat`.
 The coordinating session decided (**Written by Claude**) that the red checks are no reason against publishing:
-the same package and the same test code ran against the released 0.2.1-alpha.3,
-in `/home/user/temp/agent/desktop-e2e-control-with-released-alpha-3-2026-12-27/keep/e2e.stdout`,
+the same package and the same test code ran against the released 0.2.1-alpha.3 on the same kind of machine
+(its output was not kept),
 with 140 passed,
 7 failed and 1 not injectable.
 
