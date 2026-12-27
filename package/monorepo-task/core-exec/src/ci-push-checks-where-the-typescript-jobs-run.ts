@@ -3,10 +3,10 @@
  run asks for one and the plan itself runs on a Namespace machine, and GitHub's machines otherwise.
 
  A leg whose packages need something the Namespace machine cannot meet stays on GitHub: an Ubuntu package GitHub's image
- carries, a JDK's `jar`, the Android tools, a browser, a lingering systemd user manager, the hardware monitoring sysfs
- folder, a `/proc` mount in a PID namespace of its own, Podman in a privileged container, a container image pull, Git
- LFS files, and the released string scanner, whose install step holds the repository token. A control group of the
- process's own is met: the Namespace setup action makes one when the job asks for it with its `control-group` input.
+ carries, a JDK's `jar`, the Android tools, a browser, a lingering systemd user manager, a control group of the process's
+ own, the hardware monitoring sysfs folder, a `/proc` mount in a PID namespace of its own, Podman in a privileged
+ container, a container image pull, Git LFS files, and the released string scanner, whose install step holds the
+ repository token.
 
  Imports only sibling modules that import `node:` builtins, because the plan runs with the runner's own Node.
 
@@ -145,6 +145,12 @@ const NEEDS_NAMESPACE_CANNOT_MEET: readonly {
       return word.startsWith('apt:',);
     },
     reason: 'an Ubuntu package GitHub\'s image carries, which the Namespace image lacks',
+  },
+  {
+    test: function isOwnControlGroup(word: string,): boolean {
+      return word === 'own-control-group';
+    },
+    reason: 'a control group of the process\'s own, while every process on a Namespace machine stands in the root group `/`',
   },
   {
     test: function isHwmon(word: string,): boolean {

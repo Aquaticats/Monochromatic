@@ -8,7 +8,7 @@
  - `user-namespaces`: unprivileged user namespaces, which Ubuntu's AppArmor setting restricts
  - `system-node`: the job's Node linked into `/usr/bin`, for programs started under a `PATH` of the system folders alone
  - `own-control-group`: a cgroup of the process's own rather than the root group, which a Namespace machine puts every
-   process in until the job asks `.github/actions/namespace-machine-setup` for one with its `control-group` input
+   process in
  - `hwmon`: the hardware monitoring sysfs folder `/sys/class/hwmon`
  - `mount-proc`: a fresh `/proc` mount in a PID namespace of its own
  - `podman`: Podman and the privileged container feature its container tasks need
@@ -68,6 +68,11 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/config/tofu',
     needs: ['tool:tofu',],
     reason: 'its lint.tofu task checks the OpenTofu configuration with tofu, which its tests do not run',
+  },
+  {
+    folder: 'package/mvm/cli',
+    needs: ['own-control-group',],
+    reason: 'its libvirt placement tests read `/proc/<pid>/cgroup` and refuse a listener whose control group is the root group `/`, which is the group every process stands in on a Namespace machine',
   },
   {
     folder: 'package/monorepo-task/core-exec',

@@ -77,8 +77,7 @@ and gives both folders and their `cgroup.procs`,
 The job's process then reads `/proc/self/cgroup` as `0::/github-job/worker`,
 and a container runtime
 that creates cgroup folders as the job's account can enter them.
-The `rust-tests` and `package-tests` jobs turn it on.
-The `package-tests` job also carries `namespace-features:container.privileged=true` for the writable mount.
+The `rust-tests` job of `push-checks.yml` turns it on.
 
 Tradeoff:
 the job's processes leave the root group,
@@ -87,7 +86,9 @@ controllers the action enabled,
 and the action requires the privileged container label for the mount to
 be writable.
 
-Run 52143429590 on a Namespace machine logged for both jobs:
+Trial run 52143429590 on Namespace machines logged for `rust-tests` and,
+with the privileged label,
+for `package-tests`:
 
 ```text
 namespace-machine-setup: moved this job's processes into the control group /sys/fs/cgroup/github-job/worker, with controllers cpu io memory pids turned on for the job's group /sys/fs/cgroup/github-job
@@ -99,7 +100,14 @@ In that run `package/mvm/cli` passed the files that read `/proc/<pid>/cgroup`:
 `package/podman-shadow/cli` test `automatic_cleaning_in_a_real_manager` got past the `/init.scope`
 permission refusal and failed at `crun: opening file io.weight ... No such file or directory`,
 because
-the Namespace kernel has no `io.weight` and the test starts Podman with `--blkio-weight=10`.
+the Namespace kernel has no `io.weight` and the test started Podman with `--blkio-weight=10`.
+The test leaves the weight out since then where `CONTAINER_LIMIT_DISK_WEIGHT` is `off`,
+and the job sets that.
+
+`package/mvm/cli` stays on GitHub's machines all the same:
+five of its test files were red in that run for reasons of their own
+(process numbers that another program holds,
+and time limits on two processors).
 
 ## What does not work
 
