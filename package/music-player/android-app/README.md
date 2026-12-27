@@ -1868,10 +1868,24 @@ and it stands open until the owner checks it.
 
 Long press a track and choose **File details**.
 The [dialog](app/src/main/kotlin/dev/monochromatic/musicplayer/FileDetailsDialog.kt)
-shows the name and folder within the library.
-The player reads the provider's file size and the first audio stream's duration,
-sample rate and channel count in the background.
-Measurements for the chosen URI update the duration and true peak while the dialog stays open.
+shows the name and folder within the library,
+then every tag and every sound fact in the order D188 gives,
+from the shared [`audio-file-facts` package](../../audio-file-facts/core-rust/README.md).
+The rows come finished from the Rust bridge in
+[`file_facts_jni.rs`](rust/src/file_facts_jni.rs);
+Android adds only what it knows:
+size,
+dates,
+duration,
+true peak and playback level.
+Playback level is taken from the same normalization decision the player applies
+([`core/Normalization.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/Normalization.kt)).
+The file is opened through a bounded descriptor call (`LimitedProviderCalls`)
+and the descriptor is closed in every case;
+`MediaExtractor` is no longer used for this dialog.
+A quick read opens with everything in the list;
+a slow read opens tall with `Reading the file…` and fills the groups without moving the dialog,
+while later measurements change only their own rows and keep the scroll place.
 Use **Close**,
 Back or a tap outside to dismiss it.
 

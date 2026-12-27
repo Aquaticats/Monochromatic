@@ -32,6 +32,11 @@ because the Android package is a Gradle build that no parent cargo workspace own
   `build.rs` writes the decoder part of the cache identity from this crate's `Cargo.lock`
   through `truepeak-core`'s shared lock hash,
   so equal decoder versions give the same identity as desktop.
+- The File details facts bridge in [`src/file_facts_jni.rs`](src/file_facts_jni.rs).
+  It reads one open descriptor through the shared
+  [`audio-file-facts`](../../../audio-file-facts/core-rust/README.md) crate,
+  holds the facts behind an opaque handle while the dialog is open,
+  and returns the finished D188 groups as length-prefixed text.
 - A decode-throughput benchmark exposed to Kotlin (`src/bench.rs`).
 - The deck heading bridge in [`src/heading_jni.rs`](src/heading_jni.rs).
   It gives the [paired text library](../../paired-text/README.md) the glyph measurements from Compose.

@@ -12,6 +12,10 @@
 package dev.monochromatic.musicplayer.core
 
 import dev.monochromatic.musicplayer.LoadFailure
+import dev.monochromatic.musicplayer.NativeBridge
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 // What:     `internal const val TRASH_ERROR_ID: String` is the id of the single error message of the track actions.
@@ -289,83 +293,234 @@ fun trackLoadFailureMessage(
     actionLabel = null,
 )
 
-// What:     `private const val BYTES_PER_UNIT: Double = 1024.0` is the step between the sizes the dialog names.
-// Why:      The desktop's File details uses the same step, so both apps print one size the same way.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const BYTES_PER_UNIT = 1024;
-// ```
-/** Bytes in a kilobyte, megabyte or gigabyte of the printed size. */
-private const val BYTES_PER_UNIT: Double = 1024.0
-
-// What:     `fun humanFileSize(bytes: Long): String` writes a byte count as `1.5 MB`.
-// Why:      File details names the size in the unit a person reads at a glance; the format (one decimal, KB, MB or GB)
-//           is the desktop's `human_size`.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function humanFileSize(bytes: number): string {
-//   if (bytes >= 1024 ** 3) return (bytes / 1024 ** 3).toFixed(1) + " GB";
-//   if (bytes >= 1024 ** 2) return (bytes / 1024 ** 2).toFixed(1) + " MB";
-//   return (bytes / 1024).toFixed(1) + " KB";
-// }
-// ```
-/** Returns the size as one decimal and the largest unit of KB, MB or GB that keeps it at one or more. */
-fun humanFileSize(bytes: Long): String {
-    /** The size as a fraction so the division below keeps its decimals. */
-    val value: Double = bytes.toDouble()
-    return when {
-        value >= BYTES_PER_UNIT * BYTES_PER_UNIT * BYTES_PER_UNIT ->
-            String.format(Locale.ROOT, "%.1f GB", value / (BYTES_PER_UNIT * BYTES_PER_UNIT * BYTES_PER_UNIT))
-        value >= BYTES_PER_UNIT * BYTES_PER_UNIT ->
-            String.format(Locale.ROOT, "%.1f MB", value / (BYTES_PER_UNIT * BYTES_PER_UNIT))
-        else -> String.format(Locale.ROOT, "%.1f KB", value / BYTES_PER_UNIT)
-    }
-}
-
 /**
- * What: File facts returned by a single request, with each unavailable value left null.
- * Why: A provider can return a byte count even when Android cannot read the audio header.
+ * What: One finished row of File details, as the shared audio-file-facts package orders it.
+ * Why: The dialog draws labels, values and long texts according to this shape without knowing tag names.
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * type TrackFileInfo = { sizeBytes?: number, durationSec?: number, sampleRate?: number, channels?: number };
+ * type FileFactRow = { label: string; value: string; standsBelowItsLabel: boolean };
  * ```
  */
-internal data class TrackFileInfo(
-    /** Use Long so large files keep their full byte count. */
-    val sizeBytes: Long?,
-    /** Header duration in the same fractional seconds as TrackMeasure. */
-    val durationSec: Double? = null,
-    /** Samples per channel per second, in Hz. */
-    val sampleRate: Int? = null,
-    /** Original channel count before playback mixing. */
-    val channels: Int? = null,
+internal data class FileFactRow(
+    /** Label on the left, or above the value when the value is a long text. */
+    val label: String,
+    /** What the file or the app says for this label. */
+    val value: String,
+    /** Whether the value stands below its label over the whole width, as comments and lyrics do. */
+    val standsBelowItsLabel: Boolean,
 )
 
 /**
- * What: Build the popup's label and value pairs in reading order.
- * Why: A pending request looks different from a completed read with unavailable fields.
+ * What: One group of File details rows with its quiet heading; an empty heading is the recording's own rows.
+ * Why: The dialog shows the group heading only when the file or the app has one.
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * const facts = (info, measure) => [["File size", formatSize(info)], ["Duration", formatTime(measure, info)], ...];
+ * type FileFactGroup = { heading: string; rows: FileFactRow[] };
  * ```
  */
-internal fun fileDetailRows(info: TrackFileInfo?, measure: TrackMeasure?): List<Pair<String, String>> {
-    /** Placeholder for facts that are pending or absent from a completed result. */
-    val missing: String = if (info == null) "Reading…" else "Unknown"
-    /** Measured length, falling back to the container duration while analysis runs. */
-    val duration: Double? = measure?.durationSec ?: info?.durationSec
-    // Keep the established file units and distinguish sampled peaks from exact measurements.
-    return listOf(
-        "File size" to (info?.sizeBytes?.let(::humanFileSize) ?: missing),
-        "Duration" to (duration?.let(::durationText) ?: missing),
-        "Sample rate" to (info?.sampleRate?.let { rate -> "$rate Hz" } ?: missing),
-        "Channels" to (info?.channels?.toString() ?: missing),
-        "True peak" to measureDetailsValue(measure),
+internal data class FileFactGroup(
+    /** Heading of the group, empty for the rows directly under the file name. */
+    val heading: String,
+    /** Rows of the group in the order the shared package gives them. */
+    val rows: List<FileFactRow>,
+)
+
+/**
+ * What: App-known facts read for one open File details dialog, holding the native facts handle until closed.
+ * Why: The file is read once; the dialog asks again for rows when a level arrives, and closes the handle in every case.
+ */
+internal class TrackFileInfo(
+    /** Opaque handle of the read facts, or zero when the file could not be read. */
+    handle: Long = 0L,
+    /** File size in bytes the app knows, or null when the provider gave none. */
+    val sizeBytes: Long? = null,
+    /** Modification time in milliseconds the app knows, or null when unknown. */
+    val modifiedMillis: Long? = null,
+    /** Creation time in milliseconds Android knows, or null when unknown. */
+    val createdMillis: Long? = null,
+) {
+    /** Handle still owned by this value; zero after [close]. */
+    private var factsHandle: Long = handle
+
+    /** Releases the native facts once; a second call does nothing. */
+    fun close() {
+        /** Handle taken out so a repeated close cannot release it twice. */
+        val taken: Long = factsHandle
+        factsHandle = 0L
+        if (taken != 0L) {
+            NativeBridge.nativeReleaseAudioFileFacts(taken)
+        }
+    }
+
+    /** Handle passed to the row ordering call. */
+    fun openHandle(): Long = factsHandle
+}
+
+/**
+ * What: Reads the length-prefixed groups the Android Rust bridge returns.
+ * Why: The bytes-length encoding keeps every tag text whole, including separators and newlines.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function decodeFileFactGroups(encoded: string): FileFactGroup[] { /* parse lengths */ }
+ * ```
+ */
+private class EncodedFactsReader(private val bytes: ByteArray) {
+    /** Current byte position in the encoded text. */
+    private var at: Int = 0
+
+    /** Whether unread bytes remain. */
+    fun hasMore(): Boolean = at < bytes.size
+
+    /** Reads a decimal count followed by a colon. */
+    fun readCount(): Int {
+        /** Colon that ends the decimal digits, or -1 when absent. */
+        var colon: Int = at
+        while (colon < bytes.size && bytes[colon].toInt().toChar() != ':') {
+            colon += 1
+        }
+        require(colon > at && colon < bytes.size) { "encoded facts have no count separator" }
+        /** Decimal text of the count. */
+        val text: String = String(bytes, at, colon - at, Charsets.US_ASCII)
+        at = colon + 1
+        /** Parsed count, or a malformed-text failure. */
+        val count: Int = text.toIntOrNull() ?: throw IllegalArgumentException("malformed count in encoded facts")
+        require(count >= 0) { "encoded facts have a negative count" }
+        return count
+    }
+
+    /** Reads a byte length, a colon, and that many UTF-8 bytes as one text. */
+    fun readText(): String {
+        /** Byte length of the text that follows. */
+        val count: Int = readCount()
+        require(at + count <= bytes.size) { "encoded facts end inside a text" }
+        /** The text bytes decoded back as UTF-8. */
+        val text: String = String(bytes, at, count, Charsets.UTF_8)
+        at += count
+        return text
+    }
+
+    /** Reads the one-byte flag that says whether a value stands below its label. */
+    fun readFlag(): Boolean {
+        require(at < bytes.size) { "encoded facts end before a row flag" }
+        /** Byte of the flag as a character. */
+        val flag: Char = bytes[at].toInt().toChar()
+        at += 1
+        return when (flag) {
+            '1' -> true
+            '0' -> false
+            else -> throw IllegalArgumentException("malformed row flag in encoded facts")
+        }
+    }
+}
+
+/** Decodes the length-prefixed row groups produced for the dialog by the Rust bridge. */
+internal fun decodeFileFactGroups(encoded: String): List<FileFactGroup> {
+    /** Reader over the UTF-8 bytes of the encoded answer. */
+    val reader = EncodedFactsReader(encoded.toByteArray(Charsets.UTF_8))
+    /** Number of groups that follow. */
+    val groupCount: Int = reader.readCount()
+    /** Decoded groups in their received order. */
+    val groups: MutableList<FileFactGroup> = mutableListOf()
+    repeat(groupCount) {
+        /** Heading of this group, empty for the recording's own rows. */
+        val heading: String = reader.readText()
+        /** Number of rows in this group. */
+        val rowCount: Int = reader.readCount()
+        /** Rows decoded for this group. */
+        val rows: MutableList<FileFactRow> = mutableListOf()
+        repeat(rowCount) {
+            /** Label of this row. */
+            val label: String = reader.readText()
+            /** Value of this row. */
+            val value: String = reader.readText()
+            /** Whether the value stands below its label. */
+            val standsBelow: Boolean = reader.readFlag()
+            rows.add(FileFactRow(label = label, value = value, standsBelowItsLabel = standsBelow))
+        }
+        groups.add(FileFactGroup(heading = heading, rows = rows))
+    }
+    require(!reader.hasMore()) { "encoded facts have trailing bytes" }
+    return groups
+}
+
+/**
+ * What: The exact words File details shows while a true peak was never measured.
+ * Why: The Sound rows use finished words; the track menu keeps its own lower-case wording.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const FILE_DETAILS_NOT_MEASURED_TEXT = "Not measured yet";
+ * ```
+ */
+internal const val FILE_DETAILS_NOT_MEASURED_TEXT: String = "Not measured yet"
+
+/** True peak row text for File details: the measured peak with its estimate marker, or "Not measured yet". */
+internal fun fileDetailsTruePeakText(measure: TrackMeasure?): String {
+    if (measure?.peakDbtp == null) {
+        return FILE_DETAILS_NOT_MEASURED_TEXT
+    }
+    return measureDetailsValue(measure)
+}
+
+/**
+ * What: Formats one instant in the person's own time zone as `17 Mar 2024, 14:05`.
+ * Why: Dates in File details are unambiguous and local, and tests fix zone and locale.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function fileDateText(millis: number, zone: string, locale: string): string { /* d MMM yyyy, HH:mm */ }
+ * ```
+ */
+internal fun fileDateText(
+    epochMillis: Long,
+    zone: ZoneId = ZoneId.systemDefault(),
+    locale: Locale = Locale.getDefault(),
+): String {
+    /** Formatter with a day-first date, an abbreviated month and a 24-hour clock. */
+    val formatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", locale)
+    return formatter.format(Instant.ofEpochMilli(epochMillis).atZone(zone))
+}
+
+/**
+ * What: Ask the shared audio-file-facts package for the finished D188 groups of one inspected file.
+ * Why: The package orders every tag and sound fact; the app adds size, dates, duration, true peak and playback level.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const rows = (info: TrackFileInfo | null, measure: TrackMeasure | null): FileFactGroup[] =>
+ *   info === null ? [] : decode(orderedFacts(info.handle, ...));
+ * ```
+ */
+internal fun fileDetailRows(
+    info: TrackFileInfo?,
+    measure: TrackMeasure?,
+    zone: ZoneId = ZoneId.systemDefault(),
+    locale: Locale = Locale.getDefault(),
+): List<FileFactGroup> {
+    if (info == null) {
+        return emptyList()
+    }
+    /** Modification date formatted in the person's zone, or empty when unknown. */
+    val modifiedText: String = info.modifiedMillis?.let { millis -> fileDateText(millis, zone, locale) }.orEmpty()
+    /** Creation date formatted in the person's zone, or empty when unknown. */
+    val createdText: String = info.createdMillis?.let { millis -> fileDateText(millis, zone, locale) }.orEmpty()
+    /** Encoded groups returned by the shared package, or null on a bridge failure. */
+    val encoded: String? = NativeBridge.nativeOrderedFacts(
+        info.openHandle(),
+        info.sizeBytes ?: -1L,
+        modifiedText,
+        createdText,
+        measure?.durationSec ?: Double.NaN,
+        fileDetailsTruePeakText(measure),
+        playbackLevelText(measure),
     )
+    if (encoded == null) {
+        return emptyList()
+    }
+    return decodeFileFactGroups(encoded)
 }
 
 /**

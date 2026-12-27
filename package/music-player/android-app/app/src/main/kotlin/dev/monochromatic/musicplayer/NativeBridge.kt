@@ -1076,4 +1076,27 @@ object NativeBridge {
      * above explain its call shape and effects.
      */
     external fun nativeEngineRelease(handle: Long)
+
+    /**
+     * Reads every tag, sound fact, picture line and chapter of the open file into opaque facts, or returns zero when
+     * the file could not be read. The descriptor stays Kotlin's and is borrowed only for this call.
+     */
+    external fun nativeReadAudioFileFacts(fd: Int, extension: String): Long
+
+    /** Releases one facts handle returned by [nativeReadAudioFileFacts]; zero is a no-op. */
+    external fun nativeReleaseAudioFileFacts(handle: Long)
+
+    /**
+     * Returns the finished D188 groups encoded as length-prefixed text, or null on a bridge failure. A negative size,
+     * an empty date and a NaN duration mean the app does not know that value.
+     */
+    external fun nativeOrderedFacts(
+        handle: Long,
+        sizeBytes: Long,
+        modified: String,
+        created: String,
+        durationSecs: Double,
+        truePeak: String,
+        playbackLevel: String,
+    ): String?
 }
