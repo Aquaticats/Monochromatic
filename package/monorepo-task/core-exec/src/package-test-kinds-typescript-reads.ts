@@ -12,10 +12,13 @@
 import { tokenizeSource, } from './import-specifier-tokenizer.ts';
 
 /**
- The calls that open or list a file or folder.
+ The sentinel a parenthesis that is no call holds in the open-call stack.
  */
 const NOT_A_CALL: unique symbol = Symbol('not a call');
 
+/**
+ The calls that open or list a file or folder.
+ */
 const READING_CALLS: ReadonlySet<string> = new Set([
   'access',
   'accessSync',

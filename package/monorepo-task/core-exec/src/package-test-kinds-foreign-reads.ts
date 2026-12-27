@@ -388,6 +388,9 @@ export async function foreignReadFindingsOf({
        The folder the relative literal names.
        */
       const normalized = posix.normalize(posix.join(posix.dirname(testFile,), literal,),);
+      /**
+       The folder the relative literal names, without a trailing slash.
+       */
       const resolved = normalized.endsWith('/') ? normalized.slice(0, -1) : normalized;
       if (resolved.startsWith('package/',)
         && isOutside({
