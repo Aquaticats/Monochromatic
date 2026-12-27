@@ -6,11 +6,6 @@ on:
   schedule:
   - cron: '17 3 * * *'
   workflow_dispatch:
-    inputs:
-      part:
-        description: 'Only run this matrix part'
-        default: all
-        type: string
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
@@ -21,7 +16,6 @@ permissions: {}
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
-    if: ${{ !github.event.inputs.part || github.event.inputs.part == 'all' || github.event.inputs.part == matrix.language }}
     runs-on: ubuntu-latest
     # The longest of the 25 newest passed runs took 22.3 minutes on 2026-12-24, for javascript-typescript.
     timeout-minutes: 45
@@ -70,7 +64,7 @@ jobs:
     # rust-analyzer VFS walk follows them and memory grows without bound.
     name: Analyze (rust, ${{ matrix.part }})
     # Nightly and by hand. A pull request does not wait an hour for it.
-    if: ${{ github.event_name != 'pull_request' && (!github.event.inputs.part || github.event.inputs.part == 'all' || github.event.inputs.part == matrix.part) }}
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     # The longer part took 59 minutes in run 51705971074 on 2026-12-24, the desktop app 11.
     timeout-minutes: 90
