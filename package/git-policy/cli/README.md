@@ -15194,8 +15194,9 @@ ending in a slash are checked: one `git ls-files --others --exclude-standard -z
 --` over those folders tells which still hold a real untracked file and drops
 the stale ones from the first status answer. No folder entry means no second
 question; a failed question keeps the first answer (refuse or keep as before).
-This covers the removal of a worktree and its resume, the copy of an add and
-the dirty check policy. A merge asks with `--untracked-files=all`, which does
+This covers the removal of a worktree and its resume and the dirty check
+policy. The copy of an add refuses nothing over such an entry, so it asks no
+second question. A merge asks with `--untracked-files=all`, which does
 not meet the stale line (its answer is always fresh, also with
 `status.showUntrackedFiles=all` and a cache made by that mode), so it needs no
 second look. The service's real `git worktree remove` tries Git first and

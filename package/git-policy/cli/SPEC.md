@@ -33581,9 +33581,13 @@ entry costs no second question,
 and a question that fails keeps the first
 answer.
 This covers the removal of a worktree and its resume
-(`reported_outside`),
-the copy of an add (`changed_paths`) and the dirty check
-policy (`worktree_dirty`).
+(`reported_outside`)
+and the dirty check policy (`worktree_dirty`).
+The copy of an add (`changed_paths`) refuses nothing over such an entry:
+its limits count tracked paths alone,
+and an untracked attributes file is asked for with a listing that is always fresh.
+So it asks no second question,
+and a stale folder can only be named in the sentence about uncommitted changes.
 A real new file in that folder still refuses and
 keeps.
 A merge asks with `--untracked-files=all`,
