@@ -154,7 +154,6 @@ pub fn decide_one(
     let mut allowed_here: Vec<AllowedHere> = Vec::new();
     let mut set_entry: Option<usize> = None;
     let mut other_entry: Option<usize> = None;
-    let mut wildcard_fit: bool = false;
     for entry in allowed {
         let raw_name_fits: bool = entry.names.iter().any(|pattern| return pattern.fits(name));
         let literal_name_fits: bool = entry
@@ -183,9 +182,6 @@ pub fn decide_one(
                     .collect(),
             });
         }
-        if raw_name_fits && value_fits && folder_fits && !name_fits {
-            wildcard_fit = true;
-        }
         if name_fits && value_fits && folder_fits && set_entry.is_none() {
             set_entry = Some(entry.index);
         }
@@ -197,9 +193,7 @@ pub fn decide_one(
         Decision::Set {
             entry,
         }
-    } else if let Some((door, what)) = sensitive
-        && wildcard_fit
-    {
+    } else if let Some((door, what)) = sensitive {
         Decision::Sensitive {
             door,
             what,

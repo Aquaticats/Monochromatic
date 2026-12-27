@@ -325,3 +325,47 @@ fn the_suggested_line_copied_does_not_allow_a_usual_value() {
         "copied line allowed the value: {script}"
     );
 }
+
+#[test]
+fn a_risky_name_says_what_it_does_in_every_case_where_it_is_not_set() {
+    let allowed_files: [&str; 3] = [
+        r#"{
+      "allowed": [
+        { "name": ["HCLOUD_LOCATION"], "value": ["[a-z]{3}[0-9]"], "in": ["~/work/.*"] }
+      ]
+    }"#,
+        r#"{
+      "allowed": [
+        { "name": ["LD_PRELOAD"], "value": ["/opt/[^/]+[.]so"], "in": ["~/somewhere"] }
+      ]
+    }"#,
+        r#"{
+      "allowed": [
+        { "name": ["LD_PRELOAD"], "value": ["/other/[^/]+[.]so"], "in": ["~/work/.*"] }
+      ]
+    }"#,
+    ];
+    for allowed in allowed_files {
+        let world: World = world(Some(allowed));
+        let project: PathBuf = folder(&world, "work/proj");
+        write_project(&project, r#"{ "LD_PRELOAD": "/opt/x.so" }"#);
+        let output_13 = run_apply(&world, &project, &[]);
+        let errors: String = String::from_utf8_lossy(&output_13.stderr).into_owned();
+        assert!(
+            errors.contains("makes programs run other code"),
+            "{errors}"
+        );
+        assert!(
+            errors.contains("the dynamic linker reads it and runs code it names"),
+            "{errors}"
+        );
+        assert!(errors.contains("LD_PRELOAD"), "{errors}");
+        let output_14 = run_doctor(&world, &project, true, &[]);
+        let text: String = String::from_utf8_lossy(&output_14.stdout).into_owned();
+        assert!(text.contains("makes programs run other code"), "{text}");
+        assert!(
+            text.contains("the dynamic linker reads it and runs code it names"),
+            "{text}"
+        );
+    }
+}
