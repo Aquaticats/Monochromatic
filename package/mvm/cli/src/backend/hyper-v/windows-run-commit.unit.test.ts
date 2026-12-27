@@ -9,7 +9,11 @@
  */
 
 import { createHash, } from 'node:crypto';
-import { execFileSync, } from 'node:child_process';
+import {
+  execFileSync,
+  spawn,
+} from 'node:child_process';
+import { once, } from 'node:events';
 import {
   mkdir,
   mkdtemp,
@@ -337,6 +341,26 @@ async function recordedSteps(state: string,): Promise<readonly {
     if (!Error.isError(error,))
       throw error;
     return [];
+  }
+}
+
+/**
+ Waits by polling a condition, bounded.
+
+ @param condition - predicate to reach
+
+ @param label - what the wait names
+ */
+async function waitFor(condition: () => Promise<boolean>, label: string,): Promise<void> {
+  const began = Date.now();
+  // oxlint-disable-next-line no-await-in-loop -- bounded poll of the condition
+  while (!await condition()) {
+    if ((Date.now() - began) > 30_000)
+      throw new Error(`timed out waiting for ${label}`,);
+    // oxlint-disable-next-line no-await-in-loop -- bounded wait between looks
+    await new Promise(function tick(resolve,) {
+      setTimeout(resolve, 20,);
+    },);
   }
 }
 
@@ -769,6 +793,52 @@ await describe({
         },);
         expect(await standInMachines(world.state,),).toEqual([],);
         expect(await readHyperVNotes(HOST_ALIAS,),).toEqual([],);
+      },
+      timeout: 120_000,
+    },),
+    it({
+      name: 'ends the machine and its note after an interrupted run',
+      fn: async () => {
+        const world = await worldOf({ extraWorld: { windowsExecHang: true, }, },);
+        const fixture = await copyGitRepository({ root: join(ROOT, 'interrupt-git',), },);
+        await withEnv(envOf(world,), async () => {
+          const childScript = `
+const mod = await import(process.env.MVM_PROBE_ENTRY);
+const port = mod.createHyperVRunCommitWindowsPort({ host: process.env.MVM_PROBE_HOST });
+await mod.runCommitWithPorts({
+  args: { image: 'windows', quietReport: true, words: ['Write-Output', 'hi'] },
+  attemptsFor: () => [{ create: {}, port, provider: 'hyper-v' }],
+  guestOs: 'windows',
+  root: process.env.MVM_PROBE_WORK,
+  validateName: () => {},
+});
+`;
+          const child = spawn(
+            process.execPath,
+            ['--input-type=module-typescript', '-e', childScript,],
+            {
+              env: {
+                ...process.env,
+                MVM_PROBE_ENTRY: join(import.meta.dirname, '../../../dist/final/node/index.mjs',),
+                MVM_PROBE_HOST: HOST_ALIAS,
+                MVM_PROBE_WORK: fixture.work,
+              },
+              stdio: ['ignore', 'pipe', 'pipe',],
+            },
+          );
+          await waitFor(async function commandStarted() {
+            const steps = await recordedSteps(world.state,);
+            return steps.some(function commandStep(step,) {
+              return step.kind === 'command';
+            },);
+          }, 'the command to start',);
+          child.kill('SIGINT',);
+          await once(child, 'close',);
+        },);
+        await waitFor(async function machineGone() {
+          return ((await standInMachines(world.state,)).length === 0)
+            && ((await readHyperVNotes(HOST_ALIAS,)).length === 0);
+        }, 'the interrupted machine and note to be gone',);
       },
       timeout: 120_000,
     },),
