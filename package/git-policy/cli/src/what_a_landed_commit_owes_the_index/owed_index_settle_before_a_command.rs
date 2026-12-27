@@ -4,8 +4,7 @@
 //!  An ordinary commit,
 //!  including the commit that concludes a merge,
 //!  cherry-pick or revert,
-//!  writes and removes no file on disk
-//!  except corrections the wrapper made,
+//!  writes and removes no file on disk except corrections the wrapper made,
 //!  and only while the file still holds exactly the bytes read for the correction.
 //!  The wrapper's isolated merge has its own checkout step and record for a cut-off.
 //!

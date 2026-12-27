@@ -295,7 +295,7 @@ lists each old path with its new one.
 
 ## Step 10: the library standing alone
 
-**Not run.**
+Not run.
 See "What was not run,
 and why".
 
@@ -327,11 +327,11 @@ a `cfg` pair that compiled twice (44),
 and the fields a control writes
 (54).
 
-**The tenth,
+The tenth,
 `keep/logs/57-rented-check-10.log`,
 is still red:
 61 errors,
-all of one class.**
+all of one class.
 With `test-only-switches` on,
 the program's test target compiles the library's whole test surface,
 so every test-only item of the library must be `pub`.
@@ -362,9 +362,9 @@ Against the merge of the two base branches (`584da09ef9...HEAD`,
 - Rust:
   2722 added,
   2345 removed.
-  **Outside test files:
+  Outside test files:
   1919 added,
-  1467 removed.**
+  1467 removed.
 - No state's code was cut:
   the round moved code and rewrote names.
 - `tokei`,
@@ -537,7 +537,7 @@ each was settled with the library's path and `main`'s content kept.
 What the twelve items of the selector's note asked,
 and what was done:
 
-1. **Seven program files importing the two items from `forwarding`.**
+1. Seven program files importing the two items from `forwarding`.
    Ten program files named them,
    through `crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling` after `main`'s merge;
    each now names
@@ -545,16 +545,16 @@ and what was done:
    `split:loops` reports 8 unfollowed uses,
    the base's own 8
    (`keep/logs/81-split-loops-r2.log`).
-2. **One definition of `ChildOutcome` and `outcome_of`.**
+2. One definition of `ChildOutcome` and `outcome_of`.
    The library's `how_a_child_program_ended.rs` holds the only one;
    the copy `main` put in `child_awaited_until_it_exits_the_stop_or_the_ceiling.rs` is deleted and that
    file names the module.
-3. **The two planning rows.**
+3. The two planning rows.
    `main`'s merge deletes them;
    no row in `doc/planning/cli-git-source-layout-groups.json` names them any more.
-4. **The published-name line.**
+4. The published-name line.
    `invocation::forwarding enum ChildOutcome` is gone with `main`'s merge too.
-5. **The names the program's tests name.**
+5. The names the program's tests name.
    Nine take `pub`:
    `the_controls_window` and `AFTER_THE_STOP`,
    `test_machine` and `machine_id_from`,
@@ -563,29 +563,29 @@ and what was done:
    `parse_activity`,
    `is_working`,
    and `measuring_progress_of_a_program_and_what_it_started::tests`.
-6. **The five names with no reader.**
+6. The five names with no reader.
    Back to their old reach:
    `a_control_ends_the_step_here` and `limit_has_passed` are `pub(crate)`,
    `reused_after_the_next_read` is `pub(crate)`,
    the watch clock's `left_running_after` is `pub(crate)`,
    and the watcher's own is private.
-7. **The guard tables.**
+7. The guard tables.
    The orphan elements of the removed rows are deleted,
    the two `MayHold` records whose `file:` line went are dropped whole,
    and the two anchors that read a file the lift moved read it in the library's package behind a const of their own.
-8. **The switch and the manifest.**
+8. The switch and the manifest.
    Every `*_tests.rs` mount is `cfg(test)`,
    the hooks stand behind one `cfg(any(test, feature = "test-only-switches"))`,
    the doubled `any(any(...))` forms are gone,
    and the test-folders library is an optional dependency turned on only by the feature,
    with the dev-dependency the plan gives.
    `cargo tree --edges normal` of the program names no test-folders library.
-9. **`positive_seconds`.**
+9. `positive_seconds`.
    `main`'s silent one-value reader is `seconds_of_one_value`,
    which the cadence keeps;
    the program's five callers keep the two-value reader and the count reader.
    The moved reader's log line goes from the program's `debug(TAG, ...)` to `tracing::debug!`.
-10. **The linter's findings on this round's lines.**
+10. The linter's findings on this round's lines.
     The dead link `worktree_clone_removal_cancel/uses/process` is deleted,
     the package README is rewrapped (`keep/logs/71-lint-readme.log`,
     exit 0),
@@ -689,12 +689,12 @@ A second merge,
 before the runs,
 settled one conflict in `worktree/shell_quote_tests.rs` the same way.
 
-1. **The conflicts and the paths `main` keeps.**
+1. The conflicts and the paths `main` keeps.
    The parallel library's paths,
    `service::wait_ceilings::HEARTBEAT_SILENCE`,
    the direct `worktree_clone_forced_removal::<module>::<Item>` paths and the `no-look`
    staging checks are `main`'s and stand as they came.
-2. **The red tests of run 2.**
+2. The red tests of run 2.
    The two `push::push_patience_tests` now run a probe the program defines in its own sidecar (`disk_wait_probe`,
    started with `module_path!()`);
    the two `source_guard` guards read the library's files in the package (the no-longer-published lines,
@@ -710,7 +710,7 @@ settled one conflict in `worktree/shell_quote_tests.rs` the same way.
    12133 passed,
    2 failed,
    55 skipped).
-3. **The `bin` unit tests.**
+3. The `bin` unit tests.
    `the-movers-checks-refuse-nothing-in-this-repositorys-own-planning-data`,
    `the-two-readers-of-the-placement-data-place-every-file-alike`,
    `the-group-of-each-target-folder` and `the-crate-split-rounds-left-read-from-the-tree` all PASS
@@ -723,7 +723,7 @@ settled one conflict in `worktree/shell_quote_tests.rs` the same way.
    the uses links and the folder-rule allow list follow the folders' own uses,
    and the package's own lint reads no `file-order-in-folder` and no
    `folder-uses-links` finding (`keep/logs/72-lint-final-3.log`).
-4. **The linter on this round's pages.**
+4. The linter on this round's pages.
    The package README reads 0 findings
    (`keep/logs/71-lint-readme.log`) and the old-path page 0
    (`keep/logs/24-lint-paths-page.log`).
@@ -739,12 +739,12 @@ settled one conflict in `worktree/shell_quote_tests.rs` the same way.
    see `90-check-final-tip.log`,
    `91-clippy-final-tip.log`,
    `92-guard-final-tip.log` and `93-format-final-tip.log`.
-6. **The lifted package's own clippy and tests**:
+6. The lifted package's own clippy and tests:
    run on the rented machine as `keep/logs/88-package-own.log`,
    whose reading stands before the mend of the
    parallel library's hooks and the three `LsofProcess` fields (both in the last commit).
    `cargo tree --edges normal` of the program names **no** test-folders library (`keep/logs/89-cargo-tree.log`).
-7. **The final tip.**
+7. The final tip.
    Both bases are in `main` (`8f373a1690` and `7288db7126`),
    and the tip is `0c6d0a35ca`.
    On it:
@@ -761,7 +761,7 @@ settled one conflict in `worktree/shell_quote_tests.rs` the same way.
    and the whole library target **12133 of 12135,
    EXIT 100** (`95-library-final-tip.log`),
    whose only reds are the two `push::push_patience_tests` cases named above.
-8. **The machine and the scan.**
+8. The machine and the scan.
    `native:rented:destroy -- it-r1` answered "nothing of the prefix 'it-' is left standing" (`96-destroy-r3.log`),
    and `mvm --backend ovh list --prefix it-` answers "no VM begins this round's prefix".
    `scan:branch --base origin/main --head HEAD --backend ovh` reads **EXIT 0**,
@@ -779,18 +779,18 @@ no target reads a page.
 
 `origin/main` was merged at `44c655c97c` with no conflict.
 
-1. **The rustdoc exemption.**
+1. The rustdoc exemption.
    `monochromatic-lint.config.jsonc` holds both blocks again:
    `layout-parallel-work-within-a-budget` (and its `rustdoc-owed-parallel-work-within-a-budget` exemption) beside
    `layout-starting-and-watching-programs`.
-2. **The two `push::push_patience_tests`.**
+2. The two `push::push_patience_tests`.
    The probe's name lost the crate prefix,
    which the harness's `--exact` does not carry:
    `PROGRAM_PROBE_NAME = "push::push_patience_tests::disk_wait_probe"`.
    Both controls pass in the whole library run (**12137 of 12137**,
    55 skipped,
    `keep/logs/134-library.log`).
-3. **The package's own build and clippy.**
+3. The package's own build and clippy.
    Three `include_str!` paths name the eight folders;
    `read_proc_text_at` is `pub(crate)`;
    the control window and the machine-id support are `use`s of the modules their rows place,
@@ -808,7 +808,7 @@ no target reads a page.
    `138-`,
    `139-`,
    `120-`).
-4. **The README.**
+4. The README.
    It lists the eight folders,
    and a search of it for `git-policy`,
    `git_policy`,

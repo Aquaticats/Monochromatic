@@ -24,8 +24,8 @@ the whole executable:     1567 tests run: 1567 passed (5 slow), 4 skipped; EXIT=
 Written by the round
 `refactor/git-policy-cli-the-watchers-take-a-value-that-notes-the-child-they-start-beside-the-after-stop-value`
 on 2026-12-08.
-**Unapproved and non-final:
-the owner declares completion.**
+Unapproved and non-final:
+the owner declares completion.
 Every number here was measured by a command this report names,
 and the commit each run was made on stands in its log's first line.
 
@@ -517,7 +517,7 @@ for the merge of `main` and the runs and for nothing else.
 `main` took that round's tip as `a04a59f34c` at 2026-12-08T17:05:58-05:00,
 read by a merge owner who changed nothing in it.
 
-**The merge.**
+The merge.
 `git fetch origin` named `origin/main` at `a04a59f34c`,
 and plain `git merge origin/main` made `6c7d621cce` with no conflict.
 What it brought beside the base:
@@ -531,7 +531,7 @@ and the driver's own tools.
 `git show --remerge-diff 6c7d621cce` prints the commit's header and no hunk,
 which is what a clean merge prints.
 
-**The move the split's readings asked for.**
+The move the split's readings asked for.
 The three readings were made before the runs,
 and the first of them found a pair that did not stand on `main`:
 with the note's value in `push/sweeping_the_locks_a_stopped_step_left.rs`,
@@ -545,9 +545,9 @@ the file the value left and the file it passed through on the way are back to th
 That is the only code this resume changed,
 and it is a move of eight lines of code.
 
-**The six runs,
+The six runs,
 each once,
-on `804ff728f5`.**
+on `804ff728f5`.
 Each log's first line is `git rev-parse HEAD` and its last line the exit status:
 
 - `native:rented:check` (`check-on-the-moved-tip-804ff728f5.txt`):
@@ -587,8 +587,8 @@ and the listing read again named none"),
 and a listing of the round's prefix read at the end printed one line,
 "no VM begins this round's prefix".
 
-**The split's two commands,
-once each on an export of `origin/main` and on an export of this tip.**
+The split's two commands,
+once each on an export of `origin/main` and on an export of this tip.
 Each run stood alone in a `systemd-run --user --scope` whose `MemoryMax` and `MemorySwapMax` are both
 3G (`CPUQuota=200%`,
 `TasksMax=1024`,
@@ -631,8 +631,8 @@ and each export was `git archive` of the commit piped into a folder of this roun
   and `usesFollowed` rises by 11 (`24515` to `24526`) over `pathsWritten` 29700 to 29711,
   which are this round's own added paths inside one library and none of them a pair's.
 
-**`main` moved after the runs,
-and this round did not merge it.**
+`main` moved after the runs,
+and this round did not merge it.
 The merge this resume was for is the one that took the base round's tip:
 `origin/main` at `a04a59f34c`,
 which `git merge` made `6c7d621cce`.
@@ -649,7 +649,7 @@ Merging it here would stand after the runs and would move the folders the runs w
 so this round leaves that merge to the session that merges the branch,
 and says here that the branch is one `main` behind and by how much.
 
-**What this resume did not verify.**
+What this resume did not verify.
 The first pass's own logs are kept but they stand on an earlier commit and none of them is evidence about this tip;
 the report says so where they appear.
 No run was made on a tree that holds a commit after `804ff728f5`,
@@ -657,8 +657,8 @@ so the report's commit is the one the runs name.
 
 ## What this round chose that its brief did not decide
 
-- **The parameter stands on five faces,
-  not four.**
+- The parameter stands on five faces,
+  not four.
   The brief names `output_watched_within_for_a_stop`,
   `..._awaiting` and `output_watched_within`.
   The two simplest faces,
@@ -669,7 +669,7 @@ so the report's commit is the one the runs name.
   15 fewer test call-site edits and two public signatures untouched,
   at the price of two faces whose child is never noted
   and whose caller cannot note it.
-- **The program's value stands in `push/bounded_push.rs`.**
+- The program's value stands in `push/bounded_push.rs`.
   The first pass put it in `push/sweeping_the_locks_a_stopped_step_left.rs`,
   the file whose subject is "a value a caller outside this folder hands the watch";
   the split's loop reading then made a pair that did not stand on `main`,
@@ -686,12 +686,12 @@ so the report's commit is the one the runs name.
   `cli/holding_the_index_lock_for_the_commit_service`;
   it makes no pair either,
   and it costs a use from each caller into a folder none of them names today.
-- **The rule at the three callers is "hand the value in",
-  including the repository read.**
+- The rule at the three callers is "hand the value in",
+  including the repository read.
   The way not taken is handing `None` at `repo_read/git_metadata.rs`:
   six fewer lines,
   and a Git started by a read that a stop ends would leave a lock with no note explaining it.
-- **The trait's name and the call's shape.**
+- The trait's name and the call's shape.
   The brief named neither:
   `NoteTheChildStarted` mirrors `AfterTheStop`,
   and the call is `Option::inspect`,
@@ -700,14 +700,14 @@ so the report's commit is the one the runs name.
 
 ## What this round did not verify, and why
 
-- **This resume's runs stand on one commit and no later one.**
+- This resume's runs stand on one commit and no later one.
   The tree the report's commit holds is the tree the six logs name,
   and the only commit after it is the report's own.
-- **The first pass's runs are not evidence about this tip.**
+- The first pass's runs are not evidence about this tip.
   They stand on `5736953165`,
   from which this tip's files differ,
   and the report says so where it quotes them.
-- **The branch scan was not made again after this resume's merge.**
+- The branch scan was not made again after this resume's merge.
   The first pass's scan read the whole tree and found 56 `live-machine-label` findings on `main`'s own bytes,
   none on a line this round wrote (`the-branchs-privacy-scan.txt`);
   this resume wrote no line a machine label could stand on.
@@ -732,11 +732,11 @@ so the report's commit is the one the runs name.
   and `:7467` holds `service::service_timing_log_entry fn say_it_as_the_service_log_says_it`.
   No run was made on the merged tip,
   so this report does not claim those runs are green there.
-- **The executable's target exercises none of this round's lines.**
+- The executable's target exercises none of this round's lines.
   Both controls are library-target controls,
   and the 1567-test executable run is owed for its own sake rather than as evidence about them.
-- **The branch scan is red on `main`'s own tree,
-  and none of its findings is this round's.**
+- The branch scan is red on `main`'s own tree,
+  and none of its findings is this round's.
   `mise run //package/mvm/cli:scan:branch -- --base origin/main --live-listing <the listing of this
   round's prefix>` (`the-branchs-privacy-scan.txt`) exited 1 with 56 findings,
   and every one is `live-machine-label` and `in the tree`.
@@ -754,13 +754,13 @@ so the report's commit is the one the runs name.
   bound,
   condition or constant of release code changed**,
   so no run could show a timing this round moved.
-- **The container gate and a mutation campaign were not run**:
+- The container gate and a mutation campaign were not run:
   the brief asks for the check,
   clippy,
   the two test targets,
   the format check and the linter,
   and this package runs no whole container gate in a round.
-- **The size was not measured with `tokei`**:
+- The size was not measured with `tokei`:
   the 204 added and 18 removed lines are `git diff --numstat` counts,
   and no `tokei` count of the package was taken before or after this round.
 

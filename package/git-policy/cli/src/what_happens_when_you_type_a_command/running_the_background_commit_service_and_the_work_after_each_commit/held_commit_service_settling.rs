@@ -95,13 +95,10 @@ pub(crate) const HELD_LOCK_POLL_FIRST: Duration = Duration::from_millis(50);
 ///  so the pause is only for a Git that ended without touching its lock;
 ///  thirty seconds keeps such an end noticed while a long-lived held commit costs one look every
 ///  thirty seconds and no more.
-/// Measured on 2026-12-26 in a guest with about 2,000 sleeping
-///  processes:
-/// one look at the same lock with the same holder starts no program and writes and
-///  syncs nothing;
+/// Measured on 2026-12-26 in a guest with about 2,000 sleeping processes:
+/// one look at the same lock with the same holder starts no program and writes and syncs nothing;
 /// cost is one ref read,
-/// stat calls on the lock and pid files and one /proc/pid
-///  read of the holder.
+/// stat calls on the lock and pid files and one /proc/pid read of the holder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -115,8 +112,7 @@ pub(crate) const HELD_LOCK_POLL_LARGEST_WITH_WATCH: Duration = Duration::from_se
 ///  two seconds keeps that quick while a long-lived held commit costs one look every two seconds
 ///  and no more.
 /// Measured on 2026-12-26 in a guest with about 2,000 sleeping processes:
-/// one
-///  look at the same lock with the same holder starts no program and writes and syncs nothing.
+/// one look at the same lock with the same holder starts no program and writes and syncs nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

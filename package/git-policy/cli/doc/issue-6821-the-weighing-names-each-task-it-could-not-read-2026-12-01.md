@@ -240,7 +240,7 @@ ends,
 destroys,
 deletes or sends.
 
-- **The empty-namespace refusal stays as it is.**
+- The empty-namespace refusal stays as it is.
   Where the refused task is the only task of its namespace,
   the act's post-plan read still refuses with "no task of that namespace is shown to hold it"
   (`the_tasks_the_act_weighs.rs:362-378`),
@@ -252,8 +252,8 @@ deletes or sends.
   as the reader says they are.
   They follow the report's own style and name the process,
   the file and the kernel's answer.
-- **One line per task,
-  not a count.**
+- One line per task,
+  not a count.
   The record says "a line that names it,
   the file ... and the kernel's answer",
   so each task the act could not weigh gets its own line;
@@ -261,13 +261,13 @@ deletes or sends.
   one count,
   is the way not taken,
   and it is named in step 8.
-- **A refusal made after the weighing prints no line about a task it could not weigh.**
+- A refusal made after the weighing prints no line about a task it could not weigh.
   Where the act refuses (a protected holder,
   a locked unit,
   the empty namespace),
   the report is not printed at all,
   so there is no line to add and the refusal's own words stay untouched.
-- **The read before the unmount prints nothing.**
+- The read before the unmount prints nothing.
   It runs the same weighing,
   and it is asked for its refusals alone,
   before the plan exists;
@@ -335,12 +335,12 @@ What it changes:
 How the line reaches a person on each path,
 which the gate read did not check (it says so):
 
-- **The act stayed in the command.**
+- The act stayed in the command.
   `end_here`'s answer is `WhereTheActWasMade::InThisCommand { lines }`,
   and `the_act_the_removal_asks_for.rs` extends `ForcedActs::lines` with it,
   which `removal_report.rs:226` prints for a finished removal
   (`TheRemovalDone::lines`) and `removal_entry_facts.rs:248` carries into the same report.
-- **The act went to a child of its own session.**
+- The act went to a child of its own session.
   The child's answer builds its own `lines` from that same `end_here` answer,
   which the child files in the lines file
   (`.forced-act-lines`,
@@ -350,7 +350,7 @@ which the gate read did not check (it says so):
   That path is the one round B5 built (merge `d9655a2d51`),
   and this round's child control (`the_childs_act_tests.rs`,
   `the_child_files_the_line_of_a_task_the_act_could_not_weigh`) states it.
-- **A refusal after the weighing.**
+- A refusal after the weighing.
   The report is never printed,
   so no line of this kind is printed either;
   the refusal's own words stand unchanged (step 3).
@@ -619,56 +619,62 @@ Nothing of this crate was compiled on the workstation.
 
 ## Step 8: what this round chose that the brief did not decide
 
-- **The line's words and shape.**
-  Step 3 names the four choices this round made inside what the record leaves open.
-  The way not taken for the line's shape is a count instead of one line per task,
-  which is the shape the report uses for a scan's unfinished reads
-  (`removal_report.rs`,
-  `holder_reads_unfinished`).
-  One line per task costs a longer report where several tasks are refused and gives a person the number to look at,
-  which a count does not;
-  copying the count's shape would have needed a new counter threaded from the weighing to the report.
-- **The pre-unmount read prints nothing.**
-  Step 3 says why;
-  the way not taken is to file that read's list in `ForcedActs` as well,
-  which would print every unweighable task twice,
-  once from before the plan and once from the act's own read.
-- **A control's stale expectation,
-  mended here.**
-  `the_childs_act::tests`' control for the hand-over line expected a command without the two words that
-  end its options,
-  and it is red on `origin/main` since `5d8294f319`
-  (step 5,
-  commit `ee1531ab4c`).
-  This round mended it because the file is one it already changes and the branch must hand over green;
-  the way not taken is to leave it and report it,
-  which would make the branch's own suite red for a reason that is not this finding.
-- **The machine prefix and size.**
-  `ww-r1` to `ww-r7`,
-  one at a time,
-  on `c3-16-flex`,
-  as the brief and the decision name them.
-  Where the create's first region was out of stock,
-  the calls named the three regions that have it,
-  which the rules name as the way out.
+### The line's words and shape
+
+Step 3 names the four choices this round made inside what the record leaves open.
+The way not taken for the line's shape is a count instead of one line per task,
+which is the shape the report uses for a scan's unfinished reads
+(`removal_report.rs`,
+`holder_reads_unfinished`).
+One line per task costs a longer report where several tasks are refused and gives a person the number to look at,
+which a count does not;
+copying the count's shape would have needed a new counter threaded from the weighing to the report.
+
+### The pre-unmount read prints nothing
+
+Step 3 says why;
+the way not taken is to file that read's list in `ForcedActs` as well,
+which would print every unweighable task twice,
+once from before the plan and once from the act's own read.
+
+### A control's stale expectation, mended here
+
+`the_childs_act::tests`' control for the hand-over line expected a command without the two words that
+end its options,
+and it is red on `origin/main` since `5d8294f319`
+(step 5,
+commit `ee1531ab4c`).
+This round mended it because the file is one it already changes and the branch must hand over green;
+the way not taken is to leave it and report it,
+which would make the branch's own suite red for a reason that is not this finding.
+
+### The machine prefix and size
+
+`ww-r1` to `ww-r7`,
+one at a time,
+on `c3-16-flex`,
+as the brief and the decision name them.
+Where the create's first region was out of stock,
+the calls named the three regions that have it,
+which the rules name as the way out.
 
 ## Step 9: what is not verified, and what is open
 
-- **How the skipped state arises on a real machine.**
+- How the skipped state arises on a real machine.
   Both controls state the refused read over a fixture process table and a stated namespace read;
   no run made a kernel refuse `/proc/<pid>/ns/mnt` or `/proc/<pid>/cgroup` for a task of this account.
   The gate read measured nothing here either.
-- **No typed two-force removal against a ZFS pool.**
+- No typed two-force removal against a ZFS pool.
   The line's way into a removal's report is read from the source (`removal_report.rs:226`,
   `removal_entry_facts.rs:248`,
   `forced_act_traces.rs:116-123`) and proved by the act's own controls,
   not by a removal of a real clone.
-- **The detached path is proved by a control,
-  not by a removal.**
+- The detached path is proved by a control,
+  not by a removal.
   A control files the line in the answer a child builds;
   no child of a real removal was run.
-- **One control of `removal_completion_forced_arm` failed once inside its
-  module's suite and passed alone and in a second suite run**
+- One control of `removal_completion_forced_arm` failed once inside its
+  module's suite and passed alone and in a second suite run
   (`keep/rented-test-forced-arm-2026-12-01T1500-RED-one-failure.log`,
   `keep/rented-test-forced-arm-2026-12-01T1505-GREEN-the-control-alone.log`,
   `keep/rented-test-forced-arm-2026-12-01T1510-GREEN-second-suite-run.log`).
@@ -687,7 +693,7 @@ Nothing of this crate was compiled on the workstation.
   (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
   "No round runs the whole library on this host");
   the modules this round changes were each run alone.
-- **The binary target was not run**:
+- The binary target was not run:
   `native:rented:test:binary` starts the built executable,
   and no control this round wrote needs it.
 

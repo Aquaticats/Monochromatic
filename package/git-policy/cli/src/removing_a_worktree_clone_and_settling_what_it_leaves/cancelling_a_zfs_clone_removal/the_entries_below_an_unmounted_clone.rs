@@ -9,8 +9,7 @@
 //!  so the account moves them aside first,
 //!  then asks for the mount itself and waits with a bound.
 //!  The move is one rename per entry on one filesystem;
-//!  when the trash cannot stand on the same
-//!  filesystem nothing is moved and the message says so.
+//!  when the trash cannot stand on the same filesystem nothing is moved and the message says so.
 //!  The kept folder keeps the person's names and files until the person removes it.
 //!
 //! In TS you'd write (pseudocode):

@@ -1,6 +1,6 @@
 # Round B4: the three refusals after the plan say what stands
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 The owner declares completion.
 This record states what one round did and what it checked,
 and what is open.
@@ -47,62 +47,71 @@ and the differences are these.
 
 ### No longer holds at this base
 
-- **The first site is not in `the_weighing_the_act_makes.rs`.**
-  The read's `cannot_end` sentence moved,
-  to `the_tasks_the_act_weighs.rs:488-497`,
-  in `bda0ba34c6`,
-  which `main` took in `ce324ea0a9`.
-  `the_weighing_the_act_makes.rs` is 244 lines and holds the half of the weighing that needs the plan:
-  it asks the read and returns its refusal.
-  So the sentence is the read's,
-  and the state clause belongs to the caller that knows the plan stands,
-  which is `the_weighing_the_act_makes.rs`.
-  The section's file list needed that path as well,
-  and this round changed both.
-- **The second site has no refusal for a blind scan.**
-  Round 6820 (`bdd8f498d2`,
-  merged in `1510f6efe3`),
-  took the stop for an unfinished read of the holder scan out of the act,
-  as the owner answered on 2026-12-01.
-  `the_act_the_removal_asks_for.rs`'s own doc says so at `:30-39`,
-  and no such refusal is left in the file.
-  What is left at that site,
-  for a cause that is no read of the scan,
-  is the refusal of the command's own record
-  (`the_act_the_removal_asks_for.rs:352-361`).
-  It was the one refusal of that file which named neither the state of the slot nor a way forward,
-  so by the section's own rule for that site its sentence is this round's.
-- **The release read's line numbers are of the tag `monochromatic-git-policy-cli-v0.6.1-alpha.59`.**
-  `the_weighing_the_act_makes.rs:500-502` is `the_tasks_the_act_weighs.rs:488-497` here.
-  `the_act_the_removal_asks_for.rs:121` names a refusal that no longer exists.
-  `the_acts_shapes_and_endings.rs:94` is `:116-134` here.
-  `removal_stop_sentences.rs:217-219` is `:216-220`.
-  The finding's substance holds at every site.
-- **The clause the section says this round adds already stands.**
-  The section's change to `the_refusal_sentences.rs` is "a clause for this state,
-  beside the two it holds".
-  The file holds both clauses already,
-  at this base and at the plan's own base `e348b80d20`:
-  `what_the_removal_has_changed(slot, WhatTheRemovalHasChanged::NothingYet)`
-  and the same call with `WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands`
-  (`the_refusal_sentences.rs:306-352`).
-  The second names the unmounted clone,
-  the standing plan and `cancel-worktree-removal` in one clause.
-  So this round added no clause and changed neither that file nor its controls:
-  it made the three sites say the clause that stands.
-- **`main`'s own tree does not compile `--all-targets`.**
-  `removal_command_path_tests.rs:207` states the seam's question with `blind: &[]`,
-  and round 6820's merge had already removed that field from `TheHoldersAForceAsksAbout`.
-  Round C3 added the file and round 6820 removed the field,
-  so whichever merge came last the tree names a field no struct has:
+#### The first site is not in `the_weighing_the_act_makes.rs`
 
-  ```text
-  error[E0560]: struct `TheHoldersAForceAsksAbout<'_>` has no field named `blind`
-     --> src/native/worktree_clone_removal_proof_and_plan/removal_command_path_tests.rs:207:9
-  ```
+The read's `cannot_end` sentence moved,
+to `the_tasks_the_act_weighs.rs:488-497`,
+in `bda0ba34c6`,
+which `main` took in `ce324ea0a9`.
+`the_weighing_the_act_makes.rs` is 244 lines and holds the half of the weighing that needs the plan:
+it asks the read and returns its refusal.
+So the sentence is the read's,
+and the state clause belongs to the caller that knows the plan stands,
+which is `the_weighing_the_act_makes.rs`.
+The section's file list needed that path as well,
+and this round changed both.
 
-  This round mended the two stale lines,
-  because its own check cannot run on a tree that does not compile.
+#### The second site has no refusal for a blind scan
+
+Round 6820 (`bdd8f498d2`,
+merged in `1510f6efe3`),
+took the stop for an unfinished read of the holder scan out of the act,
+as the owner answered on 2026-12-01.
+`the_act_the_removal_asks_for.rs`'s own doc says so at `:30-39`,
+and no such refusal is left in the file.
+What is left at that site,
+for a cause that is no read of the scan,
+is the refusal of the command's own record
+(`the_act_the_removal_asks_for.rs:352-361`).
+It was the one refusal of that file which named neither the state of the slot nor a way forward,
+so by the section's own rule for that site its sentence is this round's.
+
+#### The release read's line numbers are of the tag `monochromatic-git-policy-cli-v0.6.1-alpha.59`
+
+`the_weighing_the_act_makes.rs:500-502` is `the_tasks_the_act_weighs.rs:488-497` here.
+`the_act_the_removal_asks_for.rs:121` names a refusal that no longer exists.
+`the_acts_shapes_and_endings.rs:94` is `:116-134` here.
+`removal_stop_sentences.rs:217-219` is `:216-220`.
+The finding's substance holds at every site.
+
+#### The clause the section says this round adds already stands
+
+The section's change to `the_refusal_sentences.rs` is "a clause for this state,
+beside the two it holds".
+The file holds both clauses already,
+at this base and at the plan's own base `e348b80d20`:
+`what_the_removal_has_changed(slot, WhatTheRemovalHasChanged::NothingYet)`
+and the same call with `WhatTheRemovalHasChanged::TheCloneLeftItsSlotAndAPlanStands`
+(`the_refusal_sentences.rs:306-352`).
+The second names the unmounted clone,
+the standing plan and `cancel-worktree-removal` in one clause.
+So this round added no clause and changed neither that file nor its controls:
+it made the three sites say the clause that stands.
+
+#### `main`'s own tree does not compile `--all-targets`
+
+`removal_command_path_tests.rs:207` states the seam's question with `blind: &[]`,
+and round 6820's merge had already removed that field from `TheHoldersAForceAsksAbout`.
+Round C3 added the file and round 6820 removed the field,
+so whichever merge came last the tree names a field no struct has:
+
+```text
+error[E0560]: struct `TheHoldersAForceAsksAbout<'_>` has no field named `blind`
+   --> src/native/worktree_clone_removal_proof_and_plan/removal_command_path_tests.rs:207:9
+```
+
+This round mended the two stale lines,
+because its own check cannot run on a tree that does not compile.
 
 ### The answer of 2026-12-01, and what of the section it touched
 

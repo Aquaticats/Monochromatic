@@ -77,8 +77,8 @@ and every mention of that file on this page names where it stood.
 The 771 entries and the 38 counts hold.
 See `doc/the-ledger-of-unbounded-test-waits-is-one-file-for-each-source-folder-2026-12-08.md`.
 
-**771 entries,
-708 sites.**
+771 entries,
+708 sites.
 The ledger holds 771 entries in 784 lines (13 lines of header) and 708 distinct file-function-call sites;
 48 sites carry between two and five identical lines because their function waits more than once,
 and the guard asks one entry for each wait (`dups.py`:
@@ -86,8 +86,8 @@ and the guard asks one entry for each wait (`dups.py`:
 Within this item's 706 entries:
 646 sites and 60 such extra lines (`dups2.py`).
 
-**The plan's serial order names a recorded state,
-and I keep it.**
+The plan's serial order names a recorded state,
+and I keep it.
 `AGENTS.md` rule `HLD` asks a hold to name the failure it prevents,
 so I looked for one,
 and the plan's own reason turns out to be the code's:
@@ -137,7 +137,7 @@ and the briefs now carry the wait.
   so no issue holds it,
   but the plan's sentence is a record of a real run's cost.
 
-**65 sites are not this item's work at all.**
+65 sites are not this item's work at all.
 They stand in files the placement data puts in a library,
 so their bound must be one their own crate can reach:
 ten in `disposable-test-folders` (round 10,
@@ -151,7 +151,7 @@ and they are the first table of `scope-of-this-item.txt`.
 in 255 files**,
 all in files that stay in the program.
 
-**The running rounds share no file with the briefs.**
+The running rounds share no file with the briefs.
 One walk over the unmerged refs
 (`git log --remotes --not origin/main --format='%h %D %s' -- <paths>`) named the rounds;
 `git diff --name-only origin/main...origin/<branch>` over the eight branches whose rounds are running gave 0 files in
@@ -180,8 +180,8 @@ by `awk -F' *\| *' '{print $3}' test_waits_not_yet_bounded.txt | sort | uniq -c`
 - `.wait_with_output(`:
   56 entries.
 
-**Which are one mechanical shape,
-and which need a judgement.**
+### Which are one mechanical shape, and which need a judgement
+
 None of the four is one rule,
 and I say that against the hope in the session's lead that one tool could take the item:
 
@@ -233,7 +233,8 @@ with the log's name beside the value.
 The briefs forbid the shape the guard accepts and the project refuses,
 a `Duration` invented at the call (`every_test_wait_is_bounded_tests.rs:119` to `:121`).
 
-**No brief adds a `BOUNDED_BY_THE_HARNESS` line.**
+### No brief adds a `BOUNDED_BY_THE_HARNESS` line
+
 That list
 (`every_test_wait_is_bounded_tests.rs:168`) is read by every round of this item and holds the four entries the 2026-11-25
 survey left to the harness (`doc/planning/cli-git-no-unbounded-waits.md` item 35).
@@ -241,8 +242,8 @@ A round that added a line there would edit a file its fourteen neighbours reach,
 so the briefs send such a site to the report instead,
 and the round that closes the item adds the line once.
 
-**The ledger,
-and how two rounds deleting its lines merge.**
+### The ledger, and how two rounds deleting its lines merge
+
 Measured on `main` with `diff3 -m`,
 base the whole file,
 one side deleting one folder's lines,
@@ -271,8 +272,8 @@ into `source_guard/test_waits_not_yet_bounded/<folder>.txt`,
 with the guard and the split command reading every file of the folder at run time,
 so a round which empties its own file touches no second file.
 
-**The one file that stays shared:
-`binary.txt`.**
+### The one file that stays shared: `binary.txt`
+
 The binary folder holds 447 of the 706 entries in 120 files,
 and one folder's ledger is one file.
 Its seven briefs are chained through `waits_for`,
@@ -378,7 +379,7 @@ Each brief carries its per-file counts,
 printed by `awk -F' *\| *'` over the ledger
 (`rounds-of-this-item.txt`).
 
-**The parallelism this buys.**
+The parallelism this buys.
 Briefs 9 to 15 share no file and run beside each other once the three rounds above have merged;
 briefs 2 to 8 run one after another on `binary.txt`.
 That is seven rounds at once against the item's 38 folders,

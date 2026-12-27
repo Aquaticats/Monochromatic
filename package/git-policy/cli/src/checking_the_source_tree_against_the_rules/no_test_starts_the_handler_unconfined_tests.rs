@@ -3,8 +3,7 @@
 //!  instead of the one helper that puts it under the guest's `zed` AppArmor profile.
 //! Why:
 //!  A place that starts the handler outside the profile is a hole in the ZFS suite:
-//!  a release that needs a new
-//!  AppArmor right would pass there and then fail on the workstation
+//!  a release that needs a new AppArmor right would pass there and then fail on the workstation
 //!  (`doc/troubleshooting/git-worktree-add-makes-a-plain-checkout-because-apparmor-stops-the-root-helper.md`).
 //!
 //! In TS you'd write (pseudocode):

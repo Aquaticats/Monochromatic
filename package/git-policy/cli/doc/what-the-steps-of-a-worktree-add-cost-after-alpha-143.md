@@ -20,8 +20,7 @@ The newest of those eleven is at `2026-12-25T06:01:47.094Z`;
 the twelfth is at `2026-12-25T06:02:55.696Z`,
 so the cutoff below selects exactly eleven.
 The record kept growing while this page was written:
-five later `0.6.1-alpha.143`
-records arrived between `06:12:20Z` and `06:19:18Z`,
+five later `0.6.1-alpha.143` records arrived between `06:12:20Z` and `06:19:18Z`,
 and the cutoff leaves them out.
 The median total of the eleven is 171.463 s,
 the same figure the handover quotes.
@@ -132,8 +131,7 @@ Paths are repository-relative.
    - `git ls-files` site C at
      `package/git-policy/cli/src/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_source_the_restore_cannot_prove.rs:189`
      (runner at `:226`,
-     arguments are shared
-     `UNTRACKED_LISTING_WORDS` at
+     arguments are shared `UNTRACKED_LISTING_WORDS` at
      `package/git-policy/cli/src/running_the_real_git_program/deciding_whether_one_worktree_is_clean_enough_to_copy_from/worktree_clean_untracked_scan.rs:54`).
 
 2. `zfsRegistration` at
@@ -395,12 +393,10 @@ Opens or stats:
   the stat walk called from `the_tracked_proof_of`).
 - one `fstatat` per tracked path again,
   55,355 paths,
-  in
-  `a_directory_where_the_index_records_a_file` at
+  in `a_directory_where_the_index_records_a_file` at
   `package/git-policy/cli/src/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_source_the_restore_cannot_prove.rs:124`
   (entry check at `:157`).
-- one `read` per registered worktree under `common_dir/worktrees/*/gitdir` in
-  `registered_roots`.
+- one `read` per registered worktree under `common_dir/worktrees/*/gitdir` in `registered_roots`.
 - the Git configuration files through the config snapshot,
   `/proc/sys/kernel/random/boot_id` once,
   the handler readiness report once,
@@ -459,11 +455,9 @@ Consumers:
 the capture is read by `zfsProof` and `zfsFill`;
 the snapshot name and GUID are the clone origin and the origin inventory.
 Opens or stats:
-reads `.git/index` again (9,863,520 bytes) in
-`write_the_capture`;
+reads `.git/index` again (9,863,520 bytes) in `write_the_capture`;
 hashes its bytes;
-stats every tracked path once in
-`capture_the_source`
+stats every tracked path once in `capture_the_source`
 (55,355 `fstatat` calls through `walk_paths_through_visitor`),
 opens and SHA-256 hashes every path whose index stat does not vouch for it
 or that is in the racy set (none of the other 55,355 files is opened);
@@ -503,8 +497,7 @@ it holds the fill order.
 Consumer:
 the fill's result and phase.
 Opens or stats:
-the untimed residual inside its 0.287 s includes
-the private index write and `fsync`,
+the untimed residual inside its 0.287 s includes the private index write and `fsync`,
 the `RENAME_EXCHANGE` of `.git`,
 the result check against the pointer,
 and the removal of capture records.
@@ -600,8 +593,7 @@ Opens or stats:
   2,246 `merge` answers and 1,845 `filter` and `diff` answers in this checkout.
   Git reads the tracked `.gitattributes` files and resolves attributes per path and stats no working file.
 - `git ls-tree -r -l -z <commit>` lists all 55,355 tree entries and reads every blob's size.
-- the fence decision loops over 55,355 entries and compares each entry's recorded file size
-  with the blob size;
+- the fence decision loops over 55,355 entries and compares each entry's recorded file size with the blob size;
   in this checkout 1,845 paths have a `filter` attribute (`filter=lfs`
   for png,
   jpg,
@@ -708,10 +700,8 @@ Sites A,
   C,
   E,
   F and H run unconditionally in this sample;
-  D runs because the dirty source
-had untracked non-ignored paths.
-Each call starts one Git process that reads the index it is pointed at and walks the worktree
-paths its flags select;
+  D runs because the dirty source had untracked non-ignored paths.
+Each call starts one Git process that reads the index it is pointed at and walks the worktree paths its flags select;
   each stats or opens no tracked file except through Git's own untracked scan.
 
 ### `git checkout-index`
@@ -821,8 +811,7 @@ Lines to change:
 - `package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_clone_conversion_rules.rs:342`
   (the filter branch that sends all filter paths to Git).
 A narrower change keeps the guarantee:
-  keep zeroing and writing only paths whose copied index entry
-does not match the clone file's stat,
+  keep zeroing and writing only paths whose copied index entry does not match the clone file's stat,
   and for `filter=lfs` paths verify the file's SHA-256 against
 the pointer oid (LFS oids are content addresses) before treating the carried file as the checkout's output.
 A hash mismatch still sends the path to Git.
@@ -871,16 +860,14 @@ What could go wrong:
 or rebuild everything and block,
   which is exactly the cost the owner chose to pay filling for;
 the queue must still fill every new worktree and filter it,
-  and the first build should either
-wait for the fill or be proven harmless when it races.
+  and the first build should either wait for the fill or be proven harmless when it races.
 Test or measurement:
 a guest ZFS add control that starts a `cargo check` immediately after the add returns,
 repeated with the repair synchronous and deferred,
   comparing build result and wall time;
 the existing package repair controls under
 `package/git-policy/cli/src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/`
-and
-`package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/`
+and `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/`
 must still see every manifest directory and every filled build folder.
 
 ### 3. Precompute the leave-out list in a snapshot the service owns, then check its diff: about 13 s
@@ -920,8 +907,7 @@ a path tracked by the index must still never be left out.
 Test or measurement:
 `package/git-policy/cli/src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_trash_leave_out_walk_tests.rs`
 with a control that creates a new `target/.../incremental`,
-  a stage container and a tracked path
-between the service snapshot and the add snapshot,
+  a stage container and a tracked path between the service snapshot and the add snapshot,
 asserting the new cache and stage container are left out and the tracked path is not;
 measure `notes.leaveOutWalkMs` with interleaved guest runs before and after.
 
@@ -932,8 +918,7 @@ Cost today:
 which is about 3.64 s per call by share and call count.
 Which calls duplicate earlier answers:
 - Site C repeats site A exactly:
-  same `git ls-files --others --exclude-standard --directory --no-empty-directory -z`
-  in the same main checkout,
+  same `git ls-files --others --exclude-standard --directory --no-empty-directory -z` in the same main checkout,
   with no write between them.
   Pass A's answer into `reasons_the_restore_cannot_prove` instead of starting Git again.
 - Site B lists untracked paths under a pathspec,
@@ -969,8 +954,7 @@ Ranked fourth with the conservative three-call figure.
 What could go wrong:
   an untracked directory collapsed by A hides a file inside it;
 the argument above says such a directory holds no tracked path,
-  so B only needs A's uncollapsed
-file names or a directory that cannot be above a tracked path;
+  so B only needs A's uncollapsed file names or a directory that cannot be above a tracked path;
 a stale listing taken before the source changed must be discarded if the source check's
 own state is not the same instant;
 site H must read the same index the started Git would read,
@@ -1017,8 +1001,7 @@ Saved:
   snapshot,
   clone,
   mount,
-  proof and
-leave-out steps,
+  proof and leave-out steps,
   which together exceed 10 s at the median;
 so up to 10.995 s of add wall time at the median,
   ranked fifth,
@@ -1078,8 +1061,7 @@ The two trunk source listings (A and C) alone are one redundant Git start per ad
 ### What does `git checkout-index` write when the clone holds the tree of the same commit, and does it stat all 55,000 tracked files to find out?
 
 It writes only the paths the conversion fence put on its stdin.
-In this checkout that is the 1,845 files whose `filter` attribute is `filter=lfs`
-from `.gitattributes` (png,
+In this checkout that is the 1,845 files whose `filter` attribute is `filter=lfs` from `.gitattributes` (png,
 jpg,
 jpeg,
 gif,

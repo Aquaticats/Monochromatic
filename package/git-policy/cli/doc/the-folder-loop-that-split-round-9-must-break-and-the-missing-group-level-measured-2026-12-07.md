@@ -420,10 +420,10 @@ The loop that stands against it is 99 mutual pairs today and 102 among the targe
 and round 9's line cannot read done while any of them stands.
 Three ways to meet it are readable from the records.
 
-- **Option A,
+- Option A,
   untangle the program folder by folder,
   one commit per pair,
-  the way step 3 broke file loops.**
+  the way step 3 broke file loops.
   For each mutual pair,
   the shared item moves into one of the two folders or into a new bottom folder,
   so both `uses` lines go,
@@ -442,8 +442,8 @@ Three ways to meet it are readable from the records.
     so the rounds are serial;
     a pair whose item cannot move down needs a new folder,
     which is a new name.
-- **Option B,
-  let the lifts carry it.**
+- Option B,
+  let the lifts carry it.
   Lift the libraries (rounds 10 and 11) so their files leave the program,
   then break what is left.
   - Pros:
@@ -455,8 +455,8 @@ Three ways to meet it are readable from the records.
     (`:1172` to `:1176`),
     and the lifts come after round 9 in the order,
     so round 9 would read not done for two more rounds whatever it does.
-- **Option C,
-  give the loop its own measure and let round 9 count the links only.**
+- Option C,
+  give the loop its own measure and let round 9 count the links only.
   Round 9's line becomes the links and the summaries;
   the `uses` lines move to their own debt item.
   - Pros:
@@ -500,9 +500,9 @@ and the file-by-file page that gives each target folder its block has no block f
 answers 0).
 The mover's brief names no group folder either.
 
-- **Option A,
+- Option A,
   the sweep is flat,
-  as the placement data says.**
+  as the placement data says.
   - Pros:
     one data source decides every path;
     the mover needs no new rule;
@@ -514,8 +514,8 @@ The mover's brief names no group folder either.
     and the 110 flat folders are exactly what a reader cannot scan,
     which is what the owner complained about;
     adding the group level later moves every folder again.
-- **Option B,
-  the sweep creates the 16 group folders from the drafted grouping.**
+- Option B,
+  the sweep creates the 16 group folders from the drafted grouping.
   - Pros:
     it carries out the owner's answer once,
     in the move that already rewrites every path.

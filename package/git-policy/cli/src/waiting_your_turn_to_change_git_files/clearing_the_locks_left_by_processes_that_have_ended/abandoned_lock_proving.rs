@@ -380,15 +380,15 @@ pub(crate) fn clear_one_against(
 ///  Two readings of one file bind a number to a lock,
 ///  and only these two do:
 ///
-///  - **born strictly after the lock.**
+///  - born strictly after the lock.
 ///    Git creates its PID file after it took the lock,
 ///    so a file born later is this lock's,
 ///    and one born strictly earlier is an earlier holder's
 ///    (`Judge::pid_file_state`,
 ///    `PidFile::Names`,
 ///    `PidFile::Older`).
-///  - **the same birth stamp as the lock,
-///    under a record of this repository's own commands.**
+///  - the same birth stamp as the lock,
+///    under a record of this repository's own commands.
 ///    A file system may record births in ticks coarse enough that the two files one Git writes microseconds apart
 ///    share one,
 ///    and this volume is one of them:
