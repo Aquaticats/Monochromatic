@@ -962,3 +962,15 @@ RAM;
 the analysis peak of 33.07 GiB came from a 60 GiB `CODEQL_RAM` allowance,
 while the action on the 16 GiB runner sets `CODEQL_RAM` to about 14,569 MB,
 which caps the query evaluator there.
+
+### 5.5 The run on GitHub's own machine
+
+Run 52160610096 on 2026-12-27 read the crate on `ubuntu-latest` without the links and without swap,
+in 59 minutes 22 seconds.
+It took the threat model `file` in place of `local`,
+so that the command line and the environment of the person who runs the program are no source:
+88 findings were left of 181.
+All 181 were read by hand on the same day.
+What was worth a change is among the 88,
+and the workflow leaves the crate's test support out since then,
+which held 11 of them.

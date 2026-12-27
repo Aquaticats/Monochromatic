@@ -69,9 +69,9 @@ jobs:
     # Nightly and by hand. A pull request does not wait an hour for it.
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    # The longer part took 59 minutes in run 51705971074 on 2026-12-24, the desktop app 11.
-    # The Git wrapper's analysis took 30 minutes on a 64 GiB machine.
-    timeout-minutes: 180
+    # The two longer parts took 59 minutes each: most of the crates in run 51705971074 on 2026-12-24 and the Git wrapper in
+    # run 52160610096 on 2026-12-27. The desktop app took 11.
+    timeout-minutes: 90
     permissions:
       actions: read
       contents: read
@@ -104,7 +104,10 @@ jobs:
               - package/git-policy/cli/**
             paths-ignore:
               - "**/*_tests.rs"
+              - "**/*_test_support.rs"
+              - "**/*_test_cases.rs"
               - "**/tests/**"
+              - package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/**
 
     steps:
     - name: Checkout
