@@ -22,13 +22,17 @@ import {
 
 //region Constants
 
-/** The stand-in `mvm` the child program reaches. */
+/**
+ The stand-in `mvm` the child program reaches.
+ */
 const STAND_IN = join(
   import.meta.dirname,
   'fixture.stand-in-mvm.ts',
 );
 
-/** Milliseconds a probe waits for the child's ready line or its end. */
+/**
+ Milliseconds a probe waits for the child's ready line or its end.
+ */
 const PROBE_WAIT_MS = 10_000;
 
 //endregion Constants
@@ -44,7 +48,10 @@ async function writeWaitingSuiteChild(scriptPath: string,): Promise<void> {
   await writeFile(
     scriptPath,
     [
-      `import { suiteMachines, keepTheSuiteEndingItsMachines } from ${JSON.stringify(join(import.meta.dirname, 'the-suite-ends-its-machines-when-stopped.ts'),)};`,
+      `import { suiteMachines, keepTheSuiteEndingItsMachines } from ${JSON.stringify(join(
+        import.meta.dirname,
+        'the-suite-ends-its-machines-when-stopped.ts'
+      ),)};`,
       'const machines = suiteMachines();',
       'machines.add({ name: process.argv[2], backendKind: "gcloud" });',
       'machines.add({ name: process.argv[3], backendKind: "beam" });',
@@ -70,8 +77,14 @@ async function waitForReady({
   readonly child: ReturnType<typeof spawn>;
   readonly held: { output: string };
 },): Promise<void> {
-  await new Promise<void>(function waitReady(resolve, reject) {
-    /** The timer that fails a child that never prints READY. */
+  // oxlint-disable-next-line promise/avoid-new -- bridges a child process event without a promise API
+  await new Promise<void>(function waitReady(
+    resolve,
+    reject
+  ) {
+    /**
+     The timer that fails a child that never prints READY.
+     */
     const timer = setTimeout(
       function timedOut() {
         reject(new Error(`the waiting child did not print READY: ${held.output}`,),);
@@ -80,20 +93,22 @@ async function waitForReady({
     );
     child.stdout
       ?.on(
-        'data',
-        function chunk(bytes: Buffer,) {
-          held.output += bytes.toString('utf8',);
-          if (held.output.includes('READY',)) {
-            clearTimeout(timer,);
-            resolve();
-          }
-        },
+      'data',
+      function chunk(bytes: Buffer,) {
+        held.output += bytes.toString('utf8',);
+        if (held.output
+          .includes('READY',)) {
+          clearTimeout(timer,);
+          resolve();
+        }
+      },
       );
     child.once(
       'close',
       function ended(code,) {
         clearTimeout(timer,);
-        if (!held.output.includes('READY',))
+        if (!held.output
+          .includes('READY',))
           reject(new Error(`the waiting child ended ${String(code,)} before READY`,),);
       },
     );
@@ -126,6 +141,11 @@ async function linesOf(path: string,): Promise<readonly string[]> {
  @param signal - signal that ends the child
 
  @returns the stand-in calls, the machines left, and the signal that ended the child
+
+ @example
+ ```ts
+ await runStoppedChild({ world, signal: 'SIGTERM' });
+ ```
  */
 export async function runStoppedChild({
   world,
@@ -138,7 +158,9 @@ export async function runStoppedChild({
   readonly machines: readonly string[];
   readonly endedBy: string;
 }> {
-  /** The stand-in's state folder. */
+  /**
+   The stand-in's state folder.
+   */
   const state = join(
     world,
     'state',
@@ -161,6 +183,13 @@ export async function runStoppedChild({
       'mvm',
     ),
   );
+  await symlink(
+    process.execPath,
+    join(
+      world,
+      'node',
+    ),
+  );
   await writeFile(
     join(
       state,
@@ -175,18 +204,24 @@ export async function runStoppedChild({
     ),
     '',
   );
-  /** The child program file. */
+  /**
+   The child program file.
+   */
   const scriptPath = join(
     world,
     'waiting-child.ts',
   );
   await writeWaitingSuiteChild(scriptPath,);
-  /** The environment the child learns the stand-in from. */
+  /**
+   The environment the child learns the stand-in from.
+   */
   const childEnv = environmentRecord();
   childEnv.MVM_STAND_IN_ROOT = state;
   childEnv.PATH = world;
   delete childEnv.MVM_BACKEND;
-  /** The waiting child program. */
+  /**
+   The waiting child program.
+   */
   const child = spawn(
     process.execPath,
     [
@@ -207,19 +242,24 @@ export async function runStoppedChild({
       ],
     },
   );
-  /** What the child has printed on standard output so far. */
+  /**
+   What the child has printed on standard output so far.
+   */
   const held = { output: '', };
   await waitForReady({
     child,
     held,
   },);
   child.kill(signal,);
-  /** What the child's close event carried: exit status first, signal second. */
+  /**
+   What the child's close event carried: exit status first, signal second.
+   */
   const closed = await Promise.race([
     once(
       child,
       'close',
     ),
+    // oxlint-disable-next-line promise/avoid-new -- bridges a timer without a promise API
     new Promise<readonly unknown[]>(function giveUp(resolve) {
       setTimeout(
         function late() {

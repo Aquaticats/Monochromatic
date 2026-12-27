@@ -65,6 +65,11 @@ const LONGEST_WORK_OF_A_SUITE_GUEST: string = `${
  @param options - the run's options, whose `name` is this share's name
 
  @returns the backend this share is made on
+
+ @example
+ ```ts
+ backendForShareOf({ options }).kind; // 'auto'
+ ```
  */
 export function backendForShareOf({
   options,
@@ -90,6 +95,11 @@ export function backendForShareOf({
  @example
  ```ts
  endOfASuiteGuest({ options }); // { backend: GUEST_BACKENDS.gcloud, deleteAfter: '9000s' }
+ ```
+ 
+ @example
+ ```ts
+ backendForShareOf({ options }).kind; // 'auto'
  ```
  */
 export function endOfASuiteGuest({

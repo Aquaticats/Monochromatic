@@ -6,6 +6,8 @@
 //        Google's processors were full; one held two finished guests for 27 minutes and ran no test. A suite that
 //        waits for its archive must hold no guest.
 
+import { setTimeout as delay, } from 'node:timers/promises';
+
 import {
   hostCapture,
   machinesListedIn,
@@ -92,9 +94,10 @@ export async function waitForArchiveMachine({
    Whether the archive build already ended, which ends the wait at once.
    */
   const ended = { yes: false, };
-  void archiveBuild.then(function archiveEnded() {
+  void (async function watchArchiveBuild(): Promise<void> {
+    await archiveBuild;
     ended.yes = true;
-  },);
+  })();
   while ((!ended.yes) && (Date.now() < deadline)) {
     try {
       /**
@@ -123,12 +126,8 @@ export async function waitForArchiveMachine({
     catch (error: unknown) {
       console.error(`zfs add suite: could not read the listing while waiting for the archive machine: ${String(error,)}`,);
     }
-    await new Promise<void>(function pause(resolve) {
-      setTimeout(
-        resolve,
-        ARCHIVE_MACHINE_POLL_MS,
-      );
-    },);
+    // oxlint-disable-next-line no-await-in-loop -- one pause between two listing reads
+    await delay(ARCHIVE_MACHINE_POLL_MS,);
   }
 }
 

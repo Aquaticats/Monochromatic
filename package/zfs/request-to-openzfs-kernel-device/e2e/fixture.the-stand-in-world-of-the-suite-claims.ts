@@ -47,6 +47,11 @@ const CHILD_BOUND_MS = 30_000;
  Copies the string-valued variables of this process's environment into a plain record.
 
  @returns the record to start a child with
+
+ @example
+ ```ts
+ const env = environmentRecord();
+ ```
  */
 export function environmentRecord(): Record<string, string> {
   /**
@@ -76,6 +81,11 @@ export type StandInWorld = {
  @param controls - control file name to text
 
  @returns the state folder and the environment a child command runs with
+
+ @example
+ ```ts
+ await makeWorld({ world, controls: { 'create-exit': '1' } });
+ ```
  */
 export async function makeWorld({
   world,
@@ -172,6 +182,11 @@ export async function makeWorld({
  @param state - the stand-in's state folder
 
  @returns the child's error text and every stand-in call
+
+ @example
+ ```ts
+ await runRecipeChild({ env, args: ['create', '--backend', 'gcloud'], state });
+ ```
  */
 export async function runRecipeChild({
   env,
@@ -221,6 +236,7 @@ export async function runRecipeChild({
       child,
       'close',
     ),
+    // oxlint-disable-next-line promise/avoid-new -- bridges a timer without a promise API
     new Promise<void>(function giveUp(resolve) {
       setTimeout(
         function late() {

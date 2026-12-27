@@ -36,7 +36,8 @@ function destroyCallCount({
 },): number {
   return calls.filter(function isIt(call: string,): boolean {
     return call === expected;
-  },).length;
+  },)
+    .length;
 }
 
 /**
@@ -54,17 +55,25 @@ export async function holdTheAddSuiteStopSignalClaims({
 }: {
   readonly folder: string;
 },): Promise<void> {
-  for (const signal of ['SIGTERM', 'SIGINT',] as const) {
-    /** The stand-in world of this signal's run. */
+  for (const signal of [
+    'SIGTERM',
+    'SIGINT',
+  ] as const) {
+    /**
+     The stand-in world of this signal's run.
+     */
     const world = join(
       folder,
       `stop-${signal.toLowerCase()}`,
     );
+    // oxlint-disable-next-line no-await-in-loop -- one signal's world at a time
     await mkdir(
       world,
       { recursive: true, },
     );
-    /** What this signal's world answered. */
+    /**
+     What this signal's world answered.
+     */
     // oxlint-disable-next-line no-await-in-loop -- one signal's world at a time
     const answer = await runStoppedChild({
       world,
@@ -80,7 +89,9 @@ export async function holdTheAddSuiteStopSignalClaims({
           calls: answer.calls,
           expected: '--backend beam destroy stop-beam',
         },) === 1)
-        && (answer.machines.length === 0)
+        && (answer.machines
+          .length
+          === 0)
         && (answer.endedBy === signal),
     },);
   }
