@@ -162,11 +162,12 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   The rest are named with their reason in `unit_test_exempt_packages.json`
   (`rust-windows-clippy`,
   `rust-macos-clippy`);
-  `chromapm`,
-  `monochromatic-lint` and the music player on macOS need a runner of that system,
+  `chromapm` and `monochromatic-lint` need a runner of that system,
   and the others name a dependency that compiles only for one system,
   or a session changing the crate.
-  Open.
+  The macOS code of the music player is linted by the macOS leg of
+  `.github/workflows/music-player-tests-on-windows-and-mac.yml`.
+  Open for the rest.
 
 ## Packages without the right kinds of tests
 
