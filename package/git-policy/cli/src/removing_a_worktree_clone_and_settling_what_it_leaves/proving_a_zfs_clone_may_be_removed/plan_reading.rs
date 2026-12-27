@@ -23,6 +23,13 @@
 //! const plan = readPlan(commonDir, cloneGuid);
 //! ```
 
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::folder_and_record_ownership::{
+    FolderStanding,
+    RecordStanding,
+    account_owning_folder,
+    folder_standing,
+    record_standing,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_folder_read::is_canonical_guid_name;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder;
@@ -214,36 +221,24 @@ pub fn check_the_folder(
     folder: &Path,
     owner: u32,
 ) -> Result<(), PlanRefusal> {
-    let metadata: std::fs::Metadata = std::fs::metadata(folder).map_err(an_unreadable_folder)?;
-    if !metadata.is_dir() {
-        return Err(PlanRefusal::at(
+    return match folder_standing(folder, owner).map_err(an_unreadable_folder)? {
+        FolderStanding::Private => Ok(()),
+        FolderStanding::NotADirectory => Err(PlanRefusal::at(
             PlanRefusalCause::NotARegularFile,
             "folder",
             "not a directory",
-        ));
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        let mode: u32 = metadata.mode() & 0o777;
-        if mode != 0o700 {
-            return Err(PlanRefusal::at(
-                PlanRefusalCause::FolderMode,
-                "folder",
-                format!("{mode:04o}"),
-            ));
-        }
-        if metadata.uid() != owner {
-            return Err(PlanRefusal::at(
-                PlanRefusalCause::WrongOwner,
-                "folder",
-                metadata.uid().to_string(),
-            ));
-        }
-    }
-    #[cfg(not(unix))]
-    drop(owner);
-    return Ok(());
+        )),
+        FolderStanding::Mode(mode) => Err(PlanRefusal::at(
+            PlanRefusalCause::FolderMode,
+            "folder",
+            format!("{mode:04o}"),
+        )),
+        FolderStanding::OwnedBy(actual) => Err(PlanRefusal::at(
+            PlanRefusalCause::WrongOwner,
+            "folder",
+            actual.to_string(),
+        )),
+    };
 }
 
 /// What:
@@ -272,36 +267,19 @@ pub fn check_the_record_owner(
             path.display().to_string(),
         ));
     }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        if metadata.uid() != owner {
-            return Err(PlanRefusal::at(
-                PlanRefusalCause::WrongOwner,
-                "file",
-                metadata.uid().to_string(),
-            ));
-        }
-    }
-    #[cfg(not(unix))]
-    drop(owner);
-    return Ok(());
+    return match record_standing(&metadata, owner) {
+        RecordStanding::OwnedByTheFolder => Ok(()),
+        RecordStanding::OwnedBy(actual) => Err(PlanRefusal::at(
+            PlanRefusalCause::WrongOwner,
+            "file",
+            actual.to_string(),
+        )),
+    };
 }
 
 /// The account that owns the common Git directory.
-fn common_directory_owner(common_dir: &Path) -> Result<u32, PlanRefusal> {
-    let metadata: std::fs::Metadata =
-        std::fs::metadata(common_dir).map_err(an_unreadable_common_directory)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        return Ok(metadata.uid());
-    }
-    #[cfg(not(unix))]
-    {
-        drop(metadata);
-        return Ok(0);
-    }
+pub(crate) fn common_directory_owner(common_dir: &Path) -> Result<u32, PlanRefusal> {
+    return account_owning_folder(common_dir).map_err(an_unreadable_common_directory);
 }
 
 /// How many bytes the header region takes,
