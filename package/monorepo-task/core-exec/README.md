@@ -4008,7 +4008,8 @@ as long as the releases keep theirs.
 After a leg's window tests,
 it runs every `inspect.*` task of each selected crate that declares one,
 read by name from the crate's `BUILD` file,
-unless a group of the no-job-runs list names it.
+unless a group of the no-job-runs list names it or another workflow names it,
+because that workflow runs it already.
 That runs inspections no test replaces and leaves out those that need a graphics card or a running Plasma session,
 which the list names with the reason.
 The runner needs of `package/nested-wayland-session/cli` include `slint-viewer` and `wl-clipboard` for its inspections.
@@ -5907,7 +5908,7 @@ and what the Rust tests job and the container tests job would choose from the `B
 window tests and inspections included,
 and container tasks read by `testableContainerTasksOf` with the same inputs the plan gives it.
 The Rust tests job runs every `inspect.*` task of each selected crate after its tests,
-chosen by the task's name from its `BUILD` file unless a group of the list names it,
+chosen by the task's name from its `BUILD` file unless a group of the list names it or another workflow names it,
 so a new inspection runs without an edit to the job or the list.
 
 `src/ci-push-checks-test-tasks-no-job-runs.data.ts` spreads the list over sibling data files:

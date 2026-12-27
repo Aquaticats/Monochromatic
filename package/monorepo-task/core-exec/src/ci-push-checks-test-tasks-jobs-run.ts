@@ -39,6 +39,10 @@ import { oxlintTaskNamesOf, } from './ci-push-checks-task-programs.ts';
 import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
 import { OTHER_CHECKS_TASKS, } from './ci-push-checks-plan-package-inputs.ts';
 import { isRustLintCrateFolder, } from './ci-push-checks-rust-lint-check.ts';
+import {
+  addressesNamedIn,
+  workflowTaskAddressesOf,
+} from './ci-push-checks-workflow-task-addresses.ts';
 import { inspectTaskAddressesOf, } from './ci-push-checks-rust-tests-inspections.ts';
 import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
 import { CRATE_TEST_EXEMPTIONS, } from './ci-push-checks-rust-tests-exemptions.data.ts';
@@ -54,55 +58,6 @@ import {
 } from './pants-task-invocation.ts';
 
 //region The tasks named by words
-
-/**
- What separates the words of a line of a workflow that could be a task's address.
- */
-const WORD_ENDS: readonly string[] = [
-  '\t',
-  '"',
-  '\'',
-];
-
-/**
- Every task a workflow or action file names, as the runner would be given it: each word starting with `//` and holding a
- colon, on a line that is no comment.
-
- @param text - the file's text
-
- @returns each word as a Pants address, whether or not a target of that name exists
-
- @example
- ```ts
- addressesNamedIn('        run: pants export-codegen //package/a/b:test:unit\n'); // ['//package/a/b:test.unit']
- ```
- */
-export function addressesNamedIn(text: string,): readonly string[] {
-  return text.split('\n',)
-    .filter(function isNoComment(line: string,): boolean {
-      return !line.trimStart()
-        .startsWith('#',);
-    },)
-    .flatMap(function wordsOfLine(line: string,): readonly string[] {
-      return WORD_ENDS.reduce(
-        function splitAt(
-          words: readonly string[],
-          end: string,
-        ): readonly string[] {
-          return words.flatMap(function splitWord(word: string,): readonly string[] {
-            return word.split(end,);
-          },);
-        },
-        line.split(' ',),
-      );
-    },)
-    .filter(function isAddress(word: string,): boolean {
-      return word.startsWith('//',) && word.includes(':',);
-    },)
-    .map(function addressOfWord(word: string,): string {
-      return pantsTargetAddressOf({ task: word, },);
-    },);
-}
 
 /**
  The tasks the jobs' programs name: the catalogue's, the Android app's host checks, the Playwright tasks of the browser
@@ -328,8 +283,12 @@ export function tasksJobsRun({
     exemptions: CRATE_TEST_EXEMPTIONS,
   },);
   /**
-   The test task of each of those crates, its window test when it declares one, and its inspections that the list does
-   not leave out, which the same job runs.
+   What the workflow and action files name, which the Rust tests job leaves to them.
+   */
+  const workflowAddresses = workflowTaskAddressesOf({ workflowTexts, },);
+  /**
+   The test task of each of those crates, its window test when it declares one, and its inspections that neither the
+   list nor another workflow leaves to another run, which the same job runs.
    */
   const crates = [...tested.tested
     .keys(),]
@@ -358,6 +317,9 @@ export function tasksJobsRun({
           folder,
           buildText: buildTexts.get(folder,) ?? '',
           isListed,
+          isRunByWorkflow: function isNamedByWorkflow(address: string,): boolean {
+            return workflowAddresses.has(address,);
+          },
         },),
       ];
     },);

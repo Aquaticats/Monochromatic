@@ -1,7 +1,8 @@
 /**
  The inspections of the Rust tests check: a crate whose `BUILD` file declares `inspect.*` tasks starts them after every
  crate of the shard has run its tests, chosen by the task's name from the crate's `BUILD` file unless the list of tasks
- no job runs names it. A task another job's runner cannot run stays on that list with its reason.
+ no job runs names it or another workflow names it. A task another job's runner cannot run stays on that list with its
+ reason.
 
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's own Node.
 
@@ -21,6 +22,7 @@ import {
 } from './ci-push-checks-package-tests-task.ts';
 import { lintAndInspectTaskNamesOf, } from './ci-push-checks-test-tasks.ts';
 import { isOnTheList, } from './ci-push-checks-test-tasks-no-job-runs.ts';
+import { workflowTaskAddressesIn, } from './ci-push-checks-workflow-task-addresses.ts';
 import {
   PANTS_PROGRAM,
   pantsExportCodegenArgsOf,
@@ -55,6 +57,8 @@ const INSPECT_TASK_PREFIX = 'inspect.';
 
  @param isListed - whether the list of tasks no job runs names an address
 
+ @param isRunByWorkflow - whether another workflow names an address
+
  @returns the inspection task references, ordered
 
  @example
@@ -66,10 +70,14 @@ export function inspectTaskAddressesOf({
   folder,
   buildText,
   isListed = isOnTheList,
+  isRunByWorkflow = function neverRunByWorkflow(): boolean {
+    return false;
+  },
 }: {
   readonly folder: string;
   readonly buildText: string;
   readonly isListed?: (address: string,) => boolean;
+  readonly isRunByWorkflow?: (address: string,) => boolean;
 },): readonly string[] {
   /**
    The targets the `BUILD` file declares.
@@ -84,6 +92,9 @@ export function inspectTaskAddressesOf({
     },)
     .filter(function isNotListed(address: string,): boolean {
       return !isListed(address,);
+    },)
+    .filter(function isNotNamedByWorkflow(address: string,): boolean {
+      return !isRunByWorkflow(address,);
     },);
 }
 
@@ -96,6 +107,8 @@ export function inspectTaskAddressesOf({
 
  @param isListed - whether the list of tasks no job runs names an address
 
+ @param isRunByWorkflow - whether another workflow names an address; the checkout's workflow files when omitted
+
  @returns the inspection task references, ordered
 
  @example
@@ -107,11 +120,19 @@ export async function inspectionTasksIn({
   folder,
   cwd,
   isListed = isOnTheList,
+  isRunByWorkflow,
 }: {
   readonly folder: string;
   readonly cwd: string;
   readonly isListed?: (address: string,) => boolean;
+  readonly isRunByWorkflow?: (address: string,) => boolean;
 },): Promise<readonly string[]> {
+  /**
+   The addresses this checkout's workflow and action files name, when none were given.
+   */
+  const workflowAddresses = isRunByWorkflow === undefined
+    ? await workflowTaskAddressesIn({ cwd, },)
+    : undefined;
   return inspectTaskAddressesOf({
     folder,
     buildText: await readFile(
@@ -123,6 +144,9 @@ export async function inspectionTasksIn({
       'utf8',
     ),
     isListed,
+    isRunByWorkflow: isRunByWorkflow ?? function isNamedByWorkflow(address: string,): boolean {
+      return workflowAddresses?.has(address,) ?? false;
+    },
   },);
 }
 

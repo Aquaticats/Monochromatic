@@ -107,6 +107,25 @@ await describe({
             },),).toStrictEqual(['//package/demo/cli:inspect.bundle',],);
           },
         },),
+        it({
+          name: 'leaves an inspection another workflow names out of the Rust tests job',
+          fn: async () => {
+            const buildText = buildFileOf([
+              { name: 'inspect.bundle', },
+              { name: 'inspect.no-software-renderer', },
+            ],);
+            expect(inspectTaskAddressesOf({
+              folder: 'package/demo/cli',
+              buildText,
+              isListed: function listed(): boolean {
+                return false;
+              },
+              isRunByWorkflow: function namedByWorkflow(address: string,): boolean {
+                return address === '//package/demo/cli:inspect.no-software-renderer';
+              },
+            },),).toStrictEqual(['//package/demo/cli:inspect.bundle',],);
+          },
+        },),
       ],
     }),
     describe({
