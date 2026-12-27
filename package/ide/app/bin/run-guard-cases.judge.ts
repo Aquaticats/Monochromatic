@@ -23,6 +23,11 @@ export const STAYS_GREEN_REASON = 'its test stays green without the safeguard';
 export const RESTORED_RED_REASON = 'its test stays red after the safeguard is restored';
 
 /**
+ The reason a case gets when a run printed no test summary, so its test cannot have shown anything.
+ */
+export const NEVER_RAN_REASON = 'its test never ran: the run ended before it, as when the code does not compile';
+
+/**
  The reason a case that passed all three phases gets.
  */
 export const PASSED_REASON = 'its test passes with the safeguard, fails without it, and passes again after restoration';
@@ -33,9 +38,9 @@ export const PASSED_REASON = 'its test passes with the safeguard, fails without 
 export const BASELINE_PASS_REASON = 'its baseline test passes';
 
 /**
- The sentinel for a run that matched one test or whose summary was unread.
+ The sentinel for a run that matched one test.
  */
-const NO_MATCH_PROBLEM: unique symbol = Symbol('run matched one test or its summary was unread');
+const NO_MATCH_PROBLEM: unique symbol = Symbol('run matched one test');
 
 /**
  The reason a matched-test count adds to a red verdict.
@@ -47,6 +52,7 @@ const NO_MATCH_PROBLEM: unique symbol = Symbol('run matched one test or its summ
  @internal
  */
 function matchProblemReason(observation: GuardTestObservation): string | typeof NO_MATCH_PROBLEM {
+  if (observation.match === 'unread') return NEVER_RAN_REASON;
   if (observation.match === 'none') return 'its test name matches no test';
   if (observation.match === 'several') return 'its test name matches more than one test';
   return NO_MATCH_PROBLEM;

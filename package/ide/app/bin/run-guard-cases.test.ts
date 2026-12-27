@@ -32,6 +32,7 @@ const GUARD_FILE = 'src/guard.ts';
 const BASELINE_REASON = 'its test is red with the safeguard in place';
 const STAYS_GREEN_REASON = 'its test stays green without the safeguard';
 const RESTORED_RED_REASON = 'its test stays red after the safeguard is restored';
+const NEVER_RAN_REASON = 'its test never ran: the run ended before it, as when the code does not compile';
 
 const passed: GuardTestObservation = {
   status: PASS_STATUS,
@@ -327,6 +328,35 @@ void test(
     assert.equal(result.verdicts[0]?.verdict, 'red');
     assert.ok(result.verdicts[0]?.reason.includes('does not print the expected text'));
     assert.ok(result.verdicts[0]?.reason.includes(expectedText));
+  }
+);
+
+void test(
+  'a removal that does not compile is red, also for a case that names no failure text',
+  async () => {
+    using fixture = makeSource({
+      [GUARD_FILE]: 'safeguard\n'
+    });
+    const result = await runGuardCases({
+      cases: [{
+        name: 'case-one',
+        test: 'guards::case_one',
+        file: GUARD_FILE,
+        before: 'safeguard',
+        after: 'removed'
+      }],
+      source: fixture.source,
+      runTest: async ({ item, phase }) => phase === 'removed'
+        ? nextestObservation({
+          status: 101,
+          output: 'error[E0425]: cannot find function `removed` in this scope\nerror: could not compile `ide` (bin "monochromatic-ide" test) due to 1 previous error\n',
+          test: item.test
+        })
+        : passed
+    });
+    assert.equal(result.exitStatus, FAIL_STATUS);
+    assert.equal(result.verdicts[0]?.verdict, 'red');
+    assert.equal(result.verdicts[0]?.reason, NEVER_RAN_REASON);
   }
 );
 
