@@ -462,7 +462,7 @@ paths and quoting stay native.
 Nothing here waits for the owner:
 
 - The Windows base carries the dev tools:
-  the owner asked on 2026-12-25 to "Make mvm default images come pre-baked with common dev tools this repo needs"
+  the owner asked on 2026-12-23 to "Make mvm default images come pre-baked with common dev tools this repo needs"
   and added "Plus Windows".
   The list is that of the [Windows dev tools layer][windows-layer] of the local Windows images,
   with Git LFS from Git for Windows,

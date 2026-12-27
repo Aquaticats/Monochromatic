@@ -20,6 +20,7 @@ use super::{
     DETAILS_LEVEL_UPDATES,
     DETAILS_REFRESHES,
 };
+/// Imports the dialog state and its dialog builder.
 use super::{
     build_model,
     current_groups,
