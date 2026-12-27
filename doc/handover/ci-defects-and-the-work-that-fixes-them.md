@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-27T02:20:03-05:00.
+as of 2026-12-27T04:40:57-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -110,7 +110,26 @@ Being worked on:
   and no daily update has yet taken the plugin bundles GitHub built
   or renewed the five lists of measured times from the nightly run,
   which starts at 04:17 UTC.
-- **No test is known to turn `main` red now and then** since 2026-12-27.
+- **`main` passed every push check again at 04:27 on 2026-12-27** (run 52086901771).
+  One test is known to turn it red now and then:
+  `watch_does_not_copy_conflict_markers_and_names_the_source` of `file-enforcer/core-rust`,
+  because the watch really copies a source that is still being written;
+  `fix/file-enforcer-core-rust-a-source-is-read-once-its-writer-has-closed-it` mends the watch.
+- **The Rust tests and Clippy take two Namespace machines above ten expected minutes**
+  on `perf/monorepo-task-core-exec-two-namespace-machines-for-a-long-rust-job`:
+  1,215 seconds became 813 and 974 became 408 (run 52087038391).
+  Before it lands,
+  each machine has to answer for itself,
+  so that both keep their caches when a crate is red.
+- **Both product releases ship ARM64 Linux files that no test ran on.**
+  `feat/a-product-release-runs-its-tests-on-arm64-linux-too` gives their tests a second machine;
+  it lands only after a green dry run of both,
+  because the player's next alpha starts by itself.
+- **The guard inspections' job reads one verdict for each case**
+  on `feat/monorepo-task-core-exec-the-guard-job-reads-one-verdict-for-each-case`,
+  and the scripts give them on
+  `feat/monorepo-task-core-exec-the-guard-inspections-run-at-night-for-what-changed`;
+  both land together after a planted fault and one pass over all cases.
 
 ## Main is red and does not say why
 
