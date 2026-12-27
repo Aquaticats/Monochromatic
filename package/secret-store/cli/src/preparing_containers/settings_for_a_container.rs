@@ -111,11 +111,15 @@ use crate::making_stand_ins::stand_ins::a_stand_in_that_counts;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { COMMAND, allCertificatesOf, certificateOf } from '../places_on_this_computer/where_everything_is.ts';
+/// import { personForPlacesOnThisComputer } from '../places_on_this_computer/the_person_outside_a_user_namespace.ts';
 /// ```
-use crate::places_on_this_computer::where_everything_is::{
-    COMMAND,
-    all_certificates_of,
-    certificate_of,
+use crate::places_on_this_computer::{
+    the_person_outside_a_user_namespace::person_for_places_on_this_computer,
+    where_everything_is::{
+        COMMAND,
+        all_certificates_of,
+        certificate_of,
+    },
 };
 
 /// What:
@@ -214,21 +218,22 @@ impl Around {
     /// What:
     /// The places of the installation for the person of this process.
     /// Why:
-    /// Both entry points use the same.
+    /// Both entry points use the same,
+    /// and they carry the number outside a user namespace.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// const forThisPerson = (lookInRunSecrets: boolean): Around => { ... };
     /// ```
-    pub fn for_this_person(look_in_run_secrets: bool) -> Around {
-        let person: u32 = getuid().as_raw();
-        return Around {
+    pub fn for_this_person(look_in_run_secrets: bool) -> Result<Around, String> {
+        let person: u32 = person_for_places_on_this_computer()?;
+        return Ok(Around {
             command: COMMAND.to_owned(),
             ours_list: certificate_of(person),
             computer_list: all_certificates_of(person),
             folder_base: folder_base(person),
             look_in_run_secrets,
-        };
+        });
     }
 }
 
@@ -652,6 +657,7 @@ pub fn settings_for_one_container(
         return Ok(None);
     }
     let variables: Vec<String> = variables_of(&config)?;
+    // The number inside this namespace is how `/proc` shows the owner of a program here.
     let person: u32 = getuid().as_raw();
     let mut has_a_stand_in: bool = variables_have_a_stand_in(&variables, person);
     if !has_a_stand_in && around.look_in_run_secrets {

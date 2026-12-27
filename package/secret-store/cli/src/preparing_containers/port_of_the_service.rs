@@ -10,15 +10,16 @@
 //! ```
 
 /// What:
-/// The number of the person this command runs for.
+/// The number of the person outside a user namespace.
 /// Why:
-/// Each person has a service of their own.
+/// Each person has a service of their own,
+/// and the door of the service carries that number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: `process.getuid()`.
+/// import { personForPlacesOnThisComputer } from '../places_on_this_computer/the_person_outside_a_user_namespace.ts';
 /// ```
-use rustix::process::getuid;
+use crate::places_on_this_computer::the_person_outside_a_user_namespace::person_for_places_on_this_computer;
 
 /// What:
 /// Where the service of a person is reached.
@@ -90,7 +91,7 @@ fn port_in(go_between: &str) -> Result<u16, String> {
 /// function portOfTheService(): number
 /// ```
 pub fn port_of_the_service() -> Result<u16, String> {
-    let person: u32 = getuid().as_raw();
+    let person: u32 = person_for_places_on_this_computer()?;
     let answer: Answer = ask(
         &door_of(person),
         &Question::ForThisShell {

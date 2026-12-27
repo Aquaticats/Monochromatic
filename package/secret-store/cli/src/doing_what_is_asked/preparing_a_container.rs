@@ -87,7 +87,13 @@ pub fn precreate_from_the_command_line() -> Result<i32, String> {
                 return None;
             }
         };
-        let around: Around = Around::for_this_person(false);
+        let around: Around = match Around::for_this_person(false) {
+            Ok(around) => around,
+            Err(problem) => {
+                journal(&format!("secret: {problem}"));
+                return None;
+            }
+        };
         let mut service_port = || return port_of_the_service();
         let mut log = |line: &str| return journal(line);
         return output_for_one_container(
