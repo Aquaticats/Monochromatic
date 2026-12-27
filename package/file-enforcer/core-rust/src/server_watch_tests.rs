@@ -729,6 +729,161 @@ fn watch_keeps_waiting_for_an_open_write_while_a_watched_folder_is_renamed() {
 }
 
 /// What:
+///  A source truncated in place and written in two steps keeps its last whole copy until the writer closes,
+/// and is then copied whole.
+/// Why:
+///  `std::fs::write` and editors truncate before writing;
+/// the gap between truncate and the rest is not a source.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('keeps the copy while a source is truncated and waits for the rest', () => { ... });
+/// ```
+#[test]
+fn watch_keeps_the_copy_while_a_source_is_truncated_and_waits_for_the_rest() {
+    let runtime = short_runtime_dir();
+    let dir = scratch_dir();
+    let text = r#"{"rules": [{"kind": "concat", "id": "c", "output": "out.txt", "parts": [{"file": "in.txt"}]}]}"#;
+    write_files(
+        dir.path(),
+        &[("file-enforcer.config.jsonc", text), ("in.txt", "old\n")],
+    );
+    let config = dir.path().join("file-enforcer.config.jsonc");
+    let server = TestServer::start(dir.path(), runtime.path(), Duration::from_secs(60));
+    let watch = WatchClient::start(&server.client(), &config);
+    watch.wait_for("watch-started");
+    watch.wait_for("file-written");
+    assert_eq!(read_text(dir.path(), "out.txt"), "old\n");
+    let mut handle = std::fs::OpenOptions::new()
+        .write(true)
+        .truncate(true)
+        .open(dir.path().join("in.txt"))
+        .expect("open for a truncated in-place write");
+    let waiting = watch.wait_for("source-unsettled");
+    assert_eq!(
+        waiting.fields.get("path").and_then(Value::as_str),
+        Some("in.txt")
+    );
+    assert_eq!(
+        read_text(dir.path(), "out.txt"),
+        "old\n",
+        "the last whole copy stays while the writer has not closed the truncated source"
+    );
+    handle
+        .write_all(b"new\n")
+        .expect("write the rest of the source");
+    handle
+        .sync_all()
+        .expect("the rest is whole before the close");
+    assert_eq!(
+        read_text(dir.path(), "out.txt"),
+        "old\n",
+        "writing the rest without closing is still an open write"
+    );
+    drop(handle);
+    watch.wait_for("file-written");
+    assert_eq!(read_text(dir.path(), "out.txt"), "new\n");
+    stop(server);
+    assert_eq!(watch.finish(), 0);
+}
+
+/// What:
+///  A writer that keeps its source open forever still reaches its output after the bounded wait.
+/// Why:
+///  A log or a growing file sends no close event,
+/// so waiting only for a close would hold its copy back forever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('takes a change up when the writer never closes', () => { ... });
+/// ```
+#[test]
+fn watch_takes_a_change_up_when_the_writer_never_closes() {
+    let runtime = short_runtime_dir();
+    let dir = scratch_dir();
+    let text = r#"{"rules": [{"kind": "concat", "id": "c", "output": "out.txt", "parts": [{"file": "in.txt"}]}]}"#;
+    write_files(
+        dir.path(),
+        &[("file-enforcer.config.jsonc", text), ("in.txt", "old\n")],
+    );
+    let config = dir.path().join("file-enforcer.config.jsonc");
+    let server = TestServer::start(dir.path(), runtime.path(), Duration::from_secs(60));
+    let watch = WatchClient::start(&server.client(), &config);
+    watch.wait_for("watch-started");
+    watch.wait_for("file-written");
+    std::fs::write(dir.path().join("in.txt"), "ready\n").expect("prepare the source");
+    watch.wait_for("file-written");
+    assert_eq!(read_text(dir.path(), "out.txt"), "ready\n");
+    let mut handle = std::fs::OpenOptions::new()
+        .write(true)
+        .truncate(true)
+        .open(dir.path().join("in.txt"))
+        .expect("open a source that will stay open");
+    handle
+        .write_all(b"never-closed\n")
+        .expect("write without closing");
+    handle.sync_all().expect("the written bytes are on disk");
+    watch.wait_for("source-unsettled");
+    assert_eq!(read_text(dir.path(), "out.txt"), "ready\n");
+    let before_bound = watch.try_wait_for("file-written", Duration::from_millis(800));
+    assert!(
+        before_bound.is_err(),
+        "the open write must hold the copy past its short wait: {before_bound:?}"
+    );
+    let written = watch.try_wait_for("file-written", Duration::from_secs(10));
+    assert!(
+        written.is_ok(),
+        "the bounded wait takes the open writer up: {written:?}"
+    );
+    assert_eq!(read_text(dir.path(), "out.txt"), "never-closed\n");
+    drop(handle);
+    stop(server);
+    assert_eq!(watch.finish(), 0);
+}
+
+/// What:
+///  A rename onto a source with an open write counts as closed and copies the renamed file whole at once.
+/// Why:
+///  A staged save replaces the path in one step;
+/// the pending open write on that path is superseded by the rename.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('takes a rename onto the source as closed', () => { ... });
+/// ```
+#[test]
+fn watch_takes_a_rename_onto_a_source_as_closed() {
+    let runtime = short_runtime_dir();
+    let dir = scratch_dir();
+    let text = r#"{"rules": [{"kind": "concat", "id": "c", "output": "out.txt", "parts": [{"file": "in.txt"}]}]}"#;
+    write_files(
+        dir.path(),
+        &[("file-enforcer.config.jsonc", text), ("in.txt", "old\n")],
+    );
+    let config = dir.path().join("file-enforcer.config.jsonc");
+    let server = TestServer::start(dir.path(), runtime.path(), Duration::from_secs(60));
+    let watch = WatchClient::start(&server.client(), &config);
+    watch.wait_for("watch-started");
+    watch.wait_for("file-written");
+    std::fs::write(dir.path().join("in.txt"), "ready\n").expect("prepare the source");
+    watch.wait_for("file-written");
+    let mut handle = std::fs::OpenOptions::new()
+        .write(true)
+        .truncate(true)
+        .open(dir.path().join("in.txt"))
+        .expect("open for an in-place write");
+    watch.wait_for("source-unsettled");
+    let staged = dir.path().join(".in.txt.tmp");
+    std::fs::write(&staged, "renamed\n").expect("stage the replacement");
+    std::fs::rename(&staged, dir.path().join("in.txt")).expect("rename onto the source");
+    watch.wait_for("file-written");
+    assert_eq!(read_text(dir.path(), "out.txt"), "renamed\n");
+    drop(handle);
+    stop(server);
+    assert_eq!(watch.finish(), 0);
+}
+
+/// What:
 ///  A source holding an unresolved Git conflict marker block keeps its copy as it was,
 /// and the watch names the source it waits for until the conflict is resolved.
 /// Why:
@@ -794,10 +949,14 @@ fn a_rename_summary_event_adds_no_change() {
         ModifyKind,
         RenameMode,
     };
-    use std::collections::BTreeSet;
+    use std::collections::{
+        BTreeMap,
+        BTreeSet,
+    };
+    use std::time::Instant;
     let root = Path::new("/repo");
     let mut changed: BTreeSet<String> = BTreeSet::new();
-    let mut pending: BTreeSet<String> = BTreeSet::new();
+    let mut pending: BTreeMap<String, Instant> = BTreeMap::new();
     let mut announced: BTreeSet<String> = BTreeSet::new();
     let summary = notify::Event::new(notify::EventKind::Modify(ModifyKind::Name(
         RenameMode::Both,
@@ -810,6 +969,7 @@ fn a_rename_summary_event_adds_no_change() {
         &mut changed,
         &mut pending,
         &mut announced,
+        Instant::now(),
     );
     assert!(
         changed.is_empty(),
@@ -824,6 +984,7 @@ fn a_rename_summary_event_adds_no_change() {
         &mut changed,
         &mut pending,
         &mut announced,
+        Instant::now(),
     );
     assert_eq!(changed.len(), 1, "{changed:?}");
     assert!(changed.contains("out.txt"), "{changed:?}");

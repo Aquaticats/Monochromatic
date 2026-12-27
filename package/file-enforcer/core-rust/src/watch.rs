@@ -54,12 +54,18 @@ use crate::watch_changes::{
 use crate::watch_notification::WatchNotifier;
 /// Imports the open-write helpers from `crate::watch_pending_writes`,
 /// which filter,
-/// announce and prune the pending paths whose write is still open.
+/// announce and prune the pending paths whose write is still open,
+/// record when they began,
+/// settle those past the bound,
+/// and mark sources that changed before a watch covered them.
 use crate::watch_pending_writes::{
     announce_open_writes,
     blocked_open_writes,
+    file_stamp,
+    mark_gap_changed_sources,
     prune_missing_pending,
     prune_pending_in_forgotten,
+    settle_expired_open_writes,
 };
 /// Imports the one-round helpers from `crate::watch_round`.
 use crate::watch_round::{
@@ -89,9 +95,11 @@ use std::path::{
 /// Imports `Ordering` from `std::sync::atomic`.
 use std::sync::atomic::Ordering;
 /// Imports `RecvTimeoutError`,
+/// `TryRecvError`,
 /// `channel` from `std::sync::mpsc`.
 use std::sync::mpsc::{
     RecvTimeoutError,
+    TryRecvError,
     channel,
 };
 /// Imports `Arc`,
@@ -153,6 +161,24 @@ pub(crate) fn clock_lost(
 }
 
 /// What:
+///  The metadata stamp of the config file now,
+/// or `None` when it has no repo-relative name or cannot be inspected.
+/// Why:
+///  A config file changed before its watch covered it waits like any other source.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function configStampNow(root: string, configRelative?: string): Stamp | undefined
+/// ```
+fn config_stamp_now(
+    root: &Path,
+    config_relative: Option<&str>,
+) -> Option<crate::real_fs_stamp::Stamp> {
+    let relative = config_relative?;
+    return file_stamp(&root.join(relative));
+}
+
+/// What:
 ///  Serve one `watch` subscription until the client leaves or the server shuts down.
 /// Why:
 ///  The first cycle brings every file current;
@@ -196,10 +222,11 @@ pub fn watch_connection(
     #[cfg(test)]
     crate::test_support::delay_watch_step("before-first-cycle");
     let mut changed: BTreeSet<String> = BTreeSet::new();
-    let mut pending: BTreeSet<String> = BTreeSet::new();
+    let mut pending: BTreeMap<String, Instant> = BTreeMap::new();
     let mut announced: BTreeSet<String> = BTreeSet::new();
     let mut notifier = WatchNotifier::default();
     let mut last_written: BTreeMap<String, Observed> = BTreeMap::new();
+    let config_relative = config_path.strip_prefix(&root).ok().map(path_text);
     let cache = Arc::new(Mutex::new(WatchCache::default()));
     let _cache_slot = WatchCacheSlot::register(shared, Arc::clone(&cache));
     cycle(
@@ -212,7 +239,8 @@ pub fn watch_connection(
         &mut last_written,
         cache.as_ref(),
     );
-    let config_relative = config_path.strip_prefix(&root).ok().map(path_text);
+    let mut config_stamp = config_stamp_now(&root, config_relative.as_deref());
+    let mut catch_up_due = false;
     let mut last_ping = Instant::now();
     let mut last_wall = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -221,12 +249,22 @@ pub fn watch_connection(
     loop {
         // A notification that could not be shown is named as soon as its thread has ended.
         notifier.report_finished(&mut sink);
+        let now = Instant::now();
+        let expired_took_up = settle_expired_open_writes(
+            &mut pending,
+            &mut changed,
+            &mut announced,
+            config_relative.as_deref(),
+            &paths,
+            now,
+        );
         let wall_now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default();
         let mono_now = Instant::now();
         let wall_delta = wall_now.saturating_sub(last_wall);
         let mono_delta = mono_now.duration_since(last_mono);
+        let mut prefetched: Option<Result<notify::Event, notify::Error>> = None;
         if clock_lost(wall_delta, mono_delta) {
             // What: Lock the shared watch cache and drop its cached copies.
             // Why: A sleep or clock step means events may have been missed.
@@ -249,6 +287,7 @@ pub fn watch_connection(
                     &mut last_written,
                     cache.as_ref(),
                 );
+                config_stamp = config_stamp_now(&root, config_relative.as_deref());
             }
             last_wall = wall_now;
             last_mono = Instant::now();
@@ -267,20 +306,44 @@ pub fn watch_connection(
         if armed_new {
             #[cfg(test)]
             crate::test_support::delay_watch_step("after-arming-new");
-            let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
-            if !announce_open_writes(&root, &mut sink, &blocked, &mut announced) {
-                cycle(
-                    shared,
-                    &mut sink,
-                    &base,
-                    &BTreeSet::new(),
-                    &mut paths,
-                    &mut notifier,
-                    &mut last_written,
-                    cache.as_ref(),
-                );
+            #[cfg(test)]
+            crate::test_support::reach_watch_gap(&root, "after-arming-new");
+            mark_gap_changed_sources(
+                &root,
+                cache.as_ref(),
+                config_relative.as_deref(),
+                config_stamp,
+                &last_written,
+                &mut changed,
+                &mut pending,
+                &mut announced,
+                Instant::now(),
+            );
+            match receiver.try_recv() {
+                Ok(event) => {
+                    prefetched = Some(event);
+                    catch_up_due = true;
+                }
+                Err(TryRecvError::Empty) => {
+                    let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
+                    if !announce_open_writes(&root, &mut sink, &blocked, &mut announced) {
+                        cycle(
+                            shared,
+                            &mut sink,
+                            &base,
+                            &changed,
+                            &mut paths,
+                            &mut notifier,
+                            &mut last_written,
+                            cache.as_ref(),
+                        );
+                        changed.clear();
+                        config_stamp = config_stamp_now(&root, config_relative.as_deref());
+                    }
+                    continue;
+                }
+                Err(TryRecvError::Disconnected) => return,
             }
-            continue;
         }
         // A closed client is noticed by a failing write, so ping on a clock, not only when the file system is quiet.
         if last_ping.elapsed() >= TICK {
@@ -289,82 +352,121 @@ pub fn watch_connection(
             }
             last_ping = Instant::now();
         }
-        match receiver.recv_timeout(TICK) {
-            Ok(first) => {
-                #[cfg(test)]
-                crate::test_support::delay_watch_step("after-event-received");
-                let mut lost = events_lost(&first);
-                let mut forgotten: BTreeSet<PathBuf> = BTreeSet::new();
-                for path in changed_watched_directories(&first, &current) {
+        if expired_took_up && prefetched.is_none() {
+            let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
+            if announce_open_writes(&root, &mut sink, &blocked, &mut announced) {
+                continue;
+            }
+            cycle(
+                shared,
+                &mut sink,
+                &base,
+                &changed,
+                &mut paths,
+                &mut notifier,
+                &mut last_written,
+                cache.as_ref(),
+            );
+            changed.clear();
+            config_stamp = config_stamp_now(&root, config_relative.as_deref());
+            continue;
+        }
+        let received = match prefetched {
+            Some(event) => event,
+            None => match receiver.recv_timeout(TICK) {
+                Ok(event) => Ok(event),
+                Err(RecvTimeoutError::Timeout) => continue,
+                Err(RecvTimeoutError::Disconnected) => return,
+            },
+        };
+        {
+            #[cfg(test)]
+            crate::test_support::delay_watch_step("after-event-received");
+            let mut lost = events_lost(&received);
+            let mut forgotten: BTreeSet<PathBuf> = BTreeSet::new();
+            for path in changed_watched_directories(&received, &current) {
+                forgotten.insert(path);
+            }
+            let mut rescan = needs_full_rescan(&received, &current);
+            rescan |= collect_changed(
+                &root,
+                received,
+                &mut changed,
+                &mut pending,
+                &mut announced,
+                Instant::now(),
+            );
+            let debounce_started = Instant::now();
+            while debounce_started.elapsed() < MAX_DEBOUNCE {
+                let Ok(next) = receiver.recv_timeout(QUIET_PERIOD) else {
+                    break;
+                };
+                let next_received: Result<notify::Event, notify::Error> = Ok(next);
+                lost |= events_lost(&next_received);
+                for path in changed_watched_directories(&next_received, &current) {
                     forgotten.insert(path);
                 }
-                let mut rescan = needs_full_rescan(&first, &current);
-                rescan |= collect_changed(&root, first, &mut changed, &mut pending, &mut announced);
-                let debounce_started = Instant::now();
-                while debounce_started.elapsed() < MAX_DEBOUNCE {
-                    let Ok(next) = receiver.recv_timeout(QUIET_PERIOD) else {
-                        break;
-                    };
-                    lost |= events_lost(&next);
-                    for path in changed_watched_directories(&next, &current) {
-                        forgotten.insert(path);
-                    }
-                    rescan |= needs_full_rescan(&next, &current);
-                    rescan |=
-                        collect_changed(&root, next, &mut changed, &mut pending, &mut announced);
-                }
-                #[cfg(test)]
-                crate::test_support::delay_watch_step("after-event-debounce");
-                if rescan {
-                    // What: Lock the shared watch cache and drop its cached copies.
-                    // Why: A lost event or replaced watched folder makes every cached fact untrusted.
-                    match cache.lock() {
-                        Ok(mut guard) => guard.clear_all(),
-                        Err(poisoned) => poisoned.into_inner().clear_all(),
-                    }
-                    // What: Forget every registration only when events were lost; otherwise forget just the changed watched directories.
-                    // Why: A lost queue may have dropped a directory rename, while keeping unrelated registrations armed preserves their events.
-                    if lost {
-                        forget_watches(&mut watcher, &mut current);
-                    } else {
-                        forget_registered_watches(&mut watcher, &mut current, &forgotten);
-                        prune_pending_in_forgotten(&root, &mut pending, &forgotten);
-                    }
-                    changed.clear();
-                    if lost {
-                        pending.clear();
-                    } else {
-                        prune_missing_pending(&root, &mut pending);
-                    }
-                    announced.clear();
-                    let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
-                    if !announce_open_writes(&root, &mut sink, &blocked, &mut announced) {
-                        cycle(
-                            shared,
-                            &mut sink,
-                            &base,
-                            &BTreeSet::new(),
-                            &mut paths,
-                            &mut notifier,
-                            &mut last_written,
-                            cache.as_ref(),
-                        );
-                    }
-                    // What: In a test, pause here after a rescan dropped its changed watchers and emitted its waiting events.
-                    // Why: A control closes an open source before the next sync re-registers the dropped directory.
-                    #[cfg(test)]
-                    {
-                        crate::test_support::reach_watch_gap(&root, "after-rescan");
-                    }
-                    last_wall = SystemTime::now()
-                        .duration_since(UNIX_EPOCH)
-                        .unwrap_or_default();
-                    last_mono = Instant::now();
-                    continue;
-                }
+                rescan |= needs_full_rescan(&next_received, &current);
+                rescan |= collect_changed(
+                    &root,
+                    next_received,
+                    &mut changed,
+                    &mut pending,
+                    &mut announced,
+                    Instant::now(),
+                );
             }
-            Err(RecvTimeoutError::Timeout) => continue,
-            Err(RecvTimeoutError::Disconnected) => return,
+            #[cfg(test)]
+            crate::test_support::delay_watch_step("after-event-debounce");
+            if rescan {
+                // What: Lock the shared watch cache and drop its cached copies.
+                // Why: A lost event or replaced watched folder makes every cached fact untrusted.
+                match cache.lock() {
+                    Ok(mut guard) => guard.clear_all(),
+                    Err(poisoned) => poisoned.into_inner().clear_all(),
+                }
+                // What: Forget every registration only when events were lost; otherwise forget just the changed watched directories.
+                // Why: A lost queue may have dropped a directory rename, while keeping unrelated registrations armed preserves their events.
+                if lost {
+                    forget_watches(&mut watcher, &mut current);
+                } else {
+                    forget_registered_watches(&mut watcher, &mut current, &forgotten);
+                    prune_pending_in_forgotten(&root, &mut pending, &forgotten);
+                }
+                changed.clear();
+                if lost {
+                    pending.clear();
+                } else {
+                    prune_missing_pending(&root, &mut pending);
+                }
+                announced.clear();
+                catch_up_due = false;
+                let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
+                if !announce_open_writes(&root, &mut sink, &blocked, &mut announced) {
+                    cycle(
+                        shared,
+                        &mut sink,
+                        &base,
+                        &BTreeSet::new(),
+                        &mut paths,
+                        &mut notifier,
+                        &mut last_written,
+                        cache.as_ref(),
+                    );
+                    config_stamp = config_stamp_now(&root, config_relative.as_deref());
+                }
+                // What: In a test, pause here after a rescan dropped its changed watchers and emitted its waiting events.
+                // Why: A control closes an open source before the next sync re-registers the dropped directory.
+                #[cfg(test)]
+                {
+                    crate::test_support::reach_watch_gap(&root, "after-rescan");
+                }
+                last_wall = SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .unwrap_or_default();
+                last_mono = Instant::now();
+                continue;
+            }
         }
         let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
         // A write still open is half a file; wait for its close instead of reading it,
@@ -372,7 +474,7 @@ pub fn watch_connection(
         if announce_open_writes(&root, &mut sink, &blocked, &mut announced) {
             continue;
         }
-        if changed.is_empty() {
+        if changed.is_empty() && !catch_up_due {
             continue;
         }
         cycle(
@@ -386,6 +488,8 @@ pub fn watch_connection(
             cache.as_ref(),
         );
         changed.clear();
+        catch_up_due = false;
+        config_stamp = config_stamp_now(&root, config_relative.as_deref());
     }
 }
 
