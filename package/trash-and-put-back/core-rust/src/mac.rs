@@ -6,19 +6,24 @@
 //! (the `trash` crate's documentation of its `NsFileManager` method),
 //! and no sound plays.
 
-/// Import a C string type.
+/// Import the owned string type for paths written by the system.
+use std::ffi::OsString;
+/// Import C string types.
 /// What:
 ///     `CString` owns bytes that end in a zero byte,
-/// as C functions expect;
-/// its sibling `String` has no zero byte.
+/// `CStr` borrows them,
+/// as C functions expect.
 /// Why:
-///     `renamex_np` is a C function.
+///     `renamex_np` is a C function and Foundation returns a C string.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Node passes strings to the system itself, so there is nothing to import.
 /// ```
-use std::ffi::CString;
+use std::ffi::{
+    CStr,
+    CString,
+};
 /// Import the way from a path to its bytes.
 /// What:
 ///     `OsStrExt` adds `as_bytes` to a file name on Unix systems.
@@ -29,7 +34,10 @@ use std::ffi::CString;
 /// ```ts
 /// // Built in: Buffer.from(path).
 /// ```
-use std::os::unix::ffi::OsStrExt;
+use std::os::unix::ffi::{
+    OsStrExt,
+    OsStringExt,
+};
 /// Import the borrowed path type.
 /// What:
 ///     `Path` is a read-only path;
@@ -89,6 +97,8 @@ use objc2_foundation::NSFileManager;
 /// ```ts
 /// import { pathToFileURL } from 'node:url';
 /// ```
+use objc2_foundation::NSString;
+/// Import Apple's address type.
 use objc2_foundation::NSURL;
 
 /// Import why a move failed.
@@ -357,16 +367,14 @@ fn rename_keeping_others(
 /// const systemPathOf = (path: string): string => path.normalize('NFD');
 /// ```
 fn system_path_of(path: &Path) -> PathBuf {
-    let Some(address) = NSURL::from_file_path(path) else {
+    let Some(text) = path.to_str() else {
         return path.to_path_buf();
     };
-    if !address.isFileURL() {
-        return path.to_path_buf();
-    }
-    return match address.to_file_path() {
-        Some(rewritten) => rewritten,
-        None => path.to_path_buf(),
-    };
+    let name = NSString::from_str(text);
+    let pointer = NSFileManager::defaultManager().fileSystemRepresentationWithPath(&name);
+    // Safety: Foundation returns a zero-terminated string that lives while `name` does.
+    let bytes = unsafe { CStr::from_ptr(pointer.as_ptr()) }.to_bytes();
+    return PathBuf::from(OsString::from_vec(bytes.to_vec()));
 }
 
 fn put_back_failure(error: &std::io::Error) -> PutBackFailure {
