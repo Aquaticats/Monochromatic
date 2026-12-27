@@ -411,10 +411,27 @@ pub(crate) fn fallback_route_line(
     slot: &str,
     bound: u32,
     reason: &str,
+    after_copy: &str,
+) -> String {
+    let why: String = format!("the frozen proof refused all {bound} attempts");
+    return settled_fallback_line(slot, why.as_str(), reason, after_copy);
+}
+
+/// What:
+///  The last line of an add that finished with Git's own checkout after a settle,
+///  for the settle that names its own cause.
+/// Why:
+///  A fallback from a retry settle says the retry settle ended,
+///  not that every proof attempt was refused.
+pub(crate) fn settled_fallback_line(
+    slot: &str,
+    cause: &str,
+    reason: &str,
+    after_copy: &str,
 ) -> String {
     let next_name: String = format!("{slot}-2");
     return format!(
-        "monochromatic-git-policy-cli: made the worktree at `{slot}` with Git's own checkout, because the frozen proof refused all {bound} attempts; the last refusal was: {reason}. Nothing more is needed for this worktree. A ZFS clone later needs a different worktree name such as `{next_name}`, because the root record keeps this folder's identity and `git worktree remove` does not clear it.\n"
+        "monochromatic-git-policy-cli: made the worktree at `{slot}` with Git's own checkout, because {cause}; the last refusal was: {reason}. {after_copy} A ZFS clone later needs a different worktree name such as `{next_name}`, because the root record keeps this folder's identity and `git worktree remove` does not clear it.\n"
     );
 }
 

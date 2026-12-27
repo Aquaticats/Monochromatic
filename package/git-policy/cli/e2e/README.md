@@ -2119,7 +2119,7 @@ which a checkout outside this repository meets first:
   the fixture's own `.gitignore` holds `.claude/`,
   and the add's trash needs nothing there
   because the wrapper writes `/.claude/cli-git-trash/` into the repository's `info/exclude`
-  (`src/extra_working_folders_for_one_project/the_trash_a_worktree_removal_sets_aside/worktree_trash_exclude_line.rs`);
+  (`src/linux_file_and_disk_calls/the_names_a_trash_shares_and_the_manifest_it_records/worktree_trash_exclude_line.rs`);
 - the cleanliness refusal is said before the removal's proof,
   so a person at a clone the wrapper cannot prove whose slot holds a change reads only about the change
   (`src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_removal_of_a_bound_clone.rs`,
@@ -3359,18 +3359,12 @@ which is the run's name on a libvirt guest and `mvm-<name>` on an OVHcloud insta
 MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.cancel-and-settle-commands -- all --backend ovh --name <guest> --log-dir <dir>
 ```
 
-The size a guest round names is `b3-8-flex`:
-2 vCPUs,
-8000 MiB and 50 GB of disk,
-about CA$0.098 an hour,
-and five of them fit inside the project's 44000 MiB quota at once.
-That is the owner's answer of 2026-11-28
-(`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
-"The size guest rounds name"),
-whose option said what it gives up:
-half the cores,
-so each build takes longer than on four,
-and the forced-removal arms had only run on 100 GB of disk until 2026-11-29.
+The size a guest round names is `b3-8-flex`,
+a flexible OVHcloud size with 2 vCPUs,
+8000 MiB of memory and 50 GB of disk
+([The size guest rounds name](../../../../doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md#the-size-guest-rounds-name)
+is the owner's answer of 2026-11-28).
+The forced-removal arms had only run on 100 GB of disk until 2026-11-29.
 A round whose arm does not fit says so and takes the next flexible size up.
 
 ## The step 22 measurement driver

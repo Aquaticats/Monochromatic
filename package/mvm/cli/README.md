@@ -224,6 +224,54 @@ The base's password is made per base,
 written to `windows-credentials.json` in the base folder by `icacls` readable only by the account that runs mvm and SYSTEM,
 and passed to host PowerShell scripts on standard input alone,
 never on a command line and never printed.
+The base disk carries the repository's dev tools,
+installed by the shared Windows dev-tools recipe of the local Windows images
+(`windows-dev-tools*.ts`),
+so two Windows bases are kept in the base folder:
+a plain one and a dev-tools layer whose name carries the recipe digest,
+`windows-server-2025-eval-<UTC timestamp>-<digest12>.vhdx`,
+with its `.json` record naming that digest.
+A create prefers a dev-tools base carrying this checkout's recipe digest
+and otherwise uses the newest whole Windows base at once,
+never waiting for a bake while any Windows base stands:
+when no fresh dev-tools base of its digest stands it starts
+`mvm-hyper-v-windows-base-bake.service` beside the call,
+hands the unit the lock folder the create found in `MVM_WINDOWS_DEV_TOOLS_BAKE_ROOT`,
+and says in one line which base it uses meanwhile.
+When the create finds no `chromapm.lock.json` at or above its working folder it starts no bake and says so in one line.
+A bake typed by hand searches for the lock upward from its working folder,
+as the other local bakes do.
+A bake that fails records its reason beside the bases and the next create says in one sentence that the last bake failed and starts it again.
+The bake copies the newest plain Windows base,
+boots a temporary machine on that copy,
+runs the shared recipe inside the guest over PowerShell Direct with host calls
+that carry their own deadlines,
+shuts the guest down and keeps the finished disk only once it is whole;
+a guest that does not confirm its own shutdown fails the bake with a sentence,
+removes its machine and disk,
+and leaves the old bases whole;
+a renewed tool list bakes a new layer over the plain base and never repeats the
+Windows installation,
+and a plain base is made anew only when none stands,
+its record is older than 30 days or its evaluation clock ran out.
+Inside the guest every native program runs through a wrapper that turns its standard error into plain text and judges success by its exit code alone,
+while a cmdlet error still ends the install.
+The whole install output goes into one file in the guest and streams back through a host progress file,
+so mvm logs a line for each step with its seconds as it runs and a failure names the step,
+its exit code and the last lines without CLIXML wrapping.
+A bake that fails or is cut off leaves the old bases whole and gives back its
+own machine,
+disk and folder,
+and its making record `making-tools.json` names exactly what the next bake
+clears.
+Old bases are removed by the same rule as the Linux bases,
+never while a child disk of a machine names the base as its parent,
+sparing the newest plain base.
+The recipe sets `LongPathsEnabled=1` before the base is sealed and Git's system
+configuration `core.longpaths=true`,
+`core.symlinks=true` and `core.autocrlf=false`,
+and neither the base nor the pushed recipe script carries a secret,
+account name or host path.
 A person sees only lines on standard error:
 the base being made and the host alias,
 the free space on `C:` and each build step with its seconds,
@@ -5705,8 +5753,11 @@ and every release,
 so a second run for the same digest changes nothing.
 Each tool folder is on the machine `Path` for Administrator and the desktop
 `user`,
-and long paths are enabled for Windows (`LongPathsEnabled`) and for Git
-(`core.longpaths`).
+long paths are enabled for Windows (`LongPathsEnabled`),
+and Git's system configuration gets `core.longpaths=true`,
+`core.symlinks=true` and `core.autocrlf=false`.
+The same recipe installs this layer into the Hyper-V Windows base
+under `--backend hyper-v`.
 No credentials,
 tokens,
 account names or host paths are written into the image.

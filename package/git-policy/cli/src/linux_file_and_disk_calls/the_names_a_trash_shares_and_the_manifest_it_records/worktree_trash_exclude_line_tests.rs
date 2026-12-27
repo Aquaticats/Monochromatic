@@ -87,7 +87,7 @@ fn the_line_joins_the_persons_patterns_without_rewriting_them() {
 #[test]
 fn a_pattern_that_is_not_text_is_kept_byte_for_byte() {
     if !in_a_fixture_root_taking_any_name(
-        "extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_exclude_line::tests::a_pattern_that_is_not_text_is_kept_byte_for_byte",
+        "linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_exclude_line::tests::a_pattern_that_is_not_text_is_kept_byte_for_byte",
     ) {
         return;
     }
@@ -177,7 +177,7 @@ fn a_write_the_system_refuses_keeps_every_pattern_the_person_wrote() {
         b"node_modules/\n*.log\n",
     );
     let status: std::process::ExitStatus = run_child_under_file_size_limit(
-        "extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_exclude_line::tests::child_adds_the_line_under_a_file_size_limit",
+        "linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_exclude_line::tests::child_adds_the_line_under_a_file_size_limit",
         0,
         root.as_path(),
     );

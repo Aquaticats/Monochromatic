@@ -14,6 +14,19 @@
 #![cfg(unix)]
 
 /// Fixtures and bounded process helpers shared by every binary-level control.
+/// Whether the guest loaded the AppArmor `zed` profile in enforce mode.
+/// The suite installs it so the root half runs under the same rules as the workstation.
+pub fn zfs_zed_profile_is_enforced() -> bool {
+    if std::env::var_os("CLI_GIT_ZFS_ADD_GUEST").is_none()
+        && std::env::var_os("CLI_GIT_ZFS_SWEEP_GUEST").is_none()
+    {
+        return false;
+    }
+    return std::fs::read_to_string("/sys/kernel/security/apparmor/profiles")
+        .map(|text| return text.lines().any(|line| return line == "zed (enforce)"))
+        .unwrap_or(false);
+}
+
 #[path = "binary_support.rs"]
 mod support;
 

@@ -1,0 +1,26 @@
+{
+  "native/removing_a_worktree_clone_and_settling_what_it_leaves/processes_working_inside_a_folder/worktree_process_inside_answers.rs": {
+    "crate": "cli",
+    "folder": "processes_working_inside_a_folder",
+    "file": "worktree_process_inside_answers",
+    "why": "It holds the answers one read of a process gives and the words a person reads about the process that keeps a worktree, beside the walk that answers them."
+  },
+  "native/removing_a_worktree_clone_and_settling_what_it_leaves/processes_working_inside_a_folder/worktree_process_inside_deleted_suffix.rs": {
+    "crate": "cli",
+    "folder": "processes_working_inside_a_folder",
+    "file": "worktree_process_inside_deleted_suffix",
+    "why": "It trims the suffix the kernel appends to a descriptor's target after the file is unlinked, which the walk of processes working in a folder needs for every target it reads."
+  },
+  "native/removing_a_worktree_clone_and_settling_what_it_leaves/processes_working_inside_a_folder/worktree_process_inside_parents_and_children_of_this_command.rs": {
+    "crate": "cli",
+    "folder": "processes_working_inside_a_folder",
+    "file": "worktree_process_inside_parents_and_children_of_this_command",
+    "why": "It finds the programs that led to this command and those it started whose command lines keep no worktree, so the walk of processes working inside a folder spares them."
+  },
+  "native/removing_a_worktree_clone_and_settling_what_it_leaves/processes_working_inside_a_folder/worktree_process_inside.rs": {
+    "crate": "cli",
+    "folder": "processes_working_inside_a_folder",
+    "file": "worktree_process_inside",
+    "why": "It walks the process table to tell whether any process is working inside a folder, which keeps a landed worktree and which a removal of an unmounted clone checks before it moves entries."
+  }
+}

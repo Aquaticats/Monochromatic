@@ -845,13 +845,17 @@ fn an_add_killed_before_it_recorded_the_new_clone_is_rolled_back_by_comparing() 
     else {
         return;
     };
+    // Whoever settles the add, the command or a service,
+    // the pool's history records whether the comparison asked to mount the clone before its destroy.
+    let mounted: usize = history.find(":mount\n").unwrap_or_else(|| {
+        panic!("the comparison asks to mount the clone before anything is thrown away: {history}\n{said}")
+    });
+    let destroyed: usize = history
+        .find("destroy")
+        .unwrap_or_else(|| panic!("the rollback destroys the clone: {history}\n{said}"));
     assert!(
-        said.contains("no record says what the first copy"),
-        "{said}"
-    );
-    assert!(
-        history.contains(":mount\n"),
-        "the comparison mounts the clone: {history}"
+        mounted < destroyed,
+        "the comparison mounts the clone before the destroy: {history}\n{said}"
     );
 }
 

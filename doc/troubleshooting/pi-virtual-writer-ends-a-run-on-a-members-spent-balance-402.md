@@ -148,11 +148,9 @@ and one attempt was the whole of what Pi made.
 ### What the answer is
 
 `402` is HTTP's own "Payment Required".
-The quoted shape is the `openai` SDK's `APIError.makeMessage`,
-printing a body whose `error` field is a JSON string
-(`openai` 7.59.0,
-`core/error.mjs`,
-`makeMessage`).
+The quoted shape comes from the `openai` SDK printing a body whose `error` field is a JSON string
+([What the answer is on the wire](pi-virtual-writer-a-members-completion-failure-ended-five-rounds.md#what-the-answer-is-on-the-wire)
+gives the `makeMessage` line that prints it).
 `APIError.generate` has no branch for 402,
 so the plain `APIError` was thrown.
 This round measured which body composes the recorded text,
