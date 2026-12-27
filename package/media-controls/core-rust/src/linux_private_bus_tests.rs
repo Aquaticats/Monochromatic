@@ -182,6 +182,25 @@ fn settled(signals: &Receiver<String>) -> Vec<String> {
     return seen;
 }
 
+/// Waits for one named signal,
+/// ending the test by the hang limit if it never arrives.
+fn wait_for_signal(
+    signals: &Receiver<String>,
+    wanted: &str,
+    what: &str,
+) {
+    let deadline = Instant::now() + A_HANG;
+    while Instant::now() < deadline {
+        let member = signals
+            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            .unwrap_or_else(|_| panic!("{what} never arrived"));
+        if member == wanted {
+            return;
+        }
+    }
+    panic!("{what} never arrived");
+}
+
 fn micros(span: Duration) -> i64 {
     return i64::try_from(span.as_micros()).expect("a short span");
 }
@@ -320,95 +339,63 @@ fn plain_refreshes_move_the_position_and_send_no_signal() {
     let signals = panel.signals();
     let mut player = Player::start(&panel.bus.address);
     let from = Duration::from_secs(50);
-    let started = Instant::now();
-    player.publish(1, "Title", from, true);
+    player.publish_at(1, "Title", from, true, Duration::ZERO);
     let name = panel.name_of(player.id());
     wait_for("it plays", || {
         return (panel.property(&name, PLAYER, "PlaybackStatus") == text("Playing")).then_some(());
     });
     // Positive control: the listener hears this player.
-    let first = signals
-        .recv_timeout(A_HANG)
-        .expect("the listener hears this player");
-    assert_eq!(first, "PropertiesChanged");
+    wait_for_signal(
+        &signals,
+        "PropertiesChanged",
+        "the player's first PropertiesChanged",
+    );
     let _ = settled(&signals);
 
-    // Updates more often than the music player makes them, until more than two refreshes passed.
-    loop {
-        std::thread::sleep(Duration::from_millis(100));
-        let elapsed = started.elapsed();
-        player.publish(1, "Title", from + elapsed, true);
-        if elapsed >= Duration::from_secs(2) {
-            break;
-        }
+    // Updates more often than the music player makes them, up to three refreshes,
+    // at moments the test gives the child's clock.
+    for step in 1..=30_u64 {
+        let offset = Duration::from_millis(step * 100);
+        player.publish_at(1, "Title", from + offset, true, offset);
     }
-    // Wait a whole refresh without publishing, then tell a position at least two seconds in.
-    loop {
-        std::thread::sleep(Duration::from_millis(100));
-        if started.elapsed() >= Duration::from_secs(3) {
-            break;
-        }
-    }
-    player.publish(1, "Title", from + started.elapsed(), true);
     wait_for("the position was refreshed", || {
         let stored = panel
             .properties(&name, PLAYER)
             .remove("Position")
             .expect("a position");
         let value = i64::try_from(stored).ok()?;
-        return (value >= micros(from + Duration::from_secs(2))).then_some(());
+        return (value >= micros(from + Duration::from_secs(3))).then_some(());
     });
     assert_eq!(settled(&signals), Vec::<String>::new());
 
     // A jump back that leaves the position near the one told last is still announced:
     // the position is where it was told about a second ago, and playing would have brought it further.
     let told_last = from + Duration::from_secs(100);
-    player.publish(1, "Title", told_last, true);
-    let mut announced = false;
-    let wait_end = Instant::now() + A_HANG;
-    while Instant::now() < wait_end {
-        let member = signals
-            .recv_timeout(wait_end.saturating_duration_since(Instant::now()))
-            .expect("a signal arrives");
-        if member == "Seeked" {
-            announced = true;
-            break;
-        }
-    }
-    assert!(announced, "the jump forward was not announced");
+    player.publish_at(1, "Title", told_last, true, Duration::from_secs(4));
+    wait_for_signal(&signals, "Seeked", "the jump forward");
     let _ = settled(&signals);
-    player.publish(1, "Title", told_last + Duration::from_secs(50), true);
-    let mut seen_forward = false;
-    let forward_end = Instant::now() + A_HANG;
-    while Instant::now() < forward_end {
-        let member = signals
-            .recv_timeout(forward_end.saturating_duration_since(Instant::now()))
-            .expect("a signal arrives");
-        if member == "Seeked" {
-            seen_forward = true;
-            break;
-        }
-    }
-    assert!(
-        seen_forward,
-        "the jump forward by fifty seconds was not announced"
+    player.publish_at(
+        1,
+        "Title",
+        told_last + Duration::from_secs(50),
+        true,
+        Duration::from_secs(5),
     );
+    wait_for_signal(&signals, "Seeked", "the jump forward by fifty seconds");
     let _ = settled(&signals);
     let again = told_last + Duration::from_secs(20);
-    player.publish(1, "Title", again, true);
-    std::thread::sleep(Duration::from_millis(900));
-    player.publish(1, "Title", again - Duration::from_millis(1200), true);
+    player.publish_at(1, "Title", again, true, Duration::from_secs(6));
+    wait_for_signal(&signals, "Seeked", "the jump to again");
+    let _ = settled(&signals);
+    player.publish_at(
+        1,
+        "Title",
+        again - Duration::from_millis(1200),
+        true,
+        Duration::from_secs(7),
+    );
     // One for the jump to `again`, one for the jump back.
-    let mut seeked = 0;
-    let back_end = Instant::now() + A_HANG;
-    while seeked < 2 {
-        let member = signals
-            .recv_timeout(back_end.saturating_duration_since(Instant::now()))
-            .expect("the jump to again and the jump back are announced");
-        if member == "Seeked" {
-            seeked += 1;
-        }
-    }
+    wait_for_signal(&signals, "Seeked", "the jump back");
     let rest = settled(&signals);
     assert!(
         !rest.iter().any(|member| return member == "Seeked"),

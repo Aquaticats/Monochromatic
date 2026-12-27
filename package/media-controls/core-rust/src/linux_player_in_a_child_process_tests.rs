@@ -59,6 +59,7 @@ fn player_in_a_child_process() {
     let controls = MediaControlsThread::spawn(identity, |request| {
         return println!("{ANSWER}request {request:?}");
     });
+    let origin = Instant::now();
     for line in std::io::stdin().lock().lines() {
         let command = line.expect("the test writes text");
         let fields: Vec<&str> = command.split('\t').collect();
@@ -72,6 +73,19 @@ fn player_in_a_child_process() {
                     position: Duration::from_millis(position.parse().expect("milliseconds")),
                     playing: *playing == "playing",
                 }));
+            }
+            ["publish-at", number, title, position, playing, at] => {
+                controls.publish_at(
+                    origin + Duration::from_millis(at.parse().expect("milliseconds")),
+                    Some(NowPlaying {
+                        track_number: number.parse().expect("a number"),
+                        title: (*title).to_string(),
+                        artist_line: "Folder".to_string(),
+                        duration: Some(DURATION),
+                        position: Duration::from_millis(position.parse().expect("milliseconds")),
+                        playing: *playing == "playing",
+                    }),
+                );
             }
             ["none"] => controls.publish(None),
             ["ping"] => println!("{ANSWER}pong"),
@@ -174,6 +188,23 @@ impl Player {
         self.command(&format!(
             "publish\t{number}\t{title}\t{}\t{state}",
             position.as_millis()
+        ));
+    }
+
+    /// Publishes at a moment the test names on the child's own clock.
+    pub(crate) fn publish_at(
+        &mut self,
+        number: u64,
+        title: &str,
+        position: Duration,
+        playing: bool,
+        at: Duration,
+    ) {
+        let state = if playing { "playing" } else { "paused" };
+        self.command(&format!(
+            "publish-at\t{number}\t{title}\t{}\t{state}\t{}",
+            position.as_millis(),
+            at.as_millis()
         ));
     }
 
