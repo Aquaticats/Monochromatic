@@ -21,6 +21,7 @@ import {
   symlink,
   writeFile,
 } from 'node:fs/promises';
+import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
 import {
@@ -192,6 +193,21 @@ async function writeTheScenario({ scenario, standInPrograms = {}, }: {
 },): Promise<Readonly<Record<string, string>>> {
   await rm(
     WORK,
+    {
+      recursive: true,
+      force: true,
+    },
+  );
+  // Every scenario reuses the same machine name under one home, so the run-owned note a failed create left for
+  // mvm's sweep is cleared between scenarios; the check world is the only place two runs share one name.
+  await rm(
+    join(
+      homedir(),
+      '.local',
+      'share',
+      'mvm',
+      'provider-records',
+    ),
     {
       recursive: true,
       force: true,
