@@ -21,9 +21,11 @@ import {
   type DependencyGraph,
   type PlanInput,
   type PushCheck,
-  type TestablePackages,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
-import { PACKAGE_TEST_RUNNER_NEEDS, } from '../dist/final/node/ci-push-checks-package-testing.mjs';
+import {
+  PACKAGE_TEST_RUNNER_NEEDS,
+  type TestablePackages,
+} from '../dist/final/node/ci-push-checks-package-testing.mjs';
 
 /**
  A runner name as Namespace gives it.
@@ -162,9 +164,8 @@ await describe({
   name: 'the machines field of the TypeScript jobs',
   children: [
     it({
-      name:
-        'reads an empty value and github as GitHub\'s machines, namespace as the Namespace ones, and refuses any other\n        word',
-      fn: () => {
+      name: 'reads github, namespace and an empty value, and refuses any other word',
+      fn: async () => {
         expect(machinesInputOf({ text: '', },),).toBe(MACHINES_INPUT_GITHUB,);
         expect(machinesInputOf({ text: 'github', },),).toBe(MACHINES_INPUT_GITHUB,);
         expect(machinesInputOf({ text: ' namespace ', },),).toBe(MACHINES_INPUT_NAMESPACE,);
@@ -175,7 +176,7 @@ await describe({
     },),
     it({
       name: 'names the needs a Namespace machine cannot meet, and lets the prepare-runner needs through',
-      fn: () => {
+      fn: async () => {
         expect(namespaceUnmetNeedsOf({
           folders: ['package/monorepo-task/core-exec',],
           needs: PACKAGE_TEST_RUNNER_NEEDS,
