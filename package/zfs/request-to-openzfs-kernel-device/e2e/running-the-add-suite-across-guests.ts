@@ -311,7 +311,12 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
   /**
    Wait until the archive's machine stands, so a suite that waits for its archive holds no guest.
    */
-
+  await waitForArchiveMachine({
+    options,
+    machineName: `${options.name}-archive`,
+    archiveBuild: archivePromise,
+    buildBoundMs: ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
+  },);
   /**
    Every guest's share started once the archive's machine stands, so their prepare overlaps its build.
    */
