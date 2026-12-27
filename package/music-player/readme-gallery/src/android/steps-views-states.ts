@@ -94,8 +94,8 @@ export function detailsSteps(): readonly AndroidStep[] {
     },
     {
       does: 'swipeUp',
-      fromYFraction: 0.75,
-      toYFraction: 0.35,
+      fromYFraction: 0.85,
+      toYFraction: 0.15,
     },
     {
       does: 'wait',

@@ -410,7 +410,9 @@ You can scroll the rest while **Close** stays in reach.
 Tap **Close**,
 tap outside the popup or use Back to return to the list.
 
-<img src="https://monochromatic-lfs.aquaticat.workers.dev/874aec8f2ac99bc06b2f13605e254789da654b22d58e26092469f224ad712191/package/music-player/asset/readme/android-details-fold-cover-light.avif" width="360" alt="File details on the cover display in the light theme"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/409b83c1983892db4a08026908ee5fae5a1d07c32648abac78bcb1c0a6ae5ca8/package/music-player/asset/readme/android-details-fold-cover-dark.avif" width="360" alt="File details on the cover display in the dark theme">
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/d578c12f5f1939dc8a33740dde3dc00bb5fbb5aebc7b2f1ee5b38476fa5baa00/package/music-player/asset/readme/android-details-fold-cover-light.avif" width="360" alt="The File details dialog on the cover display in the light theme, with the song's facts in columns."> <img src="https://monochromatic-lfs.aquaticat.workers.dev/4fa2d5dc5362ec8493772e7976b99060cb8b30f3748411a733760e2bb62181b0/package/music-player/asset/readme/android-details-fold-cover-dark.avif" width="360" alt="The File details dialog on the cover display in the dark theme, with the song's facts in columns.">
+
+<img src="https://monochromatic-lfs.aquaticat.workers.dev/07ad3ee8423d5f3b97244ee65a5cabb961f00000a37e902f2e7f5af6e0b7a03d/package/music-player/asset/readme/android-details-scrolled-fold-cover-light.avif" width="360" alt="The File details dialog scrolled to the levels, lyrics and links on the cover display in the light theme."> <img src="https://monochromatic-lfs.aquaticat.workers.dev/73dc71f05844d63d6aeed63eec5b1a76949ffcef249df7c284ced3c8bbcdbe09/package/music-player/asset/readme/android-details-scrolled-fold-cover-dark.avif" width="360" alt="The File details dialog scrolled to the levels, lyrics and links on the cover display in the dark theme.">
 
 Move to trash asks the platform's own confirmation,
 then takes the row out of the folder and offers Undo.
