@@ -86,6 +86,28 @@ shows why one signal can stand for several notices.
 The experiment used a local stand-in.
 Interactive delivery and recovery across restarts still need verification.
 
-No Bazel installation,
-log filter or additional dependency has been approved by these answers.
+## Journal entries recorded at 2026-12-27T05:05:55-05:00
+
+The owner answered “Q11 1 Q12 1 Q13 1”.
+Codex recorded the first option from each question.
+
+- **Selection**.
+  Start with an empty list.
+  The user names exact services and the minimum severity.
+  Only matching entries from readable logs belong in the inbox.
+  No service or severity was chosen for this machine.
+- **Contents**.
+  Store the timestamp,
+  source and severity in SQLite.
+  Retrieve the original diagnostic locally while it remains available.
+  The summary survives journal rotation.
+  Do not copy the raw message into the shared inbox.
+- **Routing**.
+  By default a matching entry adds a summary without notifying anyone.
+  An explicit rule may target a family or a session.
+  Only a configured session name or ID can request a wake.
+  Mentions in log text are always literal.
+
+The [journal examples](../planning/agent-wall/compare.html#journal-unit) use fictional services.
+No live journal filter or route was installed.
 No implementation or independent design review yet.
