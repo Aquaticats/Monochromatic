@@ -22,6 +22,7 @@ import {
   IAP_TUNNEL_MAX_DATA_FRAME,
   createIapTunnel,
   IapTunnelRefusedError,
+  isIapLookupFailedError,
   parseServerFrame,
   reconnectUrl,
 } from '../../../dist/final/node/index.mjs';
@@ -141,6 +142,172 @@ await describe({
         expect(server.connections(),).toBeGreaterThanOrEqual(2,);
         const got = Buffer.concat(server.sent.map((chunk,) => Buffer.from(chunk,)),);
         expect((got.length === large.length) || (got.length > 0),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'asks again when IAP does not know the instance yet and opens once it does',
+      fn: async () => {
+        await using server = await startIapTunnelServer({
+          token: 'test-token',
+          unknownInstanceTimes: 2,
+        },);
+        const tunnel = createIapTunnel({
+          baseUrl: server.url,
+          instance: 'mvm-dev',
+          notKnownRetryPauseMs: 20,
+          notKnownRetryBoundMs: 5_000,
+          onData: () => {},
+          port: 22,
+          project: 'proj-123',
+          tokenOf: () => Promise.resolve('test-token',),
+          zone: 'z',
+        },);
+        const startedAt = Date.now();
+        await tunnel.open();
+        const elapsedMs = Date.now() - startedAt;
+        tunnel.close();
+        expect(server.connections(),).toBeGreaterThanOrEqual(3,);
+        // The control that times the wait: two pauses of 20 ms had to pass before the third ask.
+        expect(elapsedMs,).toBeGreaterThanOrEqual(40,);
+      },
+    },),
+    it({
+      name: 'ends at the bound with the lookup failure when IAP never knows the instance',
+      fn: async () => {
+        await using server = await startIapTunnelServer({
+          token: 'test-token',
+          unknownInstanceTimes: 1_000,
+        },);
+        const tunnel = createIapTunnel({
+          baseUrl: server.url,
+          instance: 'mvm-dev',
+          notKnownRetryPauseMs: 30,
+          notKnownRetryBoundMs: 200,
+          onData: () => {},
+          port: 22,
+          project: 'proj-123',
+          tokenOf: () => Promise.resolve('test-token',),
+          zone: 'z',
+        },);
+        const startedAt = Date.now();
+        /**
+         The failure the bound ended with.
+         */
+        const caught = { value: undefined as unknown, };
+        try {
+          await tunnel.open();
+        }
+        catch (error: unknown) {
+          caught.value = error;
+        }
+        const elapsedMs = Date.now() - startedAt;
+        expect(isIapLookupFailedError(caught.value,),).toBe(true,);
+        expect(String(caught.value,),).toContain('4047',);
+        expect(String(caught.value,),).toContain('Failed to lookup instance',);
+        expect(elapsedMs,).toBeGreaterThanOrEqual(200,);
+        expect(elapsedMs,).toBeLessThan(2_000,);
+        expect(server.connections(),).toBeGreaterThanOrEqual(2,);
+      },
+    },),
+    it({
+      name: 'asks again twice and starts no gcloud when the tunnel process opens',
+      fn: async () => {
+        await using server = await startIapTunnelServer({
+          token: GCLOUD_LOCAL_TEST_TOKEN,
+          unknownInstanceTimes: 2,
+        },);
+        const started = spawn(
+          process.execPath,
+          [
+            CLI_PATH,
+            '--internal-iap-tunnel',
+            'project-id-secret',
+            'z',
+            'mvm-dev',
+            '22',
+          ],
+          {
+            env: {
+              ...process.env,
+              MVM_GCLOUD_COMMAND: JSON.stringify([process.execPath, '-e', 'process.exit(9)',],),
+              MVM_GCLOUD_IAP_NOT_KNOWN_PAUSE_MS: '20',
+              MVM_GCLOUD_IAP_NOT_KNOWN_BOUND_MS: '5000',
+              MVM_GCLOUD_IAP_TUNNEL_URL: server.url,
+            },
+            stdio: [
+              'pipe',
+              'pipe',
+              'pipe',
+            ],
+          },
+        );
+        let stderr = '';
+        started.stderr.on('data', (chunk: Buffer,) => {
+          stderr += chunk.toString('utf8',);
+        });
+        started.stdin.end();
+        const status = await new Promise<number>((resolve,) => {
+          started.once('close', (code,) => {
+            resolve(code ?? 1,);
+          },);
+        },);
+        expect(status,).toBe(0,);
+        expect(server.connections(),).toBeGreaterThanOrEqual(3,);
+        expect(stderr,).not.toContain('so gcloud makes it',);
+        expect(stderr,).not.toContain('project-id-secret',);
+      },
+    },),
+    it({
+      name: 'ends the tunnel process at the bound with the reason and starts no gcloud when IAP never knows the instance',
+      fn: async () => {
+        await using server = await startIapTunnelServer({
+          token: GCLOUD_LOCAL_TEST_TOKEN,
+          unknownInstanceTimes: 1_000,
+        },);
+        const started = spawn(
+          process.execPath,
+          [
+            CLI_PATH,
+            '--internal-iap-tunnel',
+            'project-id-secret',
+            'z',
+            'mvm-dev',
+            '22',
+          ],
+          {
+            env: {
+              ...process.env,
+              MVM_GCLOUD_COMMAND: JSON.stringify([process.execPath, '-e', 'process.exit(9)',],),
+              MVM_GCLOUD_IAP_NOT_KNOWN_PAUSE_MS: '20',
+              MVM_GCLOUD_IAP_NOT_KNOWN_BOUND_MS: '180',
+              MVM_GCLOUD_IAP_TUNNEL_URL: server.url,
+            },
+            stdio: [
+              'pipe',
+              'pipe',
+              'pipe',
+            ],
+          },
+        );
+        let stderr = '';
+        started.stderr.on('data', (chunk: Buffer,) => {
+          stderr += chunk.toString('utf8',);
+        });
+        started.stdin.end();
+        const startedAt = Date.now();
+        const status = await new Promise<number>((resolve,) => {
+          started.once('close', (code,) => {
+            resolve(code ?? 1,);
+          },);
+        },);
+        const elapsedMs = Date.now() - startedAt;
+        expect(status,).toBe(1,);
+        expect(stderr,).toContain('4047',);
+        expect(stderr,).toContain('Failed to lookup instance',);
+        expect(stderr,).not.toContain('so gcloud makes it',);
+        expect(elapsedMs,).toBeGreaterThanOrEqual(180,);
+        expect(elapsedMs,).toBeLessThan(2_000,);
+        expect(stderr,).not.toContain('project-id-secret',);
       },
     },),
     it({
