@@ -193,15 +193,17 @@ await describe({
         /**
          The failure the bound ended with.
          */
-        const caught: unknown = await tunnel.open()
-          .then(
-            () => undefined,
-            (error: unknown,) => error,
-          );
+        const caught = { value: undefined as unknown, };
+        try {
+          await tunnel.open();
+        }
+        catch (error: unknown) {
+          caught.value = error;
+        }
         const elapsedMs = Date.now() - startedAt;
-        expect(isIapLookupFailedError(caught,),).toBe(true,);
-        expect(String(caught,),).toContain('4047',);
-        expect(String(caught,),).toContain('Failed to lookup instance',);
+        expect(isIapLookupFailedError(caught.value,),).toBe(true,);
+        expect(String(caught.value,),).toContain('4047',);
+        expect(String(caught.value,),).toContain('Failed to lookup instance',);
         expect(elapsedMs,).toBeGreaterThanOrEqual(200,);
         expect(elapsedMs,).toBeLessThan(2_000,);
         expect(server.connections(),).toBeGreaterThanOrEqual(2,);
