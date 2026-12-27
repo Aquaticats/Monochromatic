@@ -181,7 +181,11 @@ internal fun playbackLevelText(measure: TrackMeasure?): String {
     }
     /** Magnitude of the reduction in tenths. */
     val magnitude: Long = abs(tenths)
-    return "$MEASURE_MINUS_SIGN${magnitude / PLAYBACK_LEVEL_TENTHS_PER_DB}.${magnitude % PLAYBACK_LEVEL_TENTHS_PER_DB} dB"
+    /** Whole decibels part of the rounded reduction. */
+    val wholeDb: Long = magnitude / PLAYBACK_LEVEL_TENTHS_PER_DB
+    /** Tenths remainder of the rounded reduction. */
+    val tenthDb: Long = magnitude % PLAYBACK_LEVEL_TENTHS_PER_DB
+    return "$MEASURE_MINUS_SIGN$wholeDb.$tenthDb dB"
 }
 
 /** The words File details uses when the player leaves a track at full level. */

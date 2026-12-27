@@ -489,7 +489,8 @@ private fun fileExtensionOf(track: Track): String {
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * const info = { handle: readFacts(openBounded(track)), sizeBytes: size, modifiedMillis: modified, createdMillis: created };
+ * const info = { handle: readFacts(openBounded(track)), sizeBytes: size, modifiedMillis: modified,
+ *   createdMillis: created };
  * ```
  */
 internal fun readTrackFileInfo(context: Context, track: Track): TrackFileInfo {
@@ -521,7 +522,12 @@ internal fun readTrackFileInfo(context: Context, track: Track): TrackFileInfo {
         null
     }
     if (descriptor == null) {
-        return TrackFileInfo(handle = 0L, sizeBytes = sizeBytes, modifiedMillis = modifiedMillis, createdMillis = createdMillis)
+        return TrackFileInfo(
+            handle = 0L,
+            sizeBytes = sizeBytes,
+            modifiedMillis = modifiedMillis,
+            createdMillis = createdMillis,
+        )
     }
     // What: `use` closes the descriptor after the native read returns or the bounded call gives up.
     // Why: The descriptor is closed in every case; Rust duplicates it and owns its own copy.
