@@ -100,9 +100,9 @@ impl Drop for ComApartment {
 /// What:
 ///     `OwnedPidl` owns a shell item identifier list allocated by the shell.
 /// Why:
-///     the parsed file identifier and its cloned folder identifier must be freed with `CoTaskMemFree`.
+///     the parsed folder and file identifiers must be freed with `CoTaskMemFree`.
 struct OwnedPidl {
-    /// The allocation returned by `SHParseDisplayName` or `ILClone`.
+    /// The allocation returned by `SHParseDisplayName`.
     pointer: *mut ITEMIDLIST,
 }
 
@@ -124,7 +124,7 @@ impl Drop for OwnedPidl {
     /// Why:
     ///     the shell allocates the list from the task memory allocator.
     fn drop(&mut self) {
-        // SAFETY: the pointer came from SHParseDisplayName or ILClone and is freed once.
+        // SAFETY: the pointer came from SHParseDisplayName and is freed once.
         unsafe { CoTaskMemFree(Some(self.pointer.cast::<std::ffi::c_void>().cast_const())) };
     }
 }
@@ -173,20 +173,43 @@ pub(crate) fn show(
 /// What:
 ///     `select_item` asks the shell to open `path`'s folder with `path` selected.
 /// Why:
-///     `SHOpenFolderAndSelectItems` takes the folder's PIDL and the child item's PIDL,
-///     so the path is parsed once and its last identifier split from its folder.
+///     `SHOpenFolderAndSelectItems` takes the folder's PIDL and the item PIDL,
+///     so the folder and the file each parse through the shell.
 ///
 /// # Errors
 /// Returns the shell call's own error text when parsing or selecting fails.
 fn select_item(path: &Path) -> Result<(), String> {
+    let Some(parent): Option<&Path> = path.parent() else {
+        return Err("the path has no parent folder".to_string());
+    };
+    let folder: OwnedPidl = parse_pidl(parent)?;
+    let item: OwnedPidl = parse_pidl(path)?;
+    let children: [*const ITEMIDLIST; 1] = [item.pointer()];
+    // SAFETY: both PIDLs are live and `children` holds the one item PIDL to select.
+    return match unsafe { SHOpenFolderAndSelectItems(folder.pointer(), Some(&children), 0) } {
+        Ok(()) => Ok(()),
+        Err(error) => Err(format!("SHOpenFolderAndSelectItems: {error}")),
+    };
+}
+
+/// What:
+///     `parse_pidl` turns one path into a shell item identifier list.
+/// Why:
+///     the shell's wide display-name parser handles spaces,
+///     commas,
+///     equals signs and Japanese names.
+///
+/// # Errors
+/// Returns the shell call's own error text when parsing fails.
+fn parse_pidl(path: &Path) -> Result<OwnedPidl, String> {
     let wide: Vec<u16> = wide_path(path);
-    let mut item_pointer: *mut ITEMIDLIST = std::ptr::null_mut();
-    // SAFETY: `wide` is null-terminated and `item_pointer` is writable.
+    let mut pointer: *mut ITEMIDLIST = std::ptr::null_mut();
+    // SAFETY: `wide` is null-terminated and `pointer` is writable.
     let parsed: windows::core::Result<()> = unsafe {
         SHParseDisplayName(
             PCWSTR(wide.as_ptr()),
             None::<&IBindCtx>,
-            &mut item_pointer,
+            &mut pointer,
             0,
             None,
         )
@@ -194,17 +217,12 @@ fn select_item(path: &Path) -> Result<(), String> {
     if let Err(error) = parsed {
         return Err(format!("SHParseDisplayName: {error}"));
     }
-    if item_pointer.is_null() {
+    if pointer.is_null() {
         return Err("SHParseDisplayName returned no item".to_string());
     }
-    let item: OwnedPidl = OwnedPidl {
-        pointer: item_pointer,
-    };
-    // SAFETY: `item` is a valid full PIDL for the lifetime of this function.
-    return match unsafe { SHOpenFolderAndSelectItems(item.pointer(), None, 0) } {
-        Ok(()) => Ok(()),
-        Err(error) => Err(format!("SHOpenFolderAndSelectItems: {error}")),
-    };
+    return Ok(OwnedPidl {
+        pointer,
+    });
 }
 
 /// What:
