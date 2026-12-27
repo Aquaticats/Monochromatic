@@ -1477,7 +1477,7 @@ await describe({
         expect(state[ROOT_CGROUP_PROCS],).toBe('',);
         expect(state[workerProcs],).toBe('1\n116\n141\n',);
         expect(state[jobControllers],).toBe('+cpu +io +memory +pids\n',);
-        expect(state['/sys/fs/cgroup/cgroup.subtree_control',],).toBe('+cpu +io +memory +pids\n',);
+        expect(state['/sys/fs/cgroup/cgroup.subtree_control'],).toBe('+cpu +io +memory +pids\n',);
         const calls = await commandCalls(fixture,);
         expect(hasCall({
           calls,
