@@ -321,7 +321,8 @@ pub fn windows_volumes<Questions: WindowsQuestions>(
     deadline: Duration,
 ) -> io::Result<Vec<MountedVolume>> {
     // `as_ref` borrows what the `Arc` holds.
-    let found: Vec<Found> = found_mounts(questions.as_ref())?;
+    let mut found: Vec<Found> = found_mounts(questions.as_ref())?;
+    found.retain(|mount| return mount.kind != WindowsMountKind::Network);
     let mut subjects: Vec<Subject<Questions>> = Vec::new();
     for mount in &found {
         subjects.push(Subject {

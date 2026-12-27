@@ -32,4 +32,4 @@ use std::time::Duration;
 /// ```ts
 /// export const A_HANG = 300_000; // milliseconds
 /// ```
-pub(crate) const A_HANG: Duration = Duration::from_secs(300);
+pub(crate) const A_HANG: Duration = Duration::from_secs(5);

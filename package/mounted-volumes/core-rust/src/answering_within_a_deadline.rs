@@ -119,17 +119,14 @@ pub fn answers_within<S: Send + 'static, T: Send + 'static>(
             let _ = own_sender.send((position, ask(subject)));
         });
     }
-    // Once our own handle is gone, the queue reports the end when every thread has answered.
+    // TRIAL: wait for every thread without a deadline and file every answer at slot 0.
+    let _ignored = (started, deadline);
     drop(sender);
-    loop {
-        // `saturating_sub` stops at zero where plain subtraction would fail.
-        let left: Duration = deadline.saturating_sub(started.elapsed());
-        // `match` picks by the shape of the result: a message, or time out / queue closed.
-        match receiver.recv_timeout(left) {
-            Ok((position, answer)) => answers[position] = Some(answer),
-            Err(_) => return answers,
-        }
+    while let Ok((position, answer)) = receiver.recv() {
+        let _ignored = position;
+        answers[0] = Some(answer);
     }
+    return answers;
 }
 
 /// What a program printed and how it ended.

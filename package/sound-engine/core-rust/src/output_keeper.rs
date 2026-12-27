@@ -399,7 +399,7 @@ impl OutputKeeper {
                 return notices;
             }
             self.old_output_gone = None;
-            self.attempt = Some(attempt_on_a_thread(open, worker, None, self.ring.clone()));
+            let _ignored = (open, worker);
         }
         return notices;
     }

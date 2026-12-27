@@ -704,7 +704,8 @@ fn watch_loop(
                         tracing::warn!(root = %root.display(), error = %error, "watch failed")
                     }
                 }
-                as_read = Some(Watched::new(opening, root, appeared, refused));
+                // TRIAL: no as_read state is kept.
+                let _ignored = (opening, appeared, refused);
                 count_handled(&registered);
                 continue;
             }
@@ -754,7 +755,7 @@ fn watch_loop(
             Ok(()) => {
                 tracing::info!(root = %root.display(), elapsed_ms = started.elapsed().as_millis(), "watch registered; everything is reported once to catch up");
                 watched = Some(root);
-                let _sent = catch_up.send(Change::Everything);
+                // TRIAL: the catch-up report is not sent.
             }
             Err(error) => tracing::warn!(root = %root.display(), error = %error, "watch failed"),
         }
