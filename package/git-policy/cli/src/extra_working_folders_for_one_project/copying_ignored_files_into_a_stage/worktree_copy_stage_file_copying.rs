@@ -317,6 +317,23 @@ pub(crate) fn copy_file_exclusive_with_waits(
             crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(source);
         let input: std::fs::File = match opened_source {
             Ok(file) => file,
+            Err(error) if is_out_of_open_files(&error) => {
+                // What: the process is out of open files, so the room is given back and the open waited out.
+                // Why:  the wait holds no room other copies could use, and a shortage elsewhere ends meanwhile.
+                drop(both);
+                if !wait_before_another_open_file_try(
+                    &mut waited,
+                    &mut pause,
+                    wait_total,
+                    longest_pause,
+                ) {
+                    return Err(CopyFileFailure {
+                        error,
+                        made_the_destination: false,
+                    });
+                }
+                continue;
+            }
             // What: the source could not be opened, so this copy created nothing at the destination.
             // Why:  a caller must not remove another command's file when the destination already holds one.
             Err(error) => {
@@ -332,6 +349,25 @@ pub(crate) fn copy_file_exclusive_with_waits(
             .open(destination);
         let output: std::fs::File = match created_destination {
             Ok(file) => file,
+            Err(error) if is_out_of_open_files(&error) => {
+                // What: the process is out of open files, so the source is closed and the room given back before
+                //       the copy waits and opens both files again.
+                // Why:  the wait holds no descriptor and no room another copy could use.
+                drop(input);
+                drop(both);
+                if !wait_before_another_open_file_try(
+                    &mut waited,
+                    &mut pause,
+                    wait_total,
+                    longest_pause,
+                ) {
+                    return Err(CopyFileFailure {
+                        error,
+                        made_the_destination: false,
+                    });
+                }
+                continue;
+            }
             // What: exclusive creation found a file already there, so this copy made nothing.
             // Why:  that file belongs to another command and must never be removed by this copy's caller.
             //
