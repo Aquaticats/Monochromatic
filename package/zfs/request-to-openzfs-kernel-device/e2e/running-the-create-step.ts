@@ -270,7 +270,6 @@ async function writeTheScenario({
     ...process.env,
     MVM_STAND_IN_ROOT: STATE_FOLDER,
     PATH: PATH_FOLDER,
-    ZFS_SUITE_OWNER_PID: String(process.pid,),
   };
 }
 

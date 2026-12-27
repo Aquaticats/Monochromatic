@@ -38,22 +38,30 @@ export const SUITE_OWNER_PID_ENV = 'ZFS_SUITE_OWNER_PID';
 //region The suite's process number and running children
 
 /**
- The process number a create names in `--end-with-process`: the suite's own when it handed one to this child step,
- otherwise this process.
+ The words that let a machine end with the suite: `--end-with-process` and the process number the suite handed down.
 
- @returns the process number
+ A create nobody handed a number gets no words. That is the recipe's single `create` step, which the wrapper's release
+ gate runs for a machine it goes on using: the step's own process is gone as soon as the machine stands, so naming it
+ let the next `mvm` command delete the machine under the gate (2026-12-27, four times within a minute of the create).
+
+ @returns the words, or none
 
  @example
  ```ts
- suiteOwnerPid(); // 12345
+ endWithTheSuiteWords(); // ['--end-with-process', '12345']
  ```
  */
-export function suiteOwnerPid(): number {
+export function endWithTheSuiteWords(): readonly string[] {
   /**
    The number the suite handed down, or Not a Number when none is readable.
    */
   const handed = Number((process.env[SUITE_OWNER_PID_ENV] ?? '').trim(),);
-  return (Number.isInteger(handed,) && (handed > 0)) ? handed : process.pid;
+  return (Number.isInteger(handed,) && (handed > 0))
+    ? [
+      '--end-with-process',
+      String(handed,),
+    ]
+    : [];
 }
 
 /**
