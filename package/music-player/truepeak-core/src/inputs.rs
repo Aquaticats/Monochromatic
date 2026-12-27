@@ -239,7 +239,9 @@ pub fn probe_inputs_from_read_at(
     policy: &Policy,
 ) -> (TrackProvenance, Option<Vec<usize>>) {
     let length = reader.size();
-    let mut source = At(reader);
+    let mut source = At {
+        reader,
+    };
     let sniffed = sniff_flac_prefix(length, &mut source);
     let is_flac = match sniffed {
         Ok(answer) => answer,
