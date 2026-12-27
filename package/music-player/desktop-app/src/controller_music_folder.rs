@@ -380,7 +380,7 @@ impl MusicFolderStart {
     ) -> Option<f32> {
         if let Ok(list) = self.measured.lock() {
             for (found, _, decision) in list.iter().rev() {
-                if found == path {
+                if found.as_path() == path {
                     return Some(decision.gain);
                 }
             }
