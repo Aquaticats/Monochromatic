@@ -56,6 +56,9 @@
 //!   made again before recovery reads its record.
 //! - `merge_isolation_round_waiting_for_a_forwarded_command.rs`:
 //!   the wait for an open merge before a command this wrapper forwards to native Git.
+//! - `merge_isolation_round_the_two_commits_and_the_editor.rs`:
+//!   the two commits,
+//!   the settings and the editor choice of one round.
 //! - `merge_isolation_round.rs`:
 //!   one round of an isolated merge:
 //!   the branch as it is now,
@@ -103,6 +106,10 @@ pub mod merge_isolation_round_tree_checks_after_the_rises;
 
 /// The wait for an open merge before a command this wrapper forwards to native Git.
 pub mod merge_isolation_round_waiting_for_a_forwarded_command;
+
+/// The two commits,
+/// the settings and the editor choice of one round.
+pub(crate) mod merge_isolation_round_the_two_commits_and_the_editor;
 
 /// One round of an isolated merge:
 /// the branch as it is now,
