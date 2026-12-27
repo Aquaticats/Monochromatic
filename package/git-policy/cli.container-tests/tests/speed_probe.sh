@@ -15,7 +15,9 @@ kill_service() {
   fi
 }
 
-# Build the wrapper.
+# Fetch the locked crates this machine's Cargo home lacks, then build the wrapper.
+cargo fetch --locked --manifest-path package/git-policy/cli/Cargo.toml
+cargo fetch --locked --manifest-path package/git-policy/cli.container-tests/Cargo.toml
 pants --no-pantsd export-codegen //package/git-policy/cli:native.build
 
 printf '[maintenance]\n\tauto = false\n' > "$SCRATCH/gitconfig"
