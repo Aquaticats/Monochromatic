@@ -3173,3 +3173,117 @@ account or owner machine name is written here.
   its `notes` folder was empty,
   UTM listed no `mvm-auto-trial-*` machine,
   and the disposable key folder was empty.
+
+## Dev tools in the Linux base on the Mac
+
+**Written by Claude**,
+2026-12-27,
+unapproved and non-final.
+Measured on host `m1` through the worktree's `node package/mvm/cli/src/cli.ts`,
+with a disposable `MVM_UTM_DATA_DIR` under the run's scratch folder and a short
+`XDG_RUNTIME_DIR`;
+one machine stood at a time,
+and the old baseline used a separate host root
+`/Volumes/MacData/mvm-mac-dev-tools-old` so the kept base stayed untouched.
+
+### The base and the real run
+
+The kept Linux base was made anew by the first run after commit `9921d378319`:
+its `base.json` holds `recipeDigest: e3017640963d9b9bea1c887da0a6832e` and
+`madeAt: 2026-12-27T01:45:17.557Z`.
+The run's command
+`uname -m; command -v node; node --version; git --version; cargo --version; echo MVM-OK`
+printed `aarch64`,
+`/usr/local/bin/node`,
+`v26.15.1`,
+`git version 2.56.1`,
+`cargo 1.103.0-nightly`,
+`cargo-shadow 0.1.5-alpha.68`,
+and `MVM-OK`;
+the run report was setup 388.24 s,
+command 0.10 s,
+longest setup part `asking, booting and first connection 243.92 s`,
+with base making included in that run's create.
+The run's copy was destroyed and UTM listed only the kept `mvm-base` stopped.
+
+### Time of a whole run-commit, two bases ready before each run
+
+Each run used the same command
+`uname -m; git log -1 --format=%h; ls package | head`,
+which names no pinned tool and so installs none during setup.
+The old base had no dev tools and was made by the old main code in the separate
+host root before the runs;
+the new base is the kept one with `madeAt: 2026-12-27T01:45:17.557Z`.
+
+- new,
+  2026-12-27T02:19:56Z:
+  setup 129.25 s,
+  longest setup part checkout 117.87 s,
+  command 0.00 s,
+  exit 0.
+- new,
+  2026-12-27T02:28:20Z:
+  setup 118.27 s,
+  checkout 105.97 s,
+  command 0.01 s,
+  exit 0.
+- old,
+  2026-12-27T02:33:42Z:
+  setup 164.79 s,
+  checkout 151.47 s,
+  command 0.00 s,
+  exit 0.
+- old,
+  2026-12-27T02:37:41Z:
+  setup 131.57 s,
+  checkout 119.02 s,
+  command 0.00 s,
+  exit 0.
+
+The order was new,
+new,
+old,
+old,
+not the requested old,
+new,
+old,
+new;
+the spread between two runs of one kind (new 118 to 129 s,
+old 132 to 165 s)
+is larger than the 3 to 36 s gap between the second new and second old run,
+so these four numbers do not rank the two bases.
+No base making was part of any of these four numbers.
+Afterwards the separate old host root and its UTM row were removed;
+only the kept base stood under `/Volumes/MacData/mvm`.
+
+### Green check and red proofs, 2026-12-27
+
+On a rented Beam machine from commit `4bd5f18c0ea`:
+`//package/mvm/cli:build` BUILD=0,
+`//package/mvm/cli:lint.types` TYPES=0,
+oxlint 0 warnings and 0 errors,
+OXLINT=0,
+`//:buildAndTest` on the changed test files passed:
+dev-tools-recipe 19 tests,
+dev-tools-recipe-pins 3,
+utm-base-freshness 8,
+utm.unit 29,
+utm-base 13,
+run-commit.unit 5.
+
+Four controls were shown red by patching the source inside the rented machine,
+then rebuilding and rerunning the one test file;
+each patch was restored after:
+
+- `row.name !== UTM_BASE_DISPLAY_NAME` changed to `startsWith`:
+  `deleteBaseRows removes only the exact mvm-base row` failed with
+  `expected [ 'UUID-OWNER' ] to deeply equal [ 'UUID-COPY', 'UUID-OWNER' ]`.
+- the `deleted.status !== 0` throw disabled:
+  `deleteBaseRows refuses with UTM's answer when a delete fails` failed with
+  `expected 'undefined' to include 'deleting the stale base row UUID-BASE…'`.
+- the `fresh !== undefined` branch of `chooseUtmBase` disabled:
+  `prefers a fresh base of this recipe over an older one` failed with
+  `expected { base: { …(2) }, kind: 'stale' } to deeply equal { base: { …(2) }, kind: 'fresh' }`.
+- `truncate -s` in the base build script changed to `echo no-truncate`:
+  `links the qemu-img helper to UTM frameworks` failed with
+  `expected 'set -e\nmkdir -p \'/Volumes/MacData/m…' to include 'truncate -s "$wanted_bytes" "$disk"'`.
