@@ -145,9 +145,13 @@ pub fn read_facts(
         }
     }
 
-    let has_moving_picture = tracks
-        .iter()
-        .any(|track| track.track_type() == Some(TrackType::Video));
+    let mut has_moving_picture = false;
+    for track in tracks.iter() {
+        if track.track_type() == Some(TrackType::Video) {
+            has_moving_picture = true;
+            break;
+        }
+    }
     let sound_bit_rate_bps = match audio_params {
         Some(params) => pcm_bit_rate_bps(
             params.codec,

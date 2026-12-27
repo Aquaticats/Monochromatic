@@ -66,6 +66,9 @@ A WebM,
 Matroska or MP4 file with a picture plays as sound:
 its first audio track plays,
 and a picture-only file is refused as having no audio track.
+The phone's own library (MediaStore) lists no films:
+that would need the permission to see videos and would put every camera video among the songs,
+so films are listed only from a chosen folder (D193).
 Seeking in a WebM or Matroska file retries from further back and opens the reader again before each retry after the first,
 because Symphonia 0.6.1's cue seek with a relative position lands late and keeps stale frames in its queue;
 see [Matroska cue seek](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md).

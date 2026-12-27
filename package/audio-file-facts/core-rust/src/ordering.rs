@@ -153,18 +153,30 @@ fn bit_rates(
     app: &KnownByTheApp,
     duration_secs: Option<f64>,
 ) -> (String, Option<String>) {
-    let moving_picture = facts.is_some_and(|present| present.has_moving_picture);
+    let mut moving_picture = false;
+    if let Some(present) = facts {
+        moving_picture = present.has_moving_picture;
+    }
     if moving_picture {
-        let known_sound_rate = facts.and_then(|present| present.sound_bit_rate_bps);
+        let known_sound_rate = match facts {
+            Some(present) => present.sound_bit_rate_bps,
+            None => None,
+        };
         if let Some(bits_per_second) = known_sound_rate {
-            let text = bit_rate_bits_text(bits_per_second).unwrap_or_else(|| "Unknown".to_string());
+            let text = match bit_rate_bits_text(bits_per_second) {
+                Some(text) => text,
+                None => "Unknown".to_string(),
+            };
             return (text, None);
         }
         let file_rate = match (app.size_bytes, duration_secs) {
             (Some(size_bytes), Some(seconds)) => average_bit_rate(size_bytes, seconds),
             _ => None,
         };
-        let file_text = file_rate.unwrap_or_else(|| "Unknown".to_string());
+        let file_text = match file_rate {
+            Some(text) => text,
+            None => "Unknown".to_string(),
+        };
         return ("Unknown".to_string(), Some(file_text));
     }
     let bit_rate = match (app.size_bytes, duration_secs) {
@@ -180,7 +192,10 @@ fn bit_rates(
         }
         _ => None,
     };
-    let text = bit_rate.unwrap_or_else(|| "Unknown".to_string());
+    let text = match bit_rate {
+        Some(text) => text,
+        None => "Unknown".to_string(),
+    };
     return (text, None);
 }
 

@@ -284,8 +284,11 @@ fn webm_reads_format_length_channels_and_tags() {
 /// A film whose sound track's rate its header fixes shows that rate under Sound and no whole-file rate.
 #[test]
 fn a_film_with_pcm_sound_shows_the_sounds_own_bit_rate() {
-    let facts = read_facts(Box::new(Cursor::new(mkv_film_file("A_PCM/INT/LIT"))), Some("mkv"))
-        .expect("the film reads");
+    let facts = read_facts(
+        Box::new(Cursor::new(mkv_film_file("A_PCM/INT/LIT"))),
+        Some("mkv"),
+    )
+    .expect("the film reads");
     assert!(facts.has_moving_picture);
     let groups = ordered_groups(Some(&facts), &app_for_tests());
     assert_eq!(
