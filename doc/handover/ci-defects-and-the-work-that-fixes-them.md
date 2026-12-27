@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T23:14:48-05:00.
+as of 2026-12-27T00:15:00-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -95,21 +95,28 @@ Being worked on:
   The guard inspections among them started again on every computer on 2026-12-26,
   but their cases name lines the source no longer has;
   the test that keeps the list runs on every push,
-  the annotation cases are mended on `main`,
-  and three open branches mend the rest,
-  those of the view,
-  the tile and the language:
-  `fix/ide-app-the-view-guard-cases-find-their-safeguards-again`,
-  `fix/ide-app-the-tile-guard-cases-find-their-safeguards-again`
-  and `fix/ide-app-the-language-guard-cases-find-their-safeguards-again`.
+  and all but five cases are mended on `main`.
+  `fix/ide-app-a-test-whose-child-runs-nothing-is-red` mends those five,
+  whose tests ran nothing
+  (see "Tests that pass without testing").
 - **The Android unit tests' leg** takes 12 to 14 minutes
   ([where the time goes, and what would shorten it](../planning/where-the-android-unit-tests-leg-spends-its-time.md)):
   the player's session keeps the Rust parts of the build cacheable between runs,
-  and `perf/monorepo-task-core-exec-the-android-checks-compile-no-unchanged-rust-crate`
+  and `perf/monorepo-task-core-exec-the-android-checks-keep-their-unchanged-rust-build`
   compiles none of them when nothing it reads has changed.
+  A first form of that,
+  on `perf/monorepo-task-core-exec-the-android-checks-compile-no-unchanged-rust-crate`,
+  took `build.native` from 251 to 0.1 seconds and Clippy from 86 to 0.1
+  (runs 52055513273 and 52057827876)
+  and is not taken,
+  because naming the key took 950 lines;
+  nobody waits less for either form,
+  since the app's own unit tests are the longest leg.
   Whether the split by task still fits is the question after that.
-- **The scanner's tests use the released scanner**
-  (`perf/monorepo-task-core-exec-the-scans-tests-use-the-released-scanner`).
+- **A red Rust crate names its first red test alone**,
+  because `cargo nextest run` stops there:
+  run 52059526475 ran 508 of the 832 tests of `ide/app` and named one of fifteen red ones.
+  `fix/monorepo-task-core-exec-a-red-crate-names-every-red-test` lets the job run a red crate to its end.
 - **The narrowed checks have not run yet**:
   no pull request has yet run with the checks narrowed for a version-only pull request
   or a new package-list entry,
@@ -461,6 +468,26 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   In work by the session that owns them.
 - **Five test files of `package/pi-shared/subagent-driver` pass without a user manager or Podman.**
   In work by the session that owns them.
+
+- **Fifteen language tests of `package/ide/app` ran nothing from 2026-11-26 on.**
+  Each starts its own test program again and asks for itself by name with `--exact`;
+  their file had been split,
+  the name was the old one,
+  and a test program that finds no such test ends well.
+  `fix/ide-app-a-test-whose-child-runs-nothing-is-red`
+  gives them their names back and lets `run_child` ask for a sign that the test ran;
+  all fifteen ran and passed in run 52059530011.
+  Other places that start themselves this way were looked at on 2026-12-27:
+  - in the packages of the Git session,
+    `cargo-shadow`,
+    `chromapm`,
+    `git-policy` and `async-prompt`,
+    none runs empty by that session's comparison with the lists the test programs print,
+    except that `async-prompt`'s names from a variable were not compared;
+  - the player's session found one of twelve that would stay green after a rename,
+    and mends it with its next release;
+  - `test/a-test-that-starts-itself-again-proves-that-it-ran` does the eight that are left,
+    the shared helper of `package/disposable-test-folders/core-rust` among them.
 
 Not a defect:
 `test.push-check` of `package/cargo-shadow/cli` leaves tests out and ends with success by the owner's decision of 2026-11-15,

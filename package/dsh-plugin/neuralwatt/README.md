@@ -1,5 +1,11 @@
 # dsh-plugin-neuralwatt
 
+> **Quiet** since 2026-12-26.
+> It works and stays in the workspace,
+> but nobody starts work on it unasked.
+> What a shared change breaks in it is repaired.
+> [What quiet means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#quiet).
+
 NeuralWatt provider for DSH:
 the plugin owns the `neuralwatt` provider route over the shipped `@deepseek-ai/dsh-llm-pi-ai` adapter,
 with the model list fetched live from the NeuralWatt API at activation.

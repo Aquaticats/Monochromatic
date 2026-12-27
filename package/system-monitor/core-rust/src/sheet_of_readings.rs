@@ -55,6 +55,14 @@ pub struct Reading {
     pub top: Option<f64>,
 }
 
+/// A number that nothing limits.
+pub fn without_an_end(value: f64) -> Reading {
+    return Reading {
+        value,
+        top: None,
+    };
+}
+
 /// What:
 ///     Every line seen so far,
 ///     and for each the reading of this moment or `None`.
@@ -124,6 +132,35 @@ impl Sheet {
         self.positions.insert(line.key.clone(), self.lines.len());
         self.lines.push(line);
         self.readings.push(Some(reading));
+    }
+
+    /// What:
+    ///     Writes a reading when there is one,
+    ///     and only adds the line when there is none yet.
+    /// Why:
+    ///     A speed needs two looks.
+    ///     Its graph can take its place at the first one,
+    ///     so nothing moves when the number arrives.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// putWhenKnown({ line, reading }: { line: Line; reading?: Reading }): void
+    /// ```
+    pub fn put_when_known(
+        &mut self,
+        line: Line,
+        reading: Option<Reading>,
+    ) {
+        if let Some(known) = reading {
+            self.put(line, known);
+            return;
+        }
+        if self.knows(&line.key) {
+            return;
+        }
+        self.positions.insert(line.key.clone(), self.lines.len());
+        self.lines.push(line);
+        self.readings.push(None);
     }
 
     /// Whether a line with this key was ever written.

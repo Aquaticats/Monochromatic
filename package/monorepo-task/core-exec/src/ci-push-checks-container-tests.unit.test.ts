@@ -1085,7 +1085,7 @@ await describe({
               addresses: ['//package/ide/app:test.cli', '//package/search-shadow/cli:test.container',],
               needs: CONTAINER_TEST_NEEDS,
             },),).toStrictEqual({
-              tools: ['zig',],
+              tools: [],
               libraries: ['ripgrep',],
             },);
           },

@@ -36,6 +36,7 @@ export function beamOfferArgs({
 },): VirtualCreateRequest {
   return {
     cpuTier: tier,
+    ...((args.endWithProcess === undefined) ? {} : { endWithProcess: args.endWithProcess, }),
     name: args.name,
     quotaWaitSeconds: 0,
     ...((args.image === undefined) ? {} : { image: args.image, }),
@@ -75,6 +76,7 @@ export function awsOfferArgs({
 },): VirtualCreateRequest {
   return {
     awsMarket: offer.market,
+    ...((args.endWithProcess === undefined) ? {} : { endWithProcess: args.endWithProcess, }),
     ...((args.forOneCommand === undefined) ? {} : { forOneCommand: args.forOneCommand, }),
     ...((args.image === undefined) ? {} : { image: args.image, }),
     location: offer.region,
@@ -122,6 +124,7 @@ export function beamContainerOfferArgs({
 },): VirtualCreateRequest {
   return {
     cpuTier: tier,
+    ...((args.endWithProcess === undefined) ? {} : { endWithProcess: args.endWithProcess, }),
     ...((args.forOneCommand === undefined) ? {} : { forOneCommand: args.forOneCommand, }),
     memoryGiB,
     name: args.name,
@@ -157,6 +160,7 @@ export function gcloudOfferArgs({
   readonly offer: GcloudPricedOffer;
 },): VirtualCreateRequest {
   return {
+    ...((args.endWithProcess === undefined) ? {} : { endWithProcess: args.endWithProcess, }),
     ...((args.forOneCommand === undefined) ? {} : { forOneCommand: args.forOneCommand, }),
     location: offer.zone,
     name: args.name,
@@ -202,6 +206,7 @@ export function gcloudRunOfferArgs({
   readonly offer: CloudRunPricedOffer;
 },): VirtualCreateRequest {
   return {
+    ...((args.endWithProcess === undefined) ? {} : { endWithProcess: args.endWithProcess, }),
     location: offer.region,
     memoryGiB: offer.memoryGiB,
     name: args.name,

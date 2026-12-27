@@ -6,6 +6,34 @@ It exists because KDE's System Monitor cannot show the used space of a ZFS pool
 ([KDE bug 420018](https://bugs.kde.org/show_bug.cgi?id=420018)).
 [The numbers](../core-rust/README.md) come from a package of their own.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://monochromatic-lfs.aquaticat.workers.dev/d350caeb7b17da02f72992335e5607ebdd1a370577dd60e9ebd5463962acb32f/package/system-monitor/app/asset/readme/page-dark.avif">
+  <img src="https://monochromatic-lfs.aquaticat.workers.dev/393edaceadb4a6c8e54ad2d10e60edb94144eb1438609deadde5ad3c65e9581f/package/system-monitor/app/asset/readme/page-light.avif" alt="The window at the first start, with a graph for everything the computer reports">
+</picture>
+
+Graphs can be moved,
+resized,
+merged,
+copied and hidden:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://monochromatic-lfs.aquaticat.workers.dev/9a8af10e2f7565706e4dad4a6eec54ac2ea070500035d030edb8e1ad66f1c05c/package/system-monitor/app/asset/readme/arranged-dark.avif">
+  <img src="https://monochromatic-lfs.aquaticat.workers.dev/b3418e3fc04d053949f533b584c6f0af4f6901107c173d254a29e6c20dd48fa5/package/system-monitor/app/asset/readme/arranged-light.avif" alt="Six large graphs: processor, memory, use and temperatures of a graphics card, a disk and Wi-Fi">
+</picture>
+
+## Releases
+
+[Every release](https://github.com/Aquaticats/Monochromatic/releases?q=system-monitor-v&expanded=true)
+has a program for Intel and AMD computers and one for ARM.
+Each one is tested,
+built and published by
+[a workflow](https://github.com/Aquaticats/Monochromatic/actions/workflows/system-monitor-release.yml).
+All of them are marked as pre-releases,
+because the program is still changing,
+so GitHub never shows one as the latest release.
+[How to install one](#install),
+and [how one is made](../../../doc/runbook/release-the-system-monitor.md).
+
 ## Start
 
 It needs a desktop that runs Wayland or X11,
@@ -96,10 +124,16 @@ The page scrolls.
   A reading above its limit makes the scale longer,
   and the line stays where the limit is.
 - The load is the average of the last minute.
+- The use of an AMD graphics card has a second line for its memory,
+  which tells whether the memory holds the card back.
+  The clock speed of that memory does not:
+  with several screens it stays at its highest step while the card has nothing to do.
+  Its graph starts hidden,
+  and the settings bring it back.
 - A graph that is too small for all of its text drops the scale first,
   then the names of the lines.
   The title and one value always stay.
-- The numbers of a scale are in the system's monospace font.
+- The numbers of a scale are in a font whose signs are all equally wide.
   The longest starts under the title,
   the others end where it ends,
   and the lines start right after them.
@@ -200,6 +234,10 @@ so those follow this program's own rules.
   merging and resetting,
   a message at the bottom offers to take just that back.
   It leaves after ten seconds or with the next change.
+- Reset:
+  in the menu and in the settings.
+  It puts every graph back to how it was at the first start,
+  and asks before it does.
 - Freeze:
   Ctrl+F or the menu stops the whole page at a moment,
   to look at it in peace.
@@ -268,7 +306,53 @@ total = true
   its graphs are left out,
   and everything else in it stays.
 
+The size of the window and whether it was maximized are kept in
+`~/.local/state/monochromatic-dev/system-monitor/window.toml`
+(or below `$XDG_STATE_HOME`).
+Where it was is kept too,
+if the desktop lets a program place its own window.
+X11 does,
+and Wayland does not.
+
+## How it starts
+
+The program does everything at once that can be done at once:
+
+- A thread takes the first look at the readings,
+  and names every line that there is.
+- A second one opens the graphics card.
+- Meanwhile the program reads its settings.
+  Its fonts are inside it.
+
+The window is made when both are done,
+so the first picture already has every graph with its newest values.
+If the first look takes longer than a second,
+for example because a network folder no longer answers,
+the window opens without waiting for it.
+Speeds and shares of time need two looks,
+so a second one follows after 200 ms,
+and then one each second.
+
+Measured on 2026-12-27 on a computer with 32 processor threads and two AMD graphics cards,
+which was busy with other work,
+in a hidden session of KWin,
+from the start of the program to the picture with all of its 107 graphs:
+104 ms in the middle of 15 starts,
+94 ms at best and 556 ms at worst.
+Version 0.1.0 took 500 ms,
+431 ms and 1,118 ms,
+in turns with it.
+[Where the time goes](design/README.md#the-launch).
+
 ## How it is drawn
+
+The program brings its fonts along:
+[Roboto Flex](font/roboto-flex-license.txt) for text and [Roboto Mono](font/roboto-mono-license.txt) for scales.
+So it never has to look through the fonts of a computer before its first picture,
+and the page looks the same everywhere.
+Only a name with letters of another script,
+like a disk called `写真`,
+makes it look for a font that has them.
 
 Slint 1.19 with FemtoVG on wgpu,
 as in `package/ide/app`.
@@ -308,6 +392,9 @@ and its share is what a graphics card would do instead.
 Memory grows until the graphs in view have a full history and then stays:
 two minutes later it was the same.
 
+On a Radeon RX 7600 the card works 9.4 ms of each second for the window
+([how that was measured](design/README.md#the-graphics-card)).
+
 ## What is not tested
 
 - Graphics cards from Nvidia and Intel:
@@ -316,9 +403,9 @@ two minutes later it was the same.
   because the only number at hand is what this program itself has allocated.
 - ARM computers:
   nobody has started the program on one.
-- What drawing costs on a real graphics card is not measured.
 - X11:
-  the automatic tests run on Wayland only.
+  the automatic tests run on Wayland only,
+  and nobody has looked whether the window comes back to its place there.
 - Used space of ZFS pools has no automatic test against a real pool,
   because the computers that run the tests have none.
   The tests cover the parts around the question to the kernel,

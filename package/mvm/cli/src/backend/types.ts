@@ -374,6 +374,12 @@ export type Backend = {
      */
     readonly deleteAfter?: string;
     /**
+     Process number the machine's record names as its owner: the record stands
+     before the provider is asked, and the next command on this provider ends
+     the machine once that process is gone.
+     */
+    readonly endWithProcess?: number;
+    /**
      Set for a machine made for one command, which `run` and `run-commit` destroy
      when the command ends. A backend whose provider can end a machine by itself
      gives such a machine an end no command still running meets, so a maker that

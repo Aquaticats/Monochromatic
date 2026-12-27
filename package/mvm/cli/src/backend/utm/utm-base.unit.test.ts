@@ -497,10 +497,6 @@ await describe({
     it({
       name: 'waits for another living process building here, says why and how long, and never ends it',
       fn: async ctx => {
-        /**
-         Lines the process streams and console saw.
-         */
-        const captured: string[] = [];
         const consoleSpies = (['log', 'info', 'warn', 'error', 'debug',] as const)
           .map(function spyConsole(method,) {
             return ctx.sinon.spy(console, method,);
@@ -530,17 +526,41 @@ await describe({
           },);
           await writeBaseNote({ pid: child.pid ?? 0, root: world.root, },);
           const built = ensureUtmBase({ alias: world.alias, },);
+          /**
+           Reads every line the process streams and console saw so far.
+
+           @returns the lines, one below the other
+           */
+          function linesSeen(): string {
+            return [
+              ...consoleSpies.flatMap(function linesOf(spy,) {
+                return spy.args.map(function oneLine(call,) {
+                  return call.map(String,).join(' ',);
+                },);
+              },),
+              ...[outSpy, errSpy,].flatMap(function chunksOf(spy,) {
+                return spy.args.map(function oneChunk(call,) {
+                  return String(call[0],);
+                },);
+              },),
+            ].join('\n',);
+          }
+          /**
+           What the build says while another living process holds the Mac.
+           */
+          const waitingLine = 'waiting for the Mac\'s hold for up to four minutes: a base bake holds it';
+          /**
+           When the look for that line ends; the line itself decides, because a busy computer takes its time to say it.
+           */
+          const deadline = Date.now() + 40_000;
+          while ((!linesSeen().includes(waitingLine,)) && (Date.now() < deadline)) {
+            // oxlint-disable-next-line no-await-in-loop -- one look at the lines per pause
+            await delay(20,);
+          }
+          expect(linesSeen(),).toContain(waitingLine,);
+          expect(linesSeen(),).toContain('about four minutes');
+          // Time in which a build that does not wait would touch the other machine.
           await delay(1_000,);
-          for (const spy of consoleSpies) {
-            for (const call of spy.args)
-              captured.push(call.map(String,).join(' ',),);
-          }
-          for (const spy of [outSpy, errSpy,]) {
-            for (const call of spy.args)
-              captured.push(String(call[0],),);
-          }
-          expect(captured.join('\n',),).toContain('waiting for the Mac\'s hold for up to four minutes: a base bake holds it');
-          expect(captured.join('\n',),).toContain('about four minutes');
           expect(await pathStands(marker,),).toBe(true,);
           const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
           expect(notes,).toHaveLength(1,);

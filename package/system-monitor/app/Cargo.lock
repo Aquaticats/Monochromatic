@@ -2685,7 +2685,7 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-system-monitor-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "monochromatic-dash-layout",
@@ -2700,6 +2700,7 @@ dependencies = [
  "toml_edit",
  "tracing",
  "tracing-subscriber",
+ "unicode-script",
 ]
 
 [[package]]

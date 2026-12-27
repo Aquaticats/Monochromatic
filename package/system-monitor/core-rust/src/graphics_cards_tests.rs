@@ -14,6 +14,17 @@
 /// import * as underTest from './graphics_cards.ts';
 /// ```
 use super::*;
+/// A stand-in for the kernel's files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AKernel } from './a_kernel_for_tests.ts';
+/// ```
+use crate::a_kernel_for_tests::{
+    AKernel,
+    titles_of,
+    value_of,
+};
 
 /// `#[test]` marks a test.
 /// `assert_eq!` fails when the two differ,
@@ -67,10 +78,40 @@ fn every_card_of_this_computer_has_a_name_for_its_sensors() {
     let mut cards: GraphicsCards = GraphicsCards::default();
     assert!(cards.names().is_empty(), "nothing was looked for yet");
     let mut sheet: Sheet = Sheet::default();
-    cards.read(&mut sheet);
+    cards.read(&KernelFolders::default(), &mut sheet);
     // A test computer may have no card, and then there is no line either.
     for line in sheet.lines() {
         let address: &str = line.key.split('/').nth(1).unwrap_or_default();
         assert!(cards.names().contains_key(address));
     }
+}
+
+/// The load of the memory stands beside that of the card,
+/// and a card that does not tell it gets no line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the memory of a card says how busy it is', () => ...);
+/// ```
+#[test]
+fn the_memory_of_a_card_says_how_busy_it_is() {
+    const ADDRESS: &str = "0000:03:00.0";
+    let kernel: AKernel = AKernel::new();
+    let mut sheet: Sheet = Sheet::default();
+    let names: CardNames = CardNames::from([(
+        ADDRESS.to_string(),
+        ("RX 7600".to_string(), "Navi 33".to_string()),
+    )]);
+    put_memory_use(ADDRESS, &kernel.folders, &names, &mut sheet);
+    assert!(sheet.lines().is_empty());
+    kernel.write(
+        &format!("sys/bus/pci/devices/{ADDRESS}/mem_busy_percent"),
+        "37",
+    );
+    put_memory_use(ADDRESS, &kernel.folders, &names, &mut sheet);
+    assert_eq!(titles_of(&sheet), ["RX 7600 use"]);
+    assert_eq!(
+        value_of(&sheet, &format!("graphics/{ADDRESS}/memory-use")),
+        Some(37.0)
+    );
 }

@@ -223,11 +223,16 @@ fn put_use(
     graph: &FirstGraph,
     sum: &'static str,
     threads: u32,
-    shares: Shares,
+    shares: Option<Shares>,
 ) {
+    // Without a look before this one the lines take their places and have no number yet.
+    let (user, system) = match shares {
+        Some(known) => (Some(percent(known.user)), Some(percent(known.system))),
+        None => (None, None),
+    };
     // An array of pairs; `for (a, b) in [...]` takes each pair apart, like `for (const [a, b] of [...])`.
-    for (name, value) in [("User", shares.user), ("System", shares.system)] {
-        sheet.put(line(graph, name, Some(sum), threads), percent(value));
+    for (name, reading) in [("User", user), ("System", system)] {
+        sheet.put_when_known(line(graph, name, Some(sum), threads), reading);
     }
 }
 
@@ -280,34 +285,43 @@ impl Processor {
                 }
             };
         // `take` moves the last look out and leaves `None`; the new one is put in at the end.
-        if let Some(before) = self.before.take() {
-            if let Some(shares) = shares_between(&before.total, &now.total) {
-                let graph = FirstGraph {
-                    key: "processor".to_string(),
-                    title: "Processor".to_string(),
-                    stacked: true,
-                    place: FirstPlace::of(Part::Processor, "", Shows::Use),
-                };
-                put_use(sheet, &graph, USE_OF_THE_PROCESSOR, 1, shares);
-                // The kernel's own documentation calls this number unreliable, and most of all that of a single thread:
-                // a program that waits runs on none of them. So only the whole processor has it.
-                sheet.put(line(&graph, "Disk wait", None, 1), percent(shares.waiting));
-            }
-            let threads: u32 = now.cpu_time.len() as u32;
-            // `zip` walks both lists side by side; `enumerate` adds the position.
-            for (number, (earlier, later)) in before.cpu_time.iter().zip(&now.cpu_time).enumerate()
+        let before: Option<KernelStats> = self.before.take();
+        let mut whole: Option<Shares> = None;
+        if let Some(earlier) = &before {
+            whole = shares_between(&earlier.total, &now.total);
+        }
+        let graph = FirstGraph {
+            key: "processor".to_string(),
+            title: "Processor".to_string(),
+            stacked: true,
+            starts_hidden: false,
+            place: FirstPlace::of(Part::Processor, "", Shows::Use),
+        };
+        put_use(sheet, &graph, USE_OF_THE_PROCESSOR, 1, whole);
+        let mut waiting: Option<Reading> = None;
+        if let Some(shares) = whole {
+            waiting = Some(percent(shares.waiting));
+        }
+        // The kernel's own documentation calls this number unreliable, and most of all that of a single thread:
+        // a program that waits runs on none of them. So only the whole processor has it.
+        sheet.put_when_known(line(&graph, "Disk wait", None, 1), waiting);
+        let threads: u32 = now.cpu_time.len() as u32;
+        // `enumerate` adds the position.
+        for (number, later) in now.cpu_time.iter().enumerate() {
+            let mut shares: Option<Shares> = None;
+            if let Some(earlier) = &before
+                && let Some(same_thread) = earlier.cpu_time.get(number)
             {
-                let Some(shares) = shares_between(earlier, later) else {
-                    continue;
-                };
-                let graph = FirstGraph {
-                    key: format!("thread/{number}"),
-                    title: format!("Thread {number}"),
-                    stacked: true,
-                    place: FirstPlace::of_thread(number, Shows::Use),
-                };
-                put_use(sheet, &graph, USE_OF_THREADS, threads, shares);
+                shares = shares_between(same_thread, later);
             }
+            let graph_of_the_thread = FirstGraph {
+                key: format!("thread/{number}"),
+                title: format!("Thread {number}"),
+                stacked: true,
+                starts_hidden: false,
+                place: FirstPlace::of_thread(number, Shows::Use),
+            };
+            put_use(sheet, &graph_of_the_thread, USE_OF_THREADS, threads, shares);
         }
         self.before = Some(now);
     }
@@ -351,6 +365,7 @@ impl Processor {
                         key: format!("thread-clock/{number}"),
                         title: format!("Thread {number} clock"),
                         stacked: false,
+                        starts_hidden: false,
                         place: FirstPlace::of_thread(number, Shows::Clock),
                     },
                 },

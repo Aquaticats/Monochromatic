@@ -1,8 +1,74 @@
-# Extend the repository's existing native Slint environment without changing terminal's image.
-FROM localhost/monochromatic/terminal
+# Build and test environment for the IDE.
+# The host may lack the headers and libraries that Slint needs, so cargo work runs inside this CachyOS image.
+# This is the development image. Shipped binaries are built from Containerfile.release (Ubuntu 24.04), because the glibc
+# of the build image sets the oldest glibc a released binary runs on (doc/decision/container-base-distro.md).
+# The base is CachyOS, unpinned: an upstream update that breaks this build is a bug to fix at once, never a reason to
+# pin. CACHYOS_IMAGE lets the caller choose the CPU-level variant of the image.
+ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest
+FROM ${CACHYOS_IMAGE}
+
+# Build tools:
+#   rustup-installed nightly Rust with clippy, not the distro's rust (the repository builds everything with
+#   the nightly pinned in chromapm.lock.json).
+#   git, curl, tar and xz fetch the language grammars and unpack the test runner.
+# Runtime libraries (Arch packages carry their headers, so no separate -devel packages exist):
+#   mesa, libglvnd, wayland, libxkbcommon for Slint winit/femtovg.
+#   fontconfig and freetype2 for Slint text rendering.
+#   noto-fonts (holds Noto Sans Mono) and noto-fonts-cjk for the glyphs of the editor.
+# --disable-sandbox: pacman's hook sandbox needs a network namespace that a rootless podman build cannot create, and without it
+# hooks (fontconfig cache, sysusers, ldconfig) fail silently (doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md).
+RUN pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed \
+      ca-certificates \
+      gcc \
+      git \
+      curl \
+      tar \
+      xz \
+      pkgconf \
+      mesa libglvnd \
+      wayland libxkbcommon \
+      fontconfig freetype2 \
+      noto-fonts noto-fonts-cjk \
+    && rm --recursive --force /var/cache/pacman/pkg/*
+
+# The toolchain is the one chromapm.lock.json pins (`.tools.rust.version`), so the image builds with what
+# developers and CI build with. The build context is this package directory, not the repository root, so the
+# lock cannot be read at build time: the caller reads that key and passes it as
+# `--build-arg RUST_TOOLCHAIN=` (package/test-harness/core-matrix/src/bin/locked-rust-toolchain.ts prints it); an empty value stops the build. A floating `stable` here gave the IDE image cargo 1.98, which
+# rejected manifests the repository's nightly accepts (doc/troubleshooting/cargo-1-98-inherited-default-features.md).
+ARG RUST_TOOLCHAIN
+RUN test -n "${RUST_TOOLCHAIN}" \
+    || { echo "RUST_TOOLCHAIN is empty: pass --build-arg RUST_TOOLCHAIN=<tools.rust.version of chromapm.lock.json>" >&2; exit 1; }
+ENV RUSTUP_HOME=/rustup
+RUN curl --proto '=https' --tlsv1.2 --silent --show-error --fail https://sh.rustup.rs \
+      | env CARGO_HOME=/usr/local sh -s -- -y --no-modify-path --profile minimal \
+          --default-toolchain "${RUST_TOOLCHAIN}" --component clippy
+
+# cargo-nextest is the test runner the `test` task invokes
+# (`cargo nextest run`). Install the prebuilt binary from get.nexte.st into
+# /usr/local/bin (already on PATH, persistent in the image) rather than
+# `cargo install cargo-nextest`, which would add a multi-minute source compile
+# to every image rebuild. The archive follows
+# the architecture of the machine.
+RUN arch="$(uname -m)" \
+    && case "$arch" in \
+      x86_64) nextest_url="https://get.nexte.st/latest/linux" ;; \
+      aarch64) nextest_url="https://get.nexte.st/latest/linux-arm" ;; \
+      *) echo "unsupported architecture: $arch" >&2; exit 1 ;; \
+    esac \
+    && curl --proto '=https' --tlsv1.2 --location --silent --show-error --fail "$nextest_url" \
+      | tar zxf - -C /usr/local/bin
+
+ENV CARGO_HOME=/cargo
+# Slint's experimental language surface used by the UI is compiled consistently
+# for build, lint, test, and run tasks. The markup uses none of the features, and
+# Slint 1.19.0 rejects the former boolean `1`, so the list is empty
+# (doc/troubleshooting/slint-lsp-experimental-features.md).
+ENV SLINT_ENABLE_EXPERIMENTAL_FEATURES=
+WORKDIR /work
 
 # Helix's grammar manager requests a C++ driver even for grammars whose generated parser is C.
-# Arch's gcc package already carries g++, which the terminal image installs, so only ripgrep is added here.
+# Arch's gcc package already carries g++, so only ripgrep is added here.
 # Search integration tests exercise the same ripgrep subprocess protocol as the native reader.
 # --disable-sandbox: pacman's hook sandbox needs a network namespace that a rootless podman build cannot create, and without it
 # hooks (fontconfig cache, sysusers, ldconfig) fail silently (doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md).
