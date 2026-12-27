@@ -322,6 +322,25 @@ so no template is listed or saved from one run to the next.
 A second run therefore pays the full machine create from the base,
 the full anonymous checkout of the commit and every tool the command's preparation installs,
 rather than booting a prepared template.
+The Linux base itself carries the repository's dev tools from the shared recipe and the same package lists as the other Linux images.
+Its file name and `.json` record carry the recipe digest,
+`ubuntu-24.04-amd64-<UTC timestamp>-<digest12>.vhdx`,
+and a base older than one day or made from another recipe is baked again in the background unit `mvm-hyper-v-dev-tools-base-bake.service` beside the run that found it,
+while that run keeps using the standing base.
+A run never takes a plain base while a base with this recipe's dev tools stands,
+even when the plain base is younger.
+Every bake starts from the newest plain base,
+made from the Ubuntu cloud image Canonical publishes now (compared through its `SHA256SUMS`);
+a new plain base is made when none stands or the publisher offers newer bytes.
+Removing old bases spares the newest plain one,
+takes older plain bases and older bases with tools once no child disk names them,
+and never takes a base of another recipe younger than a day.
+The guest writes success or failure and the last lines of its recipe log into a small status file on the base disk EFI partition and powers off;
+the host reads and removes that file after the machine stops,
+so a failed recipe ends the bake at once with those lines instead of waiting for the one-hour deadline.
+`run-commit` installs the workspace dependencies only when its command names a package or a pinned tool,
+as the other backends do;
+a command that names neither starts no workspace install.
 `run-commit` boots a Linux machine;
 `--image windows` is not accepted by it.
 
@@ -2469,6 +2488,20 @@ section `2. Startup`) and a real default `mvm run` on 2026-12-20 waited 31.729
 seconds from its first attempt,
 35.998 seconds after the machine was ready;
 120 seconds is 3.8 times the slower measured wait.
+mvm's own IAP tunnel asks again after a second while IAP closes the connect with
+code `4047` (`Failed to lookup instance`),
+for up to 60 seconds over all asks,
+says nothing about it unless that bound is reached,
+and falls back to `gcloud` only for failures asking again does not cure;
+the bound is 2.5 times the longest of five real machines measured on
+2026-12-26 and 2026-12-27,
+where IAP stopped answering 4047 between 17.839 and 23.741 seconds after the
+create returned.
+`MVM_GCLOUD_IAP_NOT_KNOWN_PAUSE_MS` and `MVM_GCLOUD_IAP_NOT_KNOWN_BOUND_MS`
+override the pause and the bound the same way.
+The kept connection's 120-second wait passes its remaining time into the tunnel
+and ends the opener at it,
+so the two waits do not add up.
 Any other SSH failure ends at once with its own words.
 A failed,
 interrupted or unreadable create removes its instance and any labelled disk it left;
@@ -5583,6 +5616,34 @@ the command does not start.
 Git and OpenSSH are built from source in the pinned releases,
 and the full set of Ubuntu packages is installed on Ubuntu,
 or of pacman packages on CachyOS.
+
+On the Mac the UTM base carries the same recipe for Arm (`devToolsRecipeOf` with `architecture: 'arm64'`):
+Node,
+pnpm,
+Pants,
+the linter,
+`cargo-shadow`,
+`cargo-nextest`,
+static Podman,
+git-lfs,
+rustup and the Rust toolchain use their `linux-arm64` or `aarch64` artifacts,
+with the same Ubuntu package list.
+The base records the recipe digest and the moment it was made.
+A base older than a day of an unchanged recipe is used at once while a fresh one is baked beside it in the background unit `mvm-utm-dev-tools-base-bake.service`,
+with output under a name of its own under `/Volumes/MacData/mvm/base-<moment>-<digest>`;
+the old base leaves once the fresh one is ready and no machine note stands on it.
+Removal takes only bases past a day and older bases of the same recipe,
+so a younger base of another checkout's recipe stays until its day ends and two checkouts never evict each other's fresh bases.
+Removal and a machine's final base look happen under the Mac's hold,
+a machine whose chosen base left before the copy chooses a standing base again,
+and a call with nothing to remove takes no extra wait.
+A call starting while a base bake holds the Mac's hold waits up to four minutes and prints a line naming the base bake and its about four minutes.
+Only a missing,
+damaged or other-recipe base makes a call wait,
+with a line saying why and that making a base takes about four minutes.
+The Mac holds the maker's base and a run's machine together,
+and the fixed unit name and the host hold let only one base be made at a time.
+`mvm --backend utm run-commit` prepares its guest with the Arm recipe so it skips the install when the base's manifest matches.
 
 The recipe's Git stands at `/usr/local/bin/git` and at `/usr/bin/git`.
 On Ubuntu the recipe diverts `/usr/bin/git` locally with `dpkg-divert` to `/usr/bin/git.distrib`,

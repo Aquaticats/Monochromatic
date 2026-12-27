@@ -349,7 +349,7 @@ pub(super) fn install_from_the_command_line(
     let allows: &str = if Path::new(COMMAND).exists() {
         "this version of secret takes the place of the installed one; your secrets and the rules stay as they are"
     } else {
-        "secret is installed, which is the command, its service, a setting for sudo and the folder ~/.config/secret"
+        "secret is installed, which is the command, its service, settings for sudo and Podman and the folder ~/.config/secret"
     };
     let code: i32 = ThroughSudo::prepare(&this_program()?, &for_sudo)?.wait(allows)?;
     if code != 0 || !somebody_is_there() {

@@ -994,15 +994,15 @@ Tests never reach a real desktop or a real GitHub:
 `src/daily-update-plugin-bundles.unit.test.ts` and
 `src/daily-update-plugin-bundles-failures.unit.test.ts` cover taking the plugin bundles for the update commit,
 `src/daily-update-issues.unit.test.ts` the issue and its publishing,
-`src/daily-update-notification.unit.test.ts` reads the notification's call on a private bus,
-where a process of its own posts it,
+`src/daily-update-notification.unit.test.ts` hands the notice to a stand-in for the posting library,
+whose own tests post on a private bus,
 and `src/daily-update-whole-path.expensive.unit.test.ts` runs the real entry point over a disposable repository with
 recording stand-ins for `gh`,
 `pants` and the compilers,
 and a notification service on a private bus,
 and fails when the run starts a check.
-The last two post to the notification package's recording service,
-so they need Cargo,
+That suite posts to the notification package's recording service,
+so it needs Cargo,
 `dbus-daemon` and that package built.
 The whole-path suite is opt-in,
 so a plain `test:unit` skips it.
@@ -1459,6 +1459,27 @@ On a Namespace machine it gives the job what a GitHub machine has and what the c
   gives a job without `XDG_RUNTIME_DIR` the folder `/run/user/<uid>` and appends the variable to `GITHUB_ENV`,
   and installs `ninja-build` and `strace`.
 
+The machine runs a job in a container.
+Without `container.privileged=true` neither `bwrap` nor a container build works in it
+(run 51946432103);
+with it all but two of the crates' tests pass there that failed without:
+`orca_firefox_browser` of `nested-wayland-session/cli` and `du_total` of `search-shadow/cli`
+(run 51947658861).
+It has no `pwsh` and no systemd;
+the image `ubuntu-24.04-systemd` has a user manager
+(run 51938253248),
+and only `cargo-shadow/cli` and `pi-shared/subagent-driver` ask for one.
+
+`namespacelabs/nscloud-cache-action` is not among the actions the repository allows;
+bind mounts of folders below `/cache` do the same.
+A job on such a machine gets a token for the owner's Namespace account.
+A runner profile limits what it may do
+(`access_level`,
+set with `nsc github profile update --spec_file`),
+a label cannot.
+[An unknown feature name is ignored][namespace-features-unknown],
+so a job checks for what it asked for.
+
 The file-time list at `<home>/.cargo/file-times.json`,
 beside the Cargo build folder,
 records for every tracked checkout file its path,
@@ -1486,6 +1507,8 @@ A change of what the list means gives the volumes a new name again.
 A new name costs a day of slow runs:
 [a volume lies on the computer whose job wrote it][namespace-volumes] and spreads to the others job by job,
 and a machine on a computer without it starts with an empty one.
+A volume reaches the next job about a minute after the one that wrote it;
+a job before that starts with an empty one.
 After the rename of 2026-12-26 that met 10 of the next 14 Rust jobs,
 where 3 of 18 had been empty before.
 So rename only when the old builds would be wrong,
@@ -1513,6 +1536,13 @@ from rerunning after an unchanged install.
 - The checkout's commit time takes no part:
   a cache volume can hold a build newer than the commit a later job checks out,
   and a changed file from that older commit still gets the present time and rebuilds.
+
+Measured over all crates,
+a second run compiled 77 crates where the first compiled 8,164,
+and took 9.5 minutes (runs 52023140444 and 52019543841),
+where a run with a full cache had taken 17.
+The window apps' tests took 163 seconds at most where they had taken 387 with an empty volume
+(runs 52027759717 and 52026220416).
 
 What breaks it:
 
@@ -2873,6 +2903,7 @@ and the next one is linted
 which holds the tasks of the package,
 Rust,
 container and browser tests to their limits as well).
+A container that a stopped task started still runs until its job ends.
 
 Each run's exit status and its last `Found <warnings> warnings and <errors> errors.` summary line decide the verdict:
 a run not exiting zero or with no summary fails the check,
@@ -3055,6 +3086,56 @@ compared by its Pants address,
 and a task an entry of `ci-push-checks-tested-package-exemptions.data.ts` names with what keeps it from running on a hosted runner.
 `src/ci-push-checks-package-tests.unit.test.ts` fails when an entry names a task that no longer exists,
 and when a type check left to a step of the workflow is no longer run by one.
+
+#### Running a package's small tasks in one Pants call
+
+A package's other lint tasks and other test tasks that may run side by side run together in one
+`pants --no-pantsd export-codegen` call when there are two or more of them
+(`ci-push-checks-package-tests-judged-runs.ts`,
+`ci-push-checks-package-tests-joint-call.ts`).
+The call runs before the window test when it holds a lint task,
+and after the window test when only test tasks share it.
+A package with one such task runs that task alone as before.
+Each task's `task-time <task> <milliseconds>` line holds the time Pants prints on its own completed line for that
+address in the joint call or in an earlier call of the package,
+not the whole call's time;
+when Pants cached an empty wrapper's own line,
+its dependencies' completed times are added.
+
+A joint call is green only when it ends with status 0,
+prints no line that Pants ran no target,
+and prints a completed
+line for every task or one of the targets it runs after.
+Otherwise,
+including when one address matched nothing while another ran,
+each task in the call runs once more alone,
+so the red task is named with its own output and a task that ran nothing becomes red with `its test task ran no target`.
+When the call failed and every task then passes alone,
+the task Pants named as failed stays red:
+it shares something with the others or judges by time,
+and a pass alone would hide that until the next run.
+
+Tasks that cannot share a call run alone,
+each with its reason in
+`src/ci-push-checks-package-tests-serial-tasks.data.ts`:
+
+- `//package/music-player/design:verify:cover-picker:revisit` writes `questions/cover-picker-revisit.html`,
+  which `//package/music-player/design:lint:cover-picker:revisit` reads.
+- `//package/music-player/design:verify:first-run:access` writes `questions/first-run-access.html`,
+  which `//package/music-player/design:lint:first-run:access` reads.
+- `//package/music-player/design:verify:search:filename-comparison` writes
+  `questions/search-filename-comparison.html`,
+  which `//package/music-player/design:lint:search:filename-comparison` reads.
+- `//package/music-player/design:verify:template-editor` writes `questions/template-editor.html`,
+  which `//package/music-player/design:lint:template-editor` reads.
+- A `run_shell_command` target,
+  as `//package/monorepo-task/core-exec:lint:parse` is,
+  runs alone because Pants runs it
+  through `run`,
+  one target a call,
+  and `export-codegen` runs nothing for it.
+
+The cases are in `src/ci-push-checks-package-tests-joint-call.unit.test.ts`.
 
 #### Window tests
 
@@ -3248,8 +3329,12 @@ with `composite` off),
 so its status alone answers.
 The tests run whatever the type check answered,
 so one push names both,
-and each further test task runs whatever the one before answered.
+and the further tasks run in one call when they may share one,
+alone otherwise,
+and each alone once more when a joint
+call is red.
 The log holds a `task-time <task> <milliseconds>` line for each of those further tasks,
+from its completed line in the joint call or from its own run,
 which is what a task's place on the list of tasks no job runs is weighed by.
 The check reads no `[PASS]` line,
 and needs none:
@@ -3385,6 +3470,7 @@ each with its reason.
 
 Every package of a leg is built and tested in one checkout,
 so a test that walks the repository sees what the leg built before it.
+Nothing keeps packages that share a costly build together on one machine yet.
 
 ### The browser tests check
 
@@ -3557,6 +3643,12 @@ There the crate with the longest listed time starts first,
 and the crates whose needs name `runs-alone` run after all others.
 `ci-push-checks-where-the-rust-jobs-run.ts` decides it in the plan,
 from the measured times of the selected packages.
+Those times come from runs over every package,
+where an earlier crate has compiled what a later one shares.
+A part run took Clippy more than twice as long for the same crates
+(runs 52038703240 and 52046965297),
+so the plan counts them twice
+(`RUST_LINT_TIMES_LONGER_IN_A_PART_RUN` in `ci-push-checks-rust-lint-shards.ts`).
 The plan writes the choice into the check's matrix leg as `namespace`,
 which the job's `runs-on` and its last step read,
 so the number of legs and the machine always fit each other.
@@ -3645,6 +3737,8 @@ The measured-time line keeps the form `measured-time rust-lint <folder> <millise
 
 The list `ci-push-checks-rust-lint-times.data.json` holds GitHub's times,
 one crate after another.
+A new crate has no listed time until a night has run;
+`package/system-monitor/app` alone took 333 seconds where the plan expected 20.
 The job prints the measured-time line only when it ran one crate at a time,
 which is how GitHub's machines of 4 processors and 16 GiB run,
 and prints none when crates ran beside each other,
@@ -3682,6 +3776,11 @@ because the two would share one record.
 The two checks share no build as they stand:
 29 of the 83 `lint.clippy` targets lint the release profile (counted on 2026-12-25),
 and Pants hands a task no `CARGO_TARGET_DIR`.
+Pants gives Cargo only `PATH`,
+`HOME`,
+`CARGO_HOME` and `RUSTUP_HOME`,
+so a build folder set in the job's environment does not reach Clippy;
+a `.cargo/config.toml` one folder above the checkout does.
 `cargo clippy` in the dev profile,
 run by hand in the folder the closure rule had just built,
 took 72 s for `git-policy/cli` where its target took 310 s,
@@ -4381,6 +4480,9 @@ So a new package is fuzzed from the next night on.
 the tasks a hosted runner cannot run,
 each with its reason,
 and the tools and crates a package's tasks need first.
+The night leaves out the Git wrapper's smoke run,
+whose instrumented build needs more memory than a hosted machine has,
+with the wrapper's session.
 
 #### What a night selects
 
@@ -4537,6 +4639,10 @@ onto the lightest shard,
 so every selected package is in exactly one shard
 and no run starts more shards than it has families;
 `src/ci-push-checks-closure-rust.unit.test.ts` controls those properties.
+A shard aims for twenty minutes.
+A run that one shard would hold for longer than ten takes a second one,
+because GitHub has machines to spare then
+(`CLOSURE_SHORT_SHARD_TARGET_MILLISECONDS` and `CLOSURE_SHARDS_WHILE_MACHINES_ARE_FREE`).
 `src/ci-push-checks-closure-changed.ts` warms the driver with the same command `lint-monochromatic-lint.ts` runs,
 fetches each package's locked Cargo dependencies,
 then runs `monochromatic-lint` over the package folder with the repository's own `monochromatic-lint.config.jsonc`,
@@ -4581,11 +4687,16 @@ Families run beside each other in `src/ci-push-checks-closure-package-pool.ts` t
 as many as the machine's processors and memory hold,
 and the packages of one family run one after another in its folder because Cargo locks a target folder.
 The pool removes a family's folder when its packages are done.
+A GitHub machine of four processors checks one family at a time,
+so there all families share the folder `closure-rule-target` itself:
+a folder for each cost about 33 seconds of building the rule's library again for every family
+(run 52046965297,
+where even `package/waiting-in-tests/core-rust` took 33).
 Each package's output stays one group,
 and a measured time is reported only when the pool ran one package at a time.
-Before families had folders of their own,
-a shard shared one folder across all its packages,
-so each package compiled the library again,
+Before that,
+each package had a folder of its own,
+so each compiled the library again,
 and every dependency another package already had.
 
 On 2026-12-26 run 51983480556 checked all 80 packages on one Namespace machine of 16 processors and 32 GiB,
@@ -6392,6 +6503,8 @@ commands' `--version` output;
 every other manifest in its range is ignored.
 `src/ci-push-checks-version-and-changelog-only-changes.unit.test.ts` holds each check kind and the recorded range of
 the last version pull request to that rule.
+A list of measured times only divides work over machines,
+so a change to one selects no check and no package.
 
 A change of `.github/workflows/push-checks.yml` is judged per check.
 The check's job comes from the `job` of its `CHECK_CATALOGUE` entry.
@@ -6530,3 +6643,4 @@ bash-output-filter:
   forwarding 94464 bytes after it unfiltered
 
 [namespace-volumes]: https://namespace.so/docs/architecture/storage/cache-volumes#cache-hits-and-misses
+[namespace-features-unknown]: ../../../doc/troubleshooting/namespace-features-in-github-jobs-have-other-names-than-in-nsc-and-an-unknown-one-is-ignored.md

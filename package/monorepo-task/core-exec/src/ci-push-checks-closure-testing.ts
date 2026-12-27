@@ -44,6 +44,8 @@ export {
 export {
   CLOSURE_MEASURED_SETUP_MILLISECONDS,
   CLOSURE_SHARD_TARGET_MILLISECONDS,
+  CLOSURE_SHARDS_WHILE_MACHINES_ARE_FREE,
+  CLOSURE_SHORT_SHARD_TARGET_MILLISECONDS,
   closureFamiliesOf,
   closureFamilyOf,
   closurePackageMillisecondsOf,
@@ -53,6 +55,7 @@ export {
 } from './ci-push-checks-closure-shards.ts';
 export {
   closureBuildEnvironmentOf,
+  closureBuildFamilyOf,
   closureFamilyTargetFolderOf,
   removeClosureBuildFolderOf,
 } from './ci-push-checks-closure-build-folder.ts';

@@ -7,6 +7,7 @@
  @module
  */
 
+import { DEFAULT_LINUX_DISK_GIB, } from '../size-request.ts';
 import { posixQuote, } from './utmctl.ts';
 
 //region Tunables
@@ -17,6 +18,12 @@ import { posixQuote, } from './utmctl.ts';
  `dlopen` with `@rpath/zstd.1.framework` not found, so it is linked in.
  */
 export const UTM_QEMU_IMG_HELPER_RPATH = '/Applications/UTM.app/Contents/Frameworks';
+
+/**
+ Bytes in one gibibyte, turning the shared default disk size into bytes for
+ `truncate`.
+ */
+const BYTES_PER_GIBIBYTE = 1_073_741_824;
 
 /**
  Arguments `sed` needs to remove netplan's `match:`, `macaddress:` and
@@ -98,6 +105,12 @@ if [ ! -x efi-store ] || [ "$(cat efi-store.source.sha256 2>/dev/null)" != "${ef
 fi
 if [ ! -f ${bundle}/Data/disk.raw ]; then
   ./qimg convert -f qcow2 -O raw -S 4k ${imageName} ${bundle}/Data/disk.raw
+fi
+disk=${posixQuote(`${bundle}/Data/disk.raw`,)}
+wanted_bytes=${String(DEFAULT_LINUX_DISK_GIB * BYTES_PER_GIBIBYTE,)}
+current_bytes="$(stat -f %z "$disk")"
+if [ "$current_bytes" -lt "$wanted_bytes" ]; then
+  truncate -s "$wanted_bytes" "$disk"
 fi
 if [ ! -f ${bundle}/Data/seed.iso ]; then
   hdiutil makehybrid -iso -joliet -default-volume-name cidata -o ${bundle}/Data/seed.iso seed

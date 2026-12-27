@@ -48,6 +48,36 @@ export {
   type UtmBaseRecord,
 } from './utm-base.ts';
 export {
+  bakeUtmBase,
+  bakeUtmBaseFromEnvironment,
+  UTM_BASE_BUILD_ESTIMATE,
+} from './utm-base-bake.ts';
+export {
+  UTM_BASE_BAKE_HOST_ENV,
+  UTM_BASE_BAKE_START_ENV,
+  UTM_BASE_BAKE_UNIT,
+  startUtmBaseBake,
+} from './utm-base-bake-start.ts';
+export {
+  chooseUtmBase,
+  UTM_BASE_MAX_AGE_MS,
+  utmBaseNeedsRebuild,
+  type UtmBaseChoice,
+  type UtmBaseForChoice,
+} from './utm-base-freshness.ts';
+export {
+  baseFolderStands,
+  removeOldBases,
+} from './utm-base-folders.ts';
+export { standingBaseForCopy, } from './utm-base-before-copy.ts';
+export {
+  BASE_RECORD_FILE,
+} from './utm-base-record.ts';
+export {
+  deleteBaseRows,
+  UTM_BASE_DISPLAY_NAME,
+} from './utm-base-rows.ts';
+export {
   makeUtmMachine,
   UTM_COPY_RESIZE_COMMAND,
   utmCopyMakerScript,

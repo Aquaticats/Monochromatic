@@ -28,8 +28,8 @@ import {
   NO_FRAME,
 } from './iap-tunnel-queue.ts';
 import {
+  reconnectContextOf,
   reconnectUntilWindowEnds,
-  type TunnelReconnectContext,
 } from './iap-tunnel-reconnect.ts';
 import {
   IapTunnelRefusedError,
@@ -38,10 +38,11 @@ import {
   type TunnelState,
 } from './iap-tunnel-types.ts';
 import {
-  IapWebSocketHandshakeError,
-  openIapWebSocket,
-  type IapWebSocket,
-} from './iap-tunnel-websocket.ts';
+  iapNotKnownBoundMs,
+  iapNotKnownPauseMs,
+  openTunnelSocket,
+} from './iap-tunnel-not-known.ts';
+import { openTunnelSocketAttempt, } from './iap-tunnel-open-socket.ts';
 
 //region Constants
 
@@ -51,10 +52,6 @@ import {
  */
 const ACK_DELAY_BYTES = 2 * IAP_TUNNEL_MAX_DATA_FRAME;
 
-/**
- Longest the initial handshake and connect answer may take.
- */
-const CONNECT_TIMEOUT_MS = 30_000;
 
 /**
  Default longest wait for queued bytes to drain on input end.
@@ -233,15 +230,24 @@ export function createIapTunnel(options: IapTunnelOptions,): IapTunnel {
   /**
    Handles a socket that ended.
 
+   @param closeCode - WebSocket close code the server sent, or 0 when none came
+
    @param reason - why it ended
    */
-  function onSocketEnd(reason: string,): void {
+  function onSocketEnd({
+    closeCode,
+    reason,
+  }: {
+    readonly closeCode: number;
+    readonly reason: string;
+  },): void {
     if (state.closed)
       return;
     if (!state.connected) {
       state.waiter
         ?.reject(new IapTunnelRefusedError(
           `the tunnel connection ended before its handshake answer (${reason})`,
+          closeCode === 0 ? undefined : { closeCode, },
         ),);
       delete state.waiter;
       return;
@@ -250,20 +256,13 @@ export function createIapTunnel(options: IapTunnelOptions,): IapTunnel {
       return;
     state.connected = false;
     delete state.socket;
-    /**
-     Reconnect context of this tunnel.
-     */
-    const reconnectContext: TunnelReconnectContext = {
-      ...(options.baseUrl === undefined ? {} : { baseUrl: options.baseUrl, }),
-      ...(options.reconnectInitialDelayMs === undefined ? {} : { reconnectInitialDelayMs: options.reconnectInitialDelayMs, }),
-      ...(options.reconnectWindowMs === undefined ? {} : { reconnectWindowMs: options.reconnectWindowMs, }),
-      failAll,
-      openReconnect,
-      state,
-      zone: options.zone,
-    };
     void reconnectUntilWindowEnds({
-      context: reconnectContext,
+      context: reconnectContextOf({
+        failAll,
+        openReconnect,
+        options,
+        state,
+      },),
       firstReason: reason,
     },);
   }
@@ -282,75 +281,14 @@ export function createIapTunnel(options: IapTunnelOptions,): IapTunnel {
     readonly kind: 'connect' | 'reconnect';
     readonly url: string;
   },): Promise<void> {
-    /**
-     Bearer token for this connection.
-     */
-    const token = await options.tokenOf();
-    /**
-     Settles when the answer frame arrives or the bound passes.
-     */
-    const handshake = Promise.withResolvers<void>();
-    state.waiter = {
-      reject: handshake.reject,
-      resolve: handshake.resolve,
-    };
-    state.generation += 1;
-    /**
-     Generation of the socket this attempt opens.
-     */
-    const { generation, } = state;
-    state.socket
-      ?.close();
-    delete state.socket;
-    try {
-      state.socket = await openIapWebSocket({
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Origin: 'bot:iap-tunneler',
-        },
-        onClose: function closed(reason: string,): void {
-          if (state.generation === generation)
-            onSocketEnd(reason,);
-        },
-        onMessage: function message(data: Uint8Array,): void {
-          if (state.generation === generation)
-            onMessage({
-              kind,
-              message: data,
-            },);
-        },
-        origin: 'bot:iap-tunneler',
-        subprotocol: 'relay.tunnel.cloudproxy.app',
-        url,
-      },);
-    }
-    catch (error: unknown) {
-      delete state.waiter;
-      throw error;
-    }
-    /**
-     Bound of the handshake answer.
-     */
-    const timeoutMs = options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS;
-    /**
-     Timer that ends a handshake the server never answers.
-     */
-    const timer = setTimeout(
-      function timedOut(): void {
-        handshake.reject(new Error(`no tunnel answer arrived within ${String(timeoutMs,)}ms`,),);
-      },
-      timeoutMs,
-    );
-    /**
-     Clears the handshake wait when this scope ends.
-     */
-    using _cleanup = {
-      [Symbol.dispose](): void {
-        clearTimeout(timer,);
-        delete state.waiter;
-      },
-    };
-    await handshake.promise;
+    await openTunnelSocketAttempt({
+      kind,
+      onClose: onSocketEnd,
+      onMessage,
+      options,
+      state,
+      url,
+    },);
   }
 
   /**
@@ -389,25 +327,18 @@ export function createIapTunnel(options: IapTunnelOptions,): IapTunnel {
         project: options.project,
         zone: options.zone,
       },);
-      try {
-        await openSocket({
-          kind: 'connect',
-          url,
-        },);
-      }
-      catch (error: unknown) {
-        state.closed = true;
-        state.socket
-          ?.close();
-        delete state.socket;
-        if (error instanceof IapWebSocketHandshakeError) {
-          throw new IapTunnelRefusedError(
-            `the tunnel handshake failed (${error.message})`,
-            { cause: error, },
-          );
-        }
-        throw error;
-      }
+      await openTunnelSocket({
+        boundMs: options.notKnownRetryBoundMs ?? iapNotKnownBoundMs(),
+        onFailed() {
+          state.closed = true;
+          state.socket
+            ?.close();
+          delete state.socket;
+        },
+        open: openSocket,
+        pauseMs: options.notKnownRetryPauseMs ?? iapNotKnownPauseMs(),
+        url,
+      },);
     },
     whenFailed(): Promise<unknown> {
       /**
