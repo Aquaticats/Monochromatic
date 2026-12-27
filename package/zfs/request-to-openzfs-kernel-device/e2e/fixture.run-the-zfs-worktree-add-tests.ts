@@ -84,6 +84,7 @@ export const asRoot = [
   'slot_entries::a_removal_whose_requested_head_lost_its_clone_finishes_unforced',
   'slot_entries::a_removal_whose_unknown_head_lost_its_clone_finishes_unforced',
   'unfinished_add::an_add_cut_off_after_its_clean_step_settles_by_itself',
+  'unfinished_add::a_try_that_meets_a_live_slot_claim_waits_and_still_makes_its_held_try',
   'unfinished_add::a_typed_add_takes_the_claim_from_a_held_try_and_finishes',
   'unfinished_add::an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way',
   'unfinished_add::a_typed_removal_succeeds_while_a_try_to_settle_is_held_open',
