@@ -119,6 +119,39 @@ and 4 lost their mend in a later change.
   release 0.2.1-alpha.4,
   then the owner's phone and computer (D187).
 - After 0.2.1-alpha.4:
+  a file Symphonia refuses without good reason goes to the installed FFmpeg
+  ([D190](../../package/music-player/design/decisions.md)),
+  on `feat/music-player-desktop-app-installed-ffmpeg-reads-what-symphonia-wrongly-refuses`.
+  Beside it a search for further proven cases,
+  on `docs/planning-which-files-symphonia-refuses-and-ffmpeg-reads`:
+  the search itself is done,
+  and the cause of the wrong sound of 32-bit FLAC files is being proven with a small fix.
+  What Android,
+  and a computer without FFmpeg,
+  do with a 32-bit FLAC file is decided when the size of that fix is known.
+- After 0.2.1-alpha.4:
+  an Ogg file joined from several streams plays only its first one,
+  because the desktop player takes Symphonia's `ResetRequired` for the end of the song
+  (`package/music-player/desktop-app/src/decode.rs` and `opus.rs`).
+  Find what Android does,
+  then play such a file to its end.
+  Both apps list WebM and Matroska files from then on,
+  on `feat/music-player-both-apps-list-webm-and-matroska-files`.
+- The owner opens issues at Symphonia
+  (2026-12-26:
+  "I'm still going to open issues on Symphonia,
+  with public repro repos.
+  They only banned direct AI text and full PRs.")
+  and writes their text.
+  Ready since 2026-12-26:
+  two public reproduction repositories,
+  the facts and the small fixes that were tried,
+  all on or beside
+  [the page](../troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md).
+  Whether somebody else has reported the same meanwhile is looked up again on the day of posting.
+  [Issue 7330](https://github.com/Aquaticats/Monochromatic/issues/7330) reminds the owner to post;
+  the 32-bit FLAC report is added there when its cause is proven.
+- After 0.2.1-alpha.4:
   UniFFI comes from its makers again and no longer from a copy of our own.
   The owner on 2026-12-26:
   "We don't need our own copy of uniffi since upstream merged our pr,
@@ -130,6 +163,8 @@ and 4 lost their mend in a later change.
   (**Written by Claude**).
   Being worked on,
   on `fix/uniffi-kotlin-jni-a-closed-object-refuses-calls-instead-of-reading-freed-memory`.
+  With upstream's commit of 2026-12-23 six tests of the Android search fail (2026-12-26),
+  so the branch must not land before the cause is found.
 - On the same branch:
   in the Kotlin code UniFFI generates,
   a method called on a closed object reads freed memory instead of failing,
@@ -138,10 +173,6 @@ and 4 lost their mend in a later change.
   The app keeps itself from such a call.
   A patch and a text for upstream are prepared;
   nothing is sent before the owner has read the text.
-- Being written down:
-  why Symphonia refuses some WebM and Matroska files that FFmpeg reads,
-  on `docs/troubleshooting-symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid`.
-  The player lists neither ending.
 - With the CI session:
   the checks of the Android app at GitHub
   ([what was measured](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).

@@ -2,13 +2,27 @@
  Copying a converted VHDX to a Hyper-V host over scp.
  */
 
+import {
+  mkdir,
+  mkdtemp,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
 import nanoSpawn, { SubprocessError, } from 'nano-spawn';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { CACHE_DIR, } from '../../config.ts';
 import { parseToolCommand, } from '../../libvirt-tools.ts';
 import { HOST_SCP_COMMAND_ENV, } from './base-image-facts.ts';
 import { hostKeptOptions, } from '../hosts/ssh-command.ts';
+import {
+  folderOf,
+  powerShellQuote,
+} from '../hosts/host-files.ts';
+import { runOnHost, } from '../hosts/ssh-command-run.ts';
 import {
   hostSocketFolder,
   hostSocketPath,
@@ -135,6 +149,102 @@ export async function uploadBaseFile({
       { cause: error, },
     );
   }
+}
+
+/**
+ Writes bytes to one file on a host, through a temporary local file and scp.
+
+ @param alias - SSH alias of the host
+
+ @param path - file path on the host
+
+ @param bytes - file content
+
+ @example
+ ```ts
+ await writeHostBytes({ alias: 'x13-win', bytes: new Uint8Array([1]), path: 'C:\\a' });
+ ```
+ */
+export async function writeHostBytes({
+  alias,
+  bytes,
+  path,
+}: {
+  readonly alias: string;
+  readonly path: string;
+  readonly bytes: Uint8Array;
+},): Promise<void> {
+  await mkdir(
+    join(
+      CACHE_DIR,
+      'hyper-v-uploads',
+    ),
+    { recursive: true, },
+  );
+  /**
+   Scratch folder of this upload.
+   */
+  const folder = await mkdtemp(join(
+    CACHE_DIR,
+    'hyper-v-uploads',
+    'upload-',
+  ),);
+  /**
+   Cleanup removing the scratch folder when this function ends.
+   */
+  await using cleanup = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        folder,
+        {
+          force: true,
+          recursive: true,
+        },
+      );
+    },
+  };
+  /**
+   Local file holding the bytes.
+   */
+  const localPath = join(
+    folder,
+    'file.bin',
+  );
+  await writeFile(
+    localPath,
+    bytes,
+  );
+  /**
+   Folder on the host holding the file, made before the copy.
+   */
+  const remoteFolder = folderOf(path,);
+  /**
+   What making the folder answered.
+   */
+  const made = await runOnHost({
+    alias,
+    words: [
+      'powershell',
+      '-NoProfile',
+      '-NonInteractive',
+      '-EncodedCommand',
+      Buffer.from(
+        `New-Item -ItemType Directory -Force -Path ${powerShellQuote(remoteFolder,)} | Out-Null`,
+        'utf16le',
+      )
+        .toString('base64',),
+    ],
+  },);
+  if (made.status !== 0)
+    throw new Error(`making ${remoteFolder} on host ${alias} failed with status ${String(made.status,)}`,);
+  await uploadBaseFile({
+    alias,
+    localPath,
+    remotePath: path.replaceAll(
+      '\\',
+      '/',
+    ),
+  },);
 }
 
 //endregion Copying the converted image to the host
