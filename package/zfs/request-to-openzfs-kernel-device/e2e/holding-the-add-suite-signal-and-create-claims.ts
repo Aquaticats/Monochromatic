@@ -111,7 +111,13 @@ async function waitForFetchedFiles(wrapperCheckout: string,): Promise<boolean> {
 
  @returns whether a machine appeared before the deadline
  */
-async function waitForStoredMachine(state: string,): Promise<boolean> {
+async function waitForStoredMachine({
+  state,
+  machineName,
+}: {
+  readonly state: string;
+  readonly machineName: string;
+}): Promise<boolean> {
   /**
    When this wait stops.
    */
@@ -128,7 +134,10 @@ async function waitForStoredMachine(state: string,): Promise<boolean> {
       ),
       'utf8',
     );
-    if (stored.trim() !== '')
+    if (stored.split('\n',)
+      .some(function isThisMachine(line: string,): boolean {
+        return line.startsWith(`${machineName} `,);
+      },))
       return true;
     // oxlint-disable-next-line no-await-in-loop -- one look at a time for the delayed machine
     await delay(FETCHED_FILE_POLL_MS,);
@@ -310,7 +319,17 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
   /**
    Whether the delayed machine appeared after the suite was already gone.
    */
-  const machineAppeared = await waitForStoredMachine(createSetup.state,);
+  /**
+   The guest machine name the suite creates for its one share.
+   */
+  const guestMachineName = 'create-under-way-part-1';
+  /**
+   Whether the delayed guest machine appeared after the suite was already gone.
+   */
+  const machineAppeared = await waitForStoredMachine({
+    state: createSetup.state,
+    machineName: guestMachineName,
+  },);
   /**
    A listing after the suite is gone, which sweeps a machine recorded with the suite's process.
    */
@@ -354,16 +373,19 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
         && call.includes(`--end-with-process ${String(suiteProcessNumber,)} `);
     },);
   /**
-   Machines the stand-in still holds after the listing.
+   Whether the guest machine still stands in the store after the listing.
    */
-  const remainingMachines = (await readFile(
+  const guestStillStored = (await readFile(
     join(
       createSetup.state,
       'machines.txt',
     ),
     'utf8',
   ))
-    .trim();
+    .split('\n',)
+    .some(function isGuestMachine(line: string,): boolean {
+      return line.startsWith(`${guestMachineName} `,);
+    },);
   /**
    The archive failure words the suite said.
    */
@@ -375,14 +397,15 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
   /**
    Whether the later listing swept the machine by its dead owner.
    */
-  const sweptByOwner = listAfterSuiteSaid.includes('whose asking process is gone',);
+  const sweptByOwner = listAfterSuiteSaid.includes(`ended ${guestMachineName} `,)
+    && listAfterSuiteSaid.includes('whose asking process is gone',);
   hold({
     claim: 'a guest machine whose create was killed with its suite ends by the record naming the suite process on the next mvm command',
     holds: machineAppeared
       && (guestCreateCall !== undefined)
       && archiveFailureSaid
       && sweptByOwner
-      && (remainingMachines === ''),
+      && (!guestStillStored),
   },);
 }
 
