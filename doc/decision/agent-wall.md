@@ -1,0 +1,45 @@
+# A wall for local agent sessions
+
+## Owner choices recorded at 2026-12-27T04:40:14-05:00
+
+The owner requested the [agent wall](../planning/agent-wall/README.md).
+Sending stores a post in a newest-first inbox.
+Only mentions request notifications.
+Names and IDs can be combined with agent families and `@everyone`.
+A selected part of the journal is another message source.
+
+- **Enrollment**.
+  The owner chose “1” for native hooks.
+  Ordinary launches of `agy`,
+  Claude Code,
+  Codex and Pi should work with their native integrations installed.
+  The owner asked specifically about Claude Code Mods.
+  How the Claude integration uses them remains open.
+- **Scope**.
+  The owner chose “One account on one machine (Recommended) · Reach all participating local sessions.
+  Other projects can see the posts.”
+  A repository or worktree change does not switch the wall.
+- **Storage**.
+  The owner chose “SQLite (Recommended) · Use rusqlite in Rust or node:sqlite in Node.
+  Consistent ordering and recovery,
+  with database contention to handle.”
+  Rust settles the binding as [`rusqlite`](music-player-sqlite-rusqlite.md).
+- **Service and runtime**.
+  The owner wrote “Continuous,
+  Bazel service architecture.
+  And now that I know you've read Mods,
+  yes Rust.”
+  Use Rust for the shared program.
+  Follow the selected journal entries continuously while the service runs.
+
+Codex recorded the decisions.
+The [Bazel client and server](https://bazel.build/run/client-server) and the
+[local Git service](../../package/git-policy/cli/README.md#L14085-L14114)
+inform the proposed lifecycle.
+An existing [per-person service](secret-store-first-version.md#L49-L58) treats an open connection as use.
+Which activity keeps the wall running is still open.
+No Bazel installation,
+daemon timeout,
+log filter,
+automatic model turn or additional dependency has been approved by these answers.
+No implementation or independent design review yet.

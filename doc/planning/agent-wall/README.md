@@ -26,11 +26,13 @@ The owner added “Also support another message source - part of journalctl”
 and “Since it's christmas,
 sprinkle Santa in fictional log lines.”
 The owner asked to see all the alternatives as simulated terminal recordings in an HTML page before any questions.
-No design choice has been accepted yet.
+The [owner's choices](../../decision/agent-wall.md) set the shared program,
+scope,
+storage and journal reader.
 
 ## What to compare
 
-Start with **Dependencies**.
+Start with the service and Claude integration alternatives.
 The page lists what each alternative would install,
 what it stores,
 its costs and the reasons for the suggested order.
@@ -46,11 +48,9 @@ The screenshots collect the final frames from the [standalone recordings](record
 - [Recipients and notification timing](frames/recipients-and-notification-timing.png)
 - [Notice contents, offline sessions, reading and retention](frames/notices-and-reading.png)
 
-The initial questions cover enrollment,
-who shares the inbox,
-the runtime,
-storage and how the journal reader runs.
-Those answers determine the remaining dependencies.
+Native integrations share one wall per account per machine.
+The owner chose Rust,
+SQLite and continuous journal collection with a Bazel-style service.
 The other screens preview the choices that follow.
 The journal source,
 filter,
@@ -124,6 +124,6 @@ The owner has yet to select alternatives.
   sessions,
   storage and journal ingestion remain untested.
 
-The next step is to settle the open dependencies with the owner.
+The next step is to settle service activity and the remaining integrations with the owner.
 Review the resulting design with another model vendor before requesting confirmation.
 No independent design review or implementation has taken place.
