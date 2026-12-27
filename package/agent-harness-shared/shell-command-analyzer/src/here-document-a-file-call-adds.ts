@@ -12,7 +12,7 @@
  */
 
 import { holdsHereDocument, } from './here-document-in-command.ts';
-import { isShellScriptFile, } from './shell-script-file.ts';
+import { isShellScriptFile, } from './shell-script-language.ts';
 import {
   textAfterEdits,
   type TextEdit,
