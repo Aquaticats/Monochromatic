@@ -40,14 +40,11 @@ use super::add_proof_set_the_refused_clone_aside::{
     set_the_refused_clone_aside,
 };
 use super::add_route_report::end_step_with;
-use super::add_route_run_end::TheAddsRepair;
 use super::add_proof_fallback_checkout::{
     TheClonesFate,
-    finish_the_ignored_state_and_repair,
     gits_own_checkout_ended,
     release_and_checkout_with_git,
     remove_the_adds_records,
-    what_the_worktree_has_and_what_comes,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_mount::{
     UnmountAskEnd,
@@ -98,12 +95,7 @@ pub(crate) fn finish_with_gits_own_checkout_leaving_the_clone(
         record,
     )? {
         remove_the_adds_records(steps)?;
-        let repair: TheAddsRepair = finish_the_ignored_state_and_repair(steps)?;
-        let after: String = what_the_worktree_has_and_what_comes(&repair, true);
-        return Ok(vec![format!(
-            "monochromatic-git-policy-cli: made the worktree at `{}` with Git's own checkout after the root half did not answer the origin snapshot mount request. {after}\n",
-            steps.route.slot
-        )]);
+        return Ok(Vec::new());
     }
     // What: the record says the add is settling before the clone is set aside.
     // Why:  a kill after the set-aside leaves a settling record whose recovery finishes the checkout
@@ -128,16 +120,9 @@ pub(crate) fn finish_with_gits_own_checkout_leaving_the_clone(
         }
     }
     steps.stops.after("leaving-clone-set-aside");
-    let mut lines: Vec<String> =
-        release_and_checkout_with_git(steps, record, TheClonesFate::SetAside)?;
+    let lines: Vec<String> = release_and_checkout_with_git(steps, record, TheClonesFate::SetAside)?;
     steps.stops.after("leaving-clone-checked-out");
     remove_the_adds_records(steps)?;
-    let repair: TheAddsRepair = finish_the_ignored_state_and_repair(steps)?;
-    let after: String = what_the_worktree_has_and_what_comes(&repair, true);
-    lines.push(format!(
-        "monochromatic-git-policy-cli: made the worktree at `{}` with Git's own checkout after the root half did not answer the origin snapshot mount request. {after}\n",
-        steps.route.slot
-    ));
     return Ok(lines);
 }
 
@@ -191,19 +176,8 @@ pub(crate) fn finish_with_gits_own_checkout(
         steps.route.slot.as_str(),
         record,
     )? {
-        let left_for_service: bool = is_a_given_up_clone(
-            steps.route.common_dir.as_path(),
-            record.clone_dataset.as_str(),
-        );
         remove_the_adds_records(steps)?;
-        let repair: TheAddsRepair = finish_the_ignored_state_and_repair(steps)?;
-        let after: String = what_the_worktree_has_and_what_comes(&repair, left_for_service);
-        return Ok(FallbackEnd::FellBack(vec![fallback_route_line(
-            steps.route.slot.as_str(),
-            PROOF_ATTEMPT_BOUND,
-            reason,
-            after.as_str(),
-        )]));
+        return Ok(FallbackEnd::FellBack(Vec::new()));
     }
     if record.phase != Phase::Settling || record.settle_reason != Some(SettleReason::Proof) {
         record.phase = Phase::Settling;
@@ -235,7 +209,7 @@ pub(crate) fn finish_with_gits_own_checkout(
                 .map_err(StepRefusal::refused)?;
             steps.stops.after("fallback-before-checkout");
             // `?` stops the fallback when the checkout or a record removal refuses.
-            let mut lines: Vec<String> =
+            let lines: Vec<String> =
                 release_and_checkout_with_git(steps, record, TheClonesFate::SetAside)?;
             steps
                 .stops
@@ -243,14 +217,6 @@ pub(crate) fn finish_with_gits_own_checkout(
                 .map_err(StepRefusal::refused)?;
             steps.stops.after("fallback-checked-out");
             remove_the_adds_records(steps)?;
-            let repair: TheAddsRepair = finish_the_ignored_state_and_repair(steps)?;
-            let after: String = what_the_worktree_has_and_what_comes(&repair, true);
-            lines.push(fallback_route_line(
-                steps.route.slot.as_str(),
-                PROOF_ATTEMPT_BOUND,
-                reason,
-                after.as_str(),
-            ));
             // `FallbackEnd::FellBack` wraps the lines the person reads after the claim is released.
             return Ok(FallbackEnd::FellBack(lines));
         }
@@ -337,28 +303,26 @@ pub(crate) fn finish_with_gits_own_checkout(
             .hold("fallback-before-checkout")
             .map_err(StepRefusal::refused)?;
         steps.stops.after("fallback-before-checkout");
-        let mut lines: Vec<String> = release_and_checkout_with_git(steps, record, fate)?;
+        let lines: Vec<String> = release_and_checkout_with_git(steps, record, fate)?;
         steps
             .stops
             .hold("fallback-checked-out")
             .map_err(StepRefusal::refused)?;
         steps.stops.after("fallback-checked-out");
         remove_the_adds_records(steps)?;
-        let repair: TheAddsRepair = finish_the_ignored_state_and_repair(steps)?;
-        let after: String =
-            what_the_worktree_has_and_what_comes(&repair, fate == TheClonesFate::SetAside);
-        lines.push(fallback_route_line(
-            steps.route.slot.as_str(),
-            PROOF_ATTEMPT_BOUND,
-            reason,
-            after.as_str(),
-        ));
         return Ok(FallbackEnd::FellBack(lines));
     }
     let result: Result<FallbackEnd, StepRefusal> =
         end_step_with(started, run_the_fallback(steps, record, reason));
     return match result {
-        Ok(FallbackEnd::FellBack(lines)) => Ok(FallbackEnd::FellBack(lines)),
+        Ok(FallbackEnd::FellBack(mut lines)) => {
+            lines.push(fallback_route_line(
+                steps.route.slot.as_str(),
+                PROOF_ATTEMPT_BOUND,
+                reason,
+            ));
+            Ok(FallbackEnd::FellBack(lines))
+        }
         Ok(FallbackEnd::Filled(trash)) => Ok(FallbackEnd::Filled(trash)),
         Err(failure) => {
             let code: i32 = match failure.code == 0 {

@@ -53,7 +53,7 @@ impl crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_
     fn repair(self) {
         let steps = self.steps;
         #[cfg(target_os = "linux")]
-        let _repair: TheAddsRepair = repair_the_worktree(steps);
+        repair_the_worktree(steps);
     }
 }
 
@@ -165,24 +165,9 @@ pub(super) fn the_line_about_the_watches(
     };
 }
 
-/// What:
-///  What the package-manager repair of one worktree came to.
-/// Why:
-///  The last line of a fallback add says what still comes:
-///  queued service work,
-///  a step the person must run,
-///  or nothing.
-pub(crate) struct TheAddsRepair {
-    /// The repair left work queued for the commit service.
-    pub(crate) queued: bool,
-    /// The repair left a step that still needs running,
-    /// named on stderr.
-    pub(crate) needs_a_step: bool,
-}
-
 /// Queue the same package repairs as an ordinary add while the ZFS timing record is active.
 #[cfg(target_os = "linux")]
-pub(crate) fn repair_the_worktree(steps: &Steps<'_>) -> TheAddsRepair {
+fn repair_the_worktree(steps: &Steps<'_>) {
     // The environment this add hands its repair: the request carries it, and no file of the repair reads the
     // process's directory or names a ceiling.
     let environment: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
@@ -253,30 +238,13 @@ pub(crate) fn repair_the_worktree(steps: &Steps<'_>) -> TheAddsRepair {
     let the_program: std::sync::Arc<
         dyn monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
     > = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_hand_over::the_repair_served_by_this_program();
-    let did = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair::repair_copied_folder(
-        &request,
-        &mut findings,
-        &the_program,
-    );
-    let queued: bool = did.findings.iter().any(|finding| {
-        return matches!(
-            &finding.outcome,
-            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Outcome::Queued { .. }
-        );
-    });
-    let needs_a_step: bool = did.findings.iter().any(|finding| {
-        return matches!(
-            &finding.outcome,
-            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Outcome::Failed { .. }
-        );
-    });
     crate::the_background_commit_helper::running_one_command_and_cleaning_up_the_worktree_it_made::worktree_copy_after_lock::note_the_steps_the_repair_measured(
-        did,
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair::repair_copied_folder(
+            &request,
+            &mut findings,
+            &the_program,
+        ),
     );
-    return TheAddsRepair {
-        queued,
-        needs_a_step,
-    };
 }
 
 /// What:
