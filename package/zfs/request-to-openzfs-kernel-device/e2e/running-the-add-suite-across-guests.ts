@@ -10,6 +10,9 @@
 //        rented machine, so overlapping them and sharing the suite over two guests brings the whole to a quarter hour.
 
 import {
+  existsSync,
+} from 'node:fs';
+import {
   mkdir,
   readFile,
   writeFile,
@@ -101,6 +104,14 @@ async function archiveOutcomeOf({
   readonly options: Options;
   readonly buildDirectory: string;
 }): Promise<ArchiveOutcome> {
+  if (options.addTestsBuildDir !== undefined
+    && existsSync(join(buildDirectory, 'add-tests.tar.zst',))
+    && existsSync(join(buildDirectory, 'add-tests-list.json',))) {
+    return {
+      ok: true,
+      errorText: '',
+    };
+  }
   try {
     await buildAddTestsOnRentedMachine({
       options,
