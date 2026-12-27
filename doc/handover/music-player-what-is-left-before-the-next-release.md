@@ -56,12 +56,15 @@ an alpha does not (D185).
 So nobody starts them by hand before a plain version any more.
 
 The session reads the whole difference of a branch before it lands.
-A change to a workflow,
-an action or `core-exec` first takes `main` in and then goes through what its push would start:
+Every branch first takes `main` in and then goes through what its push would start,
+beside its other checks,
+so nothing waits longer for it:
 `gh workflow run push-checks.yml --ref <branch> --field packages=changed`
 (["Checking a branch before it lands"](../../package/monorepo-task/core-exec/README.md#checking-a-branch-before-it-lands)).
-A step that broke a rule for workflows reached `main` on 2026-12-27,
-because only its own tests had run.
+Two changes of the player broke a lint rule on `main` on 2026-12-27,
+one in a workflow and one in Rust,
+because only their own tests had run before
+(**Written by Claude**).
 A change to the desktop player runs on Windows and the Mac before it lands:
 `gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>`
 ([the proposal](../planning/music-player-tests-on-windows-and-mac-for-a-branch.md)).
@@ -138,6 +141,11 @@ and 4 lost their mend in a later change.
     is not read on when the look at whether it is a film ends later
     (since 2026-12-27 afternoon,
     both apps).
+  - On the desktop,
+    opening another folder ends the look through the one before.
+    Until then that look went on through the whole old folder,
+    which slows a distant share down,
+    and for folders that take no writes it wrote into the cached levels of the new one.
 
   They are small,
   so no alpha is made for them alone (**Written by Claude**).

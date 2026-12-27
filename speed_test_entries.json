@@ -308,9 +308,6 @@
       "reason": "its cost is the caller's: the speed test of package/music-player/desktop-app runs through it."
     }
   },
-  "package/music-player/search-core": {
-    "test-still-to-be-written": "a function over large input; its speed test is still to be written."
-  },
   "package/music-player/sound-output-recovery": {
     "covered-by": {
       "package": "package/music-player/desktop-app",
