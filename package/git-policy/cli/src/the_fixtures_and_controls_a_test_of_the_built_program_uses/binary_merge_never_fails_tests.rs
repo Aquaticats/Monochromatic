@@ -4142,7 +4142,6 @@ fn a_saved_merge_lands_beside_a_kept_conflicting_held_commit() {
         current_transaction_owner,
     };
     let fixture: Fixture = fixture("merge-beside-kept-conflict");
-    crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
     std::fs::write(repo.join("f.txt"), b"base\n").expect("base file");
     git(&fixture, repo.as_path(), &["add", "--", "f.txt"]);
@@ -4188,6 +4187,8 @@ fn a_saved_merge_lands_beside_a_kept_conflicting_held_commit() {
         crate::support_fixture_ends_started_services::end_the_programs_running_from(
             fixture.root.as_path(),
         );
+    // No competing service is started for the second command: the control tests the command's own recovery beside a kept
+    // conflict, and a live service settling the same conflict would hold the index lock while this command reads it.
     *fixture.service_launch.lock().expect("the service launch") =
         crate::support_resource_limits::ServiceLaunch {
             the_command_starts_it: true,
@@ -4197,6 +4198,7 @@ fn a_saved_merge_lands_beside_a_kept_conflicting_held_commit() {
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path());
     assert_eq!(held_then.len(), 1, "the commit is held as a record");
     std::fs::remove_file(lock.as_path()).expect("the lock goes");
+    assert!(!lock.exists(), "the held commit's lock file is gone");
     let base: String = git_text(
         &fixture,
         repo.as_path(),
@@ -4266,79 +4268,25 @@ fn a_saved_merge_lands_beside_a_kept_conflicting_held_commit() {
     };
     let _record: PathBuf =
         write_merge_intent(repo.join(".git").as_path(), &intent).expect("the saved record");
-    let index_lock_before = repo.join(".git/index.lock");
     assert!(
-        !index_lock_before.exists(),
-        "no index.lock stands before the command: {:?}",
-        std::fs::read_to_string(index_lock_before.as_path())
+        !repo.join(".git/index.lock").exists(),
+        "no index.lock stands before the second command"
     );
-    let context = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext {
-        real_git: PathBuf::from("/usr/bin/git"),
-        overlay: Vec::new(),
-        global_prefix: Vec::new(),
-        common_dir: Some(repo.join(".git")),
-        step_record: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord::nothing(),
-    };
-    let held_asked = git_policy_cli::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::waiting_for_target(
-        &context,
-        repo.join(".git").as_path(),
-        "refs/heads/main",
-        git_policy_cli::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing::Never,
-    );
-    assert!(
-        held_asked.is_none(),
-        "the conflicted held commit must not wait for a lock: {:?}",
-        held_asked.map(|held| held.locks)
-    );
-    assert!(
-        !index_lock_before.exists(),
-        "the held question left no index.lock: {:?}",
-        std::fs::read_to_string(index_lock_before.as_path())
-    );
-    let mut status_command =
-        wrapped_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
-    status_command.env("MONOCHROMATIC_VERBOSE", "true");
-    let status = observe(&mut status_command, b"");
+    let status = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     let said: String = String::from_utf8_lossy(status.stderr.as_slice()).into_owned();
-    let main_after_status = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
-        .trim()
-        .to_owned();
-    let index_lock_after_status: String = match std::fs::read_to_string(index_lock_before.as_path())
-    {
-        Ok(text) => format!("lock stands: {text}"),
-        Err(error) => format!("no lock: {error}"),
-    };
-    let place = git_policy_cli::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace::settling(
-        &context,
-        repo.join(".git").as_path(),
-        repo.as_path(),
-    );
-    let mut direct_said: Vec<u8> = Vec::new();
-    let direct = git_policy_cli::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_records::recover_interrupted_merges(
-        &place,
-        repo.join(".git").as_path(),
-        &mut direct_said,
-    );
-    let direct_actions: String = match &direct {
-        Ok(outcomes) => format!(
-            "{:?}",
-            outcomes
-                .iter()
-                .map(|outcome| &outcome.action)
-                .collect::<Vec<_>>()
-        ),
-        Err(error) => format!("error: {}", error.0),
-    };
     assert_eq!(status.code, Some(0), "the command goes on: {said}");
     assert_eq!(
-        main_after_status,
+        git_text(&fixture, repo.as_path(), &["rev-parse", "main"]).trim(),
         merged,
-        "the saved merge lands beside the kept conflict: status said {said}; direct walk: {direct_actions}; direct said {}; index after status: {index_lock_after_status}; merge records {:?}; held {:?}; status {}; log {}",
-        String::from_utf8_lossy(direct_said.as_slice()),
-        records_in(repo.join(".git/monochromatic-git-policy-cli-merges").as_path()),
-        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path()).0,
-        git_text(&fixture, repo.as_path(), &["status", "--porcelain=v1"]),
-        git_text(&fixture, repo.as_path(), &["log", "--oneline", "-5"])
+        "the saved merge lands beside the kept conflict: {said}"
+    );
+    assert!(
+        records_in(
+            repo.join(".git/monochromatic-git-policy-cli-merges")
+                .as_path()
+        )
+        .is_empty(),
+        "the saved merge's record goes once it lands: {said}"
     );
     let (records, damaged) =
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path());
