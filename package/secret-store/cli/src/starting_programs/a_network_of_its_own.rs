@@ -27,7 +27,6 @@ use std::fs::{
 
 /// What:
 /// The standard library's part for reading and writing.
-/// `IoSlice` and `IoSliceMut` are borrowed pieces of a message.
 /// Why:
 /// Every step here can be refused by Linux.
 ///
@@ -35,22 +34,7 @@ use std::fs::{
 /// ```ts
 /// // Built in: Error.
 /// ```
-use std::io::{
-    self,
-    IoSlice,
-    IoSliceMut,
-};
-
-/// What:
-/// Memory that is not filled in yet.
-/// Why:
-/// Linux writes the numbers of open sockets into it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Nothing alike: memory is always filled with zeros.
-/// ```
-use std::mem::MaybeUninit;
+use std::io;
 
 /// What:
 /// The sockets of the standard library.
@@ -112,7 +96,7 @@ use std::path::{
 };
 
 /// What:
-/// Calls to the system.
+/// Calls to the system about a process and its namespaces.
 /// `rustix` offers them without the dangers that C has.
 /// Why:
 /// The standard library has none of these.
@@ -122,25 +106,6 @@ use std::path::{
 /// // Nothing alike in Node.js.
 /// ```
 use rustix::{
-    cmsg_space,
-    mount::{
-        MountPropagationFlags,
-        mount_bind,
-        mount_change,
-    },
-    net::{
-        AddressFamily,
-        RecvAncillaryBuffer,
-        RecvAncillaryMessage,
-        RecvFlags,
-        SendAncillaryBuffer,
-        SendAncillaryMessage,
-        SendFlags,
-        SocketType,
-        recvmsg,
-        sendmsg,
-        socket,
-    },
     process::{
         DumpableBehavior,
         getgid,
@@ -151,6 +116,23 @@ use rustix::{
         UnshareFlags,
         unshare_unsafe,
     },
+};
+
+/// What:
+/// The parts that two networks exchange with each other.
+/// Why:
+/// The sockets and the mounts are handed over to the outside.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { makeTheMountsPrivate, putInPlace, receiveSockets, sendSockets, switchTheNetworkOn } from './sockets_and_mounts_between_namespaces.ts';
+/// ```
+use crate::starting_programs::sockets_and_mounts_between_namespaces::{
+    make_the_mounts_private,
+    put_in_place,
+    receive_sockets,
+    send_sockets,
+    switch_the_network_on,
 };
 
 /// What:
@@ -357,10 +339,7 @@ pub fn move_into_a_new_network(
     fs::write("/proc/self/uid_map", format!("{person} {person} 1"))?;
     fs::write("/proc/self/gid_map", format!("{group} {group} 1"))?;
     // From here on nothing that is put in place shows outside.
-    mount_change(
-        "/",
-        MountPropagationFlags::PRIVATE | MountPropagationFlags::REC,
-    )?;
+    make_the_mounts_private()?;
     for (file, place) in &files.files {
         put_in_place(file, place)?;
     }
@@ -368,85 +347,8 @@ pub fn move_into_a_new_network(
     let secure: TcpListener = TcpListener::bind((ITSELF, SECURE))?;
     let http3: UdpSocket = UdpSocket::bind((ITSELF, SECURE))?;
     let names: UdpSocket = UdpSocket::bind((ITSELF, NAMES))?;
-    let mut room = [MaybeUninit::uninit(); cmsg_space!(ScmRights(3))];
-    let mut attached: SendAncillaryBuffer<'_, '_, '_> = SendAncillaryBuffer::new(&mut room);
     let sockets = [secure.as_fd(), http3.as_fd(), names.as_fd()];
-    if !attached.push(SendAncillaryMessage::ScmRights(&sockets)) {
-        return Err(io::Error::other("there is no room for the sockets"));
-    }
-    sendmsg(
-        outside,
-        &[IoSlice::new(b"3")],
-        &mut attached,
-        SendFlags::empty(),
-    )?;
-    return Ok(());
-}
-
-/// What:
-/// Lets one file stand in the place of another.
-/// Why:
-/// A computer without that settings file needs no other one,
-/// because programs then ask at the right place by themselves.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // mount --bind file place
-/// ```
-fn put_in_place(
-    file: &Path,
-    place: &str,
-) -> io::Result<()> {
-    return match mount_bind(file, place) {
-        Ok(()) => Ok(()),
-        Err(rustix::io::Errno::NOENT) => Ok(()),
-        Err(problem) => Err(problem.into()),
-    };
-}
-
-/// What:
-/// Switches the new network on.
-/// A new one has only the way of a computer to itself,
-/// and that is switched off.
-/// Why:
-/// Without it not even `127.0.0.1` can be reached.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // ip link set lo up
-/// ```
-fn switch_the_network_on() -> io::Result<()> {
-    let any_socket: OwnedFd = socket(AddressFamily::INET, SocketType::DGRAM, None)?;
-    // What:
-    // `ifreq` is the form in which Linux takes orders about a network.
-    // The first letters are the name `lo`,
-    // and the rest is zero.
-    // Why:
-    // There is no function for this in `rustix`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const order = { name: 'lo', flags: UP | RUNNING };
-    // ```
-    //
-    // SAFETY: `ifreq` is made of numbers only, so all zeros is a value of it.
-    let mut order: libc::ifreq = unsafe { std::mem::zeroed() };
-    for (letter, target) in b"lo".iter().zip(&mut order.ifr_name) {
-        *target = libc::c_char::from_ne_bytes([*letter]);
-    }
-    let on: libc::c_int = libc::IFF_UP | libc::IFF_RUNNING;
-    order.ifr_ifru.ifru_flags = libc::c_short::try_from(on).map_err(io::Error::other)?;
-    // SAFETY: the socket is open, and the order is complete and lives until the call returns.
-    let result: libc::c_int = unsafe {
-        libc::ioctl(
-            std::os::fd::AsRawFd::as_raw_fd(&any_socket),
-            libc::SIOCSIFFLAGS,
-            &raw const order,
-        )
-    };
-    if result != 0 {
-        return Err(io::Error::last_os_error());
-    }
+    send_sockets(outside, b"3", &sockets)?;
     return Ok(());
 }
 
@@ -462,21 +364,8 @@ fn switch_the_network_on() -> io::Result<()> {
 /// function takeDoors(inside: Socket): Doors
 /// ```
 pub fn take_doors(inside: &UnixStream) -> io::Result<Doors> {
-    let mut room = [MaybeUninit::uninit(); cmsg_space!(ScmRights(3))];
-    let mut attached: RecvAncillaryBuffer<'_> = RecvAncillaryBuffer::new(&mut room);
     let mut message: [u8; 1] = [0];
-    recvmsg(
-        inside,
-        &mut [IoSliceMut::new(&mut message)],
-        &mut attached,
-        RecvFlags::CMSG_CLOEXEC,
-    )?;
-    let mut sockets: Vec<OwnedFd> = Vec::new();
-    for part in attached.drain() {
-        if let RecvAncillaryMessage::ScmRights(numbers) = part {
-            sockets.extend(numbers);
-        }
-    }
+    let (_, sockets): (usize, Vec<OwnedFd>) = receive_sockets(inside, &mut message)?;
     let Ok([secure, http3, names]) = <[OwnedFd; 3]>::try_from(sockets) else {
         return Err(io::Error::other(
             "the new network did not hand over its sockets",

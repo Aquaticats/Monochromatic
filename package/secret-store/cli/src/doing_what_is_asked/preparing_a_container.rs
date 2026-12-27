@@ -96,13 +96,7 @@ pub fn precreate_from_the_command_line() -> Result<i32, String> {
         };
         let mut service_port = || return port_of_the_service();
         let mut log = |line: &str| return journal(line);
-        return output_for_one_container(
-            &input,
-            &bundle,
-            &around,
-            &mut service_port,
-            &mut log,
-        );
+        return output_for_one_container(&input, &bundle, &around, &mut service_port, &mut log);
     };
     let mut log = |line: &str| return journal(line);
     let output: Vec<u8> = match kept_inside_a_panic(work, None, &mut log) {

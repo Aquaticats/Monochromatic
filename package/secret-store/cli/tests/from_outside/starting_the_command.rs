@@ -204,12 +204,12 @@ fn under_another_name_it_becomes_the_runtime() {
     }
     let bundle: PathBuf = folder.join("bundle");
     fs::create_dir(&bundle).expect("makes a folder");
-    let config: &[u8] = b"{ \"process\": { \"env\": [\"PATH=/bin\"] }, \"root\": { \"path\": \"rootfs\" } }";
+    let config: &[u8] =
+        b"{ \"process\": { \"env\": [\"PATH=/bin\"] }, \"root\": { \"path\": \"rootfs\" } }";
     fs::write(bundle.join("config.json"), config).expect("writes");
     let link: PathBuf = folder.join("secret-store-for-builds");
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_secret"), &link).expect("links");
-    let search: std::ffi::OsString =
-        std::env::join_paths([&early, &late]).expect("can be joined");
+    let search: std::ffi::OsString = std::env::join_paths([&early, &late]).expect("can be joined");
     let output: Output = Command::new(&link)
         .arg("create")
         .arg("--bundle")
@@ -222,10 +222,7 @@ fn under_another_name_it_becomes_the_runtime() {
     assert_eq!(String::from_utf8_lossy(&output.stdout), "runtime-ran\n");
     assert_eq!(
         fs::read_to_string(&marker).expect("was written"),
-        format!(
-            "create\n--bundle\n{}\nthe-container\n",
-            bundle.display()
-        )
+        format!("create\n--bundle\n{}\nthe-container\n", bundle.display())
     );
     assert_eq!(fs::read(bundle.join("config.json")).expect("reads"), config);
     let bad_bundle: PathBuf = folder.join("bad-bundle");

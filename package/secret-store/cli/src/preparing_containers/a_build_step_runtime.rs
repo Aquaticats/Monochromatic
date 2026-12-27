@@ -333,10 +333,7 @@ fn write_settings(
         },
     ) {
         Ok(()) => Ok(()),
-        Err(problem) => Err(format!(
-            "{} cannot be written: {problem}",
-            path.display()
-        )),
+        Err(problem) => Err(format!("{} cannot be written: {problem}", path.display())),
     };
 }
 
@@ -376,11 +373,10 @@ pub fn change_bundle_if_needed(
 /// function becomeTheRuntime(args: string[]): never
 /// ```
 pub fn become_the_runtime(arguments: &[OsString]) -> Result<i32, String> {
-    let found: Option<PathBuf> = kept_inside_a_panic(
-        || return bundle_to_create(arguments),
-        None,
-        &mut |line| return journal(line),
-    );
+    let found: Option<PathBuf> =
+        kept_inside_a_panic(|| return bundle_to_create(arguments), None, &mut |line| {
+            return journal(line);
+        });
     if let Some(bundle) = found {
         let config_path: PathBuf = bundle.join(SETTINGS_FILE);
         let work = || -> Result<(), String> {

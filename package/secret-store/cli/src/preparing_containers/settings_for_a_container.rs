@@ -339,7 +339,11 @@ fn variables_of(config: &Value) -> Result<Vec<String>, String> {
     };
     let list: &Vec<Value> = match environment.as_array() {
         Some(list) => list,
-        None => return Err(String::from("the variables of the container are not a list")),
+        None => {
+            return Err(String::from(
+                "the variables of the container are not a list",
+            ));
+        }
     };
     let mut texts: Vec<String> = Vec::new();
     for entry in list {
@@ -560,28 +564,32 @@ fn changed_settings(
         Some(object) => object,
         None => return Err(String::from("the container settings are not an object")),
     };
-    let process: &mut Map<String, Value> = match object
-        .get_mut("process")
-        .and_then(Value::as_object_mut)
-    {
-        Some(process) => process,
-        None => return Err(String::from("the settings have no program of the container")),
-    };
+    let process: &mut Map<String, Value> =
+        match object.get_mut("process").and_then(Value::as_object_mut) {
+            Some(process) => process,
+            None => {
+                return Err(String::from(
+                    "the settings have no program of the container",
+                ));
+            }
+        };
     if !process.contains_key("env") {
         process.insert(String::from("env"), Value::Array(Vec::new()));
     }
     let environment: &mut Vec<Value> = match process.get_mut("env").and_then(Value::as_array_mut) {
         Some(environment) => environment,
-        None => return Err(String::from("the variables of the container are not a list")),
+        None => {
+            return Err(String::from(
+                "the variables of the container are not a list",
+            ));
+        }
     };
     let mut given: Vec<String> = Vec::new();
     for entry in environment.iter() {
         let Some(line) = entry.as_str() else {
             return Err(String::from("a variable of the container is not a text"));
         };
-        let name: &str = line
-            .split_once('=')
-            .map_or(line, |(name, _)| return name);
+        let name: &str = line.split_once('=').map_or(line, |(name, _)| return name);
         given.push(name.to_owned());
     }
     for (name, value) in variables {
@@ -599,10 +607,7 @@ fn changed_settings(
     };
     let mut mount: Map<String, Value> = Map::new();
     mount.insert(String::from("destination"), text(FOLDER_IN_THE_CONTAINER));
-    mount.insert(
-        String::from("source"),
-        text(&folder.display().to_string()),
-    );
+    mount.insert(String::from("source"), text(&folder.display().to_string()));
     mount.insert(String::from("type"), text("bind"));
     mount.insert(
         String::from("options"),
@@ -621,20 +626,19 @@ fn changed_settings(
     if !object.contains_key("hooks") {
         object.insert(String::from("hooks"), Value::Object(Map::new()));
     }
-    let hooks: &mut Map<String, Value> = match object.get_mut("hooks").and_then(Value::as_object_mut) {
-        Some(hooks) => hooks,
-        None => return Err(String::from("the hooks of the container are not an object")),
-    };
+    let hooks: &mut Map<String, Value> =
+        match object.get_mut("hooks").and_then(Value::as_object_mut) {
+            Some(hooks) => hooks,
+            None => return Err(String::from("the hooks of the container are not an object")),
+        };
     if !hooks.contains_key("createRuntime") {
         hooks.insert(String::from("createRuntime"), Value::Array(Vec::new()));
     }
-    let runtime_hooks: &mut Vec<Value> = match hooks
-        .get_mut("createRuntime")
-        .and_then(Value::as_array_mut)
-    {
-        Some(runtime_hooks) => runtime_hooks,
-        None => return Err(String::from("the hooks before the start are not a list")),
-    };
+    let runtime_hooks: &mut Vec<Value> =
+        match hooks.get_mut("createRuntime").and_then(Value::as_array_mut) {
+            Some(runtime_hooks) => runtime_hooks,
+            None => return Err(String::from("the hooks before the start are not a list")),
+        };
     let mut hook_object: Map<String, Value> = Map::new();
     hook_object.insert(String::from("path"), text(path));
     hook_object.insert(
@@ -664,8 +668,9 @@ pub fn settings_for_one_container(
     around: &Around,
     service_port: &mut dyn FnMut() -> Result<u16, String>,
 ) -> Result<Option<Vec<u8>>, String> {
-    let config: Value = serde_json::from_slice(input)
-        .map_err(|problem| return format!("the container settings are not understood: {problem}"))?;
+    let config: Value = serde_json::from_slice(input).map_err(|problem| {
+        return format!("the container settings are not understood: {problem}");
+    })?;
     if network_of(&config, around.look_in_run_secrets)? == Network::None {
         return Ok(None);
     }

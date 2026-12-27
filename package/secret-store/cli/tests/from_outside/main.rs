@@ -14,6 +14,9 @@
 //! - `starting_the_command.rs`
 //! - `preparing_a_container.rs`
 //! - `how_fast_it_is.rs`
+//! - `the_door_actors.rs`
+//! - `the_door_cases.rs`
+//! - `the_door.rs`
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -36,3 +39,13 @@ mod preparing_a_container;
 
 /// How much time the command and the service take.
 mod how_fast_it_is;
+
+/// The service,
+/// container and client that the door tests use.
+mod the_door_actors;
+
+/// The cases that run inside the test world for the door.
+mod the_door_cases;
+
+/// The tests of the door inside a container's network.
+mod the_door;

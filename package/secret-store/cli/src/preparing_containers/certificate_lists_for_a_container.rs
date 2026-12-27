@@ -268,8 +268,9 @@ pub fn lists_for_an_image(
         .map_err(|problem| return format!("{} cannot be read: {problem}", ours.display()))?;
     let all_and_ours: Vec<u8> = match list_of_the_image(root)? {
         Some(from_image) => joined_with_ours(&from_image, &ours_bytes),
-        None => fs::read(computer)
-            .map_err(|problem| return format!("{} cannot be read: {problem}", computer.display()))?,
+        None => fs::read(computer).map_err(|problem| {
+            return format!("{} cannot be read: {problem}", computer.display());
+        })?,
     };
     return Ok(TheTwoLists {
         ours: ours_bytes,
@@ -475,8 +476,9 @@ pub fn make_folder_with_lists(
     }
     let written: Result<(), String> = write_lists(&folder, lists);
     let made_readable: Result<(), String> = match written {
-        Ok(()) => fs::set_permissions(&folder, Permissions::from_mode(0o755))
-            .map_err(|problem| return format!("{} cannot be made readable: {problem}", folder.display())),
+        Ok(()) => fs::set_permissions(&folder, Permissions::from_mode(0o755)).map_err(|problem| {
+            return format!("{} cannot be made readable: {problem}", folder.display());
+        }),
         Err(problem) => Err(problem),
     };
     made_readable?;
@@ -498,7 +500,11 @@ fn folder_named_by_content(
     lists: &TheTwoLists,
 ) -> PathBuf {
     let mut hash: Sha256 = Sha256::new();
-    hash.update(u64::try_from(lists.ours.len()).unwrap_or(u64::MAX).to_be_bytes());
+    hash.update(
+        u64::try_from(lists.ours.len())
+            .unwrap_or(u64::MAX)
+            .to_be_bytes(),
+    );
     hash.update(&lists.ours);
     hash.update(
         u64::try_from(lists.all_and_ours.len())

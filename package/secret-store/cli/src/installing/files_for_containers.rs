@@ -223,21 +223,17 @@ fn make_folder(path: &Path) -> Result<(), String> {
         make_folder(parent)?;
     }
     return match fs::create_dir(path) {
-        Ok(()) => match fs::set_permissions(
-            path,
-            fs::Permissions::from_mode(A_FOLDER_FOR_EVERYONE),
-        ) {
-            Ok(()) => Ok(()),
-            Err(problem) => Err(format!(
-                "{} cannot be made readable: {problem}",
-                path.display()
-            )),
-        },
+        Ok(()) => {
+            match fs::set_permissions(path, fs::Permissions::from_mode(A_FOLDER_FOR_EVERYONE)) {
+                Ok(()) => Ok(()),
+                Err(problem) => Err(format!(
+                    "{} cannot be made readable: {problem}",
+                    path.display()
+                )),
+            }
+        }
         Err(problem) if problem.kind() == io::ErrorKind::AlreadyExists && path.is_dir() => {
-            match fs::set_permissions(
-                path,
-                fs::Permissions::from_mode(A_FOLDER_FOR_EVERYONE),
-            ) {
+            match fs::set_permissions(path, fs::Permissions::from_mode(A_FOLDER_FOR_EVERYONE)) {
                 Ok(()) => Ok(()),
                 Err(other) => Err(format!(
                     "{} cannot be made readable: {other}",

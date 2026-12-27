@@ -22,7 +22,10 @@ use super::outside_number;
 /// A root inside a rootless namespace is the person outside.
 #[test]
 fn root_in_a_rootless_namespace_is_the_person_outside() {
-    assert_eq!(outside_number("         0       1000          1\n", 0), Ok(1000));
+    assert_eq!(
+        outside_number("         0       1000          1\n", 0),
+        Ok(1000)
+    );
 }
 
 /// A real root maps root to root.
@@ -37,7 +40,10 @@ fn a_real_root_stays_zero() {
 /// A person outside a namespace maps to the same number.
 #[test]
 fn a_person_with_a_namespace_of_own_stays_the_same() {
-    assert_eq!(outside_number("      1000       1000          1\n", 1000), Ok(1000));
+    assert_eq!(
+        outside_number("      1000       1000          1\n", 1000),
+        Ok(1000)
+    );
 }
 
 /// A map that does not cover the person or has another shape is refused.

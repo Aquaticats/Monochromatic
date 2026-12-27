@@ -246,7 +246,10 @@ fn the_person_outside_the_namespace_is_used_for_places() {
             .env(IN_NAMESPACE, "yes")
             .env("SECRET_STORE_TEST_OUTSIDE_UID", outside.to_string())
             .env("SECRET_STORE_TEST_PARENT_PID", program.process.to_string())
-            .env("SECRET_STORE_TEST_PARENT_STARTED", program.started.to_string())
+            .env(
+                "SECRET_STORE_TEST_PARENT_STARTED",
+                program.started.to_string(),
+            )
             .output()
             .expect("unshare starts the test again");
         assert!(
@@ -277,14 +280,8 @@ fn the_person_outside_the_namespace_is_used_for_places() {
     // ```ts
     // mount('tmpfs', '/run', 'tmpfs');
     // ```
-    mount(
-        "tmpfs",
-        "/run",
-        "tmpfs",
-        MountFlags::empty(),
-        None,
-    )
-    .expect("can hide the doors of this computer");
+    mount("tmpfs", "/run", "tmpfs", MountFlags::empty(), None)
+        .expect("can hide the doors of this computer");
     let doors: std::path::PathBuf = std::path::PathBuf::from("/run/secret-store");
     fs::create_dir(&doors).expect("makes the folder of the doors");
     let door: std::path::PathBuf = doors.join(format!("{outside}.socket"));
@@ -306,10 +303,7 @@ fn the_person_outside_the_namespace_is_used_for_places() {
         .expect("is given")
         .parse::<u64>()
         .expect("is a number");
-    let stand_in: String = format!(
-        "standin-GH_TOKEN-{parent}-{started}-{}",
-        "0".repeat(32)
-    );
+    let stand_in: String = format!("standin-GH_TOKEN-{parent}-{started}-{}", "0".repeat(32));
     assert!(
         a_stand_in_that_counts(&stand_in, inside),
         "/proc shows the parent as the person of this namespace"

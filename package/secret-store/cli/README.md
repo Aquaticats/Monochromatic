@@ -345,6 +345,26 @@ It is only a warning:
 and if you put another `secret` in front,
 that is the one that starts.
 
+## In a container
+
+When a container uses stand-ins,
+its own door listens on `127.0.0.1`
+at the port of the service,
+inside the network of the container.
+Programs in there reach websites through it,
+and it closes when the container ends.
+It uses the names and hosts files of the container and leaves no file of its own.
+Each connection gets its own answer.
+A site that is slow to look up or connect does not hold up another connection.
+When the door reaches the number of open files it may keep,
+more connections wait until one ends instead of failing.
+
+A program of the container that wants that port itself cannot have it while the door listens:
+it gets `address already in use`.
+If the program also asks to share the port (SO_REUSEPORT),
+the two share the connections Linux hands to it,
+so the program sees only some of them and the others still go to the door.
+
 ## When a program does not work
 
 - It does not accept the certificate:

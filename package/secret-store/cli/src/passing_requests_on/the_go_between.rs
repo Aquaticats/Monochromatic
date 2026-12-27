@@ -242,11 +242,7 @@ async fn answer(
     held: Arc<Held>,
     request: Request<Incoming>,
 ) -> Result<Response<Passing>, Infallible> {
-    let header_count: usize = request
-        .headers()
-        .get_all(ONLY_IN_THE_RULES)
-        .iter()
-        .count();
+    let header_count: usize = request.headers().get_all(ONLY_IN_THE_RULES).iter().count();
     let is_connect: bool = request.method() == Method::CONNECT;
     if is_connect && header_count > 1 {
         return Ok(understood(
@@ -285,7 +281,10 @@ async fn answer(
         return Ok(understood(
             in_own_words(
                 StatusCode::MISDIRECTED_REQUEST,
-                &format!("no rule names {}, so the service did not connect to it", site.name),
+                &format!(
+                    "no rule names {}, so the service did not connect to it",
+                    site.name
+                ),
             ),
             true,
         ));

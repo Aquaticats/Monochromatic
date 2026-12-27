@@ -102,16 +102,8 @@ pub fn journal(line: &str) {
     //
     // SAFETY: the format string consumes one `char *` argument, which is alive and zero-terminated during the call.
     unsafe {
-        openlog(
-            c"secret".as_ptr(),
-            LOG_PID,
-            LOG_DAEMON,
-        );
-        syslog(
-            LOG_WARNING,
-            c"%s".as_ptr(),
-            text.as_ptr(),
-        );
+        openlog(c"secret".as_ptr(), LOG_PID, LOG_DAEMON);
+        syslog(LOG_WARNING, c"%s".as_ptr(), text.as_ptr());
     }
     return;
 }

@@ -228,9 +228,8 @@ async fn only_the_sites_in_the_rules_are_connected() {
         let mut connection = TcpStream::connect(trial.go_between)
             .await
             .expect("the service is there");
-        let request: String = format!(
-            "CONNECT {authority} HTTP/1.1\r\nHost: {authority}\r\n{header}\r\n"
-        );
+        let request: String =
+            format!("CONNECT {authority} HTTP/1.1\r\nHost: {authority}\r\n{header}\r\n");
         connection
             .write_all(request.as_bytes())
             .await
@@ -238,14 +237,16 @@ async fn only_the_sites_in_the_rules_are_connected() {
         let mut head: Vec<u8> = Vec::new();
         let mut byte: [u8; 1] = [0];
         while !head.ends_with(b"\r\n\r\n") {
-            connection.read_exact(&mut byte).await.expect("an answer comes");
+            connection
+                .read_exact(&mut byte)
+                .await
+                .expect("an answer comes");
             head.push(byte[0]);
         }
         let text: String = String::from_utf8_lossy(&head).into_owned();
         assert!(text.starts_with(expected), "{authority}: {text}");
         assert!(
-            text.to_ascii_lowercase()
-                .contains("only-in-the-rules: yes"),
+            text.to_ascii_lowercase().contains("only-in-the-rules: yes"),
             "{authority}: {text}"
         );
         assert_eq!(

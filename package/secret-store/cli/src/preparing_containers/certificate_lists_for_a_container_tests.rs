@@ -54,9 +54,9 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 /// import { IMAGE_LIST_LIMIT, listsForAnImage, makeFolderWithLists } from './certificate_lists_for_a_container.ts';
 /// ```
 use super::{
+    IMAGE_LIST_LIMIT,
     TheTwoLists,
     folder_base,
-    IMAGE_LIST_LIMIT,
     lists_for_an_image,
     make_folder_with_lists,
     write_lists,
@@ -128,8 +128,11 @@ fn a_strange_list_is_passed_over() {
             "computer-file" => symlink("/etc/passwd", &path).expect("links"),
             "link-to-folder" => symlink(&outside_folder, &path).expect("links"),
             "folder" => fs::create_dir(&path).expect("makes a folder"),
-            _ => fs::write(&path, vec![b'x'; usize::try_from(IMAGE_LIST_LIMIT).expect("fits") + 1])
-                .expect("writes"),
+            _ => fs::write(
+                &path,
+                vec![b'x'; usize::try_from(IMAGE_LIST_LIMIT).expect("fits") + 1],
+            )
+            .expect("writes"),
         }
         let lists = lists_for_an_image(&root, &ours, &computer).expect("can be read");
         assert_eq!(lists.all_and_ours, b"COMPUTER\nOURS\n", "{kind}");
@@ -150,14 +153,18 @@ fn the_folder_holds_both_lists() {
         all_and_ours: all.clone(),
     };
     let folder: PathBuf = make_folder_with_lists(&base, &lists).expect("can be made");
-    assert_eq!(make_folder_with_lists(&base, &lists).expect("is reused"), folder);
+    assert_eq!(
+        make_folder_with_lists(&base, &lists).expect("is reused"),
+        folder
+    );
     assert_eq!(fs::read_dir(&base).expect("reads").count(), 1);
     assert_eq!(fs::read(folder.join("ours.pem")).expect("reads"), ours);
     assert_eq!(
         fs::read(folder.join("all-and-ours.pem")).expect("reads"),
         all
     );
-    let mode = |path: &Path| return fs::metadata(path).expect("exists").permissions().mode() & 0o777;
+    let mode =
+        |path: &Path| return fs::metadata(path).expect("exists").permissions().mode() & 0o777;
     assert_eq!(mode(&folder), 0o755);
     assert_eq!(mode(&folder.join("ours.pem")), 0o644);
     assert_eq!(mode(&folder.join("all-and-ours.pem")), 0o644);
@@ -206,8 +213,11 @@ fn the_real_layouts_of_arch_fedora_debian_and_alpine_are_read() {
                 let bundle: PathBuf = a_list_path(&root);
                 fs::write(&bundle, expected).expect("writes");
                 let hash_link: PathBuf = root.join("etc/ssl/certs/4a0a...0");
-                symlink("/usr/share/ca-certificates/mozilla/ISRG_Root_X1.pem", &hash_link)
-                    .expect("links");
+                symlink(
+                    "/usr/share/ca-certificates/mozilla/ISRG_Root_X1.pem",
+                    &hash_link,
+                )
+                .expect("links");
             }
             _ => {
                 let bundle: PathBuf = a_list_path(&root);
@@ -296,7 +306,10 @@ fn each_list_is_replaced_in_one_step() {
     };
     write_lists(&folder, &after).expect("writes");
     let new_inode: u64 = fs::metadata(&old_ours).expect("exists").ino();
-    assert_ne!(old_inode, new_inode, "the file was replaced, not overwritten");
+    assert_ne!(
+        old_inode, new_inode,
+        "the file was replaced, not overwritten"
+    );
     let mut old_bytes: Vec<u8> = Vec::new();
     still_old.read_to_end(&mut old_bytes).expect("can be read");
     assert_eq!(old_bytes, before.ours);

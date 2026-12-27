@@ -112,7 +112,6 @@ use crate::installing::master_keys_on_this_computer::LockTo;
 /// import { rulesFromTheCommandLine } from './commands_that_need_no_administrator.ts';
 /// ```
 use crate::doing_what_is_asked::{
-    preparing_a_container::precreate_from_the_command_line,
     asking_the_service::connect,
     checking_the_store::check,
     commands_that_need_no_administrator::{
@@ -143,6 +142,7 @@ use crate::doing_what_is_asked::{
         explain_the_line,
         offer_to_every_shell,
     },
+    preparing_a_container::precreate_from_the_command_line,
     running_a_program::{
         Asked,
         ask_about_a_program,
@@ -347,6 +347,19 @@ enum Typed {
     /// Prepare the settings of a container that gets a stand-in
     #[command(hide = true)]
     Precreate,
+    /// Open the door that Podman runs as a hook inside a container
+    #[command(hide = true, name = "open-the-door")]
+    OpenTheDoor {
+        /// The port of the service and of the door
+        #[arg(long)]
+        port: u16,
+        /// The resolv.conf that the container got
+        #[arg(long)]
+        names: PathBuf,
+        /// The hosts file that the container got
+        #[arg(long)]
+        hosts: PathBuf,
+    },
 }
 
 /// What:
@@ -505,6 +518,16 @@ fn do_it(
             person,
         } => renew_certificates_from_the_command_line(person),
         Typed::Precreate => precreate_from_the_command_line(),
+        Typed::OpenTheDoor {
+            port,
+            names,
+            hosts,
+        } => match crate::starting_programs::a_door_into_a_containers_network::open_the_door(
+            port, &names, &hosts,
+        ) {
+            Ok(()) => Ok(0),
+            Err(problem) => Err(problem),
+        },
     };
 }
 

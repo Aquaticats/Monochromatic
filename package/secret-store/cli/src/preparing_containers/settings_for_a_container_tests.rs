@@ -238,13 +238,9 @@ fn other_containers_are_left_alone() {
             asked = true;
             return Ok(4242);
         };
-        let result = settings_for_one_container(
-            input.as_bytes(),
-            &trial.bundle,
-            &trial.around,
-            &mut port,
-        )
-        .expect("is left alone");
+        let result =
+            settings_for_one_container(input.as_bytes(), &trial.bundle, &trial.around, &mut port)
+                .expect("is left alone");
         assert_eq!(result, None, "{input}");
         assert!(!asked);
     }
@@ -295,13 +291,9 @@ fn a_stranger_stand_in_changes_nothing() {
             asked = true;
             return Ok(4242);
         };
-        let result = settings_for_one_container(
-            input.as_bytes(),
-            &trial.bundle,
-            &trial.around,
-            &mut port,
-        )
-        .expect("is left alone");
+        let result =
+            settings_for_one_container(input.as_bytes(), &trial.bundle, &trial.around, &mut port)
+                .expect("is left alone");
         assert_eq!(result, None, "{value}");
         assert!(!asked);
     }
@@ -390,10 +382,7 @@ fn a_container_gets_the_door() {
         "NODE_USE_ENV_PROXY=1",
         "https_proxy=http://127.0.0.1:4242",
     ] {
-        assert!(
-            env.contains(&String::from(expected)),
-            "{expected} {env:?}"
-        );
+        assert!(env.contains(&String::from(expected)), "{expected} {env:?}");
     }
     assert!(!env.contains(&String::from("HTTPS_PROXY=http://127.0.0.1:4242")));
     let mount = mount_at(&config, "/dev/secret-store").expect("is mounted");
@@ -480,8 +469,7 @@ fn a_missing_names_or_hosts_file_gets_an_empty_one() {
         );
         let (output, log) = change(&trial, &input);
         assert!(log.is_empty(), "{kind}: {log:?}");
-        let config: Value =
-            serde_json::from_slice(&output.expect("is changed")).expect("is JSON");
+        let config: Value = serde_json::from_slice(&output.expect("is changed")).expect("is JSON");
         let folder = PathBuf::from(
             mount_at(&config, "/dev/secret-store").expect("is mounted")["source"]
                 .as_str()
@@ -490,16 +478,26 @@ fn a_missing_names_or_hosts_file_gets_an_empty_one() {
         let hooks = config["hooks"]["createRuntime"]
             .as_array()
             .expect("is a list");
-        let args: Vec<String> = hooks
-            .last()
-            .expect("has a hook")["args"]
+        let args: Vec<String> = hooks.last().expect("has a hook")["args"]
             .as_array()
             .expect("is a list")
             .iter()
             .map(|one| return one.as_str().expect("is text").to_owned())
             .collect();
-        let names = PathBuf::from(&args[args.iter().position(|one| return one == "--names").expect("names") + 1]);
-        let hosts = PathBuf::from(&args[args.iter().position(|one| return one == "--hosts").expect("hosts") + 1]);
+        let names = PathBuf::from(
+            &args[args
+                .iter()
+                .position(|one| return one == "--names")
+                .expect("names")
+                + 1],
+        );
+        let hosts = PathBuf::from(
+            &args[args
+                .iter()
+                .position(|one| return one == "--hosts")
+                .expect("hosts")
+                + 1],
+        );
         assert!(names.is_file(), "{kind}: names exists");
         assert!(hosts.is_file(), "{kind}: hosts exists");
         if kind == "hosts-missing" || kind == "both-missing" {
@@ -610,8 +608,7 @@ fn a_strange_list_falls_back_to_the_computer_list() {
         let input: String = settings(&trial, ITS_OWN);
         let (output, log) = change(&trial, &input);
         assert!(log.is_empty(), "{kind}: {log:?}");
-        let config: Value =
-            serde_json::from_slice(&output.expect("is changed")).expect("is JSON");
+        let config: Value = serde_json::from_slice(&output.expect("is changed")).expect("is JSON");
         let mount = mount_at(&config, "/dev/secret-store").expect("is mounted");
         let folder = PathBuf::from(mount["source"].as_str().expect("is a path"));
         assert_eq!(

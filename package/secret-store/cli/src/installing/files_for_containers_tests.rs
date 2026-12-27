@@ -126,7 +126,11 @@ fn the_hook_and_the_link_are_written_and_taken_away() {
     let args: Value = serde_json::from_str("[\"secret\", \"precreate\"]").expect("is JSON");
     assert_eq!(hook["hook"]["args"], args);
     assert_eq!(
-        fs::metadata(&hook_path).expect("exists").permissions().mode() & 0o777,
+        fs::metadata(&hook_path)
+            .expect("exists")
+            .permissions()
+            .mode()
+            & 0o777,
         0o644
     );
     assert_eq!(

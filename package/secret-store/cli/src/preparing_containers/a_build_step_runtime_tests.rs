@@ -133,14 +133,20 @@ fn put_runtime(
 fn only_a_bundle_of_create_counts() {
     for (words, expected) in [
         (vec!["create", "--bundle", "/b", "id"], Some("/b")),
-        (vec!["--root", "/r", "create", "--bundle=/b", "id"], Some("/b")),
+        (
+            vec!["--root", "/r", "create", "--bundle=/b", "id"],
+            Some("/b"),
+        ),
         (vec!["create", "-b", "/b", "id"], Some("/b")),
         (vec!["start", "--bundle", "/b", "id"], None),
         (vec!["create", "id"], None),
         (vec!["--root", "create", "start", "--bundle", "/b"], None),
         (vec!["start", "--bundle", "/b", "create"], None),
         (vec!["--log-level", "create", "--bundle", "/b"], None),
-        (vec!["--debug", "create", "--bundle", "/b", "id"], Some("/b")),
+        (
+            vec!["--debug", "create", "--bundle", "/b", "id"],
+            Some("/b"),
+        ),
     ] {
         assert_eq!(
             bundle_to_create(&arguments(&words)),
@@ -256,7 +262,10 @@ fn a_step_with_a_stand_in_gets_its_settings() {
         .iter()
         .map(|one| return one.as_str().expect("is text"))
         .collect();
-    assert!(env.contains(&"HTTPS_PROXY=http://127.0.0.1:5555"), "{env:?}");
+    assert!(
+        env.contains(&"HTTPS_PROXY=http://127.0.0.1:5555"),
+        "{env:?}"
+    );
     assert_eq!(
         fs::metadata(&bundle.config)
             .expect("exists")
@@ -301,7 +310,9 @@ fn a_strange_list_falls_back_to_the_computer_list() {
     fs::create_dir_all(&bundle.around.folder_base).expect("makes a folder");
     let outside: PathBuf = fixture("step-outside").join("outside.pem");
     fs::write(&outside, b"OUTSIDE\n").expect("writes");
-    let list: PathBuf = bundle.folder.join("rootfs/etc/ssl/certs/ca-certificates.crt");
+    let list: PathBuf = bundle
+        .folder
+        .join("rootfs/etc/ssl/certs/ca-certificates.crt");
     fs::remove_file(&list).expect("removes");
     std::os::unix::fs::symlink(&outside, &list).expect("links");
     let mut port = || return Ok(5555);
