@@ -138,6 +138,22 @@ pub(crate) fn hold_the_index_lock(
                 "the index lock {} stands in the way of the branch move, and nothing proves its owner alive or gone",
                 lock.display()
             );
+            let outcomes: Vec<Outcome> = std::mem::take(&mut the.outcomes);
+            let held_places: Vec<(usize, String)> = the
+                .landing
+                .iter()
+                .enumerate()
+                .map(|(slot, (place, _))| {
+                    return (
+                        *place,
+                        built
+                            .commits
+                            .get(slot)
+                            .cloned()
+                            .unwrap_or_else(|| return built.new.clone()),
+                    );
+                })
+                .collect();
             let refused: ARefusedBatch<'_> = ARefusedBatch {
                 git: &the.git,
                 context: the.context,
@@ -153,7 +169,8 @@ pub(crate) fn hold_the_index_lock(
                 announce: the.announce,
                 timing: &mut *the.timing,
                 held_at: lock_waited_from,
-                requests: the.requests.len(),
+                outcomes,
+                held_places,
                 behind_earlier: false,
             };
             return Ok(TheIndexLock::Finish(hold_the_batch(refused)));

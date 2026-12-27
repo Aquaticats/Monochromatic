@@ -337,6 +337,9 @@
 //!   and the conclusion state,
 //!   the push and the owed record that follow.
 //!
+//! - `held_commit_push_release.rs`:
+//!   the held push record of a landed held commit made runnable for every settlement route.
+//!
 //! - `service_land_hold_a_batch.rs`:
 //!   what a landing does when a reference lock keeps its branch where it is,
 //!   and what it gives back when a batch will never land.
@@ -690,6 +693,9 @@ pub mod held_commit_settle_the_entries_still_ours;
 
 /// What a settlement owes after the branch of a held commit moved.
 pub mod held_commit_settle_what_the_move_owes;
+
+/// The held push record of a landed held commit made runnable for every settlement route.
+pub mod held_commit_push_release;
 
 /// What became of one held commit when a settlement looked at it,
 /// and the journal line the service writes about it.

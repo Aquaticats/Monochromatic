@@ -158,6 +158,10 @@ pub(crate) fn judge_the_refused_move(
                 words,
                 locks,
             } => {
+                let outcomes: Vec<Outcome> = std::mem::take(&mut the.outcomes);
+                let held_places: Vec<(usize, String)> = the.landing.iter().enumerate().map(|(slot, (place, _))| {
+                    return (*place, built.commits.get(slot).cloned().unwrap_or_else(|| return built.new.clone()));
+                }).collect();
                 let refused: ARefusedBatch<'_> = ARefusedBatch {
                     git: &the.git,
                     context: the.context,
@@ -173,7 +177,8 @@ pub(crate) fn judge_the_refused_move(
                     announce: the.announce,
                     timing: &mut *the.timing,
                     held_at: since,
-                    requests: the.requests.len(),
+                    outcomes,
+                    held_places,
                     behind_earlier: false,
                 };
                 return Ok(WhatTheRefusalSays::Finish(hold_the_batch(refused)));

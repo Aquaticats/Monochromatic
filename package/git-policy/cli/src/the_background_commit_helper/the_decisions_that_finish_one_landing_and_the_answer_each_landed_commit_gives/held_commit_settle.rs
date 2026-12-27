@@ -435,6 +435,18 @@ pub fn all(
             Some(locks) => Settled::WaitsForLocks(locks),
             None => one(git, &held, clearing),
         };
+        if let Settled::Landed {
+            commit,
+        }
+        | Settled::LandedTheIndexWaits {
+            commit,
+        }
+        | Settled::AlreadyThere {
+            commit,
+        } = &outcome
+        {
+            let _promoted = crate::the_background_commit_helper::landing_commits::held_commit_push_release::promote_push_of(&held, commit.as_str());
+        }
         settled.push((held, outcome));
     }
     return (settled, damaged);

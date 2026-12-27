@@ -20752,6 +20752,11 @@ so a kill between the move and its index install still leaves what the next comm
 The answer is `ServiceMessage::Held` with the words,
 the client prints them and exits `0`,
 and the commit is on the side reference.
+A request a landing left out of a held batch is not answered `Held`:
+it keeps the `retry-prepare` answer a batch that landed gives it,
+is prepared again,
+and ends as a commit of its own,
+held behind the first or landed.
 A commit held behind an earlier held commit of its branch is told that it is kept and lands after that one.
 The service's line about the hold says what the answer says:
 the commit is kept,
@@ -20797,6 +20802,8 @@ Several held commits stay in batch order:
 while an earlier one of a branch waits for a lock,
 the later ones of that branch wait with it,
 also when the lock goes between the two looks.
+The walk over open batches settles every held record of a worktree through that batch-order settlement,
+so a lock that goes between two records of the walk lands neither ahead of the other.
 Before a new batch lands,
 the landing settles the held commits of its worktree in batch order,
 and a new commit of a branch whose earlier held commit still waits for a lock is held at once behind it,
@@ -20885,7 +20892,12 @@ because a command that resumes a commit runs no policy,
 no hook and no signing program,
 and no command starts a wait for a key on its own.
 
-The service's settlement promotes the held push record of a landed commit and wakes the service's after-commit work,
+Every settlement that lands a held commit,
+the service's look,
+the landing thread before a batch,
+and a command as it starts,
+promotes the held push record of that commit,
+and the service's look wakes the service's after-commit work,
 so the push the commit owes goes out as after any landing.
 The command that made the commit had ended when it was held,
 so no post-commit gate ran for it.

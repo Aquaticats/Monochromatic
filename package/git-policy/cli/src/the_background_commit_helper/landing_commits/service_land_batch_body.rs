@@ -168,6 +168,22 @@ fn hold_behind_an_earlier_held_commit(
         if locks.len() == 1 { "it" } else { "them" },
         held_commit_words::removal(locks.as_slice())
     );
+    let outcomes: Vec<Outcome> = std::mem::take(&mut the.outcomes);
+    let held_places: Vec<(usize, String)> = the
+        .landing
+        .iter()
+        .enumerate()
+        .map(|(slot, (place, _))| {
+            return (
+                *place,
+                built
+                    .commits
+                    .get(slot)
+                    .cloned()
+                    .unwrap_or_else(|| return built.new.clone()),
+            );
+        })
+        .collect();
     let refused: ARefusedBatch<'_> = ARefusedBatch {
         git: &the.git,
         context: the.context,
@@ -183,7 +199,8 @@ fn hold_behind_an_earlier_held_commit(
         announce: the.announce,
         timing: &mut *the.timing,
         held_at,
-        requests: the.requests.len(),
+        outcomes,
+        held_places,
         behind_earlier: true,
     };
     return hold_the_batch(refused);
