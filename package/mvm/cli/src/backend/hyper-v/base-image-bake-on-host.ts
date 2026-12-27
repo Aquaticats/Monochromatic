@@ -113,17 +113,25 @@ export async function bakeHyperVDevToolsBase({
     right,
   ) {
     /**
+     Record of the left base, when one stands.
+     */
+    const leftRecord = left.record;
+    /**
      Moment the left base was made, as text.
      */
-    const leftSaved = left.record?.madeAt ?? '';
+    const leftSaved = (leftRecord === undefined) ? '' : leftRecord.madeAt;
     /**
      Moment the left base was made.
      */
     const leftAt = Date.parse(leftSaved,);
     /**
+     Record of the right base, when one stands.
+     */
+    const rightRecord = right.record;
+    /**
      Moment the right base was made, as text.
      */
-    const rightSaved = right.record?.madeAt ?? '';
+    const rightSaved = (rightRecord === undefined) ? '' : rightRecord.madeAt;
     /**
      Moment the right base was made.
      */

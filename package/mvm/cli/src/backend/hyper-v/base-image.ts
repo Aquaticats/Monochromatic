@@ -247,9 +247,13 @@ export async function hyperVBaseOf({
     const record = current.record;
     if (record !== undefined) {
       /**
+       Recipe digest the record names.
+       */
+      const { digest: recordDigest, } = record;
+      /**
        Whether the base was made from this checkout's recipe.
        */
-      const sameRecipe = record.digest === digest;
+      const sameRecipe = recordDigest === digest;
       /**
        Whether the base is young enough to use.
        */
@@ -284,10 +288,14 @@ export async function hyperVBaseOf({
     },))) {
     await startBakeWhenNeeded(newest,);
     /**
+     Recipe digest the newest base names.
+     */
+    const newestDigest = newest.record.digest;
+    /**
      Whether the newest base carries this checkout's recipe digest.
      */
     const sameRecipe = (digest !== NO_LOCK_ROOT)
-      && (newest.record.digest === digest);
+      && (newestDigest === digest);
     if (sameRecipe && whole.length > 1) {
       await removeOldBases({
         alias,
