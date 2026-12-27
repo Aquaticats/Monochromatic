@@ -14,8 +14,7 @@ Only the project declares work complete (rule `SGO`).
   tag `v0.1.0`,
   commit `6d17b65cd51daabdd8d2861f470c2f72f36e2661`,
   commit date 2026-11-19T22:04:09+09:00,
-  crates.io checksum
-  `8fc300030cd4885a4c095dfc35f188455f081029985a0cda9b302f83bf9fe9b9`,
+  crates.io checksum `8fc300030cd4885a4c095dfc35f188455f081029985a0cda9b302f83bf9fe9b9`,
   published 2026-11-19T13:19:07Z.
 - Governing skill:
   [`.agents/skills/choosing-technology/SKILL.md`](../../../.agents/skills/choosing-technology/SKILL.md)
@@ -25,8 +24,7 @@ Only the project declares work complete (rule `SGO`).
 - Required design:
   [`async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md`](../planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md),
   sections `When a prompt starts and ends` and `How it is built`;
-  hard constraints H1 to H5 come from the vet report section
-  `Context and hard constraints`.
+  hard constraints H1 to H5 come from the vet report section `Context and hard constraints`.
 - Base category:
   inspectable open-source local technology.
 - Overlays:
@@ -90,15 +88,13 @@ Only the project declares work complete (rule `SGO`).
 
 - Licence:
   `Cargo.toml:7` declares `license = "MIT OR Apache-2.0"`.
-  `LICENSE-MIT` is the MIT text with copyright
-  `Copyright (c) 2026 lovelygenerator`.
+  `LICENSE-MIT` is the MIT text with copyright `Copyright (c) 2026 lovelygenerator`.
   `LICENSE-APACHE` is the Apache License 2.0 text.
   The crates.io version record reports `license = "MIT OR Apache-2.0"`.
   GitHub repository metadata reports the detected licence as `Apache-2.0`,
   which reads one of the two licence files;
   the crate manifest and both files support the dual choice.
-  Both licences are permissive and compatible with the repository's
-  `LGPL-3.0-or-later` licence for hard constraint H4.
+  Both licences are permissive and compatible with the repository's `LGPL-3.0-or-later` licence for hard constraint H4.
 - Direct runtime dependencies from `Cargo.toml:17-24`:
   `tokio` `1` with feature `process`,
   optional and gated behind the default-off `tokio` feature;
@@ -130,8 +126,7 @@ Only the project declares work complete (rule `SGO`).
   `proc-macro2` `1.0.107`,
   `quote` `1.0.47`,
   `syn` `3.0.10`,
-  `unicode-ident` `1.0.27` and
-  `wasi` `0.11.1+wasi-snapshot-preview1`.
+  `unicode-ident` `1.0.27` and `wasi` `0.11.1+wasi-snapshot-preview1`.
   That lockfile serves the crate's own builds;
   a dependent resolves from `Cargo.toml`.
 - Build and artifact surface:
@@ -256,8 +251,7 @@ impl Drop for Guard {
 }
 ```
 
-- The public documentation says dropping `Guard` ends the child and its
-  descendants (`src/lib.rs:81`,
+- The public documentation says dropping `Guard` ends the child and its descendants (`src/lib.rs:81`,
   `:123-127`) and that a child whose limits cannot be applied is killed
   (`src/lib.rs:83`,
   `:90-93`).
@@ -326,10 +320,8 @@ impl Drop for Guard {
   and `Guard`.
   The manifest requires no C compiler or external tool beyond Cargo;
   the single CI run built and tested it on `windows-latest` with `windows-sys`.
-- The accepted design starts the worker itself as a .NET `Process` from the
-  PowerShell hook.
-  The worker cannot call `job-limits` to place itself in a job because the API
-  only assigns children it spawns.
+- The accepted design starts the worker itself as a .NET `Process` from the PowerShell hook.
+  The worker cannot call `job-limits` to place itself in a job because the API only assigns children it spawns.
   If the worker used `job-limits` for each child it starts,
   each child and its descendants would be in a separate job,
   not one job containing the worker and every process it starts;
@@ -339,12 +331,10 @@ impl Drop for Guard {
   `Limits::spawn` for the worker child and holds the returned `Guard`.
   The supervisor is the process the PowerShell hook starts;
   the worker is its child under the job.
-  The supervisor must watch the design's pipe and drop the guard or exit when
-  the pipe closes.
+  The supervisor must watch the design's pipe and drop the guard or exit when the pipe closes.
   If the supervisor is killed abruptly,
   its job handle closes and kill-on-close ends the worker and descendants.
-- That extra supervisor process is a design change the accepted design does not
-  have.
+- That extra supervisor process is a design change the accepted design does not have.
   Under hard constraint H5 it is recorded as an open preference for the owner,
   not added silently.
   The vet report treats the same supervisor requirement for `process-wrap`,
@@ -352,8 +342,7 @@ impl Drop for Guard {
   not as a screening hard-gate failure.
 - The start-to-assignment race is the same class the vet report lists for the
   PowerShell hook prototype and `process-wrap` issue 74,
-  and for the hook prototype it is a validation item rather than a screening
-  exit.
+  and for the hook prototype it is a validation item rather than a screening exit.
   With `job-limits` the child is not even suspended during the gap,
   so a descendant created in that interval can run outside the job.
   This is a validation and scoring item under H1 and H2,
@@ -374,8 +363,7 @@ impl Drop for Guard {
   GitHub repository `lovelygenerator/job-limits` was created 2026-11-19T12:53:07Z,
   is not archived,
   has default branch `main`,
-  tag `v0.1.0` and branch `main` at commit
-  `6d17b65cd51daabdd8d2861f470c2f72f36e2661`,
+  tag `v0.1.0` and branch `main` at commit `6d17b65cd51daabdd8d2861f470c2f72f36e2661`,
   and last push 2026-11-19T13:26:52Z.
   The repository has one commit,
   `Initial commit`,
@@ -386,31 +374,25 @@ impl Drop for Guard {
 - Published artifact:
   `job-limits` `0.1.0` is the only crates.io version,
   published 2026-11-19T13:19:07Z.
-  Downloaded `https://static.crates.io/crates/job-limits/job-limits-0.1.0.crate`
-  has SHA-256
+  Downloaded `https://static.crates.io/crates/job-limits/job-limits-0.1.0.crate` has SHA-256
   `8fc300030cd4885a4c095dfc35f188455f081029985a0cda9b302f83bf9fe9b9`,
   matching the crates.io version checksum.
-  Its `.cargo_vcs_info.json` names commit
-  `6d17b65cd51daabdd8d2861f470c2f72f36e2661`.
+  Its `.cargo_vcs_info.json` names commit `6d17b65cd51daabdd8d2861f470c2f72f36e2661`.
   Its `Cargo.toml.orig`,
   `src/lib.rs`,
   `src/windows.rs`,
-  `src/unix.rs` and `tests/spawn.rs`
-  have SHA-256 values identical to the clone's files,
+  `src/unix.rs` and `tests/spawn.rs` have SHA-256 values identical to the clone's files,
   so the published artifact maps to the inspected source.
   No build script or downloaded artifact appears in the package.
 - Tests read:
-  `tests/spawn.rs` has
-  `spawns_and_returns_the_exit_code`,
+  `tests/spawn.rs` has `spawns_and_returns_the_exit_code`,
   `rejects_a_memory_limit_of_zero`,
   feature-gated `spawns_and_returns_the_exit_code_with_tokio`,
   Linux `the_memory_limit_shows_up_in_the_childs_ulimit`,
   and Linux `dropping_the_guard_ends_grandchildren_too`.
-  `src/windows.rs:93-146` has Windows unit tests
-  `limit_and_kill_on_close_are_set_in_the_job`
+  `src/windows.rs:93-146` has Windows unit tests `limit_and_kill_on_close_are_set_in_the_job`
   (queries the job flags and `ProcessMemoryLimit`,
-  then drops the guard)
-  and `dropping_the_guard_ends_the_child`
+  then drops the guard) and `dropping_the_guard_ends_the_child`
   (spawns `ping -n 30`,
   drops the guard and waits with a ten-second bound).
   The repository tree has no fuzz target,
@@ -423,8 +405,7 @@ impl Drop for Guard {
   it has no push or pull_request trigger.
   Its `check` job matrix is `ubuntu-latest`,
   `macos-latest` and `windows-latest`,
-  and runs
-  `cargo fmt --check`,
+  and runs `cargo fmt --check`,
   `cargo clippy --all-targets --all-features -- -D warnings`,
   `cargo test --all-features`,
   and `cargo doc --no-deps --all-features` with `RUSTDOCFLAGS: -D warnings`.
@@ -432,8 +413,7 @@ impl Drop for Guard {
   dispatched 2026-11-19T13:04:47Z at the recorded commit;
   all three matrix jobs completed successfully,
   including `check (windows-latest)`.
-  `check.sh` repeats those checks locally with additional
-  clippy/test invocations without all features.
+  `check.sh` repeats those checks locally with additional clippy/test invocations without all features.
   No push-triggered CI covers later commits because there are no later commits.
 
 ## Maintenance audit
@@ -471,14 +451,12 @@ impl Drop for Guard {
   and the sparse tracker is not a screening hard-gate failure.
   The absent review history,
   single maintainer,
-  manual-only CI and lack of later releases are maintenance concerns for
-  later scoring.
+  manual-only CI and lack of later releases are maintenance concerns for later scoring.
 
 ## Hard-gate outcome and reason
 
 - Outcome:
-  hard-gate confirmed at targeted source evidence and becomes a finalist for
-  the later Windows guest validation task,
+  hard-gate confirmed at targeted source evidence and becomes a finalist for the later Windows guest validation task,
   with the supervisor-process design change recorded as an open preference
   for the owner.
   It is not hard-gate confirmed by runtime evidence,
@@ -490,8 +468,7 @@ impl Drop for Guard {
   object with kill-on-close and assigns a child process.
 - Licence and repository policy:
   pass at H4.
-  The dual MIT or Apache-2.0 licence is compatible with
-  `LGPL-3.0-or-later`;
+  The dual MIT or Apache-2.0 licence is compatible with `LGPL-3.0-or-later`;
   the published artifact maps to the inspected source;
   catalog entries for `job-limits` and `windows-sys` are adoption work,
   not a licence or provenance failure.
@@ -507,8 +484,7 @@ impl Drop for Guard {
   and the repository supplies integration and Windows unit tests and a CI workflow.
   Windows x86-64 runtime behaviour is unverified until the guest validation task.
 - Constraints H1 and H2:
-  the source provides one job per spawned child with
-  `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`,
+  the source provides one job per spawned child with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`,
   assigns the spawned child's handle and closes the job handle on guard drop,
   and sets no breakaway flag.
   It can contain only children it starts,
@@ -525,8 +501,7 @@ impl Drop for Guard {
 - Constraint H5:
   the extra supervisor process is stated here as a design change for the owner
   and remains an open preference;
-  the program's prompt cycle otherwise keeps one worker per prompt with
-  asynchronous result output.
+  the program's prompt cycle otherwise keeps one worker per prompt with asynchronous result output.
 - Open validation items:
   build and test on Windows x86-64 in a disposable guest;
   replay prompt end by complete Enter,
@@ -554,20 +529,16 @@ impl Drop for Guard {
   the later finalist validation task must write its own execution manifest
   before running candidate code.
 - No Windows guest was started by this run.
-  Claims about Win32 job behaviour rest on the crate source and the Microsoft
-  documentation cited in the vet report,
+  Claims about Win32 job behaviour rest on the crate source and the Microsoft documentation cited in the vet report,
   not on a fresh runtime test here.
-- The source was read from a shallow clone at the recorded commit and matched
-  against the published `.crate`;
+- The source was read from a shallow clone at the recorded commit and matched against the published `.crate`;
   the transitive closure was read from the published `Cargo.lock`,
   not freshly resolved or built.
 - The GitHub and crates.io metadata reads reflect 2026-12-20.
   The repository has no issues or pull requests to sample,
   so the maintenance record contains absence of tracker history,
   not sampled discussions.
-- GitHub licence detection names `Apache-2.0` while the manifest and both
-  licence files name `MIT OR Apache-2.0`;
-  the earlier statement records both facts and does not pick one from the
-  detector alone.
+- GitHub licence detection names `Apache-2.0` while the manifest and both licence files name `MIT OR Apache-2.0`;
+  the earlier statement records both facts and does not pick one from the detector alone.
 - No second-vendor or second-agent reviewer checked this record.
   It is unapproved and non-final.

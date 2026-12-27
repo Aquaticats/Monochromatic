@@ -4,8 +4,7 @@ A record of 2026-12-24,
 kept as the investigating agent wrote it.
 Written by a Pi run on the writer pool,
 asked for by the Claude Code session "CI setup coverage and rule enforcement".
-What was decided from it stands in
-[the decision](../decision/a-pants-command-that-would-run-nothing-is-refused.md).
+What was decided from it stands in [the decision](../decision/a-pants-command-that-would-run-nothing-is-refused.md).
 Files it names under `keep/` are gone.
 
 ## A Pants command that runs nothing must fail: which way works
@@ -53,12 +52,10 @@ read at the locked Pants 2.34.0 source
   and `pants help-advanced export-codegen` prints `None available.`;
 - `run_shell_command` has no `SourcesField` (`pants/backend/shell/target_types.py:338-342` and `:484-492`);
   `shell_command` and `test_shell_command` do have `ShellCommandSourcesField`,
-  and `adhoc_tool` has
-  `AdhocToolSourcesField`;
+  and `adhoc_tool` has `AdhocToolSourcesField`;
 - `run` has a passthrough `ArgsListOption` (`pants/core/goals/run.py:193-200`) and calls
   `run_interactive_process(..., run_in_workspace=True)` (`run.py:278-286`),
-  whereas `export-codegen` uses
-  `hydrate_sources(..., enable_codegen=True)` (`export_codegen_goal.py:81-91`).
+  whereas `export-codegen` uses `hydrate_sources(..., enable_codegen=True)` (`export_codegen_goal.py:81-91`).
 
 A plugin cannot replace the built-in goal:
 `pants/init/engine_initializer.py:176-198` raises `GoalMappingError` when two rules claim the same goal name,
@@ -74,15 +71,12 @@ not a fix for `export-codegen`.
 What it stores or changes for good:
 nothing working.
 Pants 2.34.0 exposes no option,
-and a plugin with a second `export-codegen` goal is refused by the
-scheduler.
+and a plugin with a second `export-codegen` goal is refused by the scheduler.
 A fork of the locked Pants binary,
 or an unsupported Python monkeypatch loaded as a source backend,
-would be
-needed;
+would be needed;
 either is Python-adjacent work the repository otherwise avoids,
-and the locked binary would no longer be the
-locked binary.
+and the locked binary would no longer be the locked binary.
 
 What it adds to the time of a call:
 no supported configuration exists to time.
@@ -119,8 +113,7 @@ NoApplicableTargetsException: No applicable files or targets matched. The `run` 
 `shell_command` is accepted by both goals,
 but the two goals are not interchangeable:
 `export-codegen` has no passthrough arguments,
-and it runs codegen through `GenerateSourcesRequest` rather than the
-interactive `run` process.
+and it runs codegen through `GenerateSourcesRequest` rather than the interactive `run` process.
 Running an adhoc-tool task with a forwarded word shows the passthrough word is ignored:
 
 ```text
@@ -136,8 +129,7 @@ EXIT=0
 `run` forwards words and runs the interactive process in the workspace;
 `export-codegen` does neither.
 Terminal input and signal forwarding also live in the interactive `run` path,
-not the
-codegen path.
+not the codegen path.
 `shell_command` also requires explicit `tools` and a sandbox command model unlike `run_shell_command`'s
 workspace `PATH`.
 
@@ -151,16 +143,14 @@ What it breaks:
 forwarded words after `--`,
 interactive terminal behaviour,
 signal handling,
-workspace execution side effects and
-`pants run` for any target converted to `adhoc_tool`;
+workspace execution side effects and `pants run` for any target converted to `adhoc_tool`;
 233 declarations plus their generator change for good.
 
 What a person sees after a wrong command:
 if a target becomes `shell_command`,
 the previously wrong `export-codegen` command now runs the command through the
 codegen path with its forwarded words ignored (the `-- extra` output above) and writes to `dist/codegen`,
-rather than
-refusing;
+rather than refusing;
 if it becomes `adhoc_tool`,
 `pants run` fails with the `NoApplicableTargetsException` above.
 
@@ -191,8 +181,7 @@ the prototype commit adds:
 
 The launcher resolves the real Pants binary in this order:
 `PANTS_REAL_PROGRAM`,
-then
-`<repositoryRoot>/.cache/chromapm-bin/pants`,
+then `<repositoryRoot>/.cache/chromapm-bin/pants`,
 then `pants` on `PATH` after skipping `node_modules/.bin` entries.
 It imports only `node:` modules,
 because a CI job's first `pants` call can run before any dependency install.
@@ -285,13 +274,10 @@ EXIT=0
 What it stores or changes for good:
 a new command (working name `task-run`) plus its bin exposure,
 rule wording and every call site in pages,
-CI
-workflows and agent instructions.
+CI workflows and agent instructions.
 The scratch stand-in `keep/own-run-task.ts` reads a task reference,
-finds its `BUILD`
-kind and runs `pants --no-pantsd run <target>` for `run_shell_command`/`system_binary`,
-otherwise
-`pants --no-pantsd export-codegen <target>`.
+finds its `BUILD` kind and runs `pants --no-pantsd run <target>` for `run_shell_command`/`system_binary`,
+otherwise `pants --no-pantsd export-codegen <target>`.
 
 What it adds to the time of a call:
 taking turns against `pants --no-pantsd run //:chromapm.lock.check`,
@@ -306,8 +292,7 @@ range 0.839 to 1.251.
 It has the same shape as way 3:
 one extra Node process,
 one `BUILD` read,
-one child Pants process (the wrapper-only
-cost of way 3 measured about 41 ms median against a stand-in).
+one child Pants process (the wrapper-only cost of way 3 measured about 41 ms median against a stand-in).
 
 What it breaks:
 it does not intercept the `pants` command at all.
@@ -321,8 +306,7 @@ which is exactly what fails when people paste old commands.
 
 What a person sees after a wrong command:
 the same plain warning and `EXIT=0` quoted at the top;
-the new command has no wrong-goal failure because it picks the
-goal itself,
+the new command has no wrong-goal failure because it picks the goal itself,
 but only callers who know and use it get that.
 
 ## Ranking
@@ -348,25 +332,21 @@ Reasons for each neighbouring pair:
   agents
   and CI already type,
   including old pages and pasted commands,
-  without waiting for every caller to learn a new
-  command;
+  without waiting for every caller to learn a new command;
   4 leaves the wrong `pants` command silent for anyone who has not switched.
 - 4 over 2:
   4 keeps forwarded words,
   terminal use,
-  signals and workspace execution intact and refuses nothing that
-  works;
+  signals and workspace execution intact and refuses nothing that works;
   2 actually runs the wrong command on converted targets,
-  silently drops forwarded words (the `-- extra` output
-  above) and loses interactive `run` semantics,
+  silently drops forwarded words (the `-- extra` output above) and loses interactive `run` semantics,
   while changing 233 targets plus their generator.
 - 2 over 1:
   2 at least changes behaviour in the locked Pants 2.34.0 with no new process;
   1 has no supported option,
   a duplicate goal fails scheduler setup,
   and a Python plugin can only add a new goal,
-  which is way 4 rather than a
-  fix for the existing `export-codegen` command.
+  which is way 4 rather than a fix for the existing `export-codegen` command.
 
 ## The prototype and its tests
 
@@ -389,8 +369,7 @@ and
 
 The test uses a stand-in Pants program for the pass-through cases so it does not start a nested Pants process inside a
 parallel test suite;
-the real ordinary-task run and the real wrong-command refusal were also run by hand and are in
-`keep/raw-commands.log`.
+the real ordinary-task run and the real wrong-command refusal were also run by hand and are in `keep/raw-commands.log`.
 
 Also run:
 
@@ -410,11 +389,9 @@ Also run:
 
 These fit the `AGENTS.md` limits:
 `CM3` has 28 words and 193 grapheme clusters;
-`CM5` has 23 words and
-196 grapheme clusters (`keep/rule-counts.txt`;
+`CM5` has 23 words and 196 grapheme clusters (`keep/rule-counts.txt`;
 the old wording was 199 and 193,
-so adding the `run_shell_command`
-distinction required trimming).
+so adding the `run_shell_command` distinction required trimming).
 
 `CM3`:
 
@@ -441,8 +418,7 @@ What changed to stay within 200 grapheme clusters:
 `CM3` no longer spells `//package/<path>:<target>` and `//:<target>`;
 the package address form stays in `CM5`,
 and the root `//:<target>` form is no longer in either rule.
-`CM5` says `//:test` where the old rule said
-`the test aggregate`.
+`CM5` says `//:test` where the old rule said `the test aggregate`.
 `AGENTS.md` itself was not edited;
 the owner decides the wording.
 

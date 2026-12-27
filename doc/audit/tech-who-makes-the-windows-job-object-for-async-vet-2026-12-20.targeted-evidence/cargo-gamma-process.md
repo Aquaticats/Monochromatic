@@ -1,11 +1,9 @@
 # Targeted evidence: cargo-gamma-process 0.9.3
 
 Unapproved and non-final.
-Agent-written targeted source evidence for
-[the Windows job-object vet report][vet-report],
+Agent-written targeted source evidence for [the Windows job-object vet report][vet-report],
 requested for the serious alternative `cargo-gamma-process` only.
-Written on 2026-12-20 by the run
-`target-evidence-job-object-cargo-gamma-process-1`.
+Written on 2026-12-20 by the run `target-evidence-job-object-cargo-gamma-process-1`.
 No candidate code was built,
 tested or run;
 no score,
@@ -15,8 +13,7 @@ Only the project declares work complete (rule `SGO`).
 ## What was done and checked, and what is open
 
 This record answers the targeted source-evidence request for
-`cargo-gamma-process` `0.9.3` and its companion `cargo-gamma-unsafe` `0.9.3`
-from `microsoft/ox-tools`.
+`cargo-gamma-process` `0.9.3` and its companion `cargo-gamma-unsafe` `0.9.3` from `microsoft/ox-tools`.
 Every behaviour claim rests on the cited producer source at the pinned commit
 and tag,
 or on crates.io and GitHub API metadata;
@@ -52,8 +49,7 @@ Open:
 - no Windows guest ran,
   so prompt-end,
   host-exit and host-kill behaviour is unverified at runtime;
-- the crate is an internal implementation detail with hidden rustdoc and an
-  explicit upstream stability warning,
+- the crate is an internal implementation detail with hidden rustdoc and an explicit upstream stability warning,
   which is a risk for later validation and scoring;
 - containing the accepted worker requires a supervisor or launcher process,
   which is an owner design change under H5 and not settled here;
@@ -69,11 +65,9 @@ Open:
 - Candidate and version:
   `cargo-gamma-process` `0.9.3` with `cargo-gamma-unsafe` `0.9.3`,
   repository `https://github.com/microsoft/ox-tools`,
-  workspace member crates under `crates/cargo-gamma-process` and
-  `crates/cargo-gamma-unsafe`.
+  workspace member crates under `crates/cargo-gamma-process` and `crates/cargo-gamma-unsafe`.
 - Release tag:
-  `cargo-gamma-process-v0.9.3` is an annotated tag object
-  `d5a18c2d980c8ef5b7ec3ea6fae7df6086f3f565` pointing at commit
+  `cargo-gamma-process-v0.9.3` is an annotated tag object `d5a18c2d980c8ef5b7ec3ea6fae7df6086f3f565` pointing at commit
   `4de363c09f0e23dc2aa762b7e3eb1fdb7f019ce3`,
   dated 2026-12-18T08:18:30Z,
   subject `chore(cargo-gamma): release all eight crates at 0.9.3 (#512)`.
@@ -100,35 +94,29 @@ Open:
 - Package checks:
   the downloaded `cargo-gamma-process-0.9.3.crate` and
   `cargo-gamma-unsafe-0.9.3.crate` SHA-256 values equal those checksums.
-  Both packages' `.cargo_vcs_info.json` name `sha1`
-  `4de363c09f0e23dc2aa762b7e3eb1fdb7f019ce3`.
+  Both packages' `.cargo_vcs_info.json` name `sha1` `4de363c09f0e23dc2aa762b7e3eb1fdb7f019ce3`.
 - Inspected clone revision:
   shallow clone HEAD `9cbffcfbff9f2283f15830f3694e0536e7fe88a1`,
   committed 2026-12-18T19:02:04+01:00,
-  subject `test(cargo-each): replace probe-driven scheduler e2e tests with
-  deterministic unit tests (#517)`.
+  subject `test(cargo-each): replace probe-driven scheduler e2e tests with deterministic unit tests (#517)`.
   The GitHub compare API from `4de363c` to `9cbffcf` reports that no file under
   `crates/cargo-gamma-process` or `crates/cargo-gamma-unsafe` changed.
   `diff -r --brief` between the extracted published packages and the clone's
   crate folders reported only the normalized `Cargo.toml`,
-  plus the generated
-  `Cargo.lock`,
+  plus the generated `Cargo.lock`,
   `Cargo.toml.orig` and `.cargo_vcs_info.json` in the packages.
   All `.rs` source files match the published `0.9.3` packages.
 - Build script and artifacts:
-  `crates/cargo-gamma-process/Cargo.toml:9` sets
-  `build = "tests/support/output-helper.rs"`.
+  `crates/cargo-gamma-process/Cargo.toml:9` sets `build = "tests/support/output-helper.rs"`.
   The file is included in the published package.
-  At build time it prints `cargo::rerun-if-changed` and
-  `cargo::rustc-env=CARGO_GAMMA_PROCESS_HELPER=...` and returns
+  At build time it prints `cargo::rerun-if-changed` and `cargo::rustc-env=CARGO_GAMMA_PROCESS_HELPER=...` and returns
   (`tests/support/output-helper.rs:12-20`).
   Its test-invocation branch handles `--gamma-step=` directives
   (`tests/support/output-helper.rs:22-139`),
   including spawn,
   network connection to a test listener,
   file writes and memory allocation,
-  but that branch runs only when a test invokes the compiled helper with
-  arguments.
+  but that branch runs only when a test invokes the compiled helper with arguments.
   No prebuilt binary,
   generated source or downloaded artifact ships in either package.
 - Repository metadata at access time:
@@ -145,15 +133,13 @@ Open:
   2026-12-20.
 - Clone and access method:
   shallow clone under the run scratch folder with
-  `gh repo clone microsoft/ox-tools <run scratch>/ox-tools -- --depth 1`
-  from working folder `~/Monochromatic`.
+  `gh repo clone microsoft/ox-tools <run scratch>/ox-tools -- --depth 1` from working folder `~/Monochromatic`.
   The scratch path is not cited as evidence;
   every citation below uses the upstream-relative path at the stated commit
   and can be recreated from the repository and commit.
   Metadata came from `gh api`,
   the crates.io API and `static.crates.io`.
-  All reads exited 0 except an optional collaborators request that returned
-  HTTP 403 and was not used.
+  All reads exited 0 except an optional collaborators request that returned HTTP 403 and was not used.
 
 ## Licence and dependency surface
 
@@ -165,8 +151,7 @@ Open:
   (`crates/cargo-gamma-process/Cargo.toml:16`,
   `crates/cargo-gamma-unsafe/Cargo.toml:15`).
   The published manifests declare `license = "MIT"`.
-  MIT is permissive and compatible with the repository's
-  `LGPL-3.0-or-later` licence
+  MIT is permissive and compatible with the repository's `LGPL-3.0-or-later` licence
   (`package/async-prompt/cli/Cargo.toml:21`).
   The repository's `deny.toml:49-62` allows MIT,
   Apache-2.0 and Unicode-3.0 among its licences.
@@ -178,33 +163,28 @@ Open:
   Dev dependencies are `bolero = "=0.13.4"`,
   `camino = "1.2.6"` and `tempfile = "3.27.0"`.
 - Direct normal dependencies of `cargo-gamma-unsafe`:
-  on Windows `windows-sys = "0.61.2"` with features
-  `Win32_Foundation`,
+  on Windows `windows-sys = "0.61.2"` with features `Win32_Foundation`,
   `Win32_System_Diagnostics_Debug`,
   `Win32_Security`,
   `Win32_System_Diagnostics_ToolHelp`,
   `Win32_System_IO`,
   `Win32_System_JobObjects`,
-  `Win32_System_SystemServices` and
-  `Win32_System_Threading`;
+  `Win32_System_SystemServices` and `Win32_System_Threading`;
   on Unix `libc = "0.2.191"` with `std`;
   under `cfg(loom)` `loom = "0.7.2"`;
-  dev dependencies on Windows are `cargo-gamma-rt = "=0.9.3"` and
-  `windows-sys` with `Win32_System_Pipes`;
+  dev dependencies on Windows are `cargo-gamma-rt = "=0.9.3"` and `windows-sys` with `Win32_System_Pipes`;
   on Linux `tempfile`.
   Feature `loom` selects the Loom integration test target.
 - Transitive normal closure on a Windows x64 build,
   read from the published `Cargo.lock` and crates.io dependency metadata:
-  `ohno 0.5.3` (`MIT`) depends on `ohno_macros 0.5.3` (`MIT`) and
-  `typeid 1.0.3` (`MIT OR Apache-2.0`);
+  `ohno 0.5.3` (`MIT`) depends on `ohno_macros 0.5.3` (`MIT`) and `typeid 1.0.3` (`MIT OR Apache-2.0`);
   `ohno_macros` depends on `ohno_macros_impl 0.5.3` (`MIT`);
   `ohno_macros_impl` depends on `proc-macro2 1.0.107`,
   `quote 1.0.47` and `syn 3.0.9`
   (all `MIT OR Apache-2.0`),
   which reach `unicode-ident 1.0.27`
   (`(MIT OR Apache-2.0) AND Unicode-3.0`);
-  `windows-sys 0.61.2` (`MIT OR Apache-2.0`) depends on
-  `windows-link 0.2.1` (`MIT OR Apache-2.0`);
+  `windows-sys 0.61.2` (`MIT OR Apache-2.0`) depends on `windows-link 0.2.1` (`MIT OR Apache-2.0`);
   `cargo-gamma-unsafe 0.9.3` is `MIT`.
   No normal dependency declares a build script or downloaded binary.
 - Same-author packages extending the audit surface:
@@ -223,8 +203,7 @@ Open:
   and a legacy `windows = "0.58"` catalogue (`rust-catalog.toml:217`).
   `package/async-prompt/cli/Cargo.lock:650-660` already contains
   `windows-sys` `0.61.2` as a transitive package and `windows-sys` `0.101.0`.
-  Adding the candidate would need catalogue entries and dependency policy
-  work,
+  Adding the candidate would need catalogue entries and dependency policy work,
   which is adoption work and not a hard-gate failure.
 
 ## Production source: job creation, kill-on-close and assignment
@@ -270,8 +249,7 @@ if !configure_job(job.handle, &mut limits) {
 Some(job)
 ```
 
-`configure_job` calls `SetInformationJobObject` with
-`JobObjectExtendedLimitInformation`
+`configure_job` calls `SetInformationJobObject` with `JobObjectExtendedLimitInformation`
 (`crates/cargo-gamma-unsafe/src/job.rs:145-156`).
 `Job::create` accepts an optional memory limit,
 creates a completion port when one is requested,
@@ -371,8 +349,7 @@ spawning and marks the command to start suspended:
 `start_suspended` adds `CREATE_SUSPENDED` through `CommandExt::creation_flags`
 (`crates/cargo-gamma-unsafe/src/job.rs:395-399`).
 On adoption,
-the spawned child is assigned to the job and then released
-through a thread snapshot and `ResumeThread`
+the spawned child is assigned to the job and then released through a thread snapshot and `ResumeThread`
 (`crates/cargo-gamma-process/src/process_tree.rs:50-73,1057-1071`;
 `crates/cargo-gamma-unsafe/src/job.rs:409-507`).
 If assignment fails,
@@ -385,14 +362,12 @@ closes the job handle and reaps the leader
 (`crates/cargo-gamma-process/src/process_tree.rs:2129-2147`).
 
 Job creation installs two flags without a memory limit:
-`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` and
-`JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION`
+`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` and `JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION`
 (`crates/cargo-gamma-unsafe/src/job.rs:606`).
 The second sets Windows Error Reporting mode on job members,
 as the source comment states,
 and is not part of the accepted prompt requirement.
-The job handle is owned by the `Job` value inside `PreparedCommand` and then
-`ProcessTree`;
+The job handle is owned by the `Job` value inside `PreparedCommand` and then `ProcessTree`;
 no public getter exposes the job handle or lets another component hold it.
 
 ## Whether it can contain the caller itself or only children it starts
@@ -401,8 +376,7 @@ It can contain only children it starts through its own launch path;
 it cannot contain its caller or adopt an already-running process.
 
 - `Job::assign` takes `&std::process::Child`,
-  not a raw handle or the current
-  process (`crates/cargo-gamma-unsafe/src/job.rs:629-631`).
+  not a raw handle or the current process (`crates/cargo-gamma-unsafe/src/job.rs:629-631`).
 - `in_any_job` is a query and also takes `&Child`
   (`crates/cargo-gamma-unsafe/src/job.rs:773-786`).
 - `Job`'s `handle` field is private
@@ -416,8 +390,7 @@ it cannot contain its caller or adopt an already-running process.
   `Job::terminate` and `in_any_job`;
   no function accepts a process handle or a current-process handle.
   A search of `src` found `GetCurrentProcess` only inside the `#[cfg(test)]`
-  module (`crates/cargo-gamma-unsafe/src/job.rs:814,1637`)
-  and no `OpenProcess`.
+  module (`crates/cargo-gamma-unsafe/src/job.rs:814,1637`) and no `OpenProcess`.
 - At the `cargo-gamma-process` layer,
   `prepare` takes a `Command` by value and returns `PreparedCommand`
   (`crates/cargo-gamma-process/src/process_tree.rs:712`);
@@ -440,25 +413,21 @@ it cannot contain its caller or adopt an already-running process.
   `containment`,
   `output`,
   `output_bounded` and `prepare`.
-  The job module is reachable only by depending on `cargo-gamma-unsafe`
-  directly.
+  The job module is reachable only by depending on `cargo-gamma-unsafe` directly.
 
 Consequence for the accepted worker:
-the worker is started directly by the PowerShell hook and its descendants
-must share one job object with it under H2.
+the worker is started directly by the PowerShell hook and its descendants must share one job object with it under H2.
 Used directly by that worker,
 this crate creates one job per child spawned through `prepare`,
 so the worker stays outside every job and each child gets a separate job.
 The only way to put the worker and its descendants in one job is to make the
-process the hook starts a supervisor or launcher that calls `prepare` on a
-`Command` for the worker,
+process the hook starts a supervisor or launcher that calls `prepare` on a `Command` for the worker,
 spawns it,
 and holds the resulting `ProcessTree`.
 That adds a supervisor or re-exec process in front of the worker.
 This is a design change to record for the owner under H5,
 not a liberty to add silently;
-it matches the open supervisor preference the vet report records for
-`process-wrap`,
+it matches the open supervisor preference the vet report records for `process-wrap`,
 `command-group` and `processkit`.
 
 ## What a program can depend on and what it adds beyond the job object
@@ -467,8 +436,7 @@ it matches the open supervisor preference the vet report records for
   `cargo-gamma-process` is a publishable Rust library crate
   (`has_lib: true`,
   `autolib = false`,
-  `[lib] name = "cargo_gamma_process"
-  path = "src/lib.rs"` in the published manifest),
+  `[lib] name = "cargo_gamma_process" path = "src/lib.rs"` in the published manifest),
   and `cargo-gamma-unsafe` is the same kind of library crate.
   A Rust program can technically add either as a dependency,
   and `cargo-gamma-process` depends on `cargo-gamma-unsafe` by exact version.
@@ -476,19 +444,15 @@ it matches the open supervisor preference the vet report records for
   both crates mark their rustdoc `#![doc(hidden)]`
   (`crates/cargo-gamma-process/src/lib.rs:5`,
   `crates/cargo-gamma-unsafe/src/lib.rs:4`).
-  The `cargo-gamma-process` README says
-  "This crate is an internal implementation detail of cargo-gamma...
+  The `cargo-gamma-process` README says "This crate is an internal implementation detail of cargo-gamma...
   Do not depend on it directly.
-  Its API may change incompatibly without
-  notice;
-  it is published only so that cargo-gamma can be installed through
-  crates.io."
+  Its API may change incompatibly without notice;
+  it is published only so that cargo-gamma can be installed through crates.io."
   (`crates/cargo-gamma-process/README.md:16-21`).
   Its design guide repeats the no-stability promise
   (`crates/cargo-gamma-process/docs/DESIGN.md:160-164`).
   The `cargo-gamma-unsafe` README says it is an implementation detail and
-  "you should never need to depend on it directly"
-  (`crates/cargo-gamma-unsafe/README.md:16-19`).
+  "you should never need to depend on it directly" (`crates/cargo-gamma-unsafe/README.md:16-19`).
   The manifest descriptions call them internal crates of `cargo-gamma`
   (`crates/cargo-gamma-process/Cargo.toml:6`,
   `crates/cargo-gamma-unsafe/Cargo.toml:6`).
@@ -519,13 +483,11 @@ it matches the open supervisor preference the vet report records for
   network,
   token,
   AppContainer or credential isolation.
-  The design guide says Linux cgroups cover accidental escape but are not a
-  hostile same-credential sandbox
+  The design guide says Linux cgroups cover accidental escape but are not a hostile same-credential sandbox
   (`crates/cargo-gamma-process/docs/DESIGN.md:89-92`,
   `crates/cargo-gamma-process/src/lib.rs:47-48`).
 - Extra process:
-  as recorded in section
-  `Whether it can contain the caller itself or only children it starts`,
+  as recorded in section `Whether it can contain the caller itself or only children it starts`,
   integrating it with the accepted worker requires a supervisor or launcher
   process that spawns the worker under the job.
   The crate itself is a library and launches no separate supervisor on its own.
@@ -536,22 +498,19 @@ it matches the open supervisor preference the vet report records for
   `cgroup.rs` at 2,837 lines and `interrupt.rs` at 1,876 lines.
   The process crate forbids unsafe code
   (`crates/cargo-gamma-process/src/lib.rs:6-9`),
-  the unsafe crate confines raw Win32 calls behind traits with scripted test
-  backends and comments,
+  the unsafe crate confines raw Win32 calls behind traits with scripted test backends and comments,
   and the workspace enables clippy pedantic,
   correctness,
   suspicious,
   complexity,
   perf and style lints with warnings denied in CI.
   The job API is small and readable;
-  the surrounding process-tree lifecycle and platform surface are large
-  relative to a job-object wrapper.
+  the surrounding process-tree lifecycle and platform surface are large relative to a job-object wrapper.
 
 ## Tests and CI
 
 - Job-object unit tests in `cargo-gamma-unsafe`:
-  `crates/cargo-gamma-unsafe/src/job.rs:805-2039` holds Windows tests that call
-  the real Win32 path where possible:
+  `crates/cargo-gamma-unsafe/src/job.rs:805-2039` holds Windows tests that call the real Win32 path where possible:
   flag installation and querying (`a_job_suppresses_unhandled_exception_dialogs`),
   suspended start and resume,
   peak accounting,
@@ -563,13 +522,11 @@ it matches the open supervisor preference the vet report records for
   configuration and assignment refusals with scripted or injected failures,
   handle-count leak checks,
   and an isolated error-mode child.
-  The scripted creation test asserts that configuration receives
-  `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` and
+  The scripted creation test asserts that configuration receives `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` and
   `JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION`
   (`crates/cargo-gamma-unsafe/src/job.rs:915-925`).
 - Native smoke tests:
-  the integration test that drops a live job handle and expects the child to
-  die is marked
+  the integration test that drops a live job handle and expects the child to die is marked
   `#[ignore = "manual native job smoke uses a wall-clock watchdog"]`
   (`crates/cargo-gamma-unsafe/tests/job.rs:55-88`),
   and the actual job-memory-limit violation test is also ignored
@@ -577,8 +534,7 @@ it matches the open supervisor preference the vet report records for
   The crate's implementation guide says the native job-close and memory
   regressions are opt-in diagnostics rather than required CI gates
   (`crates/cargo-gamma-unsafe/docs/IMPLEMENTATION.md:84-88`).
-  Kill-on-close is therefore covered in ordinary CI by scripted flag
-  assertions and flag querying,
+  Kill-on-close is therefore covered in ordinary CI by scripted flag assertions and flag querying,
   not by a native child-death test.
 - Process-tree tests in `cargo-gamma-process`:
   `crates/cargo-gamma-process/src/process_tree.rs` contains Windows-specific
@@ -593,8 +549,7 @@ it matches the open supervisor preference the vet report records for
   and checks the leader is reaped.
   One output-reader property test uses `bolero::check!`
   (`process_tree.rs:2471-2476`).
-  `crates/cargo-gamma-process/tests/fault_injection.rs` checks the fault
-  vocabulary,
+  `crates/cargo-gamma-process/tests/fault_injection.rs` checks the fault vocabulary,
   including Windows job faults.
   No test assigns the caller,
   runs a PowerShell host,
@@ -604,22 +559,18 @@ it matches the open supervisor preference the vet report records for
   `.github/workflows/anvil-pr-impl.yml` runs the test,
   coverage,
   MSRV,
-  Miri and mutation groups across
-  `linux`,
+  Miri and mutation groups across `linux`,
   `windows` (`windows-latest` by default),
-  `linux-arm` and `windows-arm` (`windows-11-arm` by default)
-  (matrix lines 127,
+  `linux-arm` and `windows-arm` (`windows-11-arm` by default) (matrix lines 127,
   190,
   264,
   338 and 389).
   `pr-test` runs the coverage gate on all four legs
   (lines 186-231;
-  `.anvil/checks.just:129-130` runs
-  `cargo-coverage-gate` for `all-features` and `no-default-features`);
+  `.anvil/checks.just:129-130` runs `cargo-coverage-gate` for `all-features` and `no-default-features`);
   `pr-msrv` runs tests with the workspace MSRV
   (`.anvil/checks.just:153-155`);
-  `pr-mutants` runs `cargo gamma run` on Windows x64 with
-  `--min-score 100 --max-flaky 0`
+  `pr-mutants` runs `cargo gamma run` on Windows x64 with `--min-score 100 --max-flaky 0`
   (`.anvil/checks.just:158-170`,
   workflow lines 323-366);
   `pr-miri` runs when changed Rust files contain `unsafe`
@@ -639,28 +590,24 @@ it matches the open supervisor preference the vet report records for
   Bolero is a dev dependency used for the output-capture partition property;
   there is no fuzz target for job creation,
   assignment or kill.
-  The repository runs its own mutation tool `cargo-gamma` against changed code
-  on Windows x64,
+  The repository runs its own mutation tool `cargo-gamma` against changed code on Windows x64,
   and `gamma-hints.yaml` records many skips with reasons for native-boundary
   and timeout paths,
   including job-object paths
   (`gamma-hints.yaml:236731`).
-  The implementation guide says Windows preparation and observation are not
-  removed by Unix block exclusions
+  The implementation guide says Windows preparation and observation are not removed by Unix block exclusions
   (`crates/cargo-gamma-process/docs/IMPLEMENTATION.md:50-51`).
 
 ## Maintenance sample
 
 - Repository state at access:
-  `microsoft/ox-tools` was created 2026-03-10T18:22:33Z and pushed last at
-  2026-12-20T09:01:13Z;
+  `microsoft/ox-tools` was created 2026-03-10T18:22:33Z and pushed last at 2026-12-20T09:01:13Z;
   it is public,
   not archived and has a `MIT` licence.
   GitHub issue search reports 46 issues in total for the repository,
   all within the last twelve months;
   because that exceeds twenty,
-  the sample below is the most recently updated issues returned by GitHub
-  search sorted by update date,
+  the sample below is the most recently updated issues returned by GitHub search sorted by update date,
   without cherry-picking.
 - Releases and changelog:
   crate releases for `cargo-gamma-process` are `0.9.3` on 2026-12-18,
@@ -669,8 +616,7 @@ it matches the open supervisor preference the vet report records for
   `0.9.0` on 2026-12-04 and `0.8.0` on 2026-11-25.
   Latest crates.io publish is 2026-12-18T10:30:04Z,
   after the `0.9.3` release commit.
-  The crate `CHANGELOG.md` ends at `0.9.1` and does not list `0.9.2` or
-  `0.9.3`;
+  The crate `CHANGELOG.md` ends at `0.9.1` and does not list `0.9.2` or `0.9.3`;
   the GitHub release body for `0.9.3` records the release commit.
   Recent commits touching the candidate crates are `4de363c` (release),
   `23052d2` (gate fix),
@@ -734,8 +680,7 @@ it matches the open supervisor preference the vet report records for
     two reporter comments,
     cross-referenced to PR `#495`):
     timed-out mutant test processes remaining after a run.
-    PR `#495` is open and approved by member `geeknoid` on
-    2026-12-16.
+    PR `#495` is open and approved by member `geeknoid` on 2026-12-16.
   Maintainer comments in this issue sample were on `#509`;
   maintainer actions were the assignment and closure on `#509`,
   the closure on `#499`,
@@ -743,8 +688,7 @@ it matches the open supervisor preference the vet report records for
   Fresh issues `#525`,
   `#523`,
   `#518` and `#513` had no maintainer reply at query time;
-  the oldest bot issue `#368` has repeated bot comments and no maintainer
-  comment.
+  the oldest bot issue `#368` has repeated bot comments and no maintainer comment.
 - Most recently updated pull requests at access:
   - `#500` (open,
     member `sandersaares`,
@@ -798,8 +742,7 @@ it matches the open supervisor preference the vet report records for
   `#496` about two days,
   `#505` about ten hours,
   `#476` about six days,
-  `#497` about one day and
-  `#487` about two days.
+  `#497` about one day and `#487` about two days.
   Copilot review comments are frequent;
   human maintainer review is present on some PRs
   (`#482`,
@@ -810,15 +753,13 @@ it matches the open supervisor preference the vet report records for
     `#519`,
     `#520`).
 - Maintainer concentration:
-  the most recent 100 commits returned by the commits API have author names
-  `martin-kolinek` (29),
+  the most recent 100 commits returned by the commits API have author names `martin-kolinek` (29),
   `st-dev-gh` (17),
   `Evgenii` (15),
   `Martin Taillefer` (14),
   `dependabot[bot]` (11),
   `Sander Saares` (10),
-  `Pato Sandaña` (2) and
-  `martinhavelka` (2).
+  `Pato Sandaña` (2) and `martinhavelka` (2).
   Repository contributors are led by `martin-kolinek` (94 contributions),
   `Vaiz` (65),
   `geeknoid` (41),
@@ -827,10 +768,8 @@ it matches the open supervisor preference the vet report records for
   `wukchung` (16),
   `psandana` (15),
   `sandersaares` (14),
-  `sgalkin` (14) and
-  `chinayangxiaowei` (8).
-  The work is spread across several maintainers and accounts rather than one
-  individual,
+  `sgalkin` (14) and `chinayangxiaowei` (8).
+  The work is spread across several maintainers and accounts rather than one individual,
   with bot accounts making a visible share of commits and reviews.
 - Security reports and abandonment:
   the repository returns no published GitHub security advisories;
@@ -850,17 +789,15 @@ it matches the open supervisor preference the vet report records for
   and settled merges reaching releases.
   The internal-only API warning and missing changelog entries for the latest
   releases are maintenance and adoption concerns,
-  not screening hard-gate
-  failures.
+  not screening hard-gate failures.
   A sparse or busy tracker alone is not used as a maintenance verdict.
 
 ## Hard-gate outcome and reason
 
 - Outcome:
-  **hard-gate confirmed at targeted source evidence and becomes a finalist**
+  hard-gate confirmed at targeted source evidence and becomes a finalist
   for the later Windows guest validation task,
-  with the supervisor or launcher process design change recorded as an open
-  owner preference under H5.
+  with the supervisor or launcher process design change recorded as an open owner preference under H5.
   It is not validated by runtime evidence,
   not scored and not recommended.
 - Reason:
@@ -877,8 +814,7 @@ it matches the open supervisor preference the vet report records for
   the package SHA-256 values equal crates.io checksums,
   and the published `.rs` files equal the inspected clone source.
   Inspection passes:
-  the source is readable and the Win32 calls are confined to
-  `cargo-gamma-unsafe` behind documented interfaces;
+  the source is readable and the Win32 calls are confined to `cargo-gamma-unsafe` behind documented interfaces;
   no prebuilt native or generated artifact ships,
   and the build script is included source.
   Required platform passes:
@@ -890,8 +826,7 @@ it matches the open supervisor preference the vet report records for
   H1,
   H2,
   H3 and H4 are supported by source in a supervisor arrangement:
-  the job is created before spawn with
-  `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`,
+  the job is created before spawn with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`,
   the child is created suspended and assigned before its first instruction,
   descendants inherit the job by default,
   termination and drop sweep through `TerminateJobObject` or handle close,
@@ -906,8 +841,7 @@ it matches the open supervisor preference the vet report records for
   - upstream marks both crates as internal implementation details,
     hides rustdoc,
     warns against direct dependency and promises no stable API;
-  - using it changes the process shape by adding a supervisor or launcher
-    process in front of the worker,
+  - using it changes the process shape by adding a supervisor or launcher process in front of the worker,
     and the crate's error messages name a "test binary";
   - the create-to-assignment window leaves a suspended orphan outside any job
     if the supervisor is killed between `spawn` and `adopt`,
@@ -916,8 +850,7 @@ it matches the open supervisor preference the vet report records for
     using the crate directly in the worker for individual children would leave
     the worker outside and make separate jobs,
     which fails H2 without the supervisor arrangement;
-  - the native job-close and memory-limit violation tests are ignored in
-    ordinary CI,
+  - the native job-close and memory-limit violation tests are ignored in ordinary CI,
     so prompt-end and host-kill behaviour need the Windows guest task;
   - the crate adds a dependency on the Microsoft `ohno` macro family,
     `windows-sys 0.61.2` and a Windows entry not yet in `rust-catalog.toml`;
@@ -927,17 +860,14 @@ it matches the open supervisor preference the vet report records for
     macOS sampling,
     output capture and memory accounting;
   - no candidate code ran in this task,
-    and the Windows job lifetime claims remain source-level until the guest
-    validation task.
+    and the Windows job lifetime claims remain source-level until the guest validation task.
 - Validation items for the Windows x64 guest task:
-  build a supervisor or launcher arrangement that prepares and spawns the
-  worker under one kill-on-close job;
+  build a supervisor or launcher arrangement that prepares and spawns the worker under one kill-on-close job;
   verify the worker and descendants,
   including `git` and a grandchild,
   end on prompt end through the pipe close path,
   on PowerShell host exit and on PowerShell host kill;
-  verify the supervisor kill window before assignment leaves no running
-  process;
+  verify the supervisor kill window before assignment leaves no running process;
   verify normal worker exit sweeps descendants and closes the job;
   verify nested job behaviour inside the PowerShell host job and failure
   propagation when job creation or assignment is refused;
@@ -947,8 +877,7 @@ it matches the open supervisor preference the vet report records for
 
 - Clone:
   working folder `~/Monochromatic`,
-  command
-  `gh repo clone microsoft/ox-tools <run scratch>/ox-tools -- --depth 1`,
+  command `gh repo clone microsoft/ox-tools <run scratch>/ox-tools -- --depth 1`,
   exit status 0,
   result HEAD `9cbffcfbff9f2283f15830f3694e0536e7fe88a1`.
   The clone is shallow and ephemeral under the run scratch folder;
@@ -982,8 +911,7 @@ it matches the open supervisor preference the vet report records for
   contributors,
   and security advisories endpoints;
   `curl -sS -A 'monochromatic-vet'` against the crates.io crate,
-  version and dependency endpoints for
-  `cargo-gamma-process`,
+  version and dependency endpoints for `cargo-gamma-process`,
   `cargo-gamma-unsafe`,
   `ohno`,
   `ohno_macros`,
@@ -1008,8 +936,7 @@ it matches the open supervisor preference the vet report records for
   imported or executed,
   no third-party script run,
   no credential or repository mounted into a candidate.
-  Elapsed times were not measured because every operation was a read-only
-  call or file read.
+  Elapsed times were not measured because every operation was a read-only call or file read.
 - Access date for all URLs and API reads:
   2026-12-20.
 - Primary URLs and sections:
@@ -1041,12 +968,10 @@ it matches the open supervisor preference the vet report records for
   kill-on-close,
   assignment,
   resume and host-kill lifetime behaviour is not measured here.
-- The clone was shallow and the history sample came from GitHub API
-  commit,
+- The clone was shallow and the history sample came from GitHub API commit,
   issue and pull request endpoints;
   branches and worktrees outside the default branch were not inspected.
-- Transitive licence strings were read from crates.io metadata and the
-  published `Cargo.lock`,
+- Transitive licence strings were read from crates.io metadata and the published `Cargo.lock`,
   not from packaged licence files.
 - Maintainer identity was inferred from GitHub author associations,
   commit author names and contributor counts;
@@ -1056,7 +981,6 @@ it matches the open supervisor preference the vet report records for
   its build-time path and test-invocation branch are source claims.
 - No second reviewer or independent check read this file;
   it is unapproved and non-final,
-  and later finalist validation must write its own execution manifest before
-  running candidate code.
+  and later finalist validation must write its own execution manifest before running candidate code.
 
 [vet-report]: ../tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md

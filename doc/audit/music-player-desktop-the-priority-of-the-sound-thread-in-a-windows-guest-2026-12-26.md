@@ -1,6 +1,6 @@
 # The priority of the sound thread in a Windows guest, 2026-12-26
 
-**Written by Claude.**
+Written by Claude.
 Unapproved and non-final.
 Tried with the cross-built Windows binaries described below.
 The player and the guest scripts are in the scratch folder,
@@ -8,39 +8,34 @@ not in this repository.
 
 ## The machine and the guest
 
-**Written by Claude.**
-A Windows desktop guest named `mp-sound-priority-win-1`
-from the plain `windows-desktop` libvirt template,
+Written by Claude.
+A Windows desktop guest named `mp-sound-priority-win-1` from the plain `windows-desktop` libvirt template,
 4 vCPUs and 4 GiB,
 with `audiodev none` so nothing was heard outside the guest.
 Two QEMU USB audio cards were attached through QMP:
 `usbaudio0` on USB port 2.1 and `usbaudio1` on USB port 2.2,
 both on `audiodev audio1`.
 The music was one invented 440 Hz WAV in `C:\Music`.
-The player was started into the logged-on desktop session through
-`WTSQueryUserToken` and `CreateProcessAsUserW`,
+The player was started into the logged-on desktop session through `WTSQueryUserToken` and `CreateProcessAsUserW`,
 because `mvm exec` runs as `SYSTEM` in session 0.
 Every run used `--start-playing C:\Music` with `RUST_LOG=info`.
 
-Windows' registry gives the MMCSS `Pro Audio` task
-scheduling category `High` and priority `1`,
+Windows' registry gives the MMCSS `Pro Audio` task scheduling category `High` and priority `1`,
 and the `Audio` task category `Medium` and priority `6`.
 The probe opened each thread with `OpenThread`,
 read its name with `GetThreadDescription`,
 read its relative priority with `GetThreadPriority`,
 and read `BasePriority`,
-`CurrentPriority` and `PriorityLevel`
-from `Get-Process ... Threads`.
+`CurrentPriority` and `PriorityLevel` from `Get-Process ... Threads`.
 The thread named `cpal_wasapi_out` is the cpal WASAPI output callback thread.
 
 ## The binaries
 
-**Written by Claude.**
+Written by Claude.
 The Windows executables were built on rented Google Cloud machines
 (`n2-standard-16`,
 16 vCPUs and 64 GiB,
-spot)
-with `x86_64-pc-windows-gnullvm` and llvm-mingw 20261215 ucrt,
+spot) with `x86_64-pc-windows-gnullvm` and llvm-mingw 20261215 ucrt,
 following the working cross-build from
 [why Windows refuses to eject a stick being measured](../../doc/audit/music-player-desktop-app-why-windows-refuses-to-eject-a-stick-being-measured-2026-12-26.md).
 
@@ -60,7 +55,7 @@ not the MMCSS call or the callback thread.
 
 ## Before and after on a playing song
 
-**Written by Claude.**
+Written by Claude.
 One captured thread snapshot per binary while the 30 second tone played:
 
 - Before,
@@ -95,12 +90,10 @@ Neither the after log nor the final log had a refusal line
 
 ## A new default and a pulled output
 
-**Written by Claude.**
-With `b60aae3989b` playing on endpoint
-`{0.0.0.00000000}.{88E7581B-132A-4280-AE60-DE54D7ACA611}` (`usbaudio1`):
+Written by Claude.
+With `b60aae3989b` playing on endpoint `{0.0.0.00000000}.{88E7581B-132A-4280-AE60-DE54D7ACA611}` (`usbaudio1`):
 
-- Changing the default render endpoint to
-  `{0.0.0.00000000}.{29914E68-35C3-458C-B20C-24AFC997EFEA}` (`usbaudio0`)
+- Changing the default render endpoint to `{0.0.0.00000000}.{29914E68-35C3-458C-B20C-24AFC997EFEA}` (`usbaudio0`)
   logged `what became of the sound output note=1 pulled=false` at 18:51:59.729540
   and `the sound output opens on this device` on the new endpoint at 18:52:00.793319.
   The new `cpal_wasapi_out` thread tid 4444 had base 24,
@@ -120,17 +113,15 @@ The final binary repeated both paths:
   logged `note=1 pulled=false` at 19:01:35.491897
   and reopened on `usbaudio1` at 19:01:36.556442.
   The new thread tid 816 had base 24 and current 24.
-- Detaching `usbaudio1` with QMP `device_del usbaudio1`
-  logged `note=1 pulled=true` at 19:01:47.898461
+- Detaching `usbaudio1` with QMP `device_del usbaudio1` logged `note=1 pulled=true` at 19:01:47.898461
   and reopened on the remaining `usbaudio0` endpoint at 19:01:48.991636.
   The new thread tid 1564 had base 24 and current 24.
 - Neither final log had a refusal line or a priority-task warning.
 
 ## The refusal rule and checks
 
-**Written by Claude.**
-The refusal text is built by `refusal_line` in
-`package/music-player/desktop-app/src/sound_output_thread_priority.rs`,
+Written by Claude.
+The refusal text is built by `refusal_line` in `package/music-player/desktop-app/src/sound_output_thread_priority.rs`,
 and `ask_once_on_this_thread` matches the Windows answer,
 keeping the task handle on `Ok` and logging that one line on `Err`.
 The unit test `a_refusal_leaves_one_line_that_names_the_code_and_normal_priority`
@@ -140,12 +131,10 @@ and the words `normal priority`.
 
 Checks run on the final commit `ed06a9f96b6` on a rented Ubuntu 24.04 machine:
 
-- `pants --no-pantsd export-codegen //package/music-player/desktop-app:lint.clippy`
-  passed,
+- `pants --no-pantsd export-codegen //package/music-player/desktop-app:lint.clippy` passed,
   with only the existing `cargo-shadow` warning about a missing delegated cgroup.
 - The full Linux unit-test target was not run in this job:
-  `export-codegen` does not execute the `run_shell_command` target
-  `//package/music-player/desktop-app:test`,
+  `export-codegen` does not execute the `run_shell_command` target `//package/music-player/desktop-app:test`,
   and Pants reported no codegen files matched for it.
   The Windows test workflow was left to the landing session.
 

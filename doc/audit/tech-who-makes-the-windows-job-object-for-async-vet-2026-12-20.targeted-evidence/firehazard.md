@@ -61,20 +61,17 @@ Only the project declares work complete (rule `SGO`).
 
 - The published crate `firehazard-0.0.0-2022-09-10.crate` has the crates.io
   checksum `a01f8c1e1290ea4badd56d72f940f177674ed0bbd4cecaa9e23a6af2da3aceb0`.
-  Its `.cargo_vcs_info.json` names commit
-  `88b446507298a1b8857ef5ce6acc58c4929a89c3`,
+  Its `.cargo_vcs_info.json` names commit `88b446507298a1b8857ef5ce6acc58c4929a89c3`,
   which is repository tag `2022-09-10`.
   GitHub repository tags are `2022-09-02`,
   `2022-09-03`,
   `2022-09-09` and `2022-09-10`;
   no GitHub releases exist.
-- The vet report records the same version with repository commit
-  `1b5818d8fa6c489addb8cbb133a62ab917cc1715`.
+- The vet report records the same version with repository commit `1b5818d8fa6c489addb8cbb133a62ab917cc1715`.
   That commit is the current `master` head,
   dated 2025-05-24T04:41:36-07:00,
   and its manifest still declares version `0.0.0-2022-09-10`.
-  The published artifact and the recorded clone are therefore different source
-  trees under one version string:
+  The published artifact and the recorded clone are therefore different source trees under one version string:
   the published crate has 142 Rust source files and 9,198 lines,
   while the clone has 269 Rust source files and 22,447 lines
   (`find src -name '*.rs'` and `wc -l`).
@@ -91,10 +88,8 @@ Only the project declares work complete (rule `SGO`).
   A consumer must therefore pin either the crate checksum or a git revision,
   because the version string alone names different trees.
 - Both trees contain a `build.rs` build script.
-  Published `build.rs:8` runs
-  `Command::new("rustc").arg("--version")` and reads its output,
-  and `build.rs:32-48` prints MSVC linker arguments
-  including `cargo:rustc-link-arg=/WX`,
+  Published `build.rs:8` runs `Command::new("rustc").arg("--version")` and reads its output,
+  and `build.rs:32-48` prints MSVC linker arguments including `cargo:rustc-link-arg=/WX`,
   `/APPCONTAINER`,
   and for VS2019 or later `/CETCOMPAT` and `cargo:rustc-cfg=cet`.
   The script contains no C compilation,
@@ -112,16 +107,14 @@ Only the project declares work complete (rule `SGO`).
   `LICENSE-APACHE`,
   `LICENSE-MIT` and `LICENSE.md` are present in the crate.
   `LICENSE-MIT` names Copyright (C) 2022 MaulingMonkey.
-  The dual grant is compatible with the repository's
-  `LGPL-3.0-or-later` licence,
+  The dual grant is compatible with the repository's `LGPL-3.0-or-later` licence,
   as the vet report already records.
 - Published direct runtime dependencies
   (`Cargo.toml:44-64` and crates.io dependencies API):
   `abibool` `0.5.3`,
   `abistr` `0.2.0-rc3` with `default-features = false`,
   `bytemuck` `1` with the `derive` feature,
-  and `winapi` `0.3` only for `cfg(windows)` with features
-  `impl-default`,
+  and `winapi` `0.3` only for `cfg(windows)` with features `impl-default`,
   `bcrypt`,
   `sddl`,
   `winerror`,
@@ -139,33 +132,27 @@ Only the project declares work complete (rule `SGO`).
   `securitybaseapi`,
   `synchapi`,
   `winbase`,
-  `winnt` and
-  `winuser`.
+  `winnt` and `winuser`.
   Default feature `std` enables `abistr/std`,
   `abistr/widestring` and `winapi/std`
   (`Cargo.toml:55-61`).
   There are no build-dependencies and no Cargo lifecycle scripts.
-- The published crate's `Cargo.lock` resolves the transitive closure to
-  `abistr-macros`,
+- The published crate's `Cargo.lock` resolves the transitive closure to `abistr-macros`,
   `bytemuck_derive`,
   `proc-macro2`,
   `quote`,
   `syn`,
   `unicode-ident`,
   `widestring`,
-  `winapi-i686-pc-windows-gnu` and
-  `winapi-x86_64-pc-windows-gnu`.
+  `winapi-i686-pc-windows-gnu` and `winapi-x86_64-pc-windows-gnu`.
   Same-author crates direct to `firehazard` are `abibool` and `abistr`,
   whose crates.io repository fields are under `MaulingMonkey`;
   that is two of the four published direct dependencies.
 - The clone at `1b5818d8` has a different manifest:
-  `Cargo.toml:9-10` keeps version `0.0.0-2022-09-10` and adds
-  `rust-version = "1.87.0"`;
-  `Cargo.toml:61-117` moves all runtime dependencies under `cfg(windows)` and
-  adds `ialloc` `0.0.0-2025-05-02`,
+  `Cargo.toml:9-10` keeps version `0.0.0-2022-09-10` and adds `rust-version = "1.87.0"`;
+  `Cargo.toml:61-117` moves all runtime dependencies under `cfg(windows)` and adds `ialloc` `0.0.0-2025-05-02`,
   `lazy_static` `1`,
-  `valrow` `0.0.0-2024-02-13` and
-  `winresult` `0.1`.
+  `valrow` `0.0.0-2024-02-13` and `winresult` `0.1`.
   Those eight direct dependencies include five same-author crates
   (`abibool`,
   `abistr`,
@@ -177,15 +164,13 @@ Only the project declares work complete (rule `SGO`).
   (`Cargo.toml:121-128`);
   dev-dependencies do not enter a consumer's runtime graph.
 - Repository policy surface:
-  `rust-catalog.toml` has an entry for `windows = ">=0.101.0"` and
-  `winapi-util`,
+  `rust-catalog.toml` has an entry for `windows = ">=0.101.0"` and `winapi-util`,
   but no entry for `firehazard` or any of its direct dependencies,
   including `winapi` `0.3`.
   `package/async-prompt/cli/Cargo.lock` contains none of them.
   A later adoption would need catalog entries and `file-enforcer` sync;
   this record makes no adoption change.
-- Upstream's own warnings in published `Readme.md:11-29` say
-  `0.0.0-yyyy-mm-dd` does not follow semver,
+- Upstream's own warnings in published `Readme.md:11-29` say `0.0.0-yyyy-mm-dd` does not follow semver,
   the author is not subscribed to security lists,
   the crate is probably not 100% sound,
   there are no code reviewers,
@@ -214,10 +199,8 @@ pub fn create_job_object_w(job_attributes: Option<core::convert::Infallible>, na
 }
 ```
 
-- `create_job_object_w` calls `CreateJobObjectW` with `None` attributes mapped
-  to a null pointer,
-  so the created handle is non-inheritable per the Windows
-  API contract cited in the vet report.
+- `create_job_object_w` calls `CreateJobObjectW` with `None` attributes mapped to a null pointer,
+  so the created handle is non-inheritable per the Windows API contract cited in the vet report.
   `create_job_object_a` is the narrow-string sibling at `job_funcs.rs:39-44`.
   The returned `job::OwnedHandle` closes its handle on drop:
   published `src/job/job_handles.rs:27` is
@@ -258,10 +241,8 @@ impl job::SetInformationJobObject for job::object::ExtendedLimitInformation {
 }
 ```
 
-- `KILL_ON_JOB_CLOSE` is only a typed constant re-exporting
-  `winapi::um::winnt::JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`.
-  `ExtendedLimitInformation` carries a `BasicLimitInformation` whose
-  `limit_flags` field accepts that constant,
+- `KILL_ON_JOB_CLOSE` is only a typed constant re-exporting `winapi::um::winnt::JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`.
+  `ExtendedLimitInformation` carries a `BasicLimitInformation` whose `limit_flags` field accepts that constant,
   and its `SetInformationJobObject` implementation calls `job::set`
   (`src/job/job_information.rs:71-75` published),
   which calls `SetInformationJobObject`.
@@ -292,8 +273,7 @@ pub fn assign_process_to_job_object<'a>(job: &job::OwnedHandle, process: impl As
 pub fn get_current_process() -> process::PsuedoHandle<'static> { unsafe { process::PsuedoHandle::from_raw(GetCurrentProcess()).unwrap() } }
 ```
 
-- `assign_process_to_job_object` calls `AssignProcessToJobObject` with the
-  job handle and a process handle.
+- `assign_process_to_job_object` calls `AssignProcessToJobObject` with the job handle and a process handle.
   Its documented example passes `get_current_process()`,
   which returns the `GetCurrentProcess` pseudo-handle.
   The process handle types convert between `OwnedHandle`,
@@ -315,17 +295,14 @@ pub fn get_current_process() -> process::PsuedoHandle<'static> { unsafe { proces
 ## Caller containment and process lifecycle
 
 - The crate can contain the caller itself:
-  `assign_process_to_job_object(&job, get_current_process())` assigns the
-  running worker to the job,
+  `assign_process_to_job_object(&job, get_current_process())` assigns the running worker to the job,
   so no supervisor process is needed to own the job.
   It does not start children or supervise them.
 - Once the worker is assigned to the job with `KILL_ON_JOB_CLOSE` set,
-  Windows job-object inheritance puts children and grandchildren in the job by
-  default,
+  Windows job-object inheritance puts children and grandchildren in the job by default,
   and the wrapper adds no breakaway flag.
   For a child started after assignment,
-  assigning the worker before spawning children leaves no assign-after-spawn
-  window;
+  assigning the worker before spawning children leaves no assign-after-spawn window;
   alternatively `ThreadAttributeRef::job_list` can enroll a created child at
   process creation when the caller builds the startup attribute list.
 - The job handle lives in the worker process.
@@ -333,24 +310,20 @@ pub fn get_current_process() -> process::PsuedoHandle<'static> { unsafe { proces
   and dropping the last handle with `KILL_ON_JOB_CLOSE` set is the Windows
   mechanism that ends all associated processes and child jobs.
   `terminate_job_object` calls `TerminateJobObject` for immediate termination.
-  No wrapper watches the shell pipe and no wrapper calls these lifecycle steps
-  automatically;
+  No wrapper watches the shell pipe and no wrapper calls these lifecycle steps automatically;
   the program must watch the design's pipe,
   then drop the handle or call `terminate_job_object`.
 - If the worker is killed abruptly,
   its handle is closed by the kernel,
   and kill-on-close ends the job's descendants.
   No runtime test of these behaviours was run by this record;
-  the statements rest on the cited source and the `Job Objects` Win32
-  documentation recorded in the vet report.
+  the statements rest on the cited source and the `Job Objects` Win32 documentation recorded in the vet report.
 
 ## What a library consumer would add beyond the job object
 
 - A Rust program can depend on it as a normal Cargo library crate.
-  `src/lib.rs:1-6` published marks the crate `#![cfg(windows)]` and
-  `#![no_std]` with default feature `std`;
-  the manifest declares a library target and docs.rs targets
-  `x86_64-pc-windows-msvc` and `i686-pc-windows-msvc`
+  `src/lib.rs:1-6` published marks the crate `#![cfg(windows)]` and `#![no_std]` with default feature `std`;
+  the manifest declares a library target and docs.rs targets `x86_64-pc-windows-msvc` and `i686-pc-windows-msvc`
   (`Cargo.toml:36-42` published).
   It would be a Windows-only dependency in `async-prompt`.
 - No supervisor process:
@@ -358,11 +331,9 @@ pub fn get_current_process() -> process::PsuedoHandle<'static> { unsafe { proces
   Its build script runs `rustc --version` at build time only.
 - No async runtime:
   all wrappers are synchronous FFI calls;
-  the crate depends on no async
-  runtime and has no runtime loop.
+  the crate depends on no async runtime and has no runtime loop.
 - No sandbox imposed:
-  the crate is described at `Cargo.toml:17` published as
-  "Unopinionated low level API bindings focused on soundness,
+  the crate is described at `Cargo.toml:17` published as "Unopinionated low level API bindings focused on soundness,
   safety,
   and stronger types over raw FFI."
   It exposes windows tokens,
@@ -376,8 +347,7 @@ pub fn get_current_process() -> process::PsuedoHandle<'static> { unsafe { proces
   but it does not itself restrict the worker,
   set limits,
   or create an AppContainer.
-  Using only the job-object wrappers leaves all sandbox configuration to the
-  caller.
+  Using only the job-object wrappers leaves all sandbox configuration to the caller.
 - What it adds is therefore a broad low-level Windows binding crate
   (published:
   142 files and 9,198 lines;
@@ -385,11 +355,9 @@ pub fn get_current_process() -> process::PsuedoHandle<'static> { unsafe { proces
   269 files and 22,447 lines),
   its build script,
   `winapi` `0.3` with many enabled feature modules,
-  and the direct dependency set listed in section
-  `Licence and dependency surface`.
+  and the direct dependency set listed in section `Licence and dependency surface`.
   The job-object subset itself is a thin,
-  readable wrapper over the same Win32
-  calls listed in section `Production source: job object calls`.
+  readable wrapper over the same Win32 calls listed in section `Production source: job object calls`.
 
 ## Tests and CI
 
@@ -404,21 +372,17 @@ pub fn get_current_process() -> process::PsuedoHandle<'static> { unsafe { proces
   `:138-164` and `:170-182` published cover creating,
   assigning the current process,
   setting an information class and terminating a job.
-  No test in the published crate creates a child under a job and kills it on
-  close,
+  No test in the published crate creates a child under a job and kills it on close,
   and no integration-test directory or fuzz or mutation target exists.
-  The clone has the same four group tests (`src/job/object/group_information.rs:50-83`)
-  and the same doc examples;
-  its `examples/max_sandbox` is an example run by
-  CI,
+  The clone has the same four group tests (`src/job/object/group_information.rs:50-83`) and the same doc examples;
+  its `examples/max_sandbox` is an example run by CI,
   not a job-tree assertion.
   Upstream's own README states no fuzz testing and mediocre test coverage
   (`Readme.md:20-21` published).
 - CI:
   `.github/workflows/rust.yml` is the only workflow.
   It defines jobs `windows-2019-server`,
-  `windows-2022-server` and `windows-2025-server` (the last runs on
-  `windows-2019` with `actions/checkout@v2`),
+  `windows-2022-server` and `windows-2025-server` (the last runs on `windows-2019` with `actions/checkout@v2`),
   each running `scripts\info.cmd` and `scripts\build.cmd`.
   At the clone,
   `scripts/build.cmd:1-15` optionally builds nightly,
@@ -429,13 +393,11 @@ pub fn get_current_process() -> process::PsuedoHandle<'static> { unsafe { proces
   `cargo build --examples`,
   run `max_sandbox.exe`,
   and run `cargo test --workspace --target=i686-pc-windows-msvc`.
-  The published crate's `scripts/build.cmd:1-38` runs the same core
-  `cargo test --workspace --no-default-features`,
+  The published crate's `scripts/build.cmd:1-38` runs the same core `cargo test --workspace --no-default-features`,
   `cargo test --workspace`,
   `cargo build --examples` and `max_sandbox.exe` sequence.
   GitHub Actions reports no workflow runs for the repository:
-  `GET repos/MaulingMonkey/firehazard/actions/runs` returned
-  `total_count: 0` at access.
+  `GET repos/MaulingMonkey/firehazard/actions/runs` returned `total_count: 0` at access.
   The workflow file's latest commit is `80ce98d23505` dated 2025-04-15
   ("fix ci").
 
@@ -450,12 +412,9 @@ pub fn get_current_process() -> process::PsuedoHandle<'static> { unsafe { proces
   No GitHub releases exist;
   the last tag is `2022-09-10`.
 - Default branch:
-  `master` head is commit `1b5818d8fa6c489addb8cbb133a62ab917cc1715`
-  dated 2025-05-24T04:41:36-07:00.
-  No commits on the default branch were created or updated in the last
-  12 months (2025-12-20 to 2026-12-20).
-  The repository `pushed_at` value 2026-02-05T18:40:43Z comes from
-  dependabot branches;
+  `master` head is commit `1b5818d8fa6c489addb8cbb133a62ab917cc1715` dated 2025-05-24T04:41:36-07:00.
+  No commits on the default branch were created or updated in the last 12 months (2025-12-20 to 2026-12-20).
+  The repository `pushed_at` value 2026-02-05T18:40:43Z comes from dependabot branches;
   the default branch did not move.
   No maintenance commit in the last 12 months reached a release.
 - Issues created or updated in the last 12 months:
@@ -507,14 +466,12 @@ pub fn get_current_process() -> process::PsuedoHandle<'static> { unsafe { proces
   category fit is a Rust library crate the program can depend on;
   the licence `Apache-2.0 OR MIT` is compatible with `LGPL-3.0-or-later`;
   the source is public and inspectable,
-  with a crates.io checksum and a `.cargo_vcs_info` commit for the published
-  artifact;
+  with a crates.io checksum and a `.cargo_vcs_info` commit for the published artifact;
   `CreateJobObjectW`,
   `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`,
   `SetInformationJobObject`,
   `AssignProcessToJobObject`,
-  `TerminateJobObject` and drop-close are all present and can be applied to
-  the caller's own process;
+  `TerminateJobObject` and drop-close are all present and can be applied to the caller's own process;
   it adds no supervisor process,
   no async runtime and no imposed sandbox;
   and it targets Windows x86-64.
@@ -523,19 +480,15 @@ pub fn get_current_process() -> process::PsuedoHandle<'static> { unsafe { proces
   pick the validation pin between published crate
   `0.0.0-2022-09-10` at commit `88b446507298a1b8857ef5ce6acc58c4929a89c3`
   and git commit `1b5818d8fa6c489addb8cbb133a62ab917cc1715`,
-  because the vet report's version and commit pair does not match the
-  published artifact;
-  run the crate build and tests in a disposable Windows guest with an
-  execution manifest;
+  because the vet report's version and commit pair does not match the published artifact;
+  run the crate build and tests in a disposable Windows guest with an execution manifest;
   test a worker that creates the job,
   sets kill-on-close,
   assigns itself before spawning `git` and children,
   watches the shell pipe and drops or terminates the job on pipe close;
   test PowerShell 7 host exit and kill in the guest;
-  check the crate's upstream soundness and test-coverage disclaimers against
-  the used subset;
-  and resolve dependency licence and catalog entries before any later
-  adoption.
+  check the crate's upstream soundness and test-coverage disclaimers against the used subset;
+  and resolve dependency licence and catalog entries before any later adoption.
 - No rating,
   score,
   ranking or recommendation is produced here.
@@ -549,22 +502,17 @@ pub fn get_current_process() -> process::PsuedoHandle<'static> { unsafe { proces
   script or Windows guest run of `firehazard`,
   its examples,
   its build script or its dependencies.
-  Every behaviour claim here rests on cited upstream source or crates.io and
-  GitHub metadata,
+  Every behaviour claim here rests on cited upstream source or crates.io and GitHub metadata,
   not on a real invocation.
 - The clone was a shallow clone at commit `1b5818d8`;
   it was not switched to tag `2022-09-10`.
-  The published crate tarball was extracted separately and compared with the
-  clone by manifest,
+  The published crate tarball was extracted separately and compared with the clone by manifest,
   file count and job source.
   Both source trees were read as text only.
 - No transitive dependency source or licence texts were inspected beyond the
-  published `Cargo.lock` package list and the crates.io metadata for the
-  direct dependencies;
-  `winapi` `0.3` feature modules and the same-author crates' build behaviour
-  remain for validation.
-- The maintenance sample covers the last 12 months of issues and pull requests
-  from GitHub API records;
+  published `Cargo.lock` package list and the crates.io metadata for the direct dependencies;
+  `winapi` `0.3` feature modules and the same-author crates' build behaviour remain for validation.
+- The maintenance sample covers the last 12 months of issues and pull requests from GitHub API records;
   it did not walk every historical issue comment or commit.
   GitHub Actions returned zero workflow runs,
   so no CI result exists to cite.

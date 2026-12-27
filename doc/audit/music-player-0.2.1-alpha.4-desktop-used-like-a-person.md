@@ -3,10 +3,9 @@
 The released 0.2.1-alpha.4 desktop file was used for the remaining paths,
 and nothing seen in three rounds stands against its publication.
 
-**Written by Claude.**
+Written by Claude.
 The requirements are the project's own,
-from [changelog 0.2.1-alpha.4](../../package/music-player/changelog/0.2.1-alpha.4.md)
-and decisions D188 and D189 in
+from [changelog 0.2.1-alpha.4](../../package/music-player/changelog/0.2.1-alpha.4.md) and decisions D188 and D189 in
 [decisions](../../package/music-player/design/decisions.md).
 Round 1 ran on commit `b005423517d`.
 For round 2,
@@ -23,10 +22,8 @@ and `c3-standard-8`,
 `n4-standard-8` and `n2-standard-8` machines on Google Cloud.
 Round 3 ran the released `music-player-0.2.1-alpha.4-linux-x64.tar.gz`
 (SHA-256 `d16dc2c6e229d8475bccf6b4ac34237ac5cf4c2c4e04e4f693b69bd073c92607`,
-checked against `SHA256SUMS` beside it)
-on `c3-standard-8` machines.
-Each had no graphics card and ran `monochromatic-nested-wayland-session` 0.7.1
-with `--headless --gpu software`.
+checked against `SHA256SUMS` beside it) on `c3-standard-8` machines.
+Each had no graphics card and ran `monochromatic-nested-wayland-session` 0.7.1 with `--headless --gpu software`.
 Each run had its own HOME at `/run/mp/home`,
 its own `XDG_RUNTIME_DIR`,
 its own `WAYLAND_DISPLAY` and its own session bus.
@@ -54,8 +51,7 @@ previous,
 search,
 modes,
 Settings,
-quit and restart
-were not driven in round 1.
+quit and restart were not driven in round 1.
 
 On the comparison session,
 track-menu `D` opened File details on `01 Haru no Uta, #1 日本語.flac` with every tag,
@@ -97,8 +93,7 @@ The result was 144 passed,
 8 failed and 1 not injectable,
 in 430.1 s.
 Every check id,
-title and result is in
-[e2e-checks.txt](music-player-0.2.1-alpha.4-desktop-used-like-a-person/e2e-checks.txt).
+title and result is in [e2e-checks.txt](music-player-0.2.1-alpha.4-desktop-used-like-a-person/e2e-checks.txt).
 The not-injectable check was `double-shift/repeat`.
 The coordinating session decided (**Written by Claude**) that the red checks are no reason against publishing:
 the same package and the same test code ran against the released 0.2.1-alpha.3 on the same kind of machine
@@ -111,8 +106,7 @@ with 140 passed,
   `music-folder-cache/no-carry-over-from-private-cache`,
   `music-folder-cache/step-5-readonly-list-play-and-responsive`,
   `music-folder-cache/step-5-readonly-settings-line`,
-  `music-folder-cache/step-6-kill-keeps-written-levels` and
-  `music-folder-cache/step-6-restart-measures-only-the-rest`.
+  `music-folder-cache/step-6-kill-keeps-written-levels` and `music-folder-cache/step-6-restart-measures-only-the-rest`.
   The control run on alpha.3 also had `session/wide` red
   (`Alt+1` left the keyboard on `track-list`,
   not the folder list);
@@ -229,10 +223,8 @@ The end-to-end failure logs showed no ERROR line either.
 
 ## Round 3: the released file, the leftover paths
 
-Round 3 ran on the released file
-`music-player-0.2.1-alpha.4-linux-x64.tar.gz`,
-whose SHA-256 `d16dc2c6e229d8475bccf6b4ac34237ac5cf4c2c4e04e4f693b69bd073c92607`
-matched `SHA256SUMS` beside it.
+Round 3 ran on the released file `music-player-0.2.1-alpha.4-linux-x64.tar.gz`,
+whose SHA-256 `d16dc2c6e229d8475bccf6b4ac34237ac5cf4c2c4e04e4f693b69bd073c92607` matched `SHA256SUMS` beside it.
 The program printed `music-player 0.2.1-alpha.4`.
 The remote script wrote its keep archive through a trap,
 so a failed step still brought its log back.
@@ -241,11 +233,11 @@ because the first setup missed the compositor's `libwayland-server.so` library
 and a second setup found no `xdg-open`;
 the retry installed the libraries and started Nautilus itself.
 
-- **Close button:**
+- Close button:
   `03 No Tags.wav` reopened with `file details shown` 270.4 ms after `D`.
   A click at the measured place (856, 567) closed it;
   the picture after the click shows the list with no dialog.
-- **Special-name song and click beside it:**
+- Special-name song and click beside it:
   `06 Quartet, #2 日本語.m4a` reopened with `file details shown` 13.3 ms after `D`
   and showed AAC in MP4,
   100 kbps,
@@ -255,8 +247,8 @@ the retry installed the libraries and started Nautilus itself.
   a writer and the copyright text
   ([round3-file-details-special-name.png](music-player-0.2.1-alpha.4-desktop-used-like-a-person/round3-file-details-special-name.png)).
   A click at (10, 10) beside the card closed it.
-- **Trash,
-  then Undo through the message:**
+- Trash,
+  then Undo through the message:
   Move to trash on `02 Quiet Morning.mp3` (index 1) moved the file and showed
   `Moved 02 Quiet Morning.mp3 to the trash` with its `Undo` button
   ([round3-trash-message.png](music-player-0.2.1-alpha.4-desktop-used-like-a-person/round3-trash-message.png)).
@@ -269,12 +261,11 @@ the retry installed the libraries and started Nautilus itself.
   `settings` and finally `feedback-action` from `ui_state`;
   Enter ran the Undo.
   The file came back at index 1 with the same SHA-256.
-- **Trash,
-  then Undo through Ctrl+Z:**
+- Trash,
+  then Undo through Ctrl+Z:
   A second move showed `undo-2`;
-  `Ctrl+Z` while the message was there
-  brought the file back at index 1 with the same SHA-256.
-- **Quit in the middle of a song and start again:**
+  `Ctrl+Z` while the message was there brought the file back at index 1 with the same SHA-256.
+- Quit in the middle of a song and start again:
   The first song played to 30.4 s in `01 Alpha`;
   `Ctrl+Q` ended it in 147 ms with exit 0.
   The restart over the same HOME and library had its list in 67.1 ms
@@ -283,8 +274,8 @@ the retry installed the libraries and started Nautilus itself.
   ([round3-restart-restored.png](music-player-0.2.1-alpha.4-desktop-used-like-a-person/round3-restart-restored.png)).
   That is 0.6 s past the state left,
   inside the one-and-a-half-second place tolerance of the `merged/last-place-after-restart` check.
-- **Show in file manager,
-  special name:**
+- Show in file manager,
+  special name:
   With Nautilus running as a service on the private bus (pid started and owner 8840),
   `F` on `06 Quartet, #2 日本語` produced the shown notice in 886.5 ms;
   a Tab key during the wait produced a `ui_state` in 146.3 ms.
@@ -293,7 +284,7 @@ the retry installed the libraries and started Nautilus itself.
   ([round3-nautilus-selected.png](music-player-0.2.1-alpha.4-desktop-used-like-a-person/round3-nautilus-selected.png)).
   The player showed `Shown 06 Quartet, #2 日本語.m4a in your file manager`
   ([round3-player-shown-message.png](music-player-0.2.1-alpha.4-desktop-used-like-a-person/round3-player-shown-message.png)).
-- **New WARN and ERROR lines:**
+- New WARN and ERROR lines:
   none new.
   The round 3 logs held 94 WARN lines and 2 ERROR lines.
   The ERROR lines were the same two `sctk_adwaita::config` portal timeouts at 100 ms in sessions on the stock-service bus,

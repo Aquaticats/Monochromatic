@@ -469,7 +469,7 @@ The repository metadata and history were read through `gh api` on 2026-12-20:
 
 The job object itself is a small part of a much larger supervision framework:
 
-- **Async runtime and process API**:
+- Async runtime and process API:
   `Cargo.toml:16` requires `tokio` with `rt-multi-thread`,
   `macros`,
   `process`,
@@ -485,7 +485,7 @@ The job object itself is a small part of a much larger supervision framework:
   supervisor,
   event-stream,
   MCP and service APIs are built on tokio and tokio-util.
-- **A process supervisor layer**:
+- A process supervisor layer:
   `src/lib.rs:41-66` exports `AgentRun`,
   `Supervisor`,
   `SupervisedChild`,
@@ -503,7 +503,7 @@ The job object itself is a small part of a much larger supervision framework:
   event logs and shutdown,
   and `src/service.rs` plus `src/bin/agent-supervisor-service.rs`
   implement a persistent service with client authentication.
-- **Sandboxing and policy**:
+- Sandboxing and policy:
   `SandboxPolicy` carries environment,
   filesystem,
   network and resource limits.
@@ -514,15 +514,15 @@ The job object itself is a small part of a much larger supervision framework:
   on Unix it uses `libc` and macOS code exists in the tree.
   A caller that only wants a job object still compiles this code and its dependency tree,
   though the sandbox is only applied when policy requests it.
-- **Optional Wasm backend**:
+- Optional Wasm backend:
   the `wasm` feature depends on `wasmi` and adds `src/wasm.rs`.
-- **Bundled clients**:
+- Bundled clients:
   the repository carries Python bindings under `python/`,
   Node bindings under `clients/node/`,
   a TUI crate under `tui/`,
   examples and documentation,
   though the Rust crate itself is the root Cargo package.
-- **Source size**:
+- Source size:
   `src` has 32 Rust files and 23,251 lines by `wc -l`;
   `tests` has 1,429 lines by `wc -l`;
   the lock resolves the full dependency graph described above.

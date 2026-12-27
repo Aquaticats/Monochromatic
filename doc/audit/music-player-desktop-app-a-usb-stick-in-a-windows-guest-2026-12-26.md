@@ -1,6 +1,6 @@
 # A USB stick in a Windows guest, 2026-12-26
 
-**Written by Claude.**
+Written by Claude.
 Unapproved and non-final.
 This round ran the Windows x64 file of version 0.2.0,
 the artifact `asset-windows-x64` of release run `51922051945`
@@ -12,7 +12,7 @@ its `Desktop (windows-2025)` job had uploaded the artifact while the job was sti
 
 ## The machine and the guest
 
-**Written by Claude.**
+Written by Claude.
 One rented Google Cloud machine,
 `mp-usbwin-1` (`mvm --backend gcloud create --image ubuntu --needs-vm kvm --vcpus 8 --memory 16 --delete-after 6h`),
 placed as a `c3-standard-8` SPOT instance in `us-south1-a`.
@@ -20,8 +20,7 @@ Inside it a Windows Server 2025 Standard Evaluation desktop guest
 (4 vCPUs,
 6 GiB,
 build 26100.ge_release.240331-1435) named `mp-usbwin-1` ran under libvirt/QEMU
-with one `usb-audio` output (`audiodev none`)
-and one `usb-storage` stick (`stick.img`,
+with one `usb-audio` output (`audiodev none`) and one `usb-storage` stick (`stick.img`,
 raw,
 4 GiB,
 serial `STICK001`).
@@ -31,7 +30,7 @@ the player's log times are also UTC.
 A detach in the guest is a QEMU USB device removal,
 not a cable.
 
-**Written by Claude.**
+Written by Claude.
 The machine and its disk were destroyed at 09:34:52Z on 2026-12-26:
 `mvm --backend gcloud destroy mp-usbwin-1` ended `mvm-mp-usbwin-1`.
 Verified afterwards:
@@ -51,7 +50,7 @@ and `gcloud storage buckets list` showed no usbwin bucket.
 
 ## Case 1: ejected in Explorer while the songs are measured
 
-**Written by Claude.**
+Written by Claude.
 The Explorer Eject verb was armed before the player started and invoked when
 `warming sweep started` appeared in the log.
 - Eject script (`09:02`):
@@ -83,7 +82,7 @@ The Explorer Eject verb was armed before the player started and invoked when
 
 ### Case 1 again, twice, with the System event log
 
-**Written by Claude.**
+Written by Claude.
 Two further runs of the same case were made on the same guest,
 and after each refusal the System event log was read for source `Microsoft-Windows-Kernel-PnP`,
 event 225.
@@ -121,7 +120,7 @@ the drive letter stayed present.
 
 ## Case 2: pulled without ejecting while the songs are measured
 
-**Written by Claude.**
+Written by Claude.
 The stick was detached by QMP during the warming sweep.
 - `warming sweep started tracks=24 workers=4 generation=2 listed=false` at 09:03:09.948457Z;
   the first sweep finished at 09:03:09.998649Z.
@@ -132,8 +131,7 @@ The stick was detached by QMP during the warming sweep.
 - Window (`case2-after-pull.png`,
   kept in scratch):
   rows 01 to 05 are shown,
-  the line under the track title reads `Folder not there`
-  beside the struck-out folder icon,
+  the line under the track title reads `Folder not there` beside the struck-out folder icon,
   the deck is at `0:00` with the Play triangle and no other message.
   The last `ui_state` (09:03:09.828387Z) was `playing:false`,
   `position:0.0`,
@@ -144,7 +142,7 @@ The stick was detached by QMP during the warming sweep.
 
 ## Case 3: plugged in again at another drive letter
 
-**Written by Claude.**
+Written by Claude.
 The player was playing track 02 on `E:\Music`;
 the stick was pulled;
 a second small USB disk (`block.img`,
@@ -161,8 +159,7 @@ then the stick was plugged in again and Windows mounted it at `D:`.
 - Pull:
   `notice=Removed { mount_point: "E:\\" }` at 09:04:07.244261Z;
   `the drive is leaving; letting go of it root=E:\Music` at 09:04:07.244627Z.
-  After the pull the window (`case3-after-pull.png`) still showed the list and
-  `2 of 24` with `Folder not there`;
+  After the pull the window (`case3-after-pull.png`) still showed the list and `2 of 24` with `Folder not there`;
   `ui_state` 09:04:10.453146Z had `playing:true`,
   `current_index:1`,
   `position:11.703492063492064`.
@@ -196,7 +193,7 @@ then the stick was plugged in again and Windows mounted it at `D:`.
 
 ## Case 4: player started before the stick is plugged in, and after it
 
-**Written by Claude.**
+Written by Claude.
 The stick was detached,
 and the player was started with `E:\Music` while the folder was absent.
 - Before the plug:
@@ -206,8 +203,7 @@ and the player was started with `E:\Music` while the folder was absent.
   `current_index:null`;
   snapshot at 09:23:18.400.
   Window (`case4-before-plug.png`):
-  `The folder “Music” is not there right now.`
-  `It opens by itself when its drive is back.`
+  `The folder “Music” is not there right now.` `It opens by itself when its drive is back.`
   The deck is at `0:00` with the Play button.
   A Windows toast at the bottom right reads `Music Player` / `Folder not there` /
   `The folder “Music” is not there right now. It opens by itself when its drive is back.`
@@ -259,7 +255,7 @@ and the player was started with `E:\Music` while the folder was absent.
 
 ## Case 5: paused on a song, then ejected or pulled, plugged in and Play
 
-**Written by Claude.**
+Written by Claude.
 Both runs used folder `E:\Music` with 24 tracks,
 started the player with `E:\Music --start-playing`,
 let `01.wav` play past 3 s,
@@ -273,8 +269,7 @@ and took a snapshot before the drive left.
   `1 of 24`,
   `0:03` of `10:00`,
   Play button;
-  `ui_state` 5a 09:27:40.404042Z and 5b 09:25:19.394095Z had
-  `playing:false`,
+  `ui_state` 5a 09:27:40.404042Z and 5b 09:25:19.394095Z had `playing:false`,
   `position:3.9034920634920636`,
   `current_index:0`.
   The `Folder not there` toast from case 4 is still visible at the bottom right.
@@ -286,8 +281,7 @@ and took a snapshot before the drive left.
   `result gone=True exists_now=False total_ms=433`.
   Log:
   `UnmountRequested` 09:27:53.579910,
-  `let go of the drive; answering the system clear=true still_open=0 microseconds=500`
-  at 09:27:53.580507,
+  `let go of the drive; answering the system clear=true still_open=0 microseconds=500` at 09:27:53.580507,
   `Removed` 09:27:54.009890,
   `the opened folder is gone; the list and the music in memory stay` 09:27:54.010126.
   There was no `RemovalCancelled` in this run.
@@ -340,16 +334,14 @@ and took a snapshot before the drive left.
 - Play,
   both runs:
   5a pressed 09:28:11.413;
-  `ui_state` seq 19 at 09:28:11.907008 had
-  `playing:true`,
+  `ui_state` seq 19 at 09:28:11.907008 had `playing:true`,
   `position:3.9034920634920636`,
   `current_index:0`;
   the next position update,
   seq 20 at 09:28:13.469357,
   was `4.003492063492064`.
   5b pressed 09:25:42.199;
-  seq 19 at 09:25:42.685799 had
-  `playing:true`,
+  seq 19 at 09:25:42.685799 had `playing:true`,
   `position:3.9034920634920636`,
   `current_index:0`;
   seq 20 at 09:25:44.256206 was `4.003492063492064`.
@@ -359,8 +351,7 @@ and took a snapshot before the drive left.
   `1 of 24`,
   `0:07` of `10:00`,
   Pause button;
-  `ui_state` 5a 09:28:16.169495 and 5b 09:25:46.956176 had
-  `playing:true`,
+  `ui_state` 5a 09:28:16.169495 and 5b 09:25:46.956176 had `playing:true`,
   `position:6.703492063492064`,
   `current_index:0`.
   The pictures,
@@ -376,7 +367,7 @@ This differs from case 3,
 
 ## Not shown
 
-**Written by Claude.**
+Written by Claude.
 - The cause of the place being lost in case 3 was not searched for.
 - The toast in the case 4 and case 5 pictures was still visible after the folder was back;
   whether Windows withdrew it in the notification centre was not checked.
