@@ -339,7 +339,7 @@ fn worktree_rule_two_uses_its_own_allowed_list_in_all_four_shells() {
         String::from_utf8_lossy(&doctor_answer.stderr)
     );
     assert!(
-        doctor_text.contains("rule 2"),
+        doctor_text.contains("this checkout's folders list is allowed on this computer"),
         "doctor in a rule 2 worktree did not name rule 2:\n{doctor_text}"
     );
 }
@@ -1315,6 +1315,72 @@ fn forbid_in_a_worktree_wins_over_rules_three_and_four() {
 }
 
 /// What:
+/// `chromapm allow` undoes `chromapm forbid` in a worktree that has no folders list of its own,
+/// and `forbid` says what it did there.
+/// Why:
+/// Such a worktree uses its main checkout's folders,
+/// so there is no list that could be allowed again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(runIn(worktree, 'forbid; project-tool')).toContain('gone');
+/// expect(runIn(worktree, 'allow; project-tool')).toContain('@@TOOL:project');
+/// ```
+#[test]
+fn allow_undoes_a_forbid_in_a_worktree_without_a_list() {
+    let fixture = repo_fixture("scripts\n", true);
+    let bare: PathBuf = fixture.project.join(".claude/worktrees/forbid-bare");
+    add_worktree(&fixture, &bare, "forbid-bare");
+    let binary: &str = env!("CARGO_BIN_EXE_chromapm");
+    for shell in SHELLS {
+        let chromapm: String = shell_hooks::chromapm_invocation(shell);
+        let absent: String = shell_hooks::absent_command(shell, "project-tool");
+        let output: String = shell_hooks::run_shell(
+            &fixture,
+            shell,
+            &[
+                ("WORKTREE", &bare.display().to_string()),
+                ("CHROMAPM", binary),
+            ],
+            "",
+            &format!(
+                "{}\n{chromapm} forbid\n{absent}\n{chromapm} allow\nproject-tool\n",
+                cd_variable(shell, "WORKTREE")
+            ),
+        );
+        assert!(
+            output.contains("neither its own nor those of its main checkout"),
+            "{shell}: forbid did not say what it ended:\n{output}"
+        );
+        assert!(
+            output.contains("@@GONE"),
+            "{shell}: forbid did not end the main checkout's folders:\n{output}"
+        );
+        assert!(
+            output.contains("@@TOOL:project"),
+            "{shell}: allow did not bring the main checkout's folders back:\n{output}"
+        );
+        let in_the_main_checkout: String = shell_hooks::run_shell(
+            &fixture,
+            shell,
+            &[
+                ("WORKTREE", &bare.display().to_string()),
+                ("CHROMAPM", binary),
+            ],
+            "",
+            &format!(
+                "{}\n{chromapm} forbid\ncd ../../..\nproject-tool\n",
+                cd_variable(shell, "WORKTREE")
+            ),
+        );
+        assert!(
+            in_the_main_checkout.contains("@@TOOL:project"),
+            "{shell}: forbid in the worktree reached the main checkout:\n{in_the_main_checkout}"
+        );
+    }
+}
+
+/// What:
 /// `chromapm doctor` says which rule holds where one stands.
 /// Why:
 /// A person in a worktree needs to know why its folders are or are not on PATH.
@@ -1357,28 +1423,28 @@ fn doctor_says_which_rule_holds_where_one_stands() {
     };
     let main_text: String = run_doctor(&fixture.project);
     assert!(
-        main_text.contains("rule 2"),
+        main_text.contains("this checkout's folders list is allowed on this computer"),
         "doctor in the allowed main checkout did not name rule 2:\n{main_text}"
     );
     let own_text: String = run_doctor(&own);
     assert!(
-        own_text.contains("rule 2"),
+        own_text.contains("this checkout's folders list is allowed on this computer"),
         "doctor in a rule 2 worktree did not name rule 2:\n{own_text}"
     );
     let same_text: String = run_doctor(&same);
     assert!(
-        same_text.contains("rule 3"),
+        same_text.contains("matches the allowed list of the main checkout"),
         "doctor in a rule 3 worktree did not name rule 3:\n{same_text}"
     );
     let fallback_text: String = run_doctor(&fallback);
     assert!(
-        fallback_text.contains("rule 4"),
+        fallback_text.contains("uses the allowed folders of the main checkout"),
         "doctor in a rule 4 worktree did not name rule 4:\n{fallback_text}"
     );
     shell_hooks::remove_allowed_copy(&fixture.state, &fixture.project);
     let five_text: String = run_doctor(&fallback);
     assert!(
-        five_text.contains("rule 5"),
+        five_text.contains("this checkout's folders list is not allowed on this computer"),
         "doctor in a worktree whose main checkout is not allowed did not name rule 5:\n{five_text}"
     );
 }

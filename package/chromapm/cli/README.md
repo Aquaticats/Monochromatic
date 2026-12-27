@@ -294,8 +294,7 @@ Other commands stay quiet,
 including `chromapm allow`,
 `chromapm forbid` and `chromapm install`.
 
-Every form of `chromapm init` that adds a line also links `~/.local/bin/chromapm`
-to the newest installed copy,
+Every form of `chromapm init` that adds a line also links `~/.local/bin/chromapm` to the newest installed copy,
 `<data home>/monochromatic-dev/toolchain/chromapm/current/chromapm`,
 when no `chromapm` is found among the folders a new terminal begins with.
 Folders of a checkout do not count there,
@@ -325,7 +324,8 @@ the files `file-enforcer` no longer writes,
 and says that the line can be taken out,
 naming the file and the lines of its block.
 It names `chromapm init` only for a shell that has no line of `chromapm` yet.
-It also says which folder-list rule holds at the folder you stand in.
+It also says whose folders are on `PATH` where you stand,
+and why.
 
 The hook walks up from the current folder to the nearest folder that holds `.chromapm/environment.list`
 or `.git`.
@@ -352,9 +352,10 @@ What applies in a linked worktree:
   nothing is added and the hint behaves as before.
 
 `chromapm forbid` in a worktree leaves a marker beside that worktree's allowed copy,
-so rules 3 and 4 stop applying there;
-allowing the worktree's list again with `chromapm allow` or `chromapm install` removes the marker.
-It compares the checkout's list with the allowed copy byte for byte,
+so neither the worktree's list nor the main checkout's counts there;
+`chromapm allow` or `chromapm install` there takes the marker away again.
+
+The hook compares the checkout's list with the allowed copy byte for byte,
 using the shell's own builtins and no hash,
 no regular expression,
 no `jq` and no other program.
@@ -385,7 +386,8 @@ keeps PowerShell's own location handlers and key bindings,
 and leaves the exit status of the last command unchanged.
 
 A list that is not allowed adds no folder of its own,
-and when no rule above supplies the main checkout's folders the hook says what to type each time you enter the project,
+and when no main checkout's folders count there either,
+the hook says what to type each time you enter the project,
 and again when its list changed,
 but not at every prompt and not while you move around inside of it:
 `chromapm allow`.
@@ -400,8 +402,8 @@ In an agent shell the folders `.cache/search-shadow-bin`,
 `.cache/pnpm-shadow-bin` and `.cache/cargo-shadow-bin` of an allowed checkout stand first on `PATH`,
 in that order,
 instead of behind the person's folders.
-That holds for rules 3 and 4 too,
-with the folders of the worktree for rule 3 and the folders of the main checkout for rule 4.
+That holds in a linked worktree too,
+with the folders that count there.
 The hook counts in shells without a prompt too.
 fish reads `~/.config/fish/config.fish` in a shell that is not interactive.
 A bash that is not interactive,
@@ -434,7 +436,7 @@ See [the published versions and checks](../../../doc/decision/static-musl-releas
 
 On an Apple silicon Mac,
 use the `macos-arm64` archive,
-named `monochromatic-chromapm-<version>-aarch64-apple-darwin.tar.gz` and built on GitHub's arm64 `macos-latest` runner.
+named `monochromatic-chromapm-<version>-aarch64-apple-darwin.tar.gz` and built on the arm64 Mac `nscloud-macos-sequoia-arm64-6x14` of Namespace.
 No Intel Mac archive is built or recorded
 (`AGENTS.md` rule `IMB`,
 [No Intel Macs](../../../doc/decision/no-intel-mac.md)).

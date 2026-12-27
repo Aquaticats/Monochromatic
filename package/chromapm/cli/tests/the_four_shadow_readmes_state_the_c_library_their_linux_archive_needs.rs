@@ -16,7 +16,7 @@
 //! one keeps the claim that no archive of the tool runs on a `musl` machine,
 //! or one names a `musl` platform the other three do not.
 //! The chromapm matrix also builds the macOS arm64 archive,
-//! which has no glibc floor and is built on GitHub's arm64 macOS runner.
+//! which has no glibc floor and is built on an arm64 Mac of Namespace.
 //! Each matrix entry is read as a target and the runner it is built on,
 //! and the runner is compared as a whole value:
 //! `ubuntu-24.04-arm` holds `ubuntu-24.04` inside itself,
@@ -222,7 +222,7 @@ const THE_MUSL_TARGETS: [&str; 2] = ["x86_64-unknown-linux-musl", "aarch64-unkno
 
 /// What:
 /// The macOS arm64 archive a build matrix may carry,
-/// as the target it is built for and the GitHub-hosted arm64 macOS runner it is built on.
+/// as the target it is built for and the arm64 Mac of Namespace it is built on.
 /// Why:
 /// The macOS archive carries no glibc floor,
 /// so its runner is not one of the two Linux runners,
@@ -230,9 +230,10 @@ const THE_MUSL_TARGETS: [&str; 2] = ["x86_64-unknown-linux-musl", "aarch64-unkno
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_MACOS_ARCHIVES = [{ target: 'aarch64-apple-darwin', runner: 'macos-latest' }]
+/// const THE_MACOS_ARCHIVES = [{ target: 'aarch64-apple-darwin', runner: 'nscloud-macos-sequoia-arm64-6x14' }]
 /// ```
-const THE_MACOS_ARCHIVES: [(&str, &str); 1] = [("aarch64-apple-darwin", "macos-latest")];
+const THE_MACOS_ARCHIVES: [(&str, &str); 1] =
+    [("aarch64-apple-darwin", "nscloud-macos-sequoia-arm64-6x14")];
 
 /// What:
 /// The measurement `doc/decision/container-base-distro.md` records for the floor it names.

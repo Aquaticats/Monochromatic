@@ -341,6 +341,19 @@ pub mod the_folders_a_checkout_adds_to_path;
 pub mod the_lists_a_person_allowed;
 
 /// What:
+/// The mark that `chromapm forbid` leaves for a linked worktree.
+/// Why:
+/// A worktree may use its main checkout's folders,
+/// and the mark is what ends that.
+pub mod the_worktrees_a_person_forbade;
+
+/// What:
+/// Where the allowed copies and the marks of forbidden worktrees stand.
+/// Why:
+/// Both are written below one private folder in the person's state folder.
+pub mod where_a_persons_allowances_stand;
+
+/// What:
 /// Finds the main checkout of a linked Git worktree from its `.git` file and back pointer.
 /// Why:
 /// The folder-list rules let a worktree use its own allowed list or fall back to an allowed main checkout,

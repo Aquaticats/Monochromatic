@@ -190,7 +190,7 @@ __chromapm_adopt_record() {
 # ```ts
 # function initState(): void {
 #   if (initialized) return;
-#   added = []; appliedRoot = 'chromapm-not-applied-yet'; appliedBase = 'chromapm-not-applied-yet'; appliedText = ''; appliedAllowed = false; appliedHintable = 0; hintedRoot = ''; cachedRoot = ''; cachedPhys = ''; cachedLinkRoot = ''; cachedLinkMain = ''; initialized = true;
+#   added = []; appliedRoot = 'chromapm-not-applied-yet'; appliedBase = 'chromapm-not-applied-yet'; appliedText = ''; appliedAllowed = false; appliedHintable = 0; hintedRoot = ''; cachedRoot = ''; cachedPhys = ''; initialized = true;
 #   adoptRecord();
 # }
 # ```
@@ -208,8 +208,6 @@ __chromapm_init_state() {
     __chromapm_hinted_root=''
     __chromapm_cached_root=''
     __chromapm_cached_phys=''
-    __chromapm_cached_link_root=''
-    __chromapm_cached_link_main=''
     __chromapm_initialized=1
     __chromapm_adopt_record
   fi
