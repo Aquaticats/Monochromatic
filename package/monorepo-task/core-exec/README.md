@@ -616,51 +616,6 @@ and the report of what it breaks.
 `pants --no-pantsd run //:chromapm.update.daily` runs it once;
 the systemd user timer installed by `pants --no-pantsd run //:chromapm.timer.install` runs it every day.
 
-#### Installing the timer without reloading the user manager
-
-`pants --no-pantsd run //:chromapm.timer.install` renders both unit files into the account's user unit folder,
-verifies them with `systemd-analyze --user verify`,
-and enables the timer with `systemctl --user enable --no-reload --now`.
-It never runs `systemctl --user daemon-reload`.
-A reload of this workstation's user manager once ended the graphical session,
-and a manager reads a unit file when it first loads that unit anyway
-(`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`).
-
-When the manager already holds a copy of either unit,
-the install clears the service's last run,
-stops only the timer,
-never the service,
-so a daily update pass that is running is not stopped or cut,
-and waits up to five seconds until the manager lists neither unit.
-When the manager lets go,
-the enable starts the files just written.
-When it keeps its copy,
-the timer is started again if it was active before,
-so a pass still runs each day under the copy the manager holds,
-and the command reports that copy and when the written files count:
-the next boot on an account that lingers,
-the next login after every session has ended on one that does not,
-or after a reload the person runs.
-An account that lingers reads no unit file at a login,
-so the report names the boot for it.
-That case exits 1,
-as do the other unit installs of this repository.
-When the timer was not active before,
-the install leaves it off and exits 1 with the same explanation.
-When the timer was active before and a later step fails,
-the timer is started again,
-so it is active afterwards.
-`--no-enable` writes and verifies the units and asks the manager nothing.
-
-The controls use a stand-in `systemctl` and ask no service manager.
-What a manager does with a unit it holds is measured in
-`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`.
-
-Status:
-unapproved and non-final,
-written on 2026-12-27,
-no review by another vendor has read it.
-
 The order of its steps,
 the failure rules,
 the measured caps and the check bounds are in
@@ -1081,6 +1036,51 @@ so a plain `test:unit` skips it.
 pants --no-pantsd run //:chromapm.update.daily
 pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.unit
 ```
+
+#### Installing the timer without reloading the user manager
+
+`pants --no-pantsd run //:chromapm.timer.install` renders both unit files into the account's user unit folder,
+verifies them with `systemd-analyze --user verify`,
+and enables the timer with `systemctl --user enable --no-reload --now`.
+It never runs `systemctl --user daemon-reload`.
+A reload of this workstation's user manager once ended the graphical session,
+and a manager reads a unit file when it first loads that unit anyway
+(`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`).
+
+When the manager already holds a copy of either unit,
+the install clears the service's last run,
+stops only the timer,
+never the service,
+so a daily update pass that is running is not stopped or cut,
+and waits up to five seconds until the manager lists neither unit.
+When the manager lets go,
+the enable starts the files just written.
+When it keeps its copy,
+the timer is started again if it was active before,
+so a pass still runs each day under the copy the manager holds,
+and the command reports that copy and when the written files count:
+the next boot on an account that lingers,
+the next login after every session has ended on one that does not,
+or after a reload the person runs.
+An account that lingers reads no unit file at a login,
+so the report names the boot for it.
+That case exits 1,
+as do the other unit installs of this repository.
+When the timer was not active before,
+the install leaves it off and exits 1 with the same explanation.
+When the timer was active before and a later step fails,
+the timer is started again,
+so it is active afterwards.
+`--no-enable` writes and verifies the units and asks the manager nothing.
+
+The controls use a stand-in `systemctl` and ask no service manager.
+What a manager does with a unit it holds is measured in
+`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`.
+
+Status:
+unapproved and non-final,
+written on 2026-12-27,
+no review by another vendor has read it.
 
 ### task-daily-update-status
 
