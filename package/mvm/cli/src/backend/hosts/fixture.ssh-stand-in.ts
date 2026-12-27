@@ -499,6 +499,7 @@ async function readWorld({
         }
         : {}),
       ...(parsed.windowsCorruptTransfer === true ? { windowsCorruptTransfer: true, } : {}),
+      ...(parsed.windowsRunCommitSetupFails === true ? { windowsRunCommitSetupFails: true, } : {}),
       ...((typeof parsed.buildFailAt) === 'string' ? { buildFailAt: parsed.buildFailAt, } : {}),
       ...((typeof parsed.toolsBakeFailAt) === 'string' ? { toolsBakeFailAt: parsed.toolsBakeFailAt, } : {}),
       ...((typeof parsed.toolsInstallDelayMs) === 'number' ? { toolsInstallDelayMs: parsed.toolsInstallDelayMs, } : {}),
@@ -1945,6 +1946,57 @@ function emulateWindowsCommandBody(body: string,): {
 }
 
 /**
+ Records one Windows run-commit guest script the stand-in received.
+
+ @param kind - setup or command
+
+ @param script - PowerShell script text
+ */
+async function recordWindowsRunCommitStep(kind: string, script: string,): Promise<void> {
+  /**
+   Alias this call reaches.
+   */
+  const alias = process.env
+    .MVM_FAKE_HOST_ALIAS
+    ?? '';
+  await appendFile(
+    join(
+      state,
+      alias,
+      'windows-run-commit-steps.jsonl',
+    ),
+    `${JSON.stringify({
+      kind,
+      script,
+    },)}\n`,
+  );
+}
+
+/**
+ Progress lines one stand-in Windows exec returns for a finished guest script.
+
+ @param status - exit status of the script
+
+ @param stderr - error text, when any
+
+ @returns progress stdout
+ */
+function windowsExecProgressOf({ status, stderr = '', }: {
+  readonly status: number;
+  readonly stderr?: string;
+},): string {
+  /**
+   Lines of progress text.
+   */
+  const lines = ['S 4242',];
+  if (stderr !== '')
+    lines.push(`E ${Buffer.from(stderr,)
+      .toString('base64',)}`,);
+  lines.push(`X ${String(status,)}`,);
+  return `${lines.join('\n')}\n`;
+}
+
+/**
  Emulates one guest script wrapped by the host's credentials-file wrapper.
 
  @param inner - guest script text
@@ -2331,6 +2383,26 @@ async function runWindowsGuestInner({
       'base64',
     )
       .toString('utf16le',);
+    if (body.includes('# mvm-windows-run-commit-setup')) {
+      await recordWindowsRunCommitStep('setup', body,);
+      if (world.windowsRunCommitSetupFails === true) {
+        return {
+          status: 0,
+          stderr: '',
+          stdout: windowsExecProgressOf({
+            status: 125,
+            stderr: 'mvm run-commit: setup failed: stand-in setup refusal\n',
+          },),
+        };
+      }
+      return {
+        status: 0,
+        stderr: '',
+        stdout: windowsExecProgressOf({ status: 0, },),
+      };
+    }
+    if (body.includes('# mvm-windows-run-commit-command'))
+      await recordWindowsRunCommitStep('command', body,);
     await appendFile(
       join(
         state,
@@ -2624,6 +2696,24 @@ async function streamStandInWindowsExec({ script, }: { readonly script: string; 
     'base64',
   )
     .toString('utf16le',);
+  if (body.includes('# mvm-windows-run-commit-setup')) {
+    await recordWindowsRunCommitStep('setup', body,);
+    if (world.windowsRunCommitSetupFails === true) {
+      process.stdout
+        .write('S 4242\n',);
+      process.stdout
+        .write(`E ${Buffer.from('mvm run-commit: setup failed: stand-in setup refusal\n',)
+          .toString('base64',)}\n`,);
+      process.stdout
+        .write('X 125\n',);
+      return 0;
+    }
+    process.stdout
+      .write('S 4242\nX 0\n',);
+    return 0;
+  }
+  if (body.includes('# mvm-windows-run-commit-command'))
+    await recordWindowsRunCommitStep('command', body,);
   /**
    Emulated result of the body.
    */

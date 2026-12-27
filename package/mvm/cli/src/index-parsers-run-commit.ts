@@ -50,6 +50,21 @@ const commandToken = string({ metavar: 'COMMAND', },);
 
 /**
  TODO: deprecate Optique
+ Option parser for `--image NAME`, the guest system a run-commit machine boots.
+ */
+const imageOption = optional(
+  option(
+    '--image',
+    string({ metavar: 'NAME', },),
+    {
+      description:
+        message`Guest system a run-commit machine boots: windows makes a Windows machine under the hyper-v backend; leave out --image for a Linux machine`,
+    },
+  ),
+);
+
+/**
+ TODO: deprecate Optique
  Option parser for `--vcpus COUNT`, the fewest virtual CPUs a fresh machine may have.
  */
 const vcpusOption = optional(
@@ -141,6 +156,7 @@ export const runCommitCmd: SubcommandParser = command(
   'run-commit',
   map(
     object({
+      imageOption,
       nameOption: optional(
         option(
           '--name',
@@ -184,6 +200,7 @@ export const runCommitCmd: SubcommandParser = command(
         cmd: 'runCommit',
         words: v.args,
         needs: v.needs,
+        ...(v.imageOption === undefined ? {} : { image: v.imageOption, }),
         ...(v.nameOption === undefined ? {} : { name: v.nameOption, }),
         ...(v.locationOption === undefined ? {} : { location: v.locationOption, }),
         ...(v.prefixOption === undefined ? {} : { prefix: v.prefixOption, }),

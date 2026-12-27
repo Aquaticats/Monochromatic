@@ -154,6 +154,15 @@ export {
   windowsMachinePullFile,
   windowsMachinePushFile,
 } from './windows-machine-host.ts';
+export {
+  WINDOWS_RUN_COMMIT_GIT_CONFIG_PATH,
+  WINDOWS_RUN_COMMIT_REPOSITORY_DIR,
+  windowsRunCommitCommand,
+  windowsRunCommitSetupScript,
+} from './windows-run-commit-scripts.ts';
+export { requireWindowsRunCommitBase, } from './windows-run-commit-base.ts';
+export { RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS, } from '../run-commit/connection-gave-up.ts';
+export { createHyperVRunCommitWindowsPort, } from './run-commit-port.ts';
 export { hyperVScreenshot, } from './screenshot.ts';
 export {
   hyperVScreenScript,

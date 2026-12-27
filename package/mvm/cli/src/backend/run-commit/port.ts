@@ -14,6 +14,7 @@ import type {
   CreatedMachine,
 } from '../types.ts';
 import type { GuestCommandOutcome, } from './connection-lost.ts';
+import type { CommitSource, } from './commit-source.ts';
 
 //region Shapes
 
@@ -230,6 +231,35 @@ export type RunCommitPort = {
    run of its worktree, so a run-owned record sweep would race it.
    */
   readonly removesLeftMachinesItself?: boolean;
+  /**
+   Path style the guest uses when resolving a relative result path and its
+   caller-facing file name, posix when omitted.
+   */
+  readonly guestPathStyle?: 'posix' | 'windows';
+  /**
+   Folder inside the guest a relative result path starts in.
+   */
+  readonly guestCheckoutDir?: string;
+  /**
+   Whether the guest writes the run metrics file; false skips the metrics pull.
+   */
+  readonly writesGuestMetrics?: boolean;
+  /**
+   Guest setup and command scripts this port builds itself instead of the
+   shared POSIX scripts.
+   */
+  readonly guestScriptsOf?: (input: {
+    readonly source: CommitSource;
+    readonly words: readonly string[];
+  },) => {
+    readonly script: string;
+    readonly setupScript: string;
+    readonly commandScript: string;
+  };
+  /**
+   Words that stream one guest script through this port's own interpreter.
+   */
+  readonly guestScriptWordsOf?: (script: string,) => readonly string[];
 };
 
 /**

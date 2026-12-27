@@ -20,6 +20,7 @@ import type {
   CreatedMachine,
 } from '../types.ts';
 import type { RunCommitPort, } from '../run-commit/port.ts';
+import type { GuestCommandOutcome, } from '../run-commit/connection-lost.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -91,7 +92,34 @@ export type HostRunCommitOperations = {
     readonly signal?: AbortSignal;
     readonly words: readonly string[];
   },) => Promise<number>;
+  /**
+   Streams one guest command line and tells a command's own exit from a lost
+   connection, when the backend can.
+   */
+  readonly streamCommandOutcome?: (input: {
+    readonly name: string;
+    readonly signal?: AbortSignal;
+    readonly words: readonly string[];
+  },) => Promise<GuestCommandOutcome>;
 };
+
+/**
+ Extra port fields a host backend sets beyond the shared template-less shape.
+
+ @example
+ ```ts
+ const extras: HostRunCommitExtras = { guestPathStyle: 'windows', writesGuestMetrics: false };
+ ```
+ */
+export type HostRunCommitExtras = Pick<
+  RunCommitPort,
+  | 'guestCheckoutDir'
+  | 'guestPathStyle'
+  | 'guestScriptsOf'
+  | 'guestScriptWordsOf'
+  | 'templateBeforeCommand'
+  | 'writesGuestMetrics'
+>;
 
 //endregion Contracts a host backend hands over
 
@@ -124,12 +152,14 @@ export type HostRunCommitOperations = {
  ```
  */
 export function createHostRunCommitPort({
+  extras,
   fullNameOf,
   kind,
   label,
   operations,
   validateName,
 }: {
+  readonly extras?: HostRunCommitExtras;
   readonly fullNameOf: (name: string,) => string;
   readonly kind: BackendKind;
   readonly label: string;
@@ -143,6 +173,10 @@ export function createHostRunCommitPort({
     tag: createHostRunCommitPort.name,
     l,
   },);
+  /**
+   Streamed outcome operation this backend supplied, when any.
+   */
+  const streamOutcome = operations.streamCommandOutcome;
   return {
     kind,
     async createMachine(request,): Promise<CreatedMachine> {
@@ -261,6 +295,24 @@ export function createHostRunCommitPort({
         words,
       },);
     },
+    ...(streamOutcome === undefined
+      ? {}
+      : {
+        async streamCommandOutcome({
+          name,
+          signal,
+          words,
+        },): Promise<GuestCommandOutcome> {
+          if (signal?.aborted === true)
+            return { code: SIGINT_EXIT_STATUS, kind: 'exited', };
+          return await streamOutcome({
+            name,
+            ...(signal === undefined ? {} : { signal, }),
+            words,
+          },);
+        },
+      }),
+    ...extras,
     validateName,
   };
 }

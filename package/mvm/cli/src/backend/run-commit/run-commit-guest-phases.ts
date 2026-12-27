@@ -67,26 +67,27 @@ async function streamGuest({
   readonly port: RunCommitPort;
   readonly signal: AbortSignal;
 },): Promise<GuestCommandOutcome> {
+  /**
+   Words this port uses to run one guest script.
+   */
+  const words = port.guestScriptWordsOf?.(guestScript,)
+    ?? [
+      'sh',
+      '-c',
+      guestScript,
+    ];
   if (port.streamCommandOutcome !== undefined) {
     return await port.streamCommandOutcome({
       name: machineName,
       signal,
-      words: [
-        'sh',
-        '-c',
-        guestScript,
-      ],
+      words,
     },);
   }
   return {
     code: await port.streamCommand({
       name: machineName,
       signal,
-      words: [
-        'sh',
-        '-c',
-        guestScript,
-      ],
+      words,
     },),
     kind: 'exited',
   };
@@ -406,11 +407,12 @@ export async function runChosenPortCommand({
     return await port.streamCommand({
       name: machineName,
       signal,
-      words: [
-        'sh',
-        '-c',
-        script,
-      ],
+      words: port.guestScriptWordsOf?.(script,)
+        ?? [
+          'sh',
+          '-c',
+          script,
+        ],
     },);
   }
   /**

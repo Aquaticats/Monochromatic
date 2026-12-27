@@ -15,8 +15,20 @@ import {
   validateName,
   VM_PREFIX,
 } from '../../config.ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
 import { createHostRunCommitPort, } from '../host-run-commit/port.ts';
 import type { RunCommitPort, } from '../run-commit/port.ts';
+import { RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS, } from '../run-commit/connection-gave-up.ts';
+import { createWindowsHyperVMachine, } from './windows-machine.ts';
+import {
+  requireWindowsRunCommitBase,
+} from './windows-run-commit-base.ts';
+import {
+  WINDOWS_RUN_COMMIT_REPOSITORY_DIR,
+  windowsRunCommitCommand,
+  windowsRunCommitSetupScript,
+} from './windows-run-commit-scripts.ts';
 import { endOneNotedMachine, } from './destroy.ts';
 import {
   hyperVHostAlias,
@@ -154,6 +166,126 @@ export function createHyperVRunCommitPort({
             ...words,
           ],
         },);
+      },
+    },
+    validateName,
+  },);
+}
+
+/**
+ Builds one Hyper-V `run-commit` port for a Windows machine: a fresh Windows
+ machine from the dev-tools base, PowerShell checkout and command scripts, and
+ a lost connection reported as an unknown result.
+
+ @param host - host alias the run named, when any
+
+ @returns the port
+
+ @example
+ ```ts
+ const port = createHyperVRunCommitWindowsPort({ host: 'x13-win' });
+ ```
+ */
+export function createHyperVRunCommitWindowsPort({
+  host,
+}: {
+  readonly host?: string;
+} = {},): RunCommitPort {
+  return createHostRunCommitPort({
+    extras: {
+      guestCheckoutDir: WINDOWS_RUN_COMMIT_REPOSITORY_DIR,
+      guestPathStyle: 'windows',
+      guestScriptsOf({
+        source,
+        words,
+      },) {
+        return {
+          commandScript: windowsRunCommitCommand({ words, },),
+          script: '',
+          setupScript: windowsRunCommitSetupScript({ source, },),
+        };
+      },
+      guestScriptWordsOf(script: string,) {
+        return [script,];
+      },
+      templateBeforeCommand: true,
+      writesGuestMetrics: false,
+    },
+    fullNameOf(name: string,): string {
+      return `${VM_PREFIX}${name}`;
+    },
+    kind: 'hyper-v',
+    label: 'Hyper-V Windows',
+    operations: {
+      async createMachine(request,) {
+        /**
+         Alias of the host the machine stands on.
+         */
+        const alias = await hyperVHostAlias(host === undefined ? {} : { host, },);
+        await requireWindowsRunCommitBase({ alias, },);
+        return await createWindowsHyperVMachine({
+          deleteAfter: HYPER_V_RUN_COMMIT_DELETE_AFTER,
+          ...(host === undefined ? {} : { host, }),
+          ...(request.memoryGiB === undefined ? {} : { memoryGiB: request.memoryGiB, }),
+          name: request.name,
+          ...(request.vcpus === undefined ? {} : { vcpus: request.vcpus, }),
+        },);
+      },
+      async destroyMachine({ name, },) {
+        await endRunCommitMachine({
+          ...(host === undefined ? {} : { host, }),
+          name,
+        },);
+      },
+      async pullFile({
+        guestPath,
+        name,
+      },) {
+        return await hyperVPullFile({
+          guestPath,
+          ...(host === undefined ? {} : { host, }),
+          name,
+        },);
+      },
+      async streamCommand({
+        name,
+        signal,
+        words,
+      },) {
+        return await hyperVStreamExec({
+          ...(host === undefined ? {} : { host, }),
+          name,
+          ...(signal === undefined ? {} : { signal, }),
+          words,
+        },);
+      },
+      async streamCommandOutcome({
+        name,
+        signal,
+        words,
+      },) {
+        try {
+          /**
+           Exit code the streamed guest script answered.
+           */
+          const code = await hyperVStreamExec({
+            ...(host === undefined ? {} : { host, }),
+            name,
+            ...(signal === undefined ? {} : { signal, }),
+            words,
+          },);
+          return {
+            code,
+            kind: 'exited',
+          };
+        }
+        catch (error: unknown) {
+          return {
+            code: RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
+            detail: `the connection to the Windows machine was lost, so the result is unknown: ${caughtValueText(error,)}`,
+            kind: 'connection-lost',
+          };
+        }
       },
     },
     validateName,
