@@ -147,8 +147,11 @@ The Rust port answers the same way for that address.
 
 The `pants --no-pantsd export-codegen //package/jsonc-edit/core-ts.bench:bench` task compares parsing against
 microsoft `jsonc-parser` and `jsonc-eslint-parser`.
+It parses clean input about as fast as `jsonc-parser` and roughly six times as fast as `jsonc-eslint-parser`.
+On commented input it is somewhat slower than `jsonc-parser`,
+and keeps the comments as data the other two do not model.
 [The parser foundation decision](../../../doc/decision/jsonc-edit-parser-foundation.md#amendment-2026-09-24-the-native-jsonparse-fast-path-is-removed)
-records the measured cost of both inputs and the `JSON.parse` shortcut that was removed.
+has the measurements and the reason a faster `JSON.parse` shortcut was removed.
 Run the task to reproduce the numbers locally,
 since they are machine-dependent.
 

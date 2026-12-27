@@ -84,10 +84,10 @@ only the Selected Track can need explicit repair when its file moved.
 
 ## Platform deltas (Android)
 
-On Android,
-**Source Root**,
-**Track** and **Live Updating** have different referents,
-which [the Android glossary](../android-app/CONTEXT.md#language-android-specific-referents) defines.
+On Android a **Source Root** is found at run time instead of stored,
+a **Track** is identified by a content URI instead of a path,
+and **Live Updating** happens when the app comes to the foreground and at launch instead of in real time.
+[The Android glossary](../android-app/CONTEXT.md#language-android-specific-referents) defines each.
 
 ## Example dialogue
 
