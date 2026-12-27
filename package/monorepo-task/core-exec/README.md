@@ -1490,6 +1490,9 @@ After the job installs its system packages,
 the watched system library folder `/usr/lib/x86_64-linux-gnu`
 is treated as one more list entry whose content id is the hash of its sorted entries and their sizes,
 and `sudo touch` gives it the listed time when that content is unchanged or the present time when it changed.
+Cargo takes the newest time of everything below such a folder,
+and an install writes small caches into folders below it,
+so whatever is newer than the listed time gets that time too.
 This keeps `yeslogic-fontconfig-sys` and any other build script that watches a system folder
 from rerunning after an unchanged install.
 
@@ -5899,9 +5902,7 @@ which that job's run covers (`ci-push-checks-lint-tasks-clippy-covers.ts`),
 its Clippy runs for the Windows and macOS code
 and its `format.rust.check` checks;
 the package tests job's lint tasks whose every body runs a repository tool the package's runner needs,
-what the Kotlin linter's test target runs after its `lint.detekt` target,
-and a package lint task whose own bodies only compile through Gradle and whose lint tasks it starts run,
-when the package's test task runs Gradle (`ci-push-checks-lint-tasks-other-checks-cover.ts`);
+and what the Kotlin linter's test target runs after its `lint.detekt` target;
 the repository linter tasks whose name is `lint.monochromatic-lint`;
 and what the Rust tests job and the container tests job would choose from the `BUILD` files,
 window tests and inspections included,

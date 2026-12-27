@@ -8,7 +8,6 @@
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { AwsV4Signer, } from 'aws4fetch';
 
 import {
   AWS_CALL_ATTEMPTS,
@@ -24,29 +23,32 @@ import { createAwsRequestTiming, } from './aws-request-timing.ts';
 import { createCallLine, } from './calls-in-line.ts';
 import { maskAwsText, } from './masking.ts';
 import {
-  AwsCallError,
+  type AwsNotSentError,
   AwsSignInError,
+  AwsUncertainError,
 } from './failure.ts';
 import type {
   AwsAnswerProtocol,
+  AwsChangeSendState,
   AwsDirectService,
   AwsHttpAnswer,
   AwsRequestOptions,
 } from './aws-request-types.ts';
-import {
-  contentTypeOf,
-  urlOf,
-} from './aws-request-endpoint.ts';
+import { urlOf, } from './aws-request-endpoint.ts';
+import { signedFetch, } from './aws-request-signed-fetch.ts';
 import {
   awsRetryPauseMs,
   deadlineError,
   isRetryableAnswer,
   noAnswerError,
+  notSentError,
   refusalError,
+  refusalMayHaveActed,
 } from './aws-request-errors.ts';
 
 export type {
   AwsAnswerProtocol,
+  AwsChangeSendState,
   AwsDirectService,
   AwsHttpAnswer,
   AwsRequestOptions,
@@ -87,86 +89,6 @@ async function realPause(milliseconds: number,): Promise<void> {
 }
 
 /**
- Signs one attempt and sends it to Amazon.
-
- @param body - request body
-
- @param credentials - credentials the request signs with
-
-
- @param protocol - answer protocol
-
- @param region - region asked
-
- @param service - Amazon service
-
- @param signal - signal that ends this attempt
-
- @param target - `x-amz-target` header of a JSON protocol call
-
- @param url - URL this attempt goes to
-
- @returns Amazon's response
-
- @throws when signing or fetch fails
- */
-async function signedFetch({
-  body,
-  credentials,
-  protocol,
-  region,
-  service,
-  signal,
-  target,
-  url,
-}: {
-  readonly body: string;
-  readonly credentials: AwsCredentials;
-  readonly protocol: AwsAnswerProtocol;
-  readonly region: string;
-  readonly service: AwsDirectService;
-  readonly signal: AbortSignal;
-  readonly target?: string;
-  readonly url: string;
-},): Promise<Response> {
-  // `aws4fetch` signs with WebCrypto, whose promise this wait is.
-  /**
-   Signed request ready to send.
-   */
-  const signed = await new AwsV4Signer({
-    accessKeyId: credentials.accessKeyId,
-    body,
-    headers: {
-      'content-type': contentTypeOf(protocol,),
-      ...((target === undefined) ? {} : { 'x-amz-target': target, }),
-    },
-    method: 'POST',
-    region,
-    secretAccessKey: credentials.secretAccessKey,
-    service,
-    sessionToken: credentials.sessionToken,
-    url,
-  },)
-    .sign();
-  /**
-   Signed body, which must be the string text sent.
-   */
-  const signedBody = signed.body;
-  if ((typeof signedBody) !== 'string') {
-    throw new Error('the signed request has no string body',);
-  }
-  return await fetch(
-    signed.url,
-    {
-      body: signedBody,
-      headers: signed.headers,
-      method: signed.method,
-      signal,
-    },
-  );
-}
-
-/**
  Sends one signed request to Amazon and returns its 2xx body.
 
  A read that gets no answer, a throttling code or a 5xx status is asked again,
@@ -180,7 +102,11 @@ async function signedFetch({
 
  @throws {@link AwsSignInError} when nobody is signed in or the sign-in has ended
 
+ @throws {@link AwsNotSentError} when no attempt reached `fetch` and the change may use `aws`
+
  @throws {@link AwsCallError} when Amazon refuses, the deadline passes or no answer arrives
+
+ @throws {@link AwsUncertainError} when a change's answer was lost, unreadable or a refusal may have acted
 
  @example
  ```ts
@@ -196,16 +122,26 @@ export async function sendAwsRequest(
   const {
     body,
     credentials = awsCredentialsProvider(),
+    method = 'POST',
     operation,
     pause,
+    path,
     protocol,
+    query,
     read,
     region,
+    retryWrite,
+    sendState: sharedSendState,
     service,
     signal,
     target,
     what,
   } = options;
+  /**
+   Whether any attempt of this change has called `fetch`, shared by every
+   call that sends the same body or token.
+   */
+  const sendState: AwsChangeSendState = sharedSendState ?? { sent: false, };
   /**
    Profile every call names, as error messages name it.
    */
@@ -240,9 +176,31 @@ export async function sendAwsRequest(
     return signal?.aborted === true;
   }
   /**
-   Attempts allowed: one for a write, {@link AWS_CALL_ATTEMPTS} for a read.
+   Failure of a request that ended before Amazon answered. It is marked as
+   never sent only when the deadline ended it before any attempt called
+   `fetch`: a caller who stopped the change wants nobody to send it, so the
+   `aws` program must not take it over.
+
+   @returns error to throw
    */
-  const mostAttempts = read ? AWS_CALL_ATTEMPTS : 1;
+  function endedBeforeItsAnswer(): AwsUncertainError | AwsNotSentError {
+    /**
+     Failure naming the deadline.
+     */
+    const failure = deadlineError({
+      deadlineMs,
+      what,
+    },);
+    return (sendState.sent || callerAborted()) ? failure : notSentError({
+      error: failure,
+      what,
+    },);
+  }
+  /**
+   Attempts allowed: one for a change without a safe repeat,
+   {@link AWS_CALL_ATTEMPTS} for a read or a change that may safely be asked again.
+   */
+  const mostAttempts = (read || (retryWrite === true)) ? AWS_CALL_ATTEMPTS : 1;
   /**
    Waits before a read is asked again.
 
@@ -282,34 +240,55 @@ export async function sendAwsRequest(
    URL this request goes to.
    */
   const url = urlOf({
+    ...((path === undefined) ? {} : { path, }),
+    ...((query === undefined) ? {} : { query, }),
     region,
     service,
   },);
+  /**
+   Credentials one attempt signs with, or a failure marked as never sent when
+   no attempt of this change has called `fetch`.
+
+   @returns credentials for this attempt
+
+   @throws {@link AwsSignInError} when nobody is signed in or the sign-in has ended
+
+   @throws {@link AwsCallError} when credentials could not be read
+   */
+  async function credentialsForAttempt(): Promise<AwsCredentials> {
+    try {
+      return await credentials.get();
+    }
+    catch (error: unknown) {
+      l.debug(`aws ${what}: credentials could not be read: ${maskAwsText(caughtValueText(error,),)}`,);
+      if ((!sendState.sent) && (!callerAborted())
+        && (!(error instanceof AwsSignInError)))
+        throw notSentError({
+          error,
+          what,
+        },);
+      throw error;
+    }
+  }
   for (let attempt = 1; ; attempt += 1) {
     if (callerAborted() || (Date.now() >= deadlineAt)) {
       timer.log('deadline',);
-      throw deadlineError({
-        deadlineMs,
-        what,
-      },);
+      throw endedBeforeItsAnswer();
     }
     timer.attempt(attempt,);
     // One export-credentials call is shared by every request that starts together.
     /**
      Credentials this attempt signs with.
      */
-    // oxlint-disable-next-line no-await-in-loop -- credentials are read before this attempt
-    const credentialsNow = await credentials.get();
+    // oxlint-disable-next-line no-await-in-loop -- credentials are read before each attempt
+    const credentialsNow = await credentialsForAttempt();
     /**
      Milliseconds left before the deadline.
      */
     const remainingMs = deadlineAt - Date.now();
     if (callerAborted() || (remainingMs <= 0)) {
       timer.log('deadline',);
-      throw deadlineError({
-        deadlineMs,
-        what,
-      },);
+      throw endedBeforeItsAnswer();
     }
     /**
      Signal the deadline gives this attempt.
@@ -345,8 +324,10 @@ export async function sendAwsRequest(
           signedFetch({
             body,
             credentials: credentialsNow,
+            method,
             protocol,
             region,
+            sendState,
             service,
             signal: attemptSignal,
             ...((target === undefined) ? {} : { target, }),
@@ -362,16 +343,18 @@ export async function sendAwsRequest(
     if (fetchOutcome.status === 'rejected') {
       if (timeoutSignal.aborted || callerAborted()) {
         timer.log('deadline',);
-        throw deadlineError({
-          deadlineMs,
-          what,
-        },);
+        throw endedBeforeItsAnswer();
       }
       /**
        Failure words before masking.
        */
       const reason = caughtValueText(fetchOutcome.reason,);
       l.debug(`aws ${what} got no answer: ${maskAwsText(reason,)}`,);
+      if (!sendState.sent)
+        throw notSentError({
+          error: fetchOutcome.reason,
+          what,
+        },);
       // A connection that drops is asked again for a read, as the `aws` program does.
       if (attempt < mostAttempts) {
         // oxlint-disable-next-line no-await-in-loop -- the pause between two attempts
@@ -446,10 +429,17 @@ export async function sendAwsRequest(
       };
     }
     /**
+     Error-type header a REST-JSON service sends, empty when absent.
+     */
+    const headerCode = response.headers
+      .get('x-amzn-errortype',)
+      ?? undefined;
+    /**
      Code of this refusal, read before deciding whether to ask again.
      */
     const { code, } = refusalWords({
       body: text,
+      ...((headerCode === undefined) ? {} : { headerCode, }),
       protocol,
       status: response.status,
     });
@@ -465,14 +455,25 @@ export async function sendAwsRequest(
       continue;
     }
     timer.log(`http-${String(response.status,)}`,);
-    throw refusalError({
+    /**
+     Refusal this attempt ended with.
+     */
+    const refusal = refusalError({
       body: text,
+      ...((headerCode === undefined) ? {} : { headerCode, }),
       operation,
       profile,
       protocol,
       status: response.status,
       what,
     },);
+    if ((!read) && (!(refusal instanceof AwsSignInError))
+      && refusalMayHaveActed({
+        code,
+        status: response.status,
+      },))
+      throw new AwsUncertainError(refusal.message,);
+    throw refusal;
   }
 }
 

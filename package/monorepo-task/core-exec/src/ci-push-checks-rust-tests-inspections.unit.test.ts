@@ -107,25 +107,6 @@ await describe({
             },),).toStrictEqual(['//package/demo/cli:inspect.bundle',],);
           },
         },),
-        it({
-          name: 'leaves an inspection another workflow names out of the Rust tests job',
-          fn: async () => {
-            const buildText = buildFileOf([
-              { name: 'inspect.bundle', },
-              { name: 'inspect.no-software-renderer', },
-            ],);
-            expect(inspectTaskAddressesOf({
-              folder: 'package/demo/cli',
-              buildText,
-              isListed: function listed(): boolean {
-                return false;
-              },
-              isRunByWorkflow: function namedByWorkflow(address: string,): boolean {
-                return address === '//package/demo/cli:inspect.no-software-renderer';
-              },
-            },),).toStrictEqual(['//package/demo/cli:inspect.bundle',],);
-          },
-        },),
       ],
     }),
     describe({
@@ -143,7 +124,6 @@ await describe({
               '//package/nested-wayland-session/cli:inspect.color-scheme',
               '//package/nested-wayland-session/cli:inspect.input',
               '//package/nested-wayland-session/cli:inspect.pointer-title',
-              '//package/nested-wayland-session/cli:inspect.resize-callbacks',
               '//package/nested-wayland-session/cli:inspect.scale',
               '//package/nested-wayland-session/cli:inspect.stalled-parent',
             ],);
@@ -162,6 +142,16 @@ await describe({
             expect(tasks,).toContain('//package/ide/app:inspect.find-reference',);
             expect(tasks,).toContain('//package/ide/app:inspect.layout-constraints',);
             expect(tasks,).toContain('//package/ide/app:inspect.search-accessibility',);
+          },
+        },),
+        it({
+          name: 'leaves an inspection to the workflow that starts it by name',
+          fn: async () => {
+            // The source navigator's release runs this one in its build container, which the Rust tests job does not have.
+            expect(await inspectionTasksIn({
+              folder: 'package/ide/app',
+              cwd: REPOSITORY_ROOT,
+            },),).not.toContain('//package/ide/app:inspect.no-software-renderer',);
           },
         },),
       ],

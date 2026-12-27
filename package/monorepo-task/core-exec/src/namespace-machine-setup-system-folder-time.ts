@@ -3,6 +3,9 @@
  the folder, and the same content keeps the listed time while changed content gets the present time, touched through
  `sudo`.
 
+ Cargo takes the newest time of everything below a watched folder, not the folder's own, and a package install writes
+ small caches of its own into folders below it. So nothing below the folder stays newer than the time it gets.
+
  Imports only `node:` modules and sibling files that do, because the step runs right after checkout with the runner's Node
  and no installed dependencies.
 
@@ -189,6 +192,22 @@ export async function syncWatchedSystemFolderTime({
       '--no-dereference',
       `--date=@${seconds}`,
       folder,
+    ],
+    cwd,
+  },);
+  if (same) await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      'find',
+      folder,
+      '-newermt',
+      `@${seconds}`,
+      '-exec',
+      'touch',
+      '--no-dereference',
+      `--date=@${seconds}`,
+      '{}',
+      '+',
     ],
     cwd,
   },);

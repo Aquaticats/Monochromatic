@@ -30,6 +30,12 @@ export const TEST_TASKS_NO_JOB_RUNS_LINT_AND_INSPECT: readonly TestTasksNoJobRun
     ],
   },
   {
+    reason: 'starts lint.detekt and compiles through Gradle, and the package\'s test task, which the Android checks run, does both before its tests',
+    tasks: [
+      '//package/linter/kotlin:lint',
+    ],
+  },
+  {
     reason: 'runs the source navigator\'s bundle checks on a built release executable and runtime, and their window checks need the nested compositor on a Wayland session with a hardware Vulkan GPU',
     tasks: [
       '//package/ide/app:inspect.bundle',
@@ -65,6 +71,12 @@ export const TEST_TASKS_NO_JOB_RUNS_LINT_AND_INSPECT: readonly TestTasksNoJobRun
     tasks: [
       '//package/nested-wayland-session/cli:inspect.headless',
       '//package/nested-wayland-session/cli:inspect.headless-gpu',
+    ],
+  },
+  {
+    reason: 'waits in vain on a Namespace machine for the first configure in the client\'s protocol log, in run 52025319159, where GitHub\'s machine shows it; ci/nested-wayland-session-cli-why-the-resize-inspection-sees-no-configure looks for the cause',
+    tasks: [
+      '//package/nested-wayland-session/cli:inspect.resize-callbacks',
     ],
   },
   {

@@ -10,7 +10,10 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
-import { AwsCallError, } from './failure.ts';
+import {
+  AwsCallError,
+  AwsUncertainError,
+} from './failure.ts';
 import { deleteLaunchTemplate, } from './fleet-request.ts';
 import { createEndSchedule, } from './machine-end.ts';
 import { awsRetryMs, } from './machine-settings.ts';
@@ -217,6 +220,7 @@ export async function scheduleTheEnd({
        Whether the refusal is of a role not known yet.
        */
       const roleUnknown = (error instanceof AwsCallError)
+        && (!(error instanceof AwsUncertainError))
         && (amazonCodeOf(error.message,) === 'ValidationException')
         && error.message
           .includes('assume',);

@@ -19,10 +19,7 @@ import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.dat
 import { testableContainerTasksOf, } from './ci-push-checks-container-tests-targets.ts';
 import { FUZZ_TASK_EXEMPTIONS, } from './ci-push-checks-fuzz.data.ts';
 import { lintTasksClippyCovers, } from './ci-push-checks-lint-tasks-clippy-covers.ts';
-import {
-  lintTasksGradleCompileCovers,
-  lintTasksOxlintWrapperCovers,
-} from './ci-push-checks-lint-tasks-other-checks-cover.ts';
+import { lintTasksOxlintWrapperCovers, } from './ci-push-checks-lint-tasks-other-checks-cover.ts';
 import { toolsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';
 import { PACKAGE_TEST_RUNNER_NEEDS, } from './ci-push-checks-tested-package-runner-needs.data.ts';
 import { testableFuzzTasksOf, } from './ci-push-checks-fuzz-targets.ts';
@@ -39,12 +36,9 @@ import { oxlintTaskNamesOf, } from './ci-push-checks-task-programs.ts';
 import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
 import { OTHER_CHECKS_TASKS, } from './ci-push-checks-plan-package-inputs.ts';
 import { isRustLintCrateFolder, } from './ci-push-checks-rust-lint-check.ts';
-import {
-  addressesNamedIn,
-  workflowTaskAddressesOf,
-} from './ci-push-checks-workflow-task-addresses.ts';
 import { inspectTaskAddressesOf, } from './ci-push-checks-rust-tests-inspections.ts';
 import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
+import { addressesNamedIn, } from './ci-push-checks-tasks-a-workflow-names.ts';
 import { CRATE_TEST_EXEMPTIONS, } from './ci-push-checks-rust-tests-exemptions.data.ts';
 import {
   CRATE_WINDOW_TEST_TARGET_NAME,
@@ -283,27 +277,8 @@ export function tasksJobsRun({
     exemptions: CRATE_TEST_EXEMPTIONS,
   },);
   /**
-   What the workflow and action files name, which the Rust tests job leaves to them.
-   */
-  const workflowAddresses = workflowTaskAddressesOf({ workflowTexts, },);
-  /**
-   Whether a workflow or action file names an address.
-
-   @param address - a task's Pants address
-
-   @returns whether a workflow names it
-
-   @example
-   ```ts
-   isNamedByWorkflow('//package/a/b:inspect.bundle');
-   ```
-   */
-  function isNamedByWorkflow(address: string,): boolean {
-    return workflowAddresses.has(address,);
-  }
-  /**
-   The test task of each of those crates, its window test when it declares one, and its inspections that neither the
-   list nor another workflow leaves to another run, which the same job runs.
+   The test task of each of those crates, its window test when it declares one, and its inspections that the list does
+   not leave out, which the same job runs.
    */
   const crates = [...tested.tested
     .keys(),]
@@ -332,7 +307,6 @@ export function tasksJobsRun({
           folder,
           buildText: buildTexts.get(folder,) ?? '',
           isListed,
-          isRunByWorkflow: isNamedByWorkflow,
         },),
       ];
     },);
@@ -344,7 +318,7 @@ export function tasksJobsRun({
    The addresses still to follow.
    */
   const pending = [
-    ...workflowTexts.flatMap(function addressesOfText(text: string,): readonly string[] {
+    ...workflowTexts.flatMap(function namedInWorkflow(text: string,): readonly string[] {
       return addressesNamedIn(text,);
     },),
     ...addressesNamedByPrograms(),
@@ -405,11 +379,6 @@ export function tasksJobsRun({
     cargoFolders,
   },),)
     .union(lintTasksOxlintWrapperCovers({
-      folders: [...packageBuildTexts.keys(),],
-      targetsOf,
-      run,
-    },),)
-    .union(lintTasksGradleCompileCovers({
       folders: [...packageBuildTexts.keys(),],
       targetsOf,
       run,

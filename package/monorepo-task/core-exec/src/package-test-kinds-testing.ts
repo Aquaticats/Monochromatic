@@ -22,7 +22,6 @@ export {
   lintTaskNamesRunningTools,
 } from './ci-push-checks-lint-tasks-run-with-their-tools.ts';
 export {
-  lintTasksGradleCompileCovers,
   lintTasksOxlintWrapperCovers,
 } from './ci-push-checks-lint-tasks-other-checks-cover.ts';
 export { lintTasksClippyCovers, } from './ci-push-checks-lint-tasks-clippy-covers.ts';
@@ -43,7 +42,7 @@ export {
   runsRepositoryLinter,
   runsRust,
 } from './ci-push-checks-task-programs.ts';
-export { addressesNamedIn, } from './ci-push-checks-workflow-task-addresses.ts';
+export { addressesNamedIn, } from './ci-push-checks-tasks-a-workflow-names.ts';
 export { tasksJobsRun, } from './ci-push-checks-test-tasks-jobs-run.ts';
 export {
   isListedTestTask,

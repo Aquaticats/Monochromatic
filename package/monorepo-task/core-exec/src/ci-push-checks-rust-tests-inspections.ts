@@ -1,8 +1,8 @@
 /**
  The inspections of the Rust tests check: a crate whose `BUILD` file declares `inspect.*` tasks starts them after every
  crate of the shard has run its tests, chosen by the task's name from the crate's `BUILD` file unless the list of tasks
- no job runs names it or another workflow names it. A task another job's runner cannot run stays on that list with its
- reason.
+ no job runs names it or a workflow starts it by name, as the release of the source navigator does with one that needs
+ its build container. A task another job's runner cannot run stays on that list with its reason.
 
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's own Node.
 
@@ -20,9 +20,9 @@ import {
   runStreamed,
   type PackageTestRun,
 } from './ci-push-checks-package-tests-task.ts';
+import { tasksTheWorkflowsName, } from './ci-push-checks-tasks-a-workflow-names.ts';
 import { lintAndInspectTaskNamesOf, } from './ci-push-checks-test-tasks.ts';
 import { isOnTheList, } from './ci-push-checks-test-tasks-no-job-runs.ts';
-import { workflowTaskAddressesIn, } from './ci-push-checks-workflow-task-addresses.ts';
 import {
   PANTS_PROGRAM,
   pantsExportCodegenArgsOf,
@@ -49,20 +49,6 @@ const INSPECT_TASK_PREFIX = 'inspect.';
 //region What a run reads and does
 
 /**
- Whether no workflow names an address.
-
- @returns false
-
- @example
- ```ts
- neverRunByWorkflow(); // false
- ```
- */
-function neverRunByWorkflow(): boolean {
-  return false;
-}
-
-/**
  Finds the inspection tasks of one crate that this check runs, or none.
 
  @param folder - the crate folder
@@ -70,8 +56,6 @@ function neverRunByWorkflow(): boolean {
  @param buildText - the text of the crate's `BUILD` file
 
  @param isListed - whether the list of tasks no job runs names an address
-
- @param isRunByWorkflow - whether another workflow names an address
 
  @returns the inspection task references, ordered
 
@@ -84,12 +68,10 @@ export function inspectTaskAddressesOf({
   folder,
   buildText,
   isListed = isOnTheList,
-  isRunByWorkflow = neverRunByWorkflow,
 }: {
   readonly folder: string;
   readonly buildText: string;
   readonly isListed?: (address: string,) => boolean;
-  readonly isRunByWorkflow?: (address: string,) => boolean;
 },): readonly string[] {
   /**
    The targets the `BUILD` file declares.
@@ -104,9 +86,6 @@ export function inspectTaskAddressesOf({
     },)
     .filter(function isNotListed(address: string,): boolean {
       return !isListed(address,);
-    },)
-    .filter(function isNotNamedByWorkflow(address: string,): boolean {
-      return !isRunByWorkflow(address,);
     },);
 }
 
@@ -119,8 +98,6 @@ export function inspectTaskAddressesOf({
 
  @param isListed - whether the list of tasks no job runs names an address
 
- @param isRunByWorkflow - whether another workflow names an address; the checkout's workflow files when omitted
-
  @returns the inspection task references, ordered
 
  @example
@@ -132,19 +109,15 @@ export async function inspectionTasksIn({
   folder,
   cwd,
   isListed = isOnTheList,
-  isRunByWorkflow,
 }: {
   readonly folder: string;
   readonly cwd: string;
   readonly isListed?: (address: string,) => boolean;
-  readonly isRunByWorkflow?: (address: string,) => boolean;
 },): Promise<readonly string[]> {
   /**
-   The addresses this checkout's workflow and action files name, when none were given.
+   The tasks a workflow starts by name, in the job that has what they need.
    */
-  const workflowAddresses = isRunByWorkflow === undefined
-    ? await workflowTaskAddressesIn({ cwd, },)
-    : undefined;
+  const named = await tasksTheWorkflowsName({ cwd, },);
   return inspectTaskAddressesOf({
     folder,
     buildText: await readFile(
@@ -155,9 +128,8 @@ export async function inspectionTasksIn({
       ),
       'utf8',
     ),
-    isListed,
-    isRunByWorkflow: isRunByWorkflow ?? function isNamedByWorkflow(address: string,): boolean {
-      return workflowAddresses?.has(address,) ?? false;
+    isListed: function isLeftOut(address: string,): boolean {
+      return isListed(address,) || named.has(address,);
     },
   },);
 }
