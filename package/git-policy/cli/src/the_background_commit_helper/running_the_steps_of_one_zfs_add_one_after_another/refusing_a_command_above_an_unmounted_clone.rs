@@ -115,14 +115,13 @@ pub(super) fn standing_at_an_unmounted_clone_with_clock<S: UnmountedCloneSeams>(
     }
     match seams.request_mount_back(common_dir, slot, record, slot_path) {
         Ok(MountBack::Mounted) => {}
-        Ok(MountBack::ClaimHeldByAnother(owner)) => {
+        Ok(MountBack::ClaimHeldByAnother(_owner)) => {
             return wait_for_mount_while_claim_held(
                 common_dir,
                 slot,
                 record,
                 slot_path,
                 process_start,
-                owner,
                 seams,
                 clock,
             );

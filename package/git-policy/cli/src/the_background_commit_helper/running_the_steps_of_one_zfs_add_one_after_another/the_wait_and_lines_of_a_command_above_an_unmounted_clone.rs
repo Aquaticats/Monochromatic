@@ -124,13 +124,12 @@ pub(super) fn not_mounted_line(
 ///  whoever's request it was;
 ///  a live removal is refused at the second look a second apart,
 ///  and a claim holder that ends hands the slot over at the next look.
-fn wait_for_mount_while_claim_held<S: UnmountedCloneSeams>(
+pub(super) fn wait_for_mount_while_claim_held<S: UnmountedCloneSeams>(
     common_dir: &Path,
     slot: &str,
     record: &BindingRecord,
     slot_path: &Path,
     process_start: Option<&Path>,
-    first_owner: BusyOwner,
     seams: &S,
     clock: &dyn MountWaitClock,
 ) -> Standing {
@@ -138,7 +137,6 @@ fn wait_for_mount_while_claim_held<S: UnmountedCloneSeams>(
     let bound: Duration = the_mount_wait();
     let started: Duration = clock.now();
     let mut told: bool = false;
-    let mut owner: BusyOwner = first_owner;
     let mut removal_holder: Option<(BusyOwner, Duration)> = None;
     loop {
         match seams.mount_device(slot_path, record.clone_dataset.as_str()) {
@@ -212,7 +210,32 @@ fn wait_for_mount_while_claim_held<S: UnmountedCloneSeams>(
                 } else {
                     removal_holder = None;
                 }
-                owner = now_owner;
+                let elapsed: Duration = clock.now().saturating_sub(started);
+                if elapsed >= bound {
+                    let reason: String = format!(
+                        "another command (process {}) holds the slot's claim and no mount appeared within {} milliseconds",
+                        now_owner.pid,
+                        bound.as_millis()
+                    );
+                    return Standing::Refused(not_mounted_line(
+                        record,
+                        slot_path,
+                        main,
+                        None,
+                        Some(reason.as_str()),
+                    ));
+                }
+                if elapsed >= A_FEW_SECONDS && !told {
+                    told = true;
+                    let line: String = format!(
+                        "the command at {} waits for the clone {} to be mounted: process {} holds the slot's claim and the mount has not appeared",
+                        slot_path.display(),
+                        record.clone_dataset,
+                        now_owner.pid
+                    );
+                    seams.note_waiting(line.as_str());
+                }
+                clock.sleep(POLL_INTERVAL.min(bound.saturating_sub(elapsed)));
             }
             Err(reason) => {
                 return Standing::Refused(not_mounted_line(
@@ -224,32 +247,6 @@ fn wait_for_mount_while_claim_held<S: UnmountedCloneSeams>(
                 ));
             }
         }
-        let elapsed: Duration = clock.now().saturating_sub(started);
-        if elapsed >= bound {
-            let reason: String = format!(
-                "another command (process {}) holds the slot's claim and no mount appeared within {} milliseconds",
-                owner.pid,
-                bound.as_millis()
-            );
-            return Standing::Refused(not_mounted_line(
-                record,
-                slot_path,
-                main,
-                None,
-                Some(reason.as_str()),
-            ));
-        }
-        if elapsed >= A_FEW_SECONDS && !told {
-            told = true;
-            let line: String = format!(
-                "the command at {} waits for the clone {} to be mounted: process {} holds the slot's claim and the mount has not appeared",
-                slot_path.display(),
-                record.clone_dataset,
-                owner.pid
-            );
-            seams.note_waiting(line.as_str());
-        }
-        clock.sleep(POLL_INTERVAL.min(bound.saturating_sub(elapsed)));
     }
 }
 
@@ -260,7 +257,7 @@ fn wait_for_mount_while_claim_held<S: UnmountedCloneSeams>(
 ///  a command already on the mounted tree,
 ///  or outside the slot,
 ///  goes on unchanged.
-fn after_the_mount<S: UnmountedCloneSeams>(
+pub(super) fn after_the_mount<S: UnmountedCloneSeams>(
     slot_path: &Path,
     process_start: Option<&Path>,
     device: u64,
