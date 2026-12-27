@@ -1265,6 +1265,39 @@ Turn it on to use the light palette while the system is dark and the dark palett
 The player remembers the switch in its session preferences and follows subsequent system changes.
 Text stays at the system size.
 
+## Volume in Settings
+
+The Playback group holds a **Volume** row below **Auto-play on select**.
+It shows the speaker in the group's pink circle,
+the title,
+the percentage as text,
+and a slider over the width of the text column.
+At **0%** the text reads **0%,
+silent** and the speaker is crossed out.
+The slider moves in whole percentages from 0 to 100 and starts at 100;
+the left end counts as zero from a finger's width before it,
+so dragging to the left end gives 0% rather than 1% or 2%.
+The change is heard while the slider moves through a ramp only long enough not to click,
+and the percentage is written to the session preferences under `app_volume_percent` when the drag ends.
+A kept value that is missing or unreadable counts as 100%,
+a value below zero counts as 100%,
+and a value over 100 counts as 100.
+The app's own factor is the third power of the fraction from the shared
+`truepeak_core::app_volume::gain_of_app_volume` function through `NativeBridge.nativeGainOfAppVolume`,
+and a message duck multiplies it;
+ending a duck returns to the app's volume.
+The engine applies the factor to every sample:
+100% leaves them bit for bit as without the slider,
+0% writes only zeros while the place and the track crossing go on,
+and a song's level and measurement are the same at every percentage.
+A play started without the app open,
+by a headset,
+notification or another app,
+reads the kept value before its first sample.
+Every target is at least 48 dp high;
+a vertical scroll of the page over the slider scrolls the page and leaves the volume alone;
+TalkBack reads it as a slider named **Volume** with its percentage.
+
 ## Memory for track levels in Settings
 
 A Memory group holds the **Memory for track levels** row.
@@ -1368,6 +1401,7 @@ Invert theme has a half-filled circle.
 The Settings rows carry the Material Symbols `queue_music`,
 `play_circle`,
 `autoplay`,
+`volume_up` for the Volume row and `volume_off` at 0%,
 `memory`,
 `license`,
 `shield`,

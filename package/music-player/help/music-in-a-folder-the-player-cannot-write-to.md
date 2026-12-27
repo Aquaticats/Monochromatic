@@ -117,7 +117,9 @@ In the app,
 on this device only:
 
 - your settings,
-  such as volume and text size;
+  such as the app's own volume slider in Settings and text size;
+  that volume is kept on this device only,
+  never beside your music;
 - for folders the player cannot write to,
   the levels and your place.
   The levels are encrypted,

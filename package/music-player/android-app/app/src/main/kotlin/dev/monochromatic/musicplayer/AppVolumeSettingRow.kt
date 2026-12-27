@@ -200,7 +200,6 @@ import dev.monochromatic.musicplayer.core.FULL_APP_VOLUME_PERCENT
 import dev.monochromatic.musicplayer.core.SETTINGS_ICON_TITLE_GAP_DP
 import dev.monochromatic.musicplayer.core.SETTINGS_ROW_HEIGHT_DP
 import dev.monochromatic.musicplayer.core.SETTINGS_ROW_INNER_PADDING_DP
-import dev.monochromatic.musicplayer.core.SETTINGS_ROW_TEXT_FOLLOWING_GAP
 import dev.monochromatic.musicplayer.core.SettingsRowRadii
 import dev.monochromatic.musicplayer.core.appVolumePercentForSlider
 import dev.monochromatic.musicplayer.core.appVolumePercentText
