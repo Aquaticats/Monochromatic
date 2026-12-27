@@ -8,6 +8,7 @@
 
 import { HOURS_PER_DAY, } from '@monochromatic-dev/const-core/ts';
 
+import { hostCommandFailureDetail, } from '../hosts/host-command-failure-detail.ts';
 import { listHostFolder, } from '../hosts/host-files.ts';
 import { runOnHost, } from '../hosts/ssh-command-run.ts';
 import {
@@ -135,7 +136,7 @@ export async function inspectCandidate({
     },),
   },);
   if (answer.status !== 0) {
-    throw new Error(`inspecting the Hyper-V base ${fileName} on host ${alias} failed with status ${String(answer.status,)}`,);
+    throw new Error(`inspecting the Hyper-V base ${fileName} on host ${alias} failed with status ${String(answer.status,)}${hostCommandFailureDetail(answer,)}`,);
   }
   /**
    Header word and record text of the answer.
@@ -378,7 +379,7 @@ export async function childParentPaths({
     script: childParentPathsScript({ root, },),
   },);
   if (answer.status !== 0) {
-    throw new Error(`reading the child disks under ${root} on host ${alias} failed with status ${String(answer.status,)}`,);
+    throw new Error(`reading the child disks under ${root} on host ${alias} failed with status ${String(answer.status,)}${hostCommandFailureDetail(answer,)}`,);
   }
   return answer.stdout
     .split('\n',)

@@ -11,6 +11,7 @@ import {
   randomUUID,
 } from 'node:crypto';
 import { readFile, } from 'node:fs/promises';
+import { setTimeout as delay, } from 'node:timers/promises';
 
 import type { HostNoteReady, } from '../hosts/host-note-json.ts';
 import { readHostText, } from '../hosts/host-files.ts';
@@ -36,6 +37,13 @@ import {
   windowsMachinePullScript,
   windowsMachinePushScript,
 } from './windows-machine-transfer-scripts.ts';
+import { windowsMachineExecRetryDelayMs, } from './windows-machine-exec-bounds.ts';
+
+/**
+ Message PowerShell Direct's host reports when the Hyper-V socket target process
+ ended before the pull's session opened; the pull changed nothing yet.
+ */
+const TRANSIENT_PULL_SESSION_FAILURE_TEXT = 'The Hyper-V socket target process has ended';
 
 //region Marker
 
@@ -245,21 +253,40 @@ export async function windowsMachinePullFile({
     path: downloadedPath,
   },);
   /**
-   What the host script answered.
+   Runs the pull host script once.
+
+   @returns what the host script answered
    */
-  const answer = await runWindowsMachineHostScript({
-    alias,
-    folder: note.folder,
-    label: 'pull',
-    script: windowsGuestHostScript({
-      credentialsPath: marker.credentialsPath,
-      innerScript: windowsMachinePullScript({
-        guestPath,
-        hostPath: downloadedPath,
-        machineId: note.machineId,
+  async function pullOnce(): Promise<Awaited<ReturnType<typeof runWindowsMachineHostScript>>> {
+    return await runWindowsMachineHostScript({
+      alias,
+      folder: note.folder,
+      label: 'pull',
+      script: windowsGuestHostScript({
+        credentialsPath: marker.credentialsPath,
+        innerScript: windowsMachinePullScript({
+          guestPath,
+          hostPath: downloadedPath,
+          machineId: note.machineId,
+        },),
       },),
-    },),
-  },);
+    },);
+  }
+  /**
+   What the host script answered, trying once more after a transient session end.
+   */
+  const answer = await (async function pulledAnswer(): Promise<Awaited<ReturnType<typeof runWindowsMachineHostScript>>> {
+    /**
+     First answer.
+     */
+    const first = await pullOnce();
+    if ((first.status !== 0)
+      && `${first.stderr} ${first.stdout}`.includes(TRANSIENT_PULL_SESSION_FAILURE_TEXT,)) {
+      await delay(windowsMachineExecRetryDelayMs(),);
+      return await pullOnce();
+    }
+    return first;
+  })();
   if ((answer.status !== 0)
     || answer.stdout
       .includes('GUEST_MISSING',)) {

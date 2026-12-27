@@ -86,6 +86,41 @@ await describe({
       },
     },),
     it({
+      name: 'asks the scope question once in a process however many calls follow',
+      fn: async () => {
+        await using folder = await usingTempDirectory({ prefix: 'mvm-scope-once-', },);
+        const log = join(folder.path, 'calls',);
+        const { path, } = await writeScopeMaker({
+          body: 'exit 0',
+          folder: folder.path,
+          log,
+        },);
+        /**
+         The same question each time, as calls of one process ask it.
+         */
+        const question = {
+          environment: { PATH: path, },
+          unitPrefix: 'mvm-host-ssh',
+        };
+        expect(await ownScopeWords(question,),).toContain('--scope',);
+        expect(await ownScopeWords(question,),).toContain('--scope',);
+        /**
+         Answers of calls that ask side by side.
+         */
+        const [left, right,] = await Promise.all([
+          ownScopeWords(question,),
+          ownScopeWords(question,),
+        ],);
+        expect(left,).toContain('--scope',);
+        expect(right,).toContain('--scope',);
+        const lines = (await readFile(log, 'utf8',))
+          .split('\n',);
+        expect(lines.filter(function scopeWord(line,) {
+          return line === '--scope';
+        },),).toHaveLength(1,);
+      },
+    },),
+    it({
       name: 'returns no words when systemd-run refuses the scope',
       fn: async () => {
         await using folder = await usingTempDirectory({ prefix: 'mvm-scope-refused-', },);

@@ -3,8 +3,8 @@
  answer is asked again with the same request id, after pauses that grow, inside
  the bound the shared gcloud-call helper names. A delete that answers not found
  on a repeat is done, as it already went; and a delete that stays unanswered
- until the bound is decided by one read of the listing, so a machine or disk
- that is gone is reported gone.
+ until the bound is decided by one read of the listing, so a machine, disk, image,
+ snapshot, router or NAT that is gone is reported gone.
 
  @module
  */
@@ -17,11 +17,15 @@ import {
   GCLOUD_CALL_ANSWERED,
   GcloudNoAnswerError,
 } from './a-gcloud-call-that-got-no-answer.ts';
+import { LIST_TIMEOUT_MS, } from './config.ts';
+import { parseGcloudJson, } from './gcloud-answer-json.ts';
 import {
   listGcloudDisks,
   listGcloudMachines,
 } from './machine-presence.ts';
 import { newWriteRequestId, } from './gcloud-https-write-requests.ts';
+import { isRecord, } from './record-fields.ts';
+import { listGcloudRouters, } from './router-and-nat-records.ts';
 import {
   runGcloud,
   type GcloudAnswer,
@@ -139,62 +143,167 @@ function unansweredAfterTheBound({
 //region Listing
 
 /**
+ A delete whose unanswered bound one listing read can settle: the kind of
+ resource and the fields its listing names it by.
+ */
+export type GcloudDeleteConfirmGone =
+  | {
+    readonly kind: 'disks' | 'instances';
+    readonly name: string;
+    readonly zone: string
+  }
+    | {
+      readonly kind: 'images' | 'snapshots';
+      readonly name: string
+    }
+    | {
+      readonly kind: 'routers';
+      readonly name: string;
+      readonly region: string
+    }
+    | {
+      readonly kind: 'router-nats';
+      readonly name: string;
+      readonly region: string;
+      readonly router: string
+    };
+
+/**
  Reads the listed resource once to decide whether a delete whose call stayed
  unanswered is already done. A listing that cannot be read says it still stands,
  so only an answering read can settle it.
 
- @param kind - resource kind the delete targets
-
- @param name - full resource name the delete asked Google to end
+ @param confirmGone - resource kind and the fields its listing names it by
 
  @param project - project the commands run in
-
- @param zone - zone the resource stands in
 
  @returns whether the listing answered and no longer holds the resource
 
  @example
  ```ts
- await writeResourceIsGone({ kind: 'instances', name: 'mvm-dev', project, zone: 'us-central1-a' });
+ await writeResourceIsGone({ confirmGone: { kind: 'instances', name: 'mvm-dev', zone: 'us-central1-a' }, project });
  ```
  */
 async function writeResourceIsGone({
-  kind,
-  name,
+  confirmGone,
   project,
-  zone,
 }: {
-  readonly kind: 'disks' | 'instances';
-  readonly name: string;
+  readonly confirmGone: GcloudDeleteConfirmGone;
   readonly project: GcloudProject;
-  readonly zone: string;
 },): Promise<boolean> {
   try {
-    if (kind === 'instances') {
+    if (confirmGone.kind === 'instances') {
       /**
        Machines the listing holds in the zone.
        */
       const machines = await listGcloudMachines({
         project,
-        zones: [zone,],
+        zones: [confirmGone.zone,],
       },);
       return !machines.some(function sameMachine(machine,) {
-        return machine.fullName === name;
+        return machine.fullName === confirmGone.name;
+      },);
+    }
+    if (confirmGone.kind === 'disks') {
+      /**
+       Disks the listing holds in the zone.
+       */
+      const disks = await listGcloudDisks({
+        project,
+        zones: [confirmGone.zone,],
+      },);
+      return !disks.some(function sameDisk(disk,) {
+        return disk.name === confirmGone.name;
+      },);
+    }
+    if (confirmGone.kind === 'images') {
+      /**
+       What the images listing answered.
+       */
+      const answer = await runGcloud({
+        args: [
+          'compute',
+          'images',
+          'list',
+          '--no-standard-images',
+          `--filter=name=${confirmGone.name}`,
+          ...project.projectArgs,
+        ],
+        deadlineMs: LIST_TIMEOUT_MS,
+      },);
+      /**
+       Listed images.
+       */
+      const listed = parseGcloudJson({
+        answer,
+        project: project.id,
+        what: 'images list',
+      },);
+      if (!Array.isArray(listed,))
+        return false;
+      return !listed.some(function sameImage(entry,) {
+        return isRecord(entry,) && (entry.name === confirmGone.name);
+      },);
+    }
+    if (confirmGone.kind === 'snapshots') {
+      /**
+       What the snapshots listing answered.
+       */
+      const answer = await runGcloud({
+        args: [
+          'compute',
+          'snapshots',
+          'list',
+          `--filter=name=${confirmGone.name}`,
+          ...project.projectArgs,
+        ],
+        deadlineMs: LIST_TIMEOUT_MS,
+      },);
+      /**
+       Listed snapshots.
+       */
+      const listed = parseGcloudJson({
+        answer,
+        project: project.id,
+        what: 'snapshots list',
+      },);
+      if (!Array.isArray(listed,))
+        return false;
+      return !listed.some(function sameSnapshot(entry,) {
+        return isRecord(entry,) && (entry.name === confirmGone.name);
       },);
     }
     /**
-     Disks the listing holds in the zone.
+     Routers the listing holds in the project.
      */
-    const disks = await listGcloudDisks({
+    const routers = await listGcloudRouters({
+      deadlineMs: LIST_TIMEOUT_MS,
       project,
-      zones: [zone,],
     },);
-    return !disks.some(function sameDisk(disk,) {
-      return disk.name === name;
+    if (confirmGone.kind === 'routers') {
+      return !routers.some(function sameRouter(router,) {
+        return (router.name === confirmGone.name)
+          && (router.region === confirmGone.region);
+      },);
+    }
+    if (confirmGone.kind !== 'router-nats')
+      throw new Error('the delete names no resource a listing can settle',);
+    /**
+     Router that held the NAT, when it still stands.
+     */
+    const router = routers.find(function sameRouter(candidate,) {
+      return (candidate.name === confirmGone.router)
+        && (candidate.region === confirmGone.region);
     },);
+    if (router === undefined)
+      return true;
+    return !router.nats
+      .some(function sameNat(nat,) {
+        return nat.name === confirmGone.name;
+      },);
   }
   catch (error: unknown) {
-    l.debug(`the listing that would decide the delete of ${name} could not be read: ${String(error,)}`,);
+    l.debug(`the listing that would decide the delete of ${confirmGone.name} could not be read: ${String(error,)}`,);
     return false;
   }
 }
@@ -222,18 +331,15 @@ async function writeResourceIsGone({
 
  @param what - operation named in the failure and debug line
 
- @param zone - zone the resource stands in
-
  @returns the answer of the write, or of the listing that decided it gone
 
  @example
  ```ts
  const answer = await sendGcloudWriteUntilItAnswers({
    args: ['compute', 'instances', 'delete', 'mvm-dev', '--zone=us-central1-a', '--quiet'],
-   confirmGone: { kind: 'instances', name: 'mvm-dev' },
+   confirmGone: { kind: 'instances', name: 'mvm-dev', zone: 'us-central1-a' },
    project,
    what: 'deleting Google Cloud instance mvm-dev in us-central1-a',
-   zone: 'us-central1-a',
  });
  ```
  */
@@ -244,18 +350,13 @@ export async function sendGcloudWriteUntilItAnswers({
   project,
   signal,
   what,
-  zone,
 }: {
   readonly args: readonly string[];
-  readonly confirmGone?: {
-    readonly kind: 'disks' | 'instances';
-    readonly name: string
-  };
+  readonly confirmGone?: GcloudDeleteConfirmGone;
   readonly deadlineMs?: number;
   readonly project: GcloudProject;
   readonly signal?: AbortSignal;
   readonly what: string;
-  readonly zone: string;
 },): Promise<GcloudAnswer> {
   /**
    Request id of this write wish, sent with every repeat so Google makes or
@@ -311,10 +412,8 @@ export async function sendGcloudWriteUntilItAnswers({
    Whether the listing answered that the deleted resource is gone.
    */
   const gone = await writeResourceIsGone({
-    kind: confirmGone.kind,
-    name: confirmGone.name,
+    confirmGone,
     project,
-    zone,
   },);
   if (gone)
     return writeDoneAnswer(last.answer,);

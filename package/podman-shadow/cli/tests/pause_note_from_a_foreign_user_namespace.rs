@@ -239,10 +239,23 @@ fn no_pause_pid_at_all_starts_the_real_program() {
     assert!(output.stderr.is_empty(), "{:?}", output.stderr);
 }
 
+/// What:
+/// A note whose process is gone does not keep a call from the real podman,
+/// and the shadow leaves the note as it is.
+/// Why:
+/// Podman takes such a note away itself,
+/// and that is right.
+/// A stand-in for the real program shows that the call reached it,
+/// whatever version of Podman a computer has:
+/// 4.9 of Ubuntu does not look at the note in this way yet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(run(['ps']).stdout).toContain(FAKE_MARKER); expect(read(note)).toBe(String(gonePid));
+/// ```
 #[test]
 fn a_pause_pid_whose_process_is_gone_is_left_to_podman() {
     let world: World = make_world();
-    put_real_podman_behind_the_shadow(&world);
     let mut gone: Child = Command::new("/bin/true")
         .spawn()
         .expect("start a short process");
@@ -251,15 +264,14 @@ fn a_pause_pid_whose_process_is_gone_is_left_to_podman() {
     let pause_file: PathBuf = pause_pid_file(&world);
     fs::write(&pause_file, pid.to_string()).expect("write a gone process number");
     let output: Output = run_in_child_user_namespace(&world, &["ps"], &[]);
-    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
 
-    // `pause.pid file refers` is Podman's own line at `pkg/rootless/rootless_linux.c:690`.
-    assert!(stderr.contains("pause.pid file refers"), "{stderr}");
-    assert!(!pause_file.exists(), "Podman did not remove the stale note");
+    assert_eq!(output.status.code(), Some(0), "{:?}", output.stderr);
+    assert!(String::from_utf8_lossy(&output.stdout).starts_with(FAKE_MARKER));
+    assert_eq!(arguments_of(&output), words(&["ps"]));
+    assert!(output.stderr.is_empty(), "{:?}", output.stderr);
     assert_eq!(
-        output.status.code(),
-        Some(PODMAN_GENERIC_ERROR_EXIT_CODE),
-        "{stderr}"
+        fs::read_to_string(&pause_file).expect("read pause.pid after the call"),
+        pid.to_string()
     );
 }
 

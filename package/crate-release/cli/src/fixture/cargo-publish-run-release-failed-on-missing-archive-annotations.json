@@ -1,0 +1,106 @@
+{
+  "161064783580": [
+    {
+      "path": ".github",
+      "blob_href": "https://github.com/Aquaticats/Monochromatic/blob/2ac04fe747fbacfadbb8329e7dde05c9ccad25b6/.github",
+      "start_line": 39,
+      "start_column": null,
+      "end_line": 39,
+      "end_column": null,
+      "annotation_level": "notice",
+      "title": "",
+      "message": "monochromatic-chromapm 0.3.0-alpha.17 goes to its GitHub release only; its publish job uploads nothing to crates.io.",
+      "raw_details": ""
+    },
+    {
+      "path": ".github",
+      "blob_href": "https://github.com/Aquaticats/Monochromatic/blob/2ac04fe747fbacfadbb8329e7dde05c9ccad25b6/.github",
+      "start_line": 38,
+      "start_column": null,
+      "end_line": 38,
+      "end_column": null,
+      "annotation_level": "notice",
+      "title": "",
+      "message": "Tag monochromatic-chromapm-v0.3.0-alpha.17 does not exist yet.",
+      "raw_details": ""
+    }
+  ],
+  "161065395076": [],
+  "161065395090": [],
+  "161065395093": [],
+  "161065395117": [],
+  "161065395123": [],
+  "161065395169": [
+    {
+      "path": ".github",
+      "blob_href": "https://github.com/Aquaticats/Monochromatic/blob/2ac04fe747fbacfadbb8329e7dde05c9ccad25b6/.github",
+      "start_line": 1,
+      "start_column": null,
+      "end_line": 1,
+      "end_column": null,
+      "annotation_level": "failure",
+      "title": "",
+      "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+      "raw_details": ""
+    },
+    {
+      "path": ".github",
+      "blob_href": "https://github.com/Aquaticats/Monochromatic/blob/2ac04fe747fbacfadbb8329e7dde05c9ccad25b6/.github",
+      "start_line": 1,
+      "start_column": null,
+      "end_line": 1,
+      "end_column": null,
+      "annotation_level": "notice",
+      "title": "",
+      "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+      "raw_details": ""
+    }
+  ],
+  "161065396679": [],
+  "161065397171": [],
+  "161065397583": [],
+  "161065397863": [],
+  "161065398240": [],
+  "161065398933": [],
+  "161070762581": [
+    {
+      "path": ".github",
+      "blob_href": "https://github.com/Aquaticats/Monochromatic/blob/2ac04fe747fbacfadbb8329e7dde05c9ccad25b6/.github",
+      "start_line": 167,
+      "start_column": null,
+      "end_line": 167,
+      "end_column": null,
+      "annotation_level": "failure",
+      "title": "",
+      "message": "Process completed with exit code 1.",
+      "raw_details": ""
+    },
+    {
+      "path": ".github",
+      "blob_href": "https://github.com/Aquaticats/Monochromatic/blob/2ac04fe747fbacfadbb8329e7dde05c9ccad25b6/.github",
+      "start_line": 166,
+      "start_column": null,
+      "end_line": 166,
+      "end_column": null,
+      "annotation_level": "failure",
+      "title": "",
+      "message": "The archive monochromatic-chromapm-0.3.0-alpha.17-aarch64-apple-darwin.tar.gz is missing from /home/runner/work/_temp/assets, so the release is not made. Its build job failed or uploaded nothing; run the failed jobs again.",
+      "raw_details": ""
+    }
+  ],
+  "161070764234": [],
+  "161071086056": [
+    {
+      "path": ".github",
+      "blob_href": "https://github.com/Aquaticats/Monochromatic/blob/2ac04fe747fbacfadbb8329e7dde05c9ccad25b6/.github",
+      "start_line": 68,
+      "start_column": null,
+      "end_line": 68,
+      "end_column": null,
+      "annotation_level": "notice",
+      "title": "",
+      "message": "Nothing is merged: create-release-alpha ended failure. release/monochromatic-chromapm-0.3.0-alpha.17 is kept: run the failed jobs again, or release the version anew from a corrected commit.",
+      "raw_details": ""
+    }
+  ]
+}

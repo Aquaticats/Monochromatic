@@ -35,6 +35,15 @@ await describe({
       { label: 'a script that loses its last', path: '/repo/old.sh', before: WITH_ONE, after: WITHOUT, adds: false, },
       { label: 'a script without one', path: '/repo/new.sh', before: '', after: WITHOUT, adds: false, },
       { label: 'notes that show one', path: '/repo/notes.md', before: '', after: 'cat <<EOF\ntext\nEOF\n', adds: false, },
+      { label: 'a PowerShell script that gains a literal here-string', path: '/repo/setup.ps1', before: '', after: "$text = @'\nhello\n'@\n", adds: true, },
+      { label: 'a PowerShell script that gains an expanding here-string', path: '/repo/setup.ps1', before: '', after: '$text = @"\nhello $name\n"@\n', adds: true, },
+      { label: 'a PowerShell module that gains a here-string', path: '/repo/setup.psm1', before: '', after: "$text = @'\nhello\n'@\n", adds: true, },
+      { label: 'a PowerShell script known by its first line alone', path: '/repo/setup', before: '', after: "#!/usr/bin/env pwsh\n$text = @'\nhello\n'@\n", adds: true, },
+      { label: 'a PowerShell script that already held a here-string', path: '/repo/old.ps1', before: "$text = @'\nhello\n'@\n", after: "$text = @'\nhello\n'@\n$more = @'\nmore\n'@\n", adds: false, },
+      { label: 'a PowerShell script whose comments mention a here-string', path: '/repo/setup.ps1', before: '', after: "# @'\nWrite-Output 'literal @'\n", adds: false, },
+      { label: 'a fish script with Bash here-document syntax', path: '/repo/setup.fish', before: '', after: 'cat <<EOF\ntext\nEOF\n', adds: false, },
+      { label: 'a PowerShell script with Bash here-document syntax', path: '/repo/setup.ps1', before: '', after: 'Write-Output <<EOF\n', adds: false, },
+      { label: 'a fish script known by its first line alone', path: '/repo/setup', before: '', after: '#!/usr/bin/env fish\ncat <<EOF\ntext\nEOF\n', adds: false, },
     ].map(function changeCase({ label, path, before, after, adds, },) {
       return it({
         name: `answers ${String(adds,)} for ${label}`,

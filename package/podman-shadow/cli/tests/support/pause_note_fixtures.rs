@@ -58,6 +58,24 @@ pub const PAUSE_VARIABLE: &str = "_PODMAN_PAUSE";
 const NAME_DEADLINE_SECONDS: u64 = 5;
 /// How long the test waits between two looks at the fixture's name.
 const NAME_POLL_MILLISECONDS: u64 = 10;
+/// What:
+/// How often the script below looks for the name of its pause process,
+/// a fiftieth of a second apart,
+/// before it gives up.
+/// Why:
+/// As long as `NAME_DEADLINE_SECONDS` in all.
+/// Without an end the script waited for ever on a computer without `catatonit`,
+/// and the whole test task was stopped after twenty minutes without a word
+/// (run 52095850972 of GitHub on 2026-12-27).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MOST_LOOKS_FOR_A_NAME = NAME_DEADLINE_SECONDS * 50;
+/// ```
+const MOST_LOOKS_FOR_A_NAME: u64 = NAME_DEADLINE_SECONDS * 50;
+/// The status with which that script says that its pause process did not start,
+/// which neither the shadow nor Podman uses.
+const FIXTURE_DID_NOT_START: i32 = 97;
 
 /// A child process that is killed and waited for when it goes out of scope.
 pub struct FixtureProcess {
@@ -81,17 +99,33 @@ impl Drop for FixtureProcess {
     }
 }
 
-/// Waits until `/proc/<pid>/comm` holds `wanted`,
-/// so the fixture is ready before the shadow reads it.
+/// What:
+/// Waits until a process shows its name and a command line.
+/// Why:
+/// The kernel gives a program that starts its name first and its command line a moment later.
+/// In 7 of 300 starts on 2026-12-27 the name stood alone,
+/// for up to 0.025 ms,
+/// and for longer when many tests run and the process is put on hold just then.
+/// The shadow takes a process without a command line for something it does not know,
+/// and lets the real podman start.
+/// Podman itself writes its note only when the process is there,
+/// so no person meets that moment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// while (read(`/proc/${pid}/comm`).trim() !== wanted || read(`/proc/${pid}/cmdline`) === '') await delay(10);
+/// ```
 fn wait_for_name(
     pid: u32,
     wanted: &str,
 ) {
     let comm_file: PathBuf = PathBuf::from(format!("/proc/{pid}/comm"));
+    let command_line_file: PathBuf = PathBuf::from(format!("/proc/{pid}/cmdline"));
     let deadline: Instant = Instant::now() + Duration::from_secs(NAME_DEADLINE_SECONDS);
     while Instant::now() < deadline {
         if let Ok(text) = fs::read_to_string(&comm_file)
             && text.trim() == wanted
+            && fs::read(&command_line_file).is_ok_and(|line| return !line.is_empty())
         {
             return;
         }
@@ -220,7 +254,12 @@ pub fn run_with_pause_process_below_ours(
         "set -u\n\
          env {PAUSE_VARIABLE}=1 {UNSHARE} --user --map-user={uid} --map-group={gid} /bin/bash -c 'exec -a {CATATONIT_NAME} {CATATONIT} -P' >/dev/null 2>&1 &\n\
          child=$!\n\
-         while [ \"$(cat /proc/$child/comm 2>/dev/null)\" != {CATATONIT_NAME} ]; do /bin/sleep 0.02; done\n\
+         tries=0\n\
+         while [ \"$(cat /proc/$child/comm 2>/dev/null)\" != {CATATONIT_NAME} ]; do\n\
+           tries=$((tries + 1))\n\
+           if [ $tries -gt {MOST_LOOKS_FOR_A_NAME} ]; then echo '{CATATONIT} did not start in a user namespace below this one' >&2; kill \"$child\" 2>/dev/null; exit {FIXTURE_DID_NOT_START}; fi\n\
+           /bin/sleep 0.02\n\
+         done\n\
          printf '%s' \"$child\" > \"$1\"\n\
          \"$2\" \"${{@:3}}\"\n\
          status=$?\n\
