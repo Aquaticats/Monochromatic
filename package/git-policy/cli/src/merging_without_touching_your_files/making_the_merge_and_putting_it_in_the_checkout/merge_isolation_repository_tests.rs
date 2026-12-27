@@ -528,7 +528,6 @@ fn attempted_behind_(
         command: &command,
         environment,
         write_corrections: &stage_corrections_in_the_private_index,
-        held_ahead: None,
     });
 }
 

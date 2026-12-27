@@ -1,4 +1,10 @@
 {
+  "native/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/merge_isolation_recovery_put_back.rs": {
+    "crate": "cli",
+    "folder": "finishing_or_saving_a_merge_another_command_left",
+    "file": "merge_isolation_recovery_put_back",
+    "why": "It puts a merge's install back when a reference lock refuses the branch write, split out of the recovery decision by role."
+  },
   "native/merging_without_touching_your_files/finishing_or_saving_a_merge_another_command_left/merge_isolation_save_behind_an_installing_merge.rs": {
     "crate": "cli",
     "folder": "finishing_or_saving_a_merge_another_command_left",

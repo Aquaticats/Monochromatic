@@ -15572,6 +15572,9 @@ bounded by `MERGE_LOCK_CEILING`,
 off the runtime's workers,
 then reads the branch and worktree status again and moves the branch;
 at the bound it refuses with a reason naming the process and mark that held it.
+A wait that ends still held takes the mark once more,
+because its holder may have died while it waited;
+a live holder ends the wait at the bound.
 One deadline covers the whole wait,
 not one ceiling per holder in turn,
 so a run of holders cannot keep a fast-forward waiting past its ceiling
@@ -17488,6 +17491,8 @@ on the commit path:
   while an earlier held commit of the merged branch still waits for a lock,
   the merge is saved on a side ref as a merge that meets a held index lock is,
   and its line names that held commit.
+  The question which held commit of the branch waits is asked at the start of every round of that merge,
+  because another command can land the held commit between two rounds.
   A merge saved behind another program's held index lock is made again from the commit that was typed,
   the second parent of the saved merge,
   also when the typed branch has moved,
@@ -29253,6 +29258,12 @@ so a refusal stops the command and says the merge is partly installed in that wo
 that is decided by what the index and the checkout hold when the refusal is made,
 not by which step refused,
 so a foreign file or a staged entry met after the install began stops the command too.
+While nothing of the merge is installed and a held commit of the worktree names its target or a lock that can refuse that target's write stands,
+recovery leaves the merge waiting whole and the command goes on.
+A branch write that a reference lock refuses after the install puts the merge's index entries and files back
+to the branch's old entries and files,
+restores the person's captured work,
+and answers a wait rather than a partly-installed stop.
 What Git's own update left at each path the merge writes is read once,
 after the checkout moved and before the carry,
 and written beside the record as `<transaction id>.landed`,

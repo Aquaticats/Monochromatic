@@ -38,6 +38,8 @@
 //!   the settle of a merge the branch already names:
 //!   the person's own work in its paths is merged with it,
 //!   and the record goes only once every byte of theirs is back.
+//! - `merge_isolation_recovery_put_back.rs`:
+//!   putting a merge's install back when a reference lock refuses the branch write.
 //! - `merge_isolation_recovery_the_evidence_of_an_install.rs`:
 //!   what this worktree already holds of a merge,
 //!   read once before anything can refuse,
@@ -118,6 +120,9 @@ pub mod merge_isolation_handing_over_finished_merges;
 /// The person's own work a merge carries,
 /// across the two moves a recovery can make.
 pub mod merge_isolation_recovery_carry;
+
+/// Putting a merge's install back when a reference lock refuses the branch write.
+pub mod merge_isolation_recovery_put_back;
 
 /// The steps shared by the recovery of an interrupted merge and the settling of a moved branch.
 pub mod merge_isolation_recovery_steps;

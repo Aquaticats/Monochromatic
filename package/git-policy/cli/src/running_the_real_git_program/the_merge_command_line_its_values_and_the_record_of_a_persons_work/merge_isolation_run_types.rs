@@ -86,10 +86,6 @@ pub struct IsolatedMergeInput<'a> {
     pub environment: &'a [(OsString, OsString)],
     /// The private-index writer the version-rise stage hands its corrections to.
     pub(crate) write_corrections: WriteTheCorrections<'a>,
-    /// An earlier held commit of this branch whose lock still stands,
-    /// when one does.
-    pub(crate) held_ahead:
-        Option<&'a crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held>,
 }
 
 /// How an isolated merge attempt ended.

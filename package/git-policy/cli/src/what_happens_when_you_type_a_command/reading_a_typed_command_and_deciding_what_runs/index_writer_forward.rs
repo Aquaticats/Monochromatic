@@ -283,17 +283,14 @@ pub(crate) fn run_coordinated_forward(
         // Native Git never waits for the index lock; the fast-forward it is handed waits for the holder first.
         wait_for_index_release_here(location.real_index_path.as_path(), name.as_str());
     } else if forward.command.word() == b"merge" {
-        let mut merge_input: IsolatedMergeInput<'_> = IsolatedMergeInput {
+        let merge_input: IsolatedMergeInput<'_> = IsolatedMergeInput {
             real_git: forward.real_git.as_path(),
             overlay: forward.overlay.as_slice(),
             identity: &forward.identity,
             command: &forward.command,
             environment: forward.environment.as_slice(),
             write_corrections: &stage_corrections_in_the_private_index,
-            held_ahead: None,
         };
-        let held_ahead = crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::a_held_commit_ahead_of_the_merge::held_commit_waiting_for_this_branch(&merge_input);
-        merge_input.held_ahead = held_ahead.as_ref();
         let before_the_merge: Option<Watch> = watch_before(forward);
         match run_isolated_merge(&merge_input) {
             // The conflict stands in the worktree as after Git's own stop, so what follows such a stop follows this one.

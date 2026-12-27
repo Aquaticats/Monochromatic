@@ -21,6 +21,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::MergeIntent;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_moved::settle_moved_branch_awaiting;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_install::install_entries_awaiting;
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back::put_the_install_back_awaiting;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::{
     resolve_commit_awaiting,
@@ -239,6 +240,11 @@ pub async fn complete_awaiting<W: std::io::Write + ?Sized>(
                 }
             }
             return Ok(Installed::Written);
+        }
+        // A reference lock that refused the branch write is a wait with the install put back, never a stop that leaves the
+        //  merge partly installed; put back the branch's own content and then the person's captured work.
+        if put_the_install_back_awaiting(place, root, intent, changes, out).await? {
+            return Ok(Installed::IndexHeld);
         }
         // The index and every file of the merge are in place and the branch did not move.
         return Err(MergeRefusal {

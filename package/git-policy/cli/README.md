@@ -7880,6 +7880,9 @@ off the runtime's workers,
 reads the branch and status again after the wait,
 and moves the branch;
 at the bound it refuses with a reason naming the holder.
+A wait that ends still held takes the mark once more,
+because its holder may have died while it waited;
+a live holder ends the wait at the bound.
 A record whose owner still runs and which nobody works on any more holds nothing back:
 a dead owner's saved merge is settled beside it and lands.
 A command that settles the records of merges whose process is gone holds the same mark,
@@ -8104,6 +8107,10 @@ through the steps of a first merge:
 built files,
 the word-level second pass,
 the version rises and the checks of the paths it writes.
+A merge saved behind an earlier held commit of its branch waits whole and the command goes on
+while nothing of the merge is installed and that held commit or a lock that can refuse the branch write stands;
+a branch write a lock refuses puts the install back and waits.
+Which held commit waits is asked again at the start of every round of the merge.
 A merge saved behind another program's held index lock is made again from the commit that was typed,
 the second parent of the saved merge,
 even when the branch that was typed has moved on,

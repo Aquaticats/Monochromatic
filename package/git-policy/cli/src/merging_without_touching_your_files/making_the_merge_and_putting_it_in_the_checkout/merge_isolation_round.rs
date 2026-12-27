@@ -203,9 +203,12 @@ pub(crate) fn attempt_round(
     let at_the_top: GitContext = rooted(&session.context);
     settle_owed_update_before_the_round(&at_the_top, root, git_dir);
 
+    // What: which held commit of this branch waits is asked again at the start of every round, because another command can
+    //  land it between two rounds.
+    // Why:  a copy taken before the loop saves the merge behind a commit that has already landed.
     let held_ahead: Option<
         crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held,
-    > = input.held_ahead.cloned();
+    > = crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::a_held_commit_ahead_of_the_merge::held_commit_waiting_for_this_branch(input);
     let (shape, reference): (MergeShape, String) =
         merge_shape_or_forward(input, &session, git_dir)?;
     // What: the merge another command left open in this checkout is waited for before this one reads anything.

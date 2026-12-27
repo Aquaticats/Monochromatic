@@ -157,7 +157,8 @@ pub(crate) async fn take_the_mark_awaiting_wait(
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("fast-forward-after-install-mark-wait");
             }
             Ok(GuardWait::StillHeld(_)) => {
-                return Ok(Err(held_mark_reason(git_dir, began.elapsed(), holder)));
+                // The holder may have died while the wait ran, and the take clears a dead mark:
+                // go round once more, where a live holder still ends at the bound.
             }
         }
     }

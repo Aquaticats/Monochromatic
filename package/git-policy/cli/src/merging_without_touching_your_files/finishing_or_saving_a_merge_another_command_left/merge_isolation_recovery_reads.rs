@@ -35,7 +35,10 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
     run_git_checked_awaiting,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  Whether an index entry is the merge's own,
@@ -348,4 +351,59 @@ pub(crate) async fn is_ancestor_awaiting(
             began: true,
         }),
     };
+}
+
+/// What:
+///  Whether a held commit record of this worktree names `target`.
+/// Why:
+///  A merge saved behind a held commit must wait whole while nothing of itself is installed,
+///  because installing it and moving the branch first would put the merge ahead of the held commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const heldNamesTarget = (gitDir, target) => listHeldRecords(gitDir).some((held) => held.reference === target);
+/// ```
+pub(crate) fn a_held_commit_of_this_worktree_names(
+    git_dir: &Path,
+    target: &str,
+) -> bool {
+    let (records, _damaged) =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(git_dir);
+    for held in records {
+        if held.reference.bytes() == target.as_bytes() {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///  Whether a reference lock that can refuse a write of `target` stands now.
+/// Why:
+///  A branch write another program's lock refuses is a wait with the install put back,
+///  never a stop that leaves the merge partly installed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lockStands = (place, target) => locksThatCanRefuseAWrite(rootsOf(place), target, []).some((candidate) => exists(candidate.lock));
+/// ```
+pub(crate) fn a_reference_lock_can_refuse_write(
+    place: &RecoveryPlace,
+    target: &str,
+) -> bool {
+    let mut roots: Vec<PathBuf> = vec![place.common_dir.clone()];
+    if place.git_dir != place.common_dir {
+        roots.push(place.git_dir.clone());
+    }
+    let candidates = crate::running_the_real_git_program::clearing_leftover_reference_locks::finding_reference_lock_files::locks_that_can_refuse_a_write(
+        roots.as_slice(),
+        target.as_bytes(),
+        &[],
+    );
+    for candidate in candidates {
+        if candidate.lock.symlink_metadata().is_ok() {
+            return true;
+        }
+    }
+    return false;
 }

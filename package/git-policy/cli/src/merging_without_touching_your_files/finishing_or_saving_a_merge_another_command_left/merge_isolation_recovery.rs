@@ -30,6 +30,8 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_notice::saved_merge_waits_for_the_index_lock;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_parked_conflict::settle_a_parked_conflict_awaiting;
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::a_held_commit_of_this_worktree_names;
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::a_reference_lock_can_refuse_write;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::resolve_commit_awaiting;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::symbolic_ref_awaiting;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::the_capture_holds_every_file_in_the_way;
@@ -199,6 +201,19 @@ pub async fn settle_failed_merge_awaiting<W: std::io::Write + ?Sized>(
     //       moves under a merge in progress makes that merge's own commit silently carry this one. Nothing of this merge is in
     //       the checkout, so the record stays and the next command after that merge is concluded finishes it.
     if !any_in_index && !any_in_worktree && a_merge_is_open_in(&place.git_dir) {
+        return Ok(MergeRecoveryAction::IndexHeld(IndexHeldAt {
+            the_merges_entries_in_the_checkout: false,
+            landed: false,
+            branch_moved: false,
+        }));
+    }
+    // What: a merge waits whole while an earlier held commit of its branch is still kept off it or a lock can refuse its branch
+    //  write.
+    // Why:  installing now would put the merge ahead of that commit, and a lock refused after the install stops every command.
+    if !began
+        && (a_held_commit_of_this_worktree_names(place.git_dir.as_path(), target)
+            || a_reference_lock_can_refuse_write(place, target))
+    {
         return Ok(MergeRecoveryAction::IndexHeld(IndexHeldAt {
             the_merges_entries_in_the_checkout: false,
             landed: false,
