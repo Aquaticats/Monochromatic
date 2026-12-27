@@ -313,13 +313,12 @@ pub(crate) fn move_to_trash(path: &Path) -> Result<Trashed, MoveFailure> {
     match trash_once(path) {
         Ok(trashed) => return Ok(trashed),
         Err((failure, not_found)) => {
-            if not_found && path_is_there(path) {
-                if let Some(composed) = composed_path(path) {
-                    return match trash_once(&composed) {
-                        Ok(trashed) => Ok(trashed),
-                        Err((again, _)) => Err(again),
-                    };
-                }
+            let composed = composed_path(path);
+            if not_found && path_is_there(path) && composed != path {
+                return match trash_once(&composed) {
+                    Ok(trashed) => Ok(trashed),
+                    Err((again, _)) => Err(again),
+                };
             }
             return Err(failure);
         }
