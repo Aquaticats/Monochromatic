@@ -124,8 +124,8 @@ and 4 lost their mend in a later change.
   on `feat/music-player-desktop-app-installed-ffmpeg-reads-what-symphonia-wrongly-refuses`.
   Beside it a search for further proven cases,
   on `docs/planning-which-files-symphonia-refuses-and-ffmpeg-reads`.
-  Whether the player lists WebM and Matroska files is the owner's answer to give;
-  without it the proven cases cannot occur.
+  Both apps list WebM and Matroska files from then on,
+  on `feat/music-player-both-apps-list-webm-and-matroska-files`.
 - After 0.2.1-alpha.4:
   UniFFI comes from its makers again and no longer from a copy of our own.
   The owner on 2026-12-26:

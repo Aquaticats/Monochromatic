@@ -6768,6 +6768,18 @@ What this means in the player (**Written by Claude**):
 - Playing,
   measuring and seeking use the same way.
 
+The player lists files ending in `.webm`,
+`.mkv` and `.mka` from then on,
+in both apps
+(**Written by Claude**).
+Without that the proven refusals could not occur:
+all of them are in these formats.
+They are treated as `.mp4` files are today:
+one with a picture is listed too,
+and its sound is played.
+Telling them apart would mean opening every such file while the folder is read,
+which a slow drive pays for with each one.
+
 Not covered by the owner's words:
 Android,
 where an app finds no installed FFmpeg.
