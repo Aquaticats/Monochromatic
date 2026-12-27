@@ -1,0 +1,17 @@
+{
+  "command": "aw",
+  "entry": "target/release/aw",
+  "build": [
+    {
+      "program": "node",
+      "arguments": [
+        "package/linter/monochromatic-lint-closure/bin/cargo-with-lock-toolchain.ts",
+        "build",
+        "--locked",
+        "--release",
+        "--manifest-path",
+        "package/agent-wall/cli/Cargo.toml"
+      ]
+    }
+  ]
+}

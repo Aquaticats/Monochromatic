@@ -148,7 +148,8 @@ secret init
 ```
 
 It shows fish,
-bash and zsh,
+bash,
+zsh and PowerShell 7,
 if they are on your computer,
 and you tick the ones that should have stand-ins in every new terminal.
 All of them are ticked at first,
@@ -158,7 +159,7 @@ The installation shows the same list.
 A tick adds one line at the end of the file that the shell reads,
 and taking the tick away removes it again.
 To see that line,
-type `secret init fish`.
+type `secret init fish` or `secret init pwsh`.
 `secret init --every-shell` puts the line into every shell without a question,
 for scripts and agents,
 and `secret init --no-shell` takes every line out again.
@@ -169,7 +170,7 @@ and `secret init --no-shell` takes every line out again.
 - A rule with `inFolders` counts in these folders and in everything inside them.
   Its variables are there after `cd` into one,
   and gone after `cd` out of it.
-  In bash that counts from the next prompt,
+  In bash and PowerShell that counts from the next command,
   and not yet in `cd project && program`.
 - A program that needs `secret run` is typed as usual too,
   if its rule names one path.
@@ -209,6 +210,14 @@ end
 ```sh
 # ~/.bashrc, at the end
 PS1='${SECRET_SHELL:+(secret) }'"$PS1"
+```
+
+```powershell
+# $PROFILE, at the end
+if ($env:SECRET_SHELL) {
+    $global:__own_prompt = $function:prompt
+    function prompt { '(secret) ' + (& $global:__own_prompt) }
+}
 ```
 
 ## Rules

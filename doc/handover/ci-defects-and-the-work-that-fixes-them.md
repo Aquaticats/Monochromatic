@@ -121,10 +121,26 @@ Being worked on:
   because the player's next alpha starts by itself.
 - **The guard inspections of the source navigator run at night** since 2026-12-27T05:47-05:00,
   for the cases whose code or test changed.
-  A planted fault turned exactly its own case red (run 52093423000).
-  The first nightly run has no record and goes over all 580 cases:
-  its red cases are to be read and mended,
+  The first nightly run (52099269565) goes over all 580 cases.
+  Its first leg judged 139 of them:
+  118 passed,
+  17 have a test that is red with the safeguard in place,
+  and four name a test that fits several.
+  Those are to be mended when all legs have ended,
   and issue 1023 gets the answer.
+  The Rust tests of a push started them too,
+  without a container and all red (run 52099016973);
+  `fix/monorepo-task-core-exec-the-rust-tests-leave-the-guard-inspections-to-the-night` ends that.
+- **The nightly run takes nearly all of GitHub's machines**:
+  19 of 20 on 2026-12-27,
+  while branch checks and releases waited.
+  `perf/push-checks-the-nightly-run-leaves-machines-to-who-waits` bounds it to 12.
+- **`package/agent-wall/cli` lacks what the checks of its kind need**
+  (run 52099016973):
+  `fix/agent-wall-cli-its-type-check-follows-the-repository` brings its type check,
+  Clippy and format targets,
+  `fix/monorepo-task-core-exec-a-build-file-with-a-variable-is-read` reads its `BUILD` file,
+  and its speed test is open.
 ## Main is red and does not say why
 
 - **Two container tests have no measured time**:

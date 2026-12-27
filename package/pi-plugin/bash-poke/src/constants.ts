@@ -196,6 +196,23 @@ const SH_COMMAND_NAME = 'sh';
  */
 const SHELL_COMMAND_FLAG = '-c';
 
+/**
+ PowerShell 7 executable name, whose command flag differs from POSIX shells.
+ */
+const POWERSHELL_COMMAND_NAME = 'pwsh';
+
+/**
+ PowerShell flags for one non-interactive command,
+ copied from Pi's `POWERSHELL_ARGS` in `dist/utils/shell.js:192`.
+ */
+const POWERSHELL_ARGS = [
+  '-NoProfile',
+  '-NonInteractive',
+  '-ExecutionPolicy',
+  'Bypass',
+  '-Command',
+] as const;
+
 //endregion Shell resolution
 
 //region Escape interception
@@ -326,6 +343,8 @@ export {
   PENDING_NOTE,
   POKE_CUSTOM_TYPE,
   POKE_HEADER_PREFIX,
+  POWERSHELL_ARGS,
+  POWERSHELL_COMMAND_NAME,
   PROGRESS_WIDGET_KEY,
   SH_COMMAND_NAME,
   SHELL_COMMAND_FLAG,

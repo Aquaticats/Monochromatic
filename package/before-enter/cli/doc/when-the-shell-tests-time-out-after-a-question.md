@@ -49,7 +49,7 @@ Clippy and the Rust formatting check passed.
 
 ## Diagnosis, 2026-12-27T04:30:37-05:00
 
-**The tests can report a missing command after the program has already chosen the right answer.**
+The tests can report a missing command after the program has already chosen the right answer.
 A delay before that answer reaches the shell reproduced all the failures.
 The original run recorded neither that handoff nor what would have happened after the deadlines.
 A delay there is a candidate explanation for that run.

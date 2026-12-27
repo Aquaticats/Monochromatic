@@ -5,6 +5,7 @@
 import {
   mkdir,
   mkdtempDisposable,
+  readdir,
   readFile,
   stat,
   writeFile,
@@ -105,6 +106,25 @@ await describe({
             expect(RECORDED_SHELL_COMMAND,).toContain('recording-bashrc',);
           },
         },),
+        it({
+          name: 'uses the shell command the scenario names',
+          fn: async () => {
+            const scenario: Scenario = {
+              name: 'demo',
+              title: 'Demo title',
+              shell: 'fish',
+              steps: [{ kind: 'waitForExit', },],
+            };
+            const args = buildAsciinemaArguments({
+              scenario,
+              castPath: '/recording/output/demo.cast',
+            },);
+            const command = valueAfter(args, '--command',);
+            expect(command.startsWith('/usr/bin/fish ',),).toBe(true,);
+            expect(command,).toContain('--init-command',);
+            expect(command,).toContain('/recording/input/recording-fish',);
+          },
+        },),
       ],
     },),
     describe({
@@ -166,6 +186,24 @@ await describe({
               return argument.startsWith('--cap-add',);
             },),).toBe(false,);
             expect(args,).not.toContain('--sysctl',);
+          },
+        },),
+        it({
+          name: 'sets SHELL to the executable of the shell the scenario names',
+          fn: async () => {
+            const args = buildPodmanRunArguments({
+              image: 'localhost/monochromatic/terminal-recording:latest',
+              imageReference:
+                'localhost/monochromatic/terminal-recording:latest@sha256:0',
+              stagingDirectory: '/cache/staging',
+              castFileName: 'demo.cast',
+              limits: DEFAULT_CONTAINER_LIMITS,
+              shell: 'fish',
+            },);
+            const envValues = args.flatMap(function envAfter(argument, index,): string[] {
+              return argument === '--env' ? [args[index + 1] ?? '',] : [];
+            },);
+            expect(envValues,).toContain('SHELL=/usr/bin/fish',);
           },
         },),
         it({
@@ -360,6 +398,53 @@ await describe({
             expect(failures[0],).toContain('plain file name',);
             expect(failures[1],).toContain('repeats a command name',);
             expect(failures[2],).toContain('cannot be combined',);
+          },
+        },),
+        it({
+          name: 'stages the start file of the shell the scenario names',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'stage-fish-',),
+            );
+            const packageDirectory = join(directory.path, 'pkg',);
+            const cliPath = join(packageDirectory, 'dist', 'final', 'node', 'cli.mjs',);
+            await mkdir(join(packageDirectory, 'dist', 'final', 'node',), { recursive: true, },);
+            await writeFile(
+              join(packageDirectory, 'package.json',),
+              JSON.stringify({ name: 'fake-cli', version: '1.0.0', },),
+              'utf8',
+            );
+            await writeFile(cliPath, 'console.log("ran");\n', 'utf8',);
+            const scenarioFilePath = join(directory.path, 'fish.scenario.ts',);
+            await writeFile(scenarioFilePath, 'export default {};\n', 'utf8',);
+            const recorderBundlePath = join(directory.path, 'recorder.mjs',);
+            await writeFile(recorderBundlePath, '// recorder\n', 'utf8',);
+            const stagingDirectory = join(directory.path, 'staging',);
+            await mkdir(stagingDirectory, { recursive: true, },);
+            const scenario: Scenario = {
+              name: 'fish',
+              title: 'Fish',
+              shell: 'fish',
+              steps: [{ kind: 'waitForExit', },],
+            };
+            await stageInputs({
+              scenario,
+              scenarioFilePath,
+              cliExecutablePath: cliPath,
+              commandName: 'demo',
+              castFileName: 'demo.cast',
+              stagingDirectory,
+              recorderBundlePath,
+            },);
+            const inputFiles = await readdir(join(stagingDirectory, 'input',),);
+            expect(inputFiles,).toContain('recording-fish',);
+            expect(inputFiles,).not.toContain('recording-bashrc',);
+            const startup = await readFile(
+              join(stagingDirectory, 'input', 'recording-fish',),
+              'utf8',
+            );
+            expect(startup,).toContain('function fish_prompt',);
+            expect(startup,).toContain('$HOME/.config/fish/config.fish',);
           },
         },),
       ],

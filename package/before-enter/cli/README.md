@@ -27,8 +27,9 @@ $ claude --dangerously-skip-permissions
 
 fish shows the new line first and the message below it.
 
-The recordings use the bash hook loaded from `~/.bashrc`,
-the way [Install](#install) says.
+Most recordings use the bash hook loaded from `~/.bashrc`,
+the way [Install](#install) says;
+the fish recording uses the fish hook loaded from `~/.config/fish/config.fish`.
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
@@ -40,6 +41,18 @@ A rule that rewrites `sort` to sort numbers numerically runs the rewritten line:
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rewrite-a-typed-line-still-light.svg">
 <img src="asset/readme/rewrite-a-typed-line-animated-light.svg" width="824" height="486" alt="Terminal recording: before-enter reads a sort rule, rewrites the typed sort numbers.txt line to sort --numeric-sort numbers.txt, and the numbers come out as 2, 10 and 31.">
+</picture>
+</a>
+
+The same rule in fish,
+where fish shows the rewritten line first and the message below it:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/rewrite-a-typed-line-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rewrite-a-typed-line-in-fish-still-light.svg">
+<img src="asset/readme/rewrite-a-typed-line-in-fish-animated-light.svg" width="824" height="486" alt="Terminal recording in fish: before-enter reads a sort rule, rewrites the typed sort numbers.txt line to sort --numeric-sort numbers.txt, and the numbers come out as 2, 10 and 31.">
 </picture>
 </a>
 
@@ -83,7 +96,7 @@ and runs the rewritten line so `old.tmp` stays:
 </picture>
 </a>
 
-**Known issue**:
+Known issue:
 in bash the prompt row goes blank while the question is shown,
 so the typed line appears only as choice 0
 ([issue 7212](https://github.com/Aquaticats/Monochromatic/issues/7212)).
