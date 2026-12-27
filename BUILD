@@ -6796,7 +6796,20 @@ files(
 
 files(
     name="external_inputs_package_music-player_desktop-app",
-    sources=[".github/workflows/music-player-release.yml"],
+    sources=[
+        ".github/workflows/music-player-release.yml",
+        "package/music-player/android-app/app/src/test/resources/theme-roles-vector.txt",
+        "package/third-party-notices/core/src/about-config.ts",
+        "package/third-party-notices/core/src/android-section.ts",
+        "package/third-party-notices/core/src/cargo-runner.ts",
+        "package/third-party-notices/core/src/commands.ts",
+        "package/third-party-notices/core/src/format.ts",
+        "package/third-party-notices/core/src/generate.ts",
+        "package/third-party-notices/core/src/index.ts",
+        "package/third-party-notices/core/src/notice-sections.ts",
+        "package/third-party-notices/core/src/slint-license.ts",
+        "package/third-party-notices/core/src/types.ts",
+    ],
 )
 
 files(
