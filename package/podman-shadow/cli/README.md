@@ -190,12 +190,72 @@ podman-shadow lean --repository ~/Monochromatic service-install
   ends no process,
   takes no lock and names what a pass would remove.
   It does write the clock record.
-- `--repository` is a folder of the repository whose sources name the images and volumes to keep;
-  without it,
-  the current folder is used.
+- `--repository` is a folder of the repository whose sources name the images and volumes to keep,
+  in addition to every remembered checkout.
+  Without it,
+  only the remembered checkouts are read.
   The main checkout of that repository is read.
 - `--deadline-minutes` starts no removal after that many minutes (300 without it).
 - `--help` and `--version`.
+
+### Which checkouts a call remembers
+
+A call of `podman` that can leave something behind remembers the main checkout of the folder it runs in:
+the folder found by walking upward to `.git`,
+and from a worktree by its `commondir` file to the main checkout.
+Commands that can leave something behind include `run`,
+`create`,
+`build`,
+`pull`,
+`load`,
+`import`,
+`commit`,
+`volume create`,
+`kube play`,
+`pod create` and `compose`,
+and the other commands that make or change local objects.
+`podman --version`,
+`podman ps` and the like remember nothing.
+
+Only a call that works on the person's own storage is remembered.
+A call is not remembered when:
+
+- it runs as root;
+- it stands in a user namespace that is not the first one;
+- `HOME` is not the home folder of the account in the user database;
+- `XDG_DATA_HOME`,
+  `XDG_CONFIG_HOME`,
+  `XDG_STATE_HOME` or `XDG_RUNTIME_DIR` differs
+  from what the account's user manager uses
+  (asked over the manager's own socket;
+  when it cannot be told,
+  the usual places are used);
+- any `CONTAINERS_*`,
+  `CONTAINER_*`,
+  `STORAGE_DRIVER` or `STORAGE_OPTS` variable is set;
+- or an option moves or changes storage or names a remote Podman:
+  `--root`,
+  `--runroot`,
+  `--imagestore`,
+  `--volumepath`,
+  `--storage-driver`,
+  `--storage-opt`,
+  `--tmpdir`,
+  `--transient-store`,
+  `--module`,
+  `--remote`,
+  `--url`,
+  `--connection` or `--identity`,
+  in any form Podman accepts them,
+  including `-r` and `-c`.
+
+In doubt nothing is remembered.
+The record is one small file per main checkout below `checkouts` in `$XDG_STATE_HOME/podman-lean`,
+or in `~/.local/state/podman-lean`:
+written whole in one step,
+and touched at most once a day.
+A failure to write it is silent and never stops or delays the call.
+A hundred worktrees of one repository make one record.
 
 Exit status:
 
@@ -224,9 +284,18 @@ Exit status:
    Where Podman is missing or refuses,
    that is said once and no container,
    image or volume is judged.
-3. It judges containers,
+3. It collects the names from every remembered checkout,
+   and from the main checkout of `--repository` when given.
+   A checkout that cannot be read now,
+   wholly or in part,
+   keeps every named image and volume in that pass and the pass says which checkout it was.
+   A remembered checkout is forgotten only when its folder is not there
+   while the folder above it is there and can be read.
+   With no checkout remembered,
+   nothing with a name goes.
+4. It judges containers,
    images and volumes by the rules in the sections that follow.
-4. It ends the pause processes shown to be dead.
+5. It ends the pause processes shown to be dead.
    This step needs neither Podman nor a repository.
 
 Each removal line goes to standard error before the removal,
@@ -482,7 +551,9 @@ so only a volume no container mounts goes,
 and what it goes for is its creation time and nothing else
 (Low 2 of the second-pass read of `0.1.5-alpha.32`,
 issue 6891).
-The names that protect a volume or an image are read from the main checkout and from no other folder:
+The names that protect a volume or an image are read from each remembered main checkout,
+and from `--repository` when given,
+and from no other folder:
 every file below it whose extension is `toml`,
 `ts`,
 `rs`,
@@ -720,15 +791,28 @@ the agent refusal and the line about a mounted folder in a private mount namespa
 The `lean` subcommand's pass,
 pause process step and timer install have their tests in `src/lean`,
 `tests/program.rs` and `tests/service_install.rs`.
+The storage question is tested for each way of another storage in `src/storage_of_the_person_tests.rs`,
+remembering a worktree and its main checkout in `src/remembered_checkouts_tests.rs`,
+the pass over remembered checkouts in `src/lean/pass_tests.rs`,
+and a call from a test's own home leaving no trace in `tests/remembered_checkouts.rs`.
 
-The speed test compares `podman --version` through the shadow with the same fake podman without it,
+The speed test compares `podman --version` and one `podman run` that can leave a container behind
+through the shadow with the same fake podman without it,
 in turns of processor time.
 Measured on 2026-12-27 on this machine under host load:
+for `podman --version`,
 ratios `1.680`,
-`1.817` and `1.738`;
-near-fastest turns `1.18` to `1.29` ms against `0.70` to `0.74` ms.
-The test allows `2.73` times the control,
+`1.817`,
+`1.738` and `1.778`;
+near-fastest turns `1.18` to `1.29` ms against `0.70` to `0.74` ms,
+and in the test run here `4.02` ms against `2.26` ms;
+for `podman run`,
+ratios `2.896`,
+`3.163` and `2.997`.
+The tests allow `2.73` and `4.75` times the control,
 one and a half times the highest measured ratio rounded up.
+The `podman run` test uses a test home,
+so its storage check leaves before asking the manager and writes no record.
 The fake podman is a shell script,
 so the absolute times are not real podman's.
 All three quirks that change arguments or repair a file rest on real invocations of the built binary
