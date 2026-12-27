@@ -587,7 +587,9 @@ the next sync re-registers the watches.
 A watched directory that is removed,
 created or renamed clears the whole cache and forgets only that directory's registration,
 leaving every other watch armed so a close event beside it is not lost;
-the next sync re-registers that directory.
+the next sync re-registers that directory;
+a registration whose folder is already gone stays until its event is read,
+so the sync cannot hide the rename from that rescan.
 A wall-clock jump of more than 5 s against monotonic time,
 which means the machine slept or the clock stepped,
 clears the whole cache and keeps every registration armed.

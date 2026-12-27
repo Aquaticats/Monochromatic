@@ -24,7 +24,7 @@ export const TEST_TASKS_NO_JOB_RUNS_LINT_AND_INSPECT: readonly TestTasksNoJobRun
     ],
   },
   {
-    reason: 'sweeps the whole tree when a rule changes, where the Oxlint job lints each package a push changed; it alone reads the TypeScript of the root, .changeset/changelog.ts, .pnpmfile.mjs and oxlint.config.ts',
+    reason: 'sweeps the whole tree when a rule changes, where the Oxlint job lints each package and the root\'s own files a push changed',
     tasks: [
       '//:lint.oxlint',
     ],

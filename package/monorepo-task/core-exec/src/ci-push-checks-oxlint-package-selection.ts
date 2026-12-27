@@ -9,6 +9,10 @@ import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import type { LockImpact, } from './ci-push-checks-per-package-lock-impact.ts';
 import { OXLINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-oxlint-record-state.ts';
 import {
+  isRootLintFilePath,
+  OXLINT_ROOT_FOLDER,
+} from './ci-push-checks-oxlint-root-files.ts';
+import {
   PNPM_LOCK_PATH,
   TOOL_LOCK_PATH,
 } from './ci-push-checks-oxlint-shared-inputs.ts';
@@ -223,6 +227,9 @@ export function selectOxlintPackages({
   const reached = withDependentsOf({
     folders: [
       ...changedFoldersOf(paths,),
+      ...(paths.some(function isRootFile(path: string,): boolean {
+        return isRootLintFilePath(path,);
+      },) ? [OXLINT_ROOT_FOLDER,] : []),
       ...lock.folders,
       ...(rootBuild?.reached ?? []),
     ],
@@ -240,9 +247,10 @@ export function selectOxlintPackages({
       ...reached,
       ...(rootBuild?.listed ?? []),
     ].filter(function canBeLinted(folder: string,): boolean {
-      return lintable?.linted
-        .has(folder,)
-        ?? true;
+      return (folder === OXLINT_ROOT_FOLDER)
+        || (lintable?.linted
+          .has(folder,)
+          ?? true);
     },),
   ],);
   return selectionWithSampleOf({

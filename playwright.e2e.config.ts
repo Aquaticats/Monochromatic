@@ -15,10 +15,23 @@ import { activePackageTestSelection, } from './playwright/active-package-discove
 const CASE_TIMEOUT_MILLISECONDS = 90_000;
 
 /**
+ Whether CI was enabled through a nonempty environment value.
+ */
+const isCi = Boolean(process.env
+  .CI,);
+
+/**
+ The end-to-end suite's active-package selection.
+ */
+const {
+  testDir,
+  testIgnore,
+  testMatch,
+} = activePackageTestSelection({ suffix: '.e2e.test.ts', },);
+
+/**
  End-to-end Playwright configuration with an explicit public export type for isolated declarations.
  */
-const { testDir, testIgnore, testMatch, } = activePackageTestSelection({ suffix: '.e2e.test.ts', },);
-
 const config: PlaywrightTestConfig = defineConfig({
   // Shared active-package discovery keeps paused and deprecated trees out; see
   // playwright/active-package-discovery.ts and doc/troubleshooting/playwright-runner-image-and-e2e-discovery.md.
@@ -27,8 +40,7 @@ const config: PlaywrightTestConfig = defineConfig({
   testIgnore,
   fullyParallel: true,
   timeout: CASE_TIMEOUT_MILLISECONDS,
-  retries: process.env
-    .CI ? 2 : 0,
+  retries: isCi ? 2 : 0,
   reporter: [
     ['dot',],
     [

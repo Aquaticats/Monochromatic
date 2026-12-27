@@ -863,7 +863,7 @@ usually the night before's.
   `package-tests` (every TypeScript package's build,
   type check and unit tests),
   `rust-lint` (Clippy and rustfmt of every crate),
-  and `oxlint-packages` (`lint:oxlint` of every package).
+  and `oxlint-packages` (`lint:oxlint` of every package and the root's own files).
   Each names the packages it found red in its record step,
   which the update reads with the workflow plan's own readers
   (`src/ci-push-checks-records-run-list.ts` and `src/ci-push-checks-records-run-read.ts`).
@@ -2740,6 +2740,7 @@ and a push without a usable record select every package and therefore start four
 
 `ci-push-checks-oxlint-package-selection.ts` decides which packages a push lints:
 the packages changed since the check's record commit,
+the root's own files when one of them changed,
 every package whose lint reads a changed package through the workspace dependency graph,
 every package when a path in `ci-push-checks-oxlint-inputs.data.ts` changed,
 and every package the record says was red.
@@ -2777,6 +2778,15 @@ chosen by what its targets run,
 are listed.
 A red package that no longer declares it stays listed and stays red;
 one that left the tree is let go.
+The root's own files are one more linted unit,
+named by `.` in the package list and the record state:
+the tracked source files with the extensions Oxlint reads,
+outside `package/`,
+`package-paused/`,
+`package-deprecated/` and `doc/`,
+derived from Git's listing by the job.
+That unit is selected when one of its files changed or when a shared input selects every package,
+and a red unit stays listed by the same rule as any red package.
 A leg whose list names no package fails and records nothing,
 because the plan starts the job only for packages to lint.
 
@@ -2791,7 +2801,7 @@ or `*` when every package is selected,
 and the lint step reads `SINCE` and `PACKAGES` from the plan,
 beside `SHARD` from its matrix leg.
 
-The check's marker is `ci-push-checks-oxlint-packages-v5`.
+The check's marker is `ci-push-checks-oxlint-packages-v6`.
 Its record step name carries a state token after the marker:
 `state=0` when no package is red,
 and `state=<count>:<folder>,...` when some are.
@@ -2817,13 +2827,16 @@ The known-red list that used to leave packages out of the failure list was remov
 `src/known-red-oxlint-packages.ts` is an empty list that no check and no report reads;
 `ci-push-checks-testing.ts` still re-exports it.
 
-`ci-push-checks-oxlint-changed.ts` reads the plan's values and hands them to `ci-push-checks-oxlint-packages.ts`,
-whose `reads` pattern is `package/`,
-so a push that changes no package path does not select it.
-A changed path under a package maps through `folderOfPath` to its package folder.
+`ci-push-checks-oxlint-changed.ts` reads the plan's values and hands them to `ci-push-checks-oxlint-packages.ts`.
+A changed path under a package maps through `folderOfPath` to its package folder;
+a changed root source path maps to the root mark `.`.
 For every selected package with the task it runs Oxlint once,
 through `oxlint-wrapper` with the package folder as its working directory,
 after building the Oxlint config once through Pants target `//package/config/oxlint:build.js.node`.
+For the root mark it derives the root's own files once from `git ls-files`,
+runs `oxlint-wrapper` at the checkout root with those paths as its arguments,
+and prints each of those files as passed when the run is clean;
+an empty list fails the unit red instead of running Oxlint over the whole tree.
 `ci-push-checks-oxlint-build-needs.ts` reads every linted TypeScript import of a package before deciding whether to build
 it:
 a package is built only when a source or test imports its own `dist` output,
@@ -2872,7 +2885,10 @@ the imported-dependency build order,
 the not-looked-at line for a missing build task and a missing `BUILD` file,
 the recorded red list,
 and the preparation order;
-`src/ci-push-checks-oxlint-build-needs.unit.test.ts` controls the import scanner and the build-task choice.
+`src/ci-push-checks-oxlint-build-needs.unit.test.ts` controls the import scanner and the build-task choice;
+`src/ci-push-checks-oxlint-root-files.unit.test.ts` controls which paths are the root's own,
+how the listing becomes their set,
+the root mark and the paths a root run hands the wrapper.
 
 ### The package tests check
 
@@ -6000,6 +6016,8 @@ and `.agents/skills/` for `//:lint.skills`.
 the sweep over the whole tree for a changed rule,
 runs in no job,
 with its reason in `src/ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts`.
+The Oxlint push check lints the root's own source files a push changed,
+so this whole-tree sweep stays only for a rule change.
 Nothing checks the layout of TOML,
 JSON,
 YAML,
@@ -6042,7 +6060,7 @@ and the id in the step's name is what tells their records apart:
   `v5` is the bump the whole-tree run on a rule change took:
   a `v4` record could be written by a push that changed a configuration or the linter's release
   and read none of the unchanged files they judge.
-- `ci-push-checks-oxlint-packages-v5`:
+- `ci-push-checks-oxlint-packages-v6`:
   `oxlint-packages`,
   the packages the plan selected or every package when the record is absent or unreadable,
   and the state token the record step carries,
@@ -6055,6 +6073,8 @@ and the id in the step's name is what tells their records apart:
   a `v3` record has no `part` token and its check ran as one job.
   `v5` is the bump the plan's shared inputs took:
   a `v4` record could be written by a push that changed only a workflow and was never linted.
+  `v6` is the bump the root's own files took:
+  a `v5` record could be written by a push that changed only a root source file and was never linted.
 - `ci-push-checks-package-tests-v2`:
   `package-tests`.
   `v2` is the bump the type check took:
