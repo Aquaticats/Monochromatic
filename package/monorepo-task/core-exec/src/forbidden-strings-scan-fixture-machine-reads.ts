@@ -98,24 +98,15 @@ export type ScannerChoice = {
  ```
  */
 async function executableFile(path: string,): Promise<boolean> {
-  /**
-   Whether the path can be run.
-   */
-  const runnable = await access(
-    path,
-    constants.X_OK,
-  )
-    .then(
-      function granted() {
-        return true;
-      },
-      function refused(error: unknown,) {
-        // Any failure to reach an executable file means this search step does not find one.
-        void error;
-        return false;
-      },
+  try {
+    await access(
+      path,
+      constants.X_OK,
     );
-  if (!runnable) return false;
+  }
+  catch {
+    return false;
+  }
   return (await stat(path,)).isFile();
 }
 
@@ -188,16 +179,15 @@ async function scannerVersion(binary: string,): Promise<string> {
       `The forbidden-strings scanner ${binary} ended with status ${String(printed.status,)} answering --version, and every case of this suite drives the real scanner.`,
     );
   }
-  return printed.stdout.trimEnd();
+  return printed.stdout
+    .trimEnd();
 }
 
 /**
  Finds the scanner a case drives: the released `forbidden-strings` on `PATH`, or the checkout's built scanner when
  `PATH` has none.
 
- @param repositoryRoot - The repository root holding the scanner crate
-
- @param path - The search path to look in
+ @param search - The repository root holding the scanner crate and the search path to look in
 
  @returns The scanner's path and version line
 
@@ -209,10 +199,22 @@ async function scannerVersion(binary: string,): Promise<string> {
  const scanner = await findScanner();
  ```
  */
-export async function findScanner({
-  repositoryRoot = REPOSITORY_ROOT,
-  path = process.env.PATH ?? '',
-}: ScannerSearch = {},): Promise<ScannerChoice> {
+export async function findScanner(search: ScannerSearch = {},): Promise<ScannerChoice> {
+  /**
+   The repository root to look under.
+   */
+  const repositoryRoot = search.repositoryRoot ?? REPOSITORY_ROOT;
+  /**
+   The search path the process runs with.
+   */
+  const envPath = process.env
+    .PATH
+    ?? '';
+  /**
+   The search path to look along.
+   */
+  const path = search.path
+    ?? envPath;
   /**
    The checkout's built scanner.
    */
@@ -268,6 +270,9 @@ async function chooseScanner(): Promise<ScannerChoice> {
  ```
  */
 export async function scannerBinary(): Promise<string> {
+  /**
+   The scanner choice this process made, or a fresh one.
+   */
   const pending = scannerChoices.get(SCANNER_CHOICE_KEY,)
     ?? chooseScanner();
   scannerChoices.set(

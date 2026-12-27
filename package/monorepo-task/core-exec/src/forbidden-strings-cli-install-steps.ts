@@ -225,7 +225,7 @@ export async function downloadAnswerOrFail({
     return await download(url,);
   }
   catch (error) {
-    fail(`Downloading ${archive} from ${repository} failed: ${String(error,)}`,);
+    return fail(`Downloading ${archive} from ${repository} failed: ${String(error,)}`,);
   }
 }
 

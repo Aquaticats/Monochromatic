@@ -96,7 +96,7 @@ async function downloadFailureOf({
   /**
    The install logic the child imports.
    */
-  const logicUrl = new URL('./forbidden-strings-cli-install-logic.ts', import.meta.url,).href;
+  const logicUrl = new URL('forbidden-strings-cli-install-logic.ts', import.meta.url,).href;
   await writeFile(
     probePath,
     `import { installScanner } from ${JSON.stringify(logicUrl,)};
