@@ -239,10 +239,14 @@ Being worked on:
     Each of those was tried once on a machine with no graphics card,
     and none can go into a job as it is
     ([what each did, and what to try next](../planning/which-inspections-of-the-source-navigator-can-run-in-the-push-checks.md)).
-    The guard inspections cannot build their copy on any computer since the crate names others by path
-    (`fix/ide-app-the-guard-inspections-start-again-with-and-without-a-graphics-card`),
-    and `inspect.idle-cost` ends green without measuring
-    (`fix/ide-app-the-idle-cost-inspection-never-passes-without-a-measurement`).
+    Since 2026-12-26 the guard inspections start again on every computer,
+    with a graphics card or without,
+    and `inspect.theme-guards` ran whole;
+    but 64 of their cases name a line the source no longer has,
+    so those safeguards are watched by nobody.
+    `test/ide-app-each-guard-case-still-finds-its-line-and-its-test` checks that on every push,
+    `fix/ide-app-the-annotation-guard-cases-find-their-safeguards-again` mends the first 23,
+    and those of the source view (28) and of the language server (11) come after.
 - **A whole run over every package took 36 minutes**
   (run 51981811494),
   up to 13 of them waiting for one of GitHub's 20 machines.
