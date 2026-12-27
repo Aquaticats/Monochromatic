@@ -4599,7 +4599,12 @@ fn a_held_second_commit_combines_with_another_commit_that_landed_between() {
     plant_lock(lock.as_path());
     let first: CommitRequest = request(&world, "first", "f.txt", "first\none\ntwo\nthree\nfour\n");
     let _held = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
-    let second: CommitRequest = request(&world, "second", "f.txt", "first\nsecond\ntwo\nthree\nfour\n");
+    let second: CommitRequest = request(
+        &world,
+        "second",
+        "f.txt",
+        "first\nsecond\ntwo\nthree\nfour\n",
+    );
     let held_ahead: Option<Vec<PathBuf>> = locks_held_ahead(&world, first.reference.bytes());
     let _outcomes = crate::the_background_commit_helper::landing_commits::service_land::land_batch_with_held_ahead(
         &world.context,
@@ -4609,7 +4614,11 @@ fn a_held_second_commit_combines_with_another_commit_that_landed_between() {
     )
     .expect("held");
     std::fs::remove_file(lock.as_path()).expect("lock goes");
-    std::fs::write(world.repo.join("f.txt"), b"base one\none\ntwo\nthree\nother\n").expect("other session edit");
+    std::fs::write(
+        world.repo.join("f.txt"),
+        b"base one\none\ntwo\nthree\nother\n",
+    )
+    .expect("other session edit");
     git(world.repo.as_path(), &["add", "--", "f.txt"]);
     git(
         world.repo.as_path(),
@@ -4640,7 +4649,10 @@ fn a_held_second_commit_lands_on_a_detached_head() {
     std::fs::write(world.repo.join("f.txt"), b"base\n").expect("base file");
     std::fs::write(world.repo.join("g.txt"), b"base g\n").expect("g file");
     git(world.repo.as_path(), &["add", "--", "f.txt", "g.txt"]);
-    git(world.repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
     let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
     git(world.repo.as_path(), &["checkout", "--quiet", "--detach"]);
     let lock: PathBuf = world.repo.join(".git/HEAD.lock");

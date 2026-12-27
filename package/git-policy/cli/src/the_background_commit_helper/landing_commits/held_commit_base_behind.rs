@@ -52,15 +52,12 @@ pub(crate) fn base_tree_behind(
     if held.behind.is_empty() {
         return Ok(None);
     }
-    let names: Vec<u8> = derived_names(
-        git,
-        held.repository.as_path(),
-        held.old.as_str(),
-        prepared,
-    )
-    .map_err(|code| {
-        return format!("the paths the held commit {prepared} changes cannot be read ({code:?})");
-    })?;
+    let names: Vec<u8> = derived_names(git, held.repository.as_path(), held.old.as_str(), prepared)
+        .map_err(|code| {
+            return format!(
+                "the paths the held commit {prepared} changes cannot be read ({code:?})"
+            );
+        })?;
     let changed: Vec<Vec<u8>> = names_in(names.as_slice());
     if changed.is_empty() {
         return Ok(None);
@@ -86,7 +83,9 @@ pub(crate) fn base_tree_behind(
             changed.as_slice(),
         )
         .map_err(|code| {
-            return format!("the tree of the earlier held commit {earlier} cannot be read ({code:?})");
+            return format!(
+                "the tree of the earlier held commit {earlier} cannot be read ({code:?})"
+            );
         })?;
         for path in &changed {
             if entries.get(path) != old_entries.get(path) {
@@ -117,9 +116,13 @@ pub(crate) fn base_tree_behind(
     let read_arguments: Vec<OsString> = if is_zero_object(held.old.as_str()) {
         vec![OsString::from("read-tree"), OsString::from("--empty")]
     } else {
-        vec![OsString::from("read-tree"), OsString::from(held.old.as_str())]
+        vec![
+            OsString::from("read-tree"),
+            OsString::from(held.old.as_str()),
+        ]
     };
-    let mut read: GitRequest = GitRequest::new(held.repository.as_path(), read_arguments.as_slice());
+    let mut read: GitRequest =
+        GitRequest::new(held.repository.as_path(), read_arguments.as_slice());
     read.index = Some(index.clone());
     let read_output = run_git(git, &read).map_err(|error| {
         return format!("Git could not be started ({error})");
@@ -131,8 +134,10 @@ pub(crate) fn base_tree_behind(
         ));
     }
     if !records.is_empty() {
-        let mut update: GitRequest =
-            GitRequest::new(held.repository.as_path(), &["update-index", "--add", "-z", "--index-info"]);
+        let mut update: GitRequest = GitRequest::new(
+            held.repository.as_path(),
+            &["update-index", "--add", "-z", "--index-info"],
+        );
         update.index = Some(index.clone());
         update.input = Some(records);
         let output = run_git(git, &update).map_err(|error| {
@@ -154,7 +159,8 @@ pub(crate) fn base_tree_behind(
             std::ffi::OsStr::new("--"),
         ];
         arguments.extend(specs.iter().map(OsString::as_os_str));
-        let mut remove: GitRequest = GitRequest::new(held.repository.as_path(), arguments.as_slice()).own_pathspecs();
+        let mut remove: GitRequest =
+            GitRequest::new(held.repository.as_path(), arguments.as_slice()).own_pathspecs();
         remove.index = Some(index.clone());
         let output = run_git(git, &remove).map_err(|error| {
             return format!("Git could not be started ({error})");
@@ -177,5 +183,9 @@ pub(crate) fn base_tree_behind(
             String::from_utf8_lossy(output.stderr.as_slice()).trim()
         ));
     }
-    return Ok(Some(String::from_utf8_lossy(output.stdout.as_slice()).trim().to_string()));
+    return Ok(Some(
+        String::from_utf8_lossy(output.stdout.as_slice())
+            .trim()
+            .to_string(),
+    ));
 }

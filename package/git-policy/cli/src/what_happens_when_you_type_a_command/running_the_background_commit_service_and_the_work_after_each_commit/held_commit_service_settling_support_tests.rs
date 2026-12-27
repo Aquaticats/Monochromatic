@@ -156,7 +156,6 @@ pub(super) fn hold_push_of(held: &Held) -> (PathBuf, WorkItem) {
         branch_ref: String::from("refs/heads/main"),
         oid: held.new.clone(),
         parent: held.old.clone(),
-        behind: Vec::new(),
         created: String::new(),
         tries: 0,
         transport: false,

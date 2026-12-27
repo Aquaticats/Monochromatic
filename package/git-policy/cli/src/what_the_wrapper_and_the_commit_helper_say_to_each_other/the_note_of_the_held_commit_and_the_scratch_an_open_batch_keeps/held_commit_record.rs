@@ -135,7 +135,10 @@ pub fn hold(holding: Holding<'_>) -> std::io::Result<Held> {
         {
             continue;
         }
-        if earlier.locks.iter().any(|lock| lock.symlink_metadata().is_ok())
+        if earlier
+            .locks
+            .iter()
+            .any(|lock| lock.symlink_metadata().is_ok())
             && !behind.contains(&earlier.new)
         {
             behind.push(earlier.new.clone());

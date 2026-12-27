@@ -369,20 +369,25 @@ pub fn onto(
         } else {
             base.clone()
         };
-        let merged: String =
-            match merged_tree(git, held, merge_base.as_str(), head.as_str(), prepared.as_str()) {
-                Err(because) => {
-                    return Replay::Cannot {
-                        because,
-                    };
-                }
-                Ok(Ok(merged)) => merged,
-                Ok(Err(paths)) => {
-                    return Replay::Conflict {
-                        paths,
-                    };
-                }
-            };
+        let merged: String = match merged_tree(
+            git,
+            held,
+            merge_base.as_str(),
+            head.as_str(),
+            prepared.as_str(),
+        ) {
+            Err(because) => {
+                return Replay::Cannot {
+                    because,
+                };
+            }
+            Ok(Ok(merged)) => merged,
+            Ok(Err(paths)) => {
+                return Replay::Conflict {
+                    paths,
+                };
+            }
+        };
         let Some(raw) = raw_commit(git, held.repository.as_path(), prepared.as_str()) else {
             return Replay::Cannot {
                 because: format!("the commit {prepared} cannot be read"),
