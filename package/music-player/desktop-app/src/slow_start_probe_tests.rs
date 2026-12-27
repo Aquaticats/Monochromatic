@@ -3,7 +3,6 @@
 
 use monochromatic_file_read_ahead::{
     Drive,
-    FEWEST_PIECES,
     HeldFile,
     PIECE_BYTES,
     Stamp,
@@ -75,14 +74,10 @@ fn measure(
         bytes: Arc::clone(&bytes),
     };
     let start = Instant::now();
-    let start_room = if old_schedule {
-        full_room
-    } else {
-        FEWEST_PIECES * PIECE_BYTES
-    };
+    let _ = old_schedule;
     let held = HeldFile::start(
         Box::new(move || return Ok(Box::new(drive) as Box<dyn Drive>)),
-        start_room,
+        full_room,
         Box::new(|| return Box::new(())),
     );
     held.set_full_room_bytes(full_room);

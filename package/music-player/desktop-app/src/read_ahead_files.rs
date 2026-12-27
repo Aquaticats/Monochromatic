@@ -24,11 +24,6 @@ pub(crate) struct ReadAhead {
     next: Option<Kept>,
 }
 
-/// The fewest pieces a new file starts with until its header is read.
-fn small_start_room(room: usize) -> usize {
-    return room.min(FEWEST_PIECES * PIECE_BYTES);
-}
-
 /// Choosing what is held as the player moves on.
 impl ReadAhead {
     /// Whether the bytes of `path` are held for playing or for what follows.
@@ -133,12 +128,8 @@ impl ReadAhead {
         let file = match known {
             Some(file) => file,
             None => {
-                let start_room = if start_bounded {
-                    small_start_room(room)
-                } else {
-                    room
-                };
-                start(path, start_room)
+                let _ = start_bounded;
+                start(path, room)
             }
         };
         file.set_full_room_bytes(room);
@@ -212,7 +203,7 @@ impl ReadAhead {
             old.file.allow(room, false);
             old.file.interrupt_waiting_readers();
         }
-        let file = start(path, small_start_room(room));
+        let file = start(path, room);
         file.set_full_room_bytes(room);
         list(path, &file);
         self.next = Some(Kept {
@@ -337,7 +328,7 @@ impl ReadAhead {
         path: &Path,
         large: &Path,
     ) {
-        let file = start(large, small_start_room(PIECE_BYTES * FEWEST_PIECES));
+        let file = start(large, PIECE_BYTES * FEWEST_PIECES);
         self.playing = Some(Kept {
             path: path.to_path_buf(),
             file,

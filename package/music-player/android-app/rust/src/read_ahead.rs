@@ -133,11 +133,6 @@ use self::read_ahead_source::{
     start_held,
 };
 
-/// The fewest pieces a new file starts with until its header is read.
-fn small_start_room(room: usize) -> usize {
-    return room.min(FEWEST_PIECES * PIECE_BYTES);
-}
-
 /// One held file and the track it belongs to.
 struct Kept {
     /// The token the caller knows the track by.
@@ -260,12 +255,8 @@ impl ReadAhead {
                 known_kept
             }
             None => {
-                let start_room = if start_bounded {
-                    small_start_room(room)
-                } else {
-                    room
-                };
-                let held = start_held(drive, start_room);
+                let _ = start_bounded;
+                let held = start_held(drive, room);
                 // What:     `register(identity, &held)` lists the new held file under the open file's
                 //           identity; `&held` lends it for the weak pointer.
                 // Why:      A second open of the same file can then take these held bytes.
@@ -448,7 +439,7 @@ impl ReadAhead {
             return false;
         }
         self.forget_next();
-        let held = start_held(drive, small_start_room(left));
+        let held = start_held(drive, left);
         held.set_full_room_bytes(left);
         // What:     `register(identity, &held)` lists the held next file under the file it came from.
         // Why:      The estimate of the next track finds its held bytes too.

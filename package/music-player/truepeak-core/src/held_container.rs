@@ -5,9 +5,7 @@
 
 /// Import the held file and its room helpers.
 use monochromatic_file_read_ahead::{
-    FEWEST_PIECES,
     HeldFile,
-    PIECE_BYTES,
     picture_room,
 };
 /// Import the standard library's seeking interfaces.
@@ -131,7 +129,6 @@ pub fn limit_picture_room_of_held(
     hint: Hint,
     media: Box<dyn MediaSource>,
 ) {
-    held.allow(FEWEST_PIECES * PIECE_BYTES, true);
     let mss = MediaSourceStream::new(media, Default::default());
     let format = match symphonia::default::get_probe().probe(
         &hint,
