@@ -23,6 +23,7 @@ import {
 import { devToolsRecipeTemplateOf, } from './dev-tools-recipe-shell-lines.ts';
 import {
   devToolsPackagesOf,
+  type DevToolsArchitecture,
   type DevToolsSystem,
 } from './dev-tools-recipe-systems.ts';
 import { machineTracesRemovalLinesOf, } from './dev-tools-recipe-guest-lines.ts';
@@ -76,6 +77,8 @@ export type DevToolsRecipe = {
 
  @param system - system the script prepares, Ubuntu 24.04 when omitted
 
+ @param architecture - architecture the downloads must run on, x64 when omitted
+
  @param lockText - lock text to read instead of the folder's own file
 
  @param compiledPrograms - finished archives to install instead of compiling, absent to compile
@@ -91,11 +94,13 @@ export type DevToolsRecipe = {
  ```
  */
 export async function devToolsRecipeOf({
+  architecture = 'x64',
   compiledPrograms,
   root,
   system = 'ubuntu',
   lockText,
 }: {
+  readonly architecture?: DevToolsArchitecture;
   readonly compiledPrograms?: CompiledProgramRecipeEntries;
   readonly root: string;
   readonly system?: DevToolsSystem;
@@ -105,6 +110,7 @@ export async function devToolsRecipeOf({
    Every release and component the recipe holds.
    */
   const pins = await devToolsPinsOf({
+    architecture,
     root,
     ...((lockText === undefined) ? {} : { lockText, }),
   },);
@@ -144,6 +150,8 @@ export async function devToolsRecipeOf({
           machineTracesRemovalScript({ pacmanKeyringMadeBy: 'image-build', },),
         ].join('\n',)
         : machineTracesRemovalScript(),
+      // x64 stays out of the digest so every image made before Arm support carries the same digest.
+      ...((architecture === 'x64') ? {} : { architecture, }),
       // What the CachyOS container image adds around the recipe, so a change to it bakes the image anew.
       ...((system === 'cachyos') ? { containerImageSteps: PACMAN_HOOKS_IN_A_CONTAINER_COMMAND, } : {}),
       compiledProgramDeliveryVersion: COMPILED_PROGRAM_BUILD_VERSION,

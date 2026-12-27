@@ -17,6 +17,15 @@ export const TOOLCHAIN_LOCK_FILE_NAME = 'chromapm.lock.json';
  */
 const LINUX_X64 = 'linux-x64';
 
+/**
+ Every lock artifact row this package may read, keyed by the architecture word
+ it names.
+ */
+export const LOCK_ARTIFACT_OF = {
+  arm64: 'linux-arm64',
+  x64: LINUX_X64,
+} as const;
+
 //endregion Constants
 
 //region Shapes
@@ -30,7 +39,7 @@ export type DownloadedRelease = {
    */
   readonly release: string;
   /**
-   The address of its Linux x64 archive.
+   The address of its archive for the architecture read.
    */
   readonly url: string;
   /**
@@ -304,6 +313,8 @@ export function packageNamesInLock({
 
  @param row - row name under `tools`
 
+ @param artifact - lock artifact row to read, Linux x64 when omitted
+
  @returns the release, URL and digest
 
  @throws Error when the row, its Linux x64 artifact, URL or digest is absent
@@ -314,9 +325,11 @@ export function packageNamesInLock({
  ```
  */
 export function downloadInLock({
+  artifact = LINUX_X64,
   lock,
   row,
 }: {
+  readonly artifact?: string;
   readonly lock: unknown;
   readonly row: string;
 },): DownloadedRelease {
@@ -344,7 +357,7 @@ export function downloadInLock({
   const artifactPath = [
     ...base,
     'artifacts',
-    LINUX_X64,
+    artifact,
   ] as const;
   /**
    The artifact's URL.
@@ -355,7 +368,7 @@ export function downloadInLock({
       ...artifactPath,
       'url',
     ],
-    what: `the ${row} Linux x64 URL`,
+    what: `the ${row} ${artifact} URL`,
   },);
   /**
    The artifact's digest.
@@ -366,7 +379,7 @@ export function downloadInLock({
       ...artifactPath,
       'sha256',
     ],
-    what: `the ${row} Linux x64 sha256`,
+    what: `the ${row} ${artifact} sha256`,
   },);
   return {
     release,

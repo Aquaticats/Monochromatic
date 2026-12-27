@@ -667,5 +667,37 @@ await describe({
         },),);
       },
     },),
+    it({
+      name: 'builds an Arm Linux script with every artifact of that architecture and no x64 path',
+      fn: async () => {
+        /**
+         Arm recipe of the repository lock.
+         */
+        const arm = await devToolsRecipeOf({
+          architecture: 'arm64',
+          root: REPO_ROOT,
+        },);
+        /**
+         x64 recipe of the same lock.
+         */
+        const x64 = await devToolsRecipeOf({ root: REPO_ROOT, },);
+        expect(arm.digest,).not.toBe(x64.digest,);
+        expect(arm.script,).toContain('node-v26.15.1-linux-arm64.tar.gz',);
+        expect(arm.script,).toContain('pnpm-linux-arm64.tar.gz',);
+        expect(arm.script,).toContain('pants.2.34.0-cp314t-linux_aarch64',);
+        expect(arm.script,).toContain('monochromatic-lint-0.5.2-alpha.36-aarch64-unknown-linux-gnu.tar.gz',);
+        expect(arm.script,).toContain('cargo-shadow-0.1.5-alpha.68-aarch64-unknown-linux-gnu.tar.gz',);
+        expect(arm.script,).toContain('cargo-nextest-0.9.154-aarch64-unknown-linux-gnu.tar.gz',);
+        expect(arm.script,).toContain('podman-linux-arm64.tar.gz',);
+        expect(arm.script,).toContain('podman-linux-arm64/usr/local/bin',);
+        expect(arm.script,).toContain('aarch64-unknown-linux-gnu/rustup-init',);
+        expect(arm.script,).toContain('git-lfs-linux-arm64-v3.8.1.tar.gz',);
+        expect(arm.script,).toContain('aarch64-unknown-linux-gnu/bin',);
+        expect(arm.script,).not.toContain('x86_64-unknown-linux-gnu',);
+        expect(arm.script,).not.toContain('podman-linux-amd64',);
+        expect(arm.script,).not.toContain('linux-x64',);
+        expect(x64.script,).toContain('x86_64-unknown-linux-gnu',);
+      },
+    },),
   ],
 },);

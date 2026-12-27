@@ -55,6 +55,8 @@ export type UtmBaseRecord = {
   readonly imageSha256: string;
   readonly efiSourceSha256: string;
   readonly qemuImgSourceSha256: string;
+  readonly recipeDigest: string;
+  readonly madeAt: string;
 };
 
 /**
@@ -98,7 +100,11 @@ function isUtmBaseRecord(value: unknown,): value is UtmBaseRecord {
     && ('bundle' in value)
     && ((typeof value.bundle) === 'string')
     && ('uuid' in value)
-    && ((typeof value.uuid) === 'string');
+    && ((typeof value.uuid) === 'string')
+    && ('recipeDigest' in value)
+    && ((typeof value.recipeDigest) === 'string')
+    && ('madeAt' in value)
+    && ((typeof value.madeAt) === 'string');
 }
 
 //endregion Types

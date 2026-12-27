@@ -51,7 +51,9 @@ export {
   DEV_TOOLS_DOWNLOAD_PATH,
 } from './dev-tools-recipe-paths.ts';
 export {
+  DEV_TOOLS_ARCHITECTURES,
   DEV_TOOLS_SYSTEMS,
+  type DevToolsArchitecture,
   type DevToolsSystem,
 } from './dev-tools-recipe-systems.ts';
 export {

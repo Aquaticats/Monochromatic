@@ -21,6 +21,9 @@ built binary.
 import { createHash, } from 'node:crypto';
 
 import { repositoryRootFrom, } from '../../repository-root.ts';
+import { devToolsLockRoot, } from '../../dev-tools-image.ts';
+import { devToolsRecipeOf, } from '../../dev-tools-recipe.ts';
+import { NO_LOCK_ROOT, } from '../run-commit/run-commit-work-needs.ts';
 import {
   withHostHold,
   writeHostNoteBeforeMachine,
@@ -31,6 +34,7 @@ import {
   QEMU_IMG_HELPER_C_SOURCE,
 } from './utm-base-helper-sources.ts';
 import { buildBase, } from './utm-base-build.ts';
+import { utmBaseNeedsRebuild, } from './utm-base-freshness.ts';
 import { runMacScript, } from './utm-base-host-script.ts';
 import {
   BASE_NOTE_NAME,
@@ -38,6 +42,7 @@ import {
   type UtmBaseRecord,
 } from './utm-base-record.ts';
 import { newUtmUuid, } from './utm-bundle.ts';
+import { posixQuote, } from './utmctl.ts';
 
 export type { UtmBaseRecord, } from './utm-base-record.ts';
 
@@ -86,6 +91,21 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
     alias,
     fn: async function ensureBase(): Promise<UtmBaseRecord> {
       /**
+       Folder holding the repository's lock, or the absent sentinel.
+       */
+      const lockRoot = await devToolsLockRoot();
+      if (lockRoot === NO_LOCK_ROOT) {
+        throw new Error('the utm base carries the repository dev tools in one folder and needs a chromapm.lock.json; none was found at or above the working folder',);
+      }
+      /**
+       Dev-tools recipe this base holds, for the Arm guest.
+       */
+      const recipe = await devToolsRecipeOf({
+        architecture: 'arm64',
+        root: lockRoot,
+        system: 'ubuntu',
+      },);
+      /**
        What earlier base work left on the Mac.
        */
       const settled = await settleBaseRecord({
@@ -93,8 +113,22 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
         bundle,
         folder,
       },);
-      if (settled.kind === 'ready')
+      if ((settled.kind === 'ready')
+        && (!utmBaseNeedsRebuild({
+          baseRecipeDigest: settled.record.recipeDigest,
+          madeAt: settled.record.madeAt,
+          nowMs: Date.now(),
+          recipeDigest: recipe.digest,
+        },))) {
         return settled.record;
+      }
+      if (settled.kind === 'ready') {
+        // A base older than a day or baked with another recipe is replaced: the old folder goes before the new disk is made.
+        await runMacScript({
+          alias,
+          script: `rm -rf -- ${posixQuote(folder,)}`,
+        },);
+      }
       /**
        Hash of the EFI helper source.
        */
@@ -130,6 +164,7 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
         folder,
         note,
         qemuImgSourceSha256,
+        recipe,
         uuid,
       },);
     },

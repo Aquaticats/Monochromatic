@@ -48,6 +48,10 @@ export {
   type UtmBaseRecord,
 } from './utm-base.ts';
 export {
+  UTM_BASE_MAX_AGE_MS,
+  utmBaseNeedsRebuild,
+} from './utm-base-freshness.ts';
+export {
   makeUtmMachine,
   UTM_COPY_RESIZE_COMMAND,
   utmCopyMakerScript,

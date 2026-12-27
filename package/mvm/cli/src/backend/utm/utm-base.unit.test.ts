@@ -28,6 +28,8 @@ import {
 
 import {
   computerMark,
+  devToolsLockRoot,
+  devToolsRecipeOf,
   ensureUtmBase,
   HOST_ROOT_FOLDER_ENV,
   HOSTS_FILE_ENV,
@@ -302,6 +304,20 @@ async function seedKilledStep(world: World, step: KillStep,): Promise<string> {
     await writeFile(join(bundle, 'Data', 'disk.raw',), 'old disk',);
   }
   if (step.readyRecord === true) {
+    /**
+     Folder holding the repository lock the base recipe digest is read from.
+     */
+    const lockRoot = await devToolsLockRoot();
+    if ((typeof lockRoot) !== 'string')
+      throw new Error('the utm base test fixture needs a chromapm.lock.json',);
+    /**
+     Recipe digest of the Arm base the record names.
+     */
+    const recipe = await devToolsRecipeOf({
+      architecture: 'arm64',
+      root: lockRoot,
+      system: 'ubuntu',
+    },);
     await writeFile(
       join(baseFolder, 'base.json',),
       JSON.stringify({
@@ -309,7 +325,10 @@ async function seedKilledStep(world: World, step: KillStep,): Promise<string> {
         efiSourceSha256: 'old-efi',
         folder: baseFolder,
         imageSha256: 'old-image',
+        madeAt: new Date()
+          .toISOString(),
         qemuImgSourceSha256: 'old-qemu',
+        recipeDigest: recipe.digest,
         state: 'ready',
         uuid: 'UUID-OLD',
       },),

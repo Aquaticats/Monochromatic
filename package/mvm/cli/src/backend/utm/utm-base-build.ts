@@ -13,6 +13,7 @@ import { setTimeout as delay, } from 'node:timers/promises';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { spawn, } from '../../spawn.ts';
+import type { DevToolsRecipe, } from '../../dev-tools-recipe.ts';
 import {
   removeHostNote,
   writeHostText,
@@ -45,7 +46,10 @@ import {
   guestSshArgs,
   utmSshCommand,
 } from './utm-ssh-keys.ts';
-import { waitForGuestSsh, } from './utm-ssh.ts';
+import {
+  runGuestSsh,
+  waitForGuestSsh,
+} from './utm-ssh.ts';
 
 //region Tunables
 
@@ -89,6 +93,8 @@ const BASE_QUESTION_PAUSE_MS = 2_000;
 
  @param bundle - base bundle path
 
+ @param recipe - dev-tools recipe the base guest runs before it shuts down
+
  @returns the finished base record
 
  @throws Error naming the first failure and what clean-up did
@@ -105,6 +111,7 @@ export async function buildBase({
   folder,
   note,
   qemuImgSourceSha256,
+  recipe,
   uuid,
 }: {
   readonly alias: string;
@@ -113,6 +120,7 @@ export async function buildBase({
   readonly folder: string;
   readonly note: HostNoteMaking;
   readonly qemuImgSourceSha256: string;
+  readonly recipe: DevToolsRecipe;
   readonly uuid: string;
 },): Promise<UtmBaseRecord> {
   try {
@@ -252,6 +260,23 @@ open -g -a /Applications/UTM.app ${posixQuote(bundle,)}`,
       keyPath: baseKey.privateKeyPath,
     },);
     /**
+     Answer of the dev-tools recipe the guest runs as root before anything
+     shapes it for copies.
+     */
+    const recipeRun = await runGuestSsh({
+      args: guestSshArgs({
+        address,
+        alias,
+        command: 'sudo --non-interactive -- sh -s',
+        keyPath: baseKey.privateKeyPath,
+      },),
+      input: recipe.script,
+    },);
+    if (recipeRun.exitCode !== 0) {
+      throw new Error(`the dev-tools recipe on the base guest failed with status ${String(recipeRun.exitCode,)}: ${recipeRun.stderr
+        .trim()}`,);
+    }
+    /**
      Guest command that strips netplan's hardware-address lines so a copy gets
      an address of its own.
      */
@@ -325,7 +350,10 @@ open -g -a /Applications/UTM.app ${posixQuote(bundle,)}`,
       efiSourceSha256,
       folder,
       imageSha256,
+      madeAt: new Date()
+        .toISOString(),
       qemuImgSourceSha256,
+      recipeDigest: recipe.digest,
       state: 'ready',
       uuid,
     };

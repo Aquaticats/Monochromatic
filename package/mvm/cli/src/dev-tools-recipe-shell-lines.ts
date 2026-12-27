@@ -91,7 +91,8 @@ export function devToolsRecipeTemplateOf({
    Toolchain's own executable folder.
    */
   const toolchainBin = `${DEV_TOOLS_RUSTUP_HOME}/toolchains/${pins.rust
-    .release}-x86_64-unknown-linux-gnu/bin`;
+    .release}-${pins.rust
+    .target}/bin`;
   /**
    Destination fields of the compiled Git archive, when given.
    */
