@@ -98,29 +98,42 @@ Every check id,
 title and result is in
 [e2e-checks.txt](music-player-0.2.1-alpha.4-desktop-used-like-a-person/e2e-checks.txt).
 The not-injectable check was `double-shift/repeat`.
-The failures were:
+The coordinating session decided (**Written by Claude**) that the red checks are no reason against publishing:
+the same package and the same test code ran against the released 0.2.1-alpha.3,
+in `/home/user/temp/agent/desktop-e2e-control-with-released-alpha-3-2026-12-27/keep/e2e.stdout`,
+with 140 passed,
+7 failed and 1 not injectable.
 
-- `states/reading` timed out waiting for the reading state.
-  Its failure evidence shows the layout state with `deck_disabled` true but `first_run_title` empty,
-  and no state line with `Reading your library`.
-- `music-folder-cache/step-1-hidden-folder-and-music-untouched` read only `01 One` as the title list,
-  although the session log shows the pointer moved to `02 Two` on the row below.
-  Four titles were missing.
-- `music-folder-cache/step-2-restart-list-files-and-no-open-before-play` expected the one-title list of step 1
-  and found all five titles after the restart.
-- `music-folder-cache/no-carry-over-from-private-cache` found no log line
-  `deleted legacy plain peak cache file`.
-  That phrase exists only in the end-to-end source,
+- Red on both released alpha.3 and alpha.4:
+  `states/reading`,
+  `music-folder-cache/no-carry-over-from-private-cache`,
+  `music-folder-cache/step-5-readonly-list-play-and-responsive`,
+  `music-folder-cache/step-5-readonly-settings-line`,
+  `music-folder-cache/step-6-kill-keeps-written-levels` and
+  `music-folder-cache/step-6-restart-measures-only-the-rest`.
+  The control run on alpha.3 also had `session/wide` red
+  (`Alt+1` left the keyboard on `track-list`,
+  not the folder list);
+  that check passed on alpha.4.
+  The alpha.4 failure evidence showed the layout state with `deck_disabled` true but
+  `first_run_title` empty for `states/reading`;
+  no `deleted legacy plain peak cache file` line for `no-carry-over`,
+  whose phrase exists only in the end-to-end source,
   not in `package/music-player/desktop-app/src`;
-  commit `c8758d79947` removed code that served older versions.
-- `music-folder-cache/step-5-readonly-list-play-and-responsive` and
-  `music-folder-cache/step-5-readonly-settings-line` found no failed facts write and no Settings line.
-  The session ran as root,
-  which can write into the read-only folder,
-  so the runbook's `setpriv` bounding of `dac_override` was not applied.
-- `music-folder-cache/step-6-kill-keeps-written-levels` and
-  `music-folder-cache/step-6-restart-measures-only-the-rest` found no level written into the facts file
-  before SIGKILL landed while measuring 2000 tracks.
+  no failed facts write and empty folder-write Settings line for the read-only step,
+  because the session ran as root without the runbook's `setpriv` bounding of `dac_override`;
+  and no level written before SIGKILL for the kill step.
+  Because all six are red on the released alpha.3 with the same test code,
+  they are not alpha.4-specific faults.
+- Red only on alpha.4:
+  `music-folder-cache/step-1-hidden-folder-and-music-untouched` and
+  `music-folder-cache/step-2-restart-list-files-and-no-open-before-play`.
+  The player was right:
+  its log says `folder walk finished tracks=5`,
+  and the picture `cache-a-1-music-folder-cache-step-1-first-open.png` shows five songs.
+  The check read one key too early and saw only `01 One`;
+  the second failure came from the same one-title list.
+  Another agent mends those checks.
 
 The rest of the suite passed,
 including playback,
