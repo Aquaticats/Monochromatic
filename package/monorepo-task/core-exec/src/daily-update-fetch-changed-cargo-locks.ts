@@ -11,7 +11,7 @@
 
 import {
   INSTALL_TIMEOUT_MS,
-  launcherExec,
+  programCommand,
 } from './daily-update-plan-shapes.ts';
 import type {
   DailyUpdateEffects,
@@ -89,7 +89,7 @@ export async function fetchChangedCargoLocks({
    The install bound covers the same cold registry downloads as the update's other installs, and the direct Node entry
    takes the package directories as its own arguments so one fetch covers only the changed locks.
    */
-  const task = launcherExec({
+  const task = programCommand({
     words: [
       'node',
       FETCH_RUST_DEPENDENCIES_PROGRAM,

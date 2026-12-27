@@ -11,10 +11,10 @@
 export {
   atStepStart,
   dailyUpdateGroups,
-  ENVIRONMENT_LAUNCHER_SCRIPT,
+  GRADLE_CHECKSUMS_STEP_PROGRAM,
   INSTALL_TIMEOUT_MS,
-  launcherExec,
   pantsTask,
+  programCommand,
   type PathSelector,
   type PeerHold,
   RESOLVE_TIMEOUT_MS,
@@ -23,6 +23,10 @@ export {
   type UpdateGroup,
   type UpdateStep,
 } from './daily-update-plan.ts';
+export {
+  CHECKOUT_FOLDERS_ON_SEARCH_PATH,
+  searchPathWithCheckoutFolders,
+} from './daily-update-checkout-folders-on-search-path.ts';
 export {
   absoluteOf,
   type CommandOutcome,

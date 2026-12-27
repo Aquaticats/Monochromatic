@@ -42,7 +42,7 @@ const unchanged = 'package/cargo-shadow/cli';
  */
 const typesOnly = 'package/a/types';
 /**
- The command the update is expected to run, up to its directory arguments: the launcher running the direct Node entry.
+ The command the update is expected to run, up to its directory arguments: the direct Node entry.
  */
 const acquire = ['node', FETCH_RUST_DEPENDENCIES_PROGRAM,] as const;
 /**
@@ -92,7 +92,7 @@ async function exercise({
       [`${wrapper}/Cargo.toml`]: '[package]',
     },
     edits: {
-      'launcher exec -- cargo-shadow update': {
+      'cargo-shadow update': {
         [`${wrapper}/Cargo.lock`]: moveRust ? changed : existing,
         [`${fuzz}/Cargo.lock`]: moveRust ? changed : existing,
         [`${typesOnly}/Cargo.lock`]: moveTypes ? changed : existing,
@@ -120,7 +120,7 @@ async function exercise({
         downloads.push(words,);
         order.push('fetch',);
         if (failure === 'throw')
-          throw new Error('launcher failed to start',);
+          throw new Error('the program failed to start',);
         const ran = await effects.runCommand(command,);
         await delay(DOWNLOAD_MS,);
         order.push('fetched',);
@@ -191,7 +191,7 @@ await describe({
         const notice = world.notifications.map(note => note.body,).join('\n',);
         expect(notice,).toContain('fetch-rust-dependencies-that-are-missing.ts',);
         expect(notice,).toContain(fuzz,);
-        expect(notice,).toContain(failure === 'throw' ? 'launcher failed to start' : 'archive unavailable',);
+        expect(notice,).toContain(failure === 'throw' ? 'the program failed to start' : 'archive unavailable',);
         if (failure === 'timeout')
           expect(notice,).toContain('timed out',);
       },
