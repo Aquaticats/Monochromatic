@@ -507,14 +507,16 @@ function mergeAt(
    Shared bucket of every input.
    */
   const bucket = bucketOf(present,);
-  if ((kind !== 'other') && (bucket.kind === 'mixed'))
-    return last;
-  if (depth >= maxDepth) {
+  /**
+   Whether mismatched container kinds exempt the position from the cap.
+   */
+  const mismatched = (kind !== 'other') && (bucket.kind === 'mixed');
+  if (!mismatched && (depth >= maxDepth)) {
     if (onMaxDepth === undefined)
       throw new ModelMaxDepthError(maxDepth,);
     return onMaxDepth(present,);
   }
-  if (kind === 'other')
+  if ((kind === 'other') || (bucket.kind === 'mixed'))
     return last;
   /**
    Child merge one level deeper, shared by records and Maps.
