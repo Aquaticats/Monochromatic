@@ -636,7 +636,7 @@ fn several_fillings_hold_open_files_under_the_bound() {
     let sampler = std::thread::spawn(move || {
         while !sampler_stop.load(std::sync::atomic::Ordering::SeqCst) {
             let open: usize = std::fs::read_dir("/proc/self/fd")
-                .map(|it| it.count())
+                .map(|it| return it.count())
                 .unwrap_or(0);
             let old: usize = sampler_peak.load(std::sync::atomic::Ordering::SeqCst);
             if open > old {
