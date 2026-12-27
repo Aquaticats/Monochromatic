@@ -105,7 +105,7 @@ component FactLine inherits Rectangle {
                 accessible-role: text;
             }
         }
-        if root.fact.kind == 3 : Text {
+        if root.fact.kind == 3 : file-name := Text {
             text: root.fact.value;
             color: Theme.on-surface;
             font-size: Theme.title-medium;
@@ -113,7 +113,7 @@ component FactLine inherits Rectangle {
             wrap: char-wrap;
             accessible-role: text;
         }
-        if root.fact.kind == 4 : Text {
+        if root.fact.kind == 4 : folder := Text {
             text: root.fact.value;
             color: Theme.on-surface-variant;
             font-size: Theme.body-medium;

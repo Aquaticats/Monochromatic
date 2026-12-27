@@ -278,7 +278,17 @@ fn flac_bytes(comments: &[String]) -> Vec<u8> {
         (payload.len() & 0xff) as u8,
     ]);
     out.extend_from_slice(&payload);
-    out.extend_from_slice(&[0xFF, 0xF8, 0xCA, 0x18, 0x00, 0x00, 0, 0, 0, 0, 0, 0]);
+    let mut frame = vec![0xFF, 0xF8, 0xCA, 0x18, 0x00];
+    let mut crc: u8 = 0;
+    for byte in &frame {
+        crc ^= *byte;
+        for _ in 0..8 {
+            crc = if crc & 0x80 != 0 { (crc << 1) ^ 0x07 } else { crc << 1 };
+        }
+    }
+    frame.push(crc);
+    out.extend_from_slice(&frame);
+    out.extend_from_slice(&[0u8; 6]);
     return out;
 }
 
