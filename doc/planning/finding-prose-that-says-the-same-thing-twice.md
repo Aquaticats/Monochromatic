@@ -373,8 +373,8 @@ it gave the same yes or no each time.
 
 - In 38 of the 300 reported groups the whole paragraphs say the same,
   and in 204 more they share one full statement and add others.
-- None of the 200 pairs from below the cut-off says wholly the same,
-  but the share with one common statement is about half between 0.55 and 0.72.
+- Of the 200 pairs from below the cut-off one says wholly the same,
+  but 66 of the 120 between 0.55 and 0.72 have a full statement in common.
   So the report misses most of those.
 
 A paragraph is therefore too coarse,
