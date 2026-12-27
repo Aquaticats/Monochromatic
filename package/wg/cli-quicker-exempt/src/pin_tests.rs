@@ -363,6 +363,7 @@ fn assert_marks_from_child(
         .arg("--exact")
         .arg("pin_tests::socket_child")
         .arg("--nocapture")
+        .stdin(Stdio::null())
         .env(CHILD_FLAG, "1")
         .env(EXPECTED_MARK, expected_mark.to_string());
     // SAFETY: callback uses only async-signal-safe libc calls before immediate exec.
