@@ -243,8 +243,12 @@ await describe({
              */
             const standInFolder = join(repository.home, 'stand-in-podman',);
             await mkdir(standInFolder, { recursive: true, },);
-            await writeFile(join(standInFolder, 'podman',), '#!/bin/sh\nexit 0\n',);
-            await chmod(join(standInFolder, 'podman',), 0o700,);
+            /**
+             The stand-in podman that must lose against the run's own.
+             */
+            const standInPodman = join(standInFolder, 'podman',);
+            await writeFile(standInPodman, '#!/bin/sh\nexit 0\n',);
+            await chmod(standInPodman, 0o700,);
             /**
              What Pi is handed for the run.
              */
@@ -257,7 +261,7 @@ await describe({
               .find(function holdsPodman(folder,) {
                 return existsSync(join(folder, 'podman',),);
               },);
-            expect(existsSync(join(standInFolder, 'podman',),),).toBe(true,);
+            expect(existsSync(standInPodman,),).toBe(true,);
             expect(chosenFolder,).toBe(join(built.runFolder, 'bin',),);
           },
         },),
