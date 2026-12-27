@@ -169,6 +169,8 @@ if [[ -z ${__folder_variables_loaded-} ]]; then
   __folder_variables_applied_ready=0
   export FOLDER_VARIABLES_HOOK=1
   __folder_variables_chain cd
+  __folder_variables_chain pushd
+  __folder_variables_chain popd
   if [[ ${PROMPT_COMMAND[*]-} != *__folder_variables_prompt* ]]; then
     if [[ $(declare -p PROMPT_COMMAND 2> /dev/null) == 'declare -a'* ]]; then
       PROMPT_COMMAND+=(__folder_variables_prompt)

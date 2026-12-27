@@ -150,3 +150,49 @@ fn second_zsh_and_fish_hooks_work_in_either_order() {
         }
     }
 }
+
+fn bash_pushd_popd_before() -> String {
+    return String::from(
+        "pushd() { builtin pushd \"$@\" || return; export SECOND_RAN=1; }\npopd() { builtin popd \"$@\" || return; export SECOND_RAN=1; }",
+    );
+}
+
+fn bash_pushd_popd_after() -> String {
+    return String::from(
+        "__second_previous_pushd=$(declare -f pushd || true)\nif [[ -n $__second_previous_pushd ]]; then\n  eval \"${__second_previous_pushd/#pushd ()/__second_previous_pushd_real ()}\"\n  pushd() { __second_previous_pushd_real \"$@\" || return; export SECOND_RAN=1; }\nelse\n  pushd() { builtin pushd \"$@\" || return; export SECOND_RAN=1; }\nfi\n__second_previous_popd=$(declare -f popd || true)\nif [[ -n $__second_previous_popd ]]; then\n  eval \"${__second_previous_popd/#popd ()/__second_previous_popd_real ()}\"\n  popd() { __second_previous_popd_real \"$@\" || return; export SECOND_RAN=1; }\nelse\n  popd() { builtin popd \"$@\" || return; export SECOND_RAN=1; }\nfi",
+    );
+}
+
+#[test]
+fn bash_pushd_and_popd_wrappers_work_with_another_hook_in_either_order() {
+    for (name, lines, after) in [
+        ("before", bash_pushd_popd_before(), false),
+        ("after", bash_pushd_popd_after(), true),
+    ] {
+        let world: World = world(Some(ALLOWED));
+        let project: PathBuf = folder(&world, "work/proj");
+        write_project(&project, r#"{ "HCLOUD_LOCATION": "nbg1" }"#);
+        let mut session: Session = if after {
+            Session::start(Shell::Bash, &world, &[], &[lines])
+        } else {
+            Session::start(Shell::Bash, &world, &[lines], &[])
+        };
+        let answer_1 = session.type_line(&format!(
+            "pushd {} && printf 'VAL=<%s> SECOND=<%s>\\n' \"$HCLOUD_LOCATION\" \"$SECOND_RAN\"",
+            project.display()
+        ));
+        assert!(
+            answer_1.text.contains("VAL=<nbg1> SECOND=<1>"),
+            "{name}: {}",
+            answer_1.text
+        );
+        let answer_2 = session.type_line(
+            "popd && printf 'VAL=<%s> SECOND=<%s>\\n' \"$HCLOUD_LOCATION\" \"$SECOND_RAN\"",
+        );
+        assert!(
+            answer_2.text.contains("VAL=<> SECOND=<1>"),
+            "{name}: {}",
+            answer_2.text
+        );
+    }
+}
