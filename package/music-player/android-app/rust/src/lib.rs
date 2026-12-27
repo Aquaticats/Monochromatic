@@ -168,13 +168,6 @@ mod read_ahead_held_file;
 /// ```
 mod cache_budget_jni;
 /// What:
-///      `mod file_facts_jni;` declares the JNI exports that read a file's facts and give the finished D188 rows.
-/// Why:
-///       File details takes its rows from the shared `audio-file-facts` package;
-///      the exports also compile on the host
-///      so the JVM tests can call the same bridge.
-mod file_facts_jni;
-/// What:
 ///      `mod engine_worker;` declares the `engine_worker` child module
 ///           (`engine_worker.rs`),
 ///  the background thread the engine drives.
@@ -230,6 +223,13 @@ mod engine_worker_late_gain;
 /// ```
 #[cfg(any(target_os = "android", test))]
 mod error;
+/// What:
+///      `mod file_facts_jni;` declares the JNI exports that read a file's facts and give the finished D188 rows.
+/// Why:
+///       File details takes its rows from the shared `audio-file-facts` package;
+///      the exports also compile on the host
+///      so the JVM tests can call the same bridge.
+mod file_facts_jni;
 /// What:
 ///      `mod fingerprint;` declares the `fingerprint` child module
 ///           (`fingerprint.rs`),

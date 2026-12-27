@@ -11,6 +11,15 @@
 //! Kotlin only adds what Android knows and
 //! draws the rows.
 
+/// Import the panic-guarded JNI body runner and the shared string reader.
+use crate::jni_call::{
+    JniBody,
+    run_with_env,
+};
+/// Import the borrowed environment type and its callable wrapper.
+use jni::EnvUnowned;
+/// Import the JNI error result type used by the helper bodies.
+use jni::errors::Result as JniResult;
 /// Import the Java string wrapper for the extension and the app-known values.
 use jni::objects::{
     JClass,
@@ -22,15 +31,6 @@ use jni::sys::{
     jint,
     jlong,
     jstring,
-};
-/// Import the borrowed environment type and its callable wrapper.
-use jni::EnvUnowned;
-/// Import the JNI error result type used by the helper bodies.
-use jni::errors::Result as JniResult;
-/// Import the panic-guarded JNI body runner and the shared string reader.
-use crate::jni_call::{
-    JniBody,
-    run_with_env,
 };
 /// Import the shared fact reader,
 /// its finished row types,
@@ -65,7 +65,9 @@ use std::os::fd::{
 /// declare function nativeReadAudioFileFacts(fd: number, extension: string): bigint;
 /// ```
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeReadAudioFileFacts<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeReadAudioFileFacts<
+    'local,
+>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     fd: jint,
@@ -154,7 +156,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeRea
 /// declare function nativeReleaseAudioFileFacts(handle: bigint): void;
 /// ```
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeReleaseAudioFileFacts<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeReleaseAudioFileFacts<
+    'local,
+>(
     _env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,
@@ -188,7 +192,9 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeRel
 ///   durationSecs: number, truePeak: string, playbackLevel: string): string | null;
 /// ```
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeOrderedFacts<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeOrderedFacts<
+    'local,
+>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     handle: jlong,
@@ -258,11 +264,12 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeOrd
                 Some(self.size_bytes as u64)
             };
             /// Optional duration for the shared package.
-            let duration_value: Option<f64> = if self.duration_secs.is_nan() || self.duration_secs < 0.0 {
-                None
-            } else {
-                Some(self.duration_secs)
-            };
+            let duration_value: Option<f64> =
+                if self.duration_secs.is_nan() || self.duration_secs < 0.0 {
+                    None
+                } else {
+                    Some(self.duration_secs)
+                };
             // What: `KnownByTheApp` carries the values Android alone knows into the shared ordering.
             // Why: The shared package mixes them with tags in the one D188 list.
             let app = KnownByTheApp {
@@ -331,11 +338,7 @@ fn encode_groups(groups: &[FactGroup]) -> String {
         for row in &group.rows {
             write_text(&mut out, &row.label);
             write_text(&mut out, &row.value);
-            out.push(if row.stands_below_its_label {
-                '1'
-            } else {
-                '0'
-            });
+            out.push(if row.stands_below_its_label { '1' } else { '0' });
         }
     }
     return out;
