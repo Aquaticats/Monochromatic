@@ -405,8 +405,13 @@ task once more when all of these hold:
   which is how the helper knows the
   crate's own program had not printed anything yet.
 
-It prints `Pants lost a digest before the crate's program began; starting this crate's test task once more
-(workaround for Pants 2.34.0)` into the crate's output group and runs the task one more time.
+It prints this line into the crate's output group and runs the task one more time:
+
+```text
+# core-exec crate group output on the restarted attempt
+Pants lost a digest before the crate's program began; starting this crate's test task once more (workaround for Pants 2.34.0)
+```
+
 It does not restart a task when the crate's program already printed anything,
 when another answer appears,
 or when a green crate is judged.
