@@ -5341,9 +5341,9 @@ which of them was this tool's and which was a person's is exactly what the missi
 
 ### Old copies of this repository's tools
 
-The rule,
-in the owner's words:
-"No older repo-maintained tools should ever exist when newer is present."
+Only the newest copy of a repository-maintained tool is kept:
+no older copy of one of this repository's tools exists while a newer one is present
+([the owner's rule and decision](../../../doc/decision/file-enforcer-rust-rewrite.md#toolchain-mpm-shadow)).
 An old copy is a regular file in the shared cargo bin directory (`$CARGO_HOME/bin`,
 default `~/.cargo/bin`) that is named like a bin the scope's lock declares for a repository-published tool and that chromapm did not install.
 Repository-published has the meaning of the section "Cargo tool installs":
@@ -5369,15 +5369,12 @@ as the headings of this section describe.
 
 #### The order
 
-The owner chose "Re-point,
-then remove":
-"After its own newest copy is installed:
-links in known places (~/.local/bin,
-every checkout's .cache/*-bin,
-the global farm) that target an old copy are re-pointed to the managed copy;
-then the old copy and its cargo record are removed,
-each action printed."
-The cost the owner accepted:
+After its own newest copy is installed,
+`install` re-points links in known places that target an old copy to the managed copy,
+then removes the old copy and its cargo record,
+printing each action
+([the owner's choice and cost](../../../doc/decision/file-enforcer-rust-rewrite.md#toolchain-mpm-shadow)).
+The cost accepted:
 chromapm edits links it did not create,
 but only links that resolve to an old copy of this repository's own tool.
 Every `install`,
