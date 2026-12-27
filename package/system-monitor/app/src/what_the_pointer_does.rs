@@ -6,10 +6,13 @@
 //!     KDE's file manager.
 //!     Read from its source on 2026-12-25
 //!     (`src/kitemviews/kitemlistcontroller.cpp` of commit 71e180d) and written anew here:
-//!     a click selects one graph,
+//!     a click selects one graph instead of the others,
 //!     Control or the mark in the corner adds and takes away,
 //!     Shift reaches from the last one to this one,
 //!     and a box starts between graphs.
+//!     A plain click on a page without any selection is different from Dolphin:
+//!     it selects nothing,
+//!     because a person looks at graphs far more often than they arrange them.
 //!     Dolphin has no moving and no resizing of single items,
 //!     so those follow this program's own rules.
 //!
@@ -62,7 +65,6 @@ use crate::page::{
 /// ```
 use crate::placing::{
     Area,
-    Landing,
     Spot,
     landing,
 };
@@ -151,6 +153,10 @@ impl Page {
         }
         let was_selected: bool = self.selection.is_selected(id);
         let is_plain: bool = !held.shift && !adds;
+        // The menu works on selected graphs, so the right button always selects.
+        let only_looks: bool =
+            is_plain && button == Button::Left && self.selection.selected().is_empty();
+        let is_corner: bool = matches!(under, Under::Corner(_));
         if is_plain && !was_selected {
             self.selection.clear();
         }
@@ -158,7 +164,10 @@ impl Page {
             self.selection.end_range();
         }
         self.selection.set_current(id);
-        if adds && !held.shift && button == Button::Left && !matches!(under, Under::Corner(_)) {
+        if only_looks && !is_corner {
+            // Shift+click reaches from here, although this graph is not selected.
+            self.selection.begin_range(id);
+        } else if adds && !held.shift && button == Button::Left && !is_corner {
             self.selection.toggle(id);
             self.selection.begin_range(id);
         } else if !held.shift || !self.selection.has_range() {
@@ -172,6 +181,7 @@ impl Page {
             Under::Corner(_) => Doing::Resizing {
                 id,
                 size: self.size_in_twelfths(id),
+                is_selected_for_this: only_looks,
             },
             _ => Doing::Pressed {
                 at: spot,
@@ -212,18 +222,22 @@ impl Page {
                 id,
                 ..
             } if (spot.x - at.x).abs() + (spot.y - at.y).abs() >= DRAG_STARTS_AFTER => {
-                // A click with Control or on the mark can have taken this graph out just now.
+                let is_selected_for_this: bool = self.selection.selected().is_empty();
+                // A plain click did not select it, or one with Control or on the mark took it out just now.
                 if !self.selection.is_selected(id) {
                     self.selection.select(id);
                 }
                 Doing::Moving {
                     at: spot,
+                    is_selected_for_this,
                 }
             }
             Doing::Moving {
+                is_selected_for_this,
                 ..
             } => Doing::Moving {
                 at: spot,
+                is_selected_for_this,
             },
             Doing::Boxing {
                 from,
@@ -233,7 +247,9 @@ impl Page {
             Doing::Resizing {
                 id,
                 size,
+                is_selected_for_this,
             } => Doing::Resizing {
+                is_selected_for_this,
                 id,
                 size: match self.area_of(id) {
                     Some(area) => self.size.twelfths(spot.x - area.x, spot.y - area.y),
@@ -316,6 +332,7 @@ impl Page {
             }
             Doing::Moving {
                 at,
+                is_selected_for_this,
             } => {
                 if let Some(place) = landing(self.places(), self.size, at) {
                     let ids: Vec<i32> = self.selected();
@@ -323,15 +340,18 @@ impl Page {
                     move_to(&mut self.arrangement, &ids, place.before);
                     self.remember(old);
                 }
+                self.let_go_after(is_selected_for_this);
             }
             Doing::Resizing {
                 size,
+                is_selected_for_this,
                 ..
             } => {
                 let ids: Vec<i32> = self.selected();
                 let old: Arrangement = self.arrangement.clone();
                 resize(&mut self.arrangement, &ids, Some(size.0), Some(size.1));
                 self.remember(old);
+                self.let_go_after(is_selected_for_this);
             }
             _ => {}
         }
@@ -354,58 +374,27 @@ impl Page {
                 true
             }
             Doing::Moving {
+                is_selected_for_this,
                 ..
             }
             | Doing::Resizing {
+                is_selected_for_this,
                 ..
-            } => true,
+            } => {
+                self.let_go_after(is_selected_for_this);
+                true
+            }
         };
     }
 
-    /// The box that is being drawn.
-    pub fn drawn_box(&self) -> Option<Area> {
-        return match &self.doing {
-            Doing::Boxing {
-                from,
-                to,
-                ..
-            } => Some(Area::between(*from, *to)),
-            _ => None,
-        };
-    }
-
-    /// Where the graphs that are being moved would go.
-    pub fn landing(&self) -> Option<Landing> {
-        return match &self.doing {
-            Doing::Moving {
-                at,
-            } => landing(self.places(), self.size, *at),
-            _ => None,
-        };
-    }
-
-    /// The outline a graph that is being resized would have.
-    pub fn new_outline(&self) -> Option<Area> {
-        let Doing::Resizing {
-            id,
-            size,
-        } = &self.doing
-        else {
-            return None;
-        };
-        let old: Area = self.area_of(*id)?;
-        let new: Area = self.size.area(&crate::placing::Placed {
-            id: *id,
-            left: 0,
-            top: 0,
-            width: u32::from(size.0),
-            height: u32::from(size.1),
-        });
-        return Some(Area {
-            width: new.width,
-            height: new.height,
-            ..old
-        });
+    /// Ends a selection that was there only for a drag.
+    fn let_go_after(
+        &mut self,
+        is_selected_for_this: bool,
+    ) {
+        if is_selected_for_this {
+            self.selection.clear();
+        }
     }
 }
 

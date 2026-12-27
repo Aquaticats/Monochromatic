@@ -85,6 +85,16 @@ fn a_note_can_be_read_again() {
     place.note = window(900.0, 700.0);
     place.write();
     assert_eq!(WindowPlace::in_file(file.clone()).note, place.note);
+    // Version 0.2.0 noted a window without a title bar too, and the next one opened like that.
+    std::fs::write(&file, "maximized = true\nfullscreen = true\n").expect("a file");
+    let old: Note = WindowPlace::in_file(file.clone()).note;
+    assert_eq!(
+        old,
+        Note {
+            maximized: true,
+            ..Note::default()
+        }
+    );
     std::fs::write(&file, "width = \"wide\"").expect("a file");
     assert_eq!(WindowPlace::in_file(file).note, Note::default());
 }

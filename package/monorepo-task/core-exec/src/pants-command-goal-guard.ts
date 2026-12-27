@@ -33,7 +33,7 @@ import {
   REFUSAL_EXIT_CODE,
 } from './pants-goal-refusal.ts';
 import {
-  replaceWithPants,
+  replaceWithProgram,
 } from './pants-hand-over.ts';
 import {
   PantsStartError,
@@ -113,7 +113,7 @@ if (refusal === NO_REFUSAL) {
       environment: process.env,
       processIds: `${String(process.pid,)} ${String(process.ppid,)}`,
     },);
-    replaceWithPants({
+    replaceWithProgram({
       program: start.program,
       words,
       environment: start.environment,

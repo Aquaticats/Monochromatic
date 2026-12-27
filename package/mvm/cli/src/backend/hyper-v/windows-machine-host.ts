@@ -1,8 +1,7 @@
 /**
- Commands and files in a ready Windows machine under Hyper-V through PowerShell
- Direct: the password stays on the Windows computer, both streams and the exit
- status come back apart with every byte, and pushes and pulls compare the
- content by its SHA-256 hash.
+ Files and the marker of a ready Windows machine under Hyper-V through
+ PowerShell Direct: pushes and pulls compare the content by its SHA-256 hash,
+ so every byte arrives unchanged.
 
  @module
  */
@@ -13,14 +12,11 @@ import {
 } from 'node:crypto';
 import { readFile, } from 'node:fs/promises';
 
-import type { ExecResult, } from '../../exec.ts';
 import type { HostNoteReady, } from '../hosts/host-note-json.ts';
 import { readHostText, } from '../hosts/host-files.ts';
 import {
-  NOT_WINDOWS_EXEC_RESULT,
   NOT_WINDOWS_GUEST_FILE_FACTS,
   NOT_WINDOWS_MACHINE_MARKER,
-  parseWindowsExecResult,
   parseWindowsGuestFileFacts,
   parseWindowsMachineMarker,
   type WindowsMachineMarker,
@@ -35,7 +31,6 @@ import {
   cleanWindowsMachineHostFile,
   runWindowsMachineHostScript,
 } from './windows-machine-host-script.ts';
-import { windowsMachineExecScript, } from './windows-machine-guest-scripts.ts';
 import {
   dataLinesText,
   windowsMachinePullScript,
@@ -89,129 +84,6 @@ export async function windowsMachineMarkerOf({
 }
 
 //endregion Marker
-
-//region Standard input
-
-/**
- Reads this process's whole standard input as bytes and answers it base64
- encoded, empty text when no input was given.
-
- @returns base64 text of standard input
-
- @example
- ```ts
- const input = await forwardedStandardInputBase64();
- ```
- */
-async function forwardedStandardInputBase64(): Promise<string> {
-  /**
-   Pieces read from this process's standard input.
-   */
-  const pieces: Buffer[] = [];
-  for await (const piece of process.stdin) {
-    pieces.push(
-      Buffer.isBuffer(piece,)
-        ? piece
-        : Buffer.from(
-          String(piece,),
-          'utf8',
-        ),
-    );
-  }
-  return Buffer.concat(pieces,)
-    .toString('base64',);
-}
-
-//endregion Standard input
-
-//region Commands
-
-/**
- Runs one command in a ready Windows machine through PowerShell Direct and
- answers both streams and its exit code.
-
- @param alias - SSH alias of the host
-
- @param name - machine name
-
- @param note - ready note of the machine
-
- @param standardInput - `end` gives an empty standard input, `forward` this process's own
-
- @param words - words the caller gave after `--`
-
- @returns captured stdout, stderr and exit code
-
- @example
- ```ts
- await windowsMachineExec({ alias: 'x13-win', name: 'win-1', note, words: ['Write-Output', 'hi'] });
- ```
- */
-export async function windowsMachineExec({
-  alias,
-  name,
-  note,
-  standardInput = 'end',
-  words,
-}: {
-  readonly alias: string;
-  readonly name: string;
-  readonly note: HostNoteReady;
-  readonly standardInput?: 'end' | 'forward';
-  readonly words: readonly string[];
-},): Promise<ExecResult> {
-  /**
-   Marker of the Windows machine, holding its credentials path.
-   */
-  const marker = await windowsMachineMarkerOf({
-    alias,
-    folder: note.folder,
-  },);
-  /**
-   Inner guest script running the command.
-   */
-  const inner = windowsMachineExecScript({
-    machineId: note.machineId,
-    words,
-  },);
-  /**
-   Forwarded standard input, base64 when the call asked for it.
-   */
-  const forwarded = (standardInput === 'forward')
-    ? await forwardedStandardInputBase64()
-    : '';
-  /**
-   What the host script answered.
-   */
-  const answer = await runWindowsMachineHostScript({
-    alias,
-    folder: note.folder,
-    label: 'exec',
-    script: windowsGuestHostScript({
-      credentialsPath: marker.credentialsPath,
-      innerScript: inner,
-    },),
-    ...(forwarded === '' ? {} : { input: forwarded, }),
-  },);
-  /**
-   Parsed command result, absent when the host script printed no complete lines.
-   */
-  const result = parseWindowsExecResult(answer.stdout,);
-  if (result === NOT_WINDOWS_EXEC_RESULT) {
-    throw new Error(`PowerShell Direct in Windows machine ${name} on host ${alias} printed no complete result with status ${String(answer.status,)}: ${answer.stderr
-      .trim()} ${answer.stdout
-        .trim()}`,);
-  }
-  return {
-    exitCode: result.exitCode,
-    stderr: result.stderr
-      .toString('utf8',),
-    stdout: result.stdout
-      .toString('utf8',),
-  };
-}
-
-//endregion Commands
 
 //region Files
 

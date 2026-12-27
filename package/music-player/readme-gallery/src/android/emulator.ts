@@ -227,6 +227,9 @@ export async function startEmulator(
         '--property=RuntimeMaxSec=1800',
         '--expand-environment=no',
         `--setenv=DISPLAY=${display ?? ''}`,
+        `--setenv=XAUTHORITY=${process.env
+          .XAUTHORITY
+          ?? ''}`,
         `--setenv=WAYLAND_DISPLAY=${waylandDisplay ?? ''}`,
         `--setenv=XDG_RUNTIME_DIR=${process.env
           .XDG_RUNTIME_DIR

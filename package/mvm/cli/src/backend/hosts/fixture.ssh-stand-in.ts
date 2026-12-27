@@ -99,6 +99,12 @@ const STANDIN_HYPER_V_GUEST_ADDRESS = '172.25.208.61';
 const HOST_PATH_PREFIX_ENV = 'MVM_FAKE_HOST_PATH_PREFIX';
 
 /**
+ Environment variable naming the largest piece of output the stand-in writes
+ to its standard output at once; unset writes the whole text once.
+ */
+const SSH_STDOUT_PIECE_CHARS_ENV = 'MVM_FAKE_SSH_STDOUT_PIECE_CHARS';
+
+/**
  Environment variable a test sets to remove one note, or the legacy notes file,
  just before the Windows stand-in reads it.
  */
@@ -276,6 +282,7 @@ type AliasVm = {
 type AliasWorld = {
   readonly cutOffOnStart?: boolean;
   readonly delayMs?: number;
+  readonly execEchoArgs?: boolean;
   readonly execStatus?: number;
   readonly execStderr?: string;
   readonly execStderrBase64?: string;
@@ -297,6 +304,16 @@ type AliasWorld = {
   readonly windowsIsoSource?: string;
   readonly hashDelayMs?: number;
   readonly directMode?: string;
+  readonly windowsExecChunks?: readonly {
+    readonly stream: string;
+    readonly text?: string;
+    readonly textBase64?: string;
+    readonly delayMs?: number
+  }[];
+  readonly windowsExecFailAfterChunks?: boolean;
+  readonly windowsExecHang?: boolean;
+  readonly windowsExecSessionFailures?: number;
+  readonly windowsExecSilentMs?: number;
   readonly windowsNeverAnswers?: boolean;
   readonly windowsStartFails?: string;
   readonly windowsCorruptTransfer?: boolean;
@@ -452,11 +469,34 @@ async function readWorld({
       ...((typeof parsed.directMode) === 'string' ? { directMode: parsed.directMode, } : {}),
       ...(parsed.windowsNeverAnswers === true ? { windowsNeverAnswers: true, } : {}),
       ...((typeof parsed.windowsStartFails) === 'string' ? { windowsStartFails: parsed.windowsStartFails, } : {}),
+      ...(parsed.windowsExecFailAfterChunks === true ? { windowsExecFailAfterChunks: true, } : {}),
+      ...(parsed.windowsExecHang === true ? { windowsExecHang: true, } : {}),
+      ...((typeof parsed.windowsExecSessionFailures) === 'number'
+        ? { windowsExecSessionFailures: parsed.windowsExecSessionFailures, }
+        : {}),
+      ...((typeof parsed.windowsExecSilentMs) === 'number'
+        ? { windowsExecSilentMs: parsed.windowsExecSilentMs, }
+        : {}),
+      ...(Array.isArray(parsed.windowsExecChunks)
+        ? {
+          windowsExecChunks: parsed.windowsExecChunks
+            .filter(isJsonValue,)
+            .map(function chunkOf(entry: Readonly<Record<string, unknown>>,) {
+              return {
+                delayMs: ((typeof entry.delayMs) === 'number') ? entry.delayMs : 0,
+                stream: ((typeof entry.stream) === 'string') ? entry.stream : 'O',
+                ...((typeof entry.text) === 'string' ? { text: entry.text, } : {}),
+                ...((typeof entry.textBase64) === 'string' ? { textBase64: entry.textBase64, } : {}),
+              };
+            },),
+        }
+        : {}),
       ...(parsed.windowsCorruptTransfer === true ? { windowsCorruptTransfer: true, } : {}),
       ...((typeof parsed.buildFailAt) === 'string' ? { buildFailAt: parsed.buildFailAt, } : {}),
       ...((stringArrayOf(parsed.bakeFailLines,)
         .length
         > 0) ? { bakeFailLines: stringArrayOf(parsed.bakeFailLines,), } : {}),
+      ...(parsed.execEchoArgs === true ? { execEchoArgs: true, } : {}),
       ...((typeof parsed.execStatus) === 'number' ? { execStatus: parsed.execStatus, } : {}),
       ...((typeof parsed.execStderr) === 'string' ? { execStderr: parsed.execStderr, } : {}),
       ...((typeof parsed.execStderrBase64) === 'string' ? { execStderrBase64: parsed.execStderrBase64, } : {}),
@@ -681,6 +721,61 @@ function quotedAfterAll({
       marker,
       cursor.from,
     );
+  }
+  return literals;
+}
+
+/**
+ Reads the single-quoted literals of one PowerShell array literal after a marker.
+
+ @param marker - text naming the array, ending at its ``@(``
+
+ @param script - script text
+
+ @returns the literals in order
+ */
+function quotedListAfter({
+  marker,
+  script,
+}: {
+  readonly marker: string;
+  readonly script: string;
+},): string[] {
+  /**
+   Literals read so far.
+   */
+  const literals: string[] = [];
+  /**
+   Position just after the marker.
+   */
+  const at = script.indexOf(marker,);
+  if (at === (-1))
+    return literals;
+  /**
+   Scan position after the marker.
+   */
+  let cursor = at + marker.length;
+  while (cursor < script.length) {
+    /**
+     Next character, which ends the array at its closing parenthesis.
+     */
+    const character = script.charAt(cursor,);
+    if (character === ')') {
+      break;
+    }
+    if (character === "'") {
+      /**
+       Literal read at this position.
+       */
+      const read = readQuoted({
+        open: cursor,
+        text: script,
+      },);
+      literals.push(read.text,);
+      cursor = read.next;
+      continue;
+    }
+    cursor += 1;
   }
   return literals;
 }
@@ -1541,6 +1636,31 @@ function findStateMachine({
 }
 
 /**
+ Writes standard output text in pieces of the size the environment names, so a
+ control sees a long line arrive in many chunks.
+
+ @param text - text to write
+ */
+function writeStdoutInPieces(text: string,): void {
+  /**
+   Largest piece written at once, zero when the test named none.
+   */
+  const pieceChars = Number(process.env[SSH_STDOUT_PIECE_CHARS_ENV] ?? '0');
+  if ((!Number.isInteger(pieceChars,)) || (pieceChars <= 0)) {
+    process.stdout
+      .write(text,);
+    return;
+  }
+  for (let at = 0; at < text.length; at += pieceChars) {
+    process.stdout
+      .write(text.slice(
+        at,
+        at + pieceChars,
+      ),);
+  }
+}
+
+/**
  Reads the exit status a cmd /c line in a PowerShell body names.
 
  @param body - PowerShell body text
@@ -1621,6 +1741,98 @@ function emulateWindowsCommandBody(body: string,): {
     stderr: '',
     stdout: '',
   };
+  /**
+   First word the newer several-word body names, empty when the body is the
+   older shape.
+   */
+  const commandName = body.includes('$mvmCommandName = ')
+    ? quotedAfter({
+      marker: '$mvmCommandName = ',
+      script: body,
+    },)
+    : '';
+  if (commandName !== '') {
+    /**
+     Arguments the newer body names as PowerShell values.
+     */
+    const args = quotedListAfter({
+      marker: '$mvmArguments = @(',
+      script: body,
+    },);
+    /**
+     Lowered command name.
+     */
+    const lowered = commandName.toLowerCase();
+    if ((lowered === 'cmd') || (lowered === 'cmd.exe')) {
+      /**
+       Position of the /c or /k switch among the arguments.
+       */
+      const switchAt = args.findIndex(function isSwitch(arg,) {
+        return (arg.toLowerCase() === '/c') || (arg.toLowerCase() === '/k');
+      },);
+      /**
+       Command line after the switch.
+       */
+      const cmdLine = (switchAt === (-1)) ? '' : args.slice(switchAt + 1,)
+        .join(' ',);
+      for (const part of cmdLine.split(' & ',)) {
+        /**
+         Trimmed command piece.
+         */
+        const piece = part.trim();
+        if (!piece.toLowerCase()
+          .startsWith('echo '))
+          continue;
+        /**
+         Echoed text without its redirection.
+         */
+        const text = piece.slice(5,);
+        if (text.includes('1>&2',))
+          streams.stderr += `${text.replace(
+            '1>&2',
+            '',
+          )
+            .trim()}\n`;
+        else
+          streams.stdout += `${text}\n`;
+      }
+      /**
+       Exit status the cmd line names.
+       */
+      let cmdStatus = 0;
+      for (const part of cmdLine.split(' & ',)) {
+        /**
+         Trimmed command piece.
+         */
+        const piece = part.trim();
+        if (piece.toLowerCase()
+          .startsWith('exit ')) {
+          /**
+           Numeric status named by the piece.
+           */
+          const value = Number(piece.slice(5,)
+            .trim(),);
+          if (Number.isFinite(value,))
+            cmdStatus = value;
+        }
+      }
+      return {
+        status: cmdStatus,
+        stderr: streams.stderr,
+        stdout: streams.stdout,
+      };
+    }
+    if (lowered === 'write-output') {
+      for (const arg of args) {
+        streams.stdout += `${arg}\n`;
+      }
+    }
+    return {
+      status: Number.isFinite(status,) ? status : 0,
+      stderr: streams.stderr,
+      stdout: streams.stdout,
+    };
+  }
   /**
    cmd /c argument the body names.
    */
@@ -1872,6 +2084,43 @@ async function runWindowsGuestInner({
         stderr: `machine ${machineId} not found\n`,
         stdout: '',
       };
+    if ((world.windowsExecSessionFailures ?? 0) > 0) {
+      /**
+       File counting sessions this stand-in failed before opening.
+       */
+      const failureFile = join(
+        state,
+        alias,
+        'exec-session-failures.txt',
+      );
+      /**
+       Failures counted so far.
+       */
+      const counted = Number(await (async function countFailures(): Promise<string> {
+        try {
+          return (await readFile(
+            failureFile,
+            'utf8',
+          )).trim() || '0';
+        }
+        catch (error: unknown) {
+          if (!Error.isError(error,))
+            throw error;
+          return '0';
+        }
+      })());
+      if (counted < (world.windowsExecSessionFailures ?? 0)) {
+        await writeFile(
+          failureFile,
+          String(counted + 1,),
+        );
+        return {
+          status: 1,
+          stderr: 'New-PSSession : The Hyper-V socket target process has ended\n',
+          stdout: '',
+        };
+      }
+    }
     /**
      Encoded body script.
      */
@@ -1887,6 +2136,14 @@ async function runWindowsGuestInner({
       'base64',
     )
       .toString('utf16le',);
+    await appendFile(
+      join(
+        state,
+        alias,
+        'exec-runs.jsonl',
+      ),
+      `${JSON.stringify({ at: Date.now(), },)}\n`,
+    );
     /**
      Emulated result of the body.
      */
@@ -1901,21 +2158,95 @@ async function runWindowsGuestInner({
      */
     const status = overridden ? (world.execStatus ?? 0) : emulated.status;
     /**
-     Standard output reported.
+     Standard output reported, or the native argument texts the world asks to
+     read back.
      */
-    const stdout = overridden ? (world.execStdout ?? '') : emulated.stdout;
+    const stdout = (world.execEchoArgs === true)
+      ? JSON.stringify(quotedListAfter({
+        marker: '$mvmNativeArguments = @(',
+        script: body,
+      },),)
+      : (overridden ? (world.execStdout ?? '') : emulated.stdout);
     /**
      Standard error reported, with the startup progress banner when the body
      does not silence progress before its first statement.
      */
     const stderr = (overridden ? (world.execStderr ?? '') : emulated.stderr)
       + (body.startsWith('$ProgressPreference = \'SilentlyContinue\'\n',) ? '' : WINDOWS_GUEST_PROGRESS_TEXT);
+    /**
+     Progress lines printed, flushed one by one.
+     */
+    const lines: string[] = [];
+    if (world.windowsExecHang === true) {
+      // The command started and never ended: the caller's interrupt or its
+      // start bound is what ends this stand-in's wait.
+      await delay(SILENT_HOLD_MS,);
+      return {
+        status: 0,
+        stderr: '',
+        stdout: '',
+      };
+    }
+    if (world.windowsExecSilentMs !== undefined) {
+      // Nothing arrives for a while before the command starts, as a Hyper-V
+      // socket that is slow to open would do.
+      await delay(world.windowsExecSilentMs,);
+    }
+    lines.push(`S ${String(4_242,)}`,);
+    for (const chunk of world.windowsExecChunks ?? []) {
+      if ((chunk.delayMs ?? 0) > 0) {
+        // oxlint-disable-next-line no-await-in-loop -- each chunk arrives after its own pause
+        await delay(chunk.delayMs ?? 0,);
+      }
+      /**
+       Chunk bytes.
+       */
+      const bytes = (chunk.textBase64 === undefined)
+        ? Buffer.from(
+          chunk.text ?? '',
+          'utf8',
+        )
+        : Buffer.from(
+          chunk.textBase64,
+          'base64',
+        );
+      lines.push(`${chunk.stream} ${bytes.toString('base64',)}`,);
+    }
+    if (world.windowsExecChunks === undefined) {
+      if (stdout !== '')
+        lines.push(`O ${Buffer.from(stdout,)
+          .toString('base64',)}`,);
+      if (stderr !== '')
+        lines.push(`E ${Buffer.from(stderr,)
+          .toString('base64',)}`,);
+    }
+    lines.push(`X ${String(status,)}`,);
     return {
       status: 0,
       stderr: '',
-      stdout: `MVM_EXIT ${String(status,)}\nMVM_OUT ${Buffer.from(stdout,)
-        .toString('base64',)}\nMVM_ERR ${Buffer.from(stderr,)
-          .toString('base64',)}\n`,
+      stdout: `${lines.join('\n',)}\n`,
+    };
+  }
+  if (inner.includes('# mvm-windows-stop')) {
+    /**
+     Guest process identifier the stop names.
+     */
+    const pid = numberAfter({
+      marker: '-ArgumentList ',
+      text: inner,
+    },);
+    await appendFile(
+      join(
+        state,
+        alias,
+        'stopped-pids.jsonl',
+      ),
+      `${JSON.stringify({ pid, },)}\n`,
+    );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'STOPPED\n',
     };
   }
   if (inner.includes('# mvm-windows-push')) {
@@ -2024,6 +2355,121 @@ async function runWindowsGuestInner({
 }
 
 //endregion Windows machines under Hyper-V
+
+/**
+ Unique sentinel the stand-in answers when the world asks it to stream no
+ chunks and the ordinary PowerShell emulation runs instead.
+ */
+const NO_STREAMED_STATUS: unique symbol = Symbol('the world asked for no streamed chunks',);
+
+/**
+ Streams one Windows exec stand-in's scripted chunks as progress lines while
+ the world asks for them, ending the ssh process at its own pace so a control
+ sees output before the command finishes and can interrupt it.
+
+ @param script - PowerShell script text the host received
+
+ @returns exit status, or {@link NO_STREAMED_STATUS} when the world asks for no streamed chunks
+ */
+async function streamStandInWindowsExec({ script, }: { readonly script: string; },): Promise<number | typeof NO_STREAMED_STATUS> {
+  if (!script.includes('# mvm-windows-guest-host'))
+    return NO_STREAMED_STATUS;
+  /**
+   Alias this call reaches.
+   */
+  const alias = process.env
+    .MVM_FAKE_HOST_ALIAS
+    ?? '';
+  /**
+   World this call runs in.
+   */
+  const world = await readWorld({
+    alias,
+    root: state,
+  },);
+  if (world.windowsExecChunks === undefined)
+    return NO_STREAMED_STATUS;
+  /**
+   Encoded inner guest script.
+   */
+  const encodedInner = quotedAfter({
+    marker: '$mvmInner = ',
+    script,
+  },);
+  /**
+   Decoded inner guest script.
+   */
+  const inner = Buffer.from(
+    encodedInner,
+    'base64',
+  )
+    .toString('utf16le',);
+  if (!inner.includes('# mvm-windows-exec'))
+    return NO_STREAMED_STATUS;
+  await appendFile(
+    join(
+      state,
+      alias,
+      'exec-runs.jsonl',
+    ),
+    `${JSON.stringify({ at: Date.now(), },)}\n`,
+  );
+  /**
+   Encoded command body.
+   */
+  const encodedBody = quotedAfter({
+    marker: '$mvmBody = ',
+    script: inner,
+  },);
+  /**
+   Decoded command body.
+   */
+  const body = Buffer.from(
+    encodedBody,
+    'base64',
+  )
+    .toString('utf16le',);
+  /**
+   Emulated result of the body.
+   */
+  const emulated = emulateWindowsCommandBody(body,);
+  /**
+   Status the command reports.
+   */
+  const status = world.execStatus ?? emulated.status;
+  if ((world.windowsExecSilentMs ?? 0) > 0)
+    await delay(world.windowsExecSilentMs ?? 0,);
+  process.stdout
+    .write(`S 4242\n`,);
+  for (const chunk of world.windowsExecChunks ?? []) {
+    if ((chunk.delayMs ?? 0) > 0) {
+      // oxlint-disable-next-line no-await-in-loop -- each chunk arrives after its own pause
+      await delay(chunk.delayMs ?? 0,);
+    }
+    /**
+     Chunk bytes.
+     */
+    const bytes = (chunk.textBase64 === undefined)
+      ? Buffer.from(
+        chunk.text ?? '',
+        'utf8',
+      )
+      : Buffer.from(
+        chunk.textBase64,
+        'base64',
+      );
+    process.stdout
+      .write(`${chunk.stream} ${bytes.toString('base64',)}\n`,);
+  }
+  if (world.windowsExecFailAfterChunks === true) {
+    process.stderr
+      .write('the Hyper-V socket target process has ended\n',);
+    return 1;
+  }
+  process.stdout
+    .write(`X ${String(status,)}\n`,);
+  return 0;
+}
 
 /**
  Emulates the PowerShell commands the host files use.
@@ -5140,14 +5586,19 @@ async function main(): Promise<number> {
       'utf8',
     );
     /**
+     Status the stand-in returned when it streamed the script's chunks itself.
+     */
+    const streamedStatus = await streamStandInWindowsExec({ script, },);
+    if (streamedStatus !== NO_STREAMED_STATUS)
+      return streamedStatus;
+    /**
      What the script answered.
      */
     const result = await runPowerShellScript({
       home,
       script,
     },);
-    process.stdout
-      .write(result.stdout,);
+    writeStdoutInPieces(result.stdout,);
     process.stderr
       .write(result.stderr,);
     return result.status;

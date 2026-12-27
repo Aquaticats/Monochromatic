@@ -114,26 +114,22 @@ Being worked on:
   Nobody waits less for it,
   since the app's own unit tests are the longest leg.
   Whether the split by task still fits is the question after that.
-- **A red Rust crate names its first red test alone**,
-  because `cargo nextest run` stops there:
-  run 52059526475 ran 508 of the 832 tests of `ide/app` and named one of fifteen red ones.
-  `fix/monorepo-task-core-exec-a-red-crate-names-every-red-test` lets the job run a red crate to its end.
 - **The narrowed checks have not run yet**:
   no pull request has yet run with the checks narrowed for a version-only pull request
   or a new package-list entry,
   and no daily update has yet taken the plugin bundles GitHub built
   or renewed the five lists of measured times from the nightly run,
   which starts at 04:17 UTC.
-- **Two tests turn `main` red now and then**:
+- **A few tests turn `main` red now and then**:
   - the speed test of one very long line in `forbidden-strings/cli` (`scanning_one_very_long_line_is_linear`)
     measured 9.7 and 8.4 times the time for four times the input in run 52061703067,
     above its limit of 8,
     and its cause is not known;
     `fix/forbidden-strings-cli-the-long-line-speed-test-judges-the-scan-alone` looks for it;
-  - a test of `async-prompt/cli` (`empty_fresh_results_clear_the_folders_kept_values`)
-    asks whether the worker is gone as soon as the worker has removed its folder,
-    which the worker does before it ends;
-    the Git session has it.
+  - a test of `music-player/desktop-app` (`a_deleted_file_leaves_the_list_and_nothing_is_decoded`,
+    run 52069167487)
+    waits for the third of three songs alone before it counts what was measured;
+    the player's session has it.
 
 ## Main is red and does not say why
 

@@ -3759,3 +3759,118 @@ values are what the guest printed.
   the effect of a Defender exclusion or a warm repository cache in the base,
   a run with `pnpm install` on Windows,
   and PowerShell 7 with double quotes in words.
+
+## Windows Hyper-V `exec` streams, has no command limit and hands words over, 2026-12-27
+
+**Written by Claude**,
+unapproved and non-final.
+Measured on `x13-win` through `mvm --backend hyper-v` from this worktree on 2026-12-27.
+One throwaway Windows machine made through mvm with `--image windows --vcpus 2 --memory 4`
+stood while the probes ran and was destroyed at 05:23:24 UTC.
+Before the machine,
+`mvm --backend hyper-v list --host x13-win` answered `no VMs found`,
+and the host's `mvm` folder held `base`,
+`notes` and `winapp`.
+After the destroy,
+the same list answered `no VMs found`,
+`leftovers` named only `winapp`,
+and the host's `mvm` folder held the same three entries.
+No machine of the owner,
+no setting and no other folder was touched.
+
+### What was wrong and why the 15 s bound arrived late
+
+- `windowsMachineExec` called `runWindowsMachineHostScript` without `deadlineMs`,
+  so `runOnHost` used `DEFAULT_COMMAND_TIMEOUT_MS` (15 000 ms) from
+  `package/mvm/cli/src/backend/hosts/ssh-command.ts`
+  as the bound of the whole command.
+- The 1 min 25 s wall time of the earlier failure had the 15 s bound as one term.
+  The call's ssh client had opened the kept connection with `ControlPersist=60`;
+  when the bound sent `SIGKILL` to the ssh client,
+  the master process kept the call's output pipes open up to 60 s,
+  and `runCommandKeepingItsOutput` waited for those pipes to close before the
+  error could return.
+  The host calls before the exec script (marker read,
+  base write,
+  script upload) and the cleanup after it added the rest.
+  On this run a signal that killed the ssh client left the same wait open past
+  60 s until the local stream ends were destroyed;
+  after the fix the same interrupt returned in 4.6 s.
+- Both streams were captured into memory and came back only after the command ended.
+  On this run both streams travel as base64 progress lines from the guest through
+  PowerShell Direct and the host PowerShell to the kept SSH session,
+  and mvm decodes each chunk into the caller's stream as it arrives.
+- Several words after `--` went through PowerShell 5.1's native argument builder,
+  which does not escape a double quote or a backslash before the closing quote
+  and drops an empty argument.
+  A word with a double quote merged with the next word,
+  and an empty word was not seen by the program.
+- A transient `New-PSSession` failure saying
+  `The Hyper-V socket target process has ended` happened before the command
+  started.
+  mvm now tries the whole attempt once more only when no `S <pid>` line arrived,
+  so a command that had started is never run twice.
+
+### Measured on the real machine
+
+- **A 90 s command,
+  one line every 10 s**:
+  a PowerShell line printed line 1 at 05:04:42 UTC and line 9 at 05:06:02 UTC,
+  slept another 10 s and printed `done` at 05:06:12 UTC.
+  Each line arrived at this computer in the same second it was printed
+  (times:
+  05:04:42,
+  05:04:52,
+  05:05:02,
+  05:05:12,
+  05:05:22,
+  05:05:32,
+  05:05:42,
+  05:05:52,
+  05:06:02 and 05:06:12 for `done`).
+  The call exited 0 and was not cut off at 15 s.
+- **Words handed over unchanged**:
+  a tiny native probe compiled inside the machine from pushed C# source
+  printed its `argv` as base64.
+  Running it with words `two words`,
+  `50%`,
+  `$HOME`,
+  `it's`,
+  `a"b`,
+  `trail\` and an empty word gave 7 arguments whose decoded values were exactly
+  those words,
+  including the embedded double quote,
+  the trailing backslash and the empty word.
+  The probe files stood under a folder named `mvm-` in the guest.
+- **Exit status**:
+  `mvm exec` with one PowerShell word `exit 7` exited 7,
+  and with several words `cmd.exe /c 'exit 7'` exited 7.
+- **Standard input**:
+  `mvm exec --stdin` with two piped lines printed
+  `got=hello stdin line|second|`.
+- **Bytes,
+  UTF-8 and a long line**:
+  one word wrote a 20 000-character line ending in `ü`,
+  a short `ü` line and stderr `err ü`.
+  The captured stdout held 20 014 bytes,
+  20 000 `x` characters and `ü`,
+  and stderr was `err ü\r\n`.
+- **Ctrl-C**:
+  a line wrote `started` to a guest file,
+  printed a tick each second and wrote `ended` after 120 ticks.
+  A SIGINT sent to the mvm process at 05:21:50 UTC made mvm exit 130;
+  reading the guest file afterwards gave `started`,
+  never `ended`,
+  so the command ended in the machine.
+- **One connect attempt per test**:
+  one session-open failure before start was retried once and the command ran once;
+  a failure after the `S <pid>` line reported that the result was unknown and the
+  stand-in saw one run.
+- **The stand-in host**:
+  the controls for stream arrival,
+  no command deadline,
+  word quoting,
+  one retry only before start,
+  unknown result after start,
+  startup bound and interrupt cleanup all run against the shared ssh stand-in
+  in `src/backend/hyper-v/windows-machine.unit.test.ts`.
