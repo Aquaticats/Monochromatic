@@ -14,6 +14,8 @@
 //! export function callWorksOnThePersonsOwnStorage(arguments: string[]): boolean
 //! ```
 
+/// Import the reader of a configuration file named by `CONTAINERS_CONF` or `CONTAINERS_CONF_OVERRIDE`.
+use crate::containers_conf_file_that_moves_storage::containers_conf_moves_storage;
 /// Import the four manager XDG folders and the question that asks the manager.
 use crate::manager_xdg_folders::{
     ManagerXdgFolders,
@@ -107,20 +109,34 @@ fn environment_value<'a>(
 }
 
 /// What:
-/// `fn has_forbidden_environment(facts: &StorageFacts) -> bool` says whether an environment variable names
+/// `fn environment_moves_storage(facts: &StorageFacts) -> bool` says whether an environment variable names
 /// storage or a remote Podman.
 /// Why:
-/// `CONTAINERS_*` names a configuration or storage file,
+/// `CONTAINERS_CONF` and `CONTAINERS_CONF_OVERRIDE` are allowed when the file they name can be read and only
+/// sets settings that move no storage,
+/// while every other `CONTAINERS_*` names a storage or configuration file,
 /// `CONTAINER_*` names a remote or its key,
 /// and the two `STORAGE_*` variables choose the storage driver or its options.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function hasForbiddenEnvironment(facts: StorageFacts): boolean { return facts.environment.some(([name]) => name.startsWith('CONTAINERS_') || name.startsWith('CONTAINER_') || ['STORAGE_DRIVER','STORAGE_OPTS'].includes(name)); }
+/// function environmentMovesStorage(facts: StorageFacts): boolean {
+///   for (const [name, value] of facts.environment) {
+///     if (name === 'CONTAINERS_CONF' || name === 'CONTAINERS_CONF_OVERRIDE') { if (containersConfMovesStorage(value)) return true; continue; }
+///     if (name.startsWith('CONTAINERS_') || name.startsWith('CONTAINER_') || ['STORAGE_DRIVER','STORAGE_OPTS'].includes(name)) return true;
+///   }
+///   return false;
+/// }
 /// ```
-fn has_forbidden_environment(facts: &StorageFacts) -> bool {
-    for (key, _) in &facts.environment {
+fn environment_moves_storage(facts: &StorageFacts) -> bool {
+    for (key, value) in &facts.environment {
         let bytes: &[u8] = key.as_bytes();
+        if bytes == b"CONTAINERS_CONF" || bytes == b"CONTAINERS_CONF_OVERRIDE" {
+            if containers_conf_moves_storage(Path::new(value)) {
+                return true;
+            }
+            continue;
+        }
         if bytes.starts_with(b"CONTAINERS_")
             || bytes.starts_with(b"CONTAINER_")
             || FORBIDDEN_ENVIRONMENT_NAMES
@@ -280,7 +296,7 @@ fn this_process_facts() -> StorageFacts {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function cheapStorageChecksHold(arguments: string[], facts: StorageFacts): boolean {
-///   if (argumentsMoveStorage(arguments) || facts.effectiveUid === 0 || !facts.inInitialUserNamespace || hasForbiddenEnvironment(facts)) return false;
+///   if (argumentsMoveStorage(arguments) || facts.effectiveUid === 0 || !facts.inInitialUserNamespace || environmentMovesStorage(facts)) return false;
 ///   const accountHome = facts.accountHome; const home = environmentValue(facts, 'HOME');
 ///   return accountHome !== undefined && home !== undefined && Path(home).isAbsolute() && Path(home) == Path(accountHome);
 /// }
@@ -298,7 +314,7 @@ fn cheap_storage_checks_hold(
     if !facts.in_initial_user_namespace {
         return false;
     }
-    if has_forbidden_environment(facts) {
+    if environment_moves_storage(facts) {
         return false;
     }
     let Some(account_home) = &facts.account_home else {
@@ -458,3 +474,8 @@ pub fn call_works_on_the_persons_own_storage(arguments: &[&str]) -> bool {
 #[cfg(test)]
 #[path = "storage_of_the_person_tests.rs"]
 mod storage_of_the_person_tests;
+
+/// The tests of the configuration files a call names.
+#[cfg(test)]
+#[path = "storage_of_the_person_containers_conf_tests.rs"]
+mod storage_of_the_person_containers_conf_tests;

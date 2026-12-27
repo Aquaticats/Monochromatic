@@ -28,6 +28,8 @@ pub mod cli;
 /// The fixed names,
 /// variables and status numbers.
 pub mod constants;
+/// Reads the containers.conf file a call names and says whether it moves storage or names a remote.
+pub mod containers_conf_file_that_moves_storage;
 /// Replaces this process with the real podman.
 pub mod execute;
 /// The loop guard that keeps a launcher from starting this shadow forever.
