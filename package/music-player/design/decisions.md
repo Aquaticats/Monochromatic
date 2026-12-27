@@ -6816,6 +6816,11 @@ Android,
 where an app finds no installed FFmpeg.
 There such a file stays refused.
 
+A film the drive gives faster than its header is read may be whole already;
+it stays,
+because it fits.
+This is **written by Claude**.
+
 ### D191. UniFFI comes from its makers' newest commit (2026-12-26T23:54:56-05:00)
 
 The owner:

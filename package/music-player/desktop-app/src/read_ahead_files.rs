@@ -59,7 +59,7 @@ impl ReadAhead {
         path: &Path,
     ) -> HeldFile {
         return self
-            .play_checked_with_start(path, None, false)
+            .play_checked(path, None)
             .expect("a play without a waiting command cannot be ended");
     }
 
@@ -69,18 +69,6 @@ impl ReadAhead {
         &mut self,
         path: &Path,
         waiter: Option<(&crate::drive_wait::DriveWait, crate::drive_wait::WaitTicket)>,
-    ) -> Option<HeldFile> {
-        return self.play_checked_with_start(path, waiter, true);
-    }
-
-    /// The held file of the track that is about to be heard.
-    /// A new file starts with only a few pieces until its header is read,
-    /// so its room can follow what it holds.
-    fn play_checked_with_start(
-        &mut self,
-        path: &Path,
-        waiter: Option<(&crate::drive_wait::DriveWait, crate::drive_wait::WaitTicket)>,
-        start_bounded: bool,
     ) -> Option<HeldFile> {
         let room = room_bytes();
         // Check an already held copy before changing any slot, so an ended wait leaves the slots as they were.
@@ -127,10 +115,7 @@ impl ReadAhead {
         // `match` takes the value, or starts one when there is none.
         let file = match known {
             Some(file) => file,
-            None => {
-                let _ = start_bounded;
-                start(path, room)
-            }
+            None => start(path, room),
         };
         file.set_full_room_bytes(room);
         file.allow(file.room_bytes(), true);
