@@ -84,6 +84,26 @@ and the ones that the launcher had to do with fall into these groups:
 3.  **Some tasks**:
     what is only for a test or a single task stands in its `BUILD` file.
 
+The owner asked for the exceptions.
+Four kinds fit none of the three groups,
+and none of them is anything to write down:
+
+- What the login sets anew each time,
+  such as `XDG_RUNTIME_DIR`,
+  `WAYLAND_DISPLAY` and `DBUS_SESSION_BUS_ADDRESS`.
+- What the machine that runs the task sets,
+  such as `CI` and `GITHUB_SHA`.
+- What somebody chooses for one call,
+  such as `ANDROID_SERIAL` and `MVM_BACKEND`.
+- What one program tells the next one,
+  such as `SECRET_SHELL`.
+
+One kind would change the second group:
+a value that differs from project to project.
+[Gradle says](https://docs.gradle.org/current/userguide/toolchains.html) that `JAVA_HOME` "applies globally"
+and "cannot be used to specify different JDK versions for different projects".
+A project that needs another version than the account names it in its own build.
+
 So nothing of ours fills in variables for Pants.
 The first plan of that day,
 that the repository's own `pants` adds them,
