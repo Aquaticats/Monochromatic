@@ -86,8 +86,8 @@ const POWERSHELL_SHEBANG_PROGRAM_NAMES: ReadonlySet<string> = new Set([
  */
 type ShellScriptLanguage =
   | 'bash'
-  | 'fish'
-  | 'powershell';
+    | 'fish'
+    | 'powershell';
 
 //endregion Types
 

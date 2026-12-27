@@ -12,7 +12,12 @@
  */
 
 import { holdsHereDocument, } from './here-document-in-command.ts';
-import { isShellScriptFile, } from './shell-script-language.ts';
+import { holdsPowerShellHereString, } from './powershell-here-string.ts';
+import {
+  NO_SHELL_SCRIPT_LANGUAGE,
+  shellScriptLanguageOf,
+  type ShellScriptLanguage,
+} from './shell-script-language.ts';
 import {
   textAfterEdits,
   type TextEdit,
@@ -35,8 +40,8 @@ import { textBeforeAFileChange, } from './text-before-a-file-change.ts';
  */
 function hereDocumentInScriptRefusal({ path, }: { readonly path: string; },): string {
   return [
-    `Blocked: this call would add a here-document (\`<<WORD\`) to the shell script \`${path}\`.`,
-    'Its text ends at the first line that equals the end word, and the shell runs every line after that as a command.',
+    `Blocked: this call would add a here-document (\`<<WORD\` in Bash, or a \`@'...'@\` or \`@"..."@\` here-string in PowerShell) to the shell script \`${path}\`.`,
+    'Its text ends at the first line that equals its end marker, and the shell runs every line after that as a command.',
     'Keep the text in a file of its own that the script reads,',
     'or print a short one with `printf "%s\\n" "first line" "second line"`.',
     'A script that already holds a here-document can still be edited, and running one is allowed.',
@@ -73,12 +78,51 @@ function changeAddsHereDocument({
   readonly before: string;
   readonly after: string;
 },): boolean {
-  return isShellScriptFile({
+  /**
+   Shell language the changed file is read by, or the sentinel when no shell reads it.
+   */
+  const language = shellScriptLanguageOf({
     path,
     text: after,
+  },);
+  if (language === NO_SHELL_SCRIPT_LANGUAGE)
+    return false;
+  return scriptHoldsHereDocument({
+    language,
+    text: after,
   },)
-    && holdsHereDocument(after,)
-    && (!holdsHereDocument(before,));
+    && (!scriptHoldsHereDocument({
+      language,
+      text: before,
+    },));
+}
+
+/**
+ Reports whether text of one shell language holds a here-document construct.
+
+ @param language - shell language that reads the script
+
+ @param text - script text to inspect
+
+ @returns whether the text holds a here-document or PowerShell here-string
+
+ @example
+ ```ts
+ scriptHoldsHereDocument({ language: 'powershell', text: "$x = @'\nbody\n'@\n" }); // true
+ ```
+ */
+function scriptHoldsHereDocument({
+  language,
+  text,
+}: {
+  readonly language: ShellScriptLanguage;
+  readonly text: string;
+},): boolean {
+  if (language === 'fish')
+    return false;
+  if (language === 'powershell')
+    return holdsPowerShellHereString(text,);
+  return holdsHereDocument(text,);
 }
 
 /**

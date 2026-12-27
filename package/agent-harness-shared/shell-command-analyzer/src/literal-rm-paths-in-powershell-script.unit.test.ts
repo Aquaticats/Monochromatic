@@ -29,7 +29,7 @@ const POWERSHELL_SCRIPT_PATH = '/repo/clean.ps1';
 const POWERSHELL_COMPUTED_DELETIONS: readonly { readonly source: string; readonly word: string; }[] = [
   { source: 'Remove-Item -Recurse -Force $d\n', word: '$d', },
   { source: 'Remove-Item -Path $d\n', word: '$d', },
-  { source: 'Remove-Item -LiteralPath ${d}\n', word: '${d}', },
+  { source: `Remove-Item -LiteralPath \${d}\n`, word: `\${d}`, },
   { source: 'Remove-Item "$d/x"\n', word: '"$d/x"', },
   { source: 'Remove-Item $env:TEMP/x\n', word: '$env:TEMP/x', },
   { source: 'Remove-Item $(Join-Path $a b)\n', word: '$(Join-Path $a b)', },
