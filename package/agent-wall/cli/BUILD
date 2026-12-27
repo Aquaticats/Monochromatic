@@ -60,14 +60,6 @@ try {
     log_output=True,
 )
 
-# Resource envelope used by the isolated wall verification run. No credentials,
-# proxy environment, external interface or shared volume goes into the runtime.
-_container = [
-    "run", "--rm", "--network=none", "--http-proxy=false", "--cap-drop=ALL",
-    "--security-opt=no-new-privileges", "--cpus=12", "--memory=9g",
-    "--pids-limit=1024", "--blkio-weight=10", "localhost/agent-wall-test",
-]
-
 adhoc_tool(
     name="lint.types",
     runnable="//:node",
@@ -115,14 +107,31 @@ adhoc_tool(
 
 adhoc_tool(
     name="lint.clippy",
-    runnable="//:podman",
-    args=_container + ["cargo", "clippy", "--offline", "--locked", "--all-targets", "--", "--deny", "warnings"],
+    runnable="//:node",
+    args=[
+        "--input-type=module-typescript", "-e",
+        """
+import { execFileSync } from 'node:child_process';
+const { containerLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href);
+// Resource envelope used by the isolated wall verification run. No credentials,
+// proxy environment, external interface or shared volume goes into the runtime.
+// The shared helper adds the lowest disk weight on a machine that carries it and leaves it out where the
+// control groups do not offer io.weight (hosted runners refuse it: run 52113516464).
+const container = [
+  'run', '--rm', '--network=none', '--http-proxy=false', '--cap-drop=ALL',
+  '--security-opt=no-new-privileges', ...containerLimitArguments({ memory: '9g', cpus: 12, pidsLimit: 1024 }),
+  'localhost/agent-wall-test',
+];
+execFileSync('podman', [...container, 'cargo', 'clippy', '--offline', '--locked', '--all-targets', '--', '--deny', 'warnings'], { stdio: 'inherit' });
+""",
+    ],
     execution_dependencies=[":test.image", ":lint.types"],
     workdir=".",
+    runnable_dependencies=["//:podman"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    workspace_invalidation_sources=["src/**", "tests/**", "hosts/**"],
+    workspace_invalidation_sources=["src/**", "tests/**", "hosts/**", "../../container-limit/core/src/**"],
     extra_env_vars=["PATH", "HOME", "XDG_RUNTIME_DIR"],
     log_output=True,
 )
@@ -142,14 +151,31 @@ adhoc_tool(
 
 adhoc_tool(
     name="test",
-    runnable="//:podman",
-    args=_container,
+    runnable="//:node",
+    args=[
+        "--input-type=module-typescript", "-e",
+        """
+import { execFileSync } from 'node:child_process';
+const { containerLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href);
+// Resource envelope used by the isolated wall verification run. No credentials,
+// proxy environment, external interface or shared volume goes into the runtime.
+// The shared helper adds the lowest disk weight on a machine that carries it and leaves it out where the
+// control groups do not offer io.weight (hosted runners refuse it: run 52113516464).
+const container = [
+  'run', '--rm', '--network=none', '--http-proxy=false', '--cap-drop=ALL',
+  '--security-opt=no-new-privileges', ...containerLimitArguments({ memory: '9g', cpus: 12, pidsLimit: 1024 }),
+  'localhost/agent-wall-test',
+];
+execFileSync('podman', container, { stdio: 'inherit' });
+""",
+    ],
     execution_dependencies=[":test.image", ":lint.types"],
     workdir=".",
+    runnable_dependencies=["//:podman"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    workspace_invalidation_sources=["src/**", "tests/**", "hosts/**", "Containerfile"],
+    workspace_invalidation_sources=["src/**", "tests/**", "hosts/**", "Containerfile", "../../container-limit/core/src/**"],
     extra_env_vars=["PATH", "HOME", "XDG_RUNTIME_DIR"],
     log_output=True,
 )
