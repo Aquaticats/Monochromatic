@@ -34,6 +34,7 @@ import {
   utmDisplayName,
 } from './utm-bundle.ts';
 import { ensureUtmBase, } from './utm-base.ts';
+import { standingBaseForCopy, } from './utm-base-before-copy.ts';
 import { makeUtmMachine, } from './utm-copy.ts';
 import {
   assertUtmDeleteAfterFitsCalendar,
@@ -159,7 +160,7 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
    */
   const macAddress = macAddressFor(uuid,);
   /**
-   Base the copy comes from.
+   Base the copy comes from, looked at again under the hold before copying.
    */
   const base = await ensureUtmBase({ alias, },);
   /**
@@ -216,9 +217,19 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
         tag: create.name,
         l,
       },);
+      /**
+       Base whose bundle stands once the hold is held, chosen again if it left.
+       */
+      const baseForCopy = await standingBaseForCopy({
+        alias,
+        base,
+        onLine: function say(line,) {
+          rl.info(line,);
+        },
+      },);
       await makeUtmMachine({
         alias,
-        baseBundle: base.bundle,
+        baseBundle: baseForCopy.bundle,
         bundle,
         cpus,
         folder,

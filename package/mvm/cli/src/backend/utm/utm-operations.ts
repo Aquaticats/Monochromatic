@@ -26,6 +26,7 @@ import {
   list,
 } from './utm-host-listing-operations.ts';
 import { screenshot, } from './utm-screenshot.ts';
+import { bakeUtmBaseFromEnvironment, } from './utm-base-bake.ts';
 
 /**
  Runs one `run-commit` on a Mac through the backend module.
@@ -46,6 +47,7 @@ async function runCommitBackendCommand(args: Parameters<NonNullable<Backend['run
  The UTM backend: Linux machines on a Mac.
  */
 export const utmBackend: Backend = {
+  bakeDevToolsTemplate: bakeUtmBaseFromEnvironment,
   clone: function clone(): Promise<void> {
     return Promise.reject(new Error('the utm backend clones nothing yet: a copy of a running machine through cp -c -R is not built',),);
   },
