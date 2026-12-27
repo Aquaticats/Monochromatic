@@ -99,5 +99,7 @@ run_case() {
 }
 
 run_case small 8 1 0
+run_case small2 8 1 0
+run_case files 400 1 0
 run_case branches 8 400 0
 run_case worktrees 8 1 32
