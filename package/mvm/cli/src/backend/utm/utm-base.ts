@@ -117,7 +117,7 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
         /**
          Record of the base that already stands.
          */
-        const record = settled.record;
+        const { record, } = settled;
         if (!utmBaseNeedsRebuild({
           baseRecipeDigest: record.recipeDigest,
           madeAt: record.madeAt,

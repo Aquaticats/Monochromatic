@@ -288,11 +288,11 @@ export function linksLinesOf(pins: DevToolsRecipePins,): readonly string[] {
   /**
    Rust release the toolchain folder names.
    */
-  const rustRelease = pins.rust.release;
+  const { rust, } = pins;
   /**
-   Rust target triple the toolchain folder names.
+   Rust release the toolchain folder names.
    */
-  const rustTarget = pins.rust.target;
+  const { release: rustRelease, target: rustTarget, } = rust;
   /**
    Toolchain's own executable folder.
    */
