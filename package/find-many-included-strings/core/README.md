@@ -44,8 +44,7 @@ since a node with one child takes no map.
 
 The fixed amount,
 and the measurements it was chosen from,
-are beside
-`MOST_WORK_ASKED_ONE_PAIR_AT_A_TIME` in `src/included-in-each.ts`.
+are beside `MOST_WORK_ASKED_ONE_PAIR_AT_A_TIME` in `src/included-in-each.ts`.
 
 ## License
 
