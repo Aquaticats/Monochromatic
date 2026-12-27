@@ -488,20 +488,16 @@ so no child of its own can inherit one,
 and it sees only a holder that lives in a process for as long as that process writes.
 A `fork` copies the descriptor table,
 so a child another thread forks while a descriptor is open for writing
-holds that copy from the fork to its own `execve`,
+holds that copy from the fork to its own `execve` (about 1 to 3 ms),
 and the published file is refused to any start in that interval.
 This repository measured that interval before this round:
 
-- `doc/troubleshooting/shadow-tests-that-write-a-program-and-start-it-are-refused-with-etxtbsy.md`
+- [the shadow test note](shadow-tests-that-write-a-program-and-start-it-are-refused-with-etxtbsy.md#why-the-window-is-where-it-is)
   (this crate,
-  2026-11-27):
-  the hold is "from that `fork` to its own `execve` (about 1 to 3 ms)",
-  a threaded probe was refused in 4 of 20 and 1 of 20 attempts,
-  and before the fix the test binaries that write a program they start failed on it.
-- `doc/troubleshooting/git-policy-cli-a-fixture-git-is-refused-with-etxtbsy.md`
-  (2026-11-26):
-  the holder "released its descriptor 554 us after the refused start",
-  and a scan of every process's descriptors at the moment of the error found none.
+  2026-11-27) measured the hold and how rarely a threaded probe is refused,
+  and the failures it caused before the fix;
+- [the fixture Git note](git-policy-cli-a-fixture-git-is-refused-with-etxtbsy.md#what-does-not-work)
+  (2026-11-26) recorded a scan that found no holder and when the holder let the descriptor go;
 - `doc/handover/cli-git-native-foundation.md` "Intermittent test failure":
   74 of 400 repeated test runs failed before the fix,
   68 of them with "Text file busy",

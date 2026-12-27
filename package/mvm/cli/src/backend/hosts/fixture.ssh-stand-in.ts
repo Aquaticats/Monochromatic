@@ -133,6 +133,7 @@ type ParsedArgs = {
   readonly alias: string;
   readonly controlMaster: string;
   readonly controlPath: string;
+  readonly controlPersist: string;
   readonly messagesFile: string;
   readonly operation: string;
   readonly options: readonly string[];
@@ -230,6 +231,7 @@ function parseArguments(): ParsedArgs {
     alias,
     controlMaster: optionValue('ControlMaster',),
     controlPath: optionValue('ControlPath',),
+    controlPersist: optionValue('ControlPersist',),
     messagesFile: collected.messagesFile,
     operation: collected.operation,
     options: collected.options,
@@ -281,6 +283,7 @@ type AliasVm = {
  */
 type AliasWorld = {
   readonly cutOffOnStart?: boolean;
+  readonly holder?: boolean;
   readonly delayMs?: number;
   readonly execEchoArgs?: boolean;
   readonly execStatus?: number;
@@ -463,6 +466,7 @@ async function readWorld({
       : undefined;
     return {
       ...(parsed.cutOffOnStart === true ? { cutOffOnStart: true, } : {}),
+      ...(parsed.holder === true ? { holder: true, } : {}),
       ...(delayMs === undefined ? {} : { delayMs, }),
       ...((typeof parsed.windowsIsoSource) === 'string' ? { windowsIsoSource: parsed.windowsIsoSource, } : {}),
       ...((typeof parsed.hashDelayMs) === 'number' ? { hashDelayMs: parsed.hashDelayMs, } : {}),
@@ -5205,6 +5209,72 @@ async function runShellScript({
 }
 
 /**
+ Process number of the background holder a kept connection leaves behind, or
+ zero when none is recorded.
+
+ @param socket - kept connection socket
+
+ @returns its process number, or zero
+
+ @example
+ ```ts
+ const pid = await holderPidOf('/run/user/1000/s');
+ ```
+ */
+async function holderPidOf(socket: string,): Promise<number> {
+  try {
+    /**
+     Recorded process number as text.
+     */
+    const text = await readFile(
+      `${socket}.holder`,
+      'utf8',
+    );
+    return Number(
+      text.trim(),
+    );
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return 0;
+  }
+}
+
+/**
+ Whether the background holder a kept connection left still runs.
+
+ @param socket - kept connection socket
+
+ @returns whether it runs
+
+ @example
+ ```ts
+ await holderRuns('/run/user/1000/s');
+ ```
+ */
+async function holderRuns(socket: string,): Promise<boolean> {
+  /**
+   Its process number, zero when none is recorded.
+   */
+  const pid = await holderPidOf(socket,);
+  if (pid <= 0)
+    return false;
+  try {
+    process.kill(
+      pid,
+      0,
+    );
+    return true;
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return false;
+  }
+}
+
+/**
  Runs one ssh invocation.
 
  @returns the exit status
@@ -5215,6 +5285,39 @@ async function runShellScript({
  ```
  */
 async function main(): Promise<number> {
+  if (process.argv[2] === '--hold') {
+    /**
+     Socket this holder keeps alive.
+     */
+    const socket = process.argv[3] ?? '';
+    /**
+     Milliseconds the connection stays idle before it ends.
+     */
+    const idleMs = Number(process.argv[4] ?? '0',);
+    /**
+     When this idle life ends.
+     */
+    const deadline = Date.now() + idleMs;
+    // oxlint-disable-next-line no-await-in-loop -- one look at the socket per wait step
+    while ((Date.now() < deadline) && (await pathStands(socket,)))
+      // oxlint-disable-next-line no-await-in-loop -- one look at the socket per wait step
+      await delay(25,);
+    try {
+      await unlink(socket,);
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+    }
+    try {
+      await unlink(`${socket}.holder`,);
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+    }
+    return 0;
+  }
   if (process.argv[2] === '--scp') {
     /**
      Arguments after the stand-in's own marker.
@@ -5310,6 +5413,31 @@ async function main(): Promise<number> {
       return 255;
     }
     if ((parsed.operation === 'exit') || (parsed.operation === 'stop')) {
+      if (parsed.controlPath !== '') {
+        /**
+         Process number of the holder behind this socket, zero when none.
+         */
+        const holderPid = await holderPidOf(parsed.controlPath,);
+        if (holderPid > 0) {
+          try {
+            process.kill(
+              holderPid,
+              'SIGKILL',
+            );
+          }
+          catch (error: unknown) {
+            if (!Error.isError(error,))
+              throw error;
+          }
+        }
+        try {
+          await unlink(`${parsed.controlPath}.holder`,);
+        }
+        catch (error: unknown) {
+          if (!Error.isError(error,))
+            throw error;
+        }
+      }
       if ((parsed.controlPath !== '') && (await pathStands(parsed.controlPath,))) {
         try {
           await unlink(parsed.controlPath,);
@@ -5341,11 +5469,23 @@ async function main(): Promise<number> {
     return 255;
   }
   /**
+   Alias world.
+   */
+  const world = await readWorld({
+    alias: parsed.alias,
+    root: state,
+  },);
+  /**
    Whether this call travels a kept connection that must already stand.
    */
   const keptOnly = (parsed.controlPath !== '') && (parsed.controlPath !== 'none')
     && (parsed.controlMaster === 'no');
-  if (keptOnly && (!await pathStands(parsed.controlPath,))) {
+  /**
+   Whether the kept connection the call names is gone.
+   */
+  const connectionGone = (parsed.controlPath !== '') && ((!await pathStands(parsed.controlPath,))
+    || ((world.holder === true) && (!await holderRuns(parsed.controlPath,))));
+  if (keptOnly && connectionGone) {
     await writeMessage({
       message: parsed.messagesFile,
       messagesFile: `Control socket connect(${parsed.controlPath}): No such file or directory`,
@@ -5358,10 +5498,49 @@ async function main(): Promise<number> {
   const mayOpenKept = (parsed.controlPath !== '') && (parsed.controlPath !== 'none')
     && (parsed.controlMaster === 'auto');
   if (mayOpenKept && (!await pathStands(parsed.controlPath,))) {
-    await writeFile(
-      parsed.controlPath,
-      parsed.alias,
-    );
+    if (world.holder === true) {
+      /**
+       Seconds the connection stays idle when its last client leaves.
+       */
+      const idleSeconds = Number(parsed.controlPersist === '' ? '30' : parsed.controlPersist,);
+      /**
+       Background process that holds the connection until its idle time ends.
+       */
+      const holder = spawn(
+        process.execPath,
+        [
+          process.argv[1] ?? '',
+          '--hold',
+          parsed.controlPath,
+          String((Number.isFinite(idleSeconds) ? idleSeconds : 30) * 1_000,),
+        ],
+        { stdio: 'ignore', },
+      );
+      holder.unref();
+      await writeFile(
+        parsed.controlPath,
+        parsed.alias,
+      );
+      if (holder.pid !== undefined) {
+        await writeFile(
+          `${parsed.controlPath}.holder`,
+          String(holder.pid,),
+        );
+        await appendFile(
+          join(
+            state,
+            'holders.jsonl',
+          ),
+          `${String(holder.pid,)}\n`,
+        );
+      }
+    }
+    else {
+      await writeFile(
+        parsed.controlPath,
+        parsed.alias,
+      );
+    }
   }
   await appendFile(
     join(
@@ -5372,15 +5551,9 @@ async function main(): Promise<number> {
       alias: parsed.alias,
       at: Date.now(),
       kind: keptOnly ? 'kept' : 'direct',
+      ...(parsed.controlMaster === 'auto' ? { opensConnection: true, } : {}),
     },)}\n`,
   );
-  /**
-   Alias world.
-   */
-  const world = await readWorld({
-    alias: parsed.alias,
-    root: state,
-  },);
   /**
    Mode this alias world asks for.
    */
@@ -5554,6 +5727,18 @@ async function main(): Promise<number> {
       home,
       script,
     },);
+    /**
+     Whether the holder ended while the remote script ran.
+     */
+    const holderEnded = (world.holder === true) && hasControlPath
+      && (!await holderRuns(parsed.controlPath,));
+    if (holderEnded) {
+      await writeMessage({
+        message: parsed.messagesFile,
+        messagesFile: 'client_loop: send disconnect: Broken pipe',
+      },);
+      return 255;
+    }
     process.stdout
       .write(result.stdout,);
     process.stderr

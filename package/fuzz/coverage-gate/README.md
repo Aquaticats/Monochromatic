@@ -26,9 +26,21 @@ serialize and compare,
 the summary formatter,
 the regression gate,
 and the report command line.
+
+## How a sidecar uses the gate
+
 Each sidecar keeps a small `src/coverage-report.ts` naming its subject package,
 its target exclusions,
 and its summary title.
+The gate measures the subject package's `src` reachability,
+not the sidecar,
+with a source marker at `<subject package>/src`.
+Test files and files under the bench,
+fuzz,
+and conformance directories are not targets.
+A sidecar may exclude further test-only source paths;
+those are unreachable from the public API and covered by their own unit tests and the mutation run.
+A change that makes a covered function unreachable from the public API fails the gate.
 
 ## The choice for issue 613
 

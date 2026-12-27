@@ -59,6 +59,12 @@ use super::super::observe::{
     observe_tool,
     satisfies_lock,
 };
+/// Imports the settlement of the link beside the versions of a tool whose variable names its folder.
+use super::super::the_current_link_beside_versions::{
+    CurrentLinkOutcome,
+    foreign_entry_warning,
+    settle_after_install,
+};
 /// Imports `write_tool_env` from `super::super::tool_env`.
 use super::super::tool_env::write_tool_env;
 /// Imports the recovery of a killed install and the newest-only rule applied to an older repository tool.
@@ -285,6 +291,21 @@ pub fn sync_tools(
                 report
                     .failed
                     .push((tool.declaration.id.clone(), error.text()));
+            }
+            // What: a tool already at its locked version still gets its `current` link settled.
+            // Why: an earlier run may have installed the version before the link existed,
+            //  and this run leaves the link leading to the locked version without downloading anything.
+            match settle_after_install(&ctx.scope.toolchain_root, tool) {
+                Ok(CurrentLinkOutcome::ForeignEntry {
+                    path,
+                    description,
+                }) => report
+                    .warnings
+                    .push(foreign_entry_warning(&path, &description)),
+                Ok(_) => {}
+                Err(error) => report
+                    .failed
+                    .push((tool.declaration.id.clone(), error.text())),
             }
             // A toolchain another program installed is already at its version, so the install path (the only place
             // that applied the lock's component and target rows) never runs; the rows are reconciled here instead,

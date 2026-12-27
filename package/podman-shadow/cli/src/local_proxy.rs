@@ -37,6 +37,8 @@ use crate::podman_option_scans::{
     scan_build,
     scan_run_like,
 };
+/// Import which command was typed and where its words stand,
+/// because only a command that starts a container copies the proxy settings.
 use crate::podman_words::{
     CommandKind,
     ScannedCommand,

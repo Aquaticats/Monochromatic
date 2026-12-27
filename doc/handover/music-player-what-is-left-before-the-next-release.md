@@ -110,12 +110,11 @@ and 4 lost their mend in a later change.
   which is wrong for some of them
   ([the proof](../planning/which-files-symphonia-refuses-and-ffmpeg-reads.md)).
 - An Ogg file joined from several streams plays only its first one.
-  `fix/music-player-both-apps-play-joined-ogg-files-to-their-end` plays such files to their end in both apps,
-  but with more than three thousand new lines and a look through every ordinary Ogg file when it opens,
-  so it is not merged (**Written by Claude**).
-  None of the owner's Ogg files is a joined one.
-  A much smaller way is looked for once the WebM branch is on `main`,
-  because both change the same lines.
+  Two ways were tried and neither is worth its code,
+  so it is not built for now (**Written by Claude**);
+  [issue 7331](https://github.com/Aquaticats/Monochromatic/issues/7331) holds what was learned.
+  The READMEs of both apps name the limit when the WebM branch lands,
+  because it edits the same lists there.
 - Being worked on:
   the checks that drive the running desktop app (`package/music-player/desktop-e2e`),
   on `fix/music-player-desktop-e2e-the-checks-ask-for-the-player-as-it-is-today`.
@@ -174,13 +173,11 @@ and 4 lost their mend in a later change.
 The owner allows trials at any time.
 Every release goes on it and on the owner's computer,
 alphas too ([D187](../../package/music-player/design/decisions.md)).
-0.2.1-alpha.4 is on the computer since 2026-12-27 02:11;
-the player that runs there is still 0.2.1-alpha.2 until the owner quits it.
-The phone has 0.2.1-alpha.3;
-it was not plugged in,
-and the unit `mp-dog4-phone` installs the new version when it is.
-After that,
-listen on the session bus whether only the player still sends progress for its taskbar button.
+Nothing plays on the phone before its volume reads 0
+(the same decision,
+and step 9 of "Cut a release" in the [release runbook](../runbook/release-the-music-player.md)).
+0.2.1-alpha.4 is on both,
+and it is what runs on the computer since 2026-12-27 04:06.
 
 - One write of levels opens its file once and comes at most every half minute.
   What that saves there is measured with `measure-9.sh` in the session's folder

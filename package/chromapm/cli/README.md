@@ -26,6 +26,10 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
 - `store status` checks a downloaded archive against the lock,
   `store prune` deletes what a store keeps no more,
   and `cache delete` cleans cargo's registry cache.
+- `allow` shows the folders a checkout's list adds to `PATH`,
+  asks,
+  and records that this computer allows the list,
+  while `forbid` takes that allowance back.
 - `setup` writes the two user units that start one store's cleanup pass.
 
 Every command that reads a plan,
@@ -174,6 +178,95 @@ The same applies to macOS,
 project releases,
 SDKs and tools with environment or setup requirements.
 See the [selection rules](../../../doc/decision/chromapm-adoption.md#distro-package-manager-preference-2026-11-17t163103-0500).
+
+## Folders a checkout adds to PATH
+
+`chromapm install` writes one list of folders for a checkout,
+`<checkout>/.chromapm/environment.list`.
+It is plain text:
+one folder to a line,
+relative to the checkout,
+in `PATH` order.
+A shell reads it line by line without `jq`,
+without a regular expression and without starting a program,
+and the lines hold no comments and no blank lines.
+The writer replaces the file in one step,
+through a temporary beside it and a rename,
+only when its bytes change.
+It never writes a folder outside the checkout,
+a folder holding a line break,
+or one holding a colon.
+A shell hook finds the checkout from the current folder upwards,
+looking for the nearest folder that holds `.chromapm/environment.list`.
+
+A checkout's plan names folders that are not chromapm's own in `environment.folders`,
+a list of checkout-relative paths.
+One whole `/`-separated segment may be `*`,
+which stands for the existing folders at that position,
+sorted by name.
+`package/*/*/node_modules/.bin` names this repository's package command folders.
+
+```jsonc
+// chromapm.plan.jsonc
+{
+  "schemaVersion": 1,
+  "tools": {},
+  "environment": {
+    "folders": ["scripts", "package/*/*/node_modules/.bin"],
+  },
+}
+```
+
+A project without tools may hold only the `environment` part,
+and may leave `tools` out.
+When the plan declares at least one tool,
+chromapm's own command folder,
+`.cache/chromapm-bin`,
+stands first in the list without the plan naming it.
+A plan that names it among its `folders` says itself where it stands,
+for a checkout with commands that must win over the locked programs.
+A folder named literally is left out while it does not exist;
+a `*` matches only existing folders.
+
+What this computer allows is kept in the person's state folder,
+`${XDG_STATE_HOME:-$HOME/.local/state}/monochromatic-dev/allowed-lists`.
+For a checkout whose physical path is `/home/me/project`,
+its allowed copy is the file
+`.../allowed-lists/home/me/project/list`.
+The physical path of the checkout is laid out as folders below `allowed-lists`,
+with its leading `/` left out,
+and the file inside that folder is named `list`.
+The file holds a copy of the exact bytes of `.chromapm/environment.list` that a person allowed.
+A shell hook compares the two files byte for byte,
+so a list counts only when the two files are the same.
+The hook needs no hash,
+no program and no search in a common record file.
+The folders from `monochromatic-dev` down to the copy are mode `0700`,
+the `list` file is mode `0600`,
+and the copy is written in one step,
+through a temporary beside it and a rename.
+Two installs at the same time in different checkouts write different files,
+so each copy stays and no lock is needed.
+A path laid out this way has no name length limit of its own,
+and a tab or any other character a folder name may hold is no problem.
+`chromapm install` copies the list it just wrote to the checkout's allowed copy,
+so running `install` in a checkout allows that checkout's list.
+A list that came with a downloaded project and was not written by `install` here has no allowed copy,
+so its folders do not follow `cd` until a person allows it.
+`chromapm allow` finds the checkout from the current folder upwards,
+by the nearest folder that holds `.chromapm/environment.list`,
+so it works in a downloaded project that has only that file and no `chromapm.plan.jsonc`.
+It shows every folder in the list in plain words,
+asks for a yes or no answer,
+and copies the list bytes to the checkout's allowed path on a yes;
+`chromapm allow --yes` answers for a script without asking.
+`chromapm forbid` finds the checkout the same way,
+removes its allowed `list` file,
+and removes the folders below `allowed-lists` that are empty then.
+pnpm has no verb for allowing or forbidding a folder list,
+so these two names stand outside the pnpm-named verbs.
+This does not protect against a program that already runs as the person,
+which can change the list or the allowed copy itself.
 
 ## The C library the Linux archive needs
 
@@ -1373,6 +1466,8 @@ llama-cpu-cli \
   `go-install` and `android-sdk` routes install directly under the toolchain root
   that are neither one of their tool's two newest finished versions nor a version a known lock pins
   (a crate this repository publishes keeps its newest finished copy alone),
+  also keeps the version a `current` link beside the versions names,
+  and settles those links before deleting anything so none is left leading nowhere,
   and the superseded versions of this repository's release archives (see "Cleanup").
   Before it deletes anything it says one line on standard error for each tool folder no known lock names,
   naming the folder and the `--lockfile` flag that keeps a copy in it,
@@ -1746,6 +1841,35 @@ and the environment launcher reads that declaration for every child it starts.
   JSON string escaping carries quotes and backslashes back unchanged.
 - The variables reach a process only when the environment launcher computes its environment;
   the launcher itself is the subject of `package/environment/launcher`.
+
+For each row whose `env` block has a value naming its own version folder
+(`JAVA_HOME: "java/{version}"` for `java`,
+and `ANDROID_HOME` and `ANDROID_SDK_ROOT` for `android-sdk`),
+`install` keeps a link named `current` beside the versions,
+`<toolchain root>/<tool folder>/current`.
+It leads to the locked version's home,
+the same directory `.cache/chromapm.env.json` names for that variable,
+so `~/.config/environment.d` can name `.../java/current` or `.../android-sdk/current`
+and the account settings do not change with each version.
+The declaration in `.cache/chromapm.env.json` keeps the version paths as before,
+which `cargo-shadow`,
+`gradlew` and the writer of library checksums read.
+
+The link is there at every moment:
+a new link is renamed over the old one in one step,
+never removed first,
+and only after the new version's install finished.
+Several checkouts share one toolchain root and can lock different versions.
+The link never moves back to an older version while the newer one it leads to is there.
+A link that leads nowhere is moved to the version that was just installed.
+So a checkout whose lock pins an older version still declares that older version in its own
+`.cache/chromapm.env.json`,
+while the shared `current` link can keep leading to the newer version another checkout installed.
+A directory or ordinary file already named `current` that chromapm did not make stays,
+and that `install` prints one warning line naming it.
+`store prune` keeps the version a `current` link names even when the count and locks would delete it,
+repairs a link that leads nowhere to the newest finished version it keeps,
+and removes the link when no version is left to point at.
 
 ### Updating named tools
 
@@ -3701,7 +3825,11 @@ and this repository's own crates are the arm of `plan_prune` the three records a
 The version directories the `archive`,
 `cargo-git`,
 `go-install` and `android-sdk` routes install into keep the tool's two newest finished versions and every version
-a known lock pins.
+a known lock pins,
+and also keep the version a `current` link beside the versions names,
+because an account's environment names that link;
+before deleting any version this pass settles such a link,
+repairing one that leads nowhere to the newest finished version it keeps and removing it when none is left.
 That is the answer of 2026-11-15,
 "Only keep the newest 2 of any tool" with "Newest two plus pinned",
 at `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,

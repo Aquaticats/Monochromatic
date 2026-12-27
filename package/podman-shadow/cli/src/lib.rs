@@ -37,6 +37,20 @@ pub mod guard;
 pub mod identity;
 /// Says when Podman's pause process cannot see the working folder of a build or a start.
 pub mod invisible_folder;
+/// What:
+/// The `lean` subcommand:
+/// one pass over what Podman leaves behind,
+/// the end of dead pause processes,
+/// and the install of the hourly timer.
+/// Why:
+/// Started as `podman` the shadow never calls into it;
+/// started as `podman-shadow` the `lean` subcommand is this folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './lean/mod.ts';
+/// ```
+pub mod lean;
 /// Decides when to add `--http-proxy=false` and reads Podman's proxy configuration.
 pub mod local_proxy;
 /// Finds the real podman on PATH and passes over shadows.

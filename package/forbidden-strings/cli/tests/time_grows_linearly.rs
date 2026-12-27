@@ -50,7 +50,8 @@ use forbidden_strings::CacheAccess;
 ///     the structured findings
 ///     and how many bytes were inspected.
 /// Why:
-///     The timed closure names this type on its result and checks that both made-up rules matched.
+///     The repeated scan helper names this type on each result
+///     and checks that both made-up rules matched.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -259,6 +260,27 @@ const FIRST_SHORT_LINE_COUNT: usize = 1_000;
 /// const FIRST_LONG_LINE_PIECES = 4_000;
 /// ```
 const FIRST_LONG_LINE_PIECES: usize = 4_000;
+/// What:
+///     How many times one timed call scans the same input.
+/// Why:
+///     The shared measurement grows the smaller input until one timed call takes 250 microseconds.
+///     On a fast machine that picks inputs of several megabytes,
+///     and on a rented e2-standard-8 on 2026-12-27 the time per byte of the long line
+///     was 0.20 nanoseconds below 16 MiB and 0.41 nanoseconds from 32 MiB upward,
+///     a cache step that made four times the input look close to twice that.
+///     Scanning each input sixteen times makes the picked size sixteen times smaller,
+///     so both compared sizes stay in cache;
+///     a scan that grew with the square of its input still grows sixteenfold
+///     for four times the input.
+///     Sixteen is the square of the pair's size factor,
+///     so no bare number stands here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SCANS_PER_TIMED_RUN = LARGER_PER_SMALLER * LARGER_PER_SMALLER;
+/// ```
+const SCANS_PER_TIMED_RUN: usize =
+    time_growth::LARGER_PER_SMALLER * time_growth::LARGER_PER_SMALLER;
 
 /// What:
 ///     Writes the made-up rules file under the folder Cargo gives integration tests for scratch files,
@@ -402,6 +424,40 @@ fn one_long_line(pieces: usize) -> String {
 }
 
 /// What:
+///     Scans `text` once for each of `SCANS_PER_TIMED_RUN` turns,
+///     checks that both made-up rules matched every turn,
+///     and hides each report from the optimiser.
+/// Why:
+///     One timed call does this many scans so the shared measurement picks an input small enough
+///     for both compared sizes to stay in cache,
+///     while a scan that grows too fast still shows its growth.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function scanMadeUpRulesRepeatedly(scanner: Scanner, text: string): void {
+///   for (let scan = 0; scan < SCANS_PER_TIMED_RUN; scan += 1) {
+///     const report = scanner.scan(CANDIDATE_IDENTITY, CANDIDATE_PATH, text);
+///     expect(report.findings.length).toBe(MADE_UP_RULE_COUNT);
+///     blackBox(report);
+///   }
+/// }
+/// ```
+fn scan_made_up_rules_repeatedly(
+    scanner: &Scanner,
+    text: &str,
+) {
+    for _scan in 0..SCANS_PER_TIMED_RUN {
+        let report: CandidateScan = scanner.scan(
+            CANDIDATE_IDENTITY,
+            Path::new(CANDIDATE_PATH),
+            text.as_bytes(),
+        );
+        assert_eq!(report.findings.len(), MADE_UP_RULE_COUNT);
+        black_box(report);
+    }
+}
+
+/// What:
 ///     `#[test]` marks a test.
 ///     `time_growth::assert_time_grows_linearly` reaches the function inside the included module;
 ///     `|text: &mut String| { ... }` is the work timed,
@@ -409,8 +465,9 @@ fn one_long_line(pieces: usize) -> String {
 /// Why:
 ///     Many short lines can hide work done once per line over the whole text,
 ///     and this fails when that work grows much faster than the line count.
-///     On a rented 4-vCPU machine on 2026-12-25,
-///     three runs of this test measured growth of 3.99 to 4.04 times for four times the lines,
+///     On a rented 8-vCPU e2-standard-8 on 2026-12-27,
+///     three runs on one processor and three on all eight
+///     measured growth of 3.90 to 3.94 times for four times the lines,
 ///     below the shared limit of eight.
 ///
 /// In TS you'd write (pseudocode):
@@ -432,37 +489,15 @@ fn scanning_many_short_lines_is_linear() {
         FIRST_SHORT_LINE_COUNT,
         many_short_lines,
         |text: &mut String| {
-            // What:     `scanner.scan(identity, path, bytes)` scans the borrowed bytes
-            //           with the loaded rules; `text.as_bytes()` borrows the text as bytes,
-            //           and `Path::new(...)` borrows the logical name as a path.
-            // Why:      This is the user-visible scan of one candidate file.
+            // What:     The helper scans the borrowed text with the loaded rules
+            //           and checks both made-up findings on every scan.
+            // Why:      Repeating the user-visible candidate scan keeps the picked input inside cache.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const report = scanner.scan(CANDIDATE_IDENTITY, Path(CANDIDATE_PATH), Buffer.from(text));
+            // scanMadeUpRulesRepeatedly(scanner, text);
             // ```
-            let report: CandidateScan = scanner.scan(
-                CANDIDATE_IDENTITY,
-                Path::new(CANDIDATE_PATH),
-                text.as_bytes(),
-            );
-            // What:     `assert_eq!` fails unless both counts are equal;
-            //           `report.findings` is the structured finding list.
-            // Why:      Both made-up rules must have reached the end of the input on every run.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // expect(report.findings.length).toBe(MADE_UP_RULE_COUNT);
-            // ```
-            assert_eq!(report.findings.len(), MADE_UP_RULE_COUNT);
-            // What:     `black_box(report)` keeps the result alive for the optimiser.
-            // Why:      The timing must include building the findings, not skip them.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // black_box(report);
-            // ```
-            black_box(report);
+            scan_made_up_rules_repeatedly(&scanner, text.as_str());
         },
     );
 }
@@ -475,8 +510,9 @@ fn scanning_many_short_lines_is_linear() {
 /// Why:
 ///     One very long line can hide work done once per byte over the whole line,
 ///     and this fails when that work grows much faster than the line length.
-///     On a rented 4-vCPU machine on 2026-12-25,
-///     three runs of this test measured growth of 3.86 to 6.37 times for four times the length,
+///     On a rented 8-vCPU e2-standard-8 on 2026-12-27,
+///     three runs on one processor and three on all eight
+///     measured growth of 4.23 to 4.59 times for four times the length,
 ///     below the shared limit of eight.
 ///
 /// In TS you'd write (pseudocode):
@@ -493,15 +529,7 @@ fn scanning_one_very_long_line_is_linear() {
         one_long_line,
         |text: &mut String| {
             // The same public candidate scan, now over a single line.
-            let report: CandidateScan = scanner.scan(
-                CANDIDATE_IDENTITY,
-                Path::new(CANDIDATE_PATH),
-                text.as_bytes(),
-            );
-            // Both made-up rules must match the end of the long line on every run.
-            assert_eq!(report.findings.len(), MADE_UP_RULE_COUNT);
-            // Keep the result alive so the optimiser cannot skip the scan.
-            black_box(report);
+            scan_made_up_rules_repeatedly(&scanner, text.as_str());
         },
     );
 }

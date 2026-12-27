@@ -56,10 +56,7 @@ use std::path::{
     PathBuf,
 };
 /// Takes a child's standard output and status.
-use std::process::{
-    Command,
-    Output,
-};
+use std::process::Output;
 /// Shares one counter between the helper and the hook that reads it.
 use std::rc::Rc;
 
@@ -128,6 +125,13 @@ use crate::update::{
 /// What a fake cargo answers and how it is asked,
 /// for the install step and the update.
 use monochromatic_dependency_catalog::Settings;
+/// The shared proof that the child test program ran the one test it was asked for:
+/// `finished` requires `running 1 test` in its output,
+/// so a name matching no test fails this control.
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
+    ChildTest,
+    finished,
+};
 /// The trust policy the fixture's catalog states.
 use monochromatic_dependency_catalog::TrustPolicy;
 
@@ -537,9 +541,35 @@ fn run_one_in(
     working: &Path,
     frozen: bool,
 ) -> Ran {
-    // What:     `current_exe()` is this test executable's own path.
-    // Why:      The child re-enters this same binary and runs the one helper below by name.
-    let executable: PathBuf = std::env::current_exe().expect("this test executable's own path");
+    return run_one_in_named(
+        fixture,
+        name,
+        working,
+        frozen,
+        "refusal_journal_next_runs_tests::one_next_run_fixture",
+    );
+}
+
+/// What:
+/// `fn run_one_in_named(...)` is `run_one_in` with the child test's name passed in,
+/// so a control can start a name that matches no test and expect the helper's refusal.
+/// Why:
+/// The child prints its test's libtest lines before its body runs.
+/// One body replaces itself with cargo (`command.exec`).
+/// `finished` therefore proves `running 1 test`,
+/// not a result line an exec never prints.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runOneInNamed(fixture: Fixture, name: string, working: string, frozen: boolean, exactTest: string): Ran
+/// ```
+fn run_one_in_named(
+    fixture: &Fixture,
+    name: &str,
+    working: &Path,
+    frozen: bool,
+    exact_test: &str,
+) -> Ran {
     // What:     `path` is the child's `PATH`: the stand-in cargo's directory first, then this process's own.
     // Why:      The shadow picks the first `cargo` it finds, and the rest of `PATH` keeps `systemd-run` and `systemctl`.
     let path: String = format!(
@@ -549,24 +579,38 @@ fn run_one_in(
     );
     let code_file: PathBuf = fixture.root.path().join("next-run-exit-code");
     let _ = fs::remove_file(&code_file);
-    let mut command: Command = Command::new(executable);
-    command
-        .args([
-            "--ignored",
-            "--exact",
-            "refusal_journal_next_runs_tests::one_next_run_fixture",
-            "--nocapture",
-        ])
-        .current_dir(working)
-        .env("CARGO_HOME", fixture.root.path().join("cargo-home"))
-        .env(FIXTURE_ROOT, fixture.root.path())
-        .env(NEXT_RUN, name)
-        .env("FAKE_CARGO_LOG", &fixture.log)
-        .env("PATH", path);
+    let cargo_home: PathBuf = fixture.root.path().join("cargo-home");
+    let mut environment: Vec<(&str, &std::ffi::OsStr)> = vec![
+        ("CARGO_HOME", cargo_home.as_os_str()),
+        (FIXTURE_ROOT, fixture.root.path().as_os_str()),
+        (NEXT_RUN, std::ffi::OsStr::new(name)),
+        ("FAKE_CARGO_LOG", fixture.log.as_os_str()),
+        ("PATH", std::ffi::OsStr::new(path.as_str())),
+    ];
     if frozen {
-        command.env("CI", "true");
+        environment.push(("CI", std::ffi::OsStr::new("true")));
     }
-    let output: Output = command.output().expect("the child run starts");
+    // What:     `directory` is the working folder as the NUL-terminated bytes `chdir` reads in the child before exec.
+    // Why:      `ChildTest` has no working-folder field, and `before_the_exec` carries work that belongs to one child.
+    let directory: std::ffi::CString =
+        std::ffi::CString::new(std::os::unix::ffi::OsStrExt::as_bytes(working.as_os_str()))
+            .expect("the working folder holds no NUL byte");
+    let request: ChildTest = ChildTest {
+        exact_test,
+        environment: environment.as_slice(),
+        ignored: true,
+        before_the_exec: Some(Box::new(move || {
+            // SAFETY: `chdir` reads the NUL-terminated path this closure owns and is async-signal-safe, so it is safe between
+            // fork and exec in this multi-threaded test process.
+            let changed: libc::c_int = unsafe { libc::chdir(directory.as_ptr()) };
+            if changed == 0 {
+                return Ok(());
+            }
+            return Err(std::io::Error::last_os_error());
+        })),
+        ..ChildTest::default()
+    };
+    let output: Output = finished(request).expect("the next-run helper ends within the deadline");
     // What:     `wrote` is the status the helper wrote when it still had a process of its own to write it from.
     // Why:      An ordinary command hands the child's process over to cargo (`command.exec`), so the helper never returns and
     //           the status of the child process itself is the run's; a refusal and an update return, and their status is the
@@ -583,6 +627,40 @@ fn run_one_in(
         stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
         code,
     };
+}
+
+/// What:
+/// `fn a_next_run_name_that_matches_no_test_fails_the_helper()` starts the next-run helper for a name no test has
+/// and expects the shared proof's failure,
+/// naming the child and saying it ran no test.
+/// Why:
+/// Without the proof the child's successful exit with `running 0 tests` would make `run_one_in` return instead of failing.
+#[test]
+fn a_next_run_name_that_matches_no_test_fails_the_helper() {
+    let fixture: Fixture = Fixture::made();
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let _ran: Ran = run_one_in_named(
+            &fixture,
+            "ordinary",
+            &fixture.start(),
+            false,
+            "refusal_journal_next_runs_tests::no_such_next_run_test",
+        );
+    }));
+    let failure = result.expect_err("a child test name that matches no test must fail the helper");
+    let message: String = match failure.downcast_ref::<String>() {
+        Some(text) => text.clone(),
+        None => match failure.downcast_ref::<&str>() {
+            Some(text) => text.to_string(),
+            None => panic!("the panic carries a message"),
+        },
+    };
+    assert!(
+        message.contains(
+            "the child test refusal_journal_next_runs_tests::no_such_next_run_test ran no test"
+        ),
+        "the helper's failure did not name the child that ran no test: {message}"
+    );
 }
 
 /// The helper process:

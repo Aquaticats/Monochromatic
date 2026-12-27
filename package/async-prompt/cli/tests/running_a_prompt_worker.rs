@@ -207,7 +207,7 @@ const SLOW_STAND_IN: &str = "printf '%s %s\\n' \"$$\" \"$(cut -d' ' -f5 \"/proc/
 ///     fast: {
 ///       'when-folder-has': ['fast-marker'],
 ///       run: ['fast-tool'],
-///       rewrite: { replace: 'fast (\\d+)', with: 'F$1' },
+///       rewrite: { replace: 'fast (\\d+)', with: 'F${match[1]}' },
 ///     },
 ///     slow: { 'when-folder-has': ['slow-marker'], run: ['slow-tool'] },
 ///   },
@@ -219,7 +219,7 @@ const FAST_AND_SLOW_CONFIGURATION: &str = r#"{
     "fast": {
       "when-folder-has": ["fast-marker"],
       "run": ["fast-tool"],
-      "rewrite": {"replace": "fast (\\d+)", "with": "F$1"}
+      "rewrite": {"replace": "fast (\\d+)", "with": "F${match[1]}"}
     },
     "slow": {
       "when-folder-has": ["slow-marker"],
@@ -548,7 +548,7 @@ fn the_account_reaches_the_results_folder_only_masked() {
     // `write_configuration` configures the slow segment; the shipped default keeps the account mask.
     scratch.write_configuration(SLOW_ONLY_CONFIGURATION);
     // `write_gcloud_configuration` writes the active configuration with an account and a region.
-    let account: &str = "person@example.com";
+    let account: &str = "person🐈@example.com";
     let region: &str = "example-region";
     scratch.write_gcloud_configuration(account, region);
     // `start_in_bash` starts bash holding the liveness pipe.
@@ -575,7 +575,7 @@ fn the_account_reaches_the_results_folder_only_masked() {
         .as_str();
     // What:
     // The expected mask keeps the account's first and last characters
-    // and writes the hidden count as `(xN)`,
+    // and writes the hidden UTF-16 code unit count as `(xN)`,
     // matching the shipped default rewrite used by the configuration tests.
     // Why:
     // The test asserts the exact masked text and not only the absence of the raw address.

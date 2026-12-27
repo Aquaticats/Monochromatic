@@ -357,7 +357,7 @@ fn sudo_gets_a_variable_only_where_it_starts_a_command() {
 /// and a change that leaves it as it was is possible.
 #[test]
 fn a_rewrite_may_begin_at_the_line_end_before_the_new_line() {
-    let rules = r#"{"rules":[{"name":"lease","when":"^git","rewrite":{"replace":"(\\s)--force$","with":"${1}--force-with-lease"}}]}"#;
+    let rules = r#"{"rules":[{"name":"lease","when":"^git","rewrite":{"replace":"(\\s)--force$","with":"${match[1]}--force-with-lease"}}]}"#;
     let line = "git push \\\n--force";
     let floor = line.find('\n').map(|index| return index + 1);
     assert_eq!(

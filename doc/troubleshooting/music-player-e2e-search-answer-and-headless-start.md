@@ -93,21 +93,20 @@ What changed in the runner:
   That is one run,
   so the size of the gain is not established.
 - A start that does not finish says how far it got,
-  from the log:
-  the compositor wrote nothing,
-  the compositor is running but has no socket,
-  the socket is open but no app was started,
-  the app was started but wrote nothing,
-  or the app logs but wrote no state line (`startStageOf` in `src/log-scan.ts`).
+  from the log,
+  through `startStageOf` in `src/log-scan.ts`;
+  [Start-up waits and where a start stops](../../package/music-player/desktop-e2e/README.md#start-up-waits-and-where-a-start-stops)
+  in the runner's README lists the stages.
 
 ## Headless is the default
 
 An agent's run must never show anything on the owner's desktop.
-The runner starts the compositor with `--headless --gpu <node>` and the unit gets none of `WAYLAND_DISPLAY`,
+The runner starts the compositor with `--headless --gpu <node>` and strips the host display variables from the unit,
+as [Headless by default](../../package/music-player/desktop-e2e/README.md#headless-by-default) describes;
+a probe of the running unit confirmed it:
+the compositor's command line carried `--headless --gpu /dev/dri/renderD129` and its environment held none of `WAYLAND_DISPLAY`,
 `WAYLAND_SOCKET`,
-`DISPLAY` and `XAUTHORITY` (left out of the environment and listed in `UnsetEnvironment`,
-which a probe of the running unit confirmed:
-the compositor's command line carried `--headless --gpu /dev/dri/renderD129` and its environment held none of the four).
+`DISPLAY` and `XAUTHORITY`.
 Only `--visible` or `E2E_VISIBLE=1` opens a window;
 a failed device probe is an error,
 never a visible window.
@@ -120,40 +119,18 @@ and the guard tests fail when the `--headless` arguments or the display variable
 
 ## Failure evidence
 
-Each failing check writes `<E2E_OUT>/failures/<id with / as -->.failure.txt`:
-its text,
-the session,
-the last ten state changes (`seq`,
-`reason`,
-`zone`,
-`focus`,
-`route`,
-`unfolded`),
-the count of position ticks skipped,
-and the final state.
+Each failing check writes `<E2E_OUT>/failures/<id with / as -->.failure.txt` with its text,
+session and state history,
+and keeps the unit's log,
+`cpu.stat` and `io.pressure` beside it;
+[Failure evidence](../../package/music-player/desktop-e2e/README.md#failure-evidence) in the runner's README lists the failure file fields,
+the kept files,
+the path each was read from and why a stopped unit's file was not kept.
 Position ticks are skipped because a playing track writes them without pause:
 the first file written from a real failure held ten of them and showed nothing.
 A session that stops between two checks is recorded as `session/<name>` with the same evidence;
 before,
 a settings-only run ended with a stack trace and no summary when a click-through setup step timed out on the page the failed checks had left open.
-
-Beside each failure file sit the files that say what the session itself was doing.
-They are read while the session still runs,
-because the scratch directory and the unit go away with the run:
-- `<id>.unit.log`:
-the unit's standard output and error,
-which hold the compositor's lines and the app's.
-- `<id>.cpu.stat`:
-the accounting of the unit's control group,
-whose `nr_throttled` and `throttled_usec` say whether the unit was held back by its CPU quota.
-- `<id>.io.pressure`:
-the same group's `io.pressure`,
-which says how long its tasks waited for the disk.
-
-Each of the three is listed in the failure file with the path it was read from.
-A unit that had already stopped has no control group to read and no log still being written,
-and the failure file says which file was not kept and why,
-instead of leaving it out silently.
 
 ## settings/licenses-row and settings/escape-ladder fail headless, and why
 
@@ -364,9 +341,9 @@ they are not shown to share a cause.
 
 The run now keeps what this measurement needs.
 Every failure file has the unit's log,
-its `cpu.stat` and its `io.pressure` beside it in `<E2E_OUT>/failures/`
-(`E2E_OUT` defaults to `target/e2e` under the app directory),
-and names each one with the path it came from (see `## Failure evidence`).
+its `cpu.stat` and its `io.pressure` beside it in `<E2E_OUT>/failures/`,
+each named with the path it came from;
+[Failure evidence](../../package/music-player/desktop-e2e/README.md#failure-evidence) gives the files and [Environment](../../package/music-player/desktop-e2e/README.md#environment) gives `E2E_OUT`'s default.
 
 That the files hold real content was shown on 2026-11-08T15:00:47-05:00,
 headless on `/dev/dri/renderD129`,

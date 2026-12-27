@@ -9,6 +9,7 @@ import {
   type CustomChoice,
   META_TAG_KEY,
   MERGE_FUNCTION_NAMES,
+  maxDepthReplacement,
   type OptionsPlan,
   ROOT_META_MARKER,
   TAGGED_META_MARKER,
@@ -28,6 +29,66 @@ export type ActionUtils = {
  Target slot deepmerge-ts passes to custom into functions.
  */
 type IntoSlot = { value: unknown; };
+
+/**
+ Build a standard `onMaxDepth` handler for a plan's non-absent choice.
+
+ @param choice - Cap handler choice.
+
+ @returns Handler function for the standard entry points.
+ */
+function standardCapHandler(
+  choice: 'defaultMerge' | 'replacement',
+): (
+  values: readonly unknown[],
+  utils: ActionUtils,
+) => unknown {
+  if (choice === 'defaultMerge') {
+    return function defaultAtCap(
+      _values: readonly unknown[],
+      utils: ActionUtils,
+    ): symbol {
+      return utils.actions
+        .defaultMerge;
+    };
+  }
+  return function replaceAtCap(): Record<PropertyKey, unknown> {
+    return maxDepthReplacement();
+  };
+}
+
+/**
+ Build an into `onMaxDepth` handler for a plan's non-absent choice.
+
+ @param choice - Cap handler choice.
+
+ @returns Handler function for the into entry points.
+ */
+function intoCapHandler(
+  choice: 'defaultMerge' | 'replacement',
+): (
+  slot: Readonly<IntoSlot>,
+  values: readonly unknown[],
+  utils: ActionUtils,
+) => unknown {
+  if (choice === 'defaultMerge') {
+    return function defaultAtCapInto(
+      _slot: Readonly<IntoSlot>,
+      _values: readonly unknown[],
+      utils: ActionUtils,
+    ): symbol {
+      return utils.actions
+        .defaultMerge;
+    };
+  }
+  return function replaceAtCapInto(slot: Readonly<IntoSlot>,): void {
+    Reflect.set(
+      slot,
+      'value',
+      maxDepthReplacement(),
+    );
+  };
+}
 
 /**
  Returned by into functions that wrote the slot themselves: any symbol other
@@ -272,6 +333,8 @@ export function buildOptions(plan: OptionsPlan,): Record<string, unknown> {
     options.maxDepth = INVALID_MAX_DEPTH[plan.maxDepth];
   if (plan.metaUpdater === 'tagging')
     options.metaDataUpdater = taggingUpdater();
+  if (plan.onMaxDepth !== 'absent')
+    options.onMaxDepth = standardCapHandler(plan.onMaxDepth,);
   return options;
 }
 
@@ -393,5 +456,7 @@ export function buildIntoOptions(plan: OptionsPlan,): Record<string, unknown> {
     else if (choice !== 'absent')
       options[name] = customIntoFunction(choice,);
   }
+  if (plan.onMaxDepth !== 'absent')
+    options.onMaxDepth = intoCapHandler(plan.onMaxDepth,);
   return options;
 }

@@ -557,11 +557,11 @@ and the compositor sets the child's environment from the final choice:
   while without it the client held only the compositor's node.
   `auto` without a fallback leaves the child's environment exactly as it was.
 
-Measured on a host with an integrated AMD GPU,
-which is `renderD129` with PCI id `1002:164e`,
+On a host with an integrated AMD GPU,
 a discrete AMD GPU,
-which is `renderD128` with PCI id `1002:7480`,
-and Mesa 26.2:
+and Mesa 26.2
+([the decision](../../../doc/decision/nested-wayland-session.md#headless-surfaceless-mode-in-the-first-version)
+records the nodes and the measurements),
 each node rendered offscreen and imported a Slint client's dmabufs,
 the client held open only the chosen node,
 and the software device rendered the same client into `wl_shm` buffers with no DRM node open.

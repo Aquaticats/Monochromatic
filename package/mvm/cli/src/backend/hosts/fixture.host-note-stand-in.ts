@@ -368,7 +368,8 @@ export async function waitForFile(path: string,): Promise<void> {
 }
 
 /**
- Counts the stand-in ssh calls in a state folder.
+ Counts the stand-in ssh calls carrying a command in a state folder, leaving
+ out the calls that open a kept connection.
 
  @param state - ssh stand-in state folder
 
@@ -396,9 +397,21 @@ export async function hostCallCount({ state, }: { readonly state: string; },): P
      */
     const callLines = callLog.split('\n',);
     /**
-     Nonempty lines of the call log.
+     Nonempty lines of the call log that carried a command, not an opener.
      */
-    const keptLines = callLines.filter(Boolean,);
+    const keptLines = callLines.filter(function carriedCommand(line,) {
+      if (line === '')
+        return false;
+      /**
+       Parsed call log line.
+       */
+      const parsed: unknown = JSON.parse(
+        line,
+      );
+      if (((typeof parsed) !== 'object') || (parsed === null))
+        return true;
+      return !('opensConnection' in parsed);
+    },);
     return keptLines.length;
   }
   catch (error: unknown) {

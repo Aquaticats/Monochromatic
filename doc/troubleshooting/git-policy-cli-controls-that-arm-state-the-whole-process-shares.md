@@ -14,8 +14,9 @@ then 2026-12-10 in `783f43efcd`.
 moved 2026-12-08 in `0438c730a8`,
 then 2026-12-08 in `0836a9c7b9`.
 
-`package/git-policy/cli`'s tests run as threads of one process under `cargo test --lib`,
-and the controls of `worktree/worktree_clone_conversion_size_read_tests.rs` were written for one process per test
+The controls of `worktree/worktree_clone_conversion_size_read_tests.rs` share the run's process with its other tests
+([how the tests run](../../package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md#tests-hold-as-threads-of-one-process)),
+and were written for one process per test
 (nextest's shape,
 which the container gate gives them).
 This is debt ledger item 3 (`package/git-policy/cli/doc/debt-ledger-2026-11-25.md`) and issue 6493.
@@ -141,10 +142,8 @@ The free counters one:
 
 ## The change
 
-`testing/process_wide_state_child_test_support.rs` starts one control's body in a child process of this test binary
-through `testing/child_test_process.rs`,
-where it is the only test that process runs,
-and the parent's assertion is the child's one passing test.
+Each control runs its body in a child of the test binary
+([how the child helper works](../../package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md#nothing-a-test-changes-may-be-process-wide)).
 That helper landed with issue 6487's round (branch `fix/git-policy-cli-issue-6487-one-process-wide-room-for-blocking-jobs`),
 and this module's controls now call it too.
 The twenty-two controls that armed or read one of the six pieces of state above call it first and return in the parent:
