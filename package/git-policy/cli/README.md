@@ -2954,9 +2954,10 @@ Nothing of the clone's own snapshots is destroyed before the clone itself can go
 The removal prints one line saying the space is freed later and what it waits for,
 and such a removal cannot be cancelled;
 `cancel-worktree-removal` says so plainly.
-The destruction is owed until the last copy of the mount is gone;
+The commit service destroys the clone once the last copy of the mount is gone,
+or a later wrapper command does when the service is gone;
 [the plan's head and who takes it up](SPEC.md#which-states-a-removal-passes-without-a-force) in `SPEC.md`
-states what destroys the clone then and which snapshots it destroys.
+has the checks before it and the snapshots that go with it.
 `doctor` lists each owed destruction by name,
 size,
 holder and since when,

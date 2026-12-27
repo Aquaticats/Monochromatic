@@ -21283,6 +21283,9 @@ The owner decided on 2026-11-10 that the wrapper's own Git passes `-c core.fsmon
 that questions-file section left for it on 2026-11-19),
 which amends the decision of 2026-11-03 that stands for the person's own Git
 (recorded under "Disable the built-in monitor globally (adopted)" in the same document).
+The owner's first answer,
+"To stop the fsmonitor program - we don't need to.",
+kept the wrapper from stopping the monitor until the decision of 2026-11-03 superseded it.
 So the setting is off in the person's global configuration,
 `git monochromatic-git-policy-cli doctor` says so,
 and the wrapper still neither starts nor stops a monitor daemon.
