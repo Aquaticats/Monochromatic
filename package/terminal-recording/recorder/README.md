@@ -544,6 +544,16 @@ for example `localhost/monochromatic/terminal-recording:latest@sha256:...`.
 The cast header's `env.SHELL` and `command` name the chosen shell and its
 command.
 
+The recording pseudo-terminal has no terminal emulator behind it.
+When a program asks the terminal for its cursor position with `ESC [ 6 n`,
+the recorder tracks the cursor from the recorded output and writes the
+`ESC [ row ; column R` answer back as terminal input,
+so an editor such as PowerShell's PSReadLine does not wait forever.
+The query and its answer stay out of the cast's session input,
+and the tracker follows the common cursor movement,
+erase and title
+sequences a shell emits.
+
 ### Shells a scenario can name
 
 A scenario's optional `shell` field names the shell asciinema records.

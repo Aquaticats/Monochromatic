@@ -176,6 +176,68 @@ await describe({
           },
         },),
         it({
+          name: 'answers a terminal cursor position query from the prompt cursor',
+          fn: async () => {
+            const clock = createFakeClock();
+            const fake = createFakeTerminal({
+              onWrite(data, terminal,) {
+                if (data === '\r') {
+                  queueMicrotask(function exitAfterWrite(): void {
+                    terminal.emitExit({ exitCode: 0, },);
+                  },);
+                }
+              },
+            },);
+            const running = driveScenario({
+              scenario: {
+                name: 'cursor query',
+                title: 'Cursor query',
+                columns: 80,
+                rows: 24,
+                steps: [
+                  { kind: 'waitFor', text: 'READY', },
+                  { kind: 'type', text: 'exit', },
+                  { kind: 'waitForExit', },
+                ],
+              },
+              pty: fake.pty,
+              sleep: clock.sleep,
+            },);
+            fake.emitData('\u001b[?1h\u001b=READY\u001b[6n',);
+            fake.emitData('\u001b[1;1H',);
+            const exit = await running;
+            expect(exit.exitCode,).toBe(0,);
+            expect(fake.writes[0],).toBe('\u001b[1;6R',);
+            expect(fake.writes.slice(1,).join('',),).toBe('exit\r',);
+          },
+        },),
+        it({
+          name: 'answers a cursor position query split across two output chunks',
+          fn: async () => {
+            const clock = createFakeClock();
+            const fake = createFakeTerminal();
+            const running = driveScenario({
+              scenario: {
+                name: 'split query',
+                title: 'Split query',
+                columns: 80,
+                rows: 24,
+                steps: [
+                  { kind: 'waitForExit', },
+                ],
+              },
+              pty: fake.pty,
+              sleep: clock.sleep,
+            },);
+            fake.emitData('ab\u001b[',);
+            expect(fake.writes,).toEqual([],);
+            fake.emitData('6n',);
+            expect(fake.writes,).toEqual(['\u001b[1;3R',],);
+            fake.emitExit({ exitCode: 0, },);
+            await running;
+          },
+        },),
+        it({
           name: 'writes a sample file from outside the terminal and emits its caption',
           fn: async () => {
             await using home = await mkdtempDisposable(join(scratchRoot(), 'pty-driver-home-',),);

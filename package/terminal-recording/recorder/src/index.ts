@@ -154,6 +154,10 @@ export {
   driveScenario,
   type ScenarioSleep,
 } from './pty-driver.ts';
+export {
+  createTerminalCursorAnswerer,
+  type TerminalCursorAnswerer,
+} from './terminal-cursor-position.ts';
 export type {
   ScenarioCaptionWriter,
 } from './pty-write-file.ts';
