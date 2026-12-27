@@ -30,6 +30,10 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     stamp_of,
 };
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_placing::CopyFileFailure;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_open_files::{
+    hold_open_file_room,
+    is_out_of_open_files,
+};
 use std::path::Path;
 use std::time::UNIX_EPOCH;
 /// What:
@@ -258,6 +262,10 @@ pub fn copy_file_exclusive_with(
     destination: &Path,
     clone: fn(&std::fs::File, &std::fs::File) -> bool,
 ) -> Result<Option<FileStamp>, CopyFileFailure> {
+    // What: both files of the clone take room from the process's budget of open files before either is opened.
+    // Why:  a clone that opened without a bound could leave the process at its open-file limit.
+    // In TS: `const both = await holdOpenFileRoom(2);`
+    let both = hold_open_file_room(2);
     let opened_source: std::io::Result<std::fs::File> =
         crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(source);
     let mut input: std::fs::File = match opened_source {
@@ -282,6 +290,14 @@ pub fn copy_file_exclusive_with(
         .open(destination);
     let mut output: std::fs::File = match created_destination {
         Ok(file) => file,
+        // What: the process or the system is out of open files, so the copy reads the source whole, closes it, and
+        //       makes the destination afterwards, holding one file open at a time.
+        // Why:  a filling that met the limit of open files still finishes when it needs one descriptor and not two.
+        Err(error) if is_out_of_open_files(&error) => {
+            drop(input);
+            drop(both);
+            return copy_holding_one_file_at_a_time(source, destination);
+        }
         // What: exclusive creation found a file already there, so this copy made nothing.
         // Why:  that file belongs to another command and must never be removed by this copy's caller.
         //
@@ -325,6 +341,67 @@ pub fn copy_file_exclusive_with(
         }
         _ => None,
     });
+}
+
+/// What:
+///  Copy  to the new file  holding one of them open at a time.
+/// Why:
+///   When the process is at its open-file limit an open of the source and the destination together fails with
+///  ; reading the source whole, closing it, and then creating the destination needs one descriptor.
+///  The copy answers no stamp, so the caller compares the bytes instead of trusting a settled clone.
+///
+/// In TS you'd write (pseudocode):
+///
+fn copy_holding_one_file_at_a_time(
+    source: &Path,
+    destination: &Path,
+) -> Result<Option<FileStamp>, CopyFileFailure> {
+    let source_room = hold_open_file_room(1);
+    let opened_source: std::io::Result<std::fs::File> =
+        crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(source);
+    let mut input: std::fs::File = match opened_source {
+        Ok(file) => file,
+        Err(error) => {
+            return Err(CopyFileFailure {
+                error,
+                made_the_destination: false,
+            });
+        }
+    };
+    let source_metadata: Option<std::fs::Metadata> = input.metadata().ok();
+    let mut bytes: Vec<u8> = Vec::new();
+    if let Err(error) = std::io::Read::read_to_end(&mut input, &mut bytes) {
+        return Err(CopyFileFailure {
+            error,
+            made_the_destination: false,
+        });
+    }
+    drop(input);
+    drop(source_room);
+    let destination_room = hold_open_file_room(1);
+    let created_destination: std::io::Result<std::fs::File> = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(destination);
+    let mut output: std::fs::File = match created_destination {
+        Ok(file) => file,
+        Err(error) => {
+            return Err(CopyFileFailure {
+                error,
+                made_the_destination: false,
+            });
+        }
+    };
+    if let Err(error) = std::io::Write::write_all(&mut output, &bytes) {
+        return Err(CopyFileFailure {
+            error,
+            made_the_destination: true,
+        });
+    }
+    give_the_source_times(source_metadata.as_ref(), &output)?;
+    drop(output);
+    drop(destination_room);
+    return Ok(None);
 }
 
 /// What:

@@ -68,6 +68,8 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
     Filled,
     fill_one_with_stats,
 };
+/// Import the test for an out-of-open-files error in the words a filling failed with.
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_open_files::said_out_of_open_files;
 /// Import what one refusal of a worktree's registration settles this item as.
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job_worktree_proof::verdict_for_a_refusal;
 /// Import what the process offers a filling.
@@ -94,6 +96,16 @@ use std::path::{
     Path,
     PathBuf,
 };
+
+/// How long a filling that met the process out of open files waits and tries again before its record stays pending.
+/// Why:
+///  Another filling,
+/// a commit or a background sync closes its files within moments;
+///  the bound keeps the filling from waiting without end.
+const WAIT_FOR_OPEN_FILES: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// The longest pause between two tries of a filling that met the open-file limit.
+const WAIT_FOR_OPEN_FILES_PAUSE_CEILING: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// The program the filling resolves,
 /// as the repair does.
@@ -305,7 +317,24 @@ pub(crate) async fn prewarm_awaiting_with(
             return refusal;
         }
         source_stale = source_stale || source_build_stale(entry);
-        match fill_one_with_stats(&fill, entry).await {
+        // What: a filling that met the process or the system out of open files waits and goes on, for a bounded time.
+        // Why:  another filling, a commit or a background sync closes its files meanwhile, and a filling given up on
+        //       leaves the worktree without its build directory for good.
+        // In TS: `let outcome = await fillOne(fill, entry); while (outcome fails with EMFILE && waited < 30s) { await wait(pause); outcome = await fillOne(fill, entry); }`
+        let mut outcome: Result<(Filled, monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::FillingStats), String> =
+            fill_one_with_stats(&fill, entry).await;
+        let mut waited: std::time::Duration = std::time::Duration::ZERO;
+        let mut pause: std::time::Duration = std::time::Duration::from_millis(100);
+        while let Err(reason) = &outcome
+            && said_out_of_open_files(reason.as_str())
+            && waited < WAIT_FOR_OPEN_FILES
+        {
+            tokio::time::sleep(pause).await;
+            waited += pause;
+            pause = (pause * 2).min(WAIT_FOR_OPEN_FILES_PAUSE_CEILING);
+            outcome = fill_one_with_stats(&fill, entry).await;
+        }
+        match outcome {
             Ok((Filled::Published, stats)) => {
                 published += 1;
                 entries_cloned += stats.entries;
@@ -334,6 +363,11 @@ pub(crate) async fn prewarm_awaiting_with(
     log(line.as_str());
     return match failures.first() {
         None => Verdict::Done,
+        // What: a filling still out of open files keeps its record pending for the next round, which finishes it.
+        // Why:  a failed record is never scanned again and leaves the worktree without its build directory.
+        Some(first_failure) if said_out_of_open_files(first_failure.as_str()) => {
+            Verdict::Retry(first_failure.clone())
+        }
         Some(first_failure) => Verdict::Failed(first_failure.clone()),
     };
 }

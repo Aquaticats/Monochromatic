@@ -524,82 +524,48 @@ fn a_named_pipe_at_the_source_is_refused_without_waiting() {
     remove(root.as_path());
 }
 
-
-/// Counts the descriptors this process holds while several clones of a wide tree run at once.
-///
+/// What:
+///  A filling's clone finishes while the test process has one descriptor left free.
 /// Why:
-/// a stand-in for a measurement on a rented machine,
-/// to see where the open files of a filling stand.
+///  The process's soft open-file limit is lowered to one descriptor beyond the ones this child holds,
+///  and the gaps below it are filled so exactly one descriptor is free.
+///  A copy that opens its source and its destination together fails with `EMFILE` there;
+///  the clone reads the source whole,
+///  closes it,
+///  and opens the destination afterwards,
+///  so the filling finishes under the same limit.
+///  The limit is lowered in a child process of this test's own.
 #[test]
-fn probe_open_files_peak_of_several_clones() {
-    let root: PathBuf = fixture("probe-open-files");
-    let source: PathBuf = root.join("source");
-    for d in 0..50 {
-        let folder: PathBuf = source.join(format!("dir-{d}"));
-        std::fs::create_dir_all(folder.as_path()).expect("dir");
-        for f in 0..100 {
-            std::fs::write(folder.join(format!("file-{f}")), b"x").expect("file");
-        }
-    }
-    let peak: std::sync::Arc<std::sync::atomic::AtomicUsize> =
-        std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
-    let stop: std::sync::Arc<std::sync::atomic::AtomicBool> =
-        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let sampler_peak = std::sync::Arc::clone(&peak);
-    let sampler_stop = std::sync::Arc::clone(&stop);
-    let sampler = std::thread::spawn(move || {
-        while !sampler_stop.load(std::sync::atomic::Ordering::SeqCst) {
-            let open: usize = std::fs::read_dir("/proc/self/fd").map(|it| it.count()).unwrap_or(0);
-            let old: usize = sampler_peak.load(std::sync::atomic::Ordering::SeqCst);
-            if open > old {
-                sampler_peak.store(open, std::sync::atomic::Ordering::SeqCst);
-            }
-            std::thread::sleep(Duration::from_millis(1));
-        }
-    });
-    let mut handles = Vec::new();
-    for clone in 0..4 {
-        let from: PathBuf = source.clone();
-        let to: PathBuf = root.join(format!("destination-{clone}"));
-        handles.push(std::thread::spawn(move || {
-            let made: usize = clone_tree(from.as_path(), to.as_path(), 1, the_programs_copy())
-                .expect("clone")
-                .made;
-            assert!(made > 5000, "made {made}");
-        }));
-    }
-    for handle in handles {
-        handle.join().expect("clone thread");
-    }
-    stop.store(true, std::sync::atomic::Ordering::SeqCst);
-    sampler.join().expect("sampler");
-    panic!(
-        "PROBE open files peak with four clones: {}",
-        peak.load(std::sync::atomic::Ordering::SeqCst)
-    );
-    remove(root.as_path());
-}
-
-/// Probes a clone under a low soft limit in a child of this test's own.
-#[test]
-fn probe_open_files_clone_under_low_limit() {
+fn a_filling_clones_under_a_low_open_file_limit() {
     let Some(root) = child_directory() else {
         started_this_test_in_a_child(
             module_path!(),
-            "probe_open_files_clone_under_low_limit",
-            Some(fixture("probe-open-files-low").as_path()),
+            "a_filling_clones_under_a_low_open_file_limit",
+            Some(fixture("filling-low-open").as_path()),
         );
         return;
     };
+    // What: one warm clone before the limit is lowered, so the runtime and its blocking thread already stand.
+    // Why:  a runtime built after the limit is lowered opens no descriptor room is left for.
+    let warm_source: PathBuf = root.join("warm-source");
+    std::fs::create_dir_all(warm_source.as_path()).expect("warm folder");
+    std::fs::write(warm_source.join("file"), b"warm").expect("warm file");
+    let _warm = clone_tree(
+        warm_source.as_path(),
+        root.join("warm-destination").as_path(),
+        1,
+        the_programs_copy(),
+    )
+    .expect("warm clone");
     let source: PathBuf = root.join("source");
     for d in 0..20 {
         let folder: PathBuf = source.join(format!("dir-{d}"));
         std::fs::create_dir_all(folder.as_path()).expect("dir");
-        for f in 0..50 {
+        for f in 0..20 {
             std::fs::write(folder.join(format!("file-{f}")), b"x").expect("file");
         }
     }
-    let room: u64 = 8;
+    let room: u64 = 1;
     let before =
         set_soft_limit(u64::try_from(open_descriptors()).expect("a count of descriptors") + room);
     let filled_gaps: Vec<std::fs::File> =
@@ -612,9 +578,94 @@ fn probe_open_files_clone_under_low_limit() {
     );
     drop(filled_gaps);
     restore_limit(before);
-    panic!(
-        "PROBE clone under room {room}: {:?}",
-        made.as_ref().map(|c| c.made).map_err(|e| e.as_str())
+    assert!(
+        made.is_ok(),
+        "a filling's clone finishes with one descriptor free: {made:?}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  Ten clones beside each other keep the process's open files at the bound the soft limit gives the clones,
+///  and all ten finish.
+/// Why:
+///  The soft limit is lowered to 32 descriptors,
+///  a twentieth of the service's,
+///  and the budget bounds what every clone of the process holds together to half of it.
+///  A clone that opens without the bound takes its descriptors from the same room,
+///  and the peak of open files passes the bound or a clone fails with `EMFILE`.
+///  The limit is lowered in a child process of this test's own.
+#[test]
+fn several_fillings_hold_open_files_under_the_bound() {
+    let Some(root) = child_directory() else {
+        started_this_test_in_a_child(
+            module_path!(),
+            "several_fillings_hold_open_files_under_the_bound",
+            Some(fixture("filling-open-bound").as_path()),
+        );
+        return;
+    };
+    let warm_source: PathBuf = root.join("warm-source");
+    std::fs::create_dir_all(warm_source.as_path()).expect("warm folder");
+    std::fs::write(warm_source.join("file"), b"warm").expect("warm file");
+    let _warm = clone_tree(
+        warm_source.as_path(),
+        root.join("warm-destination").as_path(),
+        1,
+        the_programs_copy(),
+    )
+    .expect("warm clone");
+    let source: PathBuf = root.join("source");
+    for d in 0..10 {
+        let folder: PathBuf = source.join(format!("dir-{d}"));
+        std::fs::create_dir_all(folder.as_path()).expect("dir");
+        for f in 0..20 {
+            std::fs::write(folder.join(format!("file-{f}")), b"x").expect("file");
+        }
+    }
+    let soft: u64 = 32;
+    let before = set_soft_limit(soft);
+    let bound: usize = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_open_files::bound_from_soft_open_file_limit(soft);
+    let baseline: usize = open_descriptors();
+    let peak: std::sync::Arc<std::sync::atomic::AtomicUsize> =
+        std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let stop: std::sync::Arc<std::sync::atomic::AtomicBool> =
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let sampler_peak = std::sync::Arc::clone(&peak);
+    let sampler_stop = std::sync::Arc::clone(&stop);
+    let sampler = std::thread::spawn(move || {
+        while !sampler_stop.load(std::sync::atomic::Ordering::SeqCst) {
+            let open: usize = std::fs::read_dir("/proc/self/fd")
+                .map(|it| it.count())
+                .unwrap_or(0);
+            let old: usize = sampler_peak.load(std::sync::atomic::Ordering::SeqCst);
+            if open > old {
+                sampler_peak.store(open, std::sync::atomic::Ordering::SeqCst);
+            }
+        }
+    });
+    let mut handles = Vec::new();
+    for clone in 0..10 {
+        let from: PathBuf = source.clone();
+        let to: PathBuf = root.join(format!("destination-{clone}"));
+        handles.push(std::thread::spawn(move || {
+            let made: usize = clone_tree(from.as_path(), to.as_path(), 1, the_programs_copy())
+                .expect("clone")
+                .made;
+            assert!(made > 200, "made {made}");
+        }));
+    }
+    for handle in handles {
+        handle.join().expect("clone thread");
+    }
+    stop.store(true, std::sync::atomic::Ordering::SeqCst);
+    sampler.join().expect("sampler");
+    restore_limit(before);
+    let seen: usize = peak.load(std::sync::atomic::Ordering::SeqCst);
+    assert!(
+        seen <= baseline + bound + 1,
+        "ten clones beside each other held {seen} open files, above the bound {} plus the baseline {baseline}",
+        bound
     );
     remove(root.as_path());
 }

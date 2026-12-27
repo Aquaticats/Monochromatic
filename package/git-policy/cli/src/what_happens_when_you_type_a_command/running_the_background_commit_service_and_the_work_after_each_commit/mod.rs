@@ -38,6 +38,8 @@
 //! - `service_own_worktree_gone_and_the_stop_of_its_socket.rs`:
 //!   what a service knows about its own worktree,
 //!   and the stop of its own socket when that worktree is gone.
+//! - `service_open_file_limit.rs`:
+//!   raising the service's soft open-file limit to its hard one and keeping its children's old limit.
 //! - `service_server_serve_settings.rs`:
 //!   what one service run is configured with.
 //! - `service_server_batch_read.rs`:
@@ -96,6 +98,9 @@ pub mod held_commit_service_tasks;
 
 /// The watch on the locks and branch of the held commits of a worktree.
 pub mod held_commit_lock_watch;
+
+/// Raising the service open-file limit and keeping its children's old one.
+pub mod service_open_file_limit;
 
 /// What one service run is configured with.
 pub mod service_server_serve_settings;
