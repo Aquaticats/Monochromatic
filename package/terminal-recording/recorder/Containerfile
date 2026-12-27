@@ -65,7 +65,7 @@ RUN curl --fail --location --show-error "${ASCIINEMA_URL}" --output /usr/local/b
 # README control examples use to reach the session's control socket.
 RUN pacman --sync --refresh --noconfirm --needed wireguard-tools sops age ripgrep \
       mesa libglvnd libdrm wayland libxkbcommon wayland-protocols openbsd-netcat \
-      fish \
+      fish zsh \
     && cp /usr/bin/wg /usr/local/bin/wg \
     && cp /usr/bin/ip /usr/local/bin/ip \
     && cp /usr/bin/rg /usr/local/bin/rg \
@@ -76,6 +76,7 @@ RUN pacman --sync --refresh --noconfirm --needed wireguard-tools sops age ripgre
     && age-keygen --version \
     && rg --version \
     && /usr/bin/fish --version \
+    && /usr/bin/zsh --version \
     && /usr/local/bin/ip -V \
     && wayland-scanner --version \
     && nc -h >/dev/null 2>&1 \

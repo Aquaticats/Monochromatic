@@ -1,7 +1,11 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { resolveApplicationExemptionCommand, } from './application-exemption-command.ts';
-import { shellQuote, } from './shell-quote.ts';
+import { shellOfPerson, } from './shell-of-the-person.ts';
+import {
+  shellQuote,
+  type ShellName,
+} from './shell-quote.ts';
 import { bypassStatePath, } from './tunnel-bypass-path.ts';
 import { readWatcherRecord, } from './tunnel-bypass-watcher-sidecar.ts';
 import {
@@ -58,6 +62,12 @@ export type ManualFacts = {
    absent when the record could not be read.
    */
   readonly routeWatcherPid?: number;
+
+  /**
+   Shell the printed commands are quoted for,
+   absent when they are quoted for bash's POSIX spelling.
+   */
+  readonly shell?: ShellName;
 };
 
 /**
@@ -231,6 +241,7 @@ export async function readManualFacts({ interfaceName, }: { readonly interfaceNa
     ...(fwmark.found ? { policyTable: fwmark.table, } : {}),
     ...(await readableClearnet({ interfaceName, },)),
     ...(await readableWatcherPid({ statePath, },)),
+    shell: await shellOfPerson(),
   };
 }
 
@@ -294,9 +305,16 @@ export function manualFinishSteps(
     routeWatcherPid,
   } = facts;
   /**
+   Shell the printed commands are quoted for; bash's POSIX spelling when the facts name none.
+   */
+  const shell: ShellName = facts.shell ?? 'bash';
+  /**
    The traffic block table as a word of a command.
    */
-  const blockTable = shellQuote({ value: trafficBlockTable({ interfaceName, },), },);
+  const blockTable = shellQuote({
+    value: trafficBlockTable({ interfaceName, },),
+    shell,
+  },);
   /**
    What the traffic block lets through,
    in a remark.
@@ -307,17 +325,26 @@ export function manualFinishSteps(
   /**
    Interface name as a word of a command.
    */
-  const iface = shellQuote({ value: interfaceName, },);
+  const iface = shellQuote({
+    value: interfaceName,
+    shell,
+  },);
   /**
    State file as a word of a command.
    */
-  const state = shellQuote({ value: statePath, },);
+  const state = shellQuote({
+    value: statePath,
+    shell,
+  },);
   /**
    Record of the route watcher,
    next to the state file,
    as a word of a command.
    */
-  const watcherRecord = shellQuote({ value: `${statePath}.watcher.json`, },);
+  const watcherRecord = shellQuote({
+    value: `${statePath}.watcher.json`,
+    shell,
+  },);
   /**
    The process ID in the words and commands of the check,
    or the placeholder when the record gave none.
@@ -359,7 +386,10 @@ export function manualFinishSteps(
     'first stop the route watcher, whichever way you go on: without the state file wg-quicker no longer looks for it, and a watcher left running adds rules again:',
     ...stopWatcher,
     `then, if the state file is damaged, move it away and run \`wg-quicker down ${interfaceName}\` again; wg-quicker then forgets the bypass rules and routes the file owned, and the block lets nothing through because no exceptions are known:`,
-    `  sudo mv ${state} ${shellQuote({ value: `${statePath}.damaged`, },)}`,
+    `  sudo mv ${state} ${shellQuote({
+      value: `${statePath}.damaged`,
+      shell,
+    },)}`,
     'or take the tunnel down by hand instead, with the route watcher stopped as above, and run these in order (each is what wg-quicker itself runs, except the first, the last, and the two suppressions; none needs the state file).'
       + ' The first puts the traffic block in place in one nft transaction, as wg-quicker does before it removes any routing,'
       + ' so that a step that fails leaves traffic blocked and not outside the tunnel; the last lifts it.'
@@ -367,15 +397,24 @@ export function manualFinishSteps(
       + ' because that shape names no interface and no table and can belong to an administrator or another tunnel,'
       + ' so the two untagged deletions below are yours to run when an earlier build of wg-quicker installed them:',
     `  # ${blockNote}`,
-    `  sudo nft ${shellQuote({ value: blockStatements({
-      interfaceName,
-      ...(clearnet === undefined ? {} : { clearnet, }),
-    },), },)}`,
-    `  sudo ${shellQuote({ value: companionPath, },)} watch-stop ${iface}`,
+    `  sudo nft ${shellQuote({
+      value: blockStatements({
+        interfaceName,
+        ...(clearnet === undefined ? {} : { clearnet, }),
+      },),
+      shell,
+    },)}`,
+    `  sudo ${shellQuote({
+      value: companionPath,
+      shell,
+    },)} watch-stop ${iface}`,
     ...policyRules,
     '  sudo ip -4 rule delete table main suppress_prefixlength 0',
     '  sudo ip -6 rule delete table main suppress_prefixlength 0',
-    `  sudo nft delete table inet ${shellQuote({ value: killSwitchTable({ interfaceName, },), },)}`,
+    `  sudo nft delete table inet ${shellQuote({
+      value: killSwitchTable({ interfaceName, },),
+      shell,
+    },)}`,
     `  sudo ip link delete dev ${iface}`,
     '  # only when the config sets DNS',
     `  sudo resolvectl revert ${iface}`,

@@ -63,7 +63,7 @@ fn processor_time_of_a_turn(
                 ":"
             };
             let script: String = format!(
-                "eval \"$(folder-variables hook bash)\"\nfor ((__i = 0; __i < {CHECKS}; __i++)); do {repeat}; done\n"
+                "eval \"$(folder-variables init bash)\"\nfor ((__i = 0; __i < {CHECKS}; __i++)); do {repeat}; done\n"
             );
             let mut command = Command::new("bash");
             command.arg("--noprofile");
@@ -79,7 +79,7 @@ fn processor_time_of_a_turn(
                 "$null = 1"
             };
             let script: String = format!(
-                "Invoke-Expression ((& folder-variables hook pwsh) -join [Environment]::NewLine)\nfor ($__i = 0; $__i -lt {CHECKS}; $__i++) {{ {repeat} }}\n"
+                "Invoke-Expression ((& folder-variables init pwsh) -join [Environment]::NewLine)\nfor ($__i = 0; $__i -lt {CHECKS}; $__i++) {{ {repeat} }}\n"
             );
             let mut command = Command::new(pwsh_binary());
             command.arg("-NoLogo");
@@ -161,7 +161,7 @@ fn an_unchanged_prompt_check_costs_little_beside_a_plain_shell_loop() {
         .arg("--noprofile")
         .arg("--norc")
         .arg("-c")
-        .arg("eval \"$(folder-variables hook bash)\"; __folder_variables_ask")
+        .arg("eval \"$(folder-variables init bash)\"; __folder_variables_ask")
         .current_dir(&project)
         .env_clear()
         .env("HOME", &world.home)
@@ -210,7 +210,7 @@ fn an_unchanged_prompt_check_costs_little_beside_a_plain_shell_loop_in_pwsh() {
         .arg("-NoLogo")
         .arg("-NoProfile")
         .arg("-Command")
-        .arg("Invoke-Expression ((& folder-variables hook pwsh) -join [Environment]::NewLine); $null = __folder_variables_ask")
+        .arg("Invoke-Expression ((& folder-variables init pwsh) -join [Environment]::NewLine); $null = __folder_variables_ask")
         .current_dir(&project)
         .env_clear()
         .env("HOME", &world.home)

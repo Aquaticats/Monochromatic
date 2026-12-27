@@ -1,4 +1,4 @@
-# What `folder-variables hook bash` prints, and bash loads from its start file.
+# What `folder-variables init bash` prints, and bash loads from its start file.
 # Everything that begins with __folder_variables_ is only for this file.
 # The hook compares the project's file and the text of both files with builtins alone,
 # and starts the program only when one of them changed.

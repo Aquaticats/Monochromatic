@@ -241,16 +241,13 @@ and `PNPR_PUBLISH_ONLY` point the plan at a test registry or a few names:
 
 ```sh
 # package/config/pnpr/README.md
-GITHUB_REPOSITORY=Aquaticats/Monochromatic CHECKS_RUN_ID=<run> RESULTS_FILE="$HOME/temp/agent/pnpr-results.json" \
-  node package/monorepo-task/core-exec/src/ci-push-checks-passed-packages.ts
+env GITHUB_REPOSITORY=Aquaticats/Monochromatic CHECKS_RUN_ID='<run>' RESULTS_FILE="$HOME/temp/agent/pnpr-results.json" node package/monorepo-task/core-exec/src/ci-push-checks-passed-packages.ts
 # Prints plan=... and pack=...
-PNPR_RESULTS_FILE="$HOME/temp/agent/pnpr-results.json" node package/config/pnpr/src/plan-publish.ts
+env PNPR_RESULTS_FILE="$HOME/temp/agent/pnpr-results.json" node package/config/pnpr/src/plan-publish.ts
 # PNPR_PACK is the printed pack value
-PNPR_PACK='package/or-throw/core' PNPR_PACKED_DIRECTORY="$HOME/temp/agent/pnpr-packed" \
-  node package/config/pnpr/src/pack-planned-versions.ts
+env PNPR_PACK='package/or-throw/core' PNPR_PACKED_DIRECTORY="$HOME/temp/agent/pnpr-packed" node package/config/pnpr/src/pack-planned-versions.ts
 # PNPR_PLAN is the printed plan value; --dry-run uploads nothing
-PNPR_PLAN='[...]' PNPR_PACKED_DIRECTORY="$HOME/temp/agent/pnpr-packed" \
-  node package/config/pnpr/src/publish-packed-versions.ts --dry-run
+env PNPR_PLAN='[...]' PNPR_PACKED_DIRECTORY="$HOME/temp/agent/pnpr-packed" node package/config/pnpr/src/publish-packed-versions.ts --dry-run
 ```
 
 `PNPR_PUBLISH_TOKEN` is read from the environment or the repository's encrypted `.env.local.json`

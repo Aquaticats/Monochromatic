@@ -14,10 +14,10 @@ use std::process::{
 
 fn hook_output(shell: &str) -> String {
     let output = Command::new(env!("CARGO_BIN_EXE_folder-variables"))
-        .arg("hook")
+        .arg("init")
         .arg(shell)
         .output()
-        .expect("run folder-variables hook");
+        .expect("run folder-variables init");
     assert!(
         output.status.success(),
         "{shell}: {}",

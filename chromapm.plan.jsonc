@@ -376,21 +376,6 @@
         }
       }
     },
-    // Removes what Podman leaves behind after its age. Its hourly timer is not a postinstall step: `podman-lean
-    // service-install` is run once by hand on a computer that wants it (package/podman/lean/README.md). Linux only.
-    "cargo:monochromatic-podman-lean": {
-      "request": "github:Aquaticats/Monochromatic@latest",
-      "route": "archive",
-      "bins": [
-        "podman-lean"
-      ],
-      "os": [
-        "linux"
-      ],
-      "options": {
-        "tagPrefix": "monochromatic-podman-lean-v"
-      }
-    },
     // Finds Markdown prose that says the same thing twice (package/duplicate-prose/cli/README.md). Linux only.
     "cargo:monochromatic-duplicate-prose": {
       "request": "github:Aquaticats/Monochromatic@latest",

@@ -506,7 +506,20 @@ impl Session {
         extra_lines: &[String],
         prepare: F,
     ) -> Session {
-        return Self::start_with_hook(shell, rules, extra_lines, hook_line(shell), prepare);
+        return Self::start_with_hook(shell, rules, extra_lines, Some(hook_line(shell)), prepare);
+    }
+
+    /// What:
+    /// Starts one shell after a test writes the hook into its start file.
+    /// Why:
+    /// `before-enter init` must be shown to write a start file that a real shell loads.
+    pub fn start_after_preparing_the_start_file<F: FnOnce(&Path)>(
+        shell: Shell,
+        rules: &[(&str, &str)],
+        extra_lines: &[String],
+        prepare: F,
+    ) -> Session {
+        return Self::start_with_hook(shell, rules, extra_lines, None, prepare);
     }
 
     /// Only sessions tracing a reply substitute an instrumented copy of the hook.
@@ -514,7 +527,7 @@ impl Session {
         shell: Shell,
         rules: &[(&str, &str)],
         extra_lines: &[String],
-        hook: &str,
+        hook: Option<&str>,
         prepare: F,
     ) -> Session {
         let home_owner: tempfile::TempDir = crate::common::scratch();
@@ -542,7 +555,7 @@ impl Session {
             Shell::Bash => vec![
                 String::from("--noprofile"),
                 String::from("--rcfile"),
-                home.join("bashrc").display().to_string(),
+                home.join(".bashrc").display().to_string(),
                 String::from("-i"),
             ],
             Shell::Zsh | Shell::Fish => vec![String::from("-i")],
@@ -630,7 +643,7 @@ impl Session {
         shell: Shell,
         home: &Path,
         extra_lines: &[String],
-        hook: &str,
+        hook: Option<&str>,
     ) {
         // What each shell needs for the same prompt and a history of its own,
         // and which file it reads at its start.
@@ -640,7 +653,7 @@ impl Session {
                     "PS1='{PROMPT}'\nHISTFILE={}\nHISTSIZE=1000\nHISTFILESIZE=1000\n",
                     home.join("bash_history").display()
                 ),
-                home.join("bashrc"),
+                home.join(".bashrc"),
             ),
             Shell::Zsh => (
                 format!(
@@ -679,10 +692,13 @@ impl Session {
         };
         // The hook comes last,
         // as the README tells a person to do it.
-        let text = format!(
-            "{first_lines}{}\n{hook}\n{mark_lines}",
-            extra_lines.join("\n")
-        );
+        let text = match hook {
+            Some(line) => format!(
+                "{first_lines}{}\n{line}\n{mark_lines}",
+                extra_lines.join("\n")
+            ),
+            None => format!("{first_lines}{}\n{mark_lines}", extra_lines.join("\n")),
+        };
         if let Some(folder) = path.parent() {
             fs::create_dir_all(folder).expect("make the folder of the start file");
         }

@@ -35,6 +35,7 @@ const REVIEWED_ENVIRONMENT: Readonly<Record<string, string>> = {
   SUDO_UID: 'Identifies the user whose processes the watcher follows; sudo sets it, and no other name selects the user.',
   SUDO_USER: 'Names the sudo caller so a question asked under sudo uses that account name; sudo sets it, and it selects no program or policy.',
   SUDO_GID: 'Pairs with SUDO_UID for the privilege drop of the desktop notification client; sudo sets it, and it names no program and no policy.',
+  SHELL: 'Names the person\'s login shell so printed teardown commands are quoted in that shell\'s spelling; it selects no program run and changes no policy.',
   XDG_CACHE_HOME: 'Locates scratch and cache directories only.',
   XDG_RUNTIME_DIR: 'Set by the watcher for its own bus client so the client reaches the user\'s manager; never read from the caller.',
   IPINFO_TOKEN: 'Credential for the allowed-IPs lookup; it does not affect update routing.',
@@ -473,14 +474,18 @@ await describe({
          */
         const found = await productionEnvironment();
         /**
-         Names that could choose which program runs.
+         Names that could choose which program runs,
+         except PATH and SHELL,
+         which are checked separately below:
+         SHELL only chooses the quoting of printed text and is never started.
          */
         const selectors = [...found.keys(),].filter(function choosesProgram(name,): boolean {
-          return (name !== 'PATH') && PROGRAM_WORDS.some(function appears(word,): boolean {
+          return (name !== 'PATH') && (name !== 'SHELL') && PROGRAM_WORDS.some(function appears(word,): boolean {
             return name.includes(word,);
           },);
         },);
         expect(selectors,).toEqual([],);
+        expect(found.get('SHELL',),).toEqual(['shell-of-the-person.ts',],);
         /**
          Files that touch PATH:
          the TypeScript resolver reads it,

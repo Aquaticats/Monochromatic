@@ -154,10 +154,10 @@ fn scripts_between(
     return match shell {
         Shell::Bash => {
             let subject: String = format!(
-                "eval \"$(folder-variables hook bash)\"\ncd {first_text} || exit 1\nfor ((__i = 0; __i < {CHECKS}; __i++)); do cd {second_text} || exit 1; cd {first_text} || exit 1; done\n"
+                "eval \"$(folder-variables init bash)\"\ncd {first_text} || exit 1\nfor ((__i = 0; __i < {CHECKS}; __i++)); do cd {second_text} || exit 1; cd {first_text} || exit 1; done\n"
             );
             let control: String = format!(
-                "eval \"$(folder-variables hook bash)\"\n__folder_variables_changed() {{ return 1; }}\ncommand folder-variables apply --shell=bash --folder \"$PWD\" > /dev/null 2>&1\nfor ((__i = 0; __i < {CHECKS}; __i++)); do cd {second_text} || exit 1; cd {first_text} || exit 1; done\n"
+                "eval \"$(folder-variables init bash)\"\n__folder_variables_changed() {{ return 1; }}\ncommand folder-variables apply --shell=bash --folder \"$PWD\" > /dev/null 2>&1\nfor ((__i = 0; __i < {CHECKS}; __i++)); do cd {second_text} || exit 1; cd {first_text} || exit 1; done\n"
             );
             (subject, control)
         }
@@ -165,10 +165,10 @@ fn scripts_between(
             let first_quoted: String = pwsh_quote(&first_text);
             let second_quoted: String = pwsh_quote(&second_text);
             let subject: String = format!(
-                "Invoke-Expression ((& folder-variables hook pwsh) -join [Environment]::NewLine)\nSet-Location {first_quoted}\nfor ($__i = 0; $__i -lt {CHECKS}; $__i++) {{ Set-Location {second_quoted}; Set-Location {first_quoted} }}\n"
+                "Invoke-Expression ((& folder-variables init pwsh) -join [Environment]::NewLine)\nSet-Location {first_quoted}\nfor ($__i = 0; $__i -lt {CHECKS}; $__i++) {{ Set-Location {second_quoted}; Set-Location {first_quoted} }}\n"
             );
             let control: String = format!(
-                "Invoke-Expression ((& folder-variables hook pwsh) -join [Environment]::NewLine)\nfunction global:__folder_variables_changed {{ return $false }}\nSet-Location {first_quoted}\n& folder-variables apply --shell pwsh --folder \"$PWD\" > $null 2>&1\nfor ($__i = 0; $__i -lt {CHECKS}; $__i++) {{ Set-Location {second_quoted}; Set-Location {first_quoted} }}\n"
+                "Invoke-Expression ((& folder-variables init pwsh) -join [Environment]::NewLine)\nfunction global:__folder_variables_changed {{ return $false }}\nSet-Location {first_quoted}\n& folder-variables apply --shell pwsh --folder \"$PWD\" > $null 2>&1\nfor ($__i = 0; $__i -lt {CHECKS}; $__i++) {{ Set-Location {second_quoted}; Set-Location {first_quoted} }}\n"
             );
             (subject, control)
         }
