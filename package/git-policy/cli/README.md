@@ -12063,16 +12063,18 @@ pants --no-pantsd run //:format.monochromatic-lint -- package/git-policy/cli
   (`package/git-policy/cli.fuzz`) locks one of this package's dependencies at another version,
   or when Cargo refuses the sidecar's `Cargo.lock`
   (`package/git-policy/cli.container-tests/src/bin/check_sidecar_locks.rs`).
-  Both sidecar lint tasks run after
-  `//package/git-policy/cli.fuzz:dependencies.fetch`,
-  which runs `cargo fetch --locked` there so the sidecar's locked packages are on the computer
-  without changing its lock.
   Cargo lists the wrapper's normal and build dependencies across all targets.
   The check compares those versions with the sidecar's locked metadata.
   A [helper enabled by the wrapper's own tests](../../../doc/troubleshooting/git-wrapper-fuzz-lock-and-test-only-features.md)
   need not appear in the sidecar's lock.
   `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lock.members` records the versions again,
   and the container gate runs the same check before it builds anything.
+  The check itself gets any locked package missing from this computer:
+  its `cargo metadata --locked --offline` read refuses a cold cache,
+  and then the check runs `cargo fetch --locked --manifest-path <sidecar>/Cargo.toml`
+  and reads the sidecar again.
+  `--locked` keeps that fetch from changing the sidecar's lock,
+  and `--offline` keeps the metadata read off the network so a stale lock is refused rather than regenerated.
   A lock Cargo refuses because a package is missing from this computer is named as that,
   with `cargo fetch --locked --manifest-path package/git-policy/cli.fuzz/Cargo.toml` as its remedy;
   a stale lock keeps the `lock.members` advice.

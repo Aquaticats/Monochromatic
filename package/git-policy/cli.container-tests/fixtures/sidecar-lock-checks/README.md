@@ -32,9 +32,16 @@ build and dev dependency edges across targets,
 and the package directory entry point in `native-sidecar-locks.ts`.
 
 Real `cargo` runs in these fixtures never write a lock file.
-Every command passes `--locked` and `--offline`.
+Every command passes `--locked`,
+and the `cargo metadata` and `cargo tree` reads also pass `--offline`.
 No policy edit or lock regeneration runs.
-The `describeProblem` cases added after the port name a package the offline cache lacks as a missing download
+When an offline read reports a locked package missing from this computer,
+the sidecar reader runs `cargo fetch --locked --manifest-path <sidecar>/Cargo.toml`
+to download exactly the packages that lock names,
+then reads the sidecar again.
+A stale lock is never fetched:
+the `--locked` metadata refusal reports it as a stale lock with the `lock.members` advice.
+The `describeProblem` cases name a package the offline cache lacks as a missing download
 with the `cargo fetch --locked` command,
 while a stale lock keeps the `lock.members` advice.
 

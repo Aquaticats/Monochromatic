@@ -187,11 +187,8 @@
           "cli.fuzz": {
             "cwd": "<fixture>/package/git-policy/cli.fuzz",
             "args": [
-              "metadata",
-              "--format-version",
-              "1",
+              "fetch",
               "--locked",
-              "--offline",
               "--manifest-path",
               "<fixture>/package/git-policy/cli.fuzz/Cargo.toml"
             ]

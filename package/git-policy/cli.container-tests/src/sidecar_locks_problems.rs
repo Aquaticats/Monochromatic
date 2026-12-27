@@ -12,8 +12,12 @@
 //! // import { sidecarLockProblems, describeProblem, pantsTaskCommandOf } from './native-sidecar-lock-check.ts';
 //! ```
 
-/// Import Cargo resolution reading with an explicit environment.
-use crate::sidecar_locks_cargo::read_resolution_with_program_and_environment;
+/// Import Cargo resolution reading and the missing-package refusal test.
+use crate::sidecar_locks_cargo::{
+    read_resolution_with_program_and_environment,
+    read_sidecar_resolution_with_program_and_environment,
+    refusal_names_missing_download,
+};
 /// Import package and stale-dependency comparison.
 use crate::sidecar_locks_packages::stale_dependencies;
 /// Import path resolution,
@@ -60,10 +64,12 @@ pub fn sidecar_lock_problems(
 ///
 /// What:
 ///  reads the subject and each sidecar through the given Cargo program and explicit environment,
+///  fetches a sidecar's locked packages without changing its lock when the offline read finds one missing,
 ///  and reports refusals and stale dependencies in sidecar order.
 /// Why:
 ///  the workflow supplies its local closed PATH so its Cargo stand-in answers
-///  the preparation check without the calling process's environment.
+///  the preparation check without the calling process's environment,
+///  and the check gets its own sidecar packages rather than depending on another task's downloads.
 ///
 pub fn sidecar_lock_problems_with_program_and_environment(
     package_directory: &Path,
@@ -88,9 +94,8 @@ pub fn sidecar_lock_problems_with_program_and_environment(
     }
     let mut problems: Vec<SidecarLockProblem> = Vec::new();
     for directory in sidecars {
-        let sidecar = read_resolution_with_program_and_environment(
+        let sidecar = read_sidecar_resolution_with_program_and_environment(
             directory.as_path(),
-            false,
             cargo_program,
             environment,
         )?;
@@ -138,15 +143,6 @@ pub fn pants_task_command_of(
     return format!("pants --no-pantsd export-codegen //package/{relative}:{task}");
 }
 
-/// Whether Cargo's refusal says a locked package is not on this computer.
-/// Why:
-///  A cold cargo cache refuses with the same nonzero status as a stale lock,
-///  and its remedy is a download rather than recording versions again.
-fn refusal_names_missing_download(refusal: &str) -> bool {
-    return refusal.contains("no matching package named `")
-        || refusal.contains("failed to download `");
-}
-
 /// The command that downloads one sidecar's locked packages.
 /// Why:
 ///  The diagnostic names the sidecar's own manifest from the repository root,
@@ -181,8 +177,8 @@ pub fn describe_problem(
         Some(name) => name.to_string_lossy().into_owned(),
         None => String::new(),
     };
-    let missing_download: bool = !problem.refusal.is_empty()
-        && refusal_names_missing_download(problem.refusal.as_str());
+    let missing_download: bool =
+        !problem.refusal.is_empty() && refusal_names_missing_download(problem.refusal.as_str());
     let header: String = if missing_download {
         format!(
             "{}: its locked packages are not all on this computer",
@@ -211,9 +207,7 @@ pub fn describe_problem(
     let directory_text: String = problem.directory.to_string_lossy().into_owned();
     if missing_download {
         let command: String = cargo_fetch_command_of(directory_text.as_str());
-        lines.push(format!(
-            "Run `{command}` to download its locked packages."
-        ));
+        lines.push(format!("Run `{command}` to download its locked packages."));
     } else {
         let command: String = pants_task_command_of(directory_text.as_str(), "lock.members");
         lines.push(format!(
