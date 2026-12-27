@@ -126,10 +126,6 @@ Being worked on:
     above its limit of 8,
     and its cause is not known;
     `fix/forbidden-strings-cli-the-long-line-speed-test-judges-the-scan-alone` looks for it;
-  - a test of `async-prompt/cli` (`empty_fresh_results_clear_the_folders_kept_values`)
-    asks whether the worker is gone as soon as the worker has removed its folder,
-    which the worker does before it ends;
-    the Git session has it.
   - a test of `pi-shared/subagent-driver` ("starts a fast brief beside a slow one while the slow start is still going",
     run 52069167487)
     stops listening at the slow start's line,
