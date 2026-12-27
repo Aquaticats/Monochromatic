@@ -51,6 +51,11 @@ pub struct Tool {
     /// Commands that started the hook before and no longer work.
     /// Their lines are replaced by the current line.
     pub earlier_start_commands: Vec<String>,
+    /// A folder expression the line puts on `PATH` before it checks the program,
+    /// or `None` when the line adds no folder.
+    /// It is written with the shell's own variable syntax,
+    /// such as `$HOME/.local/bin`.
+    pub folder_to_put_on_path: Option<String>,
 }
 
 /// What:
@@ -85,6 +90,7 @@ impl Tool {
             shells: shells.to_vec(),
             also_without_a_prompt: false,
             earlier_start_commands: Vec::new(),
+            folder_to_put_on_path: None,
         };
     }
 
@@ -137,6 +143,36 @@ impl Tool {
         for command in commands {
             self.earlier_start_commands.push(command.to_string());
         }
+        return self;
+    }
+
+    /// What:
+    /// The same tool,
+    /// whose line puts `folder` on `PATH` before it checks the program.
+    /// `mut self` takes the tool over and hands it on changed.
+    /// Why:
+    /// A tool whose program stands in `~/.local/bin` must let a new terminal find it there
+    /// before the line checks whether the program exists.
+    /// The guard makes the line run again without adding the folder twice.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const puttingAFolderOnPath = (tool: Tool, folder: string): Tool => ({ ...tool, folderToPutOnPath: folder });
+    /// ```
+    pub fn putting_a_folder_on_path(
+        mut self,
+        folder: &str,
+    ) -> Tool {
+        // What:
+        // The folder expression as an owned string.
+        // Why:
+        // The tool keeps it after the slice it came from goes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // self.folderToPutOnPath = folder.toString();
+        // ```
+        self.folder_to_put_on_path = Some(folder.to_string());
         return self;
     }
 
