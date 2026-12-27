@@ -5,13 +5,20 @@
 # It reads the checkout list and the copy this computer allowed with builtins alone,
 # so a prompt or a `cd` starts no program and no regular expression engine.
 
+# What: loads the module that brings `sysread`.
+# Why: a zsh built without it says nothing here, and the function below goes on with `read`.
+zmodload zsh/system 2>/dev/null
+
 # What:
 #   Reads one file's exact bytes into `__chromapm_read_result`.
 # Why:
 #   A checkout's list counts only when the allowed copy equals it byte for byte,
 #   and zsh can compare two variables without starting a program.
-#   `read -d ''` with an empty delimiter keeps line ends and stops at a NUL byte,
-#   so any status other than the end of the file is a refusal.
+#   `sysread` takes a large piece at once,
+#   while `read` asks the system for every single character, at every prompt.
+#   It ends with status 5 at the end of the file, so any other status is a refusal,
+#   and so is a text with a NUL byte.
+#   A zsh without its module `zsh/system` goes on with `read`, which ends with status 1 there.
 #
 # In TS you'd write (pseudocode):
 # ```ts
@@ -24,9 +31,24 @@ __chromapm_read_file() {
   emulate -L zsh
   local file=$1
   local value=''
+  local piece=''
   local read_status=0
-  IFS= read -r -d '' value < "$file" || read_status=$?
-  if (( read_status != 1 )); then
+  local at_the_end=5
+  if (( ${+builtins[sysread]} )); then
+    {
+      while (( read_status == 0 )); do
+        sysread -s 65536 piece
+        read_status=$?
+        if (( read_status == 0 )); then
+          value+=$piece
+        fi
+      done
+    } < "$file"
+  else
+    at_the_end=1
+    IFS= read -r -d '' value < "$file" || read_status=$?
+  fi
+  if (( read_status != at_the_end )) || [[ $value == *$'\0'* ]]; then
     __chromapm_read_result=''
     return 1
   fi
@@ -285,7 +307,9 @@ __chromapm_refresh() {
   local line=''
   # What: every list line is one folder, a line starting with `#` is a comment, and a relative path inside the checkout is added.
   # Why: The hook adds no folder outside the checkout and no folder a PATH cannot carry.
-  while IFS= read -r line || [[ -n $line ]]; do
+  # What: `${(f)text}` splits a text at its line breaks.
+  # Why: a loop with `read` would ask the system for every single character.
+  for line in ${(f)list_text}; do
     case $line in
       ''|'#'*) continue ;;
     esac
@@ -302,7 +326,7 @@ __chromapm_refresh() {
       path+=("$full")
       __chromapm_added+=("$full")
     fi
-  done <<< "$list_text"
+  done
   export PATH
   __chromapm_export_record
   return 0
