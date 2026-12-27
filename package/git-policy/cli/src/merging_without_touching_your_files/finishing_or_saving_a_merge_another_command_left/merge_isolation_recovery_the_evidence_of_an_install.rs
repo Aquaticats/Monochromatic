@@ -186,8 +186,13 @@ pub(crate) async fn the_evidence_of_an_install_awaiting<W: Write + ?Sized>(
     };
     let mut evidence: bool = false;
     for (index, lacks) in branch_lacks.iter().enumerate() {
-        let held: bool = index_standing.get(index) == Some(&Standing::New)
-            || judgements.get(index).is_some_and(holds_the_merge);
+        // A file holding the merge's content over the branch's own index entry is a person's or a held commit's uncommitted
+        //  work, not an install: this program writes every index entry before it writes any file, so an install leaves a
+        //  New entry or an entry another command replaced (Foreign), never the branch's Old one.
+        let index_shows_merge: bool = index_standing.get(index) == Some(&Standing::New);
+        let index_not_branch_old: bool = index_standing.get(index) != Some(&Standing::Old);
+        let held: bool = index_shows_merge
+            || (index_not_branch_old && judgements.get(index).is_some_and(holds_the_merge));
         if *lacks && held {
             evidence = true;
             break;

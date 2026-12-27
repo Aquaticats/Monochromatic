@@ -46,6 +46,48 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use std::path::PathBuf;
 
 /// What:
+///  A worktree file holding the merge's content over the branch's own index entry is not evidence that the merge began,
+///  so a saved merge behind it installs instead of being called partly installed when a brief live Git lock blocks its
+///  index write.
+/// Why:
+///  A held commit left its changed file in the worktree and is not on the branch yet;
+///  when a live Git lock kept that commit from settling,
+///  the worktree file equalled the saved merge's content while the
+///  index still held the branch's old entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// write('f.txt', mergeContent); deferredRecord(); const outcomes = await recover(...); expect(outcomes[0].action).toBe('completed');
+/// ```
+#[test]
+fn a_worktree_file_over_the_branchs_old_entry_is_not_an_install() {
+    let world: World = world("merge-recovery-worktree-over-old-entry");
+    let record: PathBuf = deferred_record_of(
+        &world,
+        "40404040-0000-4000-8000-000000000040",
+        "refs/cli-git/kept/40",
+    );
+    std::fs::write(world.repo.join("f.txt"), b"f.txt feature\n")
+        .expect("the held commit's uncommitted file");
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the saved merge installs");
+    assert_eq!(
+        outcomes[0].action,
+        MergeRecoveryAction::Completed,
+        "the merge began only when it installed: {}",
+        String::from_utf8_lossy(said.as_slice())
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]),
+        world.new_oid,
+        "the merge landed"
+    );
+    assert!(!record.exists(), "the record goes");
+    remove(world.parent.as_path());
+}
+
+/// What:
 ///  An independent commit of the same content does not make a saved merge look installed,
 ///  so the command goes on.
 /// Why:
