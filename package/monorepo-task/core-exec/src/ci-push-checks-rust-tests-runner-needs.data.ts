@@ -64,8 +64,9 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'apt:dbus',
       'apt:fish',
       'apt:zsh',
+      'tool:pwsh',
     ],
-    reason: 'its tests start fish, zsh and a private dbus-daemon',
+    reason: 'its tests start fish, zsh, pwsh and a private dbus-daemon',
   },
   // The Rust tests check leaves this crate to the cargo-shadow-suite check, whose job has these as steps of its own; the
   // publish workflow's test job reads them here.
@@ -98,8 +99,9 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     needs: [
       'apt:fish',
       'apt:zsh',
+      'tool:pwsh',
     ],
-    reason: 'its tests start bash, fish and zsh with the shell hooks it writes',
+    reason: 'its tests start bash, fish, pwsh and zsh with the shell hooks it writes',
   },
   {
     folder: 'package/desktop-notification/core-rust',

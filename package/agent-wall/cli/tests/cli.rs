@@ -17,7 +17,7 @@ use serde_json::Value;
 use tempfile::TempDir;
 
 const AW: &str = env!("CARGO_BIN_EXE_aw");
-// Give a forgotten sleeper a finite lifetime even if the test process is killed.
+// Limit the time a single client call may take in the sleeping recipient test.
 const RECIPIENT_LIFETIME: Duration = Duration::from_secs(60);
 
 struct Wall {
@@ -112,9 +112,11 @@ impl Wall {
         id: &str,
         name: &str,
     ) {
-        let child = Command::new("sleep")
-            .arg(RECIPIENT_LIFETIME.as_secs().to_string())
-            .stdin(Stdio::null())
+        // A reader stays alive until the parent closes its pipe, including on a crash.
+        // The first release runner waited for every sleep process to time out after kill.
+        let child = Command::new("cat")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
             .spawn()
             .expect("start an idle recipient outside the sender's ancestry");
         let pid = child.id();
@@ -153,7 +155,7 @@ impl Drop for Wall {
         // Even a failing assertion must release the listener and reap the children it started.
         let shutdown = self.command(&["shutdown"]).output();
         for peer in &mut self.peers {
-            let _ = peer.kill();
+            drop(peer.stdin.take());
             let _ = peer.wait();
         }
         if !std::thread::panicking() {

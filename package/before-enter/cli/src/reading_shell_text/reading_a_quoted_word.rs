@@ -12,7 +12,8 @@
 /// What:
 /// Which shell a line belongs to:
 /// bash,
-/// zsh or fish.
+/// zsh,
+/// fish or pwsh.
 /// Why:
 /// fish has escapes of its own,
 /// so the shell decides which reader runs.
@@ -34,6 +35,9 @@ pub fn decode_shell_word(
 ) -> String {
     if shell == Shell::Fish {
         return decode_fish_word(raw);
+    }
+    if shell == Shell::Pwsh {
+        return decode_pwsh_word(raw);
     }
     return decode_posix_word(shell, raw);
 }
@@ -418,4 +422,122 @@ fn decode_fish_word(raw: &str) -> String {
         index += 1;
     }
     return out;
+}
+
+/// What:
+/// Reads a word of PowerShell:
+/// single quotes with doubled quotes,
+/// double quotes with backtick escapes,
+/// and backticks outside quotes.
+/// Why:
+/// Backslash is an ordinary character in PowerShell,
+/// and `$` inside double quotes starts an expansion,
+/// so the text behind it is data here and not a value.
+fn decode_pwsh_word(raw: &str) -> String {
+    let bytes: &[u8] = raw.as_bytes();
+    let mut out: String = String::new();
+    let mut index: usize = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'\'' {
+            index += 1;
+            copy_pwsh_single_quoted(raw, &mut index, &mut out);
+            continue;
+        }
+        if bytes[index] == b'"' {
+            index += 1;
+            copy_pwsh_double_quoted(raw, &mut index, &mut out);
+            continue;
+        }
+        if bytes[index] == b'`' {
+            index += 1;
+            push_backticked(raw, &mut index, &mut out);
+            continue;
+        }
+        out.push(next_char(raw, &mut index));
+    }
+    return out;
+}
+
+/// What:
+/// Copies the inside of a PowerShell single-quoted part.
+/// Why:
+/// Two single quotes give one quote,
+/// and nothing else is special there.
+fn copy_pwsh_single_quoted(
+    raw: &str,
+    index: &mut usize,
+    out: &mut String,
+) {
+    let bytes: &[u8] = raw.as_bytes();
+    while *index < bytes.len() {
+        if bytes[*index] != b'\'' {
+            out.push(next_char(raw, index));
+            continue;
+        }
+        if bytes.get(*index + 1) == Some(&b'\'') {
+            out.push('\'');
+            *index += 2;
+            continue;
+        }
+        *index += 1;
+        return;
+    }
+}
+
+/// What:
+/// Copies the inside of a PowerShell double-quoted part.
+/// Why:
+/// A backtick escapes the character behind it,
+/// and a doubled double quote gives one,
+/// while `$` stays as typed,
+/// because this reader cannot expand it.
+fn copy_pwsh_double_quoted(
+    raw: &str,
+    index: &mut usize,
+    out: &mut String,
+) {
+    let bytes: &[u8] = raw.as_bytes();
+    while *index < bytes.len() {
+        if bytes[*index] == b'`' {
+            *index += 1;
+            push_backticked(raw, index, out);
+            continue;
+        }
+        if bytes[*index] != b'"' {
+            out.push(next_char(raw, index));
+            continue;
+        }
+        if bytes.get(*index + 1) == Some(&b'"') {
+            out.push('"');
+            *index += 2;
+            continue;
+        }
+        *index += 1;
+        return;
+    }
+}
+
+/// What:
+/// Adds the character behind a backtick,
+/// with the escapes PowerShell names.
+/// Why:
+/// `` `n `` is a line end and `` ` `` followed by a line end joins two lines,
+/// while any other character stands for itself.
+fn push_backticked(
+    raw: &str,
+    index: &mut usize,
+    out: &mut String,
+) {
+    let Some(escaped) = raw[*index..].chars().next() else {
+        out.push('`');
+        return;
+    };
+    *index += escaped.len_utf8();
+    match escaped {
+        'n' => out.push('\n'),
+        't' => out.push('\t'),
+        'r' => out.push('\r'),
+        '\n' => {}
+        other => out.push(other),
+    }
 }

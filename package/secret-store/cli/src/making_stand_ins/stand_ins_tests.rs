@@ -197,16 +197,10 @@ fn a_stand_in_counts_only_for_a_running_program_of_the_person() {
         "0".repeat(32)
     );
     assert!(!a_stand_in_that_counts(&ended_text, person));
-    let other = RunningProgram::look_up(1).expect("can look");
-    if let Some(first) = other {
-        let other_text: String = format!(
-            "standin-A-{}-{}-{}",
-            first.process,
-            first.started,
-            "0".repeat(32)
-        );
-        assert!(!a_stand_in_that_counts(&other_text, person));
-    }
+    // This program runs, and it belongs to nobody but this person.
+    // A computer may have no program of anybody else:
+    // on some build machines even the first one is this person's.
+    assert!(!a_stand_in_that_counts(&made, person + 1));
     assert!(!a_stand_in_that_counts("a real value", person));
     assert!(!a_stand_in_that_counts("standin-A-1-2-nothex", person));
 }
