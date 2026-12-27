@@ -1,39 +1,261 @@
-//! Read-only inbox pages,
-//! delivery status,
-//! and explicit history removal.
-use anyhow::{
-    Context,
-    Result,
-    ensure,
-};
-use rusqlite::{
-    Connection,
-    OptionalExtension,
-    params,
-};
+//! What:
+//!     Read-only inbox pages,
+//!     delivery status,
+//!     and explicit history removal.
+//! Why:
+//!     `aw read`,
+//!     `aw status POST_ID` and `aw clear` inspect or delete saved
+//!     posts without the delivery machinery that created them.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // The history module: page queries, status formatting and guarded deletion.
+//! ```
+
+/// Import the error-context helper.
+/// What:
+///     `Context` is the `anyhow` trait whose `context` method adds a plain
+///     message to an error from a lower call.
+/// Why:
+///     `read` and `status` turn a missing post row into a message telling the
+///     person to run `aw read` for recent posts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `throw new Error(message, { cause: error })`.
+/// ```
+use anyhow::Context;
+/// Import the success-or-error return type.
+/// What:
+///     `Result<T>` is `anyhow::Result<T>`,
+/// either a `T` or an `anyhow::Error`.
+/// Why:
+///     Every history function returns this type so the service can report one
+///     error format.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a function returns `T` or throws.
+/// ```
+use anyhow::Result;
+/// Import the condition-check macro.
+/// What:
+///     `ensure!(condition, message)` returns an error when the condition is
+///     false,
+/// like `if (!condition) throw new Error(message)`.
+/// Why:
+///     `read` and `clear` reject conflicting paging or clear flags and
+///     non-positive IDs with one explicit message each.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `if (!condition) throw new Error(message);`.
+/// ```
+use anyhow::ensure;
+/// Import the SQLite connection type.
+/// What:
+///     `Connection` is `rusqlite`'s open handle to the wall's SQLite database;
+///     `rusqlite` wraps SQLite for Rust.
+/// Why:
+///     Every history query and deletion runs on the wall database through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `better-sqlite3`'s `Database` handle.
+/// ```
+use rusqlite::Connection;
+/// Import the optional-query-row helper.
+/// What:
+///     `OptionalExtension` adds `.optional()` to a query result,
+/// turning a
+///     missing row into `None` instead of an error.
+/// Why:
+///     `status` uses it to distinguish a post with no deliveries from a missing
+///     post row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `better-sqlite3`'s `get()` returns `undefined` when no row matches.
+/// ```
+use rusqlite::OptionalExtension;
+/// Import the SQL-parameter helper.
+/// What:
+///     `params!` packs several Rust values into the positional `?` bindings of
+///     one SQL statement.
+/// Why:
+///     Paging limits and post IDs are bound as values,
+/// never pasted into SQL.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `stmt.run(value1, value2, ...)`.
+/// ```
+use rusqlite::params;
+/// Import the JSON serialization derive.
+/// What:
+///     `Serialize` makes `serde_json` able to turn `Post` into JSON for
+///     `aw read --json`.
+/// Why:
+///     A post read as JSON must expose the same columns the human page shows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `JSON.stringify(post)` works on any plain object.
+/// ```
 use serde::Serialize;
 
 // Display default for a terminal page. --limit changes it without changing retention.
+/// What:
+///     The default number of posts on one terminal page.
+///     `u32` matches the `--limit` option type,
+///     so the page-size conversion to
+///     SQLite and back needs no casts;
+///     `u64` and `usize` would need conversions.
+/// Why:
+///     A bare `aw read` shows this many newest posts unless `--limit` overrides
+///     it,
+///     and retention is independent of the page size.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PAGE_SIZE = 20;
+/// ```
 const PAGE_SIZE: u32 = 20;
 
+/// What:
+///     One post row as `read` returns it:
+///     its database id and timestamp,
+///     formatted time,
+///     sender and optional sender identity,
+///     body,
+///     targets,
+///     journal severity if any,
+///     and missing recipients.
+/// Why:
+///     The human page and the `--json` output both render this record,
+///     so the
+///     selected columns and their types live in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Post = { id: number; timestamp: number; time: string; sender: string; sender_agent: string | null; sender_id: string | null; body: string; targets: string[]; severity: string | null; missing: string[] };
+/// ```
 #[derive(Serialize)]
 struct Post {
+    /// The post's SQLite row id,
+    /// as `i64` because SQLite INTEGER primary keys
+    /// are signed 64-bit numbers;
+    /// `u64` would need conversion on every query.
     id: i64,
+    /// When the post was created,
+    /// in whole Unix seconds,
+    /// as `i64` to match the
+    /// signed integer SQLite stores and `strftime` reads.
     timestamp: i64,
+    /// The formatted time shown in the header,
+    /// derived by SQLite from
+    /// `timestamp`;
+    /// skipped by JSON so the raw timestamp is sent instead.
     #[serde(skip)]
     time: String,
+    /// Who sent the post:
+    /// a session `agent/name`,
+    /// `shell`,
+    /// or `unverified agent`.
     sender: String,
+    /// The agent family of a verified session sender,
+    /// when there was one;
+    /// `None` for shell and unverified senders.
     sender_agent: Option<String>,
+    /// The session id of a verified session sender,
+    /// when there was one;
+    /// `None`
+    /// for shell and unverified senders.
     sender_id: Option<String>,
+    /// The message text;
+    /// a journal summary post has an empty body.
     body: String,
+    /// The mentions or routed targets recorded on the post,
+    /// as a list of
+    /// `String`s decoded from the JSON column;
+    /// `Vec` is used because SQLite
+    /// returns a variable-length list.
     targets: Vec<String>,
+    /// The syslog priority name when this is a journal summary post,
+    /// or `None`
+    /// for an ordinary post.
     severity: Option<String>,
+    /// Recipients that could not be resolved when the post was routed;
+    /// empty
+    /// for a post that reached everyone it named.
     missing: Vec<String>,
 }
 
-// C0, DEL, C1 and directional overrides must not change the reader's terminal.
-// The same escapes are valid in JSON, where the original data must round-trip.
-// serde_json already escapes ASCII controls but leaves C1 characters intact.
+/// What:
+///     Renders a `Post` for the terminal:
+///     a header line with id,
+///     time and
+///     sender,
+///     followed either by the journal severity and `aw journal show`
+///     command for a summary or by the post body for an ordinary post.
+/// Why:
+///     `aw read` shows the same record in human and JSON form,
+///     and a journal
+///     summary links to the command that fetches its original entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Methods of `Post`.
+/// ```
+impl Post {
+    /// What:
+    ///     Builds the human-readable text of this post:
+    ///     the sanitized sender
+    ///     and time in a header,
+    ///     plus either `journal` with the sanitized
+    ///     severity and show command or the sanitized body keeping newlines.
+    /// Why:
+    ///     The terminal output must not pass log or post control characters
+    ///     through,
+    ///     and a journal summary points at the original entry.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// display(): string { return `#${this.id} · ${this.time} · ${visible(this.sender, false)}` + (this.severity ? ... : '\n' + visible(this.body, true)); }
+    /// ```
+    fn display(&self) -> String {
+        let sender = visible(&self.sender, false);
+        let header = format!("#{} · {} · {sender}", self.id, self.time);
+        if let Some(severity) = &self.severity {
+            return format!(
+                "{header} · journal · {} · aw journal show {}",
+                visible(severity, false),
+                self.id
+            );
+        }
+        return format!("{header}\n{}", visible(&self.body, true));
+    }
+}
+
+/// What:
+///     Replaces control characters and directional overrides in `text` with
+///     `\uXXXX` escapes,
+///     keeping newline when `keep_newlines` is true.
+/// Why:
+///     C0,
+///     DEL,
+///     C1 and directional overrides must not change the reader's
+///     terminal;
+///     the same escapes are valid in JSON,
+///     where the original data
+///     must round-trip,
+///     and serde_json already escapes ASCII controls but
+///     leaves C1 characters intact.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function visible(text: string, keepNewlines: boolean): string { return text.replace(/[...]/g, c => `\\u${c.codePointAt(0)!.toString(16).padStart(4, '0')}`); }
+/// ```
 fn visible(
     text: &str,
     keep_newlines: bool,
@@ -53,21 +275,23 @@ fn visible(
     return output;
 }
 
-impl Post {
-    fn display(&self) -> String {
-        let sender = visible(&self.sender, false);
-        let header = format!("#{} · {} · {sender}", self.id, self.time);
-        if let Some(severity) = &self.severity {
-            return format!(
-                "{header} · journal · {} · aw journal show {}",
-                visible(severity, false),
-                self.id
-            );
-        }
-        return format!("{header}\n{}", visible(&self.body, true));
-    }
-}
-
+/// What:
+///     Answers `aw read`:
+///     validates that either one post ID or paging options
+///     are given with positive bounds,
+///     reads the newest page or the single post
+///     from SQLite,
+///     and returns JSON or the terminal text with an older-page
+///     footer when more posts exist.
+/// Why:
+///     This is the one read path for both `aw read` and `aw read --json`;
+///     bounding the query by the newest id range and looking ahead one row
+///     keeps the page size exact without a second query.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function read(db: Database, id: number | null, before: number | null, limit: number | null, json: boolean): string
+/// ```
 pub fn read(
     db: &Connection,
     id: Option<i64>,
@@ -159,6 +383,26 @@ pub fn read(
     return Ok(page);
 }
 
+/// What:
+///     Answers `aw status POST_ID`:
+///     prints the post id,
+///     each queued delivery
+///     with its agent,
+///     recipient,
+///     wake request,
+///     state and attempt count,
+///     a note
+///     when Codex requested a wake that is not confirmed,
+///     and any missed
+///     recipients with the retry command.
+/// Why:
+///     People debug delivery by seeing every recipient's state and whether a
+///     wake is only a queued notice or still unconfirmed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function status(db: Database, id: number): string
+/// ```
 pub fn status(
     db: &Connection,
     id: i64,
@@ -215,6 +459,24 @@ pub fn status(
     return Ok(report);
 }
 
+/// What:
+///     Answers `aw clear --before ID`:
+///     validates that exactly one of `--preview`
+///     or `--confirm` is given and the cutoff is positive,
+///     then either lists
+///     eligible posts without changing anything or deletes them.
+///     Posts with a
+///     queued or claimed delivery are kept in both modes.
+/// Why:
+///     Preview lets a person inspect what will be removed,
+///     and the protection
+///     against deleting pending notices is re-evaluated inside the DELETE so a
+///     post that acquires a delivery after preview is still kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function clear(db: Database, before: number, preview: boolean, confirm: boolean): string
+/// ```
 pub fn clear(
     db: &Connection,
     before: i64,
@@ -227,6 +489,18 @@ pub fn clear(
         "Use --preview to inspect history or --confirm to clear it"
     );
     // Re-evaluate protection inside the DELETE. A post can acquire a delivery after preview.
+    /// What:
+    ///     The SQL `WHERE` condition shared by preview and delete that selects
+    ///     posts older than `before` with no queued or claimed delivery.
+    /// Why:
+    ///     Both the listing and the deletion must agree on which posts are
+    ///     eligible,
+    ///     and the DELETE re-checks the condition at delete time.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const ELIGIBLE = "WHERE id < ?1 AND NOT EXISTS (SELECT 1 FROM deliveries WHERE post=posts.id AND state IN ('queued','claimed'))";
+    /// ```
     const ELIGIBLE: &str = "WHERE id < ?1 AND NOT EXISTS (
         SELECT 1 FROM deliveries WHERE post=posts.id AND state IN ('queued','claimed')
     )";
@@ -251,141 +525,20 @@ pub fn clear(
     ));
 }
 
+/// What:
+///     The controls of the history module,
+///     compiled only for a test run.
+/// Why:
+///     The sidecar `history_tests.rs` holds the tests of paging,
+///     JSON
+///     round-tripping,
+///     journal ordering,
+///     status output and guarded clearing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A test file loaded only by the test runner.
+/// ```
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::{
-        Value,
-        json,
-    };
-
-    fn inbox() -> Result<Connection> {
-        let db = Connection::open_in_memory()?;
-        crate::store::init(&db)?;
-        return Ok(db);
-    }
-
-    fn save(
-        db: &Connection,
-        body: &str,
-    ) -> Result<i64> {
-        return Ok(db.query_row(
-            "INSERT INTO posts(sender,body,targets) VALUES('shell',?,'[]') RETURNING id",
-            [body],
-            |row| {
-                return row.get(0);
-            },
-        )?);
-    }
-
-    #[test]
-    fn empty_pages_missing_posts_and_invalid_requests_have_distinct_results() -> Result<()> {
-        let db = inbox()?;
-        assert_eq!(read(&db, None, None, None, true)?, "[]");
-        assert!(read(&db, None, None, None, false)?.contains("No posts"));
-        let id = save(&db, "saved")?;
-        let absent = id + 1;
-        assert!(read(&db, Some(absent), None, None, true).is_err());
-        assert!(status(&db, absent).is_err());
-        assert!(read(&db, Some(id), Some(absent), None, false).is_err());
-        assert!(read(&db, Some(id), None, Some(1), false).is_err());
-        assert!(read(&db, None, None, Some(0), false).is_err());
-        assert!(read(&db, Some(0), None, None, false).is_err());
-        assert!(read(&db, None, Some(i64::MIN), None, false).is_err());
-        assert!(status(&db, id)?.contains("No notices"));
-        return Ok(());
-    }
-
-    #[test]
-    fn human_output_neutralizes_controls_and_json_recovers_the_body() -> Result<()> {
-        let db = inbox()?;
-        let body = "first\nsecond\u{1b}[2J\r\u{009b}31m\u{7f}\u{202e}🌲";
-        let id = save(&db, body)?;
-        let text = read(&db, Some(id), None, None, false)?;
-        assert!(text.contains("first\nsecond"));
-        assert!(!text.contains(['\u{1b}', '\r', '\u{009b}', '\u{7f}', '\u{202e}']));
-        let encoded = read(&db, Some(id), None, None, true)?;
-        assert!(!encoded.contains(['\u{009b}', '\u{202e}']));
-        let post: Value = serde_json::from_str(&encoded)?;
-        assert_eq!(post["id"], id);
-        assert_eq!(post["body"], body);
-        assert_eq!(post["targets"], json!([]));
-        return Ok(());
-    }
-
-    #[test]
-    fn new_journal_summaries_precede_posts_with_later_timestamps() -> Result<()> {
-        let mut db = inbox()?;
-        let oldest = save(&db, "older post")?;
-        let tx = db.transaction()?;
-        let newest = crate::store::journal_post(&tx, "sleigh.service", "warning", 0, &[])?;
-        tx.commit()?;
-        let first = read(&db, None, None, Some(1), false)?;
-        assert!(first.contains("sleigh.service") && first.contains("warning"));
-        assert!(first.contains(&format!("aw journal show {newest}")));
-        assert!(first.contains(&format!("aw read --before {newest}")));
-        assert!(!first.contains("older post"));
-        let next = read(&db, None, Some(newest), Some(1), false)?;
-        assert!(next.contains(&format!("#{oldest}")) && next.contains("older post"));
-        assert!(!next.contains("Older posts"));
-        return Ok(());
-    }
-
-    #[test]
-    fn a_failed_wake_is_distinct_from_a_quiet_pending_notice() -> Result<()> {
-        let db = inbox()?;
-        let post = save(&db, "read this in the inbox")?;
-        db.execute(
-            "INSERT INTO deliveries(post,run,agent,recipient,wake,signalled)
-             VALUES(?1,?1,'codex','fern',1,1),(?1,?1,'pi','ash',0,1)",
-            [post],
-        )?;
-        let report = status(&db, post)?;
-        assert!(report.contains("wake unconfirmed"));
-        assert!(report.contains("notice only"));
-        assert!(!report.contains("read this in the inbox"));
-        db.execute(
-            "UPDATE deliveries SET state='handed off' WHERE post=?",
-            [post],
-        )?;
-        assert!(!status(&db, post)?.contains("unconfirmed"));
-        return Ok(());
-    }
-
-    #[test]
-    fn clearing_checks_queued_and_claimed_notices_again_after_preview() -> Result<()> {
-        let db = inbox()?;
-        let completed = save(&db, "completed")?;
-        let queued = save(&db, "queued")?;
-        let claimed = save(&db, "claimed")?;
-        let cutoff = save(&db, "boundary")?;
-        assert!(clear(&db, cutoff, false, false).is_err());
-        assert!(clear(&db, cutoff, true, true).is_err());
-        assert!(clear(&db, 0, false, true).is_err());
-        let preview = clear(&db, cutoff, true, false)?;
-        for (id, state) in [
-            (completed, "expired"),
-            (queued, "queued"),
-            (claimed, "claimed"),
-        ] {
-            assert!(preview.contains(&format!("#{id}")));
-            db.execute(
-                "INSERT INTO deliveries(post,run,agent,recipient,wake,state) VALUES(?,?,'pi','fern',1,?)",
-                params![id, id, state],
-            )?;
-        }
-        db.execute(
-            "UPDATE posts SET missing=? WHERE id=?",
-            params![json!(["@ash"]).to_string(), queued],
-        )?;
-        let report = status(&db, queued)?;
-        assert!(report.contains("pi/fern") && report.contains("wake requested"));
-        assert!(report.contains("@ash") && report.contains(&format!("aw notify {queued}")));
-        clear(&db, cutoff, false, true)?;
-        assert!(status(&db, completed).is_err());
-        assert!(status(&db, queued)?.contains("queued"));
-        assert!(status(&db, claimed)?.contains("claimed"));
-        assert!(read(&db, Some(cutoff), None, None, false)?.contains("boundary"));
-        return Ok(());
-    }
-}
+#[path = "history_tests.rs"]
+mod tests;
