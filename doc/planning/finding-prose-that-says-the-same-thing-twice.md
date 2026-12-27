@@ -400,6 +400,50 @@ each alone
   weighed by a small model that was tested on pairs it had not seen,
   are no better.
 
+The owner then decided three things on 2026-12-26:
+
+- The same sentence about two different things is a repeat,
+  "but we shouldn't really count sentence by sentence?
+  This question reveals a bigger problem."
+- "Voyage only,
+  Voyage offers a lot of stuff."
+- "Minimum:
+  At least 40 words."
+  Of the reported groups with a paragraph of 12 to 15 words 60 percent were right,
+  and 93 percent of those with 40 words or more.
+
+So whole places were compared:
+the text below one heading,
+at least 40 words,
+cut near 400.
+`rerank-3` was asked whether a person who looks after both would write them only once,
+in both directions,
+and the higher score counts.
+The judges chose between "mostly" the same,
+one whole "point" in common,
+and "no".
+On 281 pairs of a first sample they never said "mostly" and "no" about the same pair
+([all judged pairs](finding-prose-that-says-the-same-thing-twice-evidence/judged-places-2026-12-26.jsonl)).
+
+- The cut-off 0.69 came from the first sample,
+  where it was 95 percent right and found 83 percent.
+  That sample held only pairs already matched,
+  so it flattered the result.
+- On 300 of 5000 random candidates,
+  judged afterwards,
+  0.69 was 66 percent right and found 73 percent.
+  Held to 95 percent right,
+  the score finds 60 percent by Sonnet's answers,
+  and 73 percent of the pairs where both judges agree.
+- Combining all scores finds 64 to 73 percent at 95 percent right,
+  which is no clear gain.
+- Pairs with only one point in common count as neither right nor wrong here.
+- `rerank-3-lite` with the same question picks nearly the same pairs for less than half the price.
+
+Both limits of 5 percent are therefore not reached with Voyage's scores alone.
+The numbers rest on 51 repeats in the second sample,
+so each can be off by several points.
+
 ### Whether another Voyage model finds more
 
 The owner asked on 2026-12-26 whether
