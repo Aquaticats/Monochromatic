@@ -7143,7 +7143,42 @@ a wrapped Git command other than a management command whose start directory,
   `cloned` and `mounted`,
   the command goes on to the settling described next.
 
-A record at `filled` costs the command nothing more than the reading of the record folder it makes anyway.
+A record at `filled` is answered by whether its clone is mounted at its slot:
+one look at the mount table lets a mounted clone run as it would anywhere.
+When the clone is not mounted there
+(a `known unmounted clone`,
+including a removal that was cut off after its unmount)
+and no live process holds the slot's claim,
+a wrapped Git command whose start directory,
+`--git-dir` or `--work-tree` lies in the slot asks the root handler for a `mount` request under a fresh nonce,
+waits for it within the protocol's bound,
+verifies the mount at the slot,
+and enters the mounted worktree from the command's start folder before Git starts.
+A command already finding its clone mounted compares the device its own working folder stands on with the mount at the slot,
+one stat when its working folder lies in the slot,
+and enters the mounted folder when the shell still stands in the bare underlay below the mount;
+a command naming the slot from outside with `-C` or an ordinary checkout does neither.
+The commit service and its detached helpers do not write into a filled clone's worktree while its clone is unmounted:
+the saved-merge install,
+the fast-forward's worktree update,
+the relink and prewarm jobs,
+the landing's index and worktree update,
+and the owed-index settle and stat refresh each read the same rule first.
+An unmounted clone or an unreadable mount state makes that work leave the worktree whole and pending,
+write one line naming it to the service journal,
+and go on in a later round once the clone is mounted at its slot again;
+the jobs hold no unbounded wait and each worktree's work goes on independently.
+When a live removal holds the slot's claim,
+or the mount cannot come back within the bound,
+the command ends with a failure and one line that says the worktree is not mounted,
+that no file is lost,
+and what to type.
+`git worktree list`,
+`git worktree remove`,
+the add or removal of that slot,
+`doctor` and `cancel-worktree-removal` keep their own routes.
+A record at `filled` costs a command elsewhere the reading of the record folder it makes anyway,
+and a command in a mounted slot one look at the mount table.
 Every wrapped Git command other than a management command meets unfinished adds at phases `snapshotted`,
 `cloned` and `mounted` before any Git query starts:
 an add at that slot and a removal of it go to their own routes.
@@ -7655,8 +7690,8 @@ one `evidence` line per source,
 and `next safe action`,
 which names the commands and the mount-intent property a person may use.
 An unmounted clone's action says that the checkout lives on the clone dataset and that no tracked file is deleted.
-No command mounts an existing clone in this release,
-so that action names the intended-state property a person may write and the sweep that attaches it.
+A wrapped Git command typed in the slot asks the root handler for that mount under a fresh nonce and waits with the protocol's bound;
+the action also names the intended-state property a person may write and the sweep that attaches it.
 On entering removal the state and evidence describe the slot before any destructive step.
 The next safe action asks the caller to stay out until the command finishes.
 A fresh attempt and a resumed destruction plan both replace the advice for an idle mount.

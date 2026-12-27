@@ -484,5 +484,11 @@
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
     "file": "sweeping_the_cut_off_adds_with_nothing_left_pool",
     "why": "It holds the two questions the sweep asks the pool before a cut-off add's records may go, and the release's answer through the kernel's ZFS device."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/refusing_a_command_above_an_unmounted_clone.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "refusing_a_command_above_an_unmounted_clone",
+    "why": "It decides whether a command in the folder of an unmounted clone asks for the mount back or refuses in one line, the rule beside the unfinished add refusal this folder holds."
   }
 }

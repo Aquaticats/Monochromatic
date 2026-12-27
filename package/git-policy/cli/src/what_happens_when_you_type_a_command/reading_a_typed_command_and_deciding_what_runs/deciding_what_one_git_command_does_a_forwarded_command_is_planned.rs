@@ -341,6 +341,7 @@ pub(super) fn plan_with_real_git(
             real_git.as_path(),
             overlay.as_slice(),
             command_start.as_deref(),
+            start.path(),
             &explicit_targets,
             direct_add_destination.as_deref(),
             direct_removal_destination.as_deref(),

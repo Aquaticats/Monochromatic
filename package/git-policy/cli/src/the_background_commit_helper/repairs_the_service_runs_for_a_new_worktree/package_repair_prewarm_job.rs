@@ -47,6 +47,7 @@
 //! the record's drain and the environment a repair is handed.
 
 /// Import the one diagnostic log this crate writes.
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::wait_line_before_a_service_write;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso;
 /// Import what one work item came to.
@@ -151,6 +152,17 @@ fn refusal_of_a_worktree_this_repository_does_not_register(item: &WorkItem) -> O
 }
 
 /// What:
+///  Leave the filling whole and pending while the worktree's clone is not mounted.
+/// Why:
+///  The filling publishes build directories and rewrites the lock inside the worktree,
+///  which the bare folder below an unmounted clone cannot receive.
+fn waiting_for_the_mount_prewarm(root: &Path) -> Option<Verdict> {
+    let line: String = wait_line_before_a_service_write(root)?;
+    log(line.as_str());
+    return Some(Verdict::Retry(line));
+}
+
+/// What:
 ///  The environment this process hands every repair it starts:
 ///  the person's search path,
 ///  the six bounds a tool of a repair runs under,
@@ -244,6 +256,9 @@ pub(crate) async fn prewarm_awaiting_with(
     if entries.is_empty() {
         return Verdict::Skipped(String::from("the record names no workspaces"));
     }
+    if let Some(verdict) = waiting_for_the_mount_prewarm(item.repository.as_path()) {
+        return verdict;
+    }
     // The worktree's own link to the toolchain's Cargo sits at the worktree's root, whatever workspace the first entry
     //  names, so the record's repository is what the lookup starts from.
     let Some(cargo) = cargo_for(item.repository.as_path(), environment) else {
@@ -283,6 +298,9 @@ pub(crate) async fn prewarm_awaiting_with(
         // A filling of one workspace can take minutes, so the worktree the record names is proved again here, before
         //  anything of this job makes a directory there: a worktree a removal took between the queue and this drain is
         //  left exactly as it is, and the folder that removal freed is not put back.
+        if let Some(verdict) = waiting_for_the_mount_prewarm(item.repository.as_path()) {
+            return verdict;
+        }
         if let Some(refusal) = refusal_of_a_worktree_this_repository_does_not_register(item) {
             return refusal;
         }

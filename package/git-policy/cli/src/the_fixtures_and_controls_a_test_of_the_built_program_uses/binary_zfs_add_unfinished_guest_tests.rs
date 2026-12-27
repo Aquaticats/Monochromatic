@@ -28,6 +28,7 @@ use std::process::{
     Child,
     Command,
     Output,
+    Stdio,
 };
 
 /// The folder the arms' release files stand in.
@@ -323,6 +324,187 @@ fn an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way() {
     assert!(
         said.contains("the add cannot prove that the worktree"),
         "the add refuses because it cannot prove the edited tree: {said}"
+    );
+    fixture.clear_the_slot(name);
+}
+
+/// A Git command typed in a filled clone's bare folder after its unmount asks for the mount back,
+/// waits for it,
+/// and runs in the mounted worktree;
+/// when a stray entry keeps the mount from coming back,
+/// the command is refused in one line.
+#[test]
+fn a_command_in_an_unmounted_clone_asks_for_the_mount_and_refuses_when_it_cannot_come_back() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name: &str = "unmounted-command";
+    fixture.clear_the_slot(name);
+    let added: Output = fixture.run_add(name);
+    assert!(
+        added.status.success(),
+        "the add failed: {}",
+        String::from_utf8_lossy(added.stderr.as_slice())
+    );
+    let slot: PathBuf = fixture.slot(name);
+    std::fs::write(slot.join("plain.txt"), b"edited in the clone\n")
+        .expect("a tracked edit in the mounted clone");
+    assert!(
+        fixture.unmount(name),
+        "the clone was mounted before the unmount"
+    );
+    assert!(
+        !fixture.mounted_at(slot.as_path()),
+        "the clone is unmounted"
+    );
+    assert!(
+        !slot.join("plain.txt").exists(),
+        "the bare folder below the mount shows no tracked file"
+    );
+    let ran: Output =
+        fixture.run_wrapper_at_with_handler(slot.as_path(), &["status", "--porcelain"]);
+    let said: String = String::from_utf8_lossy(ran.stderr.as_slice()).into_owned();
+    let listed: String = String::from_utf8_lossy(ran.stdout.as_slice()).into_owned();
+    assert!(ran.status.success(), "the command failed: {said}");
+    assert_eq!(
+        listed, " M plain.txt\n",
+        "the command read the mounted worktree: {said}"
+    );
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "the clone was mounted back at its slot"
+    );
+    assert_eq!(
+        std::fs::read(slot.join("plain.txt")).expect("the tracked edit stands"),
+        b"edited in the clone\n",
+        "the command changed nothing in the mounted tree"
+    );
+    fixture.clear_the_slot(name);
+
+    let blocked: &str = "unmounted-command-blocked";
+    fixture.clear_the_slot(blocked);
+    let added_blocked: Output = fixture.run_add(blocked);
+    assert!(
+        added_blocked.status.success(),
+        "the second add failed: {}",
+        String::from_utf8_lossy(added_blocked.stderr.as_slice())
+    );
+    let blocked_slot: PathBuf = fixture.slot(blocked);
+    assert!(
+        fixture.unmount(blocked),
+        "the second clone was mounted before the unmount"
+    );
+    std::fs::write(blocked_slot.join("stranger.txt"), b"kept\n")
+        .expect("a stray entry in the bare folder");
+    let refused: Output =
+        fixture.run_wrapper_at_with_handler(blocked_slot.as_path(), &["status", "--porcelain"]);
+    let refused_said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
+    assert_ne!(
+        refused.status.code(),
+        Some(0),
+        "the command ran: {refused_said}"
+    );
+    assert_eq!(
+        refused_said.lines().count(),
+        1,
+        "one line, not many: {refused_said}"
+    );
+    assert!(refused_said.contains("is not mounted"), "{refused_said}");
+    assert!(refused_said.contains("no file is lost"), "{refused_said}");
+    assert!(
+        refused_said.contains("Type the same command again"),
+        "{refused_said}"
+    );
+    assert!(refused_said.contains("doctor"), "{refused_said}");
+    assert!(
+        !fixture.mounted_at(blocked_slot.as_path()),
+        "no mount covered the stray entry"
+    );
+    assert_eq!(
+        std::fs::read(blocked_slot.join("stranger.txt")).expect("the stray entry stands"),
+        b"kept\n",
+        "the stray entry was not changed"
+    );
+    fixture.clear_the_slot(blocked);
+}
+
+/// A shell standing in the bare folder before the mount comes back still runs its second command in the mounted clone.
+#[test]
+fn a_shell_in_the_bare_folder_enters_the_mounted_tree_on_its_next_command() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name: &str = "shell-in-bare-folder";
+    fixture.clear_the_slot(name);
+    let added: Output = fixture.run_add(name);
+    assert!(
+        added.status.success(),
+        "the add failed: {}",
+        String::from_utf8_lossy(added.stderr.as_slice())
+    );
+    let slot: PathBuf = fixture.slot(name);
+    std::fs::write(slot.join("plain.txt"), b"edited in the clone\n")
+        .expect("a tracked edit in the mounted clone");
+    assert!(
+        fixture.unmount(name),
+        "the clone was mounted before the unmount"
+    );
+    assert!(
+        !fixture.mounted_at(slot.as_path()),
+        "the clone is unmounted"
+    );
+    let mut shell: Command = Command::new("/bin/bash");
+    shell
+        .current_dir(slot.as_path())
+        .env_clear()
+        .env(
+            "PATH",
+            format!("{}:/usr/bin:/bin", fixture.bin_folder().display()),
+        )
+        .env("HOME", fixture.home_folder())
+        .env("XDG_RUNTIME_DIR", fixture.runtime_folder())
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env(
+            "GIT_CONFIG_GLOBAL",
+            crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
+        )
+        .env("GIT_AUTHOR_NAME", "Fixture")
+        .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
+        .env("GIT_COMMITTER_NAME", "Fixture")
+        .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .args([
+            "-c",
+            "git status --porcelain > /dev/null && git restore --no-enforce-worktree -- plain.txt",
+        ]);
+    let child: Child = spawn_owned(&mut shell).expect("the shell starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let finished: Output = output_of_the_started_child(child);
+    let said: String = String::from_utf8_lossy(finished.stderr.as_slice()).into_owned();
+    assert!(
+        finished.status.success(),
+        "the shell commands failed: {said}"
+    );
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "the first command mounted the clone"
+    );
+    let mounted_after: String = std::fs::read_to_string(slot.join("plain.txt"))
+        .expect("the tracked file in the mounted clone");
+    assert!(fixture.unmount(name), "the clone can be unmounted");
+    let bare_after: Option<String> = std::fs::read_to_string(slot.join("plain.txt")).ok();
+    assert_eq!(
+        mounted_after, "plain\n",
+        "the restore wrote into the mounted clone; the bare folder held {bare_after:?}"
+    );
+    assert!(
+        bare_after.is_none(),
+        "the restore wrote into the bare folder below the mount: {bare_after:?}"
     );
     fixture.clear_the_slot(name);
 }

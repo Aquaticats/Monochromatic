@@ -28,5 +28,11 @@
     "folder": "the_record_and_the_lock_the_zfs_clone_route_keeps",
     "file": "the_worktrees_folder_under_the_checkout",
     "why": "It names the wrapper's worktrees folder below the checkout, which the add's gate and the record folder both place a slot below."
+  },
+  "native/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps/mount_check_before_a_service_writes.rs": {
+    "crate": "cli",
+    "folder": "the_record_and_the_lock_the_zfs_clone_route_keeps",
+    "file": "mount_check_before_a_service_writes",
+    "why": "It decides whether a service write into a worktree may run now or leaves the work whole and pending because the worktree is an unmounted filled ZFS clone."
   }
 }

@@ -17,6 +17,7 @@
 //! ```
 
 /// Import the diagnostic log of the wrapper.
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::wait_line_before_a_service_write;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
@@ -260,6 +261,10 @@ pub(crate) fn move_the_named_branch<'a>(
                 "another branch is checked out here, so the fast-forward moves the branch and leaves that checkout as it is",
             );
         } else {
+            if let Some(line) = wait_line_before_a_service_write(git.cwd.as_path()) {
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log(line.as_str());
+                return Ok(Err(line));
+            }
             #[cfg(test)]
             play_between_look_and_write();
             let checked_out =
