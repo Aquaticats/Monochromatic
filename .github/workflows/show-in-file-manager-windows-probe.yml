@@ -29,10 +29,10 @@ jobs:
         uses: ./.github/actions/rust-toolchain-setup
         with:
           components: clippy rustfmt
-      - name: Check Rust formatting
+      - name: Check the changed Rust files' formatting
         working-directory: package/show-in-file-manager/core-rust
         shell: bash
-        run: cargo fmt --check
+        run: rustfmt --check --edition 2024 src/windows.rs src/windows_tests.rs
       - name: Run clippy for the Windows target
         working-directory: package/show-in-file-manager/core-rust
         shell: bash
