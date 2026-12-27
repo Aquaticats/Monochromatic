@@ -5,10 +5,8 @@ State of 2026-12-26T23:45:27-05:00.
 
 This page records a search for files that Symphonia refuses or decodes wrongly
 while FFmpeg reads them.
-It goes with D190 in
-[the desktop player decisions](../../package/music-player/design/decisions.md),
-which makes the project rule that a file Symphonia refuses without good reason
-goes to an installed FFmpeg,
+It goes with D190 in [the desktop player decisions](../../package/music-player/design/decisions.md),
+which makes the project rule that a file Symphonia refuses without good reason goes to an installed FFmpeg,
 but only for cases that are proven.
 D190 names one proven family so far,
 the WebM and Matroska files missing `MuxingApp`,
@@ -70,8 +68,7 @@ Collections downloaded on 2026-12-26:
 - Opus official test vectors,
   `https://opus-codec.org/static/testvectors/opus_testvectors.tar.gz`,
   whose 12 `.bit` files are raw Opus packets,
-  plus the FATE `opus/testvector01.mka` to `testvector12.mka` wrappers and
-  their `.dec` reference decodes.
+  plus the FATE `opus/testvector01.mka` to `testvector12.mka` wrappers and their `.dec` reference decodes.
 
 Files were kept only for the desktop player's `AUDIO_EXTENSIONS`
 (`package/music-player/desktop-app/src/playback.rs`) plus `.webm`,
@@ -88,8 +85,7 @@ The 12 raw Opus `.bit` files were fetched too;
 they are bare Opus packet streams with no container,
 outside the player's container probe,
 so they are not counted among the 342.
-The same 12 test vectors were run through their FATE `.mka` Matroska
-wrappers,
+The same 12 test vectors were run through their FATE `.mka` Matroska wrappers,
 and their official `.dec` files served as the sound reference.
 
 Versions:
@@ -97,8 +93,7 @@ Versions:
 - Symphonia 0.6.1 from crates.io,
   tag `v0.6.1`,
   commit `ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee`.
-- Symphonia `main` at commit
-  `a0fded45fa47152393f544ce1a65fa56c9b3a46a`,
+- Symphonia `main` at commit `a0fded45fa47152393f544ce1a65fa56c9b3a46a`,
   read from a GitHub archive.
 - FFmpeg and `ffprobe` 6.1.1-3ubuntu5.
 - Reference `flac` 1.4.3 and `mkvinfo` from MKVToolNix v82.0.
@@ -117,23 +112,18 @@ It mirrors `package/music-player/desktop-app/src/decode.rs` and `opus.rs`:
   mono or stereo only,
   with `track.delay` as pre-skip and the shared pre-skip slice step;
 - other tracks go to `make_audio_decoder` with default `AudioDecoderOptions`;
-- `DecodeError` and `IoError` packets are skipped and `ResetRequired` ends the
-  track,
+- `DecodeError` and `IoError` packets are skipped and `ResetRequired` ends the track,
   as the player's decode loop does;
-- `analyze.py` in the same folder ran FFprobe and
-  `ffmpeg -map 0:a:0 -f f32le -acodec pcm_f32le` on every file,
+- `analyze.py` in the same folder ran FFprobe and `ffmpeg -map 0:a:0 -f f32le -acodec pcm_f32le` on every file,
   compared frame counts and PCM,
   and recorded FFmpeg stderr.
-- FFmpeg was also run with `-xerror` on the cases named under
-  "Cases for the player's refusal list";
+- FFmpeg was also run with `-xerror` on the cases named under "Cases for the player's refusal list";
   each exited 0,
   and the stderr messages are stated where they matter.
 
 Limits of the run:
-the harness did not invoke the player's existing FFmpeg fallback for HE-AAC
-profile tracks,
-so a valid HE-AAC track whose Symphonia answer is `Unsupported` would already
-go to FFmpeg in the player;
+the harness did not invoke the player's existing FFmpeg fallback for HE-AAC profile tracks,
+so a valid HE-AAC track whose Symphonia answer is `Unsupported` would already go to FFmpeg in the player;
 and it did not measure seeking,
 only opening and linear decoding to the end.
 
@@ -210,15 +200,12 @@ so the sections below group them.
 
 ## What Symphonia main mends
 
-All 342 files were run again against Symphonia `main` at
-`a0fded45fa47152393f544ce1a65fa56c9b3a46a`.
+All 342 files were run again against Symphonia `main` at `a0fded45fa47152393f544ce1a65fa56c9b3a46a`.
 One file changed result:
 
-- `flac-test-files/uncommon/06 - samplerate 768kHz.flac`
-  was refused by 0.6.1 and opens on main,
+- `flac-test-files/uncommon/06 - samplerate 768kHz.flac` was refused by 0.6.1 and opens on main,
   decoding 8,049,619 frames to the end.
-  The fix is the 20-bit STREAMINFO bound in
-  `symphonia-common/src/xiph/audio/flac/mod.rs`,
+  The fix is the 20-bit STREAMINFO bound in `symphonia-common/src/xiph/audio/flac/mod.rs`,
   which main checks only for zero instead of `> 655_350`.
   It is reported and closed upstream as issue #595.
 
@@ -232,8 +219,7 @@ RMS difference 0.07745.
 Open upstream issue #692,
 issue #585,
 and pull request #587 cover that 32-bit stereo FLAC fault;
-[the FLAC troubleshooting page][flac-page] records the two faults and a
-prototype patch.
+[the FLAC troubleshooting page][flac-page] records the two faults and a prototype patch.
 
 ## Symphonia is wrong or lacks a valid feature
 
@@ -242,22 +228,17 @@ prototype patch.
 Files:
 
 - `matroska-test-files/test_files/test3.mkv`:
-  refused with
-  `decode error: unsupported feature: mpa: free bit-rate is not supported`
+  refused with `decode error: unsupported feature: mpa: free bit-rate is not supported`
   (`Decode(Unsupported("mpa: free bit-rate is not supported"))`),
-  85 packets already skipped with
-  `IoError(Custom { kind: UnexpectedEof, error: "buffer underrun" })`.
+  85 packets already skipped with `IoError(Custom { kind: UnexpectedEof, error: "buffer underrun" })`.
   FFmpeg exits 0 with no error and decodes 2,354,688 frames.
 - `fate/mkv/flac_channel_layouts.mka`:
-  refused with
-  `unsupported: no packet of the track could be decoded`
-  after 12 skipped packets with
-  `IoError(Custom { kind: UnexpectedEof, error: "buffer underrun" })`.
+  refused with `unsupported: no packet of the track could be decoded`
+  after 12 skipped packets with `IoError(Custom { kind: UnexpectedEof, error: "buffer underrun" })`.
   FFmpeg exits 0 with no error and decodes 48,128 frames at 48 kHz,
   six channels.
 - `fate/mkv/lzo.mka`:
-  decodes without an error but writes 1,577 frames of compressed bytes read as
-  PCM instead of 16,384 frames.
+  decodes without an error but writes 1,577 frames of compressed bytes read as PCM instead of 16,384 frames.
   The samples reach magnitude 1.0 while FFmpeg's PCM stays below 0.0044;
   after alignment the difference is larger than the signal.
   FFmpeg exits 0 with no error.
@@ -269,30 +250,23 @@ the schema declares `ContentEncodings`,
 and `ContentCompSettings`
 ([`schema.rs:184-191` and `schema.rs:521-528`][mkv-schema]),
 but no code reads them.
-`TrackElement::read` in
-[`segment.rs:372-512`][mkv-track-read] has no arm for `ContentEncodings`,
-`extract_frames` passes block bytes through unchanged at
-[`lacing.rs:145-180`][mkv-lacing],
-and `MkvReader` never prepends `ContentCompSettings` or decompresses a
-compressed frame.
+`TrackElement::read` in [`segment.rs:372-512`][mkv-track-read] has no arm for `ContentEncodings`,
+`extract_frames` passes block bytes through unchanged at [`lacing.rs:145-180`][mkv-lacing],
+and `MkvReader` never prepends `ContentCompSettings` or decompresses a compressed frame.
 `test7.mkv` has no ContentEncoding,
 so this is not the cause of the damaged test 7 refusal.
 
 What RFC 9559 says:
-Section 5.1.4.1.31.6 defines `ContentCompAlgo` at
-[RFC 9559, section 5.1.4.1.31.6][rfc9559-compalgo].
+Section 5.1.4.1.31.6 defines `ContentCompAlgo` at [RFC 9559, section 5.1.4.1.31.6][rfc9559-compalgo].
 Table 23 gives value 3 as Header Stripping,
 and Section 5.1.4.1.31.7 says `ContentCompSettings` holds
 "the bytes that were removed from the beginning of each frame of the track"
 ([RFC 9559, section 5.1.4.1.31.7][rfc9559-compsettings]).
-The same section says a Matroska Reader SHOULD support methods other than
-bzlib and lzo1x,
+The same section says a Matroska Reader SHOULD support methods other than bzlib and lzo1x,
 which includes Header Stripping,
 and MAY support lzo1x.
-`test3.mkv` uses algorithm 3 with settings `ff fb` on the MP3 track and
-`00 00` on the video track;
-`flac_channel_layouts.mka` use algorithm 3 with settings `ff f8` on two FLAC
-tracks;
+`test3.mkv` uses algorithm 3 with settings `ff fb` on the MP3 track and `00 00` on the video track;
+`flac_channel_layouts.mka` use algorithm 3 with settings `ff f8` on two FLAC tracks;
 `lzo.mka` uses algorithm 2 (lzo1x).
 
 Upstream status:
@@ -300,8 +274,7 @@ open issue #678 reports the header-stripping half on 0.6.1 and `main`,
 with `test3.mkv` as its reproduction,
 and open pull request #691 is the fix under review.
 No issue was found for algorithm 2 or for the FLAC channel-layout file.
-A free-format MP3 in Matroska also answers
-`decode error: unsupported feature: mpa: free bit-rate is not supported`
+A free-format MP3 in Matroska also answers `decode error: unsupported feature: mpa: free bit-rate is not supported`
 without any ContentEncoding,
 and FFmpeg 6.1.1 exits 69 with `Header missing` and writes 0 frames on it;
 so that answer alone is not safe as a refusal-list key.
@@ -323,15 +296,13 @@ with no length difference.
 Only 97 differ by exactly 2^31.
 The reference `flac` 1.4.3 decoder and FFmpeg agree bit for bit.
 The first wrong frame is 16384,
-where the file switches from `INDEPENDENT` to `MID_SIDE` stereo with LPC
-order 5.
+where the file switches from `INDEPENDENT` to `MID_SIDE` stereo with LPC order 5.
 
-**Written by Claude**:
+Written by Claude:
 there are two independent faults in the decoder,
 not the predictor wrapping an earlier reading blamed.
 First,
-`decorrelate_mid_side` at
-[`decoder.rs:71-74` on main][flac-decorrelate-main]
+`decorrelate_mid_side` at [`decoder.rs:71-74` on main][flac-decorrelate-main]
 computes `(*m << 1)` and the two additions in `i32`,
 so 32-bit mid samples at or beyond half full scale lose the top bit.
 A patch that only widens that combine to `i64` changes 1,331 samples of
@@ -340,22 +311,17 @@ Second,
 the side subframe is 33 bits wide for a 32-bit stream,
 as RFC 9639 Section 4.2 requires one extra bit
 ([RFC 9639, section 4.2][rfc9639-decorrelation]),
-but it is read with `bits_per_sample + 1` into `i32` at
-[`decoder.rs:201-215` on main][flac-side-main]
+but it is read with `bits_per_sample + 1` into `i32` at [`decoder.rs:201-215` on main][flac-side-main]
 through `read_bits_leq32`.
 In a debug build that panics at `bit.rs:569`;
 in release it truncates side samples.
-The full prototype patch on
-[the FLAC troubleshooting page][flac-page]
-decodes the side channel in `i64`,
+The full prototype patch on [the FLAC troubleshooting page][flac-page] decodes the side channel in `i64`,
 makes `uncommon/05` and the invented 32-bit mid-side fixture bit-exact,
 leaves all other FLAC testbench files unchanged,
 and keeps 16-bit and 24-bit decode speed inside run-to-run noise.
-RFC 9639 allows 4 to 32 bits per sample in Section 1 and lists 32 bits in
-Section 9.1.4
+RFC 9639 allows 4 to 32 bits per sample in Section 1 and lists 32 bits in Section 9.1.4
 ([RFC 9639, section 9.1.4][rfc9639-bitdepth]),
-and its Appendix A says decoders must choose data types large enough not to
-overflow
+and its Appendix A says decoders must choose data types large enough not to overflow
 ([RFC 9639, appendix A.1][rfc9639-numerics]).
 The file stays wrong on `main` at `a0fded45`;
 open issue #692,
@@ -379,8 +345,7 @@ and Section 8.2 stores the rate in a 20-bit field
 ([RFC 9639, section 8.2][rfc9639-streaminfo]).
 Open issue #595 reported exactly this and it is fixed on `main`;
 the 0.6.1 release still carries the check.
-The web page for this case is
-[the FLAC valid-extremes troubleshooting page][flac-page].
+The web page for this case is [the FLAC valid-extremes troubleshooting page][flac-page].
 
 ### Matroska Opus codec delay and end trimming are not carried to the player
 
@@ -389,35 +354,27 @@ not a refusal.
 `fate/mkv/codec_delay_opus.mkv` has a Matroska `CodecDelay` of 0.0065 s,
 312 frames at 48 kHz.
 Symphonia reports `Track::delay` as `None`,
-so the player's `OpusSource` uses pre-skip 0 and outputs 49,920 frames
-against FFmpeg's 48,902.
+so the player's `OpusSource` uses pre-skip 0 and outputs 49,920 frames against FFmpeg's 48,902.
 After shifting by 312 frames the sound matches to -138.9 dB,
 and the length difference is 706 frames.
-The file's `CodecDelay` is read into `TrackState` at
-[`segment.rs:424-426`][mkv-codec-delay] and
+The file's `CodecDelay` is read into `TrackState` at [`segment.rs:424-426`][mkv-codec-delay] and
 [`demuxer.rs:295`][mkv-codec-delay-dstate],
 but no code copies it into `Track.delay`;
-`DiscardPadding` is read at
-[`segment.rs:1185`][mkv-discard-padding]
-and is not exposed as a packet trim.
+`DiscardPadding` is read at [`segment.rs:1185`][mkv-discard-padding] and is not exposed as a packet trim.
 RFC 9559 defines `CodecDelay` and `DiscardPadding` for exactly this
 ([RFC 9559, section 5.1.4.1.11][rfc9559-codecdelay]).
 The same lag appears in `fate/opus/silk-lbrr-mono.mka`
 (308 frames),
 `fate/ogg/intro-partial.opus` (604 extra tail frames),
 and `fate/mov/opus-timescale32000-trim.mp4` (120 extra frames).
-`fate/mkv/opus-rate44100.mka` is silent on both sides and differs only by
-864 frames.
+`fate/mkv/opus-rate44100.mka` is silent on both sides and differs only by 864 frames.
 Chained Ogg files
 (`fate/ogg-opus/chained-meta.ogg`,
 5,448 against 9,600 frames,
 and `fate/ogg-vorbis/chained-meta.ogg`,
-1,323 against 2,518)
-stop at the first link because the player treats `ResetRequired` as the end of
-the track,
+1,323 against 2,518) stop at the first link because the player treats `ResetRequired` as the end of the track,
 which is a player choice rather than a Symphonia defect.
-`libwebm/testing/testdata/discard_padding.webm` and
-`accurate_cluster_duration_two_tracks.webm`
+`libwebm/testing/testdata/discard_padding.webm` and `accurate_cluster_duration_two_tracks.webm`
 differ in alignment by 6 and 8 frames with equal frame counts on both sides.
 
 ### FLAC file starting with an ID3v2 tag
@@ -426,12 +383,10 @@ File:
 `samples/flac/starts_with_id3v2.flac`.
 Symphonia probes it as FLAC,
 decodes 720,896 frames,
-then fails with
-`decode error: unexpected end of file`
+then fails with `decode error: unexpected end of file`
 (`IoError(Kind(UnexpectedEof))`).
 FFmpeg exits 0 with 721,476 frames.
-The sample's own text file says it is an Exact Audio Copy oddity that FFmpeg
-supports in its raw FLAC demuxer;
+The sample's own text file says it is an Exact Audio Copy oddity that FFmpeg supports in its raw FLAC demuxer;
 reference `flac -t` 1.4.3 also reports `ERROR during decoding` on it.
 RFC 9639 Section 6 requires the `fLaC` marker at the beginning of the stream.
 **Written by Claude**:
@@ -441,10 +396,8 @@ and the generic EOF answer is not a safe key for a fallback list.
 ### MP4 files without an `ftyp` atom
 
 Files:
-`samples/MPEG-4/CDR-Dinner_LAN_800k.mp4` and
-`samples/MPEG-4/Concession_LAN_800k.mp4`.
-Symphonia's probe returns
-`decode error: unsupported feature: core (probe): no suitable format reader found`.
+`samples/MPEG-4/CDR-Dinner_LAN_800k.mp4` and `samples/MPEG-4/Concession_LAN_800k.mp4`.
+Symphonia's probe returns `decode error: unsupported feature: core (probe): no suitable format reader found`.
 The ISO MP4 probe declares the top-level marker `ftyp`
 ([`demuxer.rs:599-604`][isomp4-probe]),
 and these files begin with a `skip` atom followed by `mdat`,
@@ -452,19 +405,16 @@ with no `ftyp`.
 FFmpeg exits 0 but logs AAC errors
 (`Prediction is not allowed in AAC-LC`) on both,
 so they are damaged legacy samples as well as missing `ftyp`.
-ISO/IEC 14496-12 defines the File Type Box (`ftyp`) as the file-type
-declaration.
+ISO/IEC 14496-12 defines the File Type Box (`ftyp`) as the file-type declaration.
 
 ### AAC decoder features Symphonia lacks
 
 Twenty-seven files in FATE `aac`,
 `samples/A-codecs/AAC`,
-and `Matroska` carry AAC or MPEG-4 ALS that
-Symphonia answers with `Unsupported`,
+and `Matroska` carry AAC or MPEG-4 ALS that Symphonia answers with `Unsupported`,
 while FFmpeg exits 0 with no error unless noted:
 
-- 13 files answer
-  `decode error: unsupported feature: common (mp4a): program config element`
+- 13 files answer `decode error: unsupported feature: common (mp4a): program config element`
   (`Unsupported("common (mp4a): program config element")`).
   Three of them are HE-AAC profile
   (`al_sbr_cm_48_5.1.mp4`,
@@ -473,8 +423,7 @@ while FFmpeg exits 0 with no error unless noted:
   which the player would already send to FFmpeg through its HE-AAC fallback.
   The rest include LC,
   Main,
-  and 8-channel files such as
-  `al22_chCfg0PCE_44.mp4`,
+  and 8-channel files such as `al22_chCfg0PCE_44.mp4`,
   `am00_88.mp4`,
   and `am05_44.mp4`.
   Source:
@@ -513,32 +462,27 @@ for measurement and playback.
 - `fate/mkv/wavpack_missing_codecprivate.mka`:
   `decode error: unsupported feature: core (codec): unsupported audio codec`
   ([`symphonia-core/src/codecs/registry.rs:339`][codec-unsupported]);
-  the WavPack codec crate exists in the Symphonia tree but is not in the
-  `all` feature set.
+  the WavPack codec crate exists in the Symphonia tree but is not in the `all` feature set.
   FFmpeg exits 0 with 44,100 frames.
 - `samples/AIFF/luckynight.aif` (IMA QuickTime ADPCM,
-  `adpcm_ima_qt`) and
-  `samples/AIFF/o2_726.aiff` (G.726 LE,
+  `adpcm_ima_qt`) and `samples/AIFF/o2_726.aiff` (G.726 LE,
   `adpcm_g726le`):
   `decode error: unsupported feature: aifc: compression type not supported`
   ([`aiff/chunks.rs:287`][aifc-compression]).
   FFmpeg exits 0 on both.
   AIFF-C specifies compression identifiers in the `COMM` chunk;
-  these use
-  ADPCM compression types.
+  these use ADPCM compression types.
 - `fate/wav/FLCL_Ending_My-short.wav`:
   `decode error: unsupported feature: wav: unsupported wave format`
   ([`wave/chunks.rs:472`][wav-format]);
   FFmpeg recognises WMAv2 and exits 0 with errors in stderr.
 - `fate/mov/mov_neg_first_pts_discard_vorbis.mp4`:
   `unsupported: no audio track`,
-  because the QuickTime sample entry `msVo` (Vorbis) is not mapped to a
-  known codec by Symphonia's `stsd` reader;
+  because the QuickTime sample entry `msVo` (Vorbis) is not mapped to a known codec by Symphonia's `stsd` reader;
   FFmpeg exits 0 with no error and decodes 238,592 frames.
   Vorbis in QuickTime uses the `msVo` sample description,
   which QuickTime defines as a sample entry.
-- Four Opus files answer
-  `unsupported: opus: 6 channels (only mono/stereo supported)`
+- Four Opus files answer `unsupported: opus: 6 channels (only mono/stereo supported)`
   in `package/music-player/desktop-app/src/opus.rs`:
   `fate/mov/opus-timescale1000-full.mp4`,
   `fate/mov/opus-timescale1000-trim.mp4`,
@@ -556,12 +500,10 @@ File:
 `fate/audio-reference/divertimenti_2ch_96kHz_s24.wav`.
 Answer:
 `decode error: malformed stream: riff: chunk length exceeds parent (list) chunk length`
-(`DecodeError("riff: chunk length exceeds parent (list) chunk length")`)
-at [`common.rs:108`][riff-parent].
+(`DecodeError("riff: chunk length exceeds parent (list) chunk length")`) at [`common.rs:108`][riff-parent].
 The RIFF header declares size 11,520,060 but the file is 11,520,080 bytes,
 so the `data` chunk ends 12 bytes past the declared RIFF end.
-The `fmt` chunk is a valid 40-byte `WAVE_FORMAT_EXTENSIBLE` with format
-`0xfffe`,
+The `fmt` chunk is a valid 40-byte `WAVE_FORMAT_EXTENSIBLE` with format `0xfffe`,
 2 channels,
 192 kHz,
 24-bit,
@@ -569,14 +511,11 @@ the `fact` chunk is 4 bytes,
 and `data` holds exactly 11,520,000 bytes,
 10 seconds of 24-bit stereo.
 FFmpeg exits 0 with no error and decodes 1,920,000 frames.
-The WAVE specification (Microsoft Multimedia Programming Interface and Data
-Specifications 1.0,
-mirrored by McGill's WAVE page)
-defines the master RIFF chunk size as the sum of its contents
+The WAVE specification (Microsoft Multimedia Programming Interface and Data Specifications 1.0,
+mirrored by McGill's WAVE page) defines the master RIFF chunk size as the sum of its contents
 ([WAVE file format, master RIFF chunk][wave-riff]),
 so the file breaks that field.
-`package/music-player/desktop-app/src/decode.rs` never reads tags and needs
-only the audio frames;
+`package/music-player/desktop-app/src/decode.rs` never reads tags and needs only the audio frames;
 a RIFF length 12 bytes short does not hide the audio.
 **Written by Claude**:
 the file breaks the RIFF length rule,
@@ -589,8 +528,7 @@ File:
 `fate/wav/IMAADPCM_3bits.wav`.
 Answer:
 `decode error: malformed stream: wav: bits per sample for fmt_adpcm must be 4 bits`
-(`DecodeError("wav: bits per sample for fmt_adpcm must be 4 bits")`)
-at [`wave/chunks.rs:125`][wav-adpcm].
+(`DecodeError("wav: bits per sample for fmt_adpcm must be 4 bits")`) at [`wave/chunks.rs:125`][wav-adpcm].
 The `fmt` chunk has format tag 17 (IMA ADPCM),
 2 channels,
 44.1 kHz,
@@ -610,10 +548,8 @@ FFmpeg plays the file to the end.
 ### FLAC with the old variable-block-size header
 
 File:
-`flac-test-files/subset/27 - old format variable blocksize file created with
-Flake 0.11.flac`.
-Symphonia's probe returns
-`decode error: unexpected end of file`
+`flac-test-files/subset/27 - old format variable blocksize file created with Flake 0.11.flac`.
+Symphonia's probe returns `decode error: unexpected end of file`
 (`IoError(Kind(UnexpectedEof))`),
 while reference `flac -t` 1.4.3 passes and FFmpeg decodes 1,133,090 frames.
 The file is 2,215,845 bytes with a normal `STREAMINFO`,
@@ -629,8 +565,7 @@ FLAC 1.2.0 were not marked by a blocking strategy bit
 ([RFC 9639, appendix B.1][rfc9639-appb1]),
 and this file follows that old form.
 **Written by Claude**:
-the file is valid for the reference decoder and the IETF testbench lists it
-in the subset group,
+the file is valid for the reference decoder and the IETF testbench lists it in the subset group,
 but the answer is a generic EOF that other damaged files also produce,
 so it cannot safely key a refusal list.
 
@@ -640,21 +575,17 @@ File:
 `matroska-test-files/test_files/test4.mkv`.
 Answer:
 `decode error: malformed stream: mkv: missing Tracks element`
-(`DecodeError("mkv: missing Tracks element")`)
-at [`demuxer.rs:222`][mkv-missing-tracks].
+(`DecodeError("mkv: missing Tracks element")`) at [`demuxer.rs:222`][mkv-missing-tracks].
 The Matroska test suite's `readme.md` calls file 4 the live stream recording,
 whose master elements have no known size,
 and says the files represent the minimum support a player should have.
 The file starts the Segment with the unknown-size VINT `ff`,
 then has 134 bytes of `0x0a` starting at offset 35,
-and `mkvinfo -v` says
-`Error in the Matroska file structure at position 35. Resyncing ...
+and `mkvinfo -v` says `Error in the Matroska file structure at position 35. Resyncing ...
 Resyncing successful at position 169`.
 FFmpeg exits 0 with that EBML error on stderr and decodes 3,283,200 frames.
-Symphonia's scan loop
-`while let Ok(Some(header)) = it.next_header()`
-([`demuxer.rs:112`][mkv-scan-loop])
-stops when the first `0x0a` header is invalid,
+Symphonia's scan loop `while let Ok(Some(header)) = it.next_header()`
+([`demuxer.rs:112`][mkv-scan-loop]) stops when the first `0x0a` header is invalid,
 so it never reaches `Tracks` at the resynchronised position.
 RFC 9559 and RFC 8794 allow unknown-size master elements;
 the `0x0a` padding is an EBML error that FFmpeg and `mkvinfo` skip.
@@ -675,15 +606,13 @@ but the file breaks a manifest rule:
   Answers:
   `decode error: unexpected end of file` for the first two,
   `decode error: out of bounds`
-  (`IoError(Custom { kind: UnexpectedEof, error: "out of bounds" })`)
-  for the third.
+  (`IoError(Custom { kind: UnexpectedEof, error: "out of bounds" })`) for the third.
   RFC 9639 Section 8.2 leaves decoder behavior unspecified for incorrect
   STREAMINFO and Section 11 requires metadata length checks.
 - FLAC streams not stored with a `fLaC` marker:
   `uncommon/10 - file starting at frame header.flac` answers
   `unsupported feature: core (probe): no suitable format reader found`,
-  and `uncommon/11 - file starting with unparsable data.flac` answers
-  `decode error: unexpected end of file`.
+  and `uncommon/11 - file starting with unparsable data.flac` answers `decode error: unexpected end of file`.
   RFC 9639 Section 6 requires the `fLaC` marker at the start of a stored file;
   the testbench README describes both as multicast stream simulations.
 - Truncated Ogg files:
@@ -699,10 +628,8 @@ but the file breaks a manifest rule:
   its last page body (7,621,280 bytes against 7,622,350 needed).
 - `fate/aac/foo.aac`:
   `decode error: unexpected end of file`,
-  and FFmpeg also logs `Packet corrupt` and
-  `decode_band_types: Input buffer exhausted` on it.
-- Eight Matroska samples with
-  `unsupported feature: mkv: missing segment element`:
+  and FFmpeg also logs `Packet corrupt` and `decode_band_types: Input buffer exhausted` on it.
+- Eight Matroska samples with `unsupported feature: mkv: missing segment element`:
   `fate/mkv/1242-small.mkv`,
   `fate/mkv/test7_cut.mkv`,
   `samples/Matroska/Mushishi24-head.mkv`,
@@ -715,25 +642,21 @@ but the file breaks a manifest rule:
   and several names say `small`,
   `cut`,
   or `head`.
-  The `missing segment element` answer is
-  [`demuxer.rs:96`][mkv-missing-segment].
+  The `missing segment element` answer is [`demuxer.rs:96`][mkv-missing-segment].
 - `matroska-test-files/test_files/test7.mkv`:
   `decode error: malformed stream: mkv: unvalid track number for block`
   ([`lacing.rs:154`][mkv-track-number]) after 49,152 frames.
   The Matroska readme calls it damaged,
   with an invalid element at offset 451417 to skip;
   FFmpeg logs `Invalid track number 87`.
-- Two Matroska samples refuse with the already proven
-  `decode error: malformed stream: mkv: missing info writing app`:
-  `samples/Matroska/rm-in-mkv.mkv` and
-  `samples/Matroska/sample_44_2_16_TTA.mka`.
+- Two Matroska samples refuse with the already proven `decode error: malformed stream: mkv: missing info writing app`:
+  `samples/Matroska/rm-in-mkv.mkv` and `samples/Matroska/sample_44_2_16_TTA.mka`.
   They belong to the existing family page,
   and FFmpeg also logs errors on both.
 - `fate/wav/FLCL_Ending_My-short.wav`:
   `unsupported feature: wav: unsupported wave format`,
   WMAv2 in WAV;
-  FFmpeg exits 0 but logs
-  `Input packet size too small` and decoder errors.
+  FFmpeg exits 0 but logs `Input packet size too small` and decoder errors.
 
 ## Refusals and differences that are not refusals of valid files
 
@@ -746,8 +669,7 @@ but the file breaks a manifest rule:
   at most 0.00158 for the rest,
   and FFmpeg's native Opus decoder is farther from `.dec` on 10 of the 12
   (for example 0.00583 on vector 02 and 0.00488 on vector 12).
-  The eight `symphonia_lossy_differs` results on these files came from
-  comparing against FFmpeg's native decoder,
+  The eight `symphonia_lossy_differs` results on these files came from comparing against FFmpeg's native decoder,
   not from a player defect.
 - Vorbis files whose decode differs from FFmpeg:
   `fate/vorbis/6.ogg` (6 channels) has the same 257,411 frames but differs
@@ -758,8 +680,7 @@ but the file breaks a manifest rule:
   `samples/ogg/Vorbis/1sec.ogg` differs by 117 frames of tail
   (44,608 against 44,491) and matches to -138.1 dB after alignment.
 - MP4 AAC priming:
-  `fate/mov/440hz-10ms.m4a` and `fate/mov/mixed_two_mdats.mp4`
-  decode 3,072 frames in Symphonia against 960 in FFmpeg;
+  `fate/mov/440hz-10ms.m4a` and `fate/mov/mixed_two_mdats.mp4` decode 3,072 frames in Symphonia against 960 in FFmpeg;
   the first 2,112 frames are AAC priming,
   and Symphonia's remaining 960 frames match FFmpeg to 4.2e-7.
   Symphonia does not expose the MP4 edit list trim to the player.
@@ -769,25 +690,20 @@ but the file breaks a manifest rule:
   and `samples/A-codecs/AAC/ct_nero-heaac.mp4` decode in Symphonia at
   24,000 or 22,050 Hz while FFmpeg decodes at 48,000 or 44,100 Hz,
   and `fate/aac/al_sbr_sr_48_2_fsaac48.mp4` differs at 48 kHz.
-  This is the existing HE-AAC SBR limitation recorded in
-  [the HE-AAC page](../troubleshooting/symphonia-he-aac-sbr.md).
+  This is the existing HE-AAC SBR limitation recorded in [the HE-AAC page](../troubleshooting/symphonia-he-aac-sbr.md).
 - MP3 files with FFmpeg and Symphonia tail or priming differences:
   `samples/A-codecs/MP3/Ed_Rush_-_Sabotage.mp3`,
   `ascii.mp3`,
   `broken-first-frame.mp3`,
-  and
-  `mp3_with_embedded_albumart.mp3`
-  differ by one or two MP3 frames in length,
+  and `mp3_with_embedded_albumart.mp3` differ by one or two MP3 frames in length,
   around -120 dB when aligned.
-  `SegvMPlayer0.90.mp3` skips one packet with
-  `DecodeError("mpa: invalid block_type")`,
+  `SegvMPlayer0.90.mp3` skips one packet with `DecodeError("mpa: invalid block_type")`,
   which shifts the rest by one frame,
   so it differs by -8.9 dB with a 1,152-frame lag.
   `samples/A-codecs/MP3/Boot to the Head.MP3` skips 25 packets with
   `DecodeError("mpa: invalid audio buffer signal spec for packet")`,
   and FFmpeg logs `Header missing` errors on it.
-  `fate/mpegaudio/packed_maindata.mp3.mp4` skips 278 packets with
-  `mpa: invalid packet length`,
+  `fate/mpegaudio/packed_maindata.mp3.mp4` skips 278 packets with `mpa: invalid packet length`,
   and FFmpeg also logs `Header missing` and invalid-data errors;
   that file is not a clean MP3 stream.
 - All other `symphonia_ok` differences in the run are one of:
@@ -803,13 +719,11 @@ but the file breaks a manifest rule:
 
 D190 requires the format,
 the exact words Symphonia answers with,
-and a page that proves the file is valid or that the missing entry is not
-needed.
+and a page that proves the file is valid or that the missing entry is not needed.
 For a file that plays with the wrong sound,
 D190 keys the entry by what the file says of itself
 (format FLAC,
-32 bits per sample)
-and not by an error,
+32 bits per sample) and not by an error,
 because Symphonia reports success while writing wrong samples
 (that part of D190 is **Written by Claude**).
 **Written by Claude**:
@@ -820,8 +734,7 @@ and are recommended for its list:
    32 bits per sample.
    Answer:
    none;
-   Symphonia reports success with wrong samples on 0.6.1 and `main`
-   at `a0fded45`.
+   Symphonia reports success with wrong samples on 0.6.1 and `main` at `a0fded45`.
    File:
    `flac-test-files/uncommon/05 - 32bps audio.flac`,
    and the invented companion fixture on the FLAC page.
@@ -867,25 +780,20 @@ and are recommended for its list:
    the "WAV IMA ADPCM with `wBitsPerSample` 3" section on this page.
    FFmpeg exits 0 with no error.
 
-**Written by Claude**:
+Written by Claude:
 these areas do not belong on the refusal list:
 
-- Matroska answer
-  `decode error: unsupported feature: mpa: free bit-rate is not supported`:
+- Matroska answer `decode error: unsupported feature: mpa: free bit-rate is not supported`:
   a free-format MP3 in Matroska gives the same words,
-  and FFmpeg 6.1.1 exits 69 with `Header missing` and writes 0 frames on that
-  file.
+  and FFmpeg 6.1.1 exits 69 with `Header missing` and writes 0 frames on that file.
   That answer would send a valid file to FFmpeg that FFmpeg cannot read,
   so `matroska-test-files/test_files/test3.mkv` must not use that entry.
-  The finding is on
-  [the ContentEncodings page](../troubleshooting/symphonia-ignores-matroska-content-encodings.md).
+  The finding is on [the ContentEncodings page](../troubleshooting/symphonia-ignores-matroska-content-encodings.md).
 - The Matroska ContentEncoding LZO file and the FLAC channel-layout file:
   the first decodes silently wrong with no error,
-  and the second's player answer
-  `unsupported: no packet of the track could be decoded`
+  and the second's player answer `unsupported: no packet of the track could be decoded`
   is generic and cannot distinguish it from other silent files.
-  Upstream pull request #691 and issue #678 cover all three header-stripping
-  files at the reader;
+  Upstream pull request #691 and issue #678 cover all three header-stripping files at the reader;
   no error answer from this family is a safe list entry on its own today.
 - Codec features Symphonia lacks:
   AAC Program Config Element,
@@ -903,8 +811,7 @@ these areas do not belong on the refusal list:
   if the owner extends FFmpeg fallback beyond D190's refusal list,
   the AAC answers are specific enough to key on,
   and the four HE-AAC-profile files already use the HE-AAC fallback.
-- Truncated or damaged files listed under
-  "Files that are damaged and refusal is right":
+- Truncated or damaged files listed under "Files that are damaged and refusal is right":
   refusing is right,
   and FFmpeg only plays the complete prefix or logs errors.
 

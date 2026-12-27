@@ -148,8 +148,7 @@ fn key_not_a_value(
 ///  Intermediate tables must already exist;
 /// the last key is inserted or replaced in its parent table,
 /// and a last key that already holds a table,
-///  an array of tables or an inline table is a
-/// `toml-key-shape` finding instead of being replaced.
+///  an array of tables or an inline table is a `toml-key-shape` finding instead of being replaced.
 /// Why:
 ///  The tool owns a key only where the crate already opted in with the guard,
 /// and replacing a table would delete the keys and comments inside it that the tool does not own;

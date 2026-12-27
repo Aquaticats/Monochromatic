@@ -66,8 +66,7 @@ use wfwc_rule_core::screen::{
     UninstallSummary,
 };
 /// What:
-///     `wfwc_rule_core::{ TakeoverProgressLine, Target, WindowsPath }`
-///     are the progress line and answer target values.
+///     `wfwc_rule_core::{ TakeoverProgressLine, Target, WindowsPath }` are the progress line and answer target values.
 /// Why:
 ///     Validation checks answer targets and progress frames carry one parsed service line.
 ///

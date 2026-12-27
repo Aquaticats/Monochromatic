@@ -793,48 +793,67 @@ Trade-offs:
 
 ## What does not work
 
-- **A server that does not answer.**
-  Ruled out by measurement:
-  the proxy logged the tunnel's port being addressed,
-  dialled its server,
-  and the server answered ping and TCP;
-  the packets never left the machine's output path.
-- **The packet's mark.**
-  Ruled out by measurement:
-  a datagram sent with `SO_MARK 0xca6c`,
-  the mark the tunnel's own packets carry,
-  reached the proxy the same way and was logged by it.
-- **IPv6.**
-  Ruled out by measurement:
-  the proxy's server address is IPv4,
-  and the tunnel's endpoint is IPv4 loopback.
-- **The VPN client's own firewall chains.**
-  Ruled out by measurement:
-  their counters showed loopback traffic accepted and no drop rule counting.
-- **The eBPF map being full.**
-  Ruled out by measurement:
-  `udpMap` held 101 to 190 of 12,003 entries,
-  and the entry limit is `MAPSIZE+3` ([ebpf_prog/opensnitch.c:92-97][os-map]).
-- **Trusting that a loaded probe records.**
-  Ruled out by source and by the object:
-  a loaded program proves nothing about attachment,
-  and this object reads `mac_header` when it means `transport_header`.
-- **Trusting `bpftool prog list` as evidence of attachment.**
-  Not tried,
-  and recommended against:
-  `bpftool perf list` reports the perf-event kprobes the daemon actually attached.
-- **A rule for the tunnel's own port instead of the proxy's.**
-  Not tried.
-  It would name the WireGuard port on the interface,
-  not the loopback destination,
-  so it would sit after the queue rule for this traffic and never be reached.
-- **Editing the map by hand or turning off the queue rule.**
-  Not tried and not recommended:
-  both move the failure to every other program on the machine.
-- **Filing this upstream without the prototype.**
-  The prototype exists,
-  below;
-  filing is still the owner's decision.
+### A server that does not answer
+
+Ruled out by measurement:
+the proxy logged the tunnel's port being addressed,
+dialled its server,
+and the server answered ping and TCP;
+the packets never left the machine's output path.
+
+### The packet's mark
+
+Ruled out by measurement:
+a datagram sent with `SO_MARK 0xca6c`,
+the mark the tunnel's own packets carry,
+reached the proxy the same way and was logged by it.
+
+### IPv6
+
+Ruled out by measurement:
+the proxy's server address is IPv4,
+and the tunnel's endpoint is IPv4 loopback.
+
+### The VPN client's own firewall chains
+
+Ruled out by measurement:
+their counters showed loopback traffic accepted and no drop rule counting.
+
+### The eBPF map being full
+
+Ruled out by measurement:
+`udpMap` held 101 to 190 of 12,003 entries,
+and the entry limit is `MAPSIZE+3` ([ebpf_prog/opensnitch.c:92-97][os-map]).
+
+### Trusting that a loaded probe records
+
+Ruled out by source and by the object:
+a loaded program proves nothing about attachment,
+and this object reads `mac_header` when it means `transport_header`.
+
+### Trusting `bpftool prog list` as evidence of attachment
+
+Not tried,
+and recommended against:
+`bpftool perf list` reports the perf-event kprobes the daemon actually attached.
+
+### A rule for the tunnel's own port instead of the proxy's
+
+Not tried.
+It would name the WireGuard port on the interface,
+not the loopback destination,
+so it would sit after the queue rule for this traffic and never be reached.
+
+### Editing the map by hand or turning off the queue rule
+
+Not tried and not recommended:
+both move the failure to every other program on the machine.
+
+### Filing this upstream without the prototype
+
+The prototype exists,
+below;
+filing is still the owner's decision.
 
 ## Upstream filing decision
 
@@ -966,7 +985,7 @@ Check the live repository again on the day of any posting.
 
 ### The six constraints
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Two answers,
     and the second is the one that holds.
     The drop of a packet with no process while the UI is connected is a stated design ([#687][os-687]),
@@ -976,7 +995,7 @@ Check the live repository again on the day of any posting.
     The stale struct offset is upstream's without qualification:
     the probe reads a kernel struct at a compile-time offset with no CO-RE relocation,
     so a stable-series field move turns it silently into a read of a neighbouring field.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes,
     both parts,
     and the fix is small.
@@ -984,12 +1003,12 @@ Check the live repository again on the day of any posting.
     The offset belongs in the probe's read,
     which can be a CO-RE relocation or a kernel helper that reports the tuple.
     Neither is architectural.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     The repository ships the loopback rule this incident was fixed with,
     ships a WireGuard exemption rule,
     and added the tunnel probes for exactly this class ([PR 513][os-513]).
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     No rule against it was found:
     no contributing file,
     no pull request template,
@@ -999,7 +1018,7 @@ Check the live repository again on the day of any posting.
     The issue template exists and is followed by the draft.
     Absence of a policy is not a welcome,
     and it is not a refusal.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Unknown,
     which does not fail the constraint.
     #454 closed on a workaround,
@@ -1007,7 +1026,7 @@ Check the live repository again on the day of any posting.
     and no maintainer has touched this path since 2026-07-06.
     The draft argues for narrowing a stated design,
     so it may well be declined.
-6.  **Is there a prototype?**
+6.  Is there a prototype?
     Yes,
     below,
     with a harness that needs no root,

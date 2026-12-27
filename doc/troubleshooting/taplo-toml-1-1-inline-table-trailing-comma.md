@@ -697,16 +697,16 @@ Tradeoffs:
 
 ## What does not work
 
-- **Upgrading `taplo` from crates.io.**
+- Upgrading `taplo` from crates.io.
   No newer release exists:
    crates.io `max_stable_version` is 0.14.0 as of 2026-09-17,
    and master still declares version 0.14.0.
-- **Widening the filter to the newline diagnostic.**
+- Widening the filter to the newline diagnostic.
   `newline is not allowed in an inline table` goes through `error`,
    which re-emits the token as `ERROR`;
    the harness shows follow-on `expected new line` and `expected identifier` errors
    and `dom_valid=false` for `multi-line-inline-table` on 0.14.0.
-- **Using `taplo` master for all TOML 1.1 syntax.**
+- Using `taplo` master for all TOML 1.1 syntax.
   `string-escape-e`,
    `string-escape-hex`,
    and `time-without-seconds` fail identically on master and 0.14.0.
@@ -735,16 +735,16 @@ not a new defect.
 
 Walking the six constraints:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No for the release in use.
     `taplo` 0.14.0 predates TOML 1.1.0,
     states TOML v1.0.0 as its target,
     and emits the correct TOML 1.0 diagnostic.
     The only upstream-side gap is that the merged fix has no release.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes,
     and it already did on master (#849).
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Mixed.
     [tamasfe/taplo#332][issue-332] (open,
     owner-authored tracking issue "TOML 1.1.0") lists #333 as done,
@@ -754,7 +754,7 @@ Walking the six constraints:
  please see #715",
     and on #332 (2026-04-29) wrote that the VS Code extension will not get TOML 1.1 support
     "as I do not have any way to publish updates for it".
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Yes;
     no ban was found,
     and absence of a policy is not a fail.
@@ -763,7 +763,7 @@ Walking the six constraints:
     no issue template,
     and no pull request template
     (`git ls-tree -r --name-only origin/HEAD` lists only `.github/FUNDING.yml` and workflow files under `.github/`).
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     The code fix is done;
     a crates.io release is what is missing,
     and the signals lean no:
@@ -772,7 +772,7 @@ Walking the six constraints:
     and the collaborator lacks extension publishing access (#332,
  #849).
     No statement about crates.io publishing access was found.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     Not applicable.
     The minimal fix exists upstream as `d6e4a8f`,
     and the harness verified it against the failing inputs;

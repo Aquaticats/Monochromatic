@@ -100,7 +100,7 @@ DeepSeek,
 Xiaomi,
 Hyper,
 OpenRouter.
-**This order is open to the owner's veto.**
+This order is open to the owner's veto.
 The reasoning follows the Bedrock precedent:
 Hyper's balance is never renewed and the Hyper-only seats run on it,
 DeepSeek's prepaid balance was given to use "as you wish",
@@ -135,7 +135,7 @@ a refiner or a translator,
 so that a writing bench could still reach its floor from it.
 The run-wide stop,
 the router's all-dry hold wait and the seat reader's written refusal all read that one predicate.
-**The predicate is open to the owner's veto**
+The predicate is open to the owner's veto
 (the lead's ruling of 2026-10-22 on the review's M3,
 made after the review found the first form of D4 hid a fleet that could write nothing).
 It is derived from the roster,
@@ -199,7 +199,7 @@ energy held by calls in flight (the settled spend alone leaves more than the sma
 a day the account still shows spent after its return passed is the account lagging and names no return either,
 and a refusal names the day start only when the day-start hold is the one that won.
 
-**The bounds are open to the owner's veto.**
+The bounds are open to the owner's veto.
 They are the lead's rulings of fix rounds 1 to 4,
 not the owner's.
 Three waits meet the return,
@@ -293,11 +293,11 @@ each bounded by what can cut it.
   (a reading that finds no unmet bench,
   or that waited,
   forgets the last state).
-  **This seat-reader bound is the lead's ruling after the first fix waited at any distance,
+  This seat-reader bound is the lead's ruling after the first fix waited at any distance,
   its entry-scoped form the lead's ruling of fix round 4,
   the would-help rule,
   the skipped-holds line and the bound-owner wording the lead's rulings of fix round 5,
-  and all are open to the owner's veto.**
+  and all are open to the owner's veto.
 - The pass parks when every provider reads dry and the return is known and inside what the pass has left,
   which is the shorter of the soft budget remaining and the hard cap (the park sits between entries on a fresh timer,
   so the entry's cap does not narrow it).
@@ -325,7 +325,7 @@ each bounded by what can cut it.
   and the bench error only when no refusal is among the failures;
   the map only hands the failure over,
   and the gate decides whether the pass parks.
-  **The park on the bench error is the lead's ruling of fix round 5 and open to the owner's veto.**
+  The park on the bench error is the lead's ruling of fix round 5 and open to the owner's veto.
 
 The park works at the seam between entries,
 because the wait must sit outside any exchange:
@@ -544,8 +544,8 @@ This change made no call with a key to check it.
 
 ## Not done
 
-- **Undecided:
-  recovery from a Xiaomi 402 within a run.**
+- Undecided:
+  recovery from a Xiaomi 402 within a run.
   The owner has not ruled on it.
   If a run should recover (a top-up,
   or a 402 that was transient),

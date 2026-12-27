@@ -240,14 +240,14 @@ not kept).
 The five TypeScript call sites found under "Callers found on 2026-11-18" now use `sync --data -- <path>`.
 The claim writer also passes its directory to this command after linking or renaming the claim.
 OpenSnitch toolchain rule creation syncs both the closed file and its containing directory before proceeding.
-**Producer source:**
+Producer source:
 All three packages keep a 60-second stall bound for `sync`.
 The [Git record writer](../../package/git-policy/cli/bin/native-planted-controls-record.ts),
 [claim sync helper](../../package/mutation-test/cli-cargo-mutants/src/sync-written-path.ts),
 and [wg-quicker runner](../../package/wg/cli-quicker/src/runner.ts) each name the bound beside its evidence.
 At the deadline the runner requests termination and reports a failed sync with the affected path.
 
-**Recorded real invocations:**
+Recorded real invocations:
 The [new-drive probe](../handover/agents-at-once-on-this-machine.md#readings-on-the-new-drive)
 recorded 35 writes and syncs of 4 KiB,
 with up to 13 Pi units active.

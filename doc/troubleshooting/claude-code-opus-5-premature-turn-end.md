@@ -566,9 +566,9 @@ the model decides to start it.
 Its subsequent firings are scheduled by the harness rather than chosen by the model,
 so the rejection applies to starting the loop and not to sustaining it.
 
-**Decision,
+Decision,
 2026-08-07:
-the gap is accepted and will not be closed.**
+the gap is accepted and will not be closed.
 The measured problem was 33.8% of Opus 5 turns needing a nudge,
 and that cost is now absorbed inside each turn.
 What remains is one prompt per chain end,
@@ -740,7 +740,7 @@ not proven results.
 It was written before the goal rate comparison was retracted,
 so where a bullet leans on that comparison the lean is noted rather than silently repaired.
 
-- **Rejected.**
+- Rejected.
    Run the goal feature deliberately across several queue-shaped sessions,
   and compare against matched sessions without it.
   Ranked first at the time because it was the cheapest remaining action,
@@ -752,7 +752,7 @@ so where a bullet leans on that comparison the lean is noted rather than silentl
   The 32% figure this bullet originally cited belongs to the retracted comparison
   and is not evidence for or against the option.
   Getting three or four matched sessions settles whether state-based blocking helps at all.
-- **Rejected.**
+- Rejected.
    Route long queue-shaped sessions to `claude-fable-5`,
   run as a deliberate comparison rather than adopted as a fix.
   Ranked below the goal experiment because it costs capability on the hard analysis work these sessions consist of,
@@ -791,7 +791,7 @@ so where a bullet leans on that comparison the lean is noted rather than silentl
   for a compaction boundary or a genuine blocker,
   needs an exact user-supplied marker consumed from `UserPromptSubmit`,
   never a marker the assistant can print to authorize itself.
-- **Rejected.**
+- Rejected.
    Drive continuation from the harness rather than from the user,
   using the `loop` skill's self-paced mode.
   Ranked last because it treats the symptom:

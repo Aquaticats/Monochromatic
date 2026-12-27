@@ -367,7 +367,7 @@ The owner chose on 2026-12-24 that the desktop player also ships as a Flatpak,
 The release carries the single file;
 it publishes no repository.
 
-**Written by Claude.**
+Written by Claude.
 The owner has not decided these and can overrule each one.
 
 - The file keeps the name the build gives it,
@@ -948,8 +948,7 @@ rustc nightly-2026-12-26.
   same arm64 and macOS 11 floor.
 - Window check (runs 51947929156,
   51949556841,
-  51950362206 and
-  51950926721 of one temporary workflow,
+  51950362206 and 51950926721 of one temporary workflow,
   deleted before this change landed;
   each on `nscloud-macos-tahoe-arm64-6x14` (macOS 26.7.5) and `nscloud-macos-sequoia-arm64-6x14` (macOS 15.8.5)):
   each job copied both apps out of their images into its own folder,
@@ -978,7 +977,7 @@ rustc nightly-2026-12-26.
   0.2.0 raised macOS's keychain password prompt for the existing `dev.monochromatic.music-player` item
   (different ad-hoc signature),
   and Escape let it run.
-  **Written by Claude:**
+  Written by Claude:
   keep SDK 26.2.
   The older SDK is on both machines too (`/Applications/Xcode_16.4.app`,
   `MacOSX15.5.sdk`);

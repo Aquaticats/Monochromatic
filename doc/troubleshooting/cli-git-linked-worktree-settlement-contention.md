@@ -17,8 +17,7 @@ During a debug-only Fold Search prototype,
 cli-git: timed out waiting for active worktree-copy settlement under "~/Monochromatic/.git".
 ```
 
-The linked prototype's `--git-dir` resolved to
-`~/Monochromatic/.git/worktrees/music-player-theme-compose-prototype`;
+The linked prototype's `--git-dir` resolved to `~/Monochromatic/.git/worktrees/music-player-theme-compose-prototype`;
 its common directory was `~/Monochromatic/.git`.
 This is **not** the older main-worktree applicability bug described in
 [cli-git-worktree-copy-settlement-timeout.md](cli-git-worktree-copy-settlement-timeout.md).

@@ -1,6 +1,6 @@
 # What `cargo-shadow` should do when its Git calls before a command pass their bound
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 This is a proposal for the project owner to decide from.
 It answers [issue 6555][issue],
 changes no code,
@@ -40,7 +40,7 @@ A count was given by a command this page names.
 Four questions are left,
 and they are not answerable at once.
 
-**Question 1 comes first.**
+Question 1 comes first.
 It is the wrapper's share:
 each of the four reads before a command starts the repository's Git wrapper,
 and on 2026-11-29 that wrapper's own work was most of each call:
@@ -50,7 +50,7 @@ Until the owner says whether that work belongs inside `cargo-shadow`'s bound,
 a size,
 a meter or a refusal policy would be sized around work that a wrapper change could delete.
 
-**Question 2 follows Question 1.**
+Question 2 follows Question 1.
 It is what ends a call.
 Its options disagree about what counts as work,
 and the wrapper has one wait no quiet window can see:
@@ -58,7 +58,7 @@ the owed copy of a worktree's ignored state,
 which may run for up to six minutes.
 A bound chosen without that answer would be chosen against an unknown wait.
 
-**Question 3 follows Question 2.**
+Question 3 follows Question 2.
 It is what a stop leads to.
 If no working call is ended,
 then a stop means one that showed no work or passed its ceiling,
@@ -66,7 +66,7 @@ and the question becomes whether such a call should refuse the command.
 Answered before Question 2,
 it would have to cover stops that Question 2 may remove.
 
-**Question 4 can wait.**
+Question 4 can wait.
 It is a cache of base lockfiles.
 On the path the recorded stops took,
 the shim reads one lockfile and only on a fresh pass,
@@ -157,7 +157,7 @@ and the four reads sit where they sat:
 
 ### What is no longer true, or no longer unknown
 
-- **The reason the files decline here is known**:
+- The reason the files decline here is known:
   the repository's configuration sets `extensions.worktreeConfig`,
   `git config --show-origin --get-regexp '^(include|includeif|extensions)\.'` answers
   `extensions.worktreeconfig true` from the common `.git/config`,
@@ -168,7 +168,7 @@ and the four reads sit where they sat:
   (`doc/planning/cli-git-btrfs-worktree.md:211`).
   So the base read is on every command here,
   not only on the layouts the reader cannot parse.
-- **The counts belong to two different commands**:
+- The counts belong to two different commands:
   the 39 `git show` starts of 2026-11-27 came from `cargo-shadow install --dry-run`,
   which hands the install every locked crate directory of the tree
   (`package/cargo-shadow/cli/src/commands.rs:481`,
@@ -178,11 +178,11 @@ and the four reads sit where they sat:
   `package/cargo-shadow/cli/src/install_step.rs:564`).
   The tree held 39 tracked lockfiles at `3faca46032` and holds 40 at `1f09fcc519`
   (`git ls-tree --name-only -r <commit> | grep --count 'Cargo.lock$'`).
-- **A stop is not always a timeout**:
+- A stop is not always a timeout:
   a refused route stops the command before it runs,
   with words of its own and a bound of its own,
   since alpha.19.
-- **The wrapper's version moved**:
+- The wrapper's version moved:
   the page named 0.6.1-alpha.44;
   the installed wrapper answers `0.6.1-alpha.55, shadowing git at /usr/bin/git`
   and the source in this worktree is 0.6.1-alpha.56.
@@ -190,7 +190,7 @@ and the four reads sit where they sat:
   which is the version in the tree.
 - **The round folders of 2026-11-26 still exist** on 2026-11-29,
   so the counts below were counted again from them and are not a one-time reading.
-- **The `git --version` arm is not a control for these reads**:
+- The `git --version` arm is not a control for these reads:
   `--version`,
   `-v`,
   `--help` and `-h` take the wrapper's announced-query path
@@ -1052,36 +1052,36 @@ and what stands beside it").
 
 What each option does with these:
 
-- **Stay on the wrapper**:
+- Stay on the wrapper:
   it amends none of them.
-- **The wrapper stops copying before a read-only query**:
+- The wrapper stops copying before a read-only query:
   it amends the pending check that runs before every forwarded command
   (`package/git-policy/cli/SPEC.md:6872`) and the copy ceiling (`package/git-policy/cli/SPEC.md:6982`),
   for read-only queries only.
-- **Start real Git for these reads**:
+- Start real Git for these reads:
   it amends the owner's "Invoke real git as rarely as possible" (`package/cargo-shadow/cli/README.md:158`),
   reading that rule as one about the number of Git starts and not about which Git.
-- **The meter with a ceiling**:
+- The meter with a ceiling:
   it applies the wrapper's rule (`package/git-policy/cli/SPEC.md:11334`)
   and its ceiling (`package/git-policy/cli/SPEC.md:11346`),
   with the owner's minimum rate as the meaning of progress.
-- **The meter with no ceiling**:
+- The meter with no ceiling:
   it amends the ceiling of `package/git-policy/cli/SPEC.md:11346`
   and follows the query precedent of `package/git-policy/cli/SPEC.md:11597`.
-- **A wall clock of 11 minutes**:
+- A wall clock of 11 minutes:
   it amends the delegated pick at `package/cargo-shadow/cli/src/git_refs_environment.rs:87`,
   whose veto is open,
   and keeps a clock.
-- **The 60 seconds of today**:
+- The 60 seconds of today:
   it keeps that pick.
 - **Refuse both**,
   or **refuse only the lockfile read**:
   they amend the install step's warn-and-`--locked` decision (`doc/planning/cargo-shadow-update.md:90`)
   and the sentence that reads an unread lockfile as absent
   (`package/cargo-shadow/cli/src/git_base.rs:208`).
-- **Leave it as it is**:
+- Leave it as it is:
   it keeps both.
-- **A cache of base lockfiles**:
+- A cache of base lockfiles:
   it amends nothing recorded;
   who removes it is a decision the package does not have today,
   since `lean` removes build folders and records (`package/cargo-shadow/cli/README.md:1403`).
@@ -1178,11 +1178,11 @@ the wrapper stops copying,
 then start real Git,
 then stay.
 
-- **Stops copying over start real Git**:
+- Stops copying over start real Git:
   both remove the wrapper's share;
   the first also keeps the wrapper in front of Git,
   so there is one policy about Git starts and every other protection stays.
-- **Start real Git over stay**:
+- Start real Git over stay:
   it removes between two thirds and nine tenths of each call's time on a fine host,
   where staying keeps that work inside the bound.
 
@@ -1282,13 +1282,13 @@ then the meter with none,
 then 11 minutes,
 then 60 seconds.
 
-- **Meter with a ceiling over meter with none**:
+- Meter with a ceiling over meter with none:
   both spare a working call;
   the first also ends a hang.
-- **Meter with none over 11 minutes**:
+- Meter with none over 11 minutes:
   a clock still ends a working call on a heavier day,
   and the meter ends only a call that shows nothing.
-- **11 minutes over 60 seconds**:
+- 11 minutes over 60 seconds:
   130.6 s passes an 11-minute bound and fails a 60 s one,
   so the larger number ends fewer working calls.
 
@@ -1374,11 +1374,11 @@ refuse both,
 then refuse only the lockfile read,
 then leave it as it is.
 
-- **Refuse both over refuse only the lockfile**:
+- Refuse both over refuse only the lockfile:
   both remove the widening;
   the first also stops running a command whose base nobody could read,
   which is the issue's own account of what a base-read stop costs.
-- **Refuse only the lockfile over leave it**:
+- Refuse only the lockfile over leave it:
   it removes the outcome that refuses a build over two releases that did not change,
   where leaving it keeps both outcomes.
 
@@ -1458,12 +1458,12 @@ no cache,
 then a cache removed by `lean`,
 then a cache with its own rule.
 
-- **No cache over a cache**:
+- No cache over a cache:
   the cache delivers one saved read per fresh pass on the path that was stopped,
   and costs a store,
   a staleness rule and a cleanup,
   so what it delivers is smaller than what it adds.
-- **A cache removed by `lean` over a cache with its own rule**:
+- A cache removed by `lean` over a cache with its own rule:
   both store the same text;
   the first puts the removal where the package's other removal already runs,
   and the second adds a second owner for it.
@@ -1474,69 +1474,80 @@ The four items below carry a line saying what was built and in which commit;
 the two after them are not built,
 and none of the four questions changes because of any of it.
 
-- **Log the reader's decline reason.**
-  One line at `package/cargo-shadow/cli/src/git_base_resolution.rs:642` would have named
-  `extensions.worktreeConfig` on the first run and saved this page's largest unknown.
-  **Built** at `a1161f869e`:
-  the reason now names the configuration file it read and the setting that made it decline,
-  which needed each variable to keep the file it came from
-  (`ConfigEntry.origin`),
-  and the choice prints it on the log the package already writes.
-- **Read `config.worktree`.**
-  That is the fix the issue names,
-  and it removes the base read from every command in this repository.
-  What the reader does after it is unknown until the reason is logged,
-  so the log line comes first and the rest of the list is read with the reason in hand.
-  **Built** at `c32b2b41d7`:
-  the working tree's own `config.worktree` is read after the repository's own `config`,
-  and only when that file turns `extensions.worktreeConfig` on,
-  at `$GIT_DIR/config.worktree` as `git-config(1)` and `git-worktree(1)` describe it,
-  which is the shared directory for the main working tree and `$GIT_COMMON_DIR/worktrees/<id>/` for another.
-  The same commit counts the Git starts in the issue's state through a stand-in that logs each one:
-  one where the reader declines,
-  none where it answers.
-  What the reader does after this file is still a list and not a measurement:
-  an extension in any other file,
-  a format other than 0 or 1,
-  an `include`,
-  and a `core.bare` or a `core.worktree` read from that file,
-  are still declined,
-  and each such decline now says which file and which setting it was.
-- **Tell an absent lockfile from an unreadable one.**
-  `git show` ends with status 128 for both,
-  and Question 3 cannot be built over that.
-  Not built.
-- **Give the silent stops a voice.**
-  A stopped `git check-ignore` and any non-timeout failure of a lockfile read say nothing today;
-  whatever Question 2 answers,
-  these two should say what happened.
-  **Built** in part at `431d34825d`:
-  a `git check-ignore` that runs past its bound now says what was stopped,
-  the bound it was given,
-  the path it was asked about,
-  and that the crate is treated as not ignored.
-  The other half is a non-timeout failure of a lockfile read,
-  which is not built:
-  it cannot be told from a path absent at the base until the item above it is built.
-- **Carry the 2026-11-29 measurement beside the shipped limit.**
-  The doc comment at `package/cargo-shadow/cli/src/git_refs_environment.rs:87` and the README at
-  `package/cargo-shadow/cli/README.md:1336` cite a 2026-11-04 measurement whose scripts are gone,
-  so a re-measurement with a control belongs beside it.
-  **Built** at `65a998b3ff`:
-  the readings of 2026-11-29 are beside the value with their load,
-  their ranges and their ratios to the control of the same round,
-  the note that these calls start the repository's wrapper,
-  and the sentence that what ends one of these calls is still this page's first question,
-  so the number is unchanged at 60 s.
-- **The acceptance evidence.**
-  The issue asks that a run of cargo commands under the load of 2026-11-26 show no stop of either call.
-  Synthetic load is banned,
-  so the evidence has to come from a real heavy day:
-  a kept `GIT_TRACE2_EVENT` trace of the shim's starts at that load,
-  before and after the fix,
-  and a note that an instrumented run is not a release.
-  Whether a refused route counts as a stop of either call is the owner's to say,
-  and it is asked here.
+### Log the reader's decline reason
+
+One line at `package/cargo-shadow/cli/src/git_base_resolution.rs:642` would have named
+`extensions.worktreeConfig` on the first run and saved this page's largest unknown.
+**Built** at `a1161f869e`:
+the reason now names the configuration file it read and the setting that made it decline,
+which needed each variable to keep the file it came from
+(`ConfigEntry.origin`),
+and the choice prints it on the log the package already writes.
+
+### Read `config.worktree`
+
+That is the fix the issue names,
+and it removes the base read from every command in this repository.
+What the reader does after it is unknown until the reason is logged,
+so the log line comes first and the rest of the list is read with the reason in hand.
+**Built** at `c32b2b41d7`:
+the working tree's own `config.worktree` is read after the repository's own `config`,
+and only when that file turns `extensions.worktreeConfig` on,
+at `$GIT_DIR/config.worktree` as `git-config(1)` and `git-worktree(1)` describe it,
+which is the shared directory for the main working tree and `$GIT_COMMON_DIR/worktrees/<id>/` for another.
+The same commit counts the Git starts in the issue's state through a stand-in that logs each one:
+one where the reader declines,
+none where it answers.
+What the reader does after this file is still a list and not a measurement:
+an extension in any other file,
+a format other than 0 or 1,
+an `include`,
+and a `core.bare` or a `core.worktree` read from that file,
+are still declined,
+and each such decline now says which file and which setting it was.
+
+### Tell an absent lockfile from an unreadable one
+
+`git show` ends with status 128 for both,
+and Question 3 cannot be built over that.
+Not built.
+
+### Give the silent stops a voice
+
+A stopped `git check-ignore` and any non-timeout failure of a lockfile read say nothing today;
+whatever Question 2 answers,
+these two should say what happened.
+**Built** in part at `431d34825d`:
+a `git check-ignore` that runs past its bound now says what was stopped,
+the bound it was given,
+the path it was asked about,
+and that the crate is treated as not ignored.
+The other half is a non-timeout failure of a lockfile read,
+which is not built:
+it cannot be told from a path absent at the base until the item above it is built.
+
+### Carry the 2026-11-29 measurement beside the shipped limit
+
+The doc comment at `package/cargo-shadow/cli/src/git_refs_environment.rs:87` and the README at
+`package/cargo-shadow/cli/README.md:1336` cite a 2026-11-04 measurement whose scripts are gone,
+so a re-measurement with a control belongs beside it.
+**Built** at `65a998b3ff`:
+the readings of 2026-11-29 are beside the value with their load,
+their ranges and their ratios to the control of the same round,
+the note that these calls start the repository's wrapper,
+and the sentence that what ends one of these calls is still this page's first question,
+so the number is unchanged at 60 s.
+
+### The acceptance evidence
+
+The issue asks that a run of cargo commands under the load of 2026-11-26 show no stop of either call.
+Synthetic load is banned,
+so the evidence has to come from a real heavy day:
+a kept `GIT_TRACE2_EVENT` trace of the shim's starts at that load,
+before and after the fix,
+and a note that an instrumented run is not a release.
+Whether a refused route counts as a stop of either call is the owner's to say,
+and it is asked here.
 
 ## What this page cannot say yet
 

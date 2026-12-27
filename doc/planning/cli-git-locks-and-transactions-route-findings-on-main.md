@@ -354,7 +354,7 @@ whatever it is.
 
 ### 1. A killed Git's reftable lock blocks every command and is never named
 
-**Reproduced.**
+#### Reproduced
 
 Where:
 `lock/stale_ref_lock_walk.rs:89-110` builds the candidate list from `packed-refs.lock`,
@@ -417,8 +417,7 @@ The measured one is `tables.list.lock`.
 
 ### 2. A record whose file time cannot be measured is a live owner for ever, and one whose time is old is refused while it lives
 
-**Reproduced,
-both directions.**
+#### Reproduced, both directions
 
 Where:
 `process/pid_namespace.rs:151-168` (`foreign_record_age`) and `:263-270` (`foreign_owner_standing`):

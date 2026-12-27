@@ -11,19 +11,19 @@ The two halves talk over the session bus under `org.monochromatic.KeyHelper`.
 
 ## Features
 
-- **Active window tracking**:
+- Active window tracking:
    the script reports the focused window class on every change,
    so the daemon knows whether Neovide is focused.
-- **Double-shift to F20 (Neovide)**:
+- Double-shift to F20 (Neovide):
    the daemon watches evdev passively for two Shift taps within `DOUBLE_TAP_MS`,
    and sends `<F20>` to Neovim only while Neovide is focused.
    Reading evdev is passive,
    so it never consumes the Shift tap from other apps (e.g. VSCodium keeps its own double-shift).
-- **Ctrl+F4 close tab**:
+- Ctrl+F4 close tab:
    remapped to Ctrl+W via ydotool for the browser classes in `src/browsers.ts`,
    matched exactly against the lowercased resource class,
    and sent as `<F16>` to Neovim for Neovide (which swallows Ctrl+F4).
-- **Meta+N new instance**:
+- Meta+N new instance:
    launches another independent instance of the focused app and focuses the new window.
    Ghostty is launched with `--gtk-single-instance=false` so it is a fresh process,
    not a window in the running single-instance server;

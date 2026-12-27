@@ -326,23 +326,23 @@ recorded so a rebuild does not pay them again:
 
 ## What does not work
 
-- **Inspecting the VPN's rules for a masquerade.**
+- Inspecting the VPN's rules for a masquerade.
   Issue 553's suspected cause pointed at the VPN client owning `gb-lon-gb2`.
   `wg-quicker` installs no NAT rule at all,
   so `sudo nft list ruleset | grep -E 'masq|snat'` returns only netavark's rule.
-- **Reading `ip route get 127.0.0.1 mark 0x22b8`.**
+- Reading `ip route get 127.0.0.1 mark 0x22b8`.
   It reports `dev lo src 127.0.0.1`,
   which looks like proof that the mark is harmless.
   The rewrite happens at the postrouting NAT hook,
   after the route lookup the command models,
   so route output cannot see it.
-- **Running the loopback probe from an agent shell.**
+- Running the loopback probe from an agent shell.
   A shell under `app.slice/claude-code-bash` is not a watched cgroup,
   so its sockets carry no mark and the probe reports `127.0.0.1`.
   That null result says nothing about the failing terminal;
   the mark has to be set explicitly,
   as the harness in section `What does not work` does.
-- **Listing marked sockets with `ss --extended`.**
+- Listing marked sockets with `ss --extended`.
   iproute2 on this host prints `uid`,
   `ino`,
   `sk`,
@@ -350,23 +350,23 @@ recorded so a rebuild does not pay them again:
   so `ss --tcp --all --extended | grep fwmark` returns zero matches whether or not sockets carry a mark.
   The zero is an artifact of the output format,
   not evidence.
-- **Waiting for the rule to disappear.**
+- Waiting for the rule to disappear.
   It is created with podman's tables and survives with no containers running.
 
 ## Upstream filing decision
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   netavark picks one bit,
   documents it in a named constant,
   and matches it.
   `wg-quicker` chose `8888` without checking whose bits it borrowed.
   The defect is in this repository's mark selection.
-- **Can upstream fix it?**
+- Can upstream fix it?
   In principle netavark could narrow the rule,
   but a mark-based masquerade is the standard nftables idiom for host-port
   publishing and any bit it picks is claimable by someone else.
-- **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
   Not reached,
   and not applicable:
   the fix belongs on this side of the boundary.

@@ -2,14 +2,10 @@
 
 Note added 2026-12-16T16:27:09-05:00:
 the direction of the repair is proposed to reverse:
-the checkout is left shared and a private
-checkout is made shared,
-because the private setting is what makes an unmount here miss the copies
-other programs hold (issue 6992).
-The proposal is
-[the slot-unmount design](../planning/cli-git-zfs-removal-unmounts-at-the-slot-design.md),
-resting on
-[the real-pool trial](../planning/cli-git-zfs-removal-under-a-shared-parent-real-pool-trial.md).
+the checkout is left shared and a private checkout is made shared,
+because the private setting is what makes an unmount here miss the copies other programs hold (issue 6992).
+The proposal is [the slot-unmount design](../planning/cli-git-zfs-removal-unmounts-at-the-slot-design.md),
+resting on [the real-pool trial](../planning/cli-git-zfs-removal-under-a-shared-parent-real-pool-trial.md).
 This record stands until the project accepts the reversal.
 
 ## Status

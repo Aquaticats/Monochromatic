@@ -4,12 +4,9 @@ Status:
 proposed 2026-12-16T16:27:09-05:00 by the round answering issue 6992,
 the owner's question "Why are we conflicting with Steam and can we avoid such conflicts?".
 Unapproved and non-final.
-It reverses part of
-[the staging decision](../decision/cli-git-zfs-staging-under-cache.md)
-and of
+It reverses part of [the staging decision](../decision/cli-git-zfs-staging-under-cache.md) and of
 [the checkout propagation repair](../decision/cli-git-zfs-checkout-propagation-repair.md),
-and it rests on
-[the real-pool trial](cli-git-zfs-removal-under-a-shared-parent-real-pool-trial.md).
+and it rests on [the real-pool trial](cli-git-zfs-removal-under-a-shared-parent-real-pool-trial.md).
 
 ## What is wrong and how it is known
 
@@ -41,7 +38,7 @@ the same unmount takes the idle copy away and `zfs destroy` succeeds.
 
 The records name these protections of moving the clone to the staging folder and unmounting there:
 
-- **An unmount that resolves a path inside the account's tree.**
+- An unmount that resolves a path inside the account's tree.
   The design forbids a path-based unmount on that tree because a link or a replaced component can
   steer it ([the clones document](cli-git-zfs-clones-mounted-under-the-checkout.md),
   "What the cloning itself needs from the handler").
@@ -51,9 +48,8 @@ The records name these protections of moving the clone to the staging folder and
   the same shape the forced arm's way 8 uses from a recorded underlay handle
   (`recorded_handle.rs`).
   The mount table is read before and after the call,
-  so a name the account swapped between the
-  check and the call is reported rather than taken as the clone.
-- **Acting on a mount that is not the clone.**
+  so a name the account swapped between the check and the call is reported rather than taken as the clone.
+- Acting on a mount that is not the clone.
   The staging design checks the mount's identity before every call
   ([the staging design](cli-git-zfs-staging-under-cache-design.md),
   "The unmount call from staging").
@@ -68,33 +64,28 @@ The records name these protections of moving the clone to the staging folder and
   the parent mount and the live dataset GUID,
   and the new pre-call and post-call reads of the slot's mount row repeat the mount id and source.
   The dataset is destroyed by the GUID the plan carries,
-  so a different dataset under the same
-  name is refused at the destroy as well.
-- **A private bind whose unmount reaches no other namespace.**
+  so a different dataset under the same name is refused at the destroy as well.
+- A private bind whose unmount reaches no other namespace.
   This is the property that causes the Steam conflict,
   so the new design gives it up on purpose.
   An unmount at the slot under a shared parent reaches the copies that follow the host,
   which is what the trial measured.
-- **Holding the clone off its slot while snapshots are destroyed.**
+- Holding the clone off its slot while snapshots are destroyed.
   The staging folder is account-owned under `~/.cache`,
-  so the accepted staging decision already
-  gave up placement outside account-controlled trees
+  so the accepted staging decision already gave up placement outside account-controlled trees
   ([staging decision](../decision/cli-git-zfs-staging-under-cache.md),
   "Decided defaults").
   The account can reach a staged clone as well as one at its slot;
   nothing unique is lost by unmounting at the slot,
-  and an interrupted unmount leaves the clone at its
-  slot where the existing slot state and recovery already read it.
-- **The busy answer's move back.**
+  and an interrupted unmount leaves the clone at its slot where the existing slot state and recovery already read it.
+- The busy answer's move back.
   With the clone still at its slot,
   a refused unmount leaves it there,
-  so the checked reattach has nothing to move and the busy answer is the same refusal the removal
-  reports today.
+  so the checked reattach has nothing to move and the busy answer is the same refusal the removal reports today.
 
 Therefore the move,
 the bind,
-the private propagation change and the staging folder's use in the
-removal are dropped.
+the private propagation change and the staging folder's use in the removal are dropped.
 The wrapper's staging folder creation and cleanup stay while the claim machinery is still wired,
 because a removal's receipt still names the folder it cleans.
 
@@ -103,12 +94,10 @@ because a removal's receipt still names the folder it cleans.
 The checkout's mount is left shared as its parent `/home` is shared:
 a ZFS mount made under a shared mount comes up shared
 (the trial's `shared` and `worktrees` checkouts).
-The boot step that made a shared checkout private becomes the step that makes a private checkout
-shared,
+The boot step that made a shared checkout private becomes the step that makes a private checkout shared,
 so a checkout set up by an older build and still private changes over on the next root run
 and at the next boot,
-and the check that refused a shared checkout in `sweep_preconditions.rs` is
-removed.
+and the check that refused a shared checkout in `sweep_preconditions.rs` is removed.
 The step changes the checkout's own mount,
 not the mounts beneath it.
 An existing clone mount stays private until the next boot,
@@ -129,10 +118,8 @@ Leaving the checkout shared needs only the reversal of the propagation step.
 ## A worktree made while such a program runs
 
 Under a shared parent,
-a clone mounted at a slot propagates into the namespaces whose mounts follow
-the host,
-so a worktree added while Steam or another such program runs becomes visible inside that
-program's container as well,
+a clone mounted at a slot propagates into the namespaces whose mounts follow the host,
+so a worktree added while Steam or another such program runs becomes visible inside that program's container as well,
 just as a worktree added before it was made was.
 What follows:
 
@@ -154,18 +141,15 @@ The copy is gone at the next unmount after the descriptor closes.
 
 ## The checks this change adds
 
-- The propagation step makes a private checkout shared and proves the shared set on the same mount
-  instance;
+- The propagation step makes a private checkout shared and proves the shared set on the same mount instance;
   a shared or shared-and-slave checkout is reported as already shared.
 - `sweep_preconditions.rs` admits a shared checkout.
 - The doctor's checkout propagation check passes a shared checkout and reports a private one with
   the one command that makes it shared.
 - The unmount turn reads the slot's topmost mount row before the unmount,
-  unmounts at the slot by
-  the parent descriptor and the validated slot name,
+  unmounts at the slot by the parent descriptor and the validated slot name,
   and reads the mount table after:
   the clone's mount id must be gone and the slot must not show the clone's source.
   A busy answer leaves the clone at its slot and is reported as the busy refusal.
 - The slot's topmost mount must be the clone before the call;
-  a stacked mount refuses without
-  calling.
+  a stacked mount refuses without calling.

@@ -93,11 +93,9 @@ since that day,
 for stopped containers.
 
 Asked the same day what the tool is called and how often it runs,
-the owner chose "podman-lean"
-(over `podman-leftover-cleanup`,
+the owner chose "podman-lean" (over `podman-leftover-cleanup`,
 which the session had recommended,
-and `container-cleanup`)
-and "Once an hour (Recommended)".
+and `container-cleanup`) and "Once an hour (Recommended)".
 The question had said that `podman-lean` is short and close to `cargo-shadow lean`,
 and that the word alone does not say that something is deleted.
 It had said of the hour that a user timer of its own starts one pass,
@@ -151,8 +149,7 @@ Asked at 2026-12-24T18:40:34-05:00,
 answered at 2026-12-24T18:42:01-05:00:
 "A:
 Delete,
-and clean daily (Recommended)"
-(over deleting once and over leaving it).
+and clean daily (Recommended)" (over deleting once and over leaving it).
 
 `/mnt/encrypted/temp` was `~/temp` until that moved to the drive of the home folder,
 and no rule had reached it since:

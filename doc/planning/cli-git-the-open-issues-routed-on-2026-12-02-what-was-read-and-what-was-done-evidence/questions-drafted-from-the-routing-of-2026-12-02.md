@@ -1,6 +1,6 @@
 # Questions the owner is owed for the issues the routing of 2026-12-02 found waiting on a decision
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 This is a draft written by an agent (a Claude Code subagent on Sonnet,
 started by the coordinating session
 because the Pi writer pool was refusing runs),

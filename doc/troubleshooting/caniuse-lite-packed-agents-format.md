@@ -12,24 +12,21 @@ nothing was filed upstream.
 ## Symptom
 
 On 2026-12-17,
-`monochromatic-browserslist update` with an empty cache and the real npm registry
-printed:
+`monochromatic-browserslist update` with an empty cache and the real npm registry printed:
 
 ```text
 caniuse-lite data/agents.js: unexpected byte; not in the literal subset (byte offset 5501)
 ```
 
 and exited 1.
-The same command worked against the committed old revision
-`caniuse-lite` 1.0.30001820,
+The same command worked against the committed old revision `caniuse-lite` 1.0.30001820,
 while every release from 1.0.30001827 through today's 1.0.30001835 failed.
 `resolve` also fails when a cache is empty,
 because loading the pinned tarballs decodes `agents.js` before selecting versions.
 
 ## Root cause
 
-The packed format changed in
-[upstream commit `2192e0ac` "Keep agents data by version position"][packer-commit]
+The packed format changed in [upstream commit `2192e0ac` "Keep agents data by version position"][packer-commit]
 (2026-11-12),
 published first as `caniuse-lite` 1.0.30001827 (2026-11-22).
 The unpacker and data at that commit are the source trace:
@@ -38,8 +35,7 @@ and [`data/agents.js` line 1][data-agents].
 
 Three changes are in the JavaScript literal subset:
 
-- `A` (usage) is an array aligned with the released versions
-  instead of an object keyed by version:
+- `A` (usage) is an array aligned with the released versions instead of an object keyed by version:
 
 ```js
 // caniuse-lite/dist/unpacker/agents.js:15-22
@@ -174,8 +170,7 @@ and `mise run //package/browserslist/core-rust:test:live`:
   including `-1`,
   `-15`,
   `-2` and `-0`.
-- The real 1.0.30001835 files decode and resolve the repository config to
-  `and_chr 159`,
+- The real 1.0.30001835 files decode and resolve the repository config to `and_chr 159`,
   `and_ff 162`,
   `android 159`,
   `chrome 159`,
@@ -225,16 +220,13 @@ The crate carries the parser fix:
   an npm outage therefore does not turn a push or the daily check red,
   and a packed-file change fails the check with the file and byte offset.
 
-The change to `src/caniuse.rs` and `src/js_literal.rs` is tested by
-`decodes_the_new_packed_shape`,
+The change to `src/caniuse.rs` and `src/js_literal.rs` is tested by `decodes_the_new_packed_shape`,
 `rejects_malformed_new_shape_slots`,
 `accepts_negative_numbers` and `rejects_number_deviations`.
-The check command and the skip on network failure are tested by
-`check_reads_the_live_registry`,
+The check command and the skip on network failure are tested by `check_reads_the_live_registry`,
 `check_skips_when_the_registry_is_down`,
 `check_fails_on_unreadable_data`,
-`live_check_reads_and_skips_when_the_network_is_down` and
-`live_check_reports_unreadable_data`.
+`live_check_reads_and_skips_when_the_network_is_down` and `live_check_reports_unreadable_data`.
 
 ## What does not work
 
@@ -275,8 +267,7 @@ not the publisher's data.
 
 The `.out-of-scope/` directory has no caniuse-lite or browserslist exemption.
 `gh search issues --repo browserslist/caniuse-lite "packed agents.js"`
-and `gh search prs --repo browserslist/caniuse-lite "agents.js packed"`
-returned no matches on 2026-12-17.
+and `gh search prs --repo browserslist/caniuse-lite "agents.js packed"` returned no matches on 2026-12-17.
 The automatic prototype condition does not hold because upstream fault fails.
 No recommendation to file is made,
 so there is no poster-risk decision to record.
@@ -284,8 +275,7 @@ so there is no poster-risk decision to record.
 ## Check limits
 
 The external source links in `Root cause` were loaded in `agent-browser` on 2026-12-17:
-the unpacker page at commit `2192e0ac` showed lines 1 to 69 and contained
-`packed[index] === null`,
+the unpacker page at commit `2192e0ac` showed lines 1 to 69 and contained `packed[index] === null`,
 `item.split` and `unpackUsage`;
 the data page showed the packed `A` arrays,
 `C` counts and space-separated version strings.

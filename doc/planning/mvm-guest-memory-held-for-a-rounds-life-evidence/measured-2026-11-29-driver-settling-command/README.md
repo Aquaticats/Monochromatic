@@ -1,6 +1,6 @@
 # The settling-command driver's guest round, measured three ways
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 An agent wrote this folder and ran the measurements in it;
 the owner declares the work complete.
 What was done and checked is stated here,

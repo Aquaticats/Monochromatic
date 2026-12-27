@@ -12,19 +12,16 @@ Built:
   in run 51948335447.
 - Since 2026-12-27 the tests-only path also runs the tests of every package the app is built from after the app's tests:
   the list comes from `cargo metadata --filter-platform` of the app (development dependencies included,
-  never written by
-  hand),
+  never written by hand),
   each package runs into the app's shared target directory,
   one failure does not stop the others,
-  a package
-  without a test for the system is no failure,
+  a package without a test for the system is no failure,
   ignored tests stay ignored,
   and the step ends naming every failed package.
   Only the tests-only path runs them;
   the release path is unchanged.
 - The tests-only cache prune reads the same metadata,
-  so every repository package's own artifacts are removed before a
-  save.
+  so every repository package's own artifacts are removed before a save.
   Cache key families,
   machine naming and the main-only save rule are unchanged
   ([ci caching](../../decision/ci-caching.md)).
@@ -155,8 +152,7 @@ never for a push or a request.
 Its job `music-player-desktop-tests-run` calls this workflow with
 `uses: ./.github/workflows/music-player-tests-on-windows-and-mac.yml` and `machines: github`.
 A job that calls a reusable workflow has no steps of its own,
-so the waiting job `music-player-desktop-tests`
-reads the called jobs' result as the check's own answer,
+so the waiting job `music-player-desktop-tests` reads the called jobs' result as the check's own answer,
 carries the check's record step and ends with the gate the other check jobs use.
 The status job therefore names a red night like every other daily check.
 
@@ -185,8 +181,7 @@ a red night writes no record so the older anchor stands and the next night runs 
 and no record yet reads the whole tree.
 `package/monorepo-task/core-exec/src/music-player-desktop-tests-check.unit.test.ts` holds those four decisions.
 
-The reads are the desktop inputs of
-`package/monorepo-task/core-exec/src/music-player-release-platform-inputs.ts`,
+The reads are the desktop inputs of `package/monorepo-task/core-exec/src/music-player-release-platform-inputs.ts`,
 from which the releases read the same list,
 plus the workflow and composite actions the tests call,
 their step programs and the root toolchain inputs.

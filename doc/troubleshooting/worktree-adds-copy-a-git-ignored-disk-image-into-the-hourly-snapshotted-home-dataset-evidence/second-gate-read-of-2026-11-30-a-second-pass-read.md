@@ -1416,7 +1416,7 @@ of which scratch is a part nobody has measured.
 
 Options:
 
-1.  **Keep scratch snapshotted (Recommended).**
+1.  Keep scratch snapshotted (Recommended).
     How it works:
     nothing changes.
     What it stores or changes for good:
@@ -1424,7 +1424,7 @@ Options:
     What it gives up:
     the space of a deleted scratch file returns 25 hours later,
     which held at least 9.16 GiB of that evening.
-2.  **Move scratch to a dataset without snapshots.**
+2.  Move scratch to a dataset without snapshots.
     How it works:
     a new encrypted dataset `zp…/no…/as…` with its own master key is created,
     the 30.01 GiB folder is copied into it while rounds run

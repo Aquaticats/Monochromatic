@@ -50,10 +50,10 @@ the owner chose:
 
 ## What was not chosen
 
-- **Run it the right way.**
+- Run it the right way.
   `pants run` takes one target,
   so a command that names several could only be refused anyway.
-- **Leave Pants as it is.**
+- Leave Pants as it is.
   The rule alone was thought too easy to forget.
 
 The measurements and the ways that do not work are in

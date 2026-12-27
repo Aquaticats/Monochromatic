@@ -2393,27 +2393,27 @@ recorded so the next session does not repeat them:
 
 Walking the six constraints:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No.
     The shipped files do what their authors chose,
     the 0.1% headroom is the kernel's documented default rather than a defect,
     the freeze is an interaction between this workload and a configuration the project keeps on purpose,
     and upstream removed this exact value deliberately,
     with its cost written down.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes,
     and it did once:
     two `SYSCTL` lines,
     or one line in the sysctl file that a reviewer asked #138 to use instead.
     Capability is not the obstacle.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Only partly.
     The package tunes zram for a desktop and gaming,
     and nothing in it addresses bursty many-guest,
     many-build pressure;
     no doc,
     example or test covers that load.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Yes,
     by its own written process:
     `CONTRIBUTING.md` asks for a discussion via issue or email before a change,
@@ -2421,7 +2421,7 @@ Walking the six constraints:
     no AI ban and no trust list.
     Absence of a policy is not a fail;
     it would require disclosing that an agent wrote the report and naming what a human checked.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Mixed,
     so this constraint does not decide it.
     #55 removed the value as merged policy with "an unnecessarily large increase in RAM consumption" as the reason.
@@ -2433,7 +2433,7 @@ Walking the six constraints:
     The pull request is still open and unmerged on 2026-11-23.
     A thread leaning two ways with no merge is not a clean won't-do,
     so this constraint is uncertain rather than failed.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     Not reached,
     because constraint 1 fails on its own.
     The fix is a configuration line rather than code,

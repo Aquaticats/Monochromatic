@@ -401,20 +401,20 @@ Issue `#279` concerns maintainer-local skill allowlist test paths and is not thi
 
 ### Upstream filing decision
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   The false classification was in this repository's auto-mode extension.
   Pi surfaced the extension result as designed.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Pi upstream cannot correct repository-local scratch policy.
   This repository can and did fix it.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Pi supports extension `tool_call` handlers,
   but canonical scratch policy belongs to this extension.
-- **Would the repo welcome our contribution?**
+- Would the repo welcome our contribution?
   The relevant repository is already the repository being changed.
   No external contribution policy is involved.
-- **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
   Yes for the owning repository.
   Commits `b05363ad9`,
   `2cead0e31`,

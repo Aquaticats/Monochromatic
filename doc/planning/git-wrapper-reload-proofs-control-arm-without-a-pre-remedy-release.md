@@ -38,7 +38,7 @@ and the README's section "The two service-manager proofs" repeat it.
 So the arm carries two jobs,
 and both have to be named to judge it:
 
-1. **It is the fixture's positive control.**
+1. It is the fixture's positive control.
    The manager is a real `systemd --user`,
    loaded with about 1,500 units so that a reload of it costs what a reload of this host costs,
    and the desktop stand-in is a real unit pair with a start deadline
@@ -48,7 +48,7 @@ and both have to be named to judge it:
    the other arm's `0 reloads` and `the stand-in never ended` are the reading of a fixture that may be blind.
    `main_` says the same about a weaker control:
    "a control that only counted `Reload` calls in a stand-in manager would prove nothing about a real manager".
-2. **It reproduces the harm on the code that caused it.**
+2. It reproduces the harm on the code that caused it.
    On 2026-11-12 a manager-wide reload during a commit held the manager for 139,770 ms,
    a reply to the window manager's unit expired while it did,
    and the session ended

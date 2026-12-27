@@ -161,7 +161,7 @@ gh issue list --state open --limit 3 | head --lines=3
 
 ## Verified workarounds
 
-1.  **Ask for the total first.**
+1.  Ask for the total first.
     Read `totalCount` with `gh api graphql`
     (the harness),
     then compare it with the length of the `--json` result,
@@ -170,7 +170,7 @@ gh issue list --state open --limit 3 | head --lines=3
     one more request,
     and issues created between the two calls make the numbers drift,
     so treat a small difference as a race and re-run.
-2.  **Set `--limit` above the measured total.**
+2.  Set `--limit` above the measured total.
     `--limit 5000` returned all 2759.
     Tradeoff:
     gh pages through everything 100 at a time
@@ -178,12 +178,12 @@ gh issue list --state open --limit 3 | head --lines=3
     which is slow,
     and the total keeps growing,
     so the bound needs the first workaround to stay safe.
-3.  **Look up known numbers one by one.**
+3.  Look up known numbers one by one.
     `gh issue view <number> --json number,state,title` per number.
     Tradeoff:
     one request per number,
     and it only answers for numbers you already know.
-4.  **Narrow on the server.**
+4.  Narrow on the server.
     `gh issue list --state all --search "Depot in:title" --limit 200 --json number` returned 54 issues,
     including 995.
     Tradeoff:
@@ -209,7 +209,7 @@ gh issue list --state open --limit 3 | head --lines=3
 
 Checked 2026-11-01 against `cli/cli` at `v2.103.3`.
 
-- **`.out-of-scope/`:**
+- `.out-of-scope/`:
   no entry for gh
   (the folder lists `bun-install.md`,
   `cargo-workspace.md`,
@@ -222,17 +222,17 @@ Checked 2026-11-01 against `cli/cli` at `v2.103.3`.
   `pi-gpt55-long-context.md`,
   `terminal-title-fork-parity-tests.md`
   and `typescript-project-references.md`).
-- **Duplicate search:**
+- Duplicate search:
   `gh search issues --repo cli/cli --match title,body` with each of "limit json total count",
   "warn results truncated limit",
   "jq limit truncated" and "totalCount --json" returned no issues.
-- **Work-in-progress search:**
+- Work-in-progress search:
   not run,
   because the decision is not to file.
 
 The filing constraints:
 
-- **Is it upstream's fault?**
+- Is it upstream's fault?
   No.
   `--limit` is documented as "Maximum number of issues to fetch",
   and gh fetched exactly that many.
@@ -240,21 +240,21 @@ The filing constraints:
   the caller chose a limit below the total without checking it.
   The missing notice under `--json` is consistent with keeping JSON output free of extra text,
   and the terminal path already shows the total.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Yes,
   if they wanted to:
   a line on standard error before `list.go:216` when `len(listResult.Issues) < listResult.TotalCount` would leave the JSON on standard output unchanged.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Scripting with `--json` and `--jq` is a gh feature;
   whether a truncation notice is in scope was not checked.
-- **Would the repo welcome our contribution?**
+- Would the repo welcome our contribution?
   Issues yes,
   pull requests only by invitation:
   `.github/CONTRIBUTING.md:5` says
   "We accept external pull requests only for issues labelled `help wanted` with explicit Acceptance Criteria.
   We encourage issues and discussion posts for all other contributions."
   No policy on AI-assisted reports was searched for.
-- **Have we prototyped a fix?**
+- Have we prototyped a fix?
   No.
   Constraint 1 fails,
   so the auto-prototype rule does not apply.

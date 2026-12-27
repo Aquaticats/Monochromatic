@@ -1,6 +1,5 @@
 //! What:
-//!  The inotify watch the commit service keeps on the lock files and branch of the held commits
-//!  of its worktree,
+//!  The inotify watch the commit service keeps on the lock files and branch of the held commits of its worktree,
 //!  and the wait that ends on a queued request,
 //!  a change of one of them,
 //!  or the bound the caller gave.

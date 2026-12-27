@@ -109,24 +109,24 @@ Nice-to-have features and experimental improvements.
 
 ### Active development
 
-- **MCP packages**:
+- MCP packages:
    mcp-stdio implements MCP revision 2026-07-28 and backs package/mcp/mvm,
    verified against a live client;
    concurrency ([#433](https://github.com/Aquaticat/Monochromatic/issues/433))
    and argument validation ([#434](https://github.com/Aquaticat/Monochromatic/issues/434))
    are closed (`doc/handover/mcp-stdio-2026-07-28.md`)
-- **Build System**:
+- Build System:
    Fixing ordering issues for fresh clones → [Build System Todo](build-system.md#fresh-clone-setup-problems)
-- **Security**:
+- Security:
    Establishing security fundamentals → [Security Todo](security.md#dependency-security)
 
 ### Next Sprint Candidates
 
-- **Package Development**:
+- Package Development:
    Expanding module library functionality → [Packages Todo](packages.md#module-library-packagemodulees)
-- **Performance**:
+- Performance:
    Build system optimization → [Performance Todo](performance.md#build-performance)
-- **Documentation**:
+- Documentation:
    API documentation automation → [Documentation Todo](documentation.md#api-documentation-automation)
-- **Automation**:
+- Automation:
    CI/CD pipeline enhancement → [Automation Todo](automation.md#cicd-pipeline)

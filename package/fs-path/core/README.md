@@ -232,8 +232,7 @@ Headless WebKit refuses OPFS writes in the container and reports that file skipp
 - `src/posix-path.node.ts`,
    `src/posix-path.neutral.ts`,
    `src/default-working-directory.ts`:
-   the `#posix-path` backends and the neutral working-directory fallback both neutral
-   modules share.
+   the `#posix-path` backends and the neutral working-directory fallback both neutral modules share.
 - `src/root-filesystem-contract.ts`,
    `src/root-filesystem.node.ts`,
    `src/root-filesystem.neutral.ts`,

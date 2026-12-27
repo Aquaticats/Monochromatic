@@ -71,10 +71,10 @@ The `pre-commit` re-run after a replay and the post-landing `post-commit` used t
   `--no-verify` skips two of three hooks,
   and "nothing to commit" is decided between `pre-commit` and `prepare-commit-msg`.
   That is reimplementing `git commit`.
-- **A shell entry that execs `git hook run`**:
+- A shell entry that execs `git hook run`:
   rejected by the owner (no shell,
   no generated entries).
-- **Git runs the configured hooks in the shadow under a lock the wrapper holds around the commit**:
+- Git runs the configured hooks in the shadow under a lock the wrapper holds around the commit:
   committed and measured,
   then rejected by the owner.
   It held the lock across an open message editor and still ran other people's programs.

@@ -270,7 +270,7 @@ since the fixture shows the verdict arriving with Pi already gone.
 Each is available today,
 and each names what it costs.
 
-1.  **Read the run as finished when its own last words say so.**
+1.  Read the run as finished when its own last words say so.
     The summary's `lastAssistantText` is the round's report,
     and the branch it pushed is on the remote.
     This is what the coordinating session did on 2026-11-27,
@@ -281,8 +281,8 @@ and each names what it costs.
       so anything keyed on it,
       such as a batch file that retries a failed run,
       still sees a failure and can start the same work twice.
-2.  **Start the run as a `systemd-run --user --unit` unit,
-    not as a bare command.**
+2.  Start the run as a `systemd-run --user --unit` unit,
+    not as a bare command.
     The package README says what that buys (`README.md:2639`):
     "A run started as a systemd unit gets its processes cleaned up by the unit,
     which is what ends a Pi that outlived these signals."
@@ -291,7 +291,7 @@ and each names what it costs.
       and the driver's summary still reads `pi-not-stopped`,
       because the driver's own evidence never arrived in time;
       the run is clean on the machine and unclear in its record.
-3.  **Give the output fallback a bound shorter than the stage it rescues**
+3.  Give the output fallback a bound shorter than the stage it rescues
     (a change to `connection-to-pi.ts:440-453`,
     not made by this round).
     A fallback of,
@@ -306,7 +306,7 @@ and each names what it costs.
       (`connection-to-pi.ts:331-350`).
       Which is the smaller loss is the owner's call,
       and issue 6651 asks for a measurement before a bound is chosen.
-4.  **Wait on Pi's own exit instead of on the pipes**
+4.  Wait on Pi's own exit instead of on the pipes
     (issue 6651's other half,
     also not made).
     A pidfd for the child answers when the process is gone,
@@ -403,6 +403,5 @@ no pidfd wait was added,
 and the summary does not read the run's unit control group,
 so it does not say whether that group still holds a process.
 The controls are `src/end-reasons.unit.test.ts`,
-`src/connection-to-pi.unit.test.ts` and the drive test
-in `src/drive-pi-subagent.unit.test.ts`,
+`src/connection-to-pi.unit.test.ts` and the drive test in `src/drive-pi-subagent.unit.test.ts`,
 using the stand-in of `src/stand-in-pi-ending-with-output-held-fixture.ts`.

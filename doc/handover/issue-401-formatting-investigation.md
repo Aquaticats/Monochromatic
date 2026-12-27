@@ -562,26 +562,26 @@ Evaluate each family at every relevant layer.
 
 ### Vertical layers
 
-- **Symptom layer:**
+- Symptom layer:
   Leave source unchanged.
   Use scoped ignores.
   Or change individual conflicting rule values.
-- **File layer:**
+- File layer:
   Use near-ten-line and allowed-rule fixtures.
   Use formatter-ignore directives.
   Use file-specific lint profiles.
   Or use source-preserving region edits.
-- **Package layer:**
+- Package layer:
   Declare the learning pages an authored-document boundary.
   Add package-owned check tasks.
   Generate shared style fragments.
   Or use package-local configuration.
-- **Repository layer:**
+- Repository layer:
   Use root path exclusions.
   Split check orchestration.
   Share semantic policy.
   Coordinate CI and editor behavior.
-- **Architecture layer:**
+- Architecture layer:
   Use generic external tools.
   Own narrow repository rules.
   Generate sources.

@@ -30,8 +30,7 @@ The pool was `fillzfs` on a 20 GiB file,
 Its ignored tree held 197,342 files of 564,
 8,722,
 43,308,
-385,206 and 9,266,762 bytes in the
-incident's counts (133,229,
+385,206 and 9,266,762 bytes in the incident's counts (133,229,
 36,932,
 18,099,
 6,439 and 2,643),
@@ -46,20 +45,17 @@ Every arm's wrapper log held the ladder line ending `clone: None` and the stage 
 `[worktreeCopyStage] staged 197548 entries (...) in ...`,
 and no arm took the snapshot line.
 Before each arm the pool was exported and imported,
-the previous copy was removed and its rounds
-settled;
+the previous copy was removed and its rounds settled;
 the pool's caches therefore started each arm at a settled point.
 
 ## The BRT counter and its positive control
 
 The table entries were read from `/proc/spl/kstat/zfs/brtstats`,
 as the sum of `addref_entry_on_disk` and `addref_entry_not_on_disk`,
-sampled every 25 ms with
-`/proc/spl/kstat/zfs/fillzfs/txgs`.
+sampled every 25 ms with `/proc/spl/kstat/zfs/fillzfs/txgs`.
 Cloning the whole tree into the seed moved the counter from 0 to 163,182,
 and every full-tree arm moved it by 1,031,596.
-A separate single 8 MiB `FICLONE` after seeding moved `zpool get -H -p -o value bcloneused`
-by 8,388,608 bytes,
+A separate single 8 MiB `FICLONE` after seeding moved `zpool get -H -p -o value bcloneused` by 8,388,608 bytes,
 while that one clone left the addref counter unchanged;
 the addref counter is therefore cited only from the whole-tree controls and arms,
 and `bcloneused` is the property that moved on the single-clone control.
@@ -129,8 +125,7 @@ and ARC start/max/delta in bytes.
 The change's log prints a line for a skipped pause only and no line for a waited pause;
 none of the six arms printed a skipped-pause line.
 Its pauses were therefore measured outside the log,
-from the 100 ms `hrtimer_nanosleep` states of
-the main thread and the 5 s gaps in BRT addref increments,
+from the 100 ms `hrtimer_nanosleep` states of the main thread and the 5 s gaps in BRT addref increments,
 which agreed on thirteen pauses per arm:
 the three change arms paused 64.51 s,
 64.45 s and 64.44 s in total,
@@ -147,8 +142,7 @@ The parent's stage line reports `197342 cloned under a stamp`;
 the change's reports `27181 cloned under a stamp`,
 so the 170,161 files filled by their bytes still added their table entries.
 That matches Linux `std::io::copy` using `copy_file_range`,
-which ZFS answers through
-`zfs_clone_range`;
+which ZFS answers through `zfs_clone_range`;
 this cause is inferred from the matching totals and is not traced.
 The portion pause did bound entries per round,
 from 690,803 to 691,935 on the parent to 139,069 to 143,714 on the change,
@@ -217,13 +211,10 @@ the change's longest rounds were 1.774 to 1.885 s against the parent's 4.045 to 
 with non-overlapping ranges.
 The memory is not lower beyond the spread;
 it is higher:
-the change's Slab growth was +3,036,676 to +3,142,488 KiB
-against the parent's +2,660,848 to +2,734,348 KiB,
-and its ARC growth was +1,858,054,320 to +1,863,081,288 B
-against the parent's +1,605,635,232 to +1,607,701,528 B,
+the change's Slab growth was +3,036,676 to +3,142,488 KiB against the parent's +2,660,848 to +2,734,348 KiB,
+and its ARC growth was +1,858,054,320 to +1,863,081,288 B against the parent's +1,605,635,232 to +1,607,701,528 B,
 again with non-overlapping ranges.
-The change costs 69.3 to 70.6 more seconds per full-tree add (about 91 s against about 21.5 s)
-at the present bound,
+The change costs 69.3 to 70.6 more seconds per full-tree add (about 91 s against about 21.5 s) at the present bound,
 and 21 to 22 more seconds even at four times the bound.
 A small copy loses time:
 about 10 ms more on a 200-file add (0.053 to 0.056 s against 0.044 to 0.046 s).

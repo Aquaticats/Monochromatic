@@ -434,8 +434,7 @@ impl Drop for PipeConnection {
 }
 
 /// What:
-///     `impl PipeConnection` holds the call operation that sends one request and reads
-///     its progress and final replies.
+///     `impl PipeConnection` holds the call operation that sends one request and reads its progress and final replies.
 /// Why:
 ///     `call_read`,
 ///     `call_change` and `call_change_with_progress` all share this one request-and-reply exchange.

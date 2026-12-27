@@ -392,7 +392,7 @@ No `@aws-sdk` or `@smithy` package is in the catalog.
   Cons:
   a dependency tree larger than the code mvm needs to replace,
   and it still leaves the choice of keeping credentials and parsing outside it.
-- **Reading `~/.aws/cli/cache` directly and signing by hand**:
+- Reading `~/.aws/cli/cache` directly and signing by hand:
   no `aws` process at all,
   as `gcloud-configuration.ts` reads gcloud's own token database.
   Cons:
@@ -419,7 +419,7 @@ No `@aws-sdk` or `@smithy` package is in the catalog.
   every later request in the hour starts no process.
   `MVM_AWS_COMMAND` names the command,
   so the existing stand-in tests still apply.
-- **Reading `~/.aws/cli/cache` and `~/.aws/sso/cache` on disk**:
+- Reading `~/.aws/cli/cache` and `~/.aws/sso/cache` on disk:
   starts no process,
   and `~/.aws/cli/cache` answered the same credentials and expiration as `export-credentials`.
   Cons:
@@ -431,75 +431,80 @@ No `@aws-sdk` or `@smithy` package is in the catalog.
 
 ## The answers
 
-- **EC2 Query is XML.**
-  The response root is `<ActionResponse>`,
-  lists are wrapped in a `...Set` or `...Info` element with `<item>` children
-  (`instanceTypeSet`,
-  `spotPriceHistorySet`,
-  `regionInfo`),
-  and element names are lower camel (`instanceType`,
-  `vCpuInfo`,
-  `defaultVCpus`,
-  `sizeInMiB`).
-  The CLI's JSON names are its modelled member names (`InstanceTypes`,
-  `VCpuInfo`,
-  `DefaultVCpus`,
-  `SizeInMiB`),
-  so a direct path maps the lower-camel tags to the fields `records.ts` reads,
-  not the whole model.
-  List answers page:
-  `DescribeInstanceTypes` answered 100 types and a `nextToken` per page,
-  1480 types in all;
-  the first trial run read one page and compared 100 types against 1480.
-- **Service Quotas and Price List Query are JSON.**
-  `service-quotas list-service-quotas`,
-  `service-quotas get-aws-default-service-quota`
-  and `pricing get-products` answer `application/x-amz-json-1.1` with `x-amz-target`,
-  and their parsed fields already match what `records.ts` reads.
-  The pricing endpoint is `api.pricing.<region>.amazonaws.com`,
-  not `pricing.<region>.amazonaws.com`;
-  the trial's first all-regions run got a CloudFront 403 until the host matched
-  the CLI's endpoint from its installed model.
-- **What parses XML:**
-  - **A hand parser** (not chosen;
-    see the ranking):
-    the trial's `parseXml` and entity decoder are 66 lines,
-    one linear pass with an element stack,
-    skipping attributes and processing instructions,
-    and keeping text and children.
-    It reads only what `records.ts` needs and leaves out the model.
-    Cost:
-    tests for entities,
-    attributes,
-    self-closing tags and nested repeats (`STB`),
-    and the field mapping is ours to test against real captures.
-  - **`fast-xml-parser`** (5.12.2,
-    MIT,
-    catalog entry at `pnpm-workspace.yaml:367`):
-    6 direct dependencies,
-    1.34 MB unpacked,
-    active releases in December 2026,
-    and the workspace already carries security overrides for its older versions
-    (`pnpm-workspace.yaml:365`).
-    Pros:
-    full XML handling and entity support out of the box.
-    Cons:
-    a dependency tree for a response shape with no attributes and a few nested lists,
-    and options for number coercion and attribute handling that must be pinned.
-  - **`@lezer/xml`** (1.0.7,
-    MIT,
-    catalog entry at `pnpm-workspace.yaml:88`):
-    3 dependencies,
-    46 KB unpacked.
-    Pros:
-    a maintained incremental parser with a syntax tree.
-    Cons:
-    the tree still needs a mapping to records,
-    so the project lines saved over the hand parser are small.
-  - **Amazon's own protocol parsers** come with `@aws-sdk/client-ec2` and its service model:
-    the most complete option and the largest dependency,
-    at 19.4 MB unpacked and 9 direct dependencies,
-    for fields mvm reads as seven values per type.
+### EC2 Query is XML
+
+The response root is `<ActionResponse>`,
+lists are wrapped in a `...Set` or `...Info` element with `<item>` children
+(`instanceTypeSet`,
+`spotPriceHistorySet`,
+`regionInfo`),
+and element names are lower camel (`instanceType`,
+`vCpuInfo`,
+`defaultVCpus`,
+`sizeInMiB`).
+The CLI's JSON names are its modelled member names (`InstanceTypes`,
+`VCpuInfo`,
+`DefaultVCpus`,
+`SizeInMiB`),
+so a direct path maps the lower-camel tags to the fields `records.ts` reads,
+not the whole model.
+List answers page:
+`DescribeInstanceTypes` answered 100 types and a `nextToken` per page,
+1480 types in all;
+the first trial run read one page and compared 100 types against 1480.
+
+### Service Quotas and Price List Query are JSON
+
+`service-quotas list-service-quotas`,
+`service-quotas get-aws-default-service-quota`
+and `pricing get-products` answer `application/x-amz-json-1.1` with `x-amz-target`,
+and their parsed fields already match what `records.ts` reads.
+The pricing endpoint is `api.pricing.<region>.amazonaws.com`,
+not `pricing.<region>.amazonaws.com`;
+the trial's first all-regions run got a CloudFront 403 until the host matched
+the CLI's endpoint from its installed model.
+
+### What parses XML
+
+- **A hand parser** (not chosen;
+  see the ranking):
+  the trial's `parseXml` and entity decoder are 66 lines,
+  one linear pass with an element stack,
+  skipping attributes and processing instructions,
+  and keeping text and children.
+  It reads only what `records.ts` needs and leaves out the model.
+  Cost:
+  tests for entities,
+  attributes,
+  self-closing tags and nested repeats (`STB`),
+  and the field mapping is ours to test against real captures.
+- **`fast-xml-parser`** (5.12.2,
+  MIT,
+  catalog entry at `pnpm-workspace.yaml:367`):
+  6 direct dependencies,
+  1.34 MB unpacked,
+  active releases in December 2026,
+  and the workspace already carries security overrides for its older versions
+  (`pnpm-workspace.yaml:365`).
+  Pros:
+  full XML handling and entity support out of the box.
+  Cons:
+  a dependency tree for a response shape with no attributes and a few nested lists,
+  and options for number coercion and attribute handling that must be pinned.
+- **`@lezer/xml`** (1.0.7,
+  MIT,
+  catalog entry at `pnpm-workspace.yaml:88`):
+  3 dependencies,
+  46 KB unpacked.
+  Pros:
+  a maintained incremental parser with a syntax tree.
+  Cons:
+  the tree still needs a mapping to records,
+  so the project lines saved over the hand parser are small.
+- **Amazon's own protocol parsers** come with `@aws-sdk/client-ec2` and its service model:
+  the most complete option and the largest dependency,
+  at 19.4 MB unpacked and 9 direct dependencies,
+  for fields mvm reads as seven values per type.
 
 ## The trial
 
@@ -721,8 +726,8 @@ A full discovery sweep and the report under `doc/audit/` were not done in this o
 
 Each step lands by itself and keeps the CLI path working.
 
-1. **Credentials and a signed request,
-   with tests only.**
+1. Credentials and a signed request,
+   with tests only.
    Add a credential provider that starts one `export-credentials` call per profile and keeps
    the JSON in memory until near `Expiration`,
    masking every value in logs and errors,
@@ -735,8 +740,8 @@ Each step lands by itself and keeps the CLI path working.
    `failure.ts:190` and `failure.ts:197`.
    No caller changes;
    nothing reads network in tests.
-2. **Answers,
-   with tests only.**
+2. Answers,
+   with tests only.
    Add the `fast-xml-parser` reader with entities off and text values typed by the EC2 model table,
    the `nextToken` loops,
    and the JSON readers for Service Quotas and Pricing.
@@ -746,7 +751,7 @@ Each step lands by itself and keeps the CLI path working.
    self-closing tags,
    repeated lists,
    empty pages and pagination.
-3. **Reads over HTTPS.**
+3. Reads over HTTPS.
    (landed 2026-12-26;
    see "Step 3:
    what holds now".)
@@ -757,7 +762,7 @@ Each step lands by itself and keeps the CLI path working.
    runner and call-line changes have landed.
    A test counts the `aws` processes one cold `sizes` and one `list` start:
    one for the keys and none else.
-4. **Writes that the read path clears the way for.**
+4. Writes that the read path clears the way for.
    Move `ec2` query writes over the same signed request:
    create and delete launch template,
    create security group and default network,
@@ -770,8 +775,8 @@ Each step lands by itself and keeps the CLI path working.
    `create-fleet` and the other creates keep their existing retry and lost-answer paths.
    `scheduler` is a REST-JSON API and needs its own request shapes,
    not trialled here.
-5. **IAM and STS,
-   then the bake worker.**
+5. IAM and STS,
+   then the bake worker.
    Move `iam get-instance-profile`,
    `iam get-role-policy`,
    `iam get-role`,
@@ -822,14 +827,14 @@ unapproved and non-final.
   with it set,
   every read goes through that command as before,
   decided in that one place and said in the package README.
-- **Bounds**:
+- Bounds:
   the program line keeps six at once;
   the direct reads have their own line of 24 signed requests at once,
   derived from the trial's 259,412 KiB peak for 23 regions at once against the about 650 MiB six programs take.
 - **Kept files** keep their form and shape (`KEPT_OFFERS_SHAPE` stays 1):
   a kept file written before this change is read,
   and the file written now carries the CLI's `+00:00` time spelling.
-- **One program per cold `sizes` and `list`**:
+- One program per cold `sizes` and `list`:
   the single `aws configure export-credentials` call for the keys;
   a test counts the programs started.
 - **Measured against Amazon on 2026-12-26**,
@@ -857,7 +862,7 @@ unapproved and non-final.
   the 24-place line waited 24.5 s summed,
   not on the critical path.
   A test with the local server counts the pages and the pause of one cold `sizes`.
-- **Not done here**:
+- Not done here:
   no machine was made at Amazon,
   and the writes of steps 4 and 5 were not moved.
 
@@ -887,14 +892,12 @@ unapproved and non-final.
   `ec2 describe-launch-templates`
   and `scheduler list-schedules`.
 - **Amazon's `ClientToken`**,
-  read from the installed CLI's EC2 and Scheduler
-  service models on 2026-12-26,
+  read from the installed CLI's EC2 and Scheduler service models on 2026-12-26,
   is taken by `CreateLaunchTemplate`,
   `CreateFleet`,
   `CreateSchedule`
   and `DeleteSchedule`.
-  Each change makes one token before its first attempt and sends the same body
-  over every attempt,
+  Each change makes one token before its first attempt and sends the same body over every attempt,
   including another try after an unreadable accepted answer.
   Other changes name what makes a repeat harmless
   (the same instance ids,
@@ -903,8 +906,7 @@ unapproved and non-final.
   or the unique security group name,
   whose duplicate the caller already reconciles),
   and the default network and image creates look by `describe-vpcs` and by
-  name plus `mvm` tag after an uncertain answer
-  instead of repeating.
+  name plus `mvm` tag after an uncertain answer instead of repeating.
 - **No uncertain answer falls back** to the `aws` program.
   The fallback is only for `MVM_AWS_COMMAND`,
   arguments the direct path does not understand,
@@ -916,8 +918,7 @@ unapproved and non-final.
   The stored image's create and delete moved,
   so the background bake worker uses the same direct image calls,
   while its IAM and STS calls remain on `aws`.
-- **Tests** with `fixture.aws-direct-server.ts` count the `aws` programs one
-  whole run-commit starts,
+- **Tests** with `fixture.aws-direct-server.ts` count the `aws` programs one whole run-commit starts,
   cover a create answer cut after Amazon accepted it,
   a throttled create,
   capacity,
@@ -950,13 +951,12 @@ unapproved and non-final.
   setup 87.59 s and 88.15 s,
   longest setup part 43.93 s and 46.09 s,
   0.000253 USD and 0.000255 USD.
-  All used a `c5a.large` spot machine in `eu-west-3a` booting the stored
-  dev-tools image,
+  All used a `c5a.large` spot machine in `eu-west-3a` booting the stored dev-tools image,
   ended with exit code 0 and destroyed their machine.
   The control group's peak memory was not measured in this run
   (the shell had no `/usr/bin/time`);
   the printed run report's per-machine peak was 1.65 GiB.
-- **Direct fixture scheduler action**:
+- Direct fixture scheduler action:
   the four direct run-commit controls failed because the fixture's
   `schedulerActionOf` read any path with a schedule name as `GetSchedule`,
   including `POST /schedules/<name>`;
@@ -964,8 +964,8 @@ unapproved and non-final.
   The action now follows the method,
   and the controls print the child's stderr when their exit status differs.
   Those four controls were not yet rerun to green after that fixture fix.
-- **One change,
-  one send**:
+- One change,
+  one send:
   `write-aws.unit.test.ts` now counts the distinct changes received by the
   local server plus the stand-in `aws` program in four cases:
   a 5xx with no code on a fleet create,
@@ -984,7 +984,7 @@ Written by Claude,
 2026-12-27;
 unapproved and non-final.
 
-- **IAM and STS go over HTTPS**:
+- IAM and STS go over HTTPS:
   `sts get-caller-identity`,
   `iam get-instance-profile`,
   `iam get-role-policy`,
@@ -992,40 +992,33 @@ unapproved and non-final.
   `iam create-role`,
   `iam put-role-policy`,
   `iam create-instance-profile`
-  and `iam add-role-to-instance-profile`
-  are read through `readAws` or changed through `writeAws`
+  and `iam add-role-to-instance-profile` are read through `readAws` or changed through `writeAws`
   (`src/backend/aws/aws-direct-iam-sts.ts`),
-  signed for the global endpoints `iam.amazonaws.com` and `sts.amazonaws.com`
-  in `us-east-1`.
-  The quotes from Amazon's endpoint references and botocore's endpoint rules
-  stand beside the code and the model tables
+  signed for the global endpoints `iam.amazonaws.com` and `sts.amazonaws.com` in `us-east-1`.
+  The quotes from Amazon's endpoint references and botocore's endpoint rules stand beside the code and the model tables
   (`iam-answer-shapes.json`,
   `sts-answer-shapes.json`).
-- **Repeats and uncertain answers**:
+- Repeats and uncertain answers:
   `PutRolePolicy` adds or updates an inline policy,
   so repeating it is harmless
   and it is asked again after a throttling or lost answer.
   `CreateRole`,
-  `CreateInstanceProfile` and `AddRoleToInstanceProfile` answer
-  `EntityAlreadyExists` when repeated;
+  `CreateInstanceProfile` and `AddRoleToInstanceProfile` answer `EntityAlreadyExists` when repeated;
   after an uncertain answer they look with `GetRole` or `GetInstanceProfile`
   and throw the uncertain failure when what they made does not stand.
 - **The bake worker** uses the same direct IAM and STS calls,
   so it starts no `aws` program for them.
-- **What stays on `aws`**:
+- What stays on `aws`:
   `configure export-credentials` for the keys
   and `ssm start-session` for every SSH and SCP connection.
-- **Controls**:
-  the local Amazon server answers IAM and STS Query XML through the machine
-  stand-in;
-  `run-commit.unit.test.ts` checks a whole run-commit starts `aws` only for
-  the keys and the connections;
+- Controls:
+  the local Amazon server answers IAM and STS Query XML through the machine stand-in;
+  `run-commit.unit.test.ts` checks a whole run-commit starts `aws` only for the keys and the connections;
   `write-aws.unit.test.ts` checks a lost answer to `create-role` makes one role
   and looks it up with `GetRole`;
   all tests under `src/backend/aws`,
   `lint.types`,
-  `build` and `oxlint` on the
-  changed files passed on a rented machine on 2026-12-27.
+  `build` and `oxlint` on the changed files passed on a rented machine on 2026-12-27.
 - **Measured against Amazon on 2026-12-27**,
   from source with `node`,
   one `run-commit --vcpus 2 --memory 4 -- true` each,
@@ -1046,16 +1039,15 @@ unapproved and non-final.
   130.2 and 117.0,
   so the two arms differ by less than the spread here and no time claim is made.
   Each turn exited 0 and destroyed its machine.
-- **Not triggered live on the steady account**:
+- Not triggered live on the steady account:
   `sts get-caller-identity`,
   IAM writes and the role-creation lookups.
   The real run read IAM through HTTPS;
-  the write shapes are covered only by
-  the local server and unit controls.
+  the write shapes are covered only by the local server and unit controls.
 
 ## What is open
 
-- **Sign-in ended live**:
+- Sign-in ended live:
   the trial did not expire the session.
   The error strings for `export-credentials` come from the installed CLI's source
   (`exportcreds.py:274`) and the existing `failure.ts` lists,
@@ -1064,33 +1056,32 @@ unapproved and non-final.
   (`ExpiredToken`,
   `InvalidClientTokenId`,
   `UnrecognizedClientException`) are listed in `failure.ts` without a live capture on this path.
-- **Writes**:
+- Writes:
   only reads were trialled in the first trial.
   Step 4 moved the EC2 and scheduler changes;
   step 5 moved IAM and STS and a real run-commit read IAM over HTTPS,
-  but IAM writes and `sts get-caller-identity` were not triggered against
-  Amazon on the steady account.
-- **Throttling**:
+  but IAM writes and `sts get-caller-identity` were not triggered against Amazon on the steady account.
+- Throttling:
   the trial's direct script retried `429`,
   `5xx` and `Throttling` responses with a quadratic pause up to eight attempts;
   the all-regions run succeeded and printed no retry count,
   so how often retries occur and whether the policy matches the CLI's `AWS_MAX_ATTEMPTS` of 10 is unmeasured.
-- **Memory of the direct instance-type read**:
+- Memory of the direct instance-type read:
   the trial's 157 MiB peak is an upper bound from keeping the whole XML tree;
   the per-page conversion is a design choice not yet measured.
-- **Choosing-technology depth**:
+- Choosing-technology depth:
   only `aws4fetch` was cloned and read;
   the other candidates were screened from registry metadata and installed CLI source,
   and the full discovery checklist and vet report were not run.
-- **`since` form**:
+- `since` form:
   the direct XML carries `.000Z` where CLI JSON carried `+00:00`.
   Step 3 fixed the CLI's `+00:00` form (with microseconds only when the instant
   has them) as the one the direct reader writes,
   pinned in its tests;
   the kept file accepts either spelling of a time and a file written before the change is read,
   and the file written now carries the old form.
-- **Session Manager**:
+- Session Manager:
   `aws ssm start-session` stays the way SSH and SCP reach a machine;
   replacing it is not part of this task and is not planned here.
-- **Machines**:
+- Machines:
   none was rented and none stands to destroy.

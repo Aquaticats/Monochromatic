@@ -356,20 +356,20 @@ fill listed first.
      white/near-white fill.
     Honored as-is;
      Firefox does not contrast-adjust the accent.
-- **Chromium,
-   natively themed**:
+- Chromium,
+   natively themed:
   - `pristine`:
      blue fill `rgb(0,120,255)` on a light track.
   - `accent-color: #ff0000`:
      red fill.
      Honored.
-- **Firefox,
-   author-styled fallback**:
+- Firefox,
+   author-styled fallback:
   - `::-moz-progress-bar { background-color: X }` recolors the fill.
   - adding `border-style: none` removes the `rgb(143,143,157)` border,
     leaving only fill and track colors.
-- **Chromium,
-   author-styled fallback**:
+- Chromium,
+   author-styled fallback:
   - `::-webkit-progress-bar` / `::-webkit-progress-value` style track
     and fill (variant `transparent-bg-plus-webkit-pseudos`:
      red fill,
@@ -378,8 +378,8 @@ fill listed first.
 
 ### What fails, by variant
 
-- **`accent-color` with any author background or border,
-   both engines**:
+- `accent-color` with any author background or border,
+   both engines:
    `accent-red-bg-transparent`,
   `accent-red-author-bg-opaque`,
    and `accent-red-author-border-only` all ignore the red accent.
@@ -397,7 +397,7 @@ fill listed first.
   (`rgb(59,59,59)` exact;
    `rgb(56,56,56)` in the 8-step-quantized probe).
    A design that needs to control the track color cannot rely on the themed path there.
-- **Webkit pseudos on a pristine Chromium progress**
+- Webkit pseudos on a pristine Chromium progress
   (`webkit-pseudos-no-appearance-reset`):
    no effect;
    the screenshot is identical to `pristine`.
@@ -517,7 +517,7 @@ leaving the mechanism to UAs.
 The six constraints,
 walked:
 
-1.  **Really upstream's fault?**
+1.  Really upstream's fault?
      No. Every observed behavior is an intentional implementation of spec text:
      devolution on author-origin border/background is CSS-UI-4 §7.2.1 verbatim
     (`background-color` and the border longhands are in the listed property set),
@@ -527,24 +527,24 @@ walked:
      The audit fails here;
      the remaining constraints are walked
     for the record.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
      Technically yes:
      e.g. Gecko's UA sheet could paint the devolved fill from the element's accent instead of the literal `#0064b4`.
      Nothing architectural forbids it.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
      No. `accent-color` is spec-scoped to parts "that would have otherwise been styled with an accent color",
      which a devolved widget no longer has;
      the supported path for author-styled progress is exactly the vendor pseudos this doc's workaround uses.
-4.  **Would the repos welcome a contribution?**
+4.  Would the repos welcome a contribution?
      Both engines accept bug reports,
      but this report would relitigate a WG-resolved design question with no new information.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
      Leaning no,
      with direct evidence:
      the WG resolution on [csswg-drafts#6159][wg6159],
      the merged and deliberate [CL 2907972][cl2907972],
      and spec text sanctioning both behaviors.
-6.  **Prototyped a minimal fix?**
+6.  Prototyped a minimal fix?
      Not applicable:
      the auto-prototype rule fires only when constraints 1 through 5 hold,
      and 1 and 5 do not.

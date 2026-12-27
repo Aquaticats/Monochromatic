@@ -437,8 +437,7 @@ fn try_request(
 
 /// What:
 ///     Makes the two private folders of one session:
-///     a short runtime folder under `XDG_RUNTIME_DIR`
-///     holding the control socket,
+///     a short runtime folder under `XDG_RUNTIME_DIR` holding the control socket,
 ///     and a home folder under the target scratch folder.
 /// Why:
 ///     A Unix socket's path is short and `XDG_RUNTIME_DIR` is the folder the compositor expects it in.

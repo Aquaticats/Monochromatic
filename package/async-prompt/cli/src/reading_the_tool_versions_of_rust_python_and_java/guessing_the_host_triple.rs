@@ -2,8 +2,7 @@
 //! Guesses the Rust host triple of the machine the prompt runs on,
 //! as `guess_host_triple` 0.1.5 does for Starship 1.28.0.
 //! Why:
-//! A short rustup toolchain name like `stable` is installed as
-//! `<name>-<host triple>`,
+//! A short rustup toolchain name like `stable` is installed as `<name>-<host triple>`,
 //! and Starship calls `guess_host_triple()` when `settings.toml` names no
 //! `default_host_triple` (`src/modules/rust.rs:48-53`).
 //!
@@ -18,8 +17,7 @@
 /// whose `sysname` and `machine` fields hold the OS name and CPU architecture.
 /// Why:
 /// `guess_host_triple` reads `uname` at run time,
-/// and rustix is the repository's
-/// safe wrapper around that call.
+/// and rustix is the repository's safe wrapper around that call.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -155,8 +153,7 @@ fn operating_system_part(system_name: &[u8]) -> Option<&'static str> {
 /// Picks the compile-time endianness word for Linux MIPS triples.
 /// Why:
 /// The guesser's MIPS Linux triples differ by byte order,
-/// and Rust knows the
-/// target byte order while the program is built.
+/// and Rust knows the target byte order while the program is built.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

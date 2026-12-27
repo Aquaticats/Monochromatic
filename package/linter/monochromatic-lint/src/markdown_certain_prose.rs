@@ -200,8 +200,7 @@ pub(crate) fn certain_paragraph(
 /// What:
 ///  Whether the text after one planned break begins a line that is certainly prose.
 /// Why:
-///  A break after punctuation can move a container marker or template tag that sat mid-sentence
-///  to column zero;
+///  A break after punctuation can move a container marker or template tag that sat mid-sentence to column zero;
 ///  the new line must start with a word,
 ///  sentence punctuation or an inline node the parser placed there.
 impl CertainParagraph {

@@ -271,8 +271,7 @@ each file finds the checkout root from its own location when sourced
 (bash from `${BASH_SOURCE[0]}`,
 fish from `status dirname` and `path resolve`),
 so the generated files hold no checkout path.
-Bash puts each existing folder on `PATH` once with a `[ -d ]` test and a `case ":$PATH:" in`
-guard,
+Bash puts each existing folder on `PATH` once with a `[ -d ]` test and a `case ":$PATH:" in` guard,
 then exports `PATH`;
 fish calls `fish_add_path`,
 which skips missing folders.
@@ -350,8 +349,7 @@ detached.
 `file-enforcer watch-service install` writes the systemd user unit `file-enforcer-watch.service`,
 links it into `default.target.wants` with
 `systemctl --user --no-ask-password enable --no-reload file-enforcer-watch.service`,
-and starts it by name with
-`systemctl --user --no-ask-password start file-enforcer-watch.service`.
+and starts it by name with `systemctl --user --no-ask-password start file-enforcer-watch.service`.
 It writes no manager reload.
 A manager that has not loaded the unit reads the file this command wrote;
 a manager that already holds a copy keeps it until its next boot or a reload a person runs
@@ -394,8 +392,7 @@ and `~/.config/systemd/user` otherwise.
 and `--no-enable` writes the unit without asking the manager.
 On this workstation the service is installed at `~/.config/systemd/user/file-enforcer-watch.service`,
 linked in `default.target.wants`,
-and active over `~/Monochromatic`
-with that checkout's `.cache/chromapm-bin/file-enforcer`.
+and active over `~/Monochromatic` with that checkout's `.cache/chromapm-bin/file-enforcer`.
 
 To stop the service without removing it:
 

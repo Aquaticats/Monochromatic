@@ -19,7 +19,7 @@ Run `build-css` on an entry stylesheet and read the bundle it writes:
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
-**Known issue**:
+Known issue:
 the line that starts with `logger file sink:` is an internal notice.
 It appears at each successful build in a folder with no `node_modules` in it or above it,
 and nothing is wrong when you see it
@@ -48,7 +48,7 @@ A circular mixin reference is refused with the chain that names it:
 </picture>
 </a>
 
-**Known issue**:
+Known issue:
 the minified source before the message,
 the stack trace,
 and the progress line written to standard output although the run failed are
@@ -58,13 +58,13 @@ and the progress line written to standard output although the run failed are
 
 No single CSS tool handles all three requirements at once:
 
-1.  **Monorepo-aware `@import` resolution**:
+1.  Monorepo-aware `@import` resolution:
     resolves `node_modules` and `package.json` `exports`,
     which off-the-shelf CSS tools do not
     ([the tooling record](../../../doc/troubleshooting/css-tooling.md#bug-2-lightningcss-bundle-has-no-node_modules-resolution))
-2.  **Custom `@mixin`/`@apply` processing**:
+2.  Custom `@mixin`/`@apply` processing:
     no standard plugin provides the mixin semantics this monorepo needs
-3.  **Browser-compatible**:
+3.  Browser-compatible:
     the mixin pipeline runs in both Node.js and browser environments
     (no native binary dependencies,
      no process globals)
@@ -198,21 +198,21 @@ circular imports resolve to nothing on revisit.
 
 ## Build pipeline
 
-1.  **Resolve and bundle**:
+1.  Resolve and bundle:
     `@import` at-rules are resolved
     (relative paths,
      package.json `exports`,
      bare `node_modules` specifiers) and replaced by the parsed contents of their files,
      recursively
-2.  **Collect mixins**:
+2.  Collect mixins:
     `@mixin` definitions move into a registry and leave the tree
-3.  **Expand mixin bodies**:
+3.  Expand mixin bodies:
     nested `@apply` between definitions resolve once each,
     along an explicit path kept off the call stack (exact cycle reporting)
-4.  **Inline `@apply`**:
+4.  Inline `@apply`:
     document references are replaced by their definitions' expansions,
     shared by reference until the text is written
-5.  **Write output**:
+5.  Write output:
     final CSS string written to disk
 
 ## Module structure
@@ -260,10 +260,10 @@ pants --no-pantsd export-codegen //package/css/cli:buildAndTest
 
 Integration tests exercise two CSS import resolution strategies using fixture packages:
 
-- **`exports` field**:
+- `exports` field:
   `@monochromatic-dev/test-fixture-css-importing` imports from `@monochromatic-dev/test-fixture-css-imported`
   (has `exports` in package.json)
-- **Direct file path**:
+- Direct file path:
   `@monochromatic-dev/test-fixture-css-importing-filepath`,
   which imports from `@monochromatic-dev/test-fixture-css-imported-no-exports`
   (no `exports` field)

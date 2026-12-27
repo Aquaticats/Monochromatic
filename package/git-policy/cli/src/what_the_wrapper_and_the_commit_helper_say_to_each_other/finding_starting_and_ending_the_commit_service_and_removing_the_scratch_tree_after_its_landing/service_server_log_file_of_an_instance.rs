@@ -21,8 +21,7 @@
 //!  onto the same two descriptors (`dup2`),
 //!  so the newest part stays,
 //!  a line being written is never cut by a rotation,
-//!  and a reader holding the old file keeps
-//!  reading it.
+//!  and a reader holding the old file keeps reading it.
 //!  The check runs where the service comes by anyway,
 //!  once a round,
 //!  and no thread of its own writes the log.

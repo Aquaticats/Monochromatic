@@ -143,8 +143,7 @@ static NEXT_PROBE_NUMBER: AtomicU64 = AtomicU64::new(FIRST_PROBE_NUMBER);
 /// Why:
 /// A standard version,
 /// a verbose release,
-/// an uninstalled toolchain name and
-/// an unavailable version fill the format variables differently.
+/// an uninstalled toolchain name and an unavailable version fill the format variables differently.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -572,8 +571,7 @@ fn probe_toolchain_name() -> String {
 /// and tells a rustup proxy's refusal from a real compiler's answer.
 /// Why:
 /// A proxy left during an update may not share the manager's file identity,
-/// so Starship uses an absent custom toolchain probe to see whether the program
-/// is rustup
+/// so Starship uses an absent custom toolchain probe to see whether the program is rustup
 /// (`src/modules/rust.rs:348-392`).
 ///
 /// In TS you'd write (pseudocode):

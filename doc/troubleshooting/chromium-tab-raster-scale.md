@@ -193,15 +193,15 @@ and its standard tab includes favicon and close-control allocation.
 
 ## What does not work
 
-- **Treating raster pixels as DIPs:**
+- Treating raster pixels as DIPs:
    screenshot density makes geometry scale-dependent.
-- **Scaling every measured screenshot dimension by one guessed ratio:**
+- Scaling every measured screenshot dimension by one guessed ratio:
    text rendering and capture scaling can differ.
-- **Copying Chromium's `232`-DIP standard content width:**
+- Copying Chromium's `232`-DIP standard content width:
    violates the accepted content-width requirement.
-- **Using only a rounded rectangle:**
+- Using only a rounded rectangle:
    omits the outward lower shoulders that identify the supplied silhouette.
-- **Adding favicon or close glyphs for resemblance:**
+- Adding favicon or close glyphs for resemblance:
    creates affordances the page selector does not support.
 
 ## Upstream filing decision
@@ -210,21 +210,21 @@ No `.out-of-scope/` entry matches Chromium tab dimensions.
 GitHub searches across open and closed `chromium/chromium` issues for
 `tab height width logical DIP` found no matching report.
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
    No.
   Chromium's source is internally consistent;
   the defect was this project's raster-to-logical conversion.
-- **Can upstream fix it?**
+- Can upstream fix it?
    No.
   Chromium cannot correct dimensions in this repository's Slint and Compose components.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
    No.
   Chromium supports its own browser strip,
   not a wrapping third-party music-page selector.
-- **Would the repo welcome our contribution?**
+- Would the repo welcome our contribution?
    Not evaluated beyond the public source and tracker search,
   because there is no upstream defect or relevant patch.
-- **Have we prototyped a minimal upstream fix?**
+- Have we prototyped a minimal upstream fix?
    No upstream patch exists.
   The minimal consumer fix was implemented and verified in this repository.
 

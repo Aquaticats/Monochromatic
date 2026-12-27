@@ -344,7 +344,7 @@ which only adds a unit and touches neither the watcher nor the tunnel.
 
 ## What does not work
 
-- **Naming the program directly.**
+- Naming the program directly.
   Measured `A1` and `A2`:
   `status=203/EXEC`.
 - **A service of the user manager** (`systemd-run --user`).
@@ -358,7 +358,7 @@ which only adds a unit and touches neither the watcher nor the tunnel.
   `wgtest-d3`) succeeds.
   The sentinel must read root-only state,
   so it cannot run as the user.
-- **A root-owned copy in a directory services may execute.**
+- A root-owned copy in a directory services may execute.
   Measured:
   `sudo install` of the binary into `/usr/local/libexec/wgtest-e2e/` gives `system_u:object_r:usr_t:s0`,
   and a unit naming it directly ran (exit 2,
@@ -369,7 +369,7 @@ which only adds a unit and touches neither the watcher nor the tunnel.
   when the build changes;
   the trampoline needs none of that.
   The copy and its directory were removed after the test.
-- **The start-time fallback alone.**
+- The start-time fallback alone.
   It covers a refused start;
   here the manager accepted the unit and the failure came later.
   The launchers now also stop an accepted unit that never confirms and fall back to a sentinel beside the watcher.

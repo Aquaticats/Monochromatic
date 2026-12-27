@@ -427,8 +427,7 @@ Do not file.
     there is no defect to fix,
     prototype or propose.
 
-Searched `pnpm/pnpm` issues and pull requests on 2026-12-25 with
-`global virtual store prune links`,
+Searched `pnpm/pnpm` issues and pull requests on 2026-12-25 with `global virtual store prune links`,
 `global virtual store link override hash worktree`,
 `virtual store accumulates entries worktrees`
 and `global virtual store link target hash`:

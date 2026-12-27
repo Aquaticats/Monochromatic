@@ -79,8 +79,7 @@ use crate::other_rules::matching_other_rules;
 /// What:
 ///     `crate::output::{ ask_question, show_screen }` print a screen and read the chosen number.
 /// Why:
-///     The search asks for a number and prints its failure and nothing-changed screens
-///     through the environment.
+///     The search asks for a number and prints its failure and nothing-changed screens through the environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -330,12 +330,12 @@ So `rust` and `rustup` cannot both be installed,
 and `rustup` is the one package that can install one.
 Three things then bite an image that installs a toolchain with it:
 
-- **The compiler is not in `/usr/bin`.**
+- The compiler is not in `/usr/bin`.
   `rustup toolchain install <name>` puts it under `$RUSTUP_HOME/toolchains/<name>-<host>/bin`,
   and the directory's name carries the host triple,
   so an image that wants it on `PATH` asks for it rather than spelling it:
   `rustup run "$RUST_TOOLCHAIN" rustc --print sysroot`.
-- **`$RUSTUP_HOME` has to be absolute and reachable by the user the image runs as.**
+- `$RUSTUP_HOME` has to be absolute and reachable by the user the image runs as.
   A base built as root keeps its toolchain in `/root/.rustup`,
   which is mode 0700,
   so a stage that runs as uid 1000 with its own `HOME` finds nothing there,

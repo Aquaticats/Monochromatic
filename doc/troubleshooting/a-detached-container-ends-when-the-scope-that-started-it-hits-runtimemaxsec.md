@@ -142,7 +142,7 @@ on that round's second container.
 
 ## Verified workarounds
 
-- **Give the starting scope a `RuntimeMaxSec` longer than the container's whole life.**
+- Give the starting scope a `RuntimeMaxSec` longer than the container's whole life.
   `--property=RuntimeMaxSec=1800` held one container through eleven measurement steps.
   Tradeoff:
   the scope,
@@ -153,7 +153,7 @@ on that round's second container.
   a round that forgets to remove the container leaves it capped but alive until the timer ends it.
   A container whose work outgrows the number is killed mid-step,
   which is the same failure with a longer fuse.
-- **Bound the work instead of the container**:
+- Bound the work instead of the container:
   start the container in a scope with a short `RuntimeMaxSec` and remove the container before that timer fires.
   Tradeoff:
   the scope's lifetime becomes the round's own deadline,
@@ -161,46 +161,51 @@ on that round's second container.
 
 ## What does not work
 
-- **Reading the container's own logs after it dies.**
-  `podman logs` is empty for a container whose init is a system manager,
-  and its `/run/log/journal` goes with it.
-  A diagnosis needs a `--log-target=file` or an outside copy;
-  this round had neither and lost the cause.
-- **Assuming `podman run --detach` detaches the monitor too.**
-  It does not;
-  the monitor stays in the caller's cgroup.
-- **Not tried**:
-  `podman run --cgroups=split`,
-  which `podman run --help` documents
-  (`--cgroups string   control container cgroup configuration ("enabled"|"disabled"|"no-conmon"|"split")`).
-  It may put the monitor in a cgroup of its own and so out of the scope's kill;
-  nobody has run it here.
+### Reading the container's own logs after it dies
+
+`podman logs` is empty for a container whose init is a system manager,
+and its `/run/log/journal` goes with it.
+A diagnosis needs a `--log-target=file` or an outside copy;
+this round had neither and lost the cause.
+
+### Assuming `podman run --detach` detaches the monitor too
+
+It does not;
+the monitor stays in the caller's cgroup.
+
+### Not tried
+
+`podman run --cgroups=split`,
+which `podman run --help` documents
+(`--cgroups string   control container cgroup configuration ("enabled"|"disabled"|"no-conmon"|"split")`).
+It may put the monitor in a cgroup of its own and so out of the scope's kill;
+nobody has run it here.
 
 ## Upstream filing decision
 
 Nothing is filed,
 and this is a walk of the six constraints for the record:
 
-1. **Is it really podman's fault?**
+1. Is it really podman's fault?
    No. The placement follows from a documented design:
    the monitor stays with the job that started it.
    The surprise is in how this repository starts containers,
    not in podman's wording.
-2. **Can upstream fix it?**
+2. Can upstream fix it?
    It could,
    but there is nothing broken to fix;
    `--cgroups=split` is the documented knob.
-3. **Are they supporting this use case?**
+3. Are they supporting this use case?
    Yes:
    `--systemd=always` and `--cgroups` exist for exactly this,
    a container with a service manager inside.
-4. **Would the repo welcome our contribution?**
+4. Would the repo welcome our contribution?
    Not reached:
    no contribution is proposed.
-5. **Will they likely fix it?**
+5. Will they likely fix it?
    Not reached,
    for the same reason.
-6. **Have we prototyped a minimal fix?**
+6. Have we prototyped a minimal fix?
    Not reached.
    No tracker search was run,
    because no filing is proposed.

@@ -2,8 +2,7 @@
 //!
 //! A screen-reader session withholds first keyboard focus until the toolkit has exposed the
 //! window's accessible object with its name,
-//! so the active-state and focused events that focus triggers reach a live object on the
-//! screen reader's side.
+//! so the active-state and focused events that focus triggers reach a live object on the screen reader's side.
 //! The observation runs on a worker thread with bounded D-Bus steps;
 //! the compositor's event loop only reads the shared ready flag from a timer.
 
@@ -182,8 +181,7 @@ pub struct ToplevelAccessibilityProbe {
 ///  and marks the shared state ready when a matching named toplevel is present.
 /// Why:
 ///       All D-Bus waiting stays off the compositor thread,
-///  so mapping other windows and serving Orca's Wayland roundtrips continue while the
-///  probe waits.
+///  so mapping other windows and serving Orca's Wayland roundtrips continue while the probe waits.
 fn run_probe(
     accessibility_address: String,
     expected_name: Option<String>,

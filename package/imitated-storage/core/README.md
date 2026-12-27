@@ -11,9 +11,9 @@ It knows nothing of the program under test.
 The desktop music player's bench is one user
 (`package/music-player/desktop-e2e/src/imitated-storage`).
 
-**It formats,
+It formats,
 mounts,
-slows the loopback and empties the page cache as root.**
+slows the loopback and empties the page cache as root.
 Run its mounts only in a guest that is thrown away afterwards.
 
 ## What it imitates

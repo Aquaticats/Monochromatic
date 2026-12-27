@@ -172,8 +172,8 @@ moved verbatim on 2026-11-23,
 and merged here from `doc/decision/cli-git-the-commit-service-needs-no-service-manager.md` on 2026-11-25,
 where the second sorter had put the same decision's other range:
 
-**On the manager,
-which settles what was kept for the owner**:
+On the manager,
+which settles what was kept for the owner:
 a manager is asked where there is one,
 as an enhancement,
 and the detached start follows with no message where there is none;

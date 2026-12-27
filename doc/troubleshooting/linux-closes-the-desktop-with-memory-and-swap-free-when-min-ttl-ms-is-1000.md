@@ -114,8 +114,7 @@ and the owner had it made permanent on 2026-11-24
 ([the freeze](desktop-freezes-while-many-agent-runs-thrash-zram-swap.md),
 [the decision](../decision/memory-settings-persist-and-lfs-url-mask-shows-short-segments.md)).
 Its effect was never shown.
-The page on the freeze already warned that
-"a one-second `min_ttl_ms` valve may kill an application to shed load".
+The page on the freeze already warned that "a one-second `min_ttl_ms` valve may kill an application to shed load".
 
 ## Verification
 
@@ -196,14 +195,14 @@ because a prompt nobody answers becomes a block:
 
 ## What does not work
 
-- **More swap:**
+- More swap:
   165 GB were free three minutes before the first kill,
   and about 180 GB at the first report that was kept.
-- **Looking for the program that used the memory:**
+- Looking for the program that used the memory:
   the programs held about 4 GB,
   and the ones killed were not the cause.
-- **A fixed limit for the ZFS cache (`zfs_arc_max`),
-  judged from a measurement and not tried:**
+- A fixed limit for the ZFS cache (`zfs_arc_max`),
+  judged from a measurement and not tried:
   ZFS already gives memory back by itself
   (`zfs_arc_sys_free` is 8 GiB here).
   Over one hour of ordinary work with several sessions on 2026-12-25
@@ -224,23 +223,23 @@ because a prompt nobody answers becomes a block:
 
 Nothing to file.
 
-1.  **Is it upstream's fault?**
+1.  Is it upstream's fault?
     No:
     the documentation describes this kill,
     and the value was ours.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Not asked,
     since the first constraint fails.
-3.  **Do they support this use?**
+3.  Do they support this use?
     Yes,
     the setting is documented.
-4.  **Would they welcome a report?**
+4.  Would they welcome a report?
     Not looked up,
     for the same reason.
-5.  **Would they likely fix it?**
+5.  Would they likely fix it?
     Not looked up,
     for the same reason.
-6.  **Is there a prototype?**
+6.  Is there a prototype?
     None is needed.
 
 [lru-thrash]: https://github.com/gregkh/linux/blob/v7.3.5/Documentation/admin-guide/mm/multigen_lru.rst?plain=1#L71-L82

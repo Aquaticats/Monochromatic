@@ -698,10 +698,10 @@ running the four on this workstation,
 is not offered as a choice:
 see "Not offered".
 
-**Option 1 (Recommended):
+Option 1 (Recommended):
 run the four on the rented machine itself,
 outside the containers,
-as a named step of the gate.**
+as a named step of the gate.
 How it works:
 after the gate's preparation,
 the gate runs exactly those four tests by name with the machine's own `cargo nextest` in the tree it pushed,
@@ -734,10 +734,10 @@ the log gains four lines like
 and `PASS [ 2.408s] (1/1) ... service_commit::a_commit_from_a_pid_namespace_lands` (these exact lines are in the kept outputs),
 and the suite container's run no longer lists those four as failed.
 
-**Option 2:
+Option 2:
 start a second container,
 with the engine's masks removed (`--security-opt unmask=ALL`),
-that runs only the four.**
+that runs only the four.
 How it works:
 a second `podman run` with the gate's four bounds plus the unmask option;
 the engine then lays nothing over the container's `/proc`,
@@ -785,9 +785,9 @@ in the gate's own image,
 as its own user,
 under the option.
 
-**Option 3:
+Option 3:
 install a newer kernel on the gate machine during its preparation,
-and restart it.**
+and restart it.
 How it works:
 the preparation downloads and installs a kernel that carries the exemption,
 restarts the machine and waits for it;
@@ -820,8 +820,8 @@ the gate's own line `the machine boots kernel <release>` names the release,
 and the four print their own lines inside the container.
 Picking this option asks for one measurement first (whether such a kernel exists for the image and mounts the view).
 
-**Not offered,
-and why.**
+Not offered,
+and why.
 Running the four on this workstation:
 three of the four are unmeasured for today's code,
 the kernel is unlike the gate's,
@@ -859,10 +859,10 @@ the record's whole-gate summary shows 8 failed against four named controls,
 and the executable's target fails eight ZFS controls on a machine with no pool;
 the page does not reconcile them.
 
-**Option 2A (Recommended):
+Option 2A (Recommended):
 each of the four prints one line naming the refusal and passes,
 under a variable the gate image sets;
-the commit that builds the chosen way removes it.**
+the commit that builds the chosen way removes it.
 How it works:
 the control asks whether its mount succeeded;
 on a refusal it prints a `CONTROL NOT RUN` line naming itself and the refusal and returns;
@@ -878,8 +878,8 @@ Example:
 the gate log holds four lines of the form `CONTROL NOT RUN: ... (a procfs of this PID namespace is mounted at /proc: Operation not permitted)`,
 and the summary still lists whatever else fails.
 
-**Option 2B:
-leave `main` red on those four until the way is built.**
+Option 2B:
+leave `main` red on those four until the way is built.
 How it works:
 nothing changes;
 those four are named in each gate's failed list and can be recorded as known on the red list of `main`
@@ -920,8 +920,8 @@ Option 1 changes no container option.
 "Always widen apparmor."
 bears on it and does not settle it.
 
-**Option 3a:
-keep AppArmor off and add the unmask (what the page measured).**
+Option 3a:
+keep AppArmor off and add the unmask (what the page measured).
 How it works:
 as now plus `unmask=ALL` for the second container.
 What it gives up:
@@ -929,9 +929,9 @@ the engine profile's `/proc` and `/sys` write denials and the masks together (F1
 Example:
 the second container's `/proc/sys/kernel/printk` becomes writable for a root process in it (unmeasured).
 
-**Option 3b (Recommended if Option 2 is chosen):
+Option 3b (Recommended if Option 2 is chosen):
 the engine's own profile with only `deny mount,` removed,
-plus the unmask.**
+plus the unmask.
 How it works:
 a profile file of the project's,
 level with the engine's template,
@@ -949,8 +949,8 @@ This is the owner's own habit (widen one rule,
 do not switch the confinement off);
 measure it before building.
 
-**Option 3c:
-a rootless engine plus the unmask.**
+Option 3c:
+a rootless engine plus the unmask.
 How it works:
 the engine runs as the account;
 it needs `uidmap`,

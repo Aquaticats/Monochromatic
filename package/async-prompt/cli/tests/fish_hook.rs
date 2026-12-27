@@ -11,8 +11,7 @@
 //! a plain prompt falls back,
 //! and it works beside `before-enter` in either loading order.
 //! Why:
-//! Only real fish with its line editor and a controlling terminal shows the hook's
-//! `SIGUSR1` repaint,
+//! Only real fish with its line editor and a controlling terminal shows the hook's `SIGUSR1` repaint,
 //! its event handlers,
 //! process groups and signals.
 //!

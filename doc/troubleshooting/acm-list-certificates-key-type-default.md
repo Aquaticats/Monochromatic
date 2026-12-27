@@ -275,23 +275,23 @@ Losing the ARN turns this back into workaround 3.
 
 ## What does not work
 
-- **Naming every status.**
+- Naming every status.
   The status filter intersects with the key-type default rather than replacing it,
   so all seven statuses still returned an empty list.
-- **Naming the origin.**
+- Naming the origin.
   `AWS_MANAGED` is already in the default origin set,
   so specifying it changes nothing on its own.
   It only helped when combined with `--includes keyTypes=`.
-- **Guessing enum values from the older vocabulary.**
+- Guessing enum values from the older vocabulary.
   `AMAZON_ISSUED` and `IMPORTED` appear in ACM prose and in the ACME documentation's phrasing,
   but the request enum is `AWS_MANAGED | ACME | CUSTOMER_PROVIDED`.
   Both guesses raise `ValidationException`.
-- **Pagination flags.**
+- Pagination flags.
   `--max-items` and `--starting-token` cannot surface items the filter already removed.
-- **Another region.**
+- Another region.
   `us-west-2` returned an empty list too,
   and certificates for CloudFront must be in `us-east-1` regardless.
-- **Re-authenticating.**
+- Re-authenticating.
   The session was already the account root identity.
 
 ## Upstream filing decision
@@ -315,7 +315,7 @@ and `cloudfront` returned nothing.
 No exemption applies,
 so the six-constraint check runs.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No.
     The behavior is documented twice in the service model and once in the published API reference
     (<https://docs.aws.amazon.com/acm/latest/APIReference/API_ListCertificates.html>).
@@ -325,7 +325,7 @@ so the six-constraint check runs.
     model line 505 says the default returns only `RSA_2048`,
     while line 2597 says `RSA_1024` and `RSA_2048` plus an at-least-one-domain condition.
     That is a documentation inconsistency in generated model text.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Not in the repositories this could be filed against.
     `aws/aws-cli` and `boto/botocore` both carry `service-2.json` as
     generated data synced from AWS-internal model definitions,
@@ -333,12 +333,12 @@ so the six-constraint check runs.
     A hand edit to either would be overwritten by the next sync.
     The wording fix belongs to the ACM service team's model source,
     which is not public and has no tracker.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     The filter is documented,
     the enum is validated with an explicit message,
     and `SearchCertificates` exists as an inventory call without the key-type default.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Probably,
     but it is moot under constraints 1 and 2.
     Checked:
@@ -351,7 +351,7 @@ so the six-constraint check runs.
     `feature-request.yml`,
     `source-distribution.yml`.
     No ban on AI-assisted reports was found in the files checked.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     No signal either way.
     A duplicate search found nothing:
     `gh search issues --repo aws/aws-cli "list-certificates RSA_2048"`,
@@ -362,7 +362,7 @@ so the six-constraint check runs.
     which returned three hits.
     So this is an unreported wording inconsistency,
     not a known and declined one.
-6.  **Have we prototyped a minimal fix?**
+6.  Have we prototyped a minimal fix?
     Not applicable,
     and the auto-prototype trigger did not fire.
     The skill's prototype step applies when constraints 1 to 5 hold or sorta-hold;

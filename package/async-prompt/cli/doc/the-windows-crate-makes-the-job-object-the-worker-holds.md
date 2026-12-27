@@ -11,8 +11,7 @@ Only the project declares work complete (rule `SGO`).
 ## Status
 
 - Adoption decided:
-  2026-12-21 by the owner's answer in
-  [owner answers][owner-answers],
+  2026-12-21 by the owner's answer in [owner answers][owner-answers],
   section `How the owner tries async-prompt, and the two libraries it builds on`.
 - Lifecycle phase:
   `Adopted`,
@@ -57,8 +56,7 @@ Only the project declares work complete (rule `SGO`).
   published 2026-11-30T18:04:55Z,
   license `MIT OR Apache-2.0`.
 - Source archive checked in validation:
-  tag `101` archive SHA-256
-  `772c374c8f0874a76ea6d7705c7cfa3018bda571c689584ff1b2b997f2b7f8c0`.
+  tag `101` archive SHA-256 `772c374c8f0874a76ea6d7705c7cfa3018bda571c689584ff1b2b997f2b7f8c0`.
 - Direct dependencies at tag `101`:
   `windows-collections`,
   `windows-core`,
@@ -110,8 +108,7 @@ then `windows-sys`,
 then `win-custody`,
 and said the vet had a source for only two of its seven weights.
 This choice is the separate action request the skill's section `Adoption boundary` waits for.
-It also keeps the owner's earlier 2026-12-21 choice
-in [owner answers][owner-answers],
+It also keeps the owner's earlier 2026-12-21 choice in [owner answers][owner-answers],
 section `The worker holds its own job object on Windows`,
 that the worker creates the job and assigns itself before starting children.
 
@@ -402,8 +399,7 @@ New candidates rejected because they cannot assign their own process:
   `verirun-platform` `0.4.0`,
   `warrantor` `1.0.0`,
   `weavatrix-lsp-client`,
-  `windows-spawn` `0.1.0` and
-  `with-limits` `0.2.0`.
+  `windows-spawn` `0.1.0` and `with-limits` `0.2.0`.
 
 .NET libraries rejected under the same decision:
 
@@ -413,8 +409,7 @@ New candidates rejected because they cannot assign their own process:
   `jobobject-net`,
   `jobobject-sharp` `1.1.0`,
   `managed-sandbox`,
-  `restricted-process-net` `2.0.0` and
-  `windows-job-api` `7.1.0`.
+  `restricted-process-net` `2.0.0` and `windows-job-api` `7.1.0`.
 
 Category mismatches rejected after category screening:
 
@@ -429,8 +424,7 @@ Category mismatches rejected after category screening:
   `tg123-jobobject`,
   `vsoft-process`,
   `win-safesubprocess`,
-  `wincage` and
-  `pueue`.
+  `wincage` and `pueue`.
 
 Candidates rejected earlier or at screening:
 
@@ -444,25 +438,21 @@ Candidates rejected earlier or at screening:
   `shayne/go-winpeg`,
   `pierrecoll/createjobobject`,
   `dsh-win-jobd`,
-  `agtop` and
-  `tcf`.
+  `agtop` and `tcf`.
 - Hits failing H4 because of license terms:
   `aretw0/lifecycle`,
   `aretw0/procio`,
   `cuenv-services`,
   `tirith-core`,
   `wht_corulix_process_win32` (AGPL),
-  `runmat-process-host` (Business Source License 1.1) and
-  `python_memory_limit` (CC-BY-SA-4.0).
+  `runmat-process-host` (Business Source License 1.1) and `python_memory_limit` (CC-BY-SA-4.0).
 - Hits with unavailable required source:
   `aphrody-proc`,
   `subc-jobobject`,
-  `cellos-host-windows` and
-  `bukowa/w32die`.
+  `cellos-host-windows` and `bukowa/w32die`.
 - Hits failing H1 or H2:
   `swarmsandbox` (placeholder with no job object),
-  `win-nice` and
-  `process-governor` (jobs without kill-on-close).
+  `win-nice` and `process-governor` (jobs without kill-on-close).
 - Standalone applications,
   CLIs and internal components rejected on category mismatch:
   `jobexec`,
@@ -483,11 +473,9 @@ Candidates rejected earlier or at screening:
   `headroom`,
   `goldshtn/jobrun`,
   `petrroll/jobexec`,
-  `processmaster` and
-  `runa`;
+  `processmaster` and `runa`;
   `standby`,
-  `oxmgr` and
-  `tman` make job objects for their own app lifetime but are not components for the design.
+  `oxmgr` and `tman` make job objects for their own app lifetime but are not components for the design.
 - Applications,
   editor or agent components and internal platform components rejected on category mismatch:
   `navigera`,
@@ -510,8 +498,7 @@ Candidates rejected earlier or at screening:
   `Justar96/bake`,
   `aubepkg/aube`,
   `pixelash459/discord-audio-bridge`,
-  `ainem-m/TotalSegmentatorWrapperForWin` and
-  `AayushhMishraa/rewind`.
+  `ainem-m/TotalSegmentatorWrapperForWin` and `AayushhMishraa/rewind`.
 - Hits whose Windows path has no job object with kill-on-close,
   or only kills by process group,
   PID,
@@ -556,8 +543,7 @@ Candidates rejected earlier or at screening:
   `KamelotWalker/quiet-kill-tree`,
   `happyx94/reap-tree`,
   `SHOTBOTik/win-proc-guard`,
-  `Chokqu/trexec` and
-  `zeta-process`.
+  `Chokqu/trexec` and `zeta-process`.
 - Wrappers delegating job ownership to another candidate:
   `crumbkit-process`,
   `qubit-command`,
@@ -565,8 +551,7 @@ Candidates rejected earlier or at screening:
   `offspring`,
   `omnia-sandbox`,
   `snp-proc`,
-  `crowsi-process-adapter` and
-  `sysprims-pty`.
+  `crowsi-process-adapter` and `sysprims-pty`.
 - `hcsshim` internal `jobobject`:
   a Go internal package other modules cannot import.
 
@@ -621,8 +606,7 @@ and `Registry query hits not entered` hold each candidate's evidence.
 ## Migration
 
 - Current state:
-  the PowerShell hook on Windows leaves a plain prompt because the job-object owner
-  was not chosen
+  the PowerShell hook on Windows leaves a plain prompt because the job-object owner was not chosen
   (`package/async-prompt/cli/src/hook_for_pwsh/hook_for_pwsh.ps1`),
   and the package README still says the library is being chosen.
   The accepted design now names `windows`
@@ -694,8 +678,7 @@ and `Registry query hits not entered` hold each candidate's evidence.
 - License and provenance on exit:
   `windows` is `MIT OR Apache-2.0`,
   compatible with `LGPL-3.0-or-later`,
-  and pinned to tag `101` and crates.io checksum
-  `fa86febe1d5f623619e56067e9c6f84c368cf94f9f36df738875a0dc5affd752`.
+  and pinned to tag `101` and crates.io checksum `fa86febe1d5f623619e56067e9c6f84c368cf94f9f36df738875a0dc5affd752`.
 
 ## Revisit triggers
 

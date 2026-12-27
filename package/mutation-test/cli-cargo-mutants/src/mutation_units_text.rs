@@ -2,8 +2,7 @@
 //!  Text trimming that matches JavaScript's `String.trim` for captured diagnostics.
 //! Why:
 //!  The TypeScript image and start-line helpers trim program output before printing it,
-//!  and the captured corpus includes a non-breaking space that Rust's default trim would
-//!  not remove in the same set.
+//!  and the captured corpus includes a non-breaking space that Rust's default trim would not remove in the same set.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -11,8 +10,7 @@
 //! ```
 
 /// What:
-///  `javascript_whitespace` reports whether one character is whitespace by JavaScript's
-///  `String.trim` rules.
+///  `javascript_whitespace` reports whether one character is whitespace by JavaScript's `String.trim` rules.
 /// Why:
 ///  Rust's `char::is_whitespace` includes NEL and omits the byte-order mark,
 ///  which differs from the ECMAScript whitespace set.

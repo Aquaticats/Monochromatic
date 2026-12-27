@@ -91,21 +91,17 @@ the spread of the five turns' ratios and the machine
 `availableProcessors` and `java.version`) beside its figures.
 It fails when the larger size took more than 3 times as long.
 The input doubles,
-so a pass over it takes about 2 times as long and work for every
-pair of declarations about 4 times;
-the bound of 3 lies between them and so tells
-a doubling from a square.
+so a pass over it takes about 2 times as long and work for every pair of declarations about 4 times;
+the bound of 3 lies between them and so tells a doubling from a square.
 Findings on deeply nested source would time detekt's own `@Suppress` search,
 which climbs to the file root for each finding,
-so the nested shape is documented
-throughout and reports nothing.
+so the nested shape is documented throughout and reports nothing.
 
 Measured on a rented Google Cloud n2-standard-2 with 2 vCPUs and 8 GiB of memory,
 Linux amd64,
 Java 21.0.13.1,
 on 2026-12-26 (five runs,
-each printing the spread of its
-five turns):
+each printing the spread of its five turns):
 
 - declarations with and without KDoc,
   200 and 400 blocks
@@ -161,8 +157,7 @@ The `allowOverride` rule option (default false) can let `override` members inher
 
 The committed [`BUILD`](BUILD) file defines this package's tasks.
 Run one with `pants --no-pantsd export-codegen //package/linter/kotlin:<task>`.
-The Gradle wrapper reads the locked JDK path from `chromapm.lock.json` when
-`JAVA_HOME` is unset or invalid,
+The Gradle wrapper reads the locked JDK path from `chromapm.lock.json` when `JAVA_HOME` is unset or invalid,
 so it finds the toolchain `chromapm` installed without a runner exporting it.
 
 ## Tests
@@ -262,11 +257,9 @@ of the local encrypted `.env.local.json` store.
 `FORBIDDEN_STRINGS_RULES`,
 `PNPM_CONFIG_STORE_DIR`,
 `SLINT_EMIT_DEBUG_INFO`
-and `SLINT_ENABLE_EXPERIMENTAL_FEATURES`
-are repository task settings that the package tasks already declare.
+and `SLINT_ENABLE_EXPERIMENTAL_FEATURES` are repository task settings that the package tasks already declare.
 `JAVA_HOME` does not need passing:
-`gradlew` finds the locked JDK from `chromapm.lock.json` when `JAVA_HOME`
-is unset or invalid,
+`gradlew` finds the locked JDK from `chromapm.lock.json` when `JAVA_HOME` is unset or invalid,
 and the workflow puts its installed JDK on `PATH`,
 which the generated target already copies.
 The generator copies `JAVA_HOME` into this package's Gradle targets anyway,

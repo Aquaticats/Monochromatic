@@ -26,17 +26,17 @@ the real binary,
 a manager logging to its journal at its own default level,
 and two installs at once.
 
-- **An install ends and leaves the marker;
+- An install ends and leaves the marker;
   the enabled path unit starts the one-shot service;
-  the pass removes the file first and then cleans.**
+  the pass removes the file first and then cleans.
 - **A second install that ends while the path unit is waiting starts one more pass**,
   which is the loop the answer describes,
   with one journal line per pass and its final status.
 - **A pass that cannot run at all stops at the service's own start limit**,
   and the path unit then shows failed.
-- **Two installs at once,
+- Two installs at once,
   with a wheel one of them has finished downloading and not yet opened,
-  lose that wheel**:
+  lose that wheel:
   the pass removes it,
   and that install ends with its tool's own error,
   exactly as `README.md` states.
@@ -358,7 +358,7 @@ and it exits 0 without removing the marker,
 so the manager started it again until the service's own start limit stopped the path unit,
 which is the same limit the arm above shows.
 
-**`systemd-analyze --user verify` could not read any unit file in that container**:
+`systemd-analyze --user verify` could not read any unit file in that container:
 it answered `Failed to open "/work", ignoring: Permission denied` and `Unit … not found` for a file it had just been
 given,
 and a trivial unit written for the control failed the same way,
@@ -393,7 +393,7 @@ one call at a time and with no other work in the container:
   after `systemctl --user exit`:
   each call ended in 0.004 and 0.005 s with status 1 and
   `Failed to connect to user scope bus via local transport: Connection refused`;
-- **the manager frozen by `SIGSTOP`**:
+- the manager frozen by `SIGSTOP`:
   each call ended **by itself** after 90.096 s and 90.087 s with status 1 and `Transport endpoint is not connected`.
 
 So the client ends every call by itself,

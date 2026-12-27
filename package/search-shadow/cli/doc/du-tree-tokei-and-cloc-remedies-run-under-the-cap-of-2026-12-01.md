@@ -101,7 +101,7 @@ search-shadow: stopped `tree <forest>` after 8388608 bytes of output (the shadow
   1 directory, 0 files
   ```
 
-**The row was corrected.**
+The row was corrected.
 `--filelimit N` does not filter the walk and does not count files:
 it stops at the first folder between the command line and the rest that holds more than N entries,
 and it answers the command line and the folders above it.
@@ -164,7 +164,7 @@ one line for HTML and no `|- JavaScript` row.
 Every `tokei` answer that reaches the cap is a per-file or machine-format one,
 so `-C` is not a way to read less of it.
 
-**The row was corrected.**
+The row was corrected.
 It now reads:
 
 ```text
@@ -233,7 +233,7 @@ where the same command printed its progress lines:
 13,043,364 bytes with them and 13,041,835 without,
 and both went to standard error.
 
-**The row was corrected.**
+The row was corrected.
 It now reads:
 
 ```text
@@ -262,26 +262,35 @@ It now reads:
 
 ## What was not verified, and why
 
-- **A `tree` remedy that bounds the answer without being useless.**
-  `--filelimit` on a tree whose top folder is wide answers one line,
-  and nothing in `tree --help` bounds how many lines a walk prints otherwise.
-  The row says so;
-  no option was found that does better.
-- **A `tokei` table answer that passes the cap.**
-  Reaching it with 80-character rows needs about 105,000 files;
-  the machine format was used instead,
-  and the doc says so.
-- **A `cloc --quiet` answer through the cap.**
-  The option drops lines that exist only on a terminal,
-  so there is no capped run it can shorten;
-  what it drops was measured through a pseudo-terminal instead.
-- **The other thirteen shadowed names under the cap.**
-  This round ran the four it was given.
-- **`monochromatic-lint`'s `rust/avoidable-closure` rule inside a capped scope.**
-  It failed there with `dylint-link` and the line `Error: environment variable not found: RUSTUP_TOOLCHAIN`,
-  the same failure the round of 2026-11-30 recorded
-  (`doc/troubleshooting/dylint-driver-build-needs-a-rustup-proxy-cargo.md`);
-  the same command outside a scope reported no finding.
+### A `tree` remedy that bounds the answer without being useless
+
+`--filelimit` on a tree whose top folder is wide answers one line,
+and nothing in `tree --help` bounds how many lines a walk prints otherwise.
+The row says so;
+no option was found that does better.
+
+### A `tokei` table answer that passes the cap
+
+Reaching it with 80-character rows needs about 105,000 files;
+the machine format was used instead,
+and the doc says so.
+
+### A `cloc --quiet` answer through the cap
+
+The option drops lines that exist only on a terminal,
+so there is no capped run it can shorten;
+what it drops was measured through a pseudo-terminal instead.
+
+### The other thirteen shadowed names under the cap
+
+This round ran the four it was given.
+
+### `monochromatic-lint`'s `rust/avoidable-closure` rule inside a capped scope
+
+It failed there with `dylint-link` and the line `Error: environment variable not found: RUSTUP_TOOLCHAIN`,
+the same failure the round of 2026-11-30 recorded
+(`doc/troubleshooting/dylint-driver-build-needs-a-rustup-proxy-cargo.md`);
+the same command outside a scope reported no finding.
 
 ## What was not run, and why
 
@@ -331,7 +340,7 @@ after `main` had moved the crate to `0.2.3-alpha.4`.
 
 ## What this round chose that its brief did not decide
 
-- **One fixture for all four tools instead of one per tool.**
+- One fixture for all four tools instead of one per tool.
   Way not taken:
   a small folder per tool,
   which cannot reach an 8 MiB answer for any of the four without a shape built for it anyway.
@@ -339,7 +348,7 @@ after `main` had moved the crate to `0.2.3-alpha.4`.
   9,030 folders and 4,400 files,
   82,332 KiB,
   and 900 levels of depth to make `du` and `cloc` print long lines.
-- **The capped `tokei` run is `--output json --files`.**
+- The capped `tokei` run is `--output json --files`.
   Way not taken:
   `tokei --files` over about 105,000 files,
   whose 80-character rows are the only way the plain table reaches the cap.
@@ -347,7 +356,7 @@ after `main` had moved the crate to `0.2.3-alpha.4`.
   a reader of this record has to know that `tokei`'s table cannot reach the cap,
   which the doc says;
   the benefit is a fixture a person can rebuild in a second.
-- **The measured table is committed beside a generator and a fixture builder.**
+- The measured table is committed beside a generator and a fixture builder.
   Way not taken:
   four hand-written assertions on the rows' wording.
   Cost:
@@ -355,8 +364,8 @@ after `main` had moved the crate to `0.2.3-alpha.4`.
   the benefit is that every number a row is held against is in the repository,
   re-derivable,
   and named with the command that took it.
-- **The two rows that narrow nothing keep the option,
-  with the reason it narrows nothing.**
+- The two rows that narrow nothing keep the option,
+  with the reason it narrows nothing.
   Way not taken:
   drop `-C/--compact` and `--quiet` from the rows altogether.
   Cost:

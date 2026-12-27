@@ -268,22 +268,22 @@ and the source history (`git log -S "type 7 is excluded" -- src/rules.ts`) found
 commit `c2facac8d455c87034f82639c900242de288aca0`).
 Its body cites the earlier issues 3437 and 3444 for the two halves of the same start-condition test.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes for marked 18.0.12 and older.
     The list-item end test deviated from CommonMark 0.31.2's type 7 limitation,
     which micromark 4.0.3 and cmark-gfm both implement (measured).
     Our own authoring debt contributed the hard-wrapped code span that turns the split into an inversion.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes.
     The minimal change is one regex,
     recorded inline below.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     CommonMark conformance is marked's stated goal,
     and the fix added spec files `html_closing_tag_following_list`,
     `html_inline_tag_in_list`,
     and `html_multiline_tag_following_list` under `test/specs/new`.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Moot for a filing,
     and checked anyway:
     `.github/ISSUE_TEMPLATE/Bug_report.md`,
@@ -292,11 +292,11 @@ Its body cites the earlier issues 3437 and 3444 for the two halves of the same s
     `.github/PULL_REQUEST_TEMPLATE/badges.md`,
     and `README.md` contain no ban on AI-assisted reports,
     and PR 4072 merged through the ordinary pull request flow.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Fixed already,
     released in 18.0.13 on 2026-09-12,
     and present in 18.1.1 (both verified with the harness).
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     No separate prototype is kept,
     because the minimal fix already exists upstream and ships in the current release.
     Re-deriving it would duplicate merged code.

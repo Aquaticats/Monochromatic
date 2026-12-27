@@ -2,8 +2,7 @@
 
 ## Symptom
 
-Recorded speech from a private `speech-dispatcher` used by Orca 51.2 contains
-unspoken markup around the words:
+Recorded speech from a private `speech-dispatcher` used by Orca 51.2 contains unspoken markup around the words:
 
 ```text
 <mark name="0:3"/>Yes <mark name="4:10"/>button
@@ -37,16 +36,12 @@ Versions:
 Orca 51.2 (rev `41ae4a543`),
 `speech-dispatcher` 0.12.1.
 
-The unit test
-`speech_record_log::tests::delivered_text_is_cleaned_to_the_spoken_words`
-checks
+The unit test `speech_record_log::tests::delivered_text_is_cleaned_to_the_spoken_words` checks
 `clean_delivered_text("<speak><mark name=\"0:3\"/>Yes <mark name=\"4:10\"/>button</speak>") == "Yes button"`.
-The real Orca integration test reads the speech over the control socket and asserts
-`Yes%20button` in the transcript.
+The real Orca integration test reads the speech over the control socket and asserts `Yes%20button` in the transcript.
 
 Working catalog:
-removing every `<mark name="..."/>` tag before storing the utterance leaves
-`Screen reader on.`,
+removing every `<mark name="..."/>` tag before storing the utterance leaves `Screen reader on.`,
 `Question dialogue dialog`,
 and `Yes button` in the records.
 
@@ -56,8 +51,7 @@ removing only `<mark name="__spd_` markers leaves Orca's
 
 ## Verified workarounds
 
-`package/nested-wayland-session/cli/src/speech_record_log.rs` removes any
-`<mark name="..."/>` element up to its `/>`
+`package/nested-wayland-session/cli/src/speech_record_log.rs` removes any `<mark name="..."/>` element up to its `/>`
 while keeping the rest of the text and then decodes text-mode entities.
 Tradeoff:
 a client that speaks literal SSML markup loses its index marks from the record,

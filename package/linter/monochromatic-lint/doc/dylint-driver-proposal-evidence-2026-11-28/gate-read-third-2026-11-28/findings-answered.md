@@ -77,7 +77,7 @@ The fourth revision ran no measurement.
 
 ### High 1: Answer I named a mechanism the repository's installer does not have
 
-**What I checked.**
+What I checked.
 Read whole:
 `package/mpm-shadow/cli/src/toolchain/model.rs` (`rustup_channel`,
 `expand_version`),
@@ -102,7 +102,7 @@ The finding's second half is right too:
 the record's "shared floating nightly" is the lock's dated entry,
 as its own next sentence says.
 
-**What the proposal changed.**
+What the proposal changed.
 Answer I's "How it works" now says a new installer step is needed and names what a yes leaves undecided
 (who adds the components,
 who moves the channel);
@@ -115,7 +115,7 @@ the first screen states it before anything else.
 
 ### High 2: the first-ranked answer was ranked on a state a fresh machine cannot have
 
-**What I ran.**
+What I ran.
 Fetched today's channel manifest and commit hash (08:04:48 -05:00):
 dated `2026-11-28`,
 compiler `c82ce1563 2026-11-27`.
@@ -137,7 +137,7 @@ with no findings (M12).
 Answer K1 returns the six findings with the variable (M15a arm C) and skips without it (M15a arms A and D).
 K1 inherits I's failure exactly when the lock reaches a compiler past what 6.4.0 supports (M16).
 
-**What the proposal changed.**
+What the proposal changed.
 M12,
 M15a and M16 are stated side by side with what state each stands for;
 M8's stale-channel result is no longer the basis of the first place;
@@ -150,7 +150,7 @@ no spread).
 
 ### High 3: the ranking's real reason was a preference, read from words it does not hold
 
-**What I checked.**
+What I checked.
 Read `doc/planning/toolchain-always-latest.md` section "Owner's words" whole,
 `doc/planning/rust-nightly-always-latest.md` (the three options and their ranking),
 and `doc/decision/rust-closure-lint-dylint.md` (the 2026-10-18 section,
@@ -168,7 +168,7 @@ it was not about pinning.
 and a pin was listed as not approved,
 which is neither approved nor refused.
 
-**What the proposal changed.**
+What the proposal changed.
 The owner's words are quoted whole with what each answered and whose gloss the parentheses are;
 the section on the record states what the record's "floating nightly" is;
 "do not pin" is gone from every attribution;
@@ -179,7 +179,7 @@ not produced as a result.
 
 ### Medium 1: what a breaking nightly returns, and who notices
 
-**What I checked.**
+What I checked.
 Read `check_package` and the processing-failure message in `src/closure_step_package.rs`,
 `driver_state` and `driver_gaps` in `src/closure_driver.rs`,
 and the daily update's package check in `doc/planning/toolchain-always-latest.md`
@@ -194,7 +194,7 @@ M16 arm B).
 The finding is right,
 and this revision could now measure what it asked for.
 
-**What the proposal changed.**
+What the proposal changed.
 Answer I states the return (status 2 per package,
 the message's shape,
 the first compiler error,
@@ -207,7 +207,7 @@ The "not known" item it named is gone.
 
 ### Medium 2: reasons for I over K1 that are not delivered results, and a timing with no spread
 
-**What I checked.**
+What I checked.
 Each reason the finding names,
 against M7,
 M8,
@@ -221,7 +221,7 @@ the driver directory's name is a coincidence of how Dylint names a library with 
 and K1's "cannot drift" is robustness,
 not delivery.
 
-**What the proposal changed.**
+What the proposal changed.
 The reasons are restated as delivery or cost,
 with the assumption (T) stated:
 K1 over K2 on whether the run happens at all (nothing installs K2's date,
@@ -233,7 +233,7 @@ The timing is withdrawn as a reason.
 
 ### Medium 3: the decisions as a set
 
-**What I checked.**
+What I checked.
 The criterion and its variable (`Decision 1`'s old criterion against Decision 2's subject),
 `driver_state`'s branches,
 `dylint-link`'s own read of `RUSTUP_TOOLCHAIN`
@@ -247,7 +247,7 @@ that option M and option E were used in the combinations list without ever being
 that four combinations were unnamed,
 and that two of the "cannot be built" reasons do not hold.
 
-**What the proposal changed.**
+What the proposal changed.
 "How the decisions depend on each other" states every dependence,
 including T's assumption and the lock's exported dated value (which was not measured);
 options M and E are removed rather than half-described,
@@ -265,7 +265,7 @@ not an impossibility.
 
 ### Medium 4: what rests on rustup installing what it is asked for
 
-**What I ran.**
+What I ran.
 M14 (three arms) and M15b,
 on rustup 1.29.3 (2026-11-11),
 the version the image and this machine carry:
@@ -288,7 +288,7 @@ and the case neither covered (a present toolchain missing a component) does add 
 The deprecated behaviour is still deprecated,
 and the supported step is the answer that does not depend on it.
 
-**What the proposal changed.**
+What the proposal changed.
 K1's first-use paragraph now says what the first use installs,
 names the deprecation and the supported step,
 and cites the itemised components;
@@ -301,7 +301,7 @@ became Decision 5's Part 5.
 
 ### Medium 5: Z over A resting on a pause, and question 7 not the owner's
 
-**What I checked.**
+What I checked.
 `gh issue view 6316 --comments` (reads only):
 both comments are under one account,
 and the second says "the project answered",
@@ -312,7 +312,7 @@ The review's own date evidence about the tool links is theirs and I did not re-c
 The finding is right that the attribution is not the session's to make and that half of question 7 is settled
 by source.
 
-**What the proposal changed.**
+What the proposal changed.
 Z over A now rests on delivery today (Z delivers with parts that exist and is measured;
 A has no route that compiles),
 not on the pause.
@@ -323,7 +323,7 @@ and question 7 is now about where the counts live.
 
 ### Medium 6: things read and not run, written as results
 
-**What I checked.**
+What I checked.
 Mechanism T (the container set the variable by hand;
 no `mise` task ran),
 option F under I (no kept offline driver build under I with a pre-filled registry),
@@ -332,7 +332,7 @@ and K1's components (M11's count).
 
 The finding is right on all four.
 
-**What the proposal changed.**
+What the proposal changed.
 Each is written as a design with the nearest measurement named,
 and all four are in "Inferred".
 K1's components are now measured rather than counted (M14,
@@ -340,7 +340,7 @@ M15b).
 
 ### Medium 7: the owner cannot decide from the first screen
 
-**What the proposal changed.**
+What the proposal changed.
 The file now opens with the seven questions,
 each with the recommended answer,
 its basis marked as measured,
@@ -351,7 +351,7 @@ The revision history and the finding-by-finding answers are out of the proposal 
 
 ### Medium 8: label-thin options, examples without results, decisions without rankings
 
-**What the proposal changed.**
+What the proposal changed.
 Every answer has "How it works",
 "What it changes for good",
 "What it gives up",
@@ -509,7 +509,7 @@ The second read's eighteen findings (2026-11-28) and where they stand:
   I's disqualification):
   closed by M7 and M8 for their states,
   and superseded by M15a and M12 for today's state.
-  **Changed:**
+  Changed:
   the earlier answer called M8 the measurement of I;
   this revision says M8 measured I on a stale channel and M12 measures it on today's compiler.
 - High 3 (sets not separable):
@@ -518,7 +518,7 @@ The second read's eighteen findings (2026-11-28) and where they stand:
   F is a complement and in no ranking.
 - Medium 1 (what changed since the rule last ran):
   the section of that name.
-  **Changed:**
+  Changed:
   its item 3 attributed the components to a plan row that puts them on the dated toolchain;
   the plan-row section now says so.
 - Medium 2 (statements with no kept line):
@@ -529,7 +529,7 @@ The second read's eighteen findings (2026-11-28) and where they stand:
   the shadow):
   "The machine's state" and Mechanism T and Design SH.
 - Medium 4 (options half-described):
-  **changed.**
+  changed.
   Its answer for Answer I was "the plan's row installs the components";
   the plan row installs them on the dated toolchain,
   and Answer I now needs a new step.
@@ -539,7 +539,7 @@ The second read's eighteen findings (2026-11-28) and where they stand:
 - Medium 6 (the seven questions):
   the questions are seven again,
   each answerable alone.
-  **Changed:**
+  Changed:
   the old question 7 (what the 6316 answer covers) is not the owner's;
   it is a record question,
   and the owner's seventh question is where the counts live.
@@ -548,7 +548,7 @@ The second read's eighteen findings (2026-11-28) and where they stand:
   including the daily update's package check.
 - Medium 8 (M3's facts):
   the counts and the wall times are in "The earlier rounds' measurements".
-  **Changed:**
+  Changed:
   the disk cost is now stated beside the provider answers,
   not only in a reply.
 - Low 1 to Low 6:
@@ -557,7 +557,7 @@ The second read's eighteen findings (2026-11-28) and where they stand:
   the text defects,
   the word "reproduced",
   the tool statements and the letters are all addressed in the body.
-  **Changed:**
+  Changed:
   its L5 dispute is settled by measurement (M14,
   M15b):
   the second read was wrong about rustup 1.28.0 and later,
@@ -753,8 +753,8 @@ and named so:
 
 ### What I chose that the brief did not decide
 
-- **The recommendation order,
-  K1 first.**
+- The recommendation order,
+  K1 first.
   The brief said to restate the ranking as results plus a preference;
   it did not say which answer should lead.
   I put K1 first because it is the only answer that returns findings on the compiler the channel carries today
@@ -765,7 +765,7 @@ and named so:
   the owner is asked to weigh a preference against a measured failure,
   and the proposal states that
   as the preference to confirm rather than as a result.
-- **Removing options M and E from the combinations list rather than describing them.**
+- Removing options M and E from the combinations list rather than describing them.
   The way not taken:
   describe M (cargo's `[env]` in the library's configuration) and E (a shipped driver asset) and rank them.
   Its cost:
@@ -773,19 +773,19 @@ and named so:
   the facts they carried (that `dylint-link` reads the variable itself,
   and that an asset built for one toolchain carries that toolchain's RUNPATH) are kept in the text,
   so a reader can ask for them again.
-- **Dropping the owner question about the 2026-11-23 comment.**
+- Dropping the owner question about the 2026-11-23 comment.
   The way not taken:
   keep it and ask the owner to interpret a text attributed to "the project".
   Its cost:
   a record question for the coordinating session now stands open in this file instead of in the owner's list.
-- **Adding a fifth part to Decision 5 (a run that checked nothing).**
+- Adding a fifth part to Decision 5 (a run that checked nothing).
   The record has four;
   the measurement (M14 arm A) showed a shape none of them catches.
   The way not taken:
   leave it as a "not known" limit.
   Its cost:
   the owner is asked about one more part than the record proposed.
-- **Keeping M13 in the evidence although its intended state failed.**
+- Keeping M13 in the evidence although its intended state failed.
   The component removal failed inside the container,
   so it measures K1's file with the components also on the channel.
   The way not taken:
@@ -793,7 +793,7 @@ and named so:
   Its cost:
   one more folder to read,
   with its state stated in `third-round-2026-11-28/README.md`.
-- **Not creating an issue for the silent pass.**
+- Not creating an issue for the silent pass.
   M14 arm A shows a run that checks nothing and exits 0;
   that is a defect of the linter's `Unknown` branch,
   not of this proposal.
@@ -802,7 +802,7 @@ and named so:
   Its cost:
   it is recorded here and in Decision 5,
   and the coordinating session decides whether to file it.
-- **Not repeating the 30-package M3 run.**
+- Not repeating the 30-package M3 run.
   The way not taken:
   re-run it today so the counts stand in one state.
   Its cost:
@@ -921,13 +921,13 @@ The section names below are the proposal's.
 
 ### High 1: question 1's recommendation holds in two states the first screen did not name
 
-**The finding.**
+The finding.
 "K1's lead over I in M12 against M15a exists only because the lock's compiler (`5f4effd57`,
 2026-11-13) is older than the channel's",
 and the second half:
 "what adding the components to this host's stale channel does to the channel" is not measured.
 
-**What I checked.**
+What I checked.
 
 - `../third-round-2026-11-28/m16/run.txt`:
   the library's file names `nightly-2026-11-28`,
@@ -955,7 +955,7 @@ and the second half:
   the second read's probe `../gate-read-second-2026-11-28/probe-daily-update-timer-and-lock-state.txt`
   shows it `disabled; inactive (dead)` now.
 
-**What holds.**
+What holds.
 Both halves.
 M16's arm B is the expiry:
 a file naming the channel's compiler returns the same `E0603` and status 2 as I.
@@ -964,7 +964,7 @@ And the compiler a fresh install resolves is not this host's channel's:
 No kept log shows what `rustup toolchain install --no-self-update nightly` and
 `rustup component add rustc-dev llvm-tools-preview rust-src --toolchain nightly` do to `5df8c02af`.
 
-**What changed.**
+What changed.
 
 - Question 1 on the first screen carries the expiry in the recommended sentence,
   the two measured compilers,
@@ -983,7 +983,7 @@ No kept log shows what `rustup toolchain install --no-self-update nightly` and
 
 ### Medium 1: the order K1 over K2 over I does not follow from M12, M15a and M16
 
-**The finding.**
+The finding.
 "What M12,
 M15a and M16 deliver" is "K1 over I while the lock lags,
 and K1 equal to I once it does not";
@@ -992,7 +992,7 @@ and the reason that a stale K1 file is safe,
 "which rustup keeps",
 is wrong because the lean cleaner removes it.
 
-**What I checked.**
+What I checked.
 
 - The three logs,
   as in High 1's list.
@@ -1010,12 +1010,12 @@ is wrong because the lean cleaner removes it.
   with `RUSTUP_TOOLCHAIN` naming an absent toolchain,
   the linter's version probe fails with one record at the configuration file and status 2.
 
-**What holds.**
+What holds.
 Every reason the read lists is a line read or a prediction,
 not a delivered result,
 and "which rustup keeps" is contradicted by the cleaner's own header.
 
-**What changed.**
+What changed.
 The ranking is restated as what is measured (three results),
 what that supports (K1 over I only while the lock lags;
 equal after),
@@ -1029,13 +1029,13 @@ and the order after a release is question 8's preference instead.
 
 ### Medium 2: the preference is not asked as a preference
 
-**The finding.**
+The finding.
 the read found the preference named only inside Decision 1's ranking;
 Question 1 said the wish "is implemented by the lock's daily move",
 while the timer is disabled;
 and K1 and K2 "put a package-local `rust-toolchain.toml` back" without saying so.
 
-**What I checked.**
+What I checked.
 
 - `mise.toml`:
   `[tasks."toolchain:update"]` runs mpm-shadow `update`;
@@ -1052,11 +1052,11 @@ and K1 and K2 "put a package-local `rust-toolchain.toml` back" without saying so
   the same arrangement,
   and "the package has no `rust-toolchain.toml` and no toolchain override of its own".
 
-**What holds.**
+What holds.
 All three.
 The lock moves only when a person runs `toolchain:update` today.
 
-**What changed.**
+What changed.
 
 - New question 8 and Decision 8 ask the preference,
   with the mechanism,
@@ -1071,11 +1071,11 @@ The lock moves only when a person runs `toolchain:update` today.
 
 ### Medium 3: "needs an installer step nobody has built" is stronger than the sources bear
 
-**The finding.**
+The finding.
 "The two functions act on whatever channel `packageId` names,
 and a test in the same package asserts exactly that for `nightly`".
 
-**What I checked.**
+What I checked.
 
 - `package/mpm-shadow/cli/src/toolchain/install_tests.rs`,
   `rust_components_and_targets_use_the_package_id_channel_that_was_installed`:
@@ -1089,7 +1089,7 @@ and a test in the same package asserts exactly that for `nightly`".
   the `rust` row:
   `packageId` is `{version}` and `env.RUSTUP_TOOLCHAIN` is `{version}`.
 
-**What holds.**
+What holds.
 The functions exist and take the channel;
 what is missing is a plan row that names it,
 a decision on what the lock and `env` record for it
@@ -1097,14 +1097,14 @@ a decision on what the lock and `env` record for it
 which is M17's shape),
 and an owner for moving the channel.
 
-**What changed.**
+What changed.
 Answer I's "How it works" names the two functions and the test,
 its cost and undecided list say what remains,
 and the plan-row section's sentence no longer says "a new installer step".
 
 ### Medium 4: the first screen does not let the owner answer, and four of five labels carry an error
 
-**The finding.**
+The finding.
 "no question lists its alternatives";
 and the four labels:
 question 1 joins arm C's findings to arm B's 87 s and says "for every package" where one package was measured,
@@ -1112,7 +1112,7 @@ question 2 claims the variable state of every measurement,
 question 3's "other answers" covers only I,
 question 5 counts four parts and then five with no recommendation per part.
 
-**What I checked.**
+What I checked.
 
 - `../third-round-2026-11-28/m15a/run.txt`:
   `arm B status 0 after 87s`,
@@ -1136,10 +1136,10 @@ question 5 counts four parts and then five with no recommendation per part.
   the skip and the processing failure are distinct branches,
   so a single "record and an exit status only for the causes the owner names" did not describe Decision 5's four recommendations.
 
-**What holds.**
+What holds.
 All four.
 
-**What changed.**
+What changed.
 Every item on the first screen names the answers it was chosen over,
 its basis as measured or not,
 and what a yes leaves undecided;
@@ -1149,13 +1149,13 @@ the four labels are corrected.
 
 ### Medium 5: M14 arm A is a defect, not a choice
 
-**The finding.**
+The finding.
 offering a "Leave it" option "asks the owner to choose that harm";
 "the state it ran in is not the recommended one,
 and the proposal does not say so";
 and "checked nothing" rests on a positive control.
 
-**What I checked.**
+What I checked.
 
 - `../third-round-2026-11-28/m14/run.txt` and `../scripts/m14-in-container.sh`:
   arm A runs `env -u RUSTUP_TOOLCHAIN RUSTUP_AUTO_INSTALL=0`,
@@ -1182,13 +1182,13 @@ and "checked nothing" rests on a positive control.
   gets no report from the compiler,
   prints no record and exits 0".
 
-**What holds.**
+What holds.
 All of it.
 The record points to the warning-level skip for a toolchain the machine lacks,
 because it is a prerequisite with a fix rustup itself prints,
 and keeps status 2 for a failure that is not a missing prerequisite.
 
-**What changed.**
+What changed.
 
 - Part 5 is a defect the work fixes without asking;
   "Leave it" is gone.
@@ -1207,19 +1207,19 @@ and keeps status 2 for a failure that is not a missing prerequisite.
 
 ### Medium 6: the file does not say which questions come first
 
-**The finding.**
+The finding.
 "It says Decisions 5 and 7 are independent and that 3 and 4 depend on 1,
 but never says which to answer first";
 and one sentence says every question "is answerable without the others".
 
-**What I checked.**
+What I checked.
 The proposal's "How the decisions depend on each other":
 Decision 1's ranking assumes Decision 2's T;
 Decision 3 and 4 deliver only under a compiler Dylint builds on;
 Decision 5 and 7 are independent.
 The owner-facing list's sentence at `:2224-2226`.
 
-**What I found.**
+What I found.
 The read's sorting holds,
 with one addition:
 question 8's preference belongs with questions 1 and 2,
@@ -1227,7 +1227,7 @@ because it decides which of question 1's answers to prefer.
 Question 4 can wait for the read's reason,
 and it also waits on question 1's compiler.
 
-**What changed.**
+What changed.
 A new "Which questions come first" section states the order;
 the "answerable without the others" sentence is gone;
 "How the decisions depend on each other" gives the reasons.
@@ -1457,20 +1457,20 @@ leaving part 5's silent pass as it is.
 
 ### What this revision chose that the brief did not decide
 
-- **Question 8 numbered last.**
+- Question 8 numbered last.
   The brief named the preference as a question of its own but not where it sits.
   Numbering it 1 would have renumbered all seven questions and their cross-references;
   it is numbered 8 and the first screen says it is answered with questions 1 and 2.
   The cost is that the number does not follow the reading order;
   the way not taken was a full renumber,
   which would have touched every "Decision N" and "question N" reference.
-- **The preference's recommendation.**
+- The preference's recommendation.
   The lock's dated name,
   on whether a move is recorded and repeatable.
   The way not taken was to recommend the channel on the owner's "always latest" words;
   that costs the record of a move,
   and the words do not say which mechanism.
-- **Part 5's recommendation.**
+- Part 5's recommendation.
   A processing failure,
   with the record's own answer (a warning skip for a missing prerequisite) stated beside it as a departure.
   The way not taken was to recommend the record's shape;

@@ -46,8 +46,7 @@ pub(super) struct Surveyed {
 
 /// What:
 /// `fn gone_folder_of(owners, tree) -> Option<PathBuf>` is what a build folder stands with
-/// (its checkout or its workspace's root)
-/// when that is confirmed gone.
+/// (its checkout or its workspace's root) when that is confirmed gone.
 /// Why:
 /// A checkout on a file system that may not be mounted is not gone.
 ///

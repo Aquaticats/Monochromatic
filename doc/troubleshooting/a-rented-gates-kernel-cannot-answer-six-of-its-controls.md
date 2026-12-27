@@ -183,8 +183,7 @@ A gate's containers run on the machine's kernel,
 so the machine is made from the catalogue image whose kernel answers those calls:
 `RENTED_GATE_GUEST_IMAGE = 'Ubuntu 26.04'`
 (`package/git-policy/cli.container-tests/src/rented_options_machine_image.rs`).
-The recipe receives it as `--guest-image` on the cloud backend in
-`gate_machine_create_words` in the same file,
+The recipe receives it as `--guest-image` on the cloud backend in `gate_machine_create_words` in the same file,
 which is a catalogue image name and not the custom template `--image` names.
 `Beam` and `libvirt` boot their own default `Ubuntu 24.04` image instead,
 and the four everyday rented actions keep the recipe's default image

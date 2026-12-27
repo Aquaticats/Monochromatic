@@ -106,8 +106,7 @@ fn holds_own_break(
 ///  A join the shipped guards allow,
 ///  with the width of the line it writes and the text it takes from the following line.
 /// Why:
-///  The class of a break at no boundary applies the join and counts the width several joins in one
-///  pass together,
+///  The class of a break at no boundary applies the join and counts the width several joins in one pass together,
 ///  so both measurements travel beside the range.
 ///
 /// In TS you'd write (pseudocode):

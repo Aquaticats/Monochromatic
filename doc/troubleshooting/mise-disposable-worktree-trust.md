@@ -137,18 +137,18 @@ A missing override returns to ordinary state and can reproduce the error.
 
 ### Upstream filing decision
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   Mise rejected an untrusted executable config path exactly as its trust documentation describes.
-- **Can upstream fix it?**
+- Can upstream fix it?
   No fix is needed.
   `MISE_STATE_DIR` provides the required disposable-state boundary.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Yes.
   The directory reference explicitly documents state-directory override and trust storage.
-- **Will they likely fix it?**
+- Will they likely fix it?
   Not applicable because the behavior is intentional.
-- **Have we prototyped a minimal compatible fix?**
+- Have we prototyped a minimal compatible fix?
   Yes for local operation:
   isolated trust plus the same isolated state on execution passes the positive control.
 

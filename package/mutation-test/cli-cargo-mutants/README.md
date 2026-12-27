@@ -865,8 +865,7 @@ limits,
 baseline run and skip,
 proof,
 failures,
-one-pass and two-pass
-runs,
+one-pass and two-pass runs,
 scope listing and coverage,
 image build bounds,
 and task command and inline-source runs.
@@ -931,7 +930,6 @@ for example `native:mutation:parallel` in the git-policy package.
 
 The [Git wrapper port](../../../doc/decision/git-wrapper-typescript-port-and-current-scope.md)
 adds an independent Rust crate here.
-Run its Rust tests with
-`pants --no-pantsd export-codegen //package/mutation-test/cli-cargo-mutants:rust.test`.
+Run its Rust tests with `pants --no-pantsd export-codegen //package/mutation-test/cli-cargo-mutants:rust.test`.
 These tests do not start a campaign.
 Existing TypeScript consumers remain on their current implementation.

@@ -6,7 +6,7 @@ and holds the record of the drive searches and the owner's answers behind them.
 
 ## The cap now
 
-**There is no agent count.**
+There is no agent count.
 The waiting-brief starter reads no level and starts each waiting brief as soon as it is queued.
 A loaded computer holds back no start of an agent,
 only heavy commands here (`AGENTS.md` rules `LXO` and `SNB`).
@@ -21,12 +21,12 @@ The levels and the searches below are the record of past measurements,
 not caps;
 none gates a run now.
 
-**On the new drive 20 was not a cap.
+On the new drive 20 was not a cap.
 It was the first level of the search under "What counts as the ceiling",
 which doubles from there until a level fails.
 Until that search found the drive's ceiling,
 no run waited for a disk cap:
-each provider pool's measured limit bounded its own runs.**
+each provider pool's measured limit bounded its own runs.
 The owner on 2026-11-19,
 after a session wrote that ZFS runs still count against "the cap" here:
 "The real limit is the agent cap?
@@ -168,7 +168,7 @@ the last level that held,
 and goes no lower without the owner.
 Level seventeen failed at 02:47:00 on 2026-11-14;
 the probe runs on for readings only and ends on none of them.
-**The search stopped measuring the count before it ended.**
+The search stopped measuring the count before it ended.
 The failing pairs at eighteen and seventeen came with sixteen and seventeen agents going,
 at or one above the count of the level that held,
 and after the daily update had ended.
@@ -613,7 +613,7 @@ one line a minute:
   write-and-sync 1 ms on the home drive and 2 ms on the build volume,
   `full avg60` 4.42).
   The hour of the level counts from there.
-- **Held.**
+- Held.
   Sixty readings from 10:56:44 to 11:55:48,
   fifty-seven of them with four units going and three with three.
   Write-and-sync on the home drive:
@@ -657,7 +657,7 @@ one line a minute:
   A lock held by another agent's build is a wait on a neighbour,
   not on a drive;
   it is written here because it grows with the count.
-- **Held.**
+- Held.
   The reading after the 5,901 ms one,
   at 12:58:07 with eight units going,
   took 1 ms on the home drive:
@@ -760,7 +760,7 @@ one line a minute:
   3,059 at 13:33:18),
   where the hour at eight had 358 ms as its slowest.
   One reading is over the bound and the one after it is not.
-- **These readings cannot be put down to the agents alone**:
+- These readings cannot be put down to the agents alone:
   every one of them falls while a sizing walk of the session doing the search ran on the build volume
   (the scratch walk to 13:15:18,
   the worktree walk from 13:16:06,
@@ -778,7 +778,7 @@ one line a minute:
   and over one second four times:
   1,261 ms at 13:36:21,
   2,597 at 13:38:22,
-  **10,419 at 13:40:25**
+  10,419 at 13:40:25
   and **7,130 at 13:51:37**.
   Two readings over the bound,
   never two in a row,
@@ -880,7 +880,7 @@ one line a minute:
   one of them waiting for the branch it builds on.
   Whether thirty-two can be reached with real work is not settled by that count:
   reviews of the branches that finish add entries.
-- **The hour that judges this level**:
+- The hour that judges this level:
   probe readings from 16:11:15 to 17:10:33,
   sixty of them,
   one a minute,
@@ -958,8 +958,8 @@ one line a minute:
   and is read by the counts it holds:
   a count that stays near twenty is a reading at twenty,
   not thirty-two held.
-- **The pools bound the count at about twenty-five,
-  and the owner keeps it so.**
+- The pools bound the count at about twenty-five,
+  and the owner keeps it so.
   A run that names no model goes to one open pool,
   `neuralwatt-flex`,
   which takes twenty,
@@ -1012,7 +1012,7 @@ one line a minute:
   and readings taken during that deletion cannot be put down to the agents alone.
   The deletion takes its own write-and-sync reading of both drives before each shard,
   recorded in the same readings file with a `during` field and no agent count.
-  **The hour that judges this level starts when the deletion has ended.**
+  The hour that judges this level starts when the deletion has ended.
 
 #### The hour that judges, 2026-11-13T18:51:10-05:00 to 19:49:23-05:00
 
@@ -1022,8 +1022,8 @@ read by the coordinating session from the probe's own file
 summarised by `summarise-the-probe-readings-between-two-times.ts` beside it).
 Neither the sizing walk nor the deletion ran in this hour.
 
-- **What was going was twenty to twenty-two agent units,
-  not thirty-two.**
+- What was going was twenty to twenty-two agent units,
+  not thirty-two.
   59 readings,
   one a minute;
   the count of `pi-*.service` units at each:
@@ -1062,8 +1062,8 @@ Neither the sizing walk nor the deletion ran in this hour.
   Two ended `driver-failed` by the defect of issue 6299,
   each with its work done,
   before its fix reached `main` at 19:36:16.
-- **By the criterion,
-  twenty to twenty-two agents held for an hour on this disk.**
+- By the criterion,
+  twenty to twenty-two agents held for an hour on this disk.
   That is the highest count this file holds an undisturbed hour for.
   The ceiling is not found:
   no count above twenty-five can be reached while the pools stay as they are,
@@ -1080,10 +1080,10 @@ measured by the coordinating session.
 No probe of the drives ran in this hour:
 the last reading before it is of 2026-11-13T19:49:23-05:00.
 
-- **Agents**:
+- Agents:
   22 agent units going at 00:59,
   the count of the judged hour.
-- **First answers**
+- First answers
   (`time-to-first-answer-of-each-pi-run-started-since.ts`,
   runs started since 23:15):
   seventeen runs,
@@ -1092,7 +1092,7 @@ the last reading before it is of 2026-11-13T19:49:23-05:00.
   six of them in over a minute,
   none over the 120 s that fails a level.
   In the judged hour the slowest was under 75 s.
-- **The user service manager**
+- The user service manager
   (`~/temp/agent/disk-ceiling-search-by-agent-count-2026-11-13/keep/slow-answers-of-the-user-service-manager.jsonl`):
   29 slow answers asked between 00:16 and 00:56,
   from 7,600 ms to 73,292 ms;
@@ -1102,13 +1102,13 @@ the last reading before it is of 2026-11-13T19:49:23-05:00.
   the kernel's full I/O stall over ten seconds from 3 to 40 percent,
   and the journal daemon is in uninterruptible sleep in most.
   These figures fail no level.
-- **What it did to work**:
+- What it did to work:
   five of 49 commits through the wrapper took over five seconds
   (`doc/handover/cli-git-rust-implementation.md`,
   the section of 2026-11-14T00:58:17-05:00),
   one of them 19.8 s between the manager logging a unit started and the program's first line.
   By the owner's answer under "What counts as the ceiling" a slow commit is no symptom.
-- **By the criterion the level still holds**
+- By the criterion the level still holds
   (no longer so:
   the probe started at 01:00 failed the level at 01:10:30,
   see "Levels 32 and 24 fail on the home drive,
@@ -1140,7 +1140,7 @@ Not final and not approved;
 measured by the coordinating session.
 The cause is not established and none is claimed.
 
-- **The readings**
+- The readings
   (`keep/probe-readings.jsonl`;
   home drive write-and-sync in ms,
   agents going beside each):
@@ -1161,13 +1161,13 @@ The cause is not established and none is claimed.
   The build volume in the same readings:
   2 to 178 ms,
   once 2,553 ms.
-- **Level thirty-two fails at 01:10:30**:
+- Level thirty-two fails at 01:10:30:
   two readings in a row over five seconds
   (132,701 ms and 10,339 ms) with twenty and twenty-one agents going.
   The rule gives twenty-four.
   The filling unit that had run since 17:12 ended at 01:12:16;
   one at level twenty-four was started at 01:16:46.
-- **Level twenty-four fails at 01:18:45**:
+- Level twenty-four fails at 01:18:45:
   37,279 ms at 01:17:36 and 40,119 ms at 01:18:45,
   two readings in a row,
   both after the filling unit was at twenty-four,
@@ -1187,13 +1187,13 @@ The cause is not established and none is claimed.
   The probe runs again since 01:21:42
   (`disk-ceiling-probe-level-20-since-the-filler-is-at-20-20261114T0122`,
   eight hours).
-- **The count did not change between the level that held and the two that failed**:
+- The count did not change between the level that held and the two that failed:
   the judged hour of level thirty-two
   (2026-11-13 18:51 to 19:49) had twenty to twenty-two agents and no slow reading twice in a row;
   both failures have twenty to twenty-two.
   So the label on the level discriminates nothing here,
   and what does is not known.
-- **Running in the failing hour and not in the judged one**:
+- Running in the failing hour and not in the judged one:
   `toolchain-daily-update.service`
   (its timer fired 00:16:25,
   the service started 00:16:48 and was still in its start step at 01:20:49;
@@ -1215,7 +1215,7 @@ The cause is not established and none is claimed.
   (in `auto-restart` at 01:19),
   `rclone-bisync-garage` 01:00:36.
   None of these is shown to be the cause.
-- **Who used the home device in one minute of it**
+- Who used the home device in one minute of it
   (01:17:21 to 01:18:21,
   from each unit's `io.stat` under the user manager's `app.slice`;
   `keep/home-drive-bytes-by-unit-over-one-minute-2026-11-14T0617.txt`;
@@ -1230,10 +1230,10 @@ The cause is not established and none is claimed.
   so the writes of the user's units do not explain it;
   reads,
   system units and the filesystem's own work are not told apart by this sample.
-- **Against the other half of the criterion**:
+- Against the other half of the criterion:
   no Pi run went without a first answer for 120 s,
   and none ended on a disk error.
-- **Not done yet**:
+- Not done yet:
   the control reading,
   the same count with the daily update ended,
   to see whether the stalls go with it.
@@ -1247,7 +1247,7 @@ Not final and not approved;
 measured by the coordinating session.
 The cause is not established and none is claimed.
 
-- **The readings at level twenty**
+- The readings at level twenty
   (home drive write-and-sync in ms,
   agents going beside each;
   the filling unit was at twenty from 01:21:35):
@@ -1265,7 +1265,7 @@ The cause is not established and none is claimed.
   01:41:00 57,262 (18).
   The build volume in the same readings:
   6 to 47 ms.
-- **Level twenty fails at 01:41:00**:
+- Level twenty fails at 01:41:00:
   143,475 ms and 57,262 ms,
   two readings in a row,
   with twenty and eighteen agents going.
@@ -1278,7 +1278,7 @@ The cause is not established and none is claimed.
   the probe runs again since then
   (`disk-ceiling-probe-level-18-since-the-filler-is-at-18-20261114T0142`,
   eight hours).
-- **What else ran in those minutes**:
+- What else ran in those minutes:
   `toolchain-daily-update.service` until 01:40:01,
   so the first of the two readings falls wholly inside it
   and the second began about three seconds after it ended;
@@ -1290,7 +1290,7 @@ The cause is not established and none is claimed.
   (26 files,
   4,112 lines).
   None of these is shown to be the cause.
-- **The control hour starts here**:
+- The control hour starts here:
   the daily update has ended,
   so readings from 01:42 on are the same machine without it.
   If the stalls stop while eighteen to twenty agents go,
@@ -1306,7 +1306,7 @@ Not final and not approved;
 measured by the coordinating session.
 No cause is claimed.
 
-- **The readings at level eighteen**
+- The readings at level eighteen
   (home drive write-and-sync in ms,
   agents going beside each;
   the daily update ended at 01:40:01):
@@ -1320,7 +1320,7 @@ No cause is claimed.
   01:54:55 24,317 (16).
   The build volume in the same readings:
   6 to 62 ms.
-- **Level eighteen fails at 01:54:55**:
+- Level eighteen fails at 01:54:55:
   141,638 ms and 24,317 ms,
   two readings in a row,
   with seventeen and sixteen agents going.
@@ -1336,18 +1336,18 @@ No cause is claimed.
   (`doc/handover/cli-git-rust-implementation.md`,
   the section of 2026-11-14T02:05:16-05:00:
   a lock left in Pi's folder stopped every new start).
-- **What the control showed**:
+- What the control showed:
   five stalls of 24 to 142 s came after the daily update had ended.
   So the stalls do not go with the daily update,
   and the question kept for the owner about hours that hold it is withdrawn.
-- **The count**:
+- The count:
   every other reading at this level is a stall,
   with sixteen to eighteen agents going.
   The level that held its hour on 2026-11-13 from 18:51 to 19:49 had twenty to twenty-two.
   Fewer agents and more stalls:
   the criterion keeps failing and the count does not explain it.
-- **A lead,
-  read from the system's journal and not tested**:
+- A lead,
+  read from the system's journal and not tested:
   `snapper-cleanup.service` started at 00:00:07 and was still running at 01:55:53.
   At 00:14:49 it logged the deletion of a batch of snapshots of the root configuration in one second
   (numbers 11 to 22 among them;
@@ -1367,7 +1367,7 @@ No cause is claimed.
   These are system units:
   this session stops none of them and cannot read their I/O
   (the per-unit sample of 01:17 covers the user's units only).
-- **What would test the lead**:
+- What would test the lead:
   readings after the cleanup has ended;
   and whether a night without it stalls.
   Both are readings the probe gives if it is left running.
@@ -1378,7 +1378,7 @@ Not final and not approved;
 measured by the coordinating session.
 No cause is claimed.
 
-- **The readings at level seventeen**:
+- The readings at level seventeen:
   forty,
   one a minute where the minute before did not stall,
   from 02:03:18 to 02:47:00,
@@ -1402,7 +1402,7 @@ No cause is claimed.
   (02:11:42 1,408;
   02:12:43 3,172;
   02:24:41 2,271).
-- **Level seventeen fails at 02:47:00**:
+- Level seventeen fails at 02:47:00:
   6,462 ms and 7,204 ms,
   two readings in a row.
   It had stood for forty-four minutes,
@@ -1411,7 +1411,7 @@ No cause is claimed.
   (seven in forty readings against four in eight,
   the longest 33 s against 142 s);
   one level's readings do not say whether that is the count or the night moving on.
-- **What was done**:
+- What was done:
   the filling unit at seventeen was stopped at 02:48:16 and one at sixteen started in the same second
   (`fill-free-places-and-put-ended-reviews-back-at-level-16-20261114T024816`,
   eight hours,
@@ -1423,7 +1423,7 @@ No cause is claimed.
   the probe script takes `readings-only` as a third argument and then never ends on slow readings),
   into the same log,
   `keep/probe-readings.jsonl` of the search's scratch folder.
-- **The lead still stands untested**:
+- The lead still stands untested:
   at 02:48:37 `snapper-cleanup.service` was still running
   (since 00:00:07),
   and `snapper-timeline.service` too
@@ -1454,7 +1454,7 @@ two things changed in the same hours.
   (`systemctl show`,
   `InactiveEnterTimestamp`).
   The last slow reading is six minutes and fifty seconds before that.
-- **What also changed**:
+- What also changed:
   no Pi run was started from 04:00:14 on
   (a queue entry that failed every start;
   `doc/handover/cli-git-rust-implementation.md`,
@@ -1463,7 +1463,7 @@ two things changed in the same hours.
   The hour from 04:00 to 05:00 had the most slow readings of the night's last three with the count already falling,
   which speaks for the cleanup and against the count;
   it does not separate them.
-- **What would separate them**:
+- What would separate them:
   sixteen agents going with no cleanup running,
   which the day gives once the places are full again;
   and the next cleanup,
@@ -1477,7 +1477,7 @@ two things changed in the same hours.
 Not final and not approved;
 measured by the coordinating session.
 
-- **To 09:22:48**:
+- To 09:22:48:
   twenty-nine readings,
   the agents going rising from five to seventeen as the places filled.
   One slow reading of the home drive:
@@ -1489,8 +1489,8 @@ measured by the coordinating session.
   at 09:03:44.
   Never two slow readings in a row,
   so the level stands.
-- **A reading above the level:
-  twenty-eight agents from 09:43 to 09:45**
+- A reading above the level:
+  twenty-eight agents from 09:43 to 09:45
   (the probe's last four readings to 09:45:58,
   and `systemctl` at 09:44:26 and 09:45:50),
   four over twenty-four,
@@ -1500,7 +1500,7 @@ measured by the coordinating session.
   none slow,
   the home drive 204 ms at most.
   Nothing was stopped.
-- **What that reading says about the lead**:
+- What that reading says about the lead:
   a stall of the same kind,
   shorter,
   with no snapshot cleanup running and fewer agents than any level that failed.
@@ -1533,7 +1533,7 @@ and a correction of its own earlier count.
   on the home drive 7,754 ms at 08:55:36 with eight units going and 5,536 ms at 12:48:16.
   The agent units going at those readings were 19 to 24,
   the providers' pools and not the cap holding the count.
-- **Correction.**
+- Correction.
   The sections of 14:37:32 and 14:41:29 in this file,
   and what was told to the owner at 14:27 and 14:41,
   said that four of 266 readings from 10:00 to 14:27 took a second or more.
@@ -1554,7 +1554,7 @@ readings of the probe's second eight hours at twenty-four,
 taken by the coordinating session from `keep/probe-readings.jsonl`
 of `~/temp/agent/disk-ceiling-search-by-agent-count-2026-11-13/`.
 
-- **Level twenty-four fails at 00:31:09**:
+- Level twenty-four fails at 00:31:09:
   the home drive's write-and-sync took 14,892 ms at 00:29:54 and 7,722 ms at 00:31:09,
   with 23 agents going at both,
   load average 25 over one minute,
@@ -1565,8 +1565,8 @@ of `~/temp/agent/disk-ceiling-search-by-agent-count-2026-11-13/`.
   `snapper-cleanup.service` had been running since 00:00:11
   (`systemctl show`,
   read at 00:31) and had last ended at 05:15:35 the morning before.
-- **The seven and a half hours before it held,
-  with single long stalls**:
+- The seven and a half hours before it held,
+  with single long stalls:
   450 readings at this level from 16:54:54,
   47 of them a second or more on either drive,
   eight of those after the cleanup began.
@@ -1576,7 +1576,7 @@ of `~/temp/agent/disk-ceiling-search-by-agent-count-2026-11-13/`.
   15,519 ms at 19:33:43 with 24.
   None was followed by a second slow reading,
   so none ended the level.
-- **What this does and does not show**:
+- What this does and does not show:
   the one failing pair of this level's sixteen hours came with the cleanup running,
   as the failing pairs of the night before did;
   single stalls of fifteen to twenty-four seconds came without it.
@@ -1591,7 +1591,7 @@ of `~/temp/agent/disk-ceiling-search-by-agent-count-2026-11-13/`.
   18 at ten;
   at two the count timed out),
   and 23 at the failing pair.
-- **What was done**:
+- What was done:
   the filling unit was stopped between two of its rounds and started at level twenty at 00:32:16,
   the probe with it.
   22 agents were going at 00:32:29;
@@ -1609,7 +1609,7 @@ Not final and not approved:
 the twelve readings of level twenty,
 taken by the coordinating session from the same file.
 
-- **Level twenty fails at 00:44:03**:
+- Level twenty fails at 00:44:03:
   the home drive took 2,198 ms at 00:41:54,
   6,277 ms at 00:42:57
   and 21,599 ms at 00:44:03,
@@ -1619,13 +1619,13 @@ taken by the coordinating session from the same file.
   each followed by a reading of one millisecond.
   The build drive took 6 to 13 ms throughout.
   `snapper-cleanup.service` was still running at 00:44:34.
-- **The stalls came with low I/O pressure,
-  not high**:
+- The stalls came with low I/O pressure,
+  not high:
   the kernel's `some` pressure over ten seconds read 0.27 to 0.45 percent at the three last readings
   and 2 to 3 percent at the two earlier slow ones,
   against 5 to 12 percent at the fast readings between.
   An earlier wording here read that as little waiting on the drive during a stall.
-  **That reading is withdrawn**
+  That reading is withdrawn
   (2026-11-15T01:02:00-05:00):
   the probe samples `/proc/pressure/io` before it writes
   (`probe-write-and-sync-on-both-drives-every-minute.ts`,
@@ -1633,7 +1633,7 @@ taken by the coordinating session from the same file.
   so the figure describes the ten seconds before a stall and says nothing of the stall;
   and the 59,474 ms reading of 00:57:33 began at 25 percent,
   the highest of the night.
-- **What was done**:
+- What was done:
   the probe was started at level eighteen at 00:44:53.
   The filling unit was restarted at eighteen at 00:50:55,
   six minutes later than the probe:
@@ -1653,7 +1653,7 @@ Not final and not approved:
 the eleven readings of level eighteen and what was read beside them,
 by the coordinating session.
 
-- **Level eighteen fails at 00:57:33**:
+- Level eighteen fails at 00:57:33:
   the home drive's write-and-sync begun at 00:54:43 took 109,241 ms,
   and the next,
   begun at 00:57:33,
@@ -1662,13 +1662,13 @@ by the coordinating session.
   Before them at this level:
   3,367 ms at 00:46:53 and nine readings of 2 to 369 ms.
   The build drive took 6 to 151 ms throughout.
-- **The level was never at eighteen**:
+- The level was never at eighteen:
   19 or 20 agents were going at every one of its readings,
   as 20 to 22 were at level twenty's.
   So tonight's three failures are readings at 19 to 23 agents during the cleanup,
   and say nothing of whether 18,
   20 or 24 agents can be carried.
-- **Two commits waited on the commit service across those readings**:
+- Two commits waited on the commit service across those readings:
   in the main checkout,
   under `0.6.1-alpha.37`,
   `fd002ed513` (landed 00:54:32) and `5a7c6c0d03` (landed 00:57:12) each printed that the service had not answered in ten seconds,
@@ -1676,7 +1676,7 @@ by the coordinating session.
   `origin` held `5a7c6c0d03` at 01:00:59.
   The repository is on the build drive,
   which answered in 10 ms and 78 ms at those readings.
-- **What the snapshot cleanup logged**
+- What the snapshot cleanup logged
   (`journalctl --unit=snapper-cleanup.service`,
   read at 01:01):
   started 00:00:11;
@@ -1691,14 +1691,14 @@ by the coordinating session.
   The night before,
   by this record,
   a batch was deleted at 00:14:49 and the first level failed at 01:10:30.
-- **Quota groups are on for the home filesystem and off for the build one**:
+- Quota groups are on for the home filesystem and off for the build one:
   `/sys/fs/btrfs/1bb3d23e-ec16-473a-b932-0deb3c450b94/qgroups` exists and holds 39 entries
   (the filesystem of `/var/home`,
   `/dev/dm-1`);
   `/sys/fs/btrfs/01c308e7-06fa-4737-8a7b-3bb5fcba871d/qgroups` does not exist
   (`/dev/mapper/crypt_sda`,
   the repository's).
-- **The kernel logged no drive or filesystem error**:
+- The kernel logged no drive or filesystem error:
   `journalctl --dmesg` since 00:00 holds 31 lines,
   none naming `nvme`,
   `ata`,
@@ -1706,14 +1706,14 @@ by the coordinating session.
   an I/O error,
   a reset or a blocked task
   (the six newest are SELinux mount notices).
-- **What this is and is not**:
+- What this is and is not:
   evidence for the owner's question about the cap,
   each line read once tonight.
   The stalls follow a batch deletion of snapshots on a filesystem that keeps quota groups,
   on two nights;
   no measurement here separates that from the count of agents or from the drive itself,
   and single stalls of fifteen to twenty-four seconds came the evening before with no cleanup running.
-- **What was done**:
+- What was done:
   the filling unit was restarted at seventeen at 01:00:44 and the probe at 01:00:46.
   19 agents were going;
   none was stopped.
@@ -1724,12 +1724,12 @@ Not final and not approved:
 the readings of level seventeen so far,
 taken by the coordinating session from the same file.
 
-- **`snapper-cleanup.service` ended at 01:45:02**
+- `snapper-cleanup.service` ended at 01:45:02
   (`systemctl show`;
   its last journal lines are "Running empty-pre-post cleanup for 'root'" and "Running 'btrfs qgroup clear-stale /var/home/.snapshots'").
   It had run since 00:00:11,
   an hour and three quarters.
-- **Until it ended**:
+- Until it ended:
   43 readings at this level from 01:00:46,
   ten of them a second or more on either drive,
   none twice in a row on one drive over five seconds,
@@ -1742,14 +1742,14 @@ taken by the coordinating session from the same file.
   The build drive took 1.5 to 7.1 s at seven readings between 01:24 and 01:44,
   the minutes in which the wrapper's whole suites and a container gate ran there.
   16 to 19 agents were going.
-- **After it ended**:
+- After it ended:
   39 readings from 01:45:04 to 02:23:05,
   none a second or more,
   the slowest 116 ms.
   12 to 17 agents were going,
   a container gate ran from 02:00 to 02:17,
   and the machine's daily toolchain update ran throughout.
-- **What this does and does not show**:
+- What this does and does not show:
   on two nights running the long stalls of the home drive stopped within minutes of the cleanup's end
   (this section,
   and "The stalls end within seven minutes of the snapshot cleanup's end" for the night before).

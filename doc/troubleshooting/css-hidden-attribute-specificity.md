@@ -152,17 +152,17 @@ The behaviour is a documented feature of the CSS cascade,
 not a browser defect.
 Walking the filing constraints:
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No. CSS Cascade Level 5 specifies source-order tie-breaking;
    every engine implements it identically.
-- **Can upstream fix it?**
+- Can upstream fix it?
   No. The specifier behaviour is part of the spec;
    changing it would break every existing site.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Yes.
    `[hidden]` is a standard attribute and the UA rule is correctly applied;
    user stylesheets override it by spec.
-- **Have we prototyped a minimal fix?**
+- Have we prototyped a minimal fix?
   N/A.
    The fix is at our boundary (source order in `styles.ts`).
 

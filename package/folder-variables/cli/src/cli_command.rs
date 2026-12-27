@@ -39,6 +39,7 @@ use clap::{
 #[derive(Debug, Parser)]
 #[command(
     name = "folder-variables",
+    version,
     about = "Sets a project's variables after cd, within the person's allowed pairs of patterns."
 )]
 pub struct Cli {

@@ -37,6 +37,9 @@
 //!   every state that prevents the command,
 //!   with its exit code and the sentence a person reads.
 //!
+//! - `cancel_refusal_message.rs`:
+//!   the sentence a person reads for one refusal.
+//!
 //! - `the_pointer_refusal_as_a_cancel_refusal.rs`:
 //!   the pointer refusal as the cancel command's own.
 //!
@@ -72,6 +75,11 @@
 //!
 //! - `the_reversing_request.rs`:
 //!   one `mount` request under a fresh nonce and the answer it must carry.
+//!
+//! - `the_entries_below_an_unmounted_clone_kept_folder.rs`:
+//!   the new kept folder that holds the entries moved out of a bare slot folder,
+//!   its fresh name,
+//!   and the listing of the entries other than the `.git` pointer.
 //!
 //! - `the_entries_below_an_unmounted_clone.rs`:
 //!   moves the entries of a bare slot folder into a kept trash folder and asks for the mount.
@@ -128,6 +136,9 @@ mod the_refusal_for_a_slot_pointer;
 /// with its exit code and its sentence.
 pub mod cancel_refusal;
 
+/// The sentence a person reads for one refusal.
+mod cancel_refusal_message;
+
 /// The pointer refusal as the cancel command's own.
 pub mod the_pointer_refusal_as_a_cancel_refusal;
 
@@ -174,6 +185,9 @@ pub mod the_cancelled_removal;
 
 /// The answer a removal that a holder stopped asks for.
 pub mod the_self_cancelling_answer;
+
+/// The new kept folder that holds the entries moved out of a bare slot folder.
+mod the_entries_below_an_unmounted_clone_kept_folder;
 
 /// Moving files below an unmounted clone aside before mounting it again.
 pub(crate) mod the_entries_below_an_unmounted_clone;

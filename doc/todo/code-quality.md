@@ -22,16 +22,16 @@
 1.  **Variable abbreviations** (~135 total occurrences,
      down from 147)
     - Use descriptive names instead of abbreviations
-    - **NEVER use single-letter variables like `i`,
+    - NEVER use single-letter variables like `i`,
        `j`,
-       `k`**:
+       `k`:
        they provide no semantic meaning
     - Exception:
        Mathematical formulas where single letters have established meaning
 
 #### TypeScript Compilation Errors (New - Critical Priority)
 
-**Status**:
+Status:
 Critical (blocks builds)
 
 Recent analysis shows critical TypeScript compilation errors that must be fixed:
@@ -41,12 +41,12 @@ Recent analysis shows critical TypeScript compilation errors that must be fixed:
   - `numeric.type.int.ts` export name mismatches
   - Module export consistency issues across packages
 
-- [ ] **Missing function implementations**
+- [ ] Missing function implementations
   - `getRandomId` function missing in `any.ReplicatingStore.ts`
   - Type constraint issues in array type definitions
   - Pattern matcher type compatibility issues
 
-**Cross-Reference**:
+Cross-Reference:
 See [Build System Todo](build-system.md#missing-export-issues-new---high-priority) for complete list and fixes.
 
 #### Remaining Files to Fix
@@ -68,14 +68,14 @@ See [Build System Todo](build-system.md#missing-export-issues-new---high-priorit
 1.  Re-inventory abbreviation usage beyond package C-style loop counters.
 2.  Fix remaining void expression issues in test assertions.
 
-**Cross-Reference**:
+Cross-Reference:
 See [Automation Todo](automation.md#code-quality-automation) for automated linting improvements.
 
 ## Code Patterns and Best Practices
 
 ### Meilisearch Task Polling Implementation Evolution
 
-**Learning Example**:
+Learning Example:
 The user guided progressive simplification through "Do you really need..." questions:
 
 1.  Started with mutable `let taskStatus` and `while` loop with inline constants
@@ -126,39 +126,39 @@ catch (error) {
 
 #### Potential Future Improvements (1am Ideas)
 
-1.  **Different utility function**:
+1.  Different utility function:
      Perhaps a `times` or `repeat` async function:
     - `const status = await repeatAsync(100, async () => { /* poll logic */ })`
     - This would eliminate the dummy array entirely
 
-2.  **Parallel task validation**:
+2.  Parallel task validation:
      Instead of polling tasks sequentially:
     - Create an array of all taskUids from the batch
     - Use `Promise.all` with `findAsync` for each task
     - Or better:
        a single `findAsync` that polls ALL tasks in each iteration
 
-**Cross-Reference**:
+Cross-Reference:
 See [Packages Todo](packages.md#async-iterator-utilities) for async utility function development.
 
 ### Lessons from "Do you really need..."
 
 This questioning pattern teaches:
 
-1.  **Question every construct**:
+1.  Question every construct:
      Each programming construct adds complexity
-2.  **Prefer immutability**:
+2.  Prefer immutability:
      Mutable variables should be eliminated when possible
-3.  **Prefer declarative over imperative**:
+3.  Prefer declarative over imperative:
      Loops can often be replaced with higher-order functions
-4.  **Extract and name concepts**:
+4.  Extract and name concepts:
      Helper functions like `isTaskPending` improve readability
-5.  **Think functionally first**:
+5.  Think functionally first:
      There's often a functional solution that's cleaner
-6.  **Simplify progressively**:
+6.  Simplify progressively:
      Don't stop at the first working solution
 
-**Cross-Reference**:
+Cross-Reference:
 See [Performance Todo](performance.runtime.md#javascript-performance) for performance-focused patterns.
 
 ## Testing Requirements and Standards
@@ -171,7 +171,7 @@ See [Performance Todo](performance.runtime.md#javascript-performance) for perfor
   - `mise run test:unit -- package/async-time/core/src/wait.unit.test.ts`
   - `pants --no-pantsd run //:test.browser -- package/fs-path/core/src/opfs-root-discovery.browser.test.ts`
 
-**Cross-Reference**:
+Cross-Reference:
 See [Automation Todo](automation.md#testing-automation) for comprehensive testing automation.
 
 ### Coverage Requirements
@@ -220,45 +220,45 @@ expect(isError(new Error(),),).toBe(true,);
 - Prefer `const` over `let` to encourage immutability
 - Strive for immutability:
    avoid reassigning variables and modifying objects in place
-- **NEVER use single-letter variables**:
+- NEVER use single-letter variables:
    they provide no semantic meaning
-- **Prefer functional approaches over imperative loops**
+- Prefer functional approaches over imperative loops
 - Remove unused variables or prefix them with underscore
 - Use `satisfies` operator for type checking without widening
 
 ### Error Handling Best Practices
 
-- **NEVER use process.
-  exit()**:
+- NEVER use process.
+  exit():
    throw errors instead
-- **Combine console.
-  log/error messages into thrown errors**
-- **Use string-dedent for multi-line error messages**
-- **Always log errors in catch blocks**
-- **Document expected errors with comments**
+- Combine console.
+  log/error messages into thrown errors
+- Use string-dedent for multi-line error messages
+- Always log errors in catch blocks
+- Document expected errors with comments
 
-**Cross-Reference**:
+Cross-Reference:
 See [Security Todo](security.md#secure-coding-practices) for security-focused error handling.
 
 ## Linting Configuration Philosophy
 
 ### When to Fix vs Configure
 
-- **High Priority**:
+- High Priority:
    Fix legitimate code issues in the codebase
-- **Medium Priority**:
+- Medium Priority:
    Adjust configuration for team workflow
-- **Never**:
+- Never:
    Disable rules just to avoid fixing code
 
 ### Rule Categories
 
-1.  **Code Quality Issues**:
+1.  Code Quality Issues:
      Always fix in code,
      not config
-2.  **Style Preferences**:
+2.  Style Preferences:
      Can be configured for team consistency
-3.  **Framework-specific**:
+3.  Framework-specific:
      May need configuration for specific use cases
 
 ### Testing-Specific Linting
@@ -276,7 +276,7 @@ See [Security Todo](security.md#secure-coding-practices) for security-focused er
 - Avoid await in loops where logically sound
 - Use `Promise.all()` for concurrent operations
 
-**Cross-Reference**:
+Cross-Reference:
 See [Performance Todo](performance.runtime.md#async-performance) for comprehensive async optimization.
 
 ### Functional Programming Utilities
@@ -290,7 +290,7 @@ not module-es:
    reusable function pipelines
 - Functions generally don't require `.bind()` for `this` context
 
-**Cross-Reference**:
+Cross-Reference:
 See [Packages Todo](packages.md#module-library-packagemodulees) for functional utility expansion.
 
 ## Code Organization Standards
@@ -316,7 +316,7 @@ See [Packages Todo](packages.md#module-library-packagemodulees) for functional u
 
 ### Secure Coding Practices
 
-**Status**:
+Status:
 High Priority (security integration)
 
 - [ ] Implement input validation in all user-facing functions
@@ -325,7 +325,7 @@ High Priority (security integration)
 - [ ] Implement proper logging for security events
 - [ ] Add code review focus on security patterns
 
-**Cross-Reference**:
+Cross-Reference:
 See [Security Todo](security.md#secure-coding-practices) for comprehensive security guidelines.
 
 ### Dependency Security Integration
@@ -335,7 +335,7 @@ See [Security Todo](security.md#secure-coding-practices) for comprehensive secur
 - [ ] Add license compliance checking
 - [ ] Create secure dependency usage patterns
 
-**Cross-Reference**:
+Cross-Reference:
 See [Security Todo](security.md#dependency-security) for dependency security management.
 
 ## Future Quality Improvements
@@ -347,7 +347,7 @@ See [Security Todo](security.md#dependency-security) for dependency security man
 - Monitor code quality metrics over time
 - Integrate with development workflow
 
-**Cross-Reference**:
+Cross-Reference:
 See [Automation Todo](automation.md#code-quality-automation) for comprehensive automation.
 
 ### Developer Experience
@@ -357,7 +357,7 @@ See [Automation Todo](automation.md#code-quality-automation) for comprehensive a
 - Create code templates and snippets
 - Implement automated refactoring tools
 
-**Cross-Reference**:
+Cross-Reference:
 See [Development Todo](development.md#development-workflow-improvements) for developer experience enhancements.
 
 ### Performance Integration
@@ -367,7 +367,7 @@ See [Development Todo](development.md#development-workflow-improvements) for dev
 - [ ] Create performance-aware coding guidelines
 - [ ] Add performance impact analysis for code changes
 
-**Cross-Reference**:
+Cross-Reference:
 See [Performance Todo](performance.md#monitoring--metrics) for performance measurement integration.
 
 ## Success Criteria

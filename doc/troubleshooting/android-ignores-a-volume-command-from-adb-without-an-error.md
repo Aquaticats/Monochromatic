@@ -46,8 +46,7 @@ The same message format is in both.
 which makes a `MediaShellCommand` with the package name of the calling uid.
 `MediaShellCommand.runVolume` calls `VolumeCtrl.run`
 ([MediaShellCommand.java:374-376](https://android.googlesource.com/platform/frameworks/base/+/94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/services/core/java/com/android/server/media/MediaShellCommand.java#374-376)),
-and `VolumeCtrl` passes the Java package name of its own class as the
-`callingPackage`
+and `VolumeCtrl` passes the Java package name of its own class as the `callingPackage`
 ([VolumeCtrl.java:151-153](https://android.googlesource.com/platform/frameworks/base/+/94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/services/core/java/com/android/server/media/VolumeCtrl.java#151-153)):
 
 ```java
@@ -64,8 +63,7 @@ because nothing cleared the calling identity.
 
 ### What `AudioHardening` decides, and what each printed word means
 
-`AudioService.setStreamVolumeWithAttribution` calls
-`mHardeningEnforcer.blockVolumeMethod` with method `100`
+`AudioService.setStreamVolumeWithAttribution` calls `mHardeningEnforcer.blockVolumeMethod` with method `100`
 and that package and uid
 ([AudioService.java:5389-5395](https://android.googlesource.com/platform/frameworks/base/+/94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/services/core/java/com/android/server/audio/AudioService.java#5389-5395)):
 
@@ -178,8 +176,7 @@ so `isSpecialPackage(2000, "com.android.server.media")` is false:
 and calling uid 2000 is not `SYSTEM_UID`
 ([AppOpsService.java:4888-4892](https://android.googlesource.com/platform/frameworks/base/+/94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/services/core/java/com/android/server/appop/AppOpsService.java#4888-4892)).
 No package named `com.android.server.media` exists,
-so `isIncomingPackageValid` returns false and `noteOperation` returns
-`MODE_IGNORED` or `MODE_ERRORED`,
+so `isIncomingPackageValid` returns false and `noteOperation` returns `MODE_IGNORED` or `MODE_ERRORED`,
 not `MODE_ALLOWED`.
 `AudioService.setStreamVolume` then returns without a word,
 and `VolumeCtrl` has already returned;
@@ -187,24 +184,21 @@ and `VolumeCtrl` has already returned;
 ([MediaShellCommand.java:85-106](https://android.googlesource.com/platform/frameworks/base/+/94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/services/core/java/com/android/server/media/MediaShellCommand.java#99-106)).
 
 An earlier reading of this document said the app-op check passes because
-`resolvePackageName` turns the name into `com.android.shell` and
-`OP_AUDIO_MEDIA_VOLUME` defaults to `ALLOWED`.
+`resolvePackageName` turns the name into `com.android.shell` and `OP_AUDIO_MEDIA_VOLUME` defaults to `ALLOWED`.
 That reading was wrong:
 the validity check runs before resolution and rejects the name as given,
 which the emulator log confirmed:
-`W/AppOps ( 681): noteOperation: error due to package: com.android.server.media is invalid for 2000`
-twice per command.
+`W/AppOps ( 681): noteOperation: error due to package: com.android.server.media is invalid for 2000` twice per command.
 
 ### What the source still does not explain
 
-The phone's earlier `--set` that worked and its later `--set` that did not
-are still unexplained.
+The phone's earlier `--set` that worked and its later `--set` that did not are still unexplained.
 The emulator image (build `CP41.260831.015`) ignored the command in every state,
 so this is not an emulator-versus-phone difference.
 What changed on the phone between the two dates,
 or whether that earlier build checked the app op differently,
 was not established.
-**Written by Claude.**
+Written by Claude.
 
 ## Verification
 
@@ -252,13 +246,11 @@ It exited 0 and left both readings at 15.
 At that moment:
 
 - `cmd appops query-op AUDIO_MEDIA_VOLUME ignore` printed nothing and exited 0.
-- `cmd appops get com.android.shell AUDIO_MEDIA_VOLUME` printed
-  `AUDIO_MEDIA_VOLUME: allow`.
+- `cmd appops get com.android.shell AUDIO_MEDIA_VOLUME` printed `AUDIO_MEDIA_VOLUME: allow`.
 - `cmd appops get com.android.server.media AUDIO_MEDIA_VOLUME` printed
   `Error: No UID for com.android.server.media in user 0`.
 - logcat at tags `AppOps`,
-  `AudioService` and `AudioSvc.Hardening` showed
-  two `W/AppOps` lines
+  `AudioService` and `AudioSvc.Hardening` showed two `W/AppOps` lines
   `noteOperation: error due to package: com.android.server.media is invalid for 2000`,
   one `W/AudioSvc.Hardening` line
   `AudioHardening volume control for api 100 would be ignored for com.android.server.media (2000), level: partial usage: 0 exemption: 2`,
@@ -268,11 +260,9 @@ At that moment:
 - Both `cmd audio set-volume 3 0` and `cmd audio adj-mute 3` exist on the image
   and showed `from android` in `dumpsys audio`.
 
-The first AppOps warning comes from the `OP_CONTROL_AUDIO_PARTIAL` probe in
-`HardeningEnforcer`,
+The first AppOps warning comes from the `OP_CONTROL_AUDIO_PARTIAL` probe in `HardeningEnforcer`,
 which is why the hardening line says `level: partial`.
-The second AppOps warning comes from `checkNoteAppOp(OP_AUDIO_MEDIA_VOLUME)`
-in `AudioService.setStreamVolume`,
+The second AppOps warning comes from `checkNoteAppOp(OP_AUDIO_MEDIA_VOLUME)` in `AudioService.setStreamVolume`,
 which then returns silently.
 **Written by Claude** on the attribution of the two warnings.
 
@@ -325,9 +315,7 @@ In that state `dumpsys audio` showed the SystemUI volume-key dispatch as
 `adjustSuggestedStreamVolume(sugg:USE_DEFAULT_STREAM_TYPE dir:ADJUST_LOWER flags:0x1011)`,
 but neither `STREAM_MUSIC` (15) nor `STREAM_RING` (5) changed.
 
-The guard file
-`phone-volume-low.sh`
-was copied unchanged into the scratch folder,
+The guard file `phone-volume-low.sh` was copied unchanged into the scratch folder,
 with `A` set to this run's adb command.
 `phone_make_silent` ended at 0 with both readings 0 in seven of the eight states:
 launcher with no playback,
@@ -402,8 +390,7 @@ and both readings before anything plays;
 no reading counts as not silent.
 
 - Read the volume back after every change:
-  `cmd media_session volume --stream 3 --get` and `streamVolume` under `STREAM_MUSIC` in
-  `dumpsys audio`.
+  `cmd media_session volume --stream 3 --get` and `streamVolume` under `STREAM_MUSIC` in `dumpsys audio`.
   Tradeoff:
   the guard sets nothing silently;
   it only reports that a change landed.
@@ -424,13 +411,11 @@ no reading counts as not silent.
   it moved media volume in seven states on the emulator and refused in the eighth,
   with the screen off and nothing playing;
   the guard returns 1 there instead of reporting success.
-- `cmd audio set-hardening throw` makes the hardening check throw instead of
-  returning silently,
+- `cmd audio set-hardening throw` makes the hardening check throw instead of returning silently,
   as the Android 17 page and the `set-hardening` help say
   ([AudioManagerShellCommand.java:517-550](https://android.googlesource.com/platform/frameworks/base/+/94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/services/core/java/com/android/server/audio/AudioManagerShellCommand.java#517-550)).
   Tradeoff:
-  on this source the call is blocked earlier by the app-op check and never reaches
-  the hardening throw,
+  on this source the call is blocked earlier by the app-op check and never reaches the hardening throw,
   so this was not measured as an error channel;
   an override is runtime state and resets on reboot.
 
@@ -454,16 +439,13 @@ no reading counts as not silent.
   no phone was touched in this run.
 - The emulator did not differ from the phone on the set command:
   both ignored it.
-- The reason the volume key left `STREAM_MUSIC` at 15 with the screen off and
-  no playback was not traced.
+- The reason the volume key left `STREAM_MUSIC` at 15 with the screen off and no playback was not traced.
 - `cmd audio set-hardening throw` and `disable` were not run on the emulator.
-- "Music playing" was a stock music preview activity playing a 300-second silent
-  file on the emulator,
+- "Music playing" was a stock music preview activity playing a 300-second silent file on the emulator,
   with playback checked in `dumpsys audio` player events under the lock screen and
   after Home.
   No sound was produced by the emulator (`-no-audio`).
-- Every source link in this document was opened in `agent-browser` at the line range
-  it names.
+- Every source link in this document was opened in `agent-browser` at the line range it names.
 
 ## Upstream filing decision
 

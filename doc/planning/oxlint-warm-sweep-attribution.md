@@ -248,7 +248,7 @@ revisit after two discoveries               0.5ms         98.6ms
 The control stays slow in both,
 so the probe is seeing decodes rather than a warm process.
 
-**The safety argument is not that the store is hashed.**
+The safety argument is not that the store is hashed.
 That was the first reading and it is wrong:
 `getRetained` matches on the retained reference and never rechecks the content hash.
 What makes it safe is that the only text this bridge changes is the active file's overlay,
@@ -422,7 +422,7 @@ rather than assuming it costs what it did when this document was opened.
 Neither is a performance question,
 and one of them was introduced by a performance change here.
 
-**A shared classification could be decided by lint order.**
+A shared classification could be decided by lint order.
 `f2eea0182` published every finished classification to a per-project store,
 including results computed while an enclosing type was still being walked.
 `classify` answers `HONEST_READONLY` for a type already active above it,
@@ -452,7 +452,7 @@ not that the defect never mattered.
 The defect is established by the disposable-project probe;
 the sweep measures its blast radius here and nothing more.
 
-**A file's project can depend on what the worker linted before it.**
+A file's project can depend on what the worker linted before it.
 `cachedProjectForFile` returns the deepest project root already discovered that contains a file,
 which is not the project TypeScript would choose for it.
 The repository root `tsconfig.json` declares no `include`.
@@ -1611,9 +1611,9 @@ which this probe does not time and which is the larger share.
 Warm:
 
 - memo fast path 1.7s over 1368 calls,
- **1.21ms each**
+ 1.21ms each
 - entry to derivation 58.8s over 710 calls,
- **82.8ms each**
+ 82.8ms each
 - project fingerprint 15.0s,
  20.7ms each
 - demand index and propagation 0.4s,

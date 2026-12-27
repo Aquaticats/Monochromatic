@@ -253,7 +253,7 @@ Source:
 Each case here comes from the source lines cited;
 the fixture run in section `What the run showed` exercised the cases marked `run`.
 
-- **The account environment variable.**
+- The account environment variable.
   gcloud checks `CLOUDSDK_CORE_ACCOUNT` before the configuration file.
   Starship ignores that variable and reads only `[core] account` from the file.
   With `CLOUDSDK_CORE_ACCOUNT=env@example.com` and file account `file@example.com`,
@@ -262,7 +262,7 @@ the fixture run in section `What the run showed` exercised the cases marked `run
   gcloud reports `(unset)` while Starship shows the file account (run).
   With no file account,
   gcloud reports the environment account and Starship has none.
-- **Per-invocation flags.**
+- Per-invocation flags.
   `gcloud --account=flag@example.com config get-value account` reports `flag@example.com`,
   while Starship reads the file account (run).
   `--configuration` also selects another configuration for one gcloud invocation only,
@@ -271,7 +271,7 @@ the fixture run in section `What the run showed` exercised the cases marked `run
   `/opt/google-cloud-cli/lib/googlecloudsdk/core/properties/parsers.py:214-225`,
   `/opt/google-cloud-cli/lib/surface/__init__.py:58-64`,
   `/opt/google-cloud-cli/lib/googlecloudsdk/core/configurations/named_configs.py:75-148`.
-- **The installation-wide properties file.**
+- The installation-wide properties file.
   gcloud loads `$SDK_ROOT/properties` before the active configuration file.
   Starship reads only the active configuration file.
   If the installation file sets `core/account` or `compute/region` and the active
@@ -282,7 +282,7 @@ the fixture run in section `What the run showed` exercised the cases marked `run
   `/opt/google-cloud-cli/lib/googlecloudsdk/core/configurations/named_configs.py:432-449`,
   `/opt/google-cloud-cli/lib/googlecloudsdk/core/config.py:396-405`,
   `src/modules/gcloud.rs:30-34`.
-- **Empty `CLOUDSDK_ACTIVE_CONFIG_NAME`.**
+- Empty `CLOUDSDK_ACTIVE_CONFIG_NAME`.
   gcloud treats an empty value as absent and falls back to `active_config`.
   Starship treats the variable as present with an empty value,
   looks for `configurations/config_`,
@@ -292,7 +292,7 @@ the fixture run in section `What the run showed` exercised the cases marked `run
   `/opt/google-cloud-cli/lib/googlecloudsdk/core/configurations/named_configs.py:506-521`,
   `src/modules/gcloud.rs:73-82`,
   `src/utils/env.rs:29-31`.
-- **Empty `CLOUDSDK_CONFIG`.**
+- Empty `CLOUDSDK_CONFIG`.
   gcloud treats an empty value as absent and uses `~/.config/gcloud`.
   Starship converts the present empty value to an empty path,
   so it looks under the current working directory.
@@ -301,7 +301,7 @@ the fixture run in section `What the run showed` exercised the cases marked `run
   Source:
   `/opt/google-cloud-cli/lib/googlecloudsdk/core/config.py:242-254`,
   `src/modules/gcloud.rs:63-71`.
-- **An `active_config` file ending with a newline.**
+- An `active_config` file ending with a newline.
   gcloud reads the whole file content as the name,
   so the name includes the newline,
   and its configuration file path becomes `config_<name>` with that newline.
@@ -318,7 +318,7 @@ the fixture run in section `What the run showed` exercised the cases marked `run
   `/opt/google-cloud-cli/lib/googlecloudsdk/core/configurations/named_configs.py:524-555`,
   `/opt/google-cloud-cli/lib/googlecloudsdk/core/configurations/named_configs.py:558-575`,
   `src/modules/gcloud.rs:75-80`.
-- **An invalid `active_config` name.**
+- An invalid `active_config` name.
   gcloud validates the whole file against its name rule,
   removes an invalid `active_config` file,
   and falls back to creating the default configuration.
@@ -327,7 +327,7 @@ the fixture run in section `What the run showed` exercised the cases marked `run
   `/opt/google-cloud-cli/lib/googlecloudsdk/core/configurations/named_configs.py:524-555`,
   `/opt/google-cloud-cli/lib/googlecloudsdk/core/configurations/named_configs.py:612-646`,
   `src/modules/gcloud.rs:73-82`.
-- **A legacy `~/.config/gcloud/properties` file with no named configuration.**
+- A legacy `~/.config/gcloud/properties` file with no named configuration.
   gcloud creates the default configuration by migrating that file when no configurations exist,
   and `gcloud config get-value` forces that creation.
   Starship requires `active_config` to be present and never reads the legacy file,
@@ -338,7 +338,7 @@ the fixture run in section `What the run showed` exercised the cases marked `run
   `/opt/google-cloud-cli/lib/surface/config/get.py:61-62`,
   `src/modules/gcloud.rs:54-61`,
   `src/modules/gcloud.rs:73-82`.
-- **Region aliases in Starship configuration.**
+- Region aliases in Starship configuration.
   Starship maps the resolved region through `region_aliases` before showing it.
   gcloud reports the configuration or environment value unchanged.
   In the fixture run,
@@ -346,7 +346,7 @@ the fixture run in section `What the run showed` exercised the cases marked `run
   Starship showed `alias-region` while gcloud reported `file-region`.
   Source:
   `src/modules/gcloud.rs:119-130`.
-- **Starship splits the account at the first `@`.**
+- Starship splits the account at the first `@`.
   `$account` is the local part and `$domain` is the remainder.
   The default format joins them as `$account(@$domain)`,
   which reconstructs the address when an `@` is present,
@@ -356,7 +356,7 @@ the fixture run in section `What the run showed` exercised the cases marked `run
   `src/modules/gcloud.rs:36-41`,
   `src/modules/gcloud.rs:110-118`,
   `src/configs/gcloud.rs:24`.
-- **Windows configuration directory.**
+- Windows configuration directory.
   Without `CLOUDSDK_CONFIG`,
   gcloud uses `%APPDATA%\gcloud` on Windows,
   while Starship uses `~/.config/gcloud` on every platform.
@@ -364,7 +364,7 @@ the fixture run in section `What the run showed` exercised the cases marked `run
   Source:
   `/opt/google-cloud-cli/lib/googlecloudsdk/core/config.py:245-254`,
   `src/modules/gcloud.rs:63-71`.
-- **The `NONE` configuration agrees on absence.**
+- The `NONE` configuration agrees on absence.
   Starship hides the module for `NONE`.
   gcloud has no properties file for `NONE` and reports no account or region,
   with `(unset)` on standard error.

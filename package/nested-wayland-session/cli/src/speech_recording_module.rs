@@ -3,8 +3,7 @@
 //! `speech-dispatcher` starts output modules as child processes and speaks a line protocol over
 //!  their stdin and stdout.
 //! This module runs from the same shipped binary,
-//!  selected before the command-line parser by
-//!  [`SPEECH_RECORDING_MODULE_VARIABLE`],
+//!  selected before the command-line parser by [`SPEECH_RECORDING_MODULE_VARIABLE`],
 //!  and never passes client text through a shell.
 //! It accepts a message,
 //!  reports `701 BEGIN`,

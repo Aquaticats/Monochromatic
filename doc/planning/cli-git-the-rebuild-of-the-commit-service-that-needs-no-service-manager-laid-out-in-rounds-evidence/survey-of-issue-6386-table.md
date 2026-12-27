@@ -1396,7 +1396,7 @@ read from its own text:
 
 What this table says for each way forward:
 
-**The branch merged as it stands once it is brought up to `main`.**
+The branch merged as it stands once it is brought up to `main`.
 Evidence for:
 it is the only place the twelve `ROUND` states exist at all,
 and each has a committed control (step 3's rows).
@@ -1429,7 +1429,7 @@ What it would deliver:
 `S18` at once,
 which is the whole of the issue's wanted sentence.
 
-**Its states rebuilt on `main` by a fix round from this table.**
+Its states rebuilt on `main` by a fix round from this table.
 Evidence for:
 `main` already holds the manager model,
 the sweep,
@@ -1463,7 +1463,7 @@ which is the branch's own deletion list (32 files,
 both unit templates).
 No row of this table is a bounded edit that leaves the manager model whole.
 
-**The branch left where it is.**
+The branch left where it is.
 Evidence for:
 nothing on `main` is broken by leaving it:
 `main`'s refusal is documented and controlled,

@@ -914,7 +914,7 @@ and the answer each way gives:
 
 ## What does not work
 
-- **Asking the helper for an update.**
+- Asking the helper for an update.
   Measured:
   `list-updates aur` offered nothing for the package
   whose headers dependency moved,
@@ -922,7 +922,7 @@ and the answer each way gives:
   The comparison is two version strings (`manager.zig:214`) and,
   for `-git`,
   one upstream commit (`manager.zig:3573`).
-- **`rebuild-detector`.**
+- `rebuild-detector`.
   Installed on this machine (`4.4.5-1`) with its hook;
   `checkrebuild` named no package while the object was stale,
   and it names none in the container either.
@@ -932,9 +932,9 @@ and the answer each way gives:
   Ruby and Haskell interpreter versions
   (`/usr/bin/checkrebuild:63-114`),
   never a compiled-in kernel version.
-- **`paru`,
+- `paru`,
   `yay`,
-  `pikaur`.**
+  `pikaur`.
   Each has a rebuild notion,
   and each is a person's choice,
   not a reaction to a dependency:
@@ -953,7 +953,7 @@ and the answer each way gives:
   a headers package,
   or DKMS in a rebuild decision (searched their sources for `uname|linux-headers|/usr/lib/modules|dkms`,
   no hit in a decision path).
-- **A pacman hook that simply runs `makepkg`.**
+- A pacman hook that simply runs `makepkg`.
   Measured:
   `Running makepkg as root is not allowed`.
   The hook must hand the build to a regular user,
@@ -961,14 +961,14 @@ and the answer each way gives:
   a fixture user,
   or a helper that does it (`shelly --isolated`'s `systemd-nspawn` root,
   untested here).
-- **A hook that restarts the daemon instead of rebuilding.**
+- A hook that restarts the daemon instead of rebuilding.
   The daemon's restart is not the gap:
   a restart of a stale object is what the incident had.
   Measured in the container:
   the hook rebuilt
   and installed a new object,
   and the daemon kept the old one until restarted.
-- **`alpm-hooks(5)` alone as the place to build.**
+- `alpm-hooks(5)` alone as the place to build.
   It gives a hook root,
   the transaction's paths,
   and `PostTransaction` timing (`man 5 alpm-hooks`,
@@ -977,7 +977,7 @@ and the answer each way gives:
   it offers no user,
   no session and no build environment.
   Everything else is the hook's own script.
-- **Reading the package's `.BUILDINFO`.**
+- Reading the package's `.BUILDINFO`.
   It is written by `makepkg` and by the helper's builder
   (`Shelly.PackageManager/src/repo/pkginfo.zig:452`),
   it names the headers package version
@@ -989,12 +989,12 @@ and the answer each way gives:
   A tool that wanted it would have to keep the package files,
   and a version string for a make dependency is still a string,
   not the kernel the object was compiled for.
-- **The build environment switch through the helper's `build`.**
+- The build environment switch through the helper's `build`.
   Not usable non-interactively:
   `shelly build` answers `BuilderMustNotRunAsRoot` for the elevated caller,
   and the CLI's review is the only way past.
-- **A rebuild at the moment of the kernel's installation,
-  without naming the new tree.**
+- A rebuild at the moment of the kernel's installation,
+  without naming the new tree.
   The tree the recipe names is the running kernel's,
   and the running kernel's tree is the one the transaction
   deletes (`doc/troubleshooting/kernel-upgrade-without-reboot-removes-running-kernel-modules.md`).
@@ -1143,7 +1143,7 @@ because a list can be added at any time.
 
 ## The six constraints
 
-1. **Is it really upstream's fault?**
+1. Is it really upstream's fault?
    Partly,
    and the record says where it is not.
    The helper's own job is defined by its help text and its code as "installed foreign packages with
@@ -1166,7 +1166,7 @@ because a list can be added at any time.
    it is a design boundary,
    and the evidence against the reading is the helper's own documentation and the three comparable helpers,
    none of which does it either.
-2. **Can upstream fix it?**
+2. Can upstream fix it?
    Yes,
    with work:
    the decision point is one function
@@ -1180,14 +1180,14 @@ because a list can be added at any time.
    a rebuild needs a recipe the helper does not own,
    a headers tree that is not the running kernel's,
    and a daemon restart with its own policy.
-3. **Are they supporting this use case?**
+3. Are they supporting this use case?
    The helper supports AUR `-git` packages and devel checks explicitly (`--no-devel`,
    `docs`,
    `README`),
    and it builds AUR packages whose recipes name kernel headers as make dependencies without comment.
    It does not document a rebuild-on-dependency-change,
    and issue #1761 shows the maintainer treating kernel-update coupling as something to avoid.
-4. **Would the repo welcome our contribution?**
+4. Would the repo welcome our contribution?
    Undetermined and leaning thin:
    no contribution policy bans outside reports,
    no AI policy exists,
@@ -1196,7 +1196,7 @@ because a list can be added at any time.
    but the maintainer's #1761 answer and #1195's "not on our roadmap" are a stated direction away from
    kernel-coupled behaviour,
    which makes an unsolicited design proposal unlikely to land.
-5. **Will they likely fix it?**
+5. Will they likely fix it?
    No signal that they would:
    no issue asks for it,
    no roadmap entry
@@ -1204,7 +1204,7 @@ because a list can be added at any time.
    and the nearest maintainer statements point the other way.
    Constraint 5 therefore fails on evidence,
    not on silence.
-6. **Have we prototyped a minimal fix?**
+6. Have we prototyped a minimal fix?
    No,
    and the skill's condition for one does not hold:
    with constraints 4 and 5 against,

@@ -14,7 +14,7 @@ and one package lint was run to settle issue 259.
 
 ## Issue 215: audit non-empty-string absence sentinels
 
-**holds and large.**
+holds and large.
 The named `inference-canary-viewer` package is now paused at `package-paused/dev-script/inference-canary-viewer`,
 but active packages still contain the runtime forms the audit names,
 such as `?? 0`,
@@ -39,7 +39,7 @@ the per-site audit and conversion then span many packages.
 
 ## Issue 221: declare the forbidden-strings MSRV and fill crate metadata
 
-**holds and large.**
+holds and large.
 `package/forbidden-strings/cli/Cargo.toml` still has no `rust-version`,
 `authors` or `documentation` fields,
 and `package/forbidden-strings/core/Cargo.toml` has authors and documentation
@@ -51,7 +51,7 @@ before the fields and an MSRV CI job can be set.
 
 ## Issue 241: migrate the troubleshooting corpus to the new vocabulary and six constraints
 
-**holds and large.**
+holds and large.
 `.agents/skills/troubleshooting-doc/SKILL.md:176`,
 `:186` and `:797` now require `Upstream filing decision`,
 `Upstream filing artifact` and the six-constraint check,
@@ -74,7 +74,7 @@ then walk each document with evidence.
 
 ## Issue 244: ban nullish default masking and convert property readers
 
-**holds and small.**
+holds and small.
 The TypeScript `getJsonProperty` and `getTomlProperty` readers no longer exist:
 commit `e7b51304593` deleted `package/file-enforcer/core` and `file-enforcer.config.ts`,
 following `doc/decision/file-enforcer-rust-rewrite.md`.
@@ -94,7 +94,7 @@ and valid and invalid fixture files under `package/test-fixture/oxlint-no-restri
 
 ## Issue 249: add a Windows CI smoke job that runs mise tasks
 
-**overtaken by `doc/decision/mise-free-ci.md`.**
+overtaken by `doc/decision/mise-free-ci.md`.
 That decision says:
 "Mise is no longer installed,
 configured or invoked by any GitHub Actions workflow in this repository."
@@ -109,7 +109,7 @@ not a mise task job.
 
 ## Issue 259: track catalog-tighten lint cleanup separately
 
-**done.**
+done.
 The package moved to `package/dependency-catalog/cli-tighten`,
 and `doc/handover/lint-fix-2026-06.md:61-63` records:
 "The earlier `package/dev-script/catalog-tighten` skip is superseded.
@@ -122,7 +122,7 @@ so its artifact is source.
 
 ## Issue 260: catalog-tighten support for Bun catalogs
 
-**holds and large.**
+holds and large.
 `package/dependency-catalog/cli-tighten/src/index.ts:117` reads only `pnpm-workspace.yaml`,
 and `package/dependency-catalog/core-pnpm/README.md:46-47` says the package
 "intentionally supports the pnpm workspace YAML format only.
@@ -143,7 +143,7 @@ its write-back and the matrix.
 
 ## Issue 261: catalog-tighten support for Yarn Berry catalogs
 
-**holds and large.**
+holds and large.
 No Yarn Berry reader,
 resolver or matrix leg exists in `package/dependency-catalog`;
 `package/dependency-catalog/core-pnpm/README.md:46-47` limits the reader to pnpm,
@@ -156,7 +156,7 @@ and adds matrix legs.
 
 ## Issue 262: catalog-tighten support for Deno catalogs
 
-**holds and large.**
+holds and large.
 No Deno catalog support exists in `package/dependency-catalog`;
 `package/dependency-catalog/core-pnpm/README.md:46-47` limits the reader to pnpm,
 and `doc/handover/catalog-tighten-portability.md:228-234` records
@@ -169,7 +169,7 @@ and adds matrix legs.
 
 ## Issue 263: catalog-tighten support for vlt catalogs
 
-**holds and large.**
+holds and large.
 No vlt catalog support exists in `package/dependency-catalog`;
 `package/dependency-catalog/core-pnpm/README.md:46-47` limits the reader to pnpm,
 and `doc/handover/catalog-tighten-portability.md:228-234` records
@@ -183,7 +183,7 @@ and a matrix leg.
 
 ## Issue 275: build a remote MCP artifact materializer proxy
 
-**holds and large.**
+holds and large.
 `package/mcp` holds only `mvm` and `stdio`;
 no artifact materializer or configured proxy exists,
 and `doc/troubleshooting/safari-mcp-stp-ssh-path.md` still records the manual `scp` copy of a screenshot from `m1`.
@@ -199,7 +199,7 @@ unit tests and integration test are written.
 
 ## Issue 276: absorb text-scan into purposeful packages
 
-**holds and large.**
+holds and large.
 `package/agent-harness-shared/text-scan/README.md:5-8` says:
 "This package lives under `package/agent-harness-shared/`
 because current consumers are Pi and Claude Code plugin code paths.
@@ -214,7 +214,7 @@ the split and consumer migration then span the new packages and the listed consu
 
 ## Issue 297: pin matrix runtime installers and container images
 
-**holds and large.**
+holds and large.
 The installers are still unpinned:
 `package/test-harness/core-matrix/src/runtime.ts:44-45` runs `curl -fsSL https://bun.sh/install | bash` and
 `curl -fsSL https://deno.land/install.sh | sh`,
@@ -236,7 +236,7 @@ then the install commands and tests change.
 
 ## Issue 372: Rust explicit returns for clippy::implicit_return = deny
 
-**holds and large.**
+holds and large.
 The fleet still denies `implicit_return`:
 45 crate `Cargo.toml` files carry `implicit_return = "deny"`,
 including `package/music-player/desktop-app/Cargo.toml:12`,
@@ -254,8 +254,8 @@ the explicit-return pass then spans the remaining crates.
 
 ## Issue 398: define the repository idiom for .conformance sidecar packages
 
-**holds and large,
-with sidecar placement settled.**
+holds and large,
+with sidecar placement settled.
 The three conformance arrangements now all sit in sidecar packages:
 `package/css/core-edit.conformance`,
 `package/jsonc-edit/core-ts.conformance`
@@ -280,7 +280,7 @@ then align the parser packages.
 
 ## Issue 423: enable the extracted readonly effect rules after remediation
 
-**holds and large.**
+holds and large.
 `package/config/oxlint/src/rule/restriction.ts:187`,
 `:191` and `:195` still set `no-readonly-parameter-mutations`,
 `no-opaque-parameter-effects` and `no-invalid-parameter-effect-contracts` to `off` with comments pointing at issue 423.
@@ -298,7 +298,7 @@ the remediation and severity flip then span the workspace and the shared config.
 
 ## Issue 427: foreign provenance through map callbacks and related defects
 
-**holds and large.**
+holds and large.
 The investigation's implementation increments landed in commits `3ef6fed29`,
 `b2078262d` and `f850dd98f`,
 covering persisted omission identities,

@@ -1,10 +1,7 @@
 //! Tests of reading File details facts through an installed or stand-in ffprobe.
 
 /// Import the reader under test.
-use super::{
-    read_from_file,
-    through_ffprobe,
-};
+use super::read_from_file;
 /// Import the group and row types.
 use monochromatic_audio_file_facts::{
     FactGroup,
@@ -143,7 +140,7 @@ fn a_nonsense_ffprobe_stand_in_gives_no_facts() {
         .expect("the stand-in is executable");
     let input: PathBuf = folder.join("invented.mka");
     std::fs::write(&input, b"not read by the stand-in").expect("the input is written");
-    let facts = through_ffprobe::read_facts_with_program(&program, &input, Some("mka"));
+    let facts = super::through_ffprobe::read_facts_with_program(&program, &input, Some("mka"));
     assert!(facts.is_none(), "nonsense gives no facts");
     let _ = std::fs::remove_dir_all(&folder);
 }

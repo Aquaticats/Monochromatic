@@ -40,7 +40,7 @@ An exact search over the command's own graph found that removing that one use le
 
 `cc52c10c6f` (2026-12-08T07:04:22-05:00) reaches `main` through `f712845fca` and ends the same loop from the other side,
 which is the second shape the plan names:
-**a value is passed in by the caller.**
+a value is passed in by the caller.
 The diagnostic queue takes its ceiling as an argument,
 the program states `DiagnosticWords` once at the start of `main`,
 and `foundation/diagnostic_lines_off_the_calling_thread.rs` keeps no figure and spells no name.

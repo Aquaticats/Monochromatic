@@ -140,26 +140,26 @@ license texts,
 or `LicenseRef-*`.
 No duplicate search or contribution-policy check was recorded in this investigation.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes.
     `src/generate.rs` in 0.9.2 drops the clarified license file when its expression names the same `LicenseRef`,
     and has no canonical-text fallback.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes.
     The `Other` arm can select a clarified file whose expression names the `LicenseRef`
     or fall back to a canonical text;
     no architectural limit is involved.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     cargo-about documents `[crate.clarify]` and accepts `LicenseRef-*` expressions,
     but this path yields only a warning.
-4.  **Would the repository welcome our contribution?**
+4.  Would the repository welcome our contribution?
     Unevaluated.
     No filing is proposed and no contribution-policy check was run.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Unknown.
     No upstream issue or maintainer response was recorded in this investigation.
-6.  **Have we prototyped a minimal fix?**
+6.  Have we prototyped a minimal fix?
     No.
     The repository workaround is at our boundary and no cargo-about patch was prototyped.
 

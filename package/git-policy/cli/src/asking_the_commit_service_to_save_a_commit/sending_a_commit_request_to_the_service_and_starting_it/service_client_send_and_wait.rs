@@ -32,7 +32,7 @@ use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_
     ClientConfig,
     RECONNECTS,
 };
-use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wait_for_the_answer::{
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wait_for_the_answer_state_and_end::{
     TheEndOfTheWait,
     TheWaitForTheAnswer,
 };

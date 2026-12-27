@@ -2,8 +2,7 @@
 //! Reads what Starship 1.28.0's Java module shows:
 //! `$JAVA_HOME/bin/java -version` when `JAVA_HOME` is set,
 //! otherwise `java -version`,
-//! and the version text between the first pair of quotes on a `java version "` or
-//! `openjdk version "` line.
+//! and the version text between the first pair of quotes on a `java version "` or `openjdk version "` line.
 //! Why:
 //! The command Starship runs depends on `JAVA_HOME`,
 //! which one command entry alone cannot express

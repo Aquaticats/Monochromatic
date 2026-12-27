@@ -312,18 +312,18 @@ and external ones are preferred once 60% or more of any one resource is in use.
 The local probe reads the following resources at the moment of the create,
 using only reads on this host:
 
-- **CPU**:
+- CPU:
   two reads of `/proc/stat` at least 250 ms apart,
   whose busy fraction is `(totalDelta - idleDelta) / totalDelta`,
   where `idle` is `idle` plus `iowait` and `total` is all fields;
-- **memory**:
+- memory:
   `(MemTotal - MemAvailable) / MemTotal` from `/proc/meminfo`,
   using `MemAvailable` and not `MemFree`,
   because reclaimable cache is not memory pressure;
-- **swap**:
+- swap:
   `SwapTotal - SwapFree` over `SwapTotal` from `/proc/meminfo`,
   skipped when `SwapTotal` is zero;
-- **disk**:
+- disk:
   used blocks over total blocks from `node:fs/promises` `statfs` on the
   filesystem holding `DATA_DIR` and on the filesystem holding the current worktree,
   because guest disks live under `DATA_DIR` and builds write in the worktree;
@@ -1049,8 +1049,7 @@ The cleanup's own log may carry the prefix and counts,
 never a live label or project id.
 After the round destroys its machines,
 the round reads the provider's own live listing for its prefix,
-runs
-`pants --no-pantsd run //package/mvm/cli:run -- scan-a-branch --base origin/main --live-listing <listing>`,
+runs `pants --no-pantsd run //package/mvm/cli:run -- scan-a-branch --base origin/main --live-listing <listing>`,
 and mends anything it names.
 A listing the round cannot obtain is not invented;
 the report says the live-label class is unverified and names the merge-time scan as the deciding step.
@@ -1200,43 +1199,47 @@ so no Cargo dependency is proposed.
 
 ### Google command line and provider APIs
 
-- **Compute Engine access:
-  `gcloud` CLI versus the Compute Engine REST API.**
-  Proposed:
-  drive `gcloud` 596.0.1 or the current release,
-  with `--format=json` and its own account credential.
-  Why:
-  `gcloud` owns the login,
-  the project,
-  IAP and scp subcommands,
-  and the JSON shapes for instances,
-  disks,
-  snapshots and machine types;
-  it matches the Beam backend's pattern of driving Beam's own CLI and never reading Beam's credentials.
-  Cost:
-  error parsing depends on `gcloud`'s text and codes,
-  which are read from the installed source and tested with a stand-in,
-  and each call pays the CLI's startup.
-  Not proposed:
-  adding a Compute API client library and an auth library,
-  which would add two npm dependencies and credential handling that the repository otherwise does not have.
-- **Google APIs.**
-  The backend reads and writes Compute Engine resources through `compute.googleapis.com`.
-  The planning file records IAP enabled and the Compute quota reads made through `gcloud quotas info describe`.
-  No Cloud Billing Catalog API is used in the first build,
-  because the pinned price table carries the read date and avoids requiring billing-account access and another API;
-  Cloud Billing Catalog is the alternative if the owner wants live prices later.
-  Cloud Router and Cloud NAT for the IAP route are Compute Engine resources the owner creates;
-  no Secret Manager,
-  Artifact Registry or Container Registry API is needed,
-  because images are public Ubuntu images and files move over SSH.
-- **SSH.**
-  Proposed:
-  the host's existing OpenSSH client through `gcloud compute ssh` and `gcloud compute scp`,
-  the same host dependency Hetzner and OVHcloud already need.
-  Not proposed:
-  a JavaScript SSH library,
-  which would add a dependency and a second key implementation.
+#### Compute Engine access: `gcloud` CLI versus the Compute Engine REST API
+
+Proposed:
+drive `gcloud` 596.0.1 or the current release,
+with `--format=json` and its own account credential.
+Why:
+`gcloud` owns the login,
+the project,
+IAP and scp subcommands,
+and the JSON shapes for instances,
+disks,
+snapshots and machine types;
+it matches the Beam backend's pattern of driving Beam's own CLI and never reading Beam's credentials.
+Cost:
+error parsing depends on `gcloud`'s text and codes,
+which are read from the installed source and tested with a stand-in,
+and each call pays the CLI's startup.
+Not proposed:
+adding a Compute API client library and an auth library,
+which would add two npm dependencies and credential handling that the repository otherwise does not have.
+
+#### Google APIs
+
+The backend reads and writes Compute Engine resources through `compute.googleapis.com`.
+The planning file records IAP enabled and the Compute quota reads made through `gcloud quotas info describe`.
+No Cloud Billing Catalog API is used in the first build,
+because the pinned price table carries the read date and avoids requiring billing-account access and another API;
+Cloud Billing Catalog is the alternative if the owner wants live prices later.
+Cloud Router and Cloud NAT for the IAP route are Compute Engine resources the owner creates;
+no Secret Manager,
+Artifact Registry or Container Registry API is needed,
+because images are public Ubuntu images and files move over SSH.
+
+#### SSH
+
+Proposed:
+the host's existing OpenSSH client through `gcloud compute ssh` and `gcloud compute scp`,
+the same host dependency Hetzner and OVHcloud already need.
+Not proposed:
+a JavaScript SSH library,
+which would add a dependency and a second key implementation.
 
 ### Existing workspace libraries and Node built-ins
 
@@ -1674,10 +1677,10 @@ and the design names what would change if the other option wins.
 
 ### Q1. How Google Cloud machines reach the network
 
-- **A:
+- A:
   No external address,
   IAP tunnel for SSH and file transfer,
-  and Cloud NAT for egress.**
+  and Cloud NAT for egress.
   - Pros:
     no public SSH port and no external address quota use;
     matches the owner's words "IAP or Cloud NAT";
@@ -1688,8 +1691,8 @@ and the design names what would change if the other option wins.
     and a Cloud Router and Cloud NAT gateway;
     Cloud NAT has an hourly and data charge;
     IAP is not intended for bulk transfer and disconnects after an hour of inactivity.
-- **B:
-  Ephemeral external address for SSH and egress.**
+- B:
+  Ephemeral external address for SSH and egress.
   - Pros:
     works with the project's existing default-allow-ssh rule and no new IAM,
     firewall or NAT resource;
@@ -1706,9 +1709,9 @@ and the design names what would change if the other option wins.
 
 ### Q2. Which Google principal and IAM roles the backend uses
 
-- **A:
+- A:
   The existing `gcloud` user login,
-  with the IAP role added only if Q1 A wins.**
+  with the IAP role added only if Q1 A wins.
   - Pros:
     no new key file and no new long-lived credential on this host;
     the project already has the account's Editor binding;
@@ -1716,8 +1719,8 @@ and the design names what would change if the other option wins.
   - Cons:
     the host credential has broader rights than the backend needs;
     a person must grant the IAP role in the console if IAP is chosen.
-- **B:
-  A dedicated host service account with a local key file for `mvm`.**
+- B:
+  A dedicated host service account with a local key file for `mvm`.
   - Pros:
     the host credential can be limited to Compute Instance Admin and the IAP role;
     actions can be audited under their own principal.
@@ -1733,9 +1736,9 @@ and the design names what would change if the other option wins.
 
 ### Q3. Default region and zone list for Google Cloud
 
-- **A:
+- A:
   `northamerica-northeast1`,
-  all its zones.**
+  all its zones.
   - Pros:
     the measured cheapest 4-vCPU spot machine is here (`n4-highcpu-4` at 0.02964 USD per hour on 2026-12-19);
     its regional `CPUS` quota is 200 and family quota is 200;
@@ -1743,9 +1746,9 @@ and the design names what would change if the other option wins.
   - Cons:
     not the project's currently configured `us-east1` region;
     needs the zone override on every command until it is the default.
-- **B:
+- B:
   `us-central1`,
-  all its zones.**
+  all its zones.
   - Pros:
     measured quotas are 200 regional and 200 family;
     it has four zones;
@@ -1755,9 +1758,9 @@ and the design names what would change if the other option wins.
     about 59% more than A,
     and `n4-highcpu-4` there was 0.091592,
     about 154% more.
-- **C:
+- C:
   `us-east1`,
-  the region `gcloud` is configured with.**
+  the region `gcloud` is configured with.
   - Pros:
     no local configuration change;
     the project's configured zone `us-east1-b` is already known to it.
@@ -1773,8 +1776,8 @@ and the design names what would change if the other option wins.
 
 ### Q4. What `run-commit` keeps between runs on Google Cloud
 
-- **A:
-  A persistent boot disk per worktree.**
+- A:
+  A persistent boot disk per worktree.
   - Pros:
     fast warm boots after the first preparation;
     no six-per-hour machine-image limit;
@@ -1784,8 +1787,8 @@ and the design names what would change if the other option wins.
     the disk bills storage while no machine runs;
     a second host cannot attach the same disk while one machine has it;
     a sweep must know which disks are warm templates and which are leftovers.
-- **B:
-  A machine image per worktree.**
+- B:
+  A machine image per worktree.
   - Pros:
     no idle instance and no attached disk between runs;
     image storage bills at a different rate than disk;
@@ -1795,9 +1798,9 @@ and the design names what would change if the other option wins.
     hour and creating instances from one image to six per hour,
     as the planning file records;
     every run must create a new image and could wait on that limit.
-- **C:
+- C:
   A fresh public image every run,
-  with no kept template.**
+  with no kept template.
   - Pros:
     no idle storage and no rate limit;
     nothing left to sweep but the run's own instance.
@@ -1814,9 +1817,9 @@ and the design names what would change if the other option wins.
 
 ### Q5. Whether local `run-commit` is built in this programme
 
-- **A:
+- A:
   Build it,
-  so the virtual chain starts with local `run-commit`.**
+  so the virtual chain starts with local `run-commit`.
   - Pros:
     the virtual provider's chain is complete on every operation;
     local resources are used first whenever `LXO` admits the work;
@@ -1825,9 +1828,9 @@ and the design names what would change if the other option wins.
     one more round;
     it adds a per-worktree qcow2 template under the local data folder that must be labelled and swept;
     the local guest consumes host disk and CPU while it runs.
-- **B:
+- B:
   Skip it for now,
-  so virtual `run-commit` starts at Beam and then Google Cloud.**
+  so virtual `run-commit` starts at Beam and then Google Cloud.
   - Pros:
     one round less to build;
     local work still uses the chain for `create`,

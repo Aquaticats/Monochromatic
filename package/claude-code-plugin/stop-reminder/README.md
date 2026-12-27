@@ -432,14 +432,14 @@ or `AGENTS.md`);
 a citation on another line does not exempt it,
 and the other hedges get no such exemption.
 
-- **Modal hedges**:
+- Modal hedges:
    probably,
    maybe,
    perhaps,
    possibly,
    likely,
    presumably
-- **Epistemic hedges**:
+- Epistemic hedges:
    I think,
    I believe,
    I assume,
@@ -447,7 +447,7 @@ and the other hedges get no such exemption.
    I imagine,
    I guess,
    I suppose
-- **Conditional hedges**:
+- Conditional hedges:
    might be,
    could be,
    should be
@@ -455,17 +455,17 @@ and the other hedges get no such exemption.
   such as "should be refused",
   is left alone;
   a reported outcome such as "should be fixed" is still raised)
-- **Uncertainty markers**:
+- Uncertainty markers:
    not sure,
    not certain,
    hard to say,
    difficult to tell
-- **Approximation markers**:
+- Approximation markers:
    if I recall,
    if I remember,
    from what I recall,
    as far as I know
-- **Admitted gaps**:
+- Admitted gaps:
    I didn't check,
    I haven't verified,
    I haven't tested,
@@ -485,7 +485,7 @@ and the other hedges get no such exemption.
    test gap
    (each "I haven't" entry also in the "did not",
   "didn't" and "have not" forms)
-- **Choice left in prose**:
+- Choice left in prose:
    say so if,
    say if you,
    tell me if you,

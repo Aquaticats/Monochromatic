@@ -558,18 +558,18 @@ not a demonstrated Xilem defect.
 
 The six checks are recorded so later work does not mistake the capability gap for a confirmed upstream bug:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
      Not established as a defect.
      Xilem does not expose the feature,
      and its pinned Winit release lacks an outgoing API and lacks Wayland file events entirely.
      Winit has since merged both for Wayland.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
      Yes in principle.
      Wayland outgoing support exists in `v0.31.0-beta.3`;
      Xilem can bridge the events and requests.
      X11 outgoing support is separate,
      unbuilt work in Winit that upstream called out of scope for the merged pull request.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
      No documented signal in Xilem.
      No doc,
     example,
@@ -579,7 +579,7 @@ The six checks are recorded so later work does not mistake the capability gap fo
      Winit,
      by contrast,
      now documents the data-transfer API as a supported feature.
-4.  **Would the repo welcome a contribution?**
+4.  Would the repo welcome a contribution?
      `README.md:150` states "Contributions are welcome by pull request."
      The checked revision has no `CONTRIBUTING.md`,
      no issue or pull request template,
@@ -587,7 +587,7 @@ The six checks are recorded so later work does not mistake the capability gap fo
      `.github/` contains only `copyright.sh`,
      `debug_assertions.sh`,
      and `workflows/ci.yml`.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
      No signal either way for Xilem.
      Searches of the Xilem tracker for `drag and drop`,
      `drag`,
@@ -603,7 +603,7 @@ The six checks are recorded so later work does not mistake the capability gap fo
      [#1881][winit-1881] is closed as completed and [#720][winit-720] and [#1499][winit-1499] remain open,
      so an X11 outgoing gap has a live tracking home but no filed issue.
      Absence of signal is not a refusal.
-6.  **Have we prototyped a minimal fix?**
+6.  Have we prototyped a minimal fix?
      No.
      The required semantics and the Dolphin interoperability outcome are both unknown,
      so a prototype would be guessing at the target.

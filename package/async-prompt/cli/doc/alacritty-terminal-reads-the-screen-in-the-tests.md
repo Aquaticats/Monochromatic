@@ -20,8 +20,7 @@ Only the project declares work complete (rule `SGO`).
   committed 2026-04-06T19:19:11Z,
   published to crates.io 2026-04-06T19:22:47Z.
 - Artifact checksum:
-  crates.io `alacritty_terminal` `0.26.0` SHA-256
-  `bda177466b9524d59f1b12f0dd30b68696788e9992a7e959021c4a0ed96fcf59`.
+  crates.io `alacritty_terminal` `0.26.0` SHA-256 `bda177466b9524d59f1b12f0dd30b68696788e9992a7e959021c4a0ed96fcf59`.
 - Crate metadata:
   `license = "Apache-2.0"`,
   workspace edition 2024,
@@ -38,8 +37,7 @@ Only the project declares work complete (rule `SGO`).
 - Adoption date:
   2026-12-21.
 - Authorizing request:
-  the owner's answer on 2026-12-21 in
-  [the owner answers][owner-answers],
+  the owner's answer on 2026-12-21 in [the owner answers][owner-answers],
   section `How the owner tries async-prompt, and the two libraries it builds on`,
   to the question "which library reads the shell's screen in the tests".
   The owner chose `alacritty_terminal (Recommended)` over `vt100` and `wezterm-term`.
@@ -56,8 +54,7 @@ Only the project declares work complete (rule `SGO`).
   some fixes are on master but not yet released;
   its five resize cases differ from tmux,
   through documented reflow plus a gap in our harness."
-- The question gave the equal-weight scores as
-  `alacritty_terminal` 78.1,
+- The question gave the equal-weight scores as `alacritty_terminal` 78.1,
   `vt100` 75.0 and `wezterm-term` 62.5,
   and said that weighting dependency surface at 2 or more puts `vt100` first.
   The owner's choice is the separate action request the skill's `Adoption boundary` waits for,
@@ -69,8 +66,7 @@ Only the project declares work complete (rule `SGO`).
 - Linked vet report:
   [`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md`][vet-report],
   dated 2026-12-20,
-  with compatibility fingerprint
-  `c0529a184af9a729017442297655ae5b40bfdc02ae5d2aea15eead23c9c93976`.
+  with compatibility fingerprint `c0529a184af9a729017442297655ae5b40bfdc02ae5d2aea15eead23c9c93976`.
   Its section `Status and lifecycle phase` records this adoption and points to this record.
 - Candidate evidence file:
   [`doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md`][alacritty-evidence],
@@ -158,8 +154,7 @@ The vet froze these criteria before any candidate rating:
   frozen weight 4,
   audited baseline weight 1.
 
-The weight-source audit found no owner decision or stated requirement setting a
-priority for any criterion,
+The weight-source audit found no owner decision or stated requirement setting a priority for any criterion,
 so the scoring baseline gives every criterion weight 1,
 and the one-at-a-time sensitivity matrix raises each criterion from 1 through 5.
 The owner's choice of `alacritty_terminal` settles C5 at baseline weight 1.
@@ -281,8 +276,7 @@ It was rejected for those limits and its lower score.
   holds no credentials,
   opens no network connection,
   and runs no production process.
-  The tests keep `portable-pty` for the pseudo-terminal and feed the captured bytes to
-  `alacritty_terminal`.
+  The tests keep `portable-pty` for the pseudo-terminal and feed the captured bytes to `alacritty_terminal`.
 - Entry points the tests use:
   `Term::new`,
   `vte::ansi::Processor::advance`,
@@ -327,8 +321,7 @@ It was rejected for those limits and its lower score.
 - Put the screen-reading adapter behind test support code so the tests feed captured
   shell bytes to one `Term` and read rows,
   cursor and scrollback from the boundary named in section `Integration boundary`.
-  Choose the default or no-default feature set according to whether the tests need
-  `serde` grid snapshots;
+  Choose the default or no-default feature set according to whether the tests need `serde` grid snapshots;
   `default-features = false` avoids the open issue 9142 when snapshots are not needed.
 - Replace the `tmux` screen oracle in the Linux screen tests with this test-only parser,
   and use the same library for the Windows PowerShell tests through the Windows pseudo console.
@@ -337,8 +330,7 @@ It was rejected for those limits and its lower score.
   forward query replies when a shell waits for them,
   and keep the test away from one-column widths because `Term::new` and `Term::resize`
   do not clamp to `MIN_COLUMNS` or `MIN_SCREEN_LINES`.
-- Keep assertions about live post-resize `tmux` equality out of scope unless the consumed
-  surface changes,
+- Keep assertions about live post-resize `tmux` equality out of scope unless the consumed surface changes,
   as recorded in section `Revisit triggers`.
 
 ## Exit and rollback
@@ -350,8 +342,7 @@ It was rejected for those limits and its lower score.
   Remove the development dependency,
   its catalog entry and lockfile entry,
   and the test support adapter;
-  restore the previous screen oracle (`tmux` capture on Linux and the chosen Windows probe)
-  or another adopted library.
+  restore the previous screen oracle (`tmux` capture on Linux and the chosen Windows probe) or another adopted library.
 - If integration has not yet happened,
   exit is simply not adding the dependency.
 - If tests depend on `alacritty_terminal`'s documented reflow,

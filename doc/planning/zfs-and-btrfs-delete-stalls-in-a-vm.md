@@ -75,21 +75,21 @@ repeated concurrently.
 
 Each filesystem therefore got the same three shapes:
 
-1.  **Arm A,
-    the baseline delete**:
+1.  Arm A,
+    the baseline delete:
     a fresh tree of 30 000 small files,
     deleted by one process,
     followed by the filesystem's own commit.
-1.  **Arm B,
-    the real shape**:
+1.  Arm B,
+    the real shape:
     a source tree of 300 000 small files in a subvolume or dataset,
     a read-only base snapshot of it,
     ten workers that each take a writable snapshot or clone of that base and then delete nine of every ten files
     (270 000 deletions each,
     2.7 million per run),
     then commit.
-1.  **Arm C,
-    the same shape with destroy instead of delete**:
+1.  Arm C,
+    the same shape with destroy instead of delete:
     the same ten snapshots or clones,
     each destroyed whole with `btrfs subvolume delete` and `zfs destroy -r`,
     started concurrently.
@@ -506,12 +506,12 @@ They do not rank the two filesystems for the owner's own disk,
 and they do not predict the desktop stalls.
 Specifically:
 
-1.  **The guest's `fsync` never reaches the physical drive.**
+1.  The guest's `fsync` never reaches the physical drive.
     With `cache=unsafe`,
     QEMU acknowledges flushes from its page cache.
     Absolute commit and `fsync` times here describe filesystem code,
     not the 860 EVO.
-1.  **The host leaked into every arm.**
+1.  The host leaked into every arm.
     The subject disks are files on the same 95-percent-full btrfs the owner reports stalling,
     behind `dm-crypt`.
     The control probe exists because of that,
@@ -522,20 +522,20 @@ Specifically:
     which is also host.
     Where a subject's worst stall exceeds the control's the difference is the filesystem's,
     and that is the only reading I trust from the probe.
-1.  **The guest's filesystems were nearly empty.**
+1.  The guest's filesystems were nearly empty.
     1 to 2 percent used,
     where the owner's is 95 percent used with 91 percent metadata.
     btrfs's `handle_reserve_ticket` is a space-reservation wait,
     so the VM understates it,
     and the owner's host shows it while this VM mostly does not.
-1.  **There were no qgroups.**
+1.  There were no qgroups.
     The stall investigation's first suspect,
     btrfs qgroup accounting during snapshot cleanup
     (`doc/troubleshooting/bazzite-desktop-input-stalls.md`),
     does not exist in this VM at all,
     because no qgroup was ever created.
     ZFS has no equivalent accounting.
-1.  **The drive's behaviour is absent.**
+1.  The drive's behaviour is absent.
     No SATA link,
     no NCQ queue depth,
     no drive scheduler,
@@ -546,23 +546,23 @@ Specifically:
     The host volume is the 860 EVO over `dm-crypt`,
     and both subject disks were two files on it,
     so nothing here isolates the drive from the host's own btrfs layer between them.
-1.  **The files are synthetic.**
+1.  The files are synthetic.
     400-byte uniform text in 300 directories of 1 000.
     A real checkout has object files,
     packed and loose objects,
     renames,
     and a size distribution.
     ZFS's 128K recordsize and btrfs's inline extents treat those differently.
-1.  **The desktop is absent.**
+1.  The desktop is absent.
     A `fsync` probe stands in for input latency,
     which is what the owner actually feels.
     The probe is a fair witness for filesystem-internal serialization and a poor one for compositor and input
     scheduling.
-1.  **This ZFS is not the ZFS the plan would install.**
+1.  This ZFS is not the ZFS the plan would install.
     Ubuntu's in-kernel 2.2.2 module with default tunables,
     not CachyOS's packaged 2.4.x,
     and `zfs_per_txg_dirty_frees_percent` was left at its default.
-1.  **Arm C did not measure background reclamation.**
+1.  Arm C did not measure background reclamation.
     A clone of an unmodified source frees almost nothing,
     so the free-space settle test finished in 2 s on both filesystems.
     The device counters show 48 MiB written on btrfs and 13 to 15 MiB on ZFS during the window,

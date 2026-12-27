@@ -173,8 +173,7 @@ Plain `git` (the installed wrapper,
 shadowing `/usr/bin/git`,
 Git `2.56.1`,
 built 2026-11-17),
-in throwaway repositories under
-`~/temp/agent/zfs-add-time-git-lock-design-2026-11-22/scratch/probe2` to `probe8`,
+in throwaway repositories under `~/temp/agent/zfs-add-time-git-lock-design-2026-11-22/scratch/probe2` to `probe8`,
 each with its own `HOME` and `XDG_RUNTIME_DIR` under that scratch folder,
 each script in its own capped `systemd-run --user --scope`,
 and the fixtures' one commit made through plumbing
@@ -327,32 +326,32 @@ and what each showed:
 The first round's Git-alone arms,
 and what each showed:
 
-- **G1**:
+- G1:
   `--lock --reason` writes the words plus one newline,
   mode `0644`,
   into a `--no-checkout` registration with no index,
   and `worktree list --porcelain` reports `locked <words>`;
   a plain add leaves no lock.
-- **G2**:
+- G2:
   explicit prune keeps the locked registration with the pointer deleted,
   and removes it at once after `git worktree unlock`.
-- **G3**:
+- G3:
   `git gc` keeps it locked,
   and removes it unlocked,
   with no index.
-- **G4**:
+- G4:
   `git maintenance run --auto` does the same.
-- **G5**:
+- G5:
   `git worktree remove` refuses plain and with one force,
   and two forces delete the registration and the slot directory.
-- **G6**:
+- G6:
   with the slot present and its pointer missing,
   two forces fail validation.
-- **G7**:
+- G7:
   `git worktree repair` rewrites the pointer from the `gitdir` file and leaves the lock.
-- **G8**:
+- G8:
   `git worktree lock` with no reason writes a zero-byte file that still protects.
-- **G9**:
+- G9:
   a lock file written by `sh`,
   with no Git command involved,
   protects exactly as Git's does,
@@ -362,39 +361,39 @@ and what each showed:
 This round's Git-alone arms,
 run in the image named above:
 
-- **G10**:
+- G10:
   a locked registration whose slot directory is gone entirely.
   `git worktree remove -f -f <slot>` exited 0 and deleted the registration,
   because a missing worktree path passes validation (`WT_VALIDATE_WORKTREE_MISSING_OK`,
   `builtin/worktree.c:1458`).
-- **G11**:
+- G11:
   the same state with one force.
   It refused:
   `cannot remove a locked working tree, lock reason: held`.
-- **G12**:
+- G12:
   the slot present and empty,
   the registration locked.
   Two forces failed validation on the missing `.git`,
   exactly as G6.
-- **G13**:
+- G13:
   `--lock --reason` into a pre-existing empty slot exits 0 and leaves the lock.
-- **G14**:
+- G14:
   a control `--lock` add leaves `locked` holding the words (repeated in this round's image).
 
 This round's arms for the leftovers of a kill inside Git's add,
 run in the same image by ID:
 
-- **G15**:
+- G15:
   an administrative directory holding only a `locked` file,
   with no `gitdir`,
   is kept by `git worktree prune --verbose` and not shown by `git worktree list --porcelain`.
-- **G16**:
+- G16:
   the same leftover at a slot's own name,
   then `git worktree add --no-checkout --detach --lock --reason <sentence> <slot>`:
   the add exits 0,
   makes `worktrees/<name>1`,
   and leaves the locked leftover where it was.
-- **G17**:
+- G17:
   a registration whose `gitdir` names `<slot>/.git` and whose `locked` holds the sentence,
   with no pointer:
   `git worktree list --porcelain` shows it with a zero `HEAD`,
@@ -2008,7 +2007,7 @@ so the finder is per slot by construction and prunes nothing.
 ### The states, the checks and the words
 
 S1.
-**The wrapper's verified lock.**
+The wrapper's verified lock.
 The binding has a `nonce=`,
 and `locked`'s bytes equal the recomposed sentence,
 and the registration is proved by `registration=` or by the two-fact variant.
@@ -2021,8 +2020,8 @@ the clone slot <slot> holds the managed Git lock its add wrote for add nonce <no
 ```
 
 S2.
-**The wrapper's own lock,
-cut short.**
+The wrapper's own lock,
+cut short.
 `locked`'s bytes are a proper prefix of the recomposed sentence **that runs past the sentence's fixed part and
 the whole nonce**,
 which is the only shape a killed single write leaves (F8),
@@ -2040,7 +2039,7 @@ the clone slot <slot> holds the managed Git lock its add wrote for add nonce <no
 ```
 
 S3.
-**A lock the wrapper cannot recompose.**
+A lock the wrapper cannot recompose.
 The bytes are neither equal to the sentence nor a prefix that runs past its fixed part and the whole nonce,
 or the binding is absent or unreadable so that nothing can be recomposed.
 An empty file is S3 here.
@@ -2059,7 +2058,7 @@ the clone slot <slot> is locked by words its add did not write (<words>), so the
 ```
 
 S4.
-**No lock.**
+No lock.
 The binding has a `nonce=` and `locked` is absent.
 Doctor prints:
 
@@ -2068,7 +2067,7 @@ the clone slot <slot> holds no managed Git lock for add nonce <nonce>, so `git w
 ```
 
 S5.
-**No pointer.**
+No pointer.
 The slot shows no `.git`,
 so `file_exists` fails and prune falls through to the index and the expiry (F5).
 This is a state beside the lock's,
@@ -2083,7 +2082,7 @@ The registration is proved here by the two-fact variant,
 never by the pointer proof (F14).
 
 S6.
-**No registration.**
+No registration.
 `worktrees/<id>` is gone,
 and nothing in the registration can be read.
 Doctor prints what the binding names and what cannot be rebuilt,
@@ -2094,7 +2093,7 @@ the clone slot <slot> has no Git registration, and `git worktree repair` cannot 
 ```
 
 S7.
-**A registration no binding explains.**
+A registration no binding explains.
 A registration stands,
 and either it holds no lock at all or its lock's words name a nonce the slot's binding does not hold.
 A ZFS add always leaves a lock (V1),
@@ -2106,7 +2105,7 @@ the clone slot <slot> holds a registration no binding of this slot explains (<wh
 ```
 
 S8.
-**A half-made registration the finder names.**
+A half-made registration the finder names.
 A `worktrees/<id>` answers one of the binding's rows 1 to 8 (its "The states Git's source can leave",
 read at `c077bdb1e1`),
 with this add's sentence in `locked` where a lock stands.
@@ -2121,7 +2120,7 @@ as specified above;
 doctor reads its rows and never runs its recipe.
 
 S9.
-**A lock on somebody else's worktree.**
+A lock on somebody else's worktree.
 The registration is not this slot's at all (another path,
 another `commondir`,
 another repository),
@@ -2248,16 +2247,16 @@ and every kill after it leaves a bare directory it recognises by name.
 Before that order,
 the settle proves:
 
-1.  **Destruction.**
+1.  Destruction.
     The persisted plan and the live reads say the recorded clone is gone (AS3).
-2.  **The registration.**
+2.  The registration.
     Hold `worktrees`,
     the registration and the slot's parent open by descriptor,
     and prove it is the recorded one:
     the binding's `registration=` path and identity,
     the `gitdir` back-link naming the slot's `.git`,
     and the pointer bytes against `pointer=` when the pointer exists.
-3.  **The lock.**
+3.  The lock.
     S1 or S2,
     from the recomposed sentence.
     A missing lock is S4,
@@ -2866,9 +2865,9 @@ Which need the guest:
 ## Measurements owed
 
 M1.
-**A deleted underlay pointer while the clone is unmounted,
+A deleted underlay pointer while the clone is unmounted,
 in the guest,
-on the releases this design targets.**
+on the releases this design targets.
 Item 6 measured it on Git `2.43.0` and OpenZFS `2.4.4-1`:
 with the checkout mounted from the file-backed pool and a clone mounted at the slot,
 unmount the clone,
@@ -2889,9 +2888,9 @@ and the exchange's guest run is that decision's own owed measurement.
 
 
 M2.
-**`git worktree repair` over a mounted and an unmounted clone slot,
+`git worktree repair` over a mounted and an unmounted clone slot,
 in the guest,
-and the identity the two-fact variant compares while the clone is mounted.**
+and the identity the two-fact variant compares while the clone is mounted.
 Where the rewritten pointer lands in each case,
 whether the lock file is touched,
 what `git worktree list --porcelain` and `git status` say afterwards,
@@ -2903,9 +2902,9 @@ and it decides the rule "What proves ownership" states.
 Host P9 and G7 measured the plain-directory case only.
 
 M3.
-**A person's double force on a clone slot,
+A person's double force on a clone slot,
 in the guest,
-mounted and unmounted.**
+mounted and unmounted.
 Unmounted,
 the three shapes this round measured on a plain directory are the contract:
 the slot directory gone and the registration locked,
@@ -2924,8 +2923,8 @@ the pointer and the dataset,
 and what the wrapper's next command sees.
 
 M4.
-**The wrapper's Git floor,
-on the host.**
+The wrapper's Git floor,
+on the host.
 `--lock --reason` arrived upstream by Git 2.33 (`Documentation/RelNotes/2.33.0.adoc:20` to `:21`),
 so what is owed is only the wrapper's own floor:
 the oldest Git it accepts,
@@ -3332,18 +3331,18 @@ Each line names the two positions and,
 where a record decides it,
 which one.
 
-1. **What the claim carries.**
+1. What the claim carries.
    This design uses nothing from the claim (F17).
    The binding design adds no field to it.
    They now agree;
    the first draft of this design had asked the claim for the nonce and the bytes (H1),
    which is withdrawn.
-2. **The nonce's form.**
+2. The nonce's form.
    Both say 32 lowercase hexadecimal digits;
    this design's earlier example had eight,
    taken from a probe placeholder,
    and is corrected.
-3. **Where the lock's ownership is proved.**
+3. Where the lock's ownership is proved.
    This design:
    from the binding's `nonce=`,
    with no record of its own.
@@ -3353,7 +3352,7 @@ which one.
    and this design says so.
    Both documents now say the same,
    and V8 records the choice against a second record and against claim fields.
-4. **The key.**
+4. The key.
    This design keys the lock on the slot through the binding and keeps no key of its own.
    The binding keys on the slot.
    The destruction plan keys on the clone GUID,
@@ -3363,16 +3362,16 @@ which one.
    the binding's recipe removes it with the other entries,
    and if it does not,
    the recipe has nothing to remove there.
-5. **The moment of writing.**
+5. The moment of writing.
    This design writes nothing;
    the binding's first write precedes Git and its `registered` write follows it.
-6. **Durability.**
+6. Durability.
    Git's `locked` write is unsynced (F8);
    the binding flushes.
    A power loss can therefore keep the nonce and lose the lock,
    which is S4 and installable,
    and a power loss cannot produce a verified lock without a nonce.
-7. **How the registration is settled.**
+7. How the registration is settled.
    The mechanism is one:
    the binding design's recipe,
    with the destruction proof before it,
@@ -3391,8 +3390,8 @@ which one.
    The proposal's sentence (lines 811 to 813) is a refusal rule for a failed inspection,
    not a decision of the settle's mechanism (the second gate review's N9);
    the mechanism is V3's writer's choice.
-8. **What a failed add leaves,
-   and the fallback's end.**
+8. What a failed add leaves,
+   and the fallback's end.
    The project decided on 2026-11-22 that the clone route's failure finishes by itself with Git's own checkout,
    after destroying only what the add made,
    and what the slot holds while the add fills it (the copied `.git`,
@@ -3404,7 +3403,7 @@ which one.
    the fill window no longer carries the lock's reason,
    and what a failed add leaves when it cannot prove what it made is V9's entry,
    which the accepted text decides.
-9. **How a resume finds the registration after a kill before `registered`.**
+9. How a resume finds the registration after a kill before `registered`.
    The finder is the binding design's,
    and this design cites it by its heading and states none of its rules ("The finder,
    and the lock's part in it").
@@ -3413,16 +3412,16 @@ which one.
    which is a label for the binding round to correct;
    nothing in this design depends on the label,
    only on the section being the one place the rule lives.
-10. **A re-add "at the recorded commit".**
+10. A re-add "at the recorded commit".
     The first draft offered it;
     no record holds the commit,
     the branch or the command line,
     and the recovery section now says so.
-11. **The registration proof.**
+11. The registration proof.
     This design asks for a two-fact variant that works without the pointer (F14,
     T15);
     the binding design already records the facts it needs.
-12. **The fill window.**
+12. The fill window.
     The binding states the window's boundary in its A11,
     D6 begins at A10's write and ends at the exchange,
     and this design cites that statement and states none of its own.
@@ -3430,14 +3429,14 @@ which one.
     so the slot holds a `.git` at every moment of the fill and the lock is not that window's guard;
     the lock covers the moments where no `.git` stands.
     The two documents now agree.
-13. **Who runs `doctor`.**
+13. Who runs `doctor`.
     This design's doctor reads the binding and the lock as the account,
     which is what the proposal's doctor section assumes;
     the destruction plan design's step 18 has root reading its record.
     Root can read these too,
     so no conflict,
     and nothing here needs root.
-14. **The three record folders.**
+14. The three record folders.
     This design adds no folder.
     The binding,
     the destruction plan and the origin cleanup choose three homes;

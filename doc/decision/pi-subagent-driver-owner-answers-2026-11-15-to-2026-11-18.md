@@ -38,7 +38,7 @@ From lines 45830 to 45840 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **Keeping a Pi run out of the main checkout**:
+- Keeping a Pi run out of the main checkout:
   "Protect,
   containers via manager (Recommended)".
   The checkout stays read-only for a run through systemd's path properties;
@@ -103,8 +103,8 @@ From lines 46078 to 46079 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **The owner's two answers (2026-11-16,
-  about 10:17).**
+- The owner's two answers (2026-11-16,
+  about 10:17).
   A thin Sonnet review:
   **"Kimi for these only"**:
   the Kimi pool is reopened for one command for each thin review (`PI_RUNS_POOL_LIMITS=neuralwatt-kimi-flex=20` on that start alone);
@@ -119,9 +119,9 @@ From lines 46508 to 46508 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **How much Sonnet review:
+- How much Sonnet review:
   "All queued,
-  three at once (Recommended)".**
+  three at once (Recommended)".
   Asked with the measurement beside it (four reviews used 223,867 to 582,762 subagent tokens,
   mean about 372,000,
   17 to 27 minutes each;
@@ -138,9 +138,9 @@ asked with the morning's measurements beside it (reviews finish at up to about 7
 author runs end at about 6 to 7 an hour,
 so 49 queued reviews do not shrink):
 
-- **How the 18 agent places are split:
+- How the 18 agent places are split:
   "5 reviews,
-  13 Pi runs (Recommended)".**
+  13 Pi runs (Recommended)".
   Five Sonnet reviews at once;
   the unit that fills Pi places runs at level 13 since 11:34:59 (no going run is stopped).
   The cap of 18 is unchanged.
@@ -159,7 +159,7 @@ From lines 45769 to 45771 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **Agent cap:**
+- Agent cap:
   "The cap shouldn't be 20.
   The 20 cap was set because my old disk was slow,
   and we're on the new disk now.",
@@ -174,7 +174,7 @@ From lines 45772 to 45776 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **Git for agents:**
+- Git for agents:
   "A:
   Build wrapper by cargo now (Recommended)":
   no Pi run could start,

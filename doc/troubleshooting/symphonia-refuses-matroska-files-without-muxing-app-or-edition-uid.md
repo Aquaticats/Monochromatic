@@ -17,19 +17,15 @@ Probing with a `Hint` that names the file extension and with an empty `Hint` ret
 
 `MkvReader::try_new` is the format reader returned when the probe finds the EBML marker.
 It reads `Info` through `read_master_element::<InfoElement>()?` and `Chapters` through
-`read_master_element::<ChaptersElement>()?` in
-[`symphonia-format-mkv/src/demuxer.rs:126-157`][demuxer-read].
+`read_master_element::<ChaptersElement>()?` in [`symphonia-format-mkv/src/demuxer.rs:126-157`][demuxer-read].
 `ProbeableFormat::try_probe_new` returns that reader through `MkvReader::try_new` at
 [`demuxer.rs:553-561`][demuxer-probe].
-Every `EbmlError::ElementError` becomes an `Error::DecodeError` at
-[`demuxer.rs:668-698`][demuxer-error].
+Every `EbmlError::ElementError` becomes an `Error::DecodeError` at [`demuxer.rs:668-698`][demuxer-error].
 
 ### Info: MuxingApp and WritingApp
 
-`InfoElement::read` reads both strings into `Option<String>` values at
-[`segment.rs:1008-1015`][segment-info-read],
-then refuses their absence in the returned struct at
-[`segment.rs:1027-1037`][segment-info-ok]:
+`InfoElement::read` reads both strings into `Option<String>` values at [`segment.rs:1008-1015`][segment-info-read],
+then refuses their absence in the returned struct at [`segment.rs:1027-1037`][segment-info-ok]:
 
 ```rust
 // symphonia-format-mkv-0.6.1/src/segment.rs:1027-1037
@@ -46,23 +42,19 @@ Ok(Self {
 })
 ```
 
-Both strings are stored in private fields declared at
-[`segment.rs:966-974`][segment-info-fields].
+Both strings are stored in private fields declared at [`segment.rs:966-974`][segment-info-fields].
 A search of `symphonia-format-mkv-0.6.1` finds no other use of either field,
-so neither carries
-anything the reader or a player uses after parsing.
+so neither carries anything the reader or a player uses after parsing.
 The reader's module conventions say that a mandatory element without a schema default that is absent
 must return an error at [`segment.rs:90-101`][segment-conventions].
 For these two elements the strictness is deliberate under that convention:
-RFC 9559 makes them
-mandatory,
+RFC 9559 makes them mandatory,
 while FFmpeg reads files without them.
 
 ### EditionUID
 
 `EditionEntryElement::read` marks `EditionUID` mandatory in a comment at
-[`segment.rs:1821-1825`][segment-edition-arm] and refuses its absence at
-[`segment.rs:1850-1851`][segment-edition-ok]:
+[`segment.rs:1821-1825`][segment-edition-arm] and refuses its absence at [`segment.rs:1850-1851`][segment-edition-ok]:
 
 ```rust
 // symphonia-format-mkv-0.6.1/src/segment.rs:1821-1825
@@ -82,21 +74,18 @@ Ok(Self {
 ```
 
 That `uid` is used afterwards only to look up tags that target an edition,
-at
-[`segment.rs:1861-1874`][segment-edition-use].
+at [`segment.rs:1861-1874`][segment-edition-use].
 Nothing in decoding or playback needs it.
 The premise in the comment is also wrong:
 RFC 9559 makes `EditionUID` optional,
-so a file without
-it is valid and this error is a reader defect.
+so a file without it is valid and this error is a reader defect.
 
 ### What RFC 9559 says
 
 RFC 9559 is the Matroska Media Container Format Specification.
 Its section 5 says that schema attributes using their default value,
 including `minOccurs`,
-are
-omitted from the element definitions ([RFC 9559, section 5][rfc9559-attrs]).
+are omitted from the element definitions ([RFC 9559, section 5][rfc9559-attrs]).
 RFC 8794 defines the omitted `minOccurs` value as 0 and says that an element with a value greater
 than 0 is mandatory ([RFC 8794, section 11.1.6.4][rfc8794-minoccurs]).
 
@@ -130,16 +119,14 @@ maxOccurs:  1
 definition:  A UID that identifies the edition.  It's useful for tagging an edition.
 ```
 
-**Written by Claude**:
-the first case is a file that violates RFC 9559 and that this reader refuses
-under its documented strictness;
+Written by Claude:
+the first case is a file that violates RFC 9559 and that this reader refuses under its documented strictness;
 the second case is a valid file that the reader refuses by mistake.
 
 ## Verification
 
 Tested with `symphonia-format-mkv` 0.6.1,
-crates.io checksum
-`d015c5c0558864665894b3f4cbd95e10abb01b9c868e751c72670f326a56360e`,
+crates.io checksum `d015c5c0558864665894b3f4cbd95e10abb01b9c868e751c72670f326a56360e`,
 at tag `v0.6.1`
 (commit `ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee`).
 The same checks are present on `main` at commit `a0fded45fa47152393f544ce1a65fa56c9b3a46a`
@@ -154,11 +141,9 @@ The harness consists of two companion files in this folder:
 
 - [`symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid-repro.rs`][repro-rs] probes
   each file with `symphonia` `=0.6.1` (`default-features = false`,
-  feature `mkv`) and prints `OK` or
-  the `Debug` error.
+  feature `mkv`) and prints `OK` or the `Debug` error.
 - [`symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid-void-element.py`][void-py]
-  lists EBML element IDs or replaces selected elements with an EBML Void element of the same total
-  size,
+  lists EBML element IDs or replaces selected elements with an EBML Void element of the same total size,
   leaving every parent size and offset unchanged.
 
 Invented fixtures,
@@ -244,8 +229,7 @@ repro/target/release/mkv-missing-elements-repro mkv broken-edition-uid.mkv
 repro/target/release/mkv-missing-elements-repro - broken-muxing.webm
 ```
 
-`chapters.xml` carries one `EditionEntry` with `EditionUID` 42 and one chapter with
-`ChapterUID` 7,
+`chapters.xml` carries one `EditionEntry` with `EditionUID` 42 and one chapter with `ChapterUID` 7,
 `ChapterTimeStart` zero,
 and `ChapterString` `Invented chapter` for `ChapterLanguage` `eng`;
 `tags.xml` carries a global `TITLE` tag with value `Invented title`.
@@ -276,41 +260,35 @@ broken-edition-uid.mkv: DecodeError("mkv: missing edition uid")
 
 `ffprobe` exits 0 and prints no error for `broken-muxing.webm`,
 `broken-writing.webm`,
-or
-`broken-edition-uid.mkv`.
+or `broken-edition-uid.mkv`.
 Its stream list for each is the same as for its base file.
 The reproducer returns the same error with an empty hint as with the `.webm` or `.mkv` extension hint.
 
 ### Other missing-element refusals in `segment.rs` tried
 
-Each tested variant replaced one element with a Void element and left the rest of the invented
-fixture untouched.
+Each tested variant replaced one element with a Void element and left the rest of the invented fixture untouched.
 `ffprobe` was run on every variant to see whether a player could still read the file.
 
 - Element carrying nothing a player needs and refused while `ffprobe` stays silent:
   - `TrackUID` (`0x73C5`):
     `mkv: missing track uid`;
     RFC 9559 makes `TrackUID` mandatory,
-    and
-    Symphonia uses it only for tag targeting;
+    and Symphonia uses it only for tag targeting;
     `ffprobe` reads both the WebM and Matroska variants cleanly.
   - `SeekID` (`0x53AB`) and `SeekPosition` (`0x53AC`):
-    `mkv: missing seek track id` and
-    `mkv: missing seek track position`;
+    `mkv: missing seek track id` and `mkv: missing seek track position`;
     RFC 9559 makes each mandatory inside an optional `SeekHead`;
     both are seek index fields and `ffprobe` reads the Matroska variants cleanly.
   - `CueTime` (`0xB3`),
     `CueTrackPositions` (`0xB7`),
     `CueTrack` (`0xF7`),
-    and
-    `CueClusterPosition` (`0xF1`):
+    and `CueClusterPosition` (`0xF1`):
     `mkv: missing time in cue`,
     `mkv: missing positions in cue`,
     `mkv: missing track in cue track positions`,
     and `mkv: missing position in cue track positions`;
     RFC 9559 makes each mandatory inside the optional `Cues` element;
-    all are seek index fields and
-    `ffprobe` reads the Matroska variants cleanly.
+    all are seek index fields and `ffprobe` reads the Matroska variants cleanly.
   - `TagName` (`0x45A3`):
     `mkv: missing tag name`;
     RFC 9559 makes it mandatory inside `SimpleTag`;
@@ -318,31 +296,25 @@ fixture untouched.
     and `ffprobe` reads the Matroska variant cleanly.
   - `FileUID` (`0x46AE`):
     `mkv: missing attached file uid`;
-    RFC 9559 makes it mandatory inside
-    `AttachedFile`;
+    RFC 9559 makes it mandatory inside `AttachedFile`;
     attachments are not needed to play audio,
-    and `ffprobe` reads the Matroska
-    variant cleanly.
+    and `ffprobe` reads the Matroska variant cleanly.
   - `ChapterUID` (`0x73C4`),
     `ChapterTimeStart` (`0x91`),
     and `ChapString` (`0x85`):
     `mkv: missing chapter uid`,
     `mkv: missing chapter atom time start`,
-    and
-    `mkv: missing chapter display name`;
+    and `mkv: missing chapter display name`;
     RFC 9559 makes each mandatory inside optional chapters;
     chapters are not needed to play the audio linearly,
-    and `ffprobe` reads the Matroska variants
-    cleanly.
-- Element carrying metadata or attachment details where `ffprobe` still reads the audio but reports
-  an error:
+    and `ffprobe` reads the Matroska variants cleanly.
+- Element carrying metadata or attachment details where `ffprobe` still reads the audio but reports an error:
   - `FileName` (`0x466E`),
     `FileMediaType` (`0x4660`),
     and `FileData` (`0x465C`):
     `mkv: missing attached file name`,
     `mkv: missing attached file media-type`,
-    and
-    `mkv: missing attached file data`;
+    and `mkv: missing attached file data`;
     RFC 9559 makes each mandatory inside `AttachedFile`;
     `ffprobe` exits 0,
     prints `incomplete attachment`,
@@ -351,19 +323,15 @@ fixture untouched.
   - `TrackNumber` (`0xD7`):
     `mkv: missing track number`;
     RFC 9559 makes it mandatory,
-    and
-    `ffprobe` prints `Invalid track number 1` or `Invalid track number 2` with exit 0.
+    and `ffprobe` prints `Invalid track number 1` or `Invalid track number 2` with exit 0.
   - `CodecID` (`0x86`):
     `mkv: missing codec id`;
     RFC 9559 makes it mandatory,
-    and `ffprobe`
-    exits 0 with no streams listed.
+    and `ffprobe` exits 0 with no streams listed.
   - `PixelWidth` (`0xB0`) and `PixelHeight` (`0xBA`):
-    `mkv: missing video width` and
-    `mkv: missing video height`;
+    `mkv: missing video width` and `mkv: missing video height`;
     RFC 9559 makes both mandatory inside `Video`,
-    and `ffprobe`
-    prints `Picture size 0x0 is invalid` while still listing the tracks.
+    and `ffprobe` prints `Picture size 0x0 is invalid` while still listing the tracks.
 - Not tried with invented fixtures:
   - `DocType` (`mkv: missing ebml doc type`;
     EBML header element,
@@ -372,8 +340,7 @@ fixture untouched.
     carries the audio data).
   - `EditionString` (`mkv: missing edition display name`;
     metadata only,
-    inside the optional
-    `EditionDisplay` element,
+    inside the optional `EditionDisplay` element,
     which mkvmerge's chapter XML did not create).
 
 This covers all 25 missing-element `ok_or` messages in `symphonia-format-mkv-0.6.1/src/segment.rs`;
@@ -382,21 +349,18 @@ and the three under "Not tried with invented fixtures" were not.
 
 ### Prototype patches
 
-**Written by Claude**:
+Written by Claude:
 two patches were tried on a fresh clone of `pdeljanov/Symphonia` at
 `main` commit `a0fded45fa47152393f544ce1a65fa56c9b3a46a` on a rented Ubuntu machine,
 using the invented fixtures built by the shell steps under Verification.
 
-- [EditionUID patch][edition-uid-patch] changes `symphonia-format-mkv/src/segment.rs`
-  by 10 insertions and 7 deletions.
+- [EditionUID patch][edition-uid-patch] changes `symphonia-format-mkv/src/segment.rs` by 10 insertions and 7 deletions.
   `EditionEntryElement::uid` becomes `Option<NonZeroU64>`,
   a present zero still returns `mkv: invalid (0) edition uid`,
   tag target UIDs are registered only when a UID is present,
   and chapter-group tag lookup skips the edition when it is absent.
-- [MuxingApp and WritingApp patch][muxing-writing-app-patch] changes the same file
-  by 10 insertions and 6 deletions.
-  A missing `MuxingApp` or `WritingApp` becomes an empty string with a `log::warn!`
-  message,
+- [MuxingApp and WritingApp patch][muxing-writing-app-patch] changes the same file by 10 insertions and 6 deletions.
+  A missing `MuxingApp` or `WritingApp` becomes an empty string with a `log::warn!` message,
   matching the warnings used in `symphonia-format-mkv/src/demuxer.rs`.
   What speaks against it:
   RFC 9559 makes both elements mandatory,
@@ -464,8 +428,7 @@ broken-edition-zero.mkv: DecodeError("mkv: invalid (0) edition uid")
 ```
 
 For each patch separately,
-on the same rented Ubuntu machine with rustfmt
-1.13.0-nightly,
+on the same rented Ubuntu machine with rustfmt 1.13.0-nightly,
 these commands exited 0:
 
 ```sh
@@ -506,14 +469,12 @@ and decoded audio MD5 stay the same;
 only the missing field is added.
 Tradeoff:
 the caller writes the names now stored in the file,
-so the original muxing or writing
-application name cannot be recovered if it was not known.
+so the original muxing or writing application name cannot be recovered if it was not known.
 
 ### Restore EditionUID or remove chapters with mkvpropedit
 
 `mkvpropedit` has no `edition-uid` property and no chapters edit selector;
-its chapter operation
-replaces or removes the whole chapter section.
+its chapter operation replaces or removes the whole chapter section.
 
 ```sh
 # replace chapters with XML carrying EditionUID 42
@@ -529,8 +490,7 @@ audio MD5,
 and duration stay intact in the invented fixture.
 Tradeoff:
 `--chapters chapters.xml` replaces every chapter in the file with the supplied XML,
-so
-original chapter titles,
+so original chapter titles,
 times,
 and hierarchy are lost unless the XML reproduces them;
 `--chapters ''` deletes all chapters.
@@ -547,25 +507,21 @@ ffmpeg -y -hide_banner -loglevel error -i in.mkv -map 0 -codec copy out.mkv
 For the WebM missing `MuxingApp`,
 missing `WritingApp`,
 or both,
-the remux exits 0 and the
-reproducer reports `OK tracks=2`.
+the remux exits 0 and the reproducer reports `OK tracks=2`.
 In the invented fixture,
 VP9 and Opus tracks,
 tags,
 and decoded audio MD5
 (`ed4b4b4d32c63f88343f369bde3865f7`) stay the same,
-while `ffmpeg` writes its own `MuxingApp` and
-`WritingApp` and rewrites the container:
-duration changed from 1.008 s to 1.028 s and two `Colour`
-child elements (`0x55B0`,
+while `ffmpeg` writes its own `MuxingApp` and `WritingApp` and rewrites the container:
+duration changed from 1.008 s to 1.028 s and two `Colour` child elements (`0x55B0`,
 `0x55B9`) appeared.
 Tradeoff:
 this is a full container rewrite:
 original muxing and writing names are replaced,
 timing
 and `Cues` or `SeekHead` layout are recalculated,
-and any container element FFmpeg's Matroska muxer
-does not map can be dropped.
+and any container element FFmpeg's Matroska muxer does not map can be dropped.
 
 For the Matroska file missing `EditionUID`,
 the same remux exits 0 and keeps the audio,
@@ -586,18 +542,14 @@ and the container was rewritten anyway.
 - Probing with a hint naming the extension (`.webm` or `.mkv`) or with no hint:
   same error.
 - `mkvpropedit --edit info --set muxing-app=...` or `writing-app=...`:
-  rejected with
-  `Error: The name 'muxing-app' is not a valid property name...`;
-  the property names are
-  `muxing-application` and `writing-application`.
+  rejected with `Error: The name 'muxing-app' is not a valid property name...`;
+  the property names are `muxing-application` and `writing-application`.
 - `mkvpropedit --edit chapters --set edition-uid=42`:
-  rejected with
-  `Error: Invalid selector in '--edit chapters'`.
+  rejected with `Error: Invalid selector in '--edit chapters'`.
 - `ffmpeg -i in.mkv -map 0 -codec copy out.mkv` for missing `EditionUID`:
   still refused by Symphonia.
 - Leaving the missing elements absent and trying another hint or all Symphonia features:
-  not tried
-  beyond the `mkv` feature;
+  not tried beyond the `mkv` feature;
   the failure is in the `mkv` format reader before any codec is opened.
 
 ## What it means for the music player
@@ -619,23 +571,22 @@ Neither of the music player's extension allowlists contains `webm` or `mkv` toda
 Both players are built with Symphonia 0.6.1 and enable its `mkv` format feature
 (`package/music-player/desktop-app/Cargo.toml:110`,
 `package/music-player/android-app/rust/Cargo.toml:78`),
-but no scan enqueues `.webm` or `.mkv`
-files today,
-so nobody meets these two refusals through the music player yet.
+but no scan enqueues `.webm` or `.mkv` files today,
+so nobody met these two refusals through the music player on 2026-12-26.
+Both players play WebM and Matroska files since 2026-12-27,
+and [decision D190](../../package/music-player/design/decisions.md#d190-a-file-symphonia-refuses-without-good-reason-goes-to-ffmpeg-2026-12-26t222648-0500)
+says what the desktop player does with a file Symphonia refuses.
 **Written by Claude**:
-whoever adds `webm` or `mkv` to those allowlists has to deal with this
-reader behavior first,
+whoever adds `webm` or `mkv` to those allowlists has to deal with this reader behavior first,
 for example by requiring an upstream fix,
-catching and explaining the probe
-refusal,
+catching and explaining the probe refusal,
 or normalising files before enqueueing them.
 
 ## Upstream filing decision
 
 `.out-of-scope/` contains no exemption for Symphonia,
 Matroska,
-or this failure class (checked
-2026-12-26 in this worktree).
+or this failure class (checked 2026-12-26 in this worktree).
 
 ### Duplicate search and work in progress
 
@@ -699,10 +650,10 @@ cleanup); no fix is present on `main` at `a0fded45fa47152393f544ce1a65fa56c9b3a4
 
 ### Check of the six constraints
 
-**Written by Claude**:
+Written by Claude:
 constraint assessments in this section.
 
-1. **Is it really upstream's fault?**
+1. Is it really upstream's fault?
    For `EditionUID`,
    yes:
    RFC 9559 makes the element optional and the reader rejects a valid file,
@@ -710,11 +661,10 @@ constraint assessments in this section.
    For `MuxingApp` and `WritingApp`,
    no:
    RFC 9559 makes both mandatory,
-   so the file violates the
-   specification and Symphonia rejects it under its documented convention.
+   so the file violates the specification and Symphonia rejects it under its documented convention.
    The second prototype patch accepts those two anyway as a leniency change,
    not as a bug fix.
-2. **Can upstream fix it?**
+2. Can upstream fix it?
    Yes for `EditionUID`:
    the verified prototype changes one file,
    `symphonia-format-mkv/src/segment.rs`,
@@ -724,7 +674,7 @@ constraint assessments in this section.
    and skips edition tag targeting when no UID is present.
    Upstream can also adopt the separate leniency patch for `MuxingApp` and `WritingApp`,
    though that changes documented error handling.
-3. **Are they supporting this use case?**
+3. Are they supporting this use case?
    Yes for `EditionUID`:
    the README lists MKV/WebM support at status `Good`
    ([README.md on `v0.6.1`][readme]),
@@ -732,9 +682,8 @@ constraint assessments in this section.
    tags,
    and attachments.
    The README says some streams may error;
-   that does not make rejecting a valid optional element
-   intended behavior.
-4. **Would the repository welcome our contribution?**
+   that does not make rejecting a valid optional element intended behavior.
+4. Would the repository welcome our contribution?
    For an owner-written filing with the required disclosure,
    yes.
    `CONTRIBUTING.md` says,
@@ -743,8 +692,7 @@ constraint assessments in this section.
    However,
    using AI to generate the entire implementation of a feature is discouraged."
    "Do not use AI for any communications (e.g.,
-   issue or PR comments)
-   unless it is being used for translation if English is not a language you can speak."
+   issue or PR comments) unless it is being used for translation if English is not a language you can speak."
    "In all cases:
    Please disclose the use of AI."
    ([CONTRIBUTING.md on `main`][contributing]).
@@ -754,16 +702,14 @@ constraint assessments in this section.
    They only banned direct AI text and full PRs."
    The owner writes the issue text personally,
    and the AI-assisted prototype is disclosed.
-5. **Will they likely fix it?**
+5. Will they likely fix it?
    No signal either way:
    no existing report,
    and no maintainer statement on this behavior was found.
    The repository's format table marks MKV/WebM as `Good` rather than a non-goal,
-   and recent fixes in
-   the same reader address other spec-default and seek defects,
-   so this does not meet the
-   "actively leaning no" bar.
-6. **Have we prototyped a minimal fix compatible with their architecture?**
+   and recent fixes in the same reader address other spec-default and seek defects,
+   so this does not meet the "actively leaning no" bar.
+6. Have we prototyped a minimal fix compatible with their architecture?
    Yes for `EditionUID`.
    [The EditionUID patch][edition-uid-patch] changes
    `symphonia-format-mkv/src/segment.rs` by 10 insertions and 7 deletions.
@@ -779,8 +725,7 @@ constraint assessments in this section.
    and still opens the file.
    That second patch conflicts with the module convention that a missing mandatory element
    without a schema default returns an error
-   ([`segment.rs:90-101`][segment-conventions])
-   and accepts files that violate RFC 9559;
+   ([`segment.rs:90-101`][segment-conventions]) and accepts files that violate RFC 9559;
    compatibility with players such as FFmpeg is what speaks for it.
 
 ### Risk to the poster and facts for the issue author
@@ -792,16 +737,13 @@ The repository has no Vouch or similar trust list found in its current tree or c
 `issue`,
 `template`,
 `contribut`,
-and
-`pull`;
+and `pull`;
 code search for `VOUCHED` and `blocklist` returned no results;
-`.github` holds only
-`workflows/ci.yml`,
+`.github` holds only `workflows/ci.yml`,
 and there are no issue templates).
 Even so,
 filing or commenting is a public action under the poster's account;
-a maintainer may judge
-it unwelcome or low-effort,
+a maintainer may judge it unwelcome or low-effort,
 and other projects sometimes share such lists.
 Filing is the poster's decision.
 **Written by Claude**:
@@ -815,8 +757,7 @@ with no text to paste:
 - Version:
   Symphonia 0.6.1 at commit `ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee`,
   crates.io checksum `d015c5c0558864665894b3f4cbd95e10abb01b9c868e751c72670f326a56360e`;
-  the same reader code is on `main` at
-  `a0fded45fa47152393f544ce1a65fa56c9b3a46a` (2026-12-05).
+  the same reader code is on `main` at `a0fded45fa47152393f544ce1a65fa56c9b3a46a` (2026-12-05).
 - One-line cause:
   `EditionEntryElement::read` returns `mkv: missing edition uid` when `EditionUID` is absent
   at [`segment.rs:1851` on main][main-edition];
@@ -872,8 +813,7 @@ with no text to paste:
   `cargo clippy --all -- -D warnings`,
   `cargo clippy --all --all-features --exclude symphonia-play -- -D warnings`,
   `cargo test --all --exclude symphonia-play`,
-  and `cargo test --all --all-features --exclude symphonia-play`
-  all exited 0 for each patch;
+  and `cargo test --all --all-features --exclude symphonia-play` all exited 0 for each patch;
   outputs under [Prototype patches].
 
 ### Readiness record
@@ -883,13 +823,11 @@ Checked on 2026-12-26 against `v0.6.1` (commit `ee35874b571a35a9a6e15d3bc9a3aaf8
 
 1. Reproduce on the latest release and other maintained lines:
    reproduced on `v0.6.1`;
-   the same code
-   is present on `main` at `a0fded45`;
+   the same code is present on `main` at `a0fded45`;
    older 0.5 lines were not tested.
 2. Read prior art in the touched code:
    read issue #678 and pull request #691;
-   no prior decision on
-   these fields.
+   no prior decision on these fields.
 3. Fit the target intake:
    no issue templates exist;
    `CONTRIBUTING.md` accepts AI as a coding assistant,
@@ -906,8 +844,7 @@ Checked on 2026-12-26 against `v0.6.1` (commit `ee35874b571a35a9a6e15d3bc9a3aaf8
    auto-close,
    or trust-list automations were found.
 5. Re-run duplicate and work-in-progress searches:
-   run again on 2026-12-26 with the queries in
-   "Duplicate search and work in progress";
+   run again on 2026-12-26 with the queries in "Duplicate search and work in progress";
    no duplicate or in-progress fix.
 6. Run the reproduction as written:
    this document's reproduction was run on a rented Ubuntu
@@ -920,8 +857,7 @@ Checked on 2026-12-26 against `v0.6.1` (commit `ee35874b571a35a9a6e15d3bc9a3aaf8
    public since 2026-12-26T23:23:58-05:00
    ("with public repro repos",
    the owner on 2026-12-26):
-   [Aquaticat/symphonia-mkv-chapters-without-edition-uid-reproduction][chapters-repro]
-   and
+   [Aquaticat/symphonia-mkv-chapters-without-edition-uid-reproduction][chapters-repro] and
    [Aquaticat/symphonia-mkv-missing-mandatory-element-reproduction][missing-element-repro].
    Every file,
    every commit and every author line was read before that.
@@ -932,8 +868,7 @@ Checked on 2026-12-26 against `v0.6.1` (commit `ee35874b571a35a9a6e15d3bc9a3aaf8
 8. Verdict:
    **Written by Claude**:
    ready for the owner to write and file,
-   with the risk and facts recorded under
-   "Risk to the poster and facts for the issue author";
+   with the risk and facts recorded under "Risk to the poster and facts for the issue author";
    all six constraints hold for the `EditionUID` patch,
    while constraint 1 fails for `MuxingApp` and `WritingApp` because RFC 9559 makes them mandatory;
    the owner opens issues and writes the text,

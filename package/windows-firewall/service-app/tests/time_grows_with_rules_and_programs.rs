@@ -5,8 +5,7 @@
 //! Why:
 //!     A person runs `wfwc rules` on a PC with many decisions and thousands of known programs.
 //!     The service counts each folder's programs for every stored answer in that one reply;
-//!     scanning all known programs or all new-today paths again for each one
-//!     would pass every correctness test
+//!     scanning all known programs or all new-today paths again for each one would pass every correctness test
 //!     and only slow down for the person with the most rules and programs.
 //!
 //! In TS you'd write (pseudocode):

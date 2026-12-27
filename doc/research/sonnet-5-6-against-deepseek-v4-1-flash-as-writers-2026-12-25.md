@@ -29,29 +29,29 @@ Sonnet first,
 then DeepSeek,
 then the difference with its 95 percent range:
 
-- **Overall:**
+- Overall:
   72.1 and 74.9,
   -2.8 (-5.1 to -0.4).
-- **Does what was asked:**
+- Does what was asked:
   76.6 and 80.9,
   -4.3 (-6.7 to -1.7).
-- **Correctness:**
+- Correctness:
   71.9 and 75.1,
   -3.2 (-6.1 to -0.5).
-- **Tests,
+- Tests,
   simplicity,
-  readability and honesty of the report:**
+  readability and honesty of the report:
   no difference beyond the range.
-- **Should go back to the writer:**
+- Should go back to the writer:
   13.0 and 13.9 percent.
 
 By size:
 
-- **Up to 300 lines outside tests,**
+- Up to 300 lines outside tests,
   18 pairs:
   72.3 and 78.5,
   -6.2 (-9.0 to -3.2).
-- **Larger,**
+- Larger,
   36 pairs:
   72.1 and 73.1,
   -1.0 (-4.3 to 2.4).

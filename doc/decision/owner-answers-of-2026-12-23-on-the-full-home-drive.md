@@ -63,8 +63,7 @@ so only a new worktree at exactly the same path could use such a folder again.
 
 Asked when `cargo-shadow` should delete them,
 the owner chose "A:
-At the next pass (Recommended)"
-(recorded 2026-12-24T00:45:37-05:00).
+At the next pass (Recommended)" (recorded 2026-12-24T00:45:37-05:00).
 The question had said that a pass starts about every 25 minutes,
 that a worktree made again at the same path starts its first build from nothing,
 and that a folder a running program uses still stays.

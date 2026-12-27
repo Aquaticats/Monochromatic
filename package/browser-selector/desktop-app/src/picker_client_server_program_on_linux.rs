@@ -46,8 +46,7 @@ use browser_selector_shared_by_client_and_server::connection_between_client_and_
 ///     `BackgroundServer` is a record of the starting and watching library:
 /// the program,
 /// its arguments,
-/// the file its
-///     output goes to and the service manager's client program,
+/// the file its output goes to and the service manager's client program,
 /// if there is one to ask.
 /// Why:
 ///     The library starts the server from it.
@@ -87,8 +86,7 @@ use monochromatic_starting_and_watching_programs::starting_a_background_server_a
 /// What the start asks the client about its server.
 /// What:
 ///     `ServerTheCallerKnows` is a trait (a list of functions a type promises to have,
-/// a TS `interface`) with
-///     `answers` and `end_the_server_that_never_answered`.
+/// a TS `interface`) with `answers` and `end_the_server_that_never_answered`.
 /// Why:
 ///     Only the client knows what an answer of its server is.
 ///
@@ -114,8 +112,7 @@ use monochromatic_starting_and_watching_programs::starting_a_background_server_a
 /// Replace this process with another program.
 /// What:
 ///     `exec_retrying` of the library puts another program in this process's place,
-/// trying again when the system
-///     refuses for lack of processes,
+/// trying again when the system refuses for lack of processes,
 /// and returns only the failure.
 /// Why:
 ///     The picker on its own takes over the client's process,
@@ -317,8 +314,7 @@ fn log_file() -> io::Result<PathBuf> {
 ///     as the client can ask about it.
 ///     `struct` declares a record type;
 ///     `'address` names how long the lent address lives:
-///     the record cannot
-///     outlive it.
+///     the record cannot outlive it.
 ///     `Cell<Option<Connection>>` is a slot for "a connection or nothing".
 /// Why:
 ///     The library asks `answers` until the server is there,
@@ -523,8 +519,7 @@ pub(crate) fn connect_starting_a_server_when_none_answers(
 ///     Puts the server program,
 ///     as the picker on its own,
 ///     in this process's place,
-///     with the same arguments and
-///     environment.
+///     with the same arguments and environment.
 ///     It returns only when that failed,
 ///     with the words why.
 /// Why:

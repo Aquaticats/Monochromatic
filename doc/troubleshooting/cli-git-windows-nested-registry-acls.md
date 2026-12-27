@@ -125,30 +125,30 @@ and Windows behaved as its ACL model documents.
 
 ### Upstream filing decision
 
-1. **Is it really upstream's fault?**
+1. Is it really upstream's fault?
    No.
    The failure is our directory creation strategy meeting a documented Windows distinction:
    inherited rules can be safe in content while `AreAccessRulesProtected` remains false on each child.
    The distinction is documented Windows behavior,
    not wording and not an architectural restriction.
-2. **Can upstream fix it?**
+2. Can upstream fix it?
    Not applicable.
    There is no upstream defect to fix;
    the correct caller creates each registry-owned component and protects it before descending.
-3. **Are they supporting this use case?**
+3. Are they supporting this use case?
    Yes,
    the case is ordinary ACL use.
    Per-component protected ACLs are what the Windows registry and directory ACL APIs exist for,
    and the failing run's own temporary tree carried a protected ACL on its registry root.
-4. **Would the repo welcome our contribution?**
+4. Would the repo welcome our contribution?
    Not applicable,
    since there is nothing to contribute.
    No policy question arises because no filing is made.
-5. **Will they likely fix it?**
+5. Will they likely fix it?
    Not applicable.
    Nothing is broken upstream to fix,
    and this record asserts no leaning either way.
-6. **Have we prototyped a minimal fix compatible with their architecture?**
+6. Have we prototyped a minimal fix compatible with their architecture?
    Not applicable upstream.
    The minimal fix was made in our own code instead,
    as the component-wise primitive the Fix section describes,

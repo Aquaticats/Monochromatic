@@ -33,8 +33,7 @@ use crate::changes_types::{
 ///     with `data`,
 ///     the open question and the queues.
 /// Why:
-///     The pop-up answer methods are inherent methods that read the open question and
-///     change `self.data.rules`,
+///     The pop-up answer methods are inherent methods that read the open question and change `self.data.rules`,
 ///     `self.data.undo`,
 ///     `self.data.countdown_rule_ids` and `self.data.quiet_questions`.
 ///
@@ -47,8 +46,7 @@ use crate::core::ServiceCore;
 ///     `AnsweredBy` says who produced an answer (a person,
 ///     the countdown or `NeedsPermission`);
 ///     `PopupAnswer` is one parsed answer;
-///     `answer_matches_question` checks an answer against the
-///     asked question;
+///     `answer_matches_question` checks an answer against the asked question;
 ///     `rule_for_answer` builds the stored rule from the answer;
 ///     and `seen_target_for_question` builds the observed state that rule was checked against.
 /// Why:
@@ -154,13 +152,11 @@ pub const POPUP_FAILURE_BACKOFF_SECONDS: i64 = 60;
 /// ```
 pub const PENDING_PERMISSION_LIFETIME_SECONDS: i64 = 300;
 /// What:
-///     `CONFIRM_POPUP_QUESTION_FLAG` is the hidden command-line word that asks to confirm a
-///     pending question,
+///     `CONFIRM_POPUP_QUESTION_FLAG` is the hidden command-line word that asks to confirm a pending question,
 ///     and `PERMISSION_EXIT_ANSWERED`,
 ///     `PERMISSION_EXIT_DECLINED` and `PERMISSION_EXIT_FAILED` are the exit codes the raised `wfwc.exe` returns.
 /// Why:
-///     This module re-exports all four and maps the three exit codes to `PermissionLauncherEnd`
-///     values,
+///     This module re-exports all four and maps the three exit codes to `PermissionLauncherEnd` values,
 ///     so the service and `wfwc.exe` share one set of names and codes.
 ///
 /// In TS you'd write (pseudocode):

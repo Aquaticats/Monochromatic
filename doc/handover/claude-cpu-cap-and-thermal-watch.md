@@ -1684,7 +1684,7 @@ what the coordinating session of the cli-git work did for it,
 and what it measured.
 It was a stopgap for one night and changes no decision recorded under "User decisions".
 
-- **Ended**:
+- Ended:
   the owner wrote "I've finished sleeping now and you can lift the CPU temp limits."
   Both levers are undone.
   The controller's unit was stopped at 10:45:15 and answers `inactive`;
@@ -1706,13 +1706,13 @@ It was a stopgap for one night and changes no decision recorded under "User deci
   none at or over 70.
   Four container gates
   (the last still going at the end) and four releases' installs ran in that time.
-- **What this says for another night**:
+- What this says for another night:
   the profile did the holding,
   and the budget alone had not.
   After the switch the budget stood at its full 32 threads in 4,645 of the 5,078 samples,
   the last one under it at 05:35:11,
   and the work's use came within a twentieth of the budget in 12 samples.
-- **After the end**:
+- After the end:
   one reading of `sensors` at 10:46:08,
   41 seconds after the profile went back to `balanced`,
   with 17 agent runs and a container gate going:
@@ -1724,7 +1724,7 @@ It was a stopgap for one night and changes no decision recorded under "User deci
   was Tctl 85.9.
   Nothing holds the temperature now,
   as the owner asked.
-- **What was kept**:
+- What was kept:
   the samples,
   `~/temp/agent/cpu-temperature-kept-under-80-degrees-while-the-owner-sleeps-2026-11-15/keep/samples-of-the-temperature-and-the-budget.csv`.
   (scratch,
@@ -1733,18 +1733,18 @@ It was a stopgap for one night and changes no decision recorded under "User deci
   The controller's and the watcher's scripts were deleted with their folder's other entries;
   what the controller did is described in this section.
 
-- **The owner's words**:
+- The owner's words:
   "I need to go to sleep for a few hours.
   Keep CPU temp lower than 80 degrees until I say I've finished sleeping for today.
   I know that's kinda hard to control but I believe you can do it."
-- **Before**:
+- Before:
   at 04:51 `k10temp` read Tctl 85.9,
   Tccd1 88.9 and Tccd2 72.1,
   with a one-minute load of 17.7 and 17 agent runs going.
   The limit is taken as the hottest of the three readings.
 - **Two levers are in use**,
   both to be undone when the owner says they are awake.
-  - **A CPU budget that follows the temperature.**
+  - A CPU budget that follows the temperature.
     The user unit `keep-the-cpu-temperature-under-80-degrees-while-the-owner-sleeps-20261115T050345.service`,
     in `temperatureguard.slice` so that its own quota never holds it back,
     reads the sensor every four seconds and writes `cpu.max` of every top-level control group under the user's service manager except `session.slice` and its own slice.
@@ -1772,7 +1772,7 @@ It was a stopgap for one night and changes no decision recorded under "User deci
     boost still on).
     To put it back:
     `busctl --system set-property net.hadess.PowerProfiles /net/hadess/PowerProfiles net.hadess.PowerProfiles ActiveProfile s balanced`.
-- **What the samples show**:
+- What the samples show:
   the budget alone did not hold the limit.
   With the profile at `balanced`,
   a budget of 5.7 threads still read Tctl 84.0 and Tccd1 83.9 at 05:04:54:
@@ -1803,7 +1803,7 @@ It was a stopgap for one night and changes no decision recorded under "User deci
   was told one,
   and held all work to one and a half threads from 04:55 to 04:59;
   and its first way of sharing the budget left a fifth of it with idle groups.
-- **What it costs the work**:
+- What it costs the work:
   every run is slower while this lasts,
   and timings measured in this window are not comparable with others.
 - **To end it**,

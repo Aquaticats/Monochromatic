@@ -860,8 +860,8 @@ a new package adds ownership surface without hiding additional caller complexity
 
 ## Recommendation
 
-**The idea is fine,
-but do not resurrect it as a new Monochromatic package now.**
+The idea is fine,
+but do not resurrect it as a new Monochromatic package now.
 
 Treat it as an element-descriptor idea,
 not arbitrary CSS-selector construction.

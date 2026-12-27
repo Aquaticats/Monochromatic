@@ -53,12 +53,12 @@ use super::super::add_proof_retry::{
     write_settle_marker,
 };
 use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_of_a_bound_clone::{
+use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_of_a_bound_clone::the_removal_with;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_of_a_bound_clone_types::{
     BoundSlotRemovalAnswer,
     RemovalReads,
     TheRemovalsReadings,
     TheSlotRemoval,
-    the_removal_with,
 };
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::{
     SnapshotSource,
@@ -83,7 +83,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_around_o
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_amount::amount_a_copy_would_take;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_ceiling::CopyCeiling;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::CopySelection;
-use super::super::add_proof_fallback_checkout::{
+use super::super::add_proof_fallback_finish::{
     finish_the_ignored_state_and_repair,
     what_the_worktree_has_and_what_comes,
 };

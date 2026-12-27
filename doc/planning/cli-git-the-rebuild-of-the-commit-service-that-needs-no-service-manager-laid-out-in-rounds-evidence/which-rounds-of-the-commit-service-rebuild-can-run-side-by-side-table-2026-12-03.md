@@ -816,9 +816,9 @@ A dry merge shows the textual conflict;
 these are the ones a clean dry merge does not catch,
 and the ones where a clean merge can still leave the tree red.
 
-- **`service/mod.rs`,
+- `service/mod.rs`,
   one folder doc list and one declaration list,
-  both order-significant.**
+  both order-significant.
   Six of the thirteen add or delete lines here (A3,
   B2,
   C1,
@@ -838,8 +838,8 @@ and the ones where a clean merge can still leave the tree red.
   C2's after C1's,
   and A3's ending after A3's note.
   Run `~/Monochromatic/.cache/toolchain-bin/monochromatic-lint` on `service/mod.rs` at every such merge.
-- **`source_guard/items_nameable_from_outside_release.txt`,
-  13,567 lines.**
+- `source_guard/items_nameable_from_outside_release.txt`,
+  13,567 lines.
   Six of the thirteen add or delete lines here (A1,
   A3,
   A5,
@@ -858,9 +858,9 @@ and the ones where a clean merge can still leave the tree red.
   its prompt line 144),
   in the `worktree_clone_forced_removal::` region;
   none of the thirteen waits for it.
-- **`service/service_client_settings_and_watches.rs`:
+- `service/service_client_settings_and_watches.rs`:
   A5 then D1,
-  and the tree the two leave.**
+  and the tree the two leave.
   A5 takes the `restart` field and the `restart: restart_unit` line of `manager_watch_for`;
   D1 deletes `manager_watch_for` itself.
   After both,
@@ -874,42 +874,42 @@ and the ones where a clean merge can still leave the tree red.
   and `service/service_client.rs:73`'s `pub use` of `manager_watch_for`.
   A dry merge will not show it;
   a build will.
-- **`landing/mod.rs`:
+- `landing/mod.rs`:
   A1 deletes line `:969` and its controls file,
-  D2a deletes `:953` and `:959`.**
+  D2a deletes `:953` and `:959`.
   Three hunks within seventeen lines of one file,
   and both rounds also delete lines of the same folder doc.
-- **`binary/binary_commit_when_the_service_stops_tests.rs`:
-  A5 reverses `:466` and D1 adds one control per path.**
+- `binary/binary_commit_when_the_service_stops_tests.rs`:
+  A5 reverses `:466` and D1 adds one control per path.
   A5's wait comes first,
   and D1 must not undo the reversal.
-- **`binary/binary_service_starts_tests.rs`:
+- `binary/binary_service_starts_tests.rs`:
   A1 creates it,
-  C1 and D1 add to it.**
+  C1 and D1 add to it.
   Neither C1 nor D1 lists it in its `files` array,
   although each brief names a control that lives there.
-- **`binary/binary_service_upgrade_tests.rs`:
+- `binary/binary_service_upgrade_tests.rs`:
   C2 moves one control out,
-  D2a deletes the file.**
+  D2a deletes the file.
   If D2a lands first,
   the control C2 carries has no file to come from.
-- **`invocation/real_git_record.rs`:
+- `invocation/real_git_record.rs`:
   A7 edits it,
-  D2a deletes a reader inside it.**
+  D2a deletes a reader inside it.
   D2a's deletion has to be re-derived from A7's tree,
   not from `main`'s.
-- **`worktree/worktree_removal_stops_units_tests.rs`:
+- `worktree/worktree_removal_stops_units_tests.rs`:
   B1 rewrites it,
-  D1 leans on its control.**
+  D1 leans on its control.
   B1 first,
   or D1's proof rests on a control B1 changed.
-- **`source_guard/no_start_at_login_tests.rs`:
+- `source_guard/no_start_at_login_tests.rs`:
   D2a writes two guards,
-  D2b rewrites one as an allow-list.**
+  D2b rewrites one as an allow-list.
   D2b must not restate D2a's guard in a weaker form,
   and both must run the whole `source_guard` module.
-- **The files two rounds share that the briefs order by `waits_for`,
-  and the one place the order matters most.**
+- The files two rounds share that the briefs order by `waits_for`,
+  and the one place the order matters most.
   `service/service_client_reach_service.rs` and its controls (B2 then A5):
   one function,
   `reach_current_untimed`,

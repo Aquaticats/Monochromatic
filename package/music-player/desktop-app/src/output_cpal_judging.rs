@@ -140,13 +140,10 @@ pub(super) enum AudioService {
     /// The service runs under this process id.
     Running(
         /// What:
-        ///     `u32` is the unsigned 32-bit whole number Windows reports as the service's
-        ///     process id;
-        ///     sibling `u64` is wider than the Win32 field and `i32` would allow
-        ///     impossible negative ids.
+        ///     `u32` is the unsigned 32-bit whole number Windows reports as the service's process id;
+        ///     sibling `u64` is wider than the Win32 field and `i32` would allow impossible negative ids.
         /// Why:
-        ///     Comparing this id with a later reading tells a restarted service from the same
-        ///     one.
+        ///     Comparing this id with a later reading tells a restarted service from the same one.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts

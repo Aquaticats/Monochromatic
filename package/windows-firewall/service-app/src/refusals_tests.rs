@@ -2,8 +2,7 @@
 //! hiding and the undecided queue.
 
 /// What:
-///     `super::*` brings the refusal helpers and `ServiceCore` methods of `refusals.rs`
-///     into this test file,
+///     `super::*` brings the refusal helpers and `ServiceCore` methods of `refusals.rs` into this test file,
 ///     private names included.
 /// Why:
 ///     The controls record refusals on the core and check the stopped list,
@@ -27,8 +26,7 @@ use crate::data::ServiceData;
 /// What:
 ///     `Action` is allow or block,
 ///     `Expiry` when an answer ends,
-///     `Limit` an answer's port or
-///     address restriction,
+///     `Limit` an answer's port or address restriction,
 ///     `PortProtocol` a port's protocol,
 ///     `Rule` one stored answer
 ///     and `Target` what an answer covers.
@@ -349,8 +347,7 @@ fn block_on_other_port_does_not_hide_refusal() {
     ///     and `PortLimit` is the protocol
     ///     and port range one port limit covers.
     /// Why:
-    ///     This control builds a block limited to another port to prove it does not hide
-    ///     a refusal on this port.
+    ///     This control builds a block limited to another port to prove it does not hide a refusal on this port.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

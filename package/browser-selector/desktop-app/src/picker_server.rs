@@ -28,8 +28,7 @@
 //!   the command line,
 //!   the start and the end.
 //!
-//! The files that keep the pages a waiting server's next window needs in memory are part of this
-//! program:
+//! The files that keep the pages a waiting server's next window needs in memory are part of this program:
 //! - `client_file_kept_in_memory_on_linux.rs`:
 //!   the client's program file.
 //! - `mapped_pages_on_linux.rs`:

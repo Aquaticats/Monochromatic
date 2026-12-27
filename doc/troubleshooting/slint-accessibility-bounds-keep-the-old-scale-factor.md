@@ -144,7 +144,7 @@ At scale 1 both builds read `0,0,400,300` and `40,20,200,30`.
 
 ## Verified workarounds
 
-**Read bounds at the scale the session started with.**
+Read bounds at the scale the session started with.
 Start the session with the `--scale` that is wanted and take coordinates before any `scale` command,
 divided by that scale.
 Tradeoff:

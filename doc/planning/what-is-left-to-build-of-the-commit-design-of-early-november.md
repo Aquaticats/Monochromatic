@@ -30,8 +30,7 @@ and `package/git-policy/cli/doc/the-tokio-move-and-what-remains.md` were read.
 The three design record files on the first branch and the handover on the second were read whole,
 with the coverage map in `model_target_tests.rs` on the second branch.
 In this page,
-"the design record" names `doc/planning/cli-git-commits-never-fail.md`
-on `fix/git-policy-cli-commits-never-fail`,
+"the design record" names `doc/planning/cli-git-commits-never-fail.md` on `fix/git-policy-cli-commits-never-fail`,
 and "the handover" names `doc/handover/cli-git-commit-protocol-models.md`
 on `feat/git-policy-cli-commit-protocol-models`.
 No code,
@@ -87,20 +86,16 @@ For a branch that moved,
 `main` does another thing:
 `SPEC.md` lines 25095-25155 rebuild the captured change on the moved tip
 and retry under `MOVED_BRANCH_REBUILD_CEILING`,
-with the later owner answer of 2026-11-09
-"I would consider this to be a defect in our wrapper.
+with the later owner answer of 2026-11-09 "I would consider this to be a defect in our wrapper.
 Agents should never wait on each other on commits or merges."
 (`SPEC.md` lines 25217-25220).
 For a reference lock a killed Git left,
-the later owner answer of 2026-11-09
-"Make it,
-hold until lock goes (Recommended)"
-stands in `SPEC.md` lines 12076-12085 and 17928-18066:
+the later owner answer of 2026-11-09 "Make it,
+hold until lock goes (Recommended)" stands in `SPEC.md` lines 12076-12085 and 17928-18066:
 the commit is kept on `refs/cli-git/kept/<batch>` and moved when the lock goes,
 not left on a pending ref that the service later lands.
 So the recorded answer is on `main`,
-and its named mechanism and exit-0 wording for a client
-are replaced by later answers and another implementation.
+and its named mechanism and exit-0 wording for a client are replaced by later answers and another implementation.
 
 ### A mirror push while wrapper refs exist
 
@@ -117,8 +112,7 @@ On `main` the label and its parenthetical are in
 `doc/decision/cli-git-commit-protocol-owner-answers-of-2026-11-03-and-2026-11-04.md` lines 177-178,
 moved on 2026-11-23.
 Neither `main`'s `SPEC.md` nor its source carries the rule or the phrase "Leave out wrapper refs".
-`SPEC.md` line 19148 says `--mirror` and `remote.<name>.mirror` upload everything
-in the LFS upload plan,
+`SPEC.md` line 19148 says `--mirror` and `remote.<name>.mirror` upload everything in the LFS upload plan,
 and `main` keeps wrapper references under `refs/cli-git/` that a mirror would see:
 `SPEC.md` lines 4856-4859 name `refs/cli-git/kept/`,
 `refs/cli-git/carried/` and `refs/cli-git/auto-push/fetch-<pid>`.
@@ -141,8 +135,7 @@ The label is on `main` in
 `main` has no queue of pending commits for an amend to replace.
 The later owner answer of 2026-11-09 replaces it:
 "A:
-land as a new commit (Recommended)"
-(`doc/decision/cli-git-concurrent-commits.md` lines 112-125;
+land as a new commit (Recommended)" (`doc/decision/cli-git-concurrent-commits.md` lines 112-125;
 `SPEC.md` lines 24283-24328).
 `SPEC.md` lines 24283-24300 say an amend whose branch is no longer at the commit it replaces
 lands its changes as a new commit on the branch as it is now,
@@ -165,17 +158,14 @@ commit `d09c58e7d1`:
 > a foreign index lock's window is replaced,
 > accepted and not detectable);
 
-The branch design record has the fuller scenario at lines 143-147 of
-`doc/planning/cli-git-commits-never-fail.md`:
+The branch design record has the fuller scenario at lines 143-147 of `doc/planning/cli-git-commits-never-fail.md`:
 a commit of `x` is published while another program holds `index.lock`;
 when the lock frees,
 the follow-up stages the committed content as `git commit -- path` would,
 and a deliberate restage to exactly the old entry inside the lock's window is replaced and cannot be detected.
-On `main` the words are in
-`doc/decision/cli-git-concurrent-commits.md` lines 681-683,
+On `main` the words are in `doc/decision/cli-git-concurrent-commits.md` lines 681-683,
 moved on 2026-11-23,
-and `main`'s `SPEC.md` lines 12060-12068 quote the same-date answer
-"Same as the ref lock (Recommended)":
+and `main`'s `SPEC.md` lines 12060-12068 quote the same-date answer "Same as the ref lock (Recommended)":
 a commit lands on the branch and exits 0,
 the index catches up when the lock is free,
 and the command says so.
@@ -184,8 +174,7 @@ its owed index record is written before anything tries to install the index
 (`SPEC.md` lines 20866-20884;
 `package/git-policy/cli/src/the_background_commit_helper/landing_commits/owed_index_update.rs`),
 it is settled when the index update is installed (`SPEC.md` lines 20882-20884),
-and a next commit whose index still holds an entry the landing replaced
-leaves those paths out and names both ways on,
+and a next commit whose index still holds an entry the landing replaced leaves those paths out and names both ways on,
 `git reset -- <paths>` to catch the index up with the branch,
 or `git commit -- <paths>` to take the worktree's content (`SPEC.md` lines 20923-20931).
 `main`'s landing also waits for a foreign `index.lock` only to `LANDING_LOCK_CEILING`
@@ -212,8 +201,7 @@ The branch design record lines 148-151 give the scenario:
 after the owner died around the swap,
 the branch shows neither the commit nor proof that it was published and removed,
 and the service lands the commit with a message naming it and the command to drop it.
-The label and short meaning are on `main` in
-`doc/decision/cli-git-concurrent-commits.md` lines 684,
+The label and short meaning are on `main` in `doc/decision/cli-git-concurrent-commits.md` lines 684,
 moved on 2026-11-23.
 `main`'s `SPEC.md` has no "Land it" rule and no command to drop a landed commit by identity:
 `git monochromatic-git-policy-cli --help` lists `check`,
@@ -256,11 +244,9 @@ One later answer of 2026-11-12 replaces decision 22,
 `doc/decision/cli-git-commit-protocol-owner-answers-of-2026-11-03-and-2026-11-04.md` lines 56-62):
 "Remove systemd as a hard dependency.
 Bazel doesn't need it."
-and then
-"Progressively enhance.
+and then "Progressively enhance.
 You can also test on Alpine."
-(`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`
-lines 88-90 and 133-135).
+(`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md` lines 88-90 and 133-135).
 `main`'s commit service is started,
 found,
 replaced and stopped by the wrapper itself,
@@ -269,8 +255,7 @@ The manager question is withdrawn at lines 173-184 of that decision record.
 
 ## Each step of the ordered plan against `main`
 
-The seven steps are in the branch design record
-`doc/planning/cli-git-commits-never-fail.md` lines 2403-2620.
+The seven steps are in the branch design record `doc/planning/cli-git-commits-never-fail.md` lines 2403-2620.
 The second branch built steps 1 to 3 as models,
 components and callables,
 and its handover opens with "Nothing here is wired into the live wrapper"
@@ -292,8 +277,7 @@ the checked representation and its models are built:
 `commit_request.rs`,
 `commit_spool.rs`,
 `commit_inbox.rs`,
-`commit_disposal.rs` and `commit_replay.rs`
-under `package/git-policy/cli/src/native/commit/`
+`commit_disposal.rs` and `commit_replay.rs` under `package/git-policy/cli/src/native/commit/`
 (`doc/handover/cli-git-commit-protocol-models.md` lines 1584-1660,
 1689-1692),
 with the models `model_capture_reclaim_r23.rs` and `model_disposal_r23.rs`.
@@ -342,8 +326,7 @@ and the service's `--flush-lane` mode
 (`doc/handover/cli-git-commit-protocol-models.md` lines 1689-1707,
 1724-1796;
 design record lines 2449-2467).
-The launch route is a transient systemd user unit from `systemd-run --user`
-with the double-forked helper as fallback
+The launch route is a transient systemd user unit from `systemd-run --user` with the double-forked helper as fallback
 (`commit_flusher_unit.rs`;
 design record lines 2460-2467).
 `WAIT_DRAIN` is unshipped because no real drain exists to measure
@@ -358,8 +341,7 @@ and a manager only gives it a transient scope where one exists;
 no unit file is written (`SPEC.md` lines 20318-20341;
 `package/git-policy/cli/README.md` lines 89-110 and 177-190).
 The owner's later answer of 2026-11-12 replaced the systemd unit as the primary route
-(`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`
-lines 88-90,
+(`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md` lines 88-90,
 133-135).
 `main` does its after-commit work as a task of its runtime
 (`package/git-policy/cli/doc/the-tokio-move-and-what-remains.md` lines 3-24),
@@ -470,8 +452,7 @@ or `git commit -- <paths>`,
 and keeps a commit whose branch does not show it on `refs/cli-git/kept/<batch>`,
 which `git monochromatic-git-policy-cli kept-references` lists.
 The design's stored outcome notice,
-request identity and `commit-status` or `commit-drop`
-commands are missing:
+request identity and `commit-status` or `commit-drop` commands are missing:
 after a power loss `main` has no fresh attempt and no stored notice of what happened.
 
 ### Step 5: installation
@@ -485,10 +466,8 @@ and expiry between clock check and marker as `NotYet`
 (`model_target_tests.rs` lines 165-168),
 and the design record lines 2500-2508 say the models come first,
 then components,
-with the lock reclaim of decision 20 wired after the review of
-`fix/git-policy-cli-index-lock-reclaim-without-flock`.
-The only step 5 work on the branch is the decision 20 model
-`model_m1_reclaim_r19.rs` (handover lines 751-764)
+with the lock reclaim of decision 20 wired after the review of `fix/git-policy-cli-index-lock-reclaim-without-flock`.
+The only step 5 work on the branch is the decision 20 model `model_m1_reclaim_r19.rs` (handover lines 751-764)
 and the map row `Narrower` for the claim chain's remaining slot handling.
 
 `main` already does parts of step 5 in its own form:
@@ -512,8 +491,7 @@ a lock nothing proves stale is named with the file and the `rm --` command
 (`SPEC.md` lines 21304-21375).
 An ordinary commit notices nothing of the missing models;
 only a race at install,
-an open-descriptor write or an expiry between check and marker
-would show the gap,
+an open-descriptor write or an expiry between check and marker would show the gap,
 and `main` has not measured that window with these models.
 
 ### Step 6: whole-command latency and notices
@@ -591,8 +569,7 @@ torn instructions,
 the order of the ref and the answer,
 and a kill at each persistence boundary.
 The warning for an older Git,
-the level 2 decision and the no-opt-out rule
-are stated in the design record lines 2616-2619,
+the level 2 decision and the no-opt-out rule are stated in the design record lines 2616-2619,
 but the branch changed no shipped program for them.
 
 `main` does step 7's warning and no-opt-out rule:
@@ -601,8 +578,7 @@ but the branch changed no shipped program for them.
 and an older Git prints one warning to standard error naming the Git found,
 the version it reported and the version the wrapper was tested with,
 then runs the command as usual,
-by the owner decision of 2026-11-04
-"Raise minimum,
+by the owner decision of 2026-11-04 "Raise minimum,
 drop the test,
 merely print a warning on older git and not refuse."
 `SPEC.md` lines 20313-20316 say the commit path is on in every repository
@@ -752,20 +728,16 @@ its review history and the owner answer meanings:
   595,
   640).
 
-The branch's `package/git-policy/cli/SPEC.md` edits in the six commits
-need no separate port:
-`main`'s `SPEC.md` lines 11972-12085 and the two decision records on `main`
-already carry the labels and many meanings,
+The branch's `package/git-policy/cli/SPEC.md` edits in the six commits need no separate port:
+`main`'s `SPEC.md` lines 11972-12085 and the two decision records on `main` already carry the labels and many meanings,
 and the five sentences whose fuller wording the judged page named are quoted word for word
 in this page with their commits.
 Nothing from the branch's code commits `53e40e9fc0`,
-`7b7d9870f3` and `26db9e54af`
-must reach `main`:
+`7b7d9870f3` and `26db9e54af` must reach `main`:
 `main` already states the rule in another form
 (`SPEC.md` lines 13282-13360;
 `package/git-policy/cli/src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/transaction_git.rs`)
-and the retry direction is superseded by the owner's correction
-"never fail doesn't primarily mean retries!"
+and the retry direction is superseded by the owner's correction "never fail doesn't primarily mean retries!"
 (`SPEC.md` lines 11980-11986).
 The design record's own "What exists on the branch from before the correction"
 (lines 30-43) names those three commits and their retry attempt,
@@ -862,11 +834,9 @@ held-commit,
 kept-reference and owed-index mechanisms (steps 1,
 4 and 6);
 and the service start without a service manager (step 2 and 3).
-The branch's models and components still carry the design work the judged page called
-still wanted and missing;
+The branch's models and components still carry the design work the judged page called still wanted and missing;
 when they are ported,
-the design record's "Ordered plan" and the acceptance map are the list
-of what to close.
+the design record's "Ordered plan" and the acceptance map are the list of what to close.
 
 ## What this run did not do and what it decided
 
@@ -887,8 +857,7 @@ of what to close.
 - It decided that the three design record files and the models handover plus the model and
   commit component files are what must reach `main`,
   while the branch's old `SPEC.md` edits,
-  the three code commits and the already-landed
-  claim chain and Git-version warning do not need a port.
+  the three code commits and the already-landed claim chain and Git-version warning do not need a port.
 - It left out the other two branches of the judged record
   (`refactor/git-policy-cli-source-layout` and `fix/git-policy-cli-open-issues-next-batch`)
   because the task names only the two commit-design branches.

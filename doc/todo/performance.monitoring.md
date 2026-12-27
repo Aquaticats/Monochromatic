@@ -6,7 +6,7 @@
 
 #### Performance Monitoring
 
-**Status**:
+Status:
 High priority,
 visibility and optimization
 
@@ -19,7 +19,7 @@ visibility and optimization
 
 #### Core Web Vitals
 
-**Status**:
+Status:
 High priority,
 user experience
 
@@ -32,7 +32,7 @@ user experience
 
 #### Performance Profiling
 
-**Status**:
+Status:
 High priority,
 optimization guidance
 

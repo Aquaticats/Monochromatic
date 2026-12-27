@@ -253,42 +253,44 @@ a job,
 a dispatch choice and the crate's pins.
 Options:
 
-- **B,
-  one round after the last lift (recommended).**
-  One round registers all four together,
-  adds the four workflow jobs and their pinned test,
-  and takes the pin cascade in one place.
-  Pros:
-  the workflow is edited once,
-  by one agent,
-  with one test to satisfy;
-  the four entries and their pins cannot drift apart.
-  Cons:
-  no library can be released until
-  that round runs,
-  and the wrapper's first release candidate waits for it.
-  It ranks first because nothing needs a library release before then,
-  so one edit is cheaper than four and the risk sits in one place.
-- **A,
-  each lift registers its own library.**
-  Pros:
-  a library is releasable the day it lands,
-  and its author knows its pins.
-  Cons:
-  four rounds edit `cargo-publish.yml` and its pinned test,
-  four merge conflicts with each other,
-  and a refactor round carries a release change the owner never saw.
-  It ranks second because it buys nothing before an `-rc.N` release exists.
-- **C,
-  register none.**
-  Pros:
-  nothing to do;
-  every lift stays a move of code.
-  Cons:
-  the four libraries can never be released,
-  and the wrapper's first `-rc.N` or plain-number release is refused naming each of them,
-  since the check cannot see a crate the registry does not hold and crates.io refuses the publish after it.
-  It ranks last because it leaves a release the owner's own rule allows impossible to make.
+#### B, one round after the last lift (recommended)
+
+One round registers all four together,
+adds the four workflow jobs and their pinned test,
+and takes the pin cascade in one place.
+Pros:
+the workflow is edited once,
+by one agent,
+with one test to satisfy;
+the four entries and their pins cannot drift apart.
+Cons:
+no library can be released until
+that round runs,
+and the wrapper's first release candidate waits for it.
+It ranks first because nothing needs a library release before then,
+so one edit is cheaper than four and the risk sits in one place.
+
+#### A, each lift registers its own library
+
+Pros:
+a library is releasable the day it lands,
+and its author knows its pins.
+Cons:
+four rounds edit `cargo-publish.yml` and its pinned test,
+four merge conflicts with each other,
+and a refactor round carries a release change the owner never saw.
+It ranks second because it buys nothing before an `-rc.N` release exists.
+
+#### C, register none
+
+Pros:
+nothing to do;
+every lift stays a move of code.
+Cons:
+the four libraries can never be released,
+and the wrapper's first `-rc.N` or plain-number release is refused naming each of them,
+since the check cannot see a crate the registry does not hold and crates.io refuses the publish after it.
+It ranks last because it leaves a release the owner's own rule allows impossible to make.
 
 ## Every recorded decision quoted in the briefs, with path and lines
 

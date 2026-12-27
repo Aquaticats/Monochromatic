@@ -39,8 +39,7 @@ mod noticing;
 mod watching;
 /// What:
 ///     `UpdateDelivery` is the trait that delivers one `Update` to the window;
-///     `callback_and_delivery` splits a controller callback into that delivery and an
-///     equivalent boxed callback;
+///     `callback_and_delivery` splits a controller callback into that delivery and an equivalent boxed callback;
 ///     `is_wait_ended` tells a wait-ended `PlayerError` from others;
 ///     `wait_ended_error` builds that `PlayerError`.
 /// Why:
@@ -59,13 +58,11 @@ pub(crate) use self::noticing::{
 };
 /// What:
 ///     `CommandEnds` is the enum that says whether a command leaves a wait,
-///     ends an opening or
-///     ends a seek;
+///     ends an opening or ends a seek;
 ///     `what_a_command_ends` is the table that answers it for one `Command`.
 /// Why:
 ///     Senders ask before queueing a command so they end or count the running wait,
-///     and the
-///     worker asks when taking a command so the count goes down again.
+///     and the worker asks when taking a command so the count goes down again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -81,12 +78,10 @@ pub(crate) use self::watching::{
 pub(crate) struct WaitTicket(
     /// What:
     ///     `u64` is the unsigned 64-bit whole number that numbers this ticket;
-    ///     siblings `u32` would wrap after about four billion waits and `i64` would waste a
-    ///     sign bit.
+    ///     siblings `u32` would wrap after about four billion waits and `i64` would waste a sign bit.
     /// Why:
     ///     `State::next_ticket` counts up for every wait,
-    ///     and the number must not repeat while
-    ///     an old finish could still be compared with a newer wait.
+    ///     and the number must not repeat while an old finish could still be compared with a newer wait.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -104,8 +99,7 @@ enum WaitKind {
         ///     `Option<HeldFile>` is either the held file whose read is paused for this opening
         ///     or `None` when the file is not attached yet.
         ///     `HeldFile` keeps the open file and lets a wait be interrupted;
-        ///     sibling `Result<HeldFile, Error>` would carry a failure reason this wait does not
-        ///     report.
+        ///     sibling `Result<HeldFile, Error>` would carry a failure reason this wait does not report.
         /// Why:
         ///     Opening attaches the held file once it exists,
         ///     and ending the wait must know
@@ -125,11 +119,9 @@ enum WaitKind {
         ///     is waiting on the drive,
         ///     or `None` when no file is attached yet.
         ///     `HeldFile` owns the open file and lets readers be interrupted;
-        ///     sibling `Result<HeldFile, Error>` would need an error value this wait does not
-        ///     produce.
+        ///     sibling `Result<HeldFile, Error>` would need an error value this wait does not produce.
         /// Why:
-        ///     A seek in a playing song must interrupt its waiting readers when a newer command
-        ///     changes what is heard,
+        ///     A seek in a playing song must interrupt its waiting readers when a newer command changes what is heard,
         ///     and only the attached file can be interrupted.
         ///
         /// In TS you'd write (pseudocode):

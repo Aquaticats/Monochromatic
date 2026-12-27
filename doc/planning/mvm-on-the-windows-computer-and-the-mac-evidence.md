@@ -221,60 +221,69 @@ a host-side scheduled task to stop a sandbox was not measured.
 
 ### Failures on Windows Sandbox with `winapp`
 
-- **Folder not allowed by the firewall.**
-  Every `target exec`,
-  `push`,
-  `pull` and `screenshot` failed after 64.4 to 65.7 s,
-  exit 1 (screenshot exit 70),
-  empty stdout,
-  and this stderr:
+#### Folder not allowed by the firewall
 
-  ```text
-  The Windows Sandbox command line failed: Status(StatusCode="Cancelled", Detail="", DebugException="System.OperationCanceledException: The operation was canceled.")
-  Retry the command. If it keeps failing, restart the host.
-  ```
+Every `target exec`,
+`push`,
+`pull` and `screenshot` failed after 64.4 to 65.7 s,
+exit 1 (screenshot exit 70),
+empty stdout,
+and this stderr:
 
-  A first clean `exec` including Sandbox start took 76.149 s and failed the same way.
-  Each failed attempt left one host `wsb.exe` process and one guest `winapp.exe` process;
-  repeated attempts left 12 of each.
-- **Cause of the 60-second failure.**
-  The host firewall refused every outbound connection from `winapp`.
-  `winapp` treats every `SocketException` from `socket.ConnectAsync` as "the guest agent is still starting",
-  retries every 250 ms,
-  and gives up at `ConnectTimeout = 60 s`
-  (`GuestTcpTransport.cs:141,144,326-369` in `microsoft/winappCli` v0.9.0,
-  tag `7c85b33`).
-  On timeout,
-  the delay at line 368 throws an unclassified `OperationCanceledException`
-  that `TargetExecCommand` does not catch (`TargetCommand.cs:196-232`),
-  and `Program.cs:741-758` reports exit 1.
-- **Control.**
-  The same `winapp` 0.9.0 binary under a folder already allowed by the owner succeeded on every measured test here.
-  The 65-second waits in the SSH trial had the same cause.
-  This is the measurement that holds.
-- **From SSH without session 1.**
-  `winapp target exec sandbox -- cmd.exe /c echo hello-from-winapp` exited 1 after one second,
-  with no stdout,
-  and this stderr:
+```text
+The Windows Sandbox command line failed: Status(StatusCode="Cancelled", Detail="", DebugException="System.OperationCanceledException: The operation was canceled.")
+Retry the command. If it keeps failing, restart the host.
+```
 
-  ```text
-  The Windows Sandbox command line failed: An error occurred trying to start process 'WindowsSandboxServer.exe' with working directory ... The system cannot find the file specified.
-  ```
+A first clean `exec` including Sandbox start took 76.149 s and failed the same way.
+Each failed attempt left one host `wsb.exe` process and one guest `winapp.exe` process;
+repeated attempts left 12 of each.
 
-  The SSH PATH lacked `%LOCALAPPDATA%\Microsoft\WindowsApps`.
-  With that directory added,
-  `wsb list` failed with `Status(StatusCode="Cancelled")` and `wsb list --raw` failed with:
+#### Cause of the 60-second failure
 
-  ```text
-  Status(StatusCode="Internal", Detail="Error starting gRPC call. HttpRequestException: The operation has timed out. ... TimeoutException: The operation has timed out.")
-  ```
+The host firewall refused every outbound connection from `winapp`.
+`winapp` treats every `SocketException` from `socket.ConnectAsync` as "the guest agent is still starting",
+retries every 250 ms,
+and gives up at `ConnectTimeout = 60 s`
+(`GuestTcpTransport.cs:141,144,326-369` in `microsoft/winappCli` v0.9.0,
+tag `7c85b33`).
+On timeout,
+the delay at line 368 throws an unclassified `OperationCanceledException`
+that `TargetExecCommand` does not catch (`TargetCommand.cs:196-232`),
+and `Program.cs:741-758` reports exit 1.
 
-  Starting `WindowsSandboxServer.exe` directly produced `System.UnauthorizedAccessException: Access is denied`
-  in `Microsoft.Windows.AppLifecycle.AppInstance.GetActivatedEventArgs` called from `SandboxServer.Program.Main`.
-  No `winapp` target operation succeeded from SSH.
-- **Elevated task.**
-  An elevated session-1 task made `winapp` fail with `Status(StatusCode="Cancelled")`.
-  Non-elevated is the working privilege.
+#### Control
+
+The same `winapp` 0.9.0 binary under a folder already allowed by the owner succeeded on every measured test here.
+The 65-second waits in the SSH trial had the same cause.
+This is the measurement that holds.
+
+#### From SSH without session 1
+
+`winapp target exec sandbox -- cmd.exe /c echo hello-from-winapp` exited 1 after one second,
+with no stdout,
+and this stderr:
+
+```text
+The Windows Sandbox command line failed: An error occurred trying to start process 'WindowsSandboxServer.exe' with working directory ... The system cannot find the file specified.
+```
+
+The SSH PATH lacked `%LOCALAPPDATA%\Microsoft\WindowsApps`.
+With that directory added,
+`wsb list` failed with `Status(StatusCode="Cancelled")` and `wsb list --raw` failed with:
+
+```text
+Status(StatusCode="Internal", Detail="Error starting gRPC call. HttpRequestException: The operation has timed out. ... TimeoutException: The operation has timed out.")
+```
+
+Starting `WindowsSandboxServer.exe` directly produced `System.UnauthorizedAccessException: Access is denied`
+in `Microsoft.Windows.AppLifecycle.AppInstance.GetActivatedEventArgs` called from `SandboxServer.Program.Main`.
+No `winapp` target operation succeeded from SSH.
+
+#### Elevated task
+
+An elevated session-1 task made `winapp` fail with `Status(StatusCode="Cancelled")`.
+Non-elevated is the working privilege.
 
 ### Not tried on Windows Sandbox with `winapp`
 
@@ -472,7 +481,7 @@ no guest-initiated restart was tried.
 
 ### Failures on Windows Sandbox with `wsb` alone
 
-- **From plain SSH.**
+- From plain SSH.
   With the SSH PATH,
   `wsb list` failed with:
 
@@ -492,14 +501,14 @@ no guest-initiated restart was tried.
   `share`,
   `connect`,
   `ip` and `stop` were therefore never exercised from SSH.
-- **`LogonCommand` not run.**
+- `LogonCommand` not run.
   The `.wsb` `LogonCommand` did not run under `wsb start`;
   the heartbeat had to be started with `wsb exec -r System`.
-- **`ExistingLogin`.**
+- `ExistingLogin`.
   `wsb exec -r ExistingLogin` failed with `0x80070520`.
-- **Second sandbox.**
+- Second sandbox.
   A second `wsb start` failed with `CO_E_APPSINGLEUSE`.
-- **Networking disabled.**
+- Networking disabled.
   `wsb ip` failed with `0x803B0001` as expected.
 
 ### Not tried on Windows Sandbox with `wsb` alone
@@ -787,7 +796,7 @@ Set-VMMemory -VMName <clone> -DynamicMemoryEnabled $false -StartupBytes 2GB
   `vm2_folder_exists=False`.
 - The clone's guest network configuration had to stop binding the parent's MAC
   so it could receive its own DHCP address.
-- **Parent lock and multiple children.**
+- Parent lock and multiple children.
   Hyper-V locks the parent disk while a child runs;
   starting the parent machine while a child ran failed with `…being used by another process`.
   Microsoft documents that more than one differencing disk can be associated with one parent,
@@ -859,13 +868,13 @@ see `End after a time without the calling computer on Windows under Hyper-V`.
 
 ### Failures and not tried on Linux under Hyper-V
 
-- **Direct SSH through `x13-win` failed.**
+- Direct SSH through `x13-win` failed.
   `ssh -J x13-win` and `ssh.exe -W <guest>:<ssh-port>` failed because
   OpenSSH outbound connections from `x13-win` are refused.
-- **PowerShell relay limits.**
+- PowerShell relay limits.
   A `Start-Process` relay died when its SSH command returned.
   The relay works only while a live SSH session holds it.
-- **Not tried.**
+- Not tried.
   A baked libvirt Windows image under Hyper-V;
   PowerShell Direct against a Linux guest;
   a guest-side screenshot for Linux;
@@ -1059,7 +1068,7 @@ New-VM -Name <clone> -Generation 2 -MemoryStartupBytes 4GB `
   34 s;
   clean shutdown:
   7.2 s.
-- **Parent lock and multiple children.**
+- Parent lock and multiple children.
   Starting the parent while the child ran failed with `…being used by another process`.
   Microsoft documents that more than one differencing disk can be associated with one parent,
   which lets virtual machines share one parent disk,
@@ -1072,7 +1081,7 @@ New-VM -Name <clone> -Generation 2 -MemoryStartupBytes 4GB `
   not a separate trial measurement.
   The reading that two live machines need a merged disk is not what the lock shows:
   the parent's own machine must stay off.
-- **Identity inherited by the clone.**
+- Identity inherited by the clone.
   The clone had the same computer name,
   domain SID,
   machine identifier and SSH host keys as the parent.
@@ -1166,18 +1175,18 @@ it names `New-ScheduledTaskTrigger -Once -At <deadline>` and prints this result:
 
 ### Failures and not tried on Windows under Hyper-V
 
-- **SSH through `x13-win` failed.**
+- SSH through `x13-win` failed.
   `ssh -J x13-win` printed `channel 0: open failed: connect failed: open failed`,
   `stdio forwarding failed`,
   `Connection closed by UNKNOWN port <port>`.
   On `x13-win`,
   `ssh.exe -W <guest>:<ssh-port>` failed the same way while loopback forwarding worked.
   A PowerShell `TcpClient` connected to the guest.
-- **PowerShell relay stalled.**
+- PowerShell relay stalled.
   A PowerShell ProxyCommand relay reached the guest banner and KEXINIT,
   then stalled at `expecting SSH2_MSG_KEX_ECDH_REPLY`.
   SSH as the way in never succeeded.
-- **Not tried.**
+- Not tried.
   Copying or booting a baked libvirt Windows image under Hyper-V;
   `Copy-VMFile`;
   a guest-side screenshot capture;
@@ -1480,7 +1489,7 @@ it needs owner authorization and was not built or measured.
 
 ### Failures and not tried on Linux on the Mac
 
-- **UTM scripting needs the screen.**
+- UTM scripting needs the screen.
   `osascript -e 'tell application "UTM" to get name of every virtual machine'` raised a permission prompt;
   the first attempt died with `execution error: UTM got an error: AppleEvent timed out. (-1712)`.
   After the owner's click,
@@ -1490,14 +1499,14 @@ it needs owner authorization and was not built or measured.
   `install`,
   `--provision-*`,
   window minimize and UTM screenshot were not executed.
-- **UTM exec and file on Apple backend.**
+- UTM exec and file on Apple backend.
   `utmctl exec <uuid> --cmd /bin/echo hi` and `utmctl file pull <uuid> /etc/hostname`
   failed with `Operation not supported by the backend.` Deciding source:
   `UTMScriptingVirtualMachineImpl.swift:445-450` guards for `UTMQemuVirtualMachine`.
-- **macOS host state.**
+- macOS host state.
   `m1` has no automatic login and the login keychain was not reachable from SSH;
   macOS guests need a GUI or unlocked login keychain from macOS 15 onward.
-- **Not tried.**
+- Not tried.
   Installing Tart,
   Lume,
   Apple `container`,
@@ -1523,38 +1532,41 @@ the machine had two processors and 2 GB.
 
 ### Who may control UTM
 
-- **Over SSH:**
-  `utmctl list`,
-  `osascript`,
-  and a compiled program of ours that calls them,
-  all answered.
-- **From a launch agent of the signed-in user:**
-  `/opt/homebrew/bin/utmctl` and `/usr/bin/osascript` answered when the agent names them itself.
-  A compiled program of ours that calls `utmctl` from there raised a new question at the screen,
-  and UTM took no command until it was closed and opened again.
-  The owner had allowed that,
-  and no machine ran.
+#### Over SSH
+
+`utmctl list`,
+`osascript`,
+and a compiled program of ours that calls them,
+all answered.
+
+#### From a launch agent of the signed-in user
+
+`/opt/homebrew/bin/utmctl` and `/usr/bin/osascript` answered when the agent names them itself.
+A compiled program of ours that calls `utmctl` from there raised a new question at the screen,
+and UTM took no command until it was closed and opened again.
+The owner had allowed that,
+and no machine ran.
 
 ### Linux machine
 
-- **Create by UTM's script:**
+- Create by UTM's script:
   1.2 seconds,
   in UTM's container on the internal disk.
-- **Bundle made by hand on the external drive:**
+- Bundle made by hand on the external drive:
   `config.plist` version 4,
   raw disk,
   seed as an ISO made with `hdiutil makehybrid`,
   and a variable store made with `VZEFIVariableStore`.
   `open -g -a /Applications/UTM.app <bundle>` puts it into UTM's list in 0.1 seconds.
-- **Start:**
+- Start:
   `utmctl start <uuid>`,
   no window;
   `utmctl ip-address` answered after 7.9 seconds and SSH after 8.8.
-- **Command and file:**
+- Command and file:
   exit code 7 with both streams apart,
   and 128 KiB in and out with equal hashes,
   all through SSH.
-- **Copy while the first ran:**
+- Copy while the first ran:
   `cp -c -R` in 0.03 seconds and 16 KiB,
   then a new identifier,
   name and hardware address in `config.plist`.
@@ -1562,7 +1574,7 @@ the machine had two processors and 2 GB.
   because cloud-init had written the first machine's hardware address into `/etc/netplan/50-cloud-init.yaml`.
   Without the `match` and `set-name` lines there,
   the next copy answered after 8.4 seconds beside the first.
-- **Stop and delete:**
+- Stop and delete:
   `utmctl stop` in half a second,
   `utmctl delete` in 0.9 seconds,
   with the bundle on the external drive and the entry in the list.
@@ -1794,17 +1806,17 @@ it was not built or measured.
 
 ### Failures and not tried on macOS on the Mac
 
-- **UTM permission queue.**
+- UTM permission queue.
   A second `osascript` request made UTM block in `TCCAccessRequestIndirect`;
   `sample` showed two threads blocked in `CFUserNotificationReceiveResponse`
   and two `UserNotificationCenter` windows on screen.
   `utmctl list` hung.
   No prompt was answered,
   edited or dismissed by the trial.
-- **UTM registration.**
+- UTM registration.
   `open -g -a /Applications/UTM.app <bundle>` logged `Could not open() the item: [1: Operation not permitted]`
   and UTM did not register the macOS bundle.
-- **Not tried.**
+- Not tried.
   UTM scripting creation,
   install,
   `--provision-*`,
@@ -1926,23 +1938,19 @@ It was installed with Microsoft's public setup key and not activated.
 
 ### Through `mvm`, 2026-12-26
 
-An earlier create failed after 191 s with
-`Windows guest on host m1 did not answer by SSH within 120000 ms`;
+An earlier create failed after 191 s with `Windows guest on host m1 did not answer by SSH within 120000 ms`;
 QEMU had started with HVF GICv3 and `STARTED`,
-but QEMU's monitor showed the guest CPU looping at `PC=0x200`
-with zero disk reads.
+but QEMU's monitor showed the guest CPU looping at `PC=0x200` with zero disk reads.
 A `screendump` gave only QEMU's `Display output is not active.` picture
 because `-display none` leaves no display surface,
 not because the guest had drawn it.
 The base's key was the trial's key,
 so the key was not the cause.
 The cause was the firmware file:
-`/Applications/UTM.app/Contents/Resources/qemu/edk2-aarch64-code.fd`
-carries the APFS `compressed` flag,
+`/Applications/UTM.app/Contents/Resources/qemu/edk2-aarch64-code.fd` carries the APFS `compressed` flag,
 while UTM's container cache copy is uncompressed.
 QEMU's pflash mapping read zeros from the compressed app-bundle file;
-the same QEMU arguments with an uncompressed copy of that file
-booted the guest and answered SSH in 20 s.
+the same QEMU arguments with an uncompressed copy of that file booted the guest and answered SSH in 20 s.
 The starter now copies that firmware file into each attempt folder before start,
 and reads the copy;
 the source file's SHA-256 stayed `ee769c4b` on both copies.
@@ -1953,8 +1961,7 @@ The successful real run on host m1:
   including rebuilding the starter,
   and wrote no base bytes.
 - `list` answered in 1.6 s and named `win-fixed` running under `utm` on `m1`.
-- `exec` with `Write-Output 'out'; [Console]::Error.WriteLine('err'); exit 7`
-  returned status 7,
+- `exec` with `Write-Output 'out'; [Console]::Error.WriteLine('err'); exit 7` returned status 7,
   stdout `out` and stderr `err` in 2.5 s.
 - `exec` with the words `Write-Output` and `it's a b $x ü` returned status 0
   and the text unchanged in 2.1 s.
@@ -1963,8 +1970,7 @@ The successful real run on host m1:
   `sha256sum` of both files matched.
 - `destroy win-fixed` shut the guest down,
   ended the starter,
-  removed the
-  attempt folder and note,
+  removed the attempt folder and note,
   and answered in 8.6 s;
   `list` then printed `no VMs found`.
 - `create --image windows --vcpus 2 --memory 4 --delete-after 2m win-timed`
@@ -1974,8 +1980,7 @@ The successful real run on host m1:
   the next `list` cleared its stale note.
 
 Afterwards `/Volumes/MacData/mvm` held no Windows attempt folder,
-no starter or
-QEMU process ran,
+no starter or QEMU process ran,
 and `notes.json` was empty.
 
 ### Red proofs and final Mac run, 2026-12-26
@@ -2091,8 +2096,7 @@ after 1df12fa7eb5:
 
 **Written by Claude**,
 unapproved and non-final.
-Run from the worktree through `node package/mvm/cli/src/cli.ts` on `x13-win`
-with two vCPUs and 2 GiB per machine,
+Run from the worktree through `node package/mvm/cli/src/cli.ts` on `x13-win` with two vCPUs and 2 GiB per machine,
 using the read-only base already on the host.
 A first create at the default 8 GiB was destroyed at once and remade at 2 GiB;
 the times below are the 2 GiB run.
@@ -2121,35 +2125,27 @@ the times below are the 2 GiB run.
   list after each showed no machine.
 - A create cut off during its maker left a machine still standing;
   the next create of that name refused with the machine identifier,
-  because the cut-off script printed a machine it had found and the caller
-  counted any found machine as left.
-  The script now prints `MACHINE` only when the machine still stands after
-  removal.
+  because the cut-off script printed a machine it had found and the caller counted any found machine as left.
+  The script now prints `MACHINE` only when the machine still stands after removal.
   Rerun after the change:
-  a create cut off with its note present and the
-  machine stopped was cleared by the next create,
+  a create cut off with its note present and the machine stopped was cleared by the next create,
   which answered in 29.38 s
   and reported its own machine name;
   destroy took 6.84 s.
-- `--delete-after` registered its task and the task fired while this
-  computer's kept connection was closed;
+- `--delete-after` registered its task and the task fired while this computer's kept connection was closed;
   no `mvm-*` task and no machine of the run stood at the end.
   The earlier two creates with `--delete-after` (35 s and 50 s) failed their
-  SSH readiness wait with status 255 after 120 s because a create took 28 to
-  40 s,
+  SSH readiness wait with status 255 after 120 s because a create took 28 to 40 s,
   the host task removed the machine at its deadline,
-  and the create kept
-  asking for 120 s without seeing the deadline or the gone machine.
+  and the create kept asking for 120 s without seeing the deadline or the gone machine.
   The deadline now counts from the create start,
-  and a create whose deadline
-  passed or whose machine is gone ends with the time taken and nothing left.
+  and a create whose deadline passed or whose machine is gone ends with the time taken and nothing left.
   Rerun:
   a create with 20 s ended in 33.15 s with
   `the time given ran out ... the start had taken 32.2 s so far, and nothing is left`;
   no machine,
   folder or task remained.
-  A create with 240 s answered in 23.0 s and the host removed it by itself
-  227.3 s later,
+  A create with 240 s answered in 23.0 s and the host removed it by itself 227.3 s later,
   with no machine,
   folder or task left.
   The deadline task no longer writes `notes.json` at all:
@@ -2168,8 +2164,7 @@ the times below are the 2 GiB run.
   the timed machine was gone 32.25 s after its deadline,
   and after the next `list` the host held only the base,
   `notes.json` and another run's `winapp` folder.
-  A listing or the next create of that name clears a ready note whose machine
-  the host no longer lists.
+  A listing or the next create of that name clears a ready note whose machine the host no longer lists.
   Reading the task settings through `Format-List` wrapped property names,
   so the settings read now prints the three values as plain lines.
 - The relay program now prints its port and host process number,
@@ -2182,9 +2177,7 @@ the times below are the 2 GiB run.
   no other process was stopped.
 - The seed asks the Default Switch for DHCP and the host reads the address by
   the machine's own hardware address into `guest-ip.txt`;
-  two machines made
-  together from two names whose characters sum alike answered in 22.85 s and
-  33.47 s,
+  two machines made together from two names whose characters sum alike answered in 22.85 s and 33.47 s,
   both reported their own machine name,
   and their addresses differed.
 - At the end the host had no machine in `C:\ProgramData\mvm`,
@@ -2200,14 +2193,12 @@ the times below are the 2 GiB run.
 unapproved and non-final.
 The measurements below are from one real invocation on x13-win through the
 branch feat/mvm-cli-windows-sandbox-on-the-windows-computer.
-Before the start the host reported 21.8 GiB of memory programs could have and
-no mvm-* temporary scheduled task.
+Before the start the host reported 21.8 GiB of memory programs could have and no mvm-* temporary scheduled task.
 
 ### winapp on the host
 
 winapp 0.9.0 (x64 release zip,
-SHA-256 matching the Microsoft release) and
-its four runtime DLLs stand in C:\ProgramData\mvm\winapp.
+SHA-256 matching the Microsoft release) and its four runtime DLLs stand in C:\ProgramData\mvm\winapp.
 winapp needs outgoing connections for its own program file,
 C:\ProgramData\mvm\winapp\winapp.exe,
 so a firewall that asks must allow that one program to use the network;
@@ -2239,15 +2230,12 @@ session, non-elevated; every winapp target call named that identity with
 - destroy sb-1:
   exit 0 in 23.658 s;
   wsb list --raw was empty,
-  no
-  WindowsSandbox process stood,
+  no WindowsSandbox process stood,
   and no mvm-* scheduled task remained.
 
 A first binary push with the file encoded inside the PowerShell command failed
-in 3.8 s with the kept SSH connection to host x13-win broke before the command
-answered:
-the base64 text of 65536 bytes exceeded the Windows command-line
-limit.
+in 3.8 s with the kept SSH connection to host x13-win broke before the command answered:
+the base64 text of 65536 bytes exceeded the Windows command-line limit.
 The upload was moved onto standard input;
 the times above are after
 that fix.
@@ -2257,8 +2245,7 @@ that fix.
 After the run,
 C:\ProgramData\mvm held winapp (the program and its DLLs),
 the existing notes.json and a folder of another run;
-the temporary attempt
-folder and the sandbox were gone,
+the temporary attempt folder and the sandbox were gone,
 and no mvm-* scheduled task remained.
 The winapp installation stays for the later tasks.
 
@@ -2272,7 +2259,7 @@ all attempts were destroyed and nothing of ours remained under `/Volumes/MacData
 
 ### What each kind can do
 
-- **Windows for Arm:**
+- Windows for Arm:
   `mvm --backend utm screenshot <name> <file>` asks QEMU's monitor socket in the attempt folder for `screendump`,
   receives a P6 PPM without any window,
   has the Mac's `sips -s format png` turn it into PNG beside it,
@@ -2301,7 +2288,7 @@ all attempts were destroyed and nothing of ours remained under `/Volumes/MacData
   QEMU's monitor carries only screen,
   keys and power-off,
   not commands or files.
-- **Linux:**
+- Linux:
   a copy runs on UTM's Apple backend (`Backend Apple` in its `config.plist`,
   no QEMU process and no QEMU monitor socket),
   `utmctl exec` and `utmctl file push` answer `Operation not supported by the backend.`,
@@ -2311,7 +2298,7 @@ all attempts were destroyed and nothing of ours remained under `/Volumes/MacData
   The real create of `lprobe` took 32.9 s (including key generation),
   its refusal wrote no file,
   and its destroy took 2.9 s.
-- **macOS:**
+- macOS:
   Virtualization.framework exposes the screen only through a `VZVirtualMachineView` window (`VZVirtualMachineView.h`),
   the helper opens no window and the framework has no pixel readback call;
   the trial's guest `screencapture` also failed.
@@ -2326,24 +2313,18 @@ all attempts were destroyed and nothing of ours remained under `/Volumes/MacData
 
 ### Hold left by a dead maker and macOS timing, 2026-12-26
 
-- A cut-off macOS create left `hold.json` on the Mac for pid 281246 of this
-  computer,
+- A cut-off macOS create left `hold.json` on the Mac for pid 281246 of this computer,
   which was gone.
-  The next Linux `create` (`lhold`) took the hold over
-  without waiting:
+  The next Linux `create` (`lhold`) took the hold over without waiting:
   create 33.1 s,
   `destroy` 3.2 s,
   `list` printed `no VMs found`,
   and `/Volumes/MacData/mvm/hold.json` was gone afterwards.
-  `host-hold.ts`
-  already reclaims a hold whose holder is dead.
+  `host-hold.ts` already reclaims a hold whose holder is dead.
 - A macOS create with the default 4 GiB memory took 31.0 s (`mslow`),
-  and its
-  `destroy` took 12.4 s;
+  and its `destroy` took 12.4 s;
   the kept record of 2026-12-26 00:09:51 was 20 s.
-  The
-  earlier 2 GiB attempt hit the command's own 120 s timeout and was not
-  reproduced at the default size.
+  The earlier 2 GiB attempt hit the command's own 120 s timeout and was not reproduced at the default size.
 ## The Windows base under Hyper-V on the real computer, 2026-12-26
 
 **Written by Claude**,
@@ -2357,148 +2338,105 @@ one `mvm-*` machine at a time stood and none was left.
 
 ### What the thumbnail of the stall showed
 
-The stall was seen twice and photographed with
-`Msvm_VirtualSystemManagementService.GetVirtualSystemThumbnailImage`
+The stall was seen twice and photographed with `Msvm_VirtualSystemManagementService.GetVirtualSystemThumbnailImage`
 (1024x768 RGB565,
 1,572,868 bytes including the 4-byte prefix,
-converted to a
-PNG on the host and copied to the maker).
+converted to a PNG on the host and copied to the maker).
 
-- **First picture:**
-  Windows Setup at 10% complete with the dialog
-  `Are you sure you want to quit? [Yes] [No]` open.
+- First picture:
+  Windows Setup at 10% complete with the dialog `Are you sure you want to quit? [Yes] [No]` open.
   Cause:
-  the maker pressed
-  Enter every 400 ms for 20 s;
+  the maker pressed Enter every 400 ms for 20 s;
   after the disc boot prompt had passed,
-  an Enter
-  activated Setup's Cancel button,
-  and the last Enter of an odd count left the
-  dialog open.
+  an Enter activated Setup's Cancel button,
+  and the last Enter of an odd count left the dialog open.
   `Start-Sleep 400 ms` loop stopped at 20 s in the trial;
-  the loop
-  now presses Enter twice a second,
+  the loop now presses Enter twice a second,
   at most 60 s,
-  and stops as soon as the
-  install disk grows past 64 MiB,
+  and stops as soon as the install disk grows past 64 MiB,
   so no Enter lands on Setup's progress screen.
 - **Second picture** (same thumbnail call):
-  the Microsoft Hyper-V UEFI
-  `Virtual Machine Boot Summary`,
-  every entry `The boot loader failed` or
-  `did not load an operating system`.
+  the Microsoft Hyper-V UEFI `Virtual Machine Boot Summary`,
+  every entry `The boot loader failed` or `did not load an operating system`.
   Cause:
-  a 10 s press loop ended before
-  the UEFI disc boot prompt appeared (it appeared some time after 10 s on the
+  a 10 s press loop ended before the UEFI disc boot prompt appeared (it appeared some time after 10 s on the
   loaded host);
   the boot prompt was missed.
   The 60 s,
   disk-stopped loop covers
   that window.
-- **Thumbnail call details:**
-  `TargetSystem` must be the machine's
-  `Msvm_VirtualSystemSettingData` (found through `Associators of` /
+- Thumbnail call details:
+  `TargetSystem` must be the machine's `Msvm_VirtualSystemSettingData` (found through `Associators of` /
   `Msvm_SettingsDefineState`,
   `VirtualSystemType` realized),
-  the output
-  property is `ImageData`,
-  and rows are copied one by one (2048 bytes per row
-  at 1024 wide) into a `Format16bppRgb565` bitmap.
+  the output property is `ImageData`,
+  and rows are copied one by one (2048 bytes per row at 1024 wide) into a `Format16bppRgb565` bitmap.
 
-A stall picture is kept on the host as
-`C:\ProgramData\mvm\base\mvm-windows-stall-<moment>.png` and locally under
+A stall picture is kept on the host as `C:\ProgramData\mvm\base\mvm-windows-stall-<moment>.png` and locally under
 mvm's data folder in `stall-pictures/`,
-and a line names the disk size and
-seconds waited.
+and a line names the disk size and seconds waited.
 
 ### Repairs the real computer forced
 
-- **Hash time bound:**
+- Hash time bound:
   hashing the finished 11.4 GB base disk took longer than
   the default 15 s host command bound (`did not answer within 15000 ms`,
   10:02:10).
-  `hashBaseOnHost` and `markReadOnlyOnHost` now take a
-  `deadlineMs`;
+  `hashBaseOnHost` and `markReadOnlyOnHost` now take a `deadlineMs`;
   the maker gives the hash 1,800,000 ms,
   read-only 120,000 ms.
-- **Wait script over the command line:**
-  the wait script grew to 9,856
-  characters of base64 (UTF-16LE) and the host shell refused it with
-  `The command line is too long.` The maker uploads it as
-  `mvm-windows-wait-<moment>.ps1` into the base folder,
-  runs it with
-  `powershell -File` and hands the password on standard input as before;
-  the
-  finish step removes it.
-- **Hanging PowerShell Direct attempts:**
+- Wait script over the command line:
+  the wait script grew to 9,856 characters of base64 (UTF-16LE) and the host shell refused it with
+  `The command line is too long.` The maker uploads it as `mvm-windows-wait-<moment>.ps1` into the base folder,
+  runs it with `powershell -File` and hands the password on standard input as before;
+  the finish step removes it.
+- Hanging PowerShell Direct attempts:
   `New-PSSession -VMId` on a machine
   that is not ready can block for minutes inside the wait loop,
-  so the stall
-  watch never ran.
-  Each attempt now runs in a background job with
-  `Wait-Job -Timeout 8` and is stopped if it does not answer.
-- **Disc release:**
+  so the stall watch never ran.
+  Each attempt now runs in a background job with `Wait-Job -Timeout 8` and is stopped if it does not answer.
+- Disc release:
   when the install disk is at least 1 GiB the wait script
   empties both DVD drives and sets the boot order to the hard disk first,
-  so
-  Setup's restart cannot wait at a disc prompt;
-  a stall past that size
-  restarts the machine from its disk.
-  The PowerShell call uses the machine
-  object (`Get-VMDvdDrive -VM`,
+  so Setup's restart cannot wait at a disc prompt;
+  a stall past that size restarts the machine from its disk.
+  The PowerShell call uses the machine object (`Get-VMDvdDrive -VM`,
   `Set-VMDvdDrive -VMDvdDrive -Path $null`,
   `Set-VMFirmware -VM`) because those cmdlets have no `-VMId`.
-- **The hold file:**
-  `C:\ProgramData\mvm\hold.json` after 10:15 held
-  `{"attempt":"cea68e4f-…","createdAt":1798279505624,"pid":552872,…}`,
-  the
-  hold of this run's own base maker killed at 10:15.
-  The shared host-hold code
-  treats a holder whose process is gone as stale and replaces the file on the
+- The hold file:
+  `C:\ProgramData\mvm\hold.json` after 10:15 held `{"attempt":"cea68e4f-…","createdAt":1798279505624,"pid":552872,…}`,
+  the hold of this run's own base maker killed at 10:15.
+  The shared host-hold code treats a holder whose process is gone as stale and replaces the file on the
   next acquire (observed:
   one second wait at 10:35:59);
-  it is our own
-  leftover,
+  it is our own leftover,
   handled by the existing code,
   and no change was made to it.
 
 ### Runs measured
 
 - 09:58:40 to 10:01:36:
-  install started 09:59:00 (17 s ISO digest check and
-  answer ISO upload before it);
-  Windows Setup answered PowerShell Direct
-  `DIRECT_READY MVM-WIN-BASE` 2 min 36 s later;
-  the base disk stood at
-  11,446,255,616 bytes and the temporary machine,
-  folder and answer ISO were
-  removed,
-  then hashing timed out at 15 s as above (the half-made base was
-  cleared by the next call).
+  install started 09:59:00 (17 s ISO digest check and answer ISO upload before it);
+  Windows Setup answered PowerShell Direct `DIRECT_READY MVM-WIN-BASE` 2 min 36 s later;
+  the base disk stood at 11,446,255,616 bytes and the temporary machine,
+  folder and answer ISO were removed,
+  then hashing timed out at 15 s as above (the half-made base was cleared by the next call).
 - 10:05:04 to 10:11:56:
-  a second install wrote 9,466,544,128 bytes and
-  stopped at the Cancel dialog described above;
+  a second install wrote 9,466,544,128 bytes and stopped at the Cancel dialog described above;
   stopped by the run at 10:15.
 - 11:02 to 11:15:
-  after the PressKey loop was shortened to 10 s the missed
-  boot prompt produced the UEFI boot summary picture;
-  with the 60 s
-  disk-stopped loop the install booted and wrote 11.1 GB of disk,
-  but the
-  hanging `New-PSSession` inside the wait script kept the stall watch from
+  after the PressKey loop was shortened to 10 s the missed boot prompt produced the UEFI boot summary picture;
+  with the 60 s disk-stopped loop the install booted and wrote 11.1 GB of disk,
+  but the hanging `New-PSSession` inside the wait script kept the stall watch from
   answering before the run's clock ended.
-  `The base disk` reached
-  11,110,711,296 bytes in that last attempt.
-  No run after these repairs reached
-  a standing record (hash,
+  `The base disk` reached 11,110,711,296 bytes in that last attempt.
+  No run after these repairs reached a standing record (hash,
   read-only,
   record,
-  making record gone) on the real
-  computer;
+  making record gone) on the real computer;
   three such runs in a row remain open.
 - Host state after cleanup at 11:15:
-  only the owner's machine (Off) and the
-  Linux base with its record and the kept evaluation ISO (6,014,152,704 bytes)
+  only the owner's machine (Off) and the Linux base with its record and the kept evaluation ISO (6,014,152,704 bytes)
   in the base folder;
   no `mvm-*` machine,
   task,
@@ -2513,8 +2451,7 @@ unapproved and non-final.
 The maker no longer boots Windows Setup or presses a boot key.
 It first checks that the SSH session is Administrator and can mount the
 kept evaluation ISO read-only and read `sources\install.wim` with DISM.
-It then mounts the ISO read-only with no drive letter and reaches its UDF
-volume by volume-GUID path,
+It then mounts the ISO read-only with no drive letter and reaches its UDF volume by volume-GUID path,
 creates a dynamic 40 GB VHDX and mounts it,
 makes GPT partitions for EFI,
 reserved and Windows,
@@ -2524,12 +2461,10 @@ applies image index 1 with `Expand-WindowsImage`,
 writes the boot files with `bcdboot <windows>\Windows /s <efi> /f UEFI`,
 and copies the answer file to `Windows\Panther\unattend.xml`
 (only the `specialize` and `oobeSystem` passes remain).
-The PowerShell `finally` removes the access paths and dismounts the VHDX and
-the ISO,
+The PowerShell `finally` removes the access paths and dismounts the VHDX and the ISO,
 and a failed build deletes its work folder;
 the maker's `finally` calls the same marker-driven cleanup on any early end.
-A killed maker is cleared by the next making from the paths its `making.json`
-names and nothing else.
+A killed maker is cleared by the next making from the paths its `making.json` names and nothing else.
 The build and cleanup scripts are uploaded as `.ps1` files and run with
 `powershell -File` because the encoded command line was too long;
 the wait script's bounded PowerShell Direct session now lives inside its
@@ -2561,8 +2496,7 @@ record and no `making.json`:
   read-only,
   hash and record 12.8 s.
   Before it,
-  the maker cleared the killed run's `making.json` paths and its
-  running `mvm-windows-base-machine` in 2.4 s.
+  the maker cleared the killed run's `making.json` paths and its running `mvm-windows-base-machine` in 2.4 s.
 - Run 2,
   14:36:09 to 14:39:48 (219.0 s):
   ISO and answer upload and rights probe 16.8 s;
@@ -2604,12 +2538,9 @@ the ISO stayed at 6,014,152,704 bytes.
 Leftovers from the early failed runs before the `-File` and
 `writeHostBinary` fixes remain as empty `mvm-windows-work-*` folders not
 named by any `making.json` and were not touched.
-An AppArmor rule on this computer still refuses `ssh -E` a log in
-`/run/user/1000/mvm-host-ssh`;
-the real runs used a short
-`XDG_RUNTIME_DIR` under the run's scratch folder,
-as the
-troubleshooting page records.
+An AppArmor rule on this computer still refuses `ssh -E` a log in `/run/user/1000/mvm-host-ssh`;
+the real runs used a short `XDG_RUNTIME_DIR` under the run's scratch folder,
+as the troubleshooting page records.
 
 ## Windows machines under Hyper-V on the real computer, 2026-12-26
 
@@ -2623,16 +2554,14 @@ One `mvm-*` machine stood at a time;
 none,
 no disk and no note of mvm were left,
 and the kept base disk's SHA-256 stayed `d29c4cc2a76ae5a56a2a4182224a4be7d1f4c43c758c7a8f9fe17b37e863d06a`
-(the same hash as its record)
-with its read-only attribute set before and after.
+(the same hash as its record) with its read-only attribute set before and after.
 
 ### What the real computer showed
 
 The first create failed after 208.3 s:
 Windows names the computer in capitals
 (`MVM-WIN-REAL-1`),
-and the wait for the renamed computer compared it with `mvm-win-real-1`
-case-sensitively.
+and the wait for the renamed computer compared it with `mvm-win-real-1` case-sensitively.
 Repair:
 the comparison is case-insensitive.
 The stand-in now prints the computer name in capitals too,
@@ -2642,18 +2571,15 @@ and its unit test is red without the repair
 The first command printed a PowerShell progress banner on standard error:
 `#< CLIXML <Objs ... Preparing modules for first use ...`.
 Repair:
-`$ProgressPreference = 'SilentlyContinue'` is sent before the first statement
-of the host script,
+`$ProgressPreference = 'SilentlyContinue'` is sent before the first statement of the host script,
 the guest script and the command body.
-The stand-in adds the banner to standard error when the first line does not
-silence progress,
+The stand-in adds the banner to standard error when the first line does not silence progress,
 so the test that expects empty standard error is red without the repair.
 
 A 2 MiB push did not finish in its 300 s bound,
 and a host PowerShell process stayed running after the client ended.
 Cause:
-the push sent the file base64 in 24000-character chunks over individual
-`Invoke-Command` round trips,
+the push sent the file base64 in 24000-character chunks over individual `Invoke-Command` round trips,
 one call per chunk (about 175 round trips for 2 MiB),
 and the pull read it back the same way.
 Repair:
@@ -2661,19 +2587,15 @@ the push uploads the file to the machine's folder on the host once
 and copies it into the guest with `Copy-Item -ToSession` in one call;
 the pull copies the guest file to the host with `Copy-Item -FromSession`
 in one call and then prints it base64 in host-side slices.
-Both uploaded and downloaded host files are removed by an `await using`
-cleanup.
+Both uploaded and downloaded host files are removed by an `await using` cleanup.
 The stand-in's fake guest scripts read and write the same host-file paths;
 a missing guest file still prints `GUEST_MISSING`,
 and the test now requires that the error text carries no progress banner.
 
 ### Steps measured on the real computer
 
-All commands ran through
-`node package/mvm/cli/src/cli.ts --backend hyper-v ...`
-with a short `XDG_RUNTIME_DIR`:
-the AppArmor rule on this computer still refuses `ssh -E` a log in
-`/run/user/1000/mvm-host-ssh`.
+All commands ran through `node package/mvm/cli/src/cli.ts --backend hyper-v ...` with a short `XDG_RUNTIME_DIR`:
+the AppArmor rule on this computer still refuses `ssh -E` a log in `/run/user/1000/mvm-host-ssh`.
 
 - `create win-real-1 --image windows --vcpus 2 --memory 4`:
   34.4 s from an existing base
@@ -2706,8 +2628,7 @@ the AppArmor rule on this computer still refuses `ssh -E` a log in
   named `win-real-1 running hyper-v on its host`.
 - `create win-real-2 --image windows --vcpus 2 --memory 4`:
   39.2 s beside the first;
-  `exec` asking `$env:COMPUTERNAME` answered `MVM-WIN-REAL-1` (7.9 s)
-  and `MVM-WIN-REAL-2` (10.4 s);
+  `exec` asking `$env:COMPUTERNAME` answered `MVM-WIN-REAL-1` (7.9 s) and `MVM-WIN-REAL-2` (10.4 s);
   `list` named both (1.5 s).
 - `destroy win-real-1`:
   56.6 s;
@@ -2721,8 +2642,7 @@ the AppArmor rule on this computer still refuses `ssh -E` a log in
   no `mvm-*` scheduled task stood.
 - Cut-off create:
   `create win-cut` was ended with SIGTERM after 8.0 s
-  while the maker was running (a host PowerShell process and a making note
-  were left,
+  while the maker was running (a host PowerShell process and a making note were left,
   machine `mvm-win-cut` Off);
   the next `create win-cut` took 55.6 s,
   first ending what the note left (`beginHostMachine` logged it at 5.6 s),
@@ -2733,12 +2653,9 @@ the AppArmor rule on this computer still refuses `ssh -E` a log in
 
 - The stand-in reports the guest computer name in capitals,
   as Windows does.
-- The stand-in puts the PowerShell progress banner on standard error when
-  the host script,
-  guest script or command body does not set
-  `$ProgressPreference = 'SilentlyContinue'` before its first statement.
-- The stand-in's push and pull scripts read and write the host-file paths the
-  new scripts name;
+- The stand-in puts the PowerShell progress banner on standard error when the host script,
+  guest script or command body does not set `$ProgressPreference = 'SilentlyContinue'` before its first statement.
+- The stand-in's push and pull scripts read and write the host-file paths the new scripts name;
   the test requires `Copy-Item -ToSession` and `-FromSession`
   and the absence of the chunk round-trip loop.
 
@@ -2788,9 +2705,7 @@ the AppArmor rule on this computer still refuses `ssh -E` a log in
 
 ### Screen pictures and machines without a network, 2026-12-26
 
-All commands ran through
-`node package/mvm/cli/src/cli.ts --backend hyper-v ...`
-with a short `XDG_RUNTIME_DIR`:
+All commands ran through `node package/mvm/cli/src/cli.ts --backend hyper-v ...` with a short `XDG_RUNTIME_DIR`:
 
 What used the network before `--network none` worked:
 on a Windows machine,
@@ -2830,8 +2745,7 @@ the kept base has neither hv_sock nor the integration services' file copy.
   the old decoder computed (0x1234 became 16,
   69,
   165),
-  so the script itself
-  writes the PNG there now and mvm only brings it over and checks its signature
+  so the script itself writes the PNG there now and mvm only brings it over and checks its signature
   and end chunk.
 - `create win-screen-no-net-l2 --vcpus 2 --memory 2`:
   21.2 s;
@@ -2841,8 +2755,7 @@ the kept base has neither hv_sock nor the integration services' file copy.
   44,779 bytes;
   `destroy`:
   3.1 s.
-- `screenshot win-screen-no-net-wn <local png>` while that machine was stopped
-  with `Stop-VM -TurnOff`:
+- `screenshot win-screen-no-net-wn <local png>` while that machine was stopped with `Stop-VM -TurnOff`:
   exit 1,
   the answer said `machine win-screen-no-net-wn on host x13-win is not running`
   and named Hyper-V state `Off`,
@@ -2863,10 +2776,8 @@ the kept base has neither hv_sock nor the integration services' file copy.
   3.2 s,
   where the same destroy of a machine still in its first start took 56.6 s
   before the switch to `Stop-VM -TurnOff` recorded in the earlier measure above.
-- On 2026-12-26 with the PNG now written on the host by Windows PowerShell's
-  `System.Drawing`:
-  `create win-screen-no-net-pic --image windows --network none --vcpus 4 --memory 4`
-  took 32 s with no adapter;
+- On 2026-12-26 with the PNG now written on the host by Windows PowerShell's `System.Drawing`:
+  `create win-screen-no-net-pic --image windows --network none --vcpus 4 --memory 4` took 32 s with no adapter;
   `screenshot` took 3 s and brought a 1024 x 768 RGBA PNG of 9,056 bytes
   whose signature and IEND end chunk were whole;
   the picture showed a Windows logon window titled `C:\Windows\system32\LogonUI.exe`
@@ -2894,8 +2805,7 @@ and `XDG_RUNTIME_DIR` a short path of the run's own.
   `create` made a differencing child on the read-only Ubuntu base and registered
   the scheduled deadline task `mvm-deadline-<machine id>` one day ahead
   13.7 s after the run started (9.8 s after the create call);
-  the machine answered SSH 25.1 s after the run started (21.2 s after the create
-  call);
+  the machine answered SSH 25.1 s after the run started (21.2 s after the create call);
   the guest then spent 3 min 37 s fetching the pushed commit,
   and `git checkout` ended with
   `fatal: cannot create directory at 'package/git-policy/cli.container-tests/fixtures/split-lifted-path-claims/cases/readings-path-sidecar-elsewhere/files': No space left on device`.
@@ -2909,8 +2819,7 @@ and `XDG_RUNTIME_DIR` a short path of the run's own.
   and the port's failure path read the notes of the host and removed nothing.
 - With the default `XDG_RUNTIME_DIR`,
   a plain `list` failed with `reading the notes on host x13-win failed with status 1`;
-  pointing `XDG_RUNTIME_DIR` at a short disposable path let `list` answer
-  `no VMs found` and the create commands run.
+  pointing `XDG_RUNTIME_DIR` at a short disposable path let `list` answer `no VMs found` and the create commands run.
 - `run-commit --prefix hyper-v-run-commit -- 'sleep 300'` interrupted by `SIGINT`
   20 s after it started (on the machine of its own):
   the create was still waiting for SSH when the signal arrived at 16.2 s;
@@ -2967,8 +2876,7 @@ and `XDG_RUNTIME_DIR` a short path of the run's own.
   bash: line 1: /root/run-commit-pull-check.txt: Permission denied`,
   because the guest's login shell applied the input redirect before `sudo`;
   the pull now names the file to `sudo --non-interactive -- cat -- <path>`.
-- `run-commit --prefix hyper-v-run-commit -- 'sleep 300'` with `SIGINT`
-  in the middle of the command:
+- `run-commit --prefix hyper-v-run-commit -- 'sleep 300'` with `SIGINT` in the middle of the command:
   run start 20:25:27.175,
   create call 20:25:29.394,
   deadline task 20:25:39.493,
@@ -2981,21 +2889,16 @@ and `XDG_RUNTIME_DIR` a short path of the run's own.
   note or deadline task of it remained.
 - Linter,
   type check and the Hyper-V tests (including the new
-  `-SizeBytes` test and all 5 `run-commit` port cases) ran green on one rented
-  Beam machine kept for the loop:
+  `-SizeBytes` test and all 5 `run-commit` port cases) ran green on one rented Beam machine kept for the loop:
   `Found 0 warnings and 0 errors`;
-  `[PASS] hyper-v.unit.test.ts: 9 tests` and
-  `[PASS] run-commit.unit.test.ts: 5 tests`.
+  `[PASS] hyper-v.unit.test.ts: 9 tests` and `[PASS] run-commit.unit.test.ts: 5 tests`.
   With `-SizeBytes` and `cat --` reverted on that machine,
-  the new disk test and
-  the pull test failed:
+  the new disk test and the pull test failed:
   `expected '# mvm-hyper-v-create\nNew-Item -ItemT…' to include '-SizeBytes 50GB'`
   and `AssertionError: expected false to equal true`.
 - Why the fetch and checkout took about 120 s:
   on a machine of the same base,
-  a plain
-  `git clone --depth 1 --branch feat/mvm-cli-run-commit-on-the-windows-computer`
-  took 2 min 2.7 s:
+  a plain `git clone --depth 1 --branch feat/mvm-cli-run-commit-on-the-windows-computer` took 2 min 2.7 s:
   it received 59407 objects,
   a 272.15 MiB pack,
   at about 2.5 to 3 MiB/s,
@@ -3029,26 +2932,21 @@ and `XDG_RUNTIME_DIR` a short path of the run's own.
 **Written by Claude**,
 unapproved and non-final.
 Measured on host `m1` through `node package/mvm/cli/src/cli.ts` with a
-`MVM_HOSTS_FILE` copy naming `m1` and a short `XDG_RUNTIME_DIR` under the run's
-scratch folder;
+`MVM_HOSTS_FILE` copy naming `m1` and a short `XDG_RUNTIME_DIR` under the run's scratch folder;
 one machine stood at a time.
 
 - Root filesystem check on a fresh Linux machine before the change:
   `df -h /` showed `/dev/vda1` 2.4G with 1.8G used and 638M available,
-  while the checkout needs 904.8 MiB in about 58,000 files beside the fetched
-  pack;
+  while the checkout needs 904.8 MiB in about 58,000 files beside the fetched pack;
   `lsblk` showed `vda` 3.5G with `vda1` 2.5G.
   The shared default is 50 GiB (`DEFAULT_LINUX_DISK_GIB`).
   The copy maker now grows only the copy's `Data/disk.raw` to the shared default
-  and the guest runs `growpart /dev/vda 1` and `resize2fs /dev/vda1` after SSH
-  answers;
+  and the guest runs `growpart /dev/vda 1` and `resize2fs /dev/vda1` after SSH answers;
   the base disk stayed 3,758,096,384 bytes.
 - A first attempt with `wc -c` and with the whole attempt folder handed to
   `hdiutil` made a 50 GiB seed ISO and timed out;
-  the maker now reads the disk
-  size with the Mac's `stat -f %z` and seeds from `$folder/seed`.
-  The leftover machine and folder of that attempt were ended with
-  `mvm destroy diskcheck2` and verified gone.
+  the maker now reads the disk size with the Mac's `stat -f %z` and seeds from `$folder/seed`.
+  The leftover machine and folder of that attempt were ended with `mvm destroy diskcheck2` and verified gone.
 - Real run 1 (`uname -m; git log -1 --format=%h; ls package | head`):
   started 20:31:41.038Z,
   preflight plan 20:31:56.174Z,
@@ -3082,21 +2980,17 @@ one machine stood at a time.
   destroying 20:43:23.695Z,
   ended 20:43:27.322Z with status 130;
   standard output held `RUN_STARTED`.
-  An earlier attempt sent the signal to its subshell rather than the node
-  process;
+  An earlier attempt sent the signal to its subshell rather than the node process;
   the machine it left was ended with `mvm destroy` and verified gone.
 - After each run `/Volumes/MacData/mvm` held only `base`,
   `macos-helper`,
   `windows-starter` and an empty `notes` folder,
   no `mvm` launch agent plist stood in the Mac home,
   UTM listed no `mvm-run-commit-*` machine,
-  and the base disk stayed
-  3,758,096,384 bytes.
-- Red proof commit `e4050bce156` (test syntax fixed in `520efb30dc6` and the
-  following commit) ran
+  and the base disk stayed 3,758,096,384 bytes.
+- Red proof commit `e4050bce156` (test syntax fixed in `520efb30dc6` and the following commit) ran
   `//package/mvm/cli:build` and `utm.unit.test.ts` on a rented Beam machine:
-  the seed test failed with
-  `expected 'set -e\nfolder=\'/Volumes/MacData/mvm…' to include 'mkdir -p "$folder/seed"'`
+  the seed test failed with `expected 'set -e\nfolder=\'/Volumes/MacData/mvm…' to include 'mkdir -p "$folder/seed"'`
   and the disk test failed with `expected 9 to equal 53687091200`.
   Commit `2cf681d5737` restored the repair.
 
@@ -3104,8 +2998,7 @@ one machine stood at a time.
 
 **Written by Claude**,
 unapproved and non-final.
-Run through a small script outside the package that injected
-stand-ins for local,
+Run through a small script outside the package that injected stand-ins for local,
 Beam and Google Cloud that all refused for capacity,
 and the real host places and host backends.
 The hosts file was a copy naming only the host in use,
@@ -3114,62 +3007,50 @@ and one machine stood at a time.
 No address,
 account or owner machine name is written here.
 
-- **Linux under Hyper-V through `auto` overflow:**
-  create took 22,934 ms and named `host ... (hyper-v)` and the reason
-  `every cloud and this workstation were full`;
-  `uname -a` inside it exited 0 and printed
-  `Linux mvm-auto-trial-1 6.8.0-155-generic ... x86_64`;
+- Linux under Hyper-V through `auto` overflow:
+  create took 22,934 ms and named `host ... (hyper-v)` and the reason `every cloud and this workstation were full`;
+  `uname -a` inside it exited 0 and printed `Linux mvm-auto-trial-1 6.8.0-155-generic ... x86_64`;
   `list` named `auto-trial-1` on provider `hyper-v`;
   `destroy` took 3,953 ms and removed its provider record;
-  after it the Windows computer listed no `mvm-*` VM and no `mvm-*`
-  scheduled task,
-  and its mvm folder held only `base` and `notes` beside another
-  author's folder.
-- **Nonexistent alias in the hosts file:**
+  after it the Windows computer listed no `mvm-*` VM and no `mvm-*` scheduled task,
+  and its mvm folder held only `base` and `notes` beside another author's folder.
+- Nonexistent alias in the hosts file:
   with an empty hosts file a full refusal took 19 ms;
   with the file naming `absent-host` a full refusal took 3,273 ms,
   3,254 ms longer,
   and its refusal line said
   `host absent-host was passed over ... it could not be asked: reading the notes on host absent-host failed with status 255`.
-- **Name collision with a machine made by `--backend hyper-v`:**
+- Name collision with a machine made by `--backend hyper-v`:
   that create took about 18 s and answered SSH;
   asking `auto` for the same name in overflow took 330 ms and refused
   with `host ... was passed over ... it already lists mvm-auto-trial-own`;
   `exec uname -a` on the first machine still exited 0 afterwards,
-  and its `destroy` removed it and left the Windows computer with no
-  `mvm-*` VM,
+  and its `destroy` removed it and left the Windows computer with no `mvm-*` VM,
   task or machine folder.
-- **Windows screen job through `auto`:**
+- Windows screen job through `auto`:
   `auto create auto-win-trial-1 --image windows --screen on --needs-vm own-kernel`
   asked the Hyper-V host first and took 43,627 ms;
-  it named `host ... (hyper-v)` and the reason
-  `the job needs a Windows screen, which only this host offers`;
-  `exec auto-win-trial-1 -- 'cmd /c ver'` exited 0 and printed
-  `Microsoft Windows [Version 10.0.26100.1742]`;
+  it named `host ... (hyper-v)` and the reason `the job needs a Windows screen, which only this host offers`;
+  `exec auto-win-trial-1 -- 'cmd /c ver'` exited 0 and printed `Microsoft Windows [Version 10.0.26100.1742]`;
   `screenshot auto-win-trial-1` through `auto` saved a PNG whose viewed picture showed the
-  Windows logon window `C:\Windows\system32\LogonUI.exe` with
-  `Press Ctrl-Alt-Del to unlock`,
+  Windows logon window `C:\Windows\system32\LogonUI.exe` with `Press Ctrl-Alt-Del to unlock`,
   not a black frame;
   `list` named `auto-win-trial-1` on provider `hyper-v`;
   `destroy auto-win-trial-1` took 4,130 ms and removed its provider record;
   afterwards the Windows computer listed no `mvm-auto-win-trial-1` VM,
   no scheduled task matching that name and no folder matching it in `C:\ProgramData\mvm`.
-- **macOS under UTM through `auto`:**
-  a first create with the default local data folder refused writing its
-  `ssh-keygen` key with `Permission denied`;
+- macOS under UTM through `auto`:
+  a first create with the default local data folder refused writing its `ssh-keygen` key with `Permission denied`;
   with a disposable data folder the create took 18,890 ms,
-  named `host ... (utm)` and
-  `the job needs macOS, which only this host offers`,
+  named `host ... (utm)` and `the job needs macOS, which only this host offers`,
   and reported a 2-processor,
   4 GiB copy of the macOS base;
-  `exec uname -a` exited 0 and printed
-  `Darwin ... RELEASE_ARM64_VMAPPLE arm64`;
+  `exec uname -a` exited 0 and printed `Darwin ... RELEASE_ARM64_VMAPPLE arm64`;
   `list` named `auto-trial-mac-1` on provider `utm`;
   `destroy` took 26,492 ms;
   the Mac then held `base`,
   `macos-helper`,
-  `notes` and
-  `windows-starter`,
+  `notes` and `windows-starter`,
   its `notes` folder was empty,
   UTM listed no `mvm-auto-trial-*` machine,
   and the disposable key folder was empty.
@@ -3180,8 +3061,7 @@ account or owner machine name is written here.
 2026-12-27,
 unapproved and non-final.
 Measured on host `m1` through the worktree's `node package/mvm/cli/src/cli.ts`,
-with a disposable `MVM_UTM_DATA_DIR` under the run's scratch folder and a short
-`XDG_RUNTIME_DIR`;
+with a disposable `MVM_UTM_DATA_DIR` under the run's scratch folder and a short `XDG_RUNTIME_DIR`;
 one machine stood at a time,
 and the old baseline used a separate host root
 `/Volumes/MacData/mvm-mac-dev-tools-old` so the kept base stayed untouched.
@@ -3189,10 +3069,8 @@ and the old baseline used a separate host root
 ### The base and the real run
 
 The kept Linux base was made anew by the first run after commit `9921d378319`:
-its `base.json` holds `recipeDigest: e3017640963d9b9bea1c887da0a6832e` and
-`madeAt: 2026-12-27T01:45:17.557Z`.
-The run's command
-`uname -m; command -v node; node --version; git --version; cargo --version; echo MVM-OK`
+its `base.json` holds `recipeDigest: e3017640963d9b9bea1c887da0a6832e` and `madeAt: 2026-12-27T01:45:17.557Z`.
+The run's command `uname -m; command -v node; node --version; git --version; cargo --version; echo MVM-OK`
 printed `aarch64`,
 `/usr/local/bin/node`,
 `v26.15.1`,
@@ -3208,11 +3086,9 @@ The run's copy was destroyed and UTM listed only the kept `mvm-base` stopped.
 
 ### Time of a whole run-commit, two bases ready before each run
 
-Each run used the same command
-`uname -m; git log -1 --format=%h; ls package | head`,
+Each run used the same command `uname -m; git log -1 --format=%h; ls package | head`,
 which names no pinned tool and so installs none during setup.
-The old base had no dev tools and was made by the old main code in the separate
-host root before the runs;
+The old base had no dev tools and was made by the old main code in the separate host root before the runs;
 the new base is the kept one with `madeAt: 2026-12-27T01:45:17.557Z`.
 
 - new,
@@ -3249,8 +3125,7 @@ new,
 old,
 new;
 the spread between two runs of one kind (new 118 to 129 s,
-old 132 to 165 s)
-is larger than the 3 to 36 s gap between the second new and second old run,
+old 132 to 165 s) is larger than the 3 to 36 s gap between the second new and second old run,
 so these four numbers do not rank the two bases.
 No base making was part of any of these four numbers.
 Afterwards the separate old host root and its UTM row were removed;
@@ -3332,10 +3207,8 @@ then rebuilt and rerun:
 unapproved and non-final.
 Measured on `x13-win` through `mvm --backend hyper-v` from this worktree.
 
-- A fresh base made with commit `6cc04403e67` is
-  `ubuntu-24.04-amd64-20261227T014804Z-ba9b700d17ab.vhdx`,
-  its `.json` record carries the same digest
-  `ba9b700d17ab19ffa9237c827d03f353`,
+- A fresh base made with commit `6cc04403e67` is `ubuntu-24.04-amd64-20261227T014804Z-ba9b700d17ab.vhdx`,
+  its `.json` record carries the same digest `ba9b700d17ab19ffa9237c827d03f353`,
   and the old base went when no child disk named it.
 - Inside the base,
   `cat /opt/mvm-dev-tools/manifest` starts with that digest;
@@ -3349,8 +3222,7 @@ Measured on `x13-win` through `mvm --backend hyper-v` from this worktree.
   tools 0 s,
   machine create 21.36 s,
   command 0.01 s.
-  The old plain-base run of the same command on 2026-12-26 had
-  setup 144.66 s,
+  The old plain-base run of the same command on 2026-12-26 had setup 144.66 s,
   checkout 120.57 s,
   tools about 24 s;
   the base now skips the recipe install,
@@ -3366,15 +3238,12 @@ Measured on `x13-win` through `mvm --backend hyper-v` from this worktree.
 - Checks on a rented Beam machine `windows-dev-tools`:
   `//package/mvm/cli:build` printed `BUILD=0`,
   `//package/mvm/cli:lint.types` printed `TYPES=0`,
-  `launcher exec -- oxlint <changed files>` printed
-  `Found 0 warnings and 0 errors` and `OXLINT=0`,
-  and the three unit test files printed
-  `[PASS] base-image.unit.test.ts: 8 tests`,
+  `launcher exec -- oxlint <changed files>` printed `Found 0 warnings and 0 errors` and `OXLINT=0`,
+  and the three unit test files printed `[PASS] base-image.unit.test.ts: 8 tests`,
   `[PASS] base-image-dev-tools.unit.test.ts: 5 tests`,
   `[PASS] hyper-v.unit.test.ts: 9 tests`.
 - With the new controls removed on a rented machine and the package rebuilt,
-  `base-image.unit.test.ts` failed with
-  `expected true to equal false` at line 730 (old base removal)
+  `base-image.unit.test.ts` failed with `expected true to equal false` at line 730 (old base removal)
   and `expected false to equal true` at line 833 (old base kept while a child stands),
   and `base-image-dev-tools.unit.test.ts` failed on the digest file name,
   the one-day renewal,
@@ -3402,23 +3271,19 @@ Measured on `x13-win` through `mvm --backend hyper-v` from this worktree.
   checkout 199.00 s,
   tools 0 s.
   Checkout time varied from 160.45 s to 199.00 s across the two new runs;
-  the tools step was 0 s in both because the base's manifest matched
-  `ba9b700d17ab19ffa9237c827d03f353`.
+  the tools step was 0 s in both because the base's manifest matched `ba9b700d17ab19ffa9237c827d03f353`.
 
 ### Fresh plain source and bake failure report, 2026-12-27 03:07
 
 - A bake on `x13-win` made a new plain base
   `ubuntu-24.04-amd64-20261227T023406Z.vhdx` from Canonical's current cloud image
   (publisher digest matched the cached image),
-  then baked the dev-tools base
-  `ubuntu-24.04-amd64-20261227T025047Z-ba9b700d17ab.vhdx` from that plain base in 467 s.
+  then baked the dev-tools base `ubuntu-24.04-amd64-20261227T025047Z-ba9b700d17ab.vhdx` from that plain base in 467 s.
   It removed the old tool base `...014804Z-ba9b700d17ab.vhdx`
   and kept the newest plain base.
 - After that bake,
-  `run-commit` on `x13-win` printed
-  the Linux uname,
-  commit `2ebcd36a` and
-  `digest=ba9b700d17ab19ffa9237c827d03f353`;
+  `run-commit` on `x13-win` printed the Linux uname,
+  commit `2ebcd36a` and `digest=ba9b700d17ab19ffa9237c827d03f353`;
   setup 166.23 s,
   checkout 143.76 s,
   command 0.01 s,
@@ -3427,14 +3292,12 @@ Measured on `x13-win` through `mvm --backend hyper-v` from this worktree.
   only `Win11-GPUP`,
   the newest plain base,
   the newest tool base,
-  and the
-  existing Windows base files;
+  and the existing Windows base files;
   no `mvm-*` scheduled task and no test machine.
 - Checks on rented `windows-dev-tools`:
   `BUILD=0`,
   `TYPES=0`,
-  `OXLINT=0` with
-  `Found 0 warnings and 0 errors`,
+  `OXLINT=0` with `Found 0 warnings and 0 errors`,
   `[PASS] base-image.unit.test.ts: 9 tests`,
   `[PASS] base-image-dev-tools.unit.test.ts: 6 tests`,
   `[PASS] hyper-v.unit.test.ts: 9 tests`.
@@ -3490,10 +3353,8 @@ sign-out or host setting was made.
   after 1 m 25 s of wall time.
   The guest work stopped partway:
   10 s later PortableGit was present and the Node zip was not.
-  `DEFAULT_COMMAND_TIMEOUT_MS = 15_000` is in
-  `package/mvm/cli/src/backend/hosts/ssh-command.ts`,
-  and `runWindowsMachineHostScript` in
-  `package/mvm/cli/src/backend/hyper-v/windows-machine-host-script.ts`
+  `DEFAULT_COMMAND_TIMEOUT_MS = 15_000` is in `package/mvm/cli/src/backend/hosts/ssh-command.ts`,
+  and `runWindowsMachineHostScript` in `package/mvm/cli/src/backend/hyper-v/windows-machine-host-script.ts`
   passes no `deadlineMs` for `exec`.
   The probe calls after that raised the bound with `MVM_HOST_COMMAND_TIMEOUT_MS`.
 
@@ -3552,8 +3413,7 @@ Other probes in the same machine:
 
 - PortableGit 2.56.1.windows.2
   (`PortableGit-2.56.1.2-64-bit.7z.exe`,
-  69,576,064 bytes) and
-  Node v26.15.1 (`node-v26.15.1-win-x64.zip`)
+  69,576,064 bytes) and Node v26.15.1 (`node-v26.15.1-win-x64.zip`)
   were fetched from their public releases inside the guest.
 - The first Node download ended `curl: (56) Failure when receiving data from the peer` after 15.2 s;
   with `--retry 5 --retry-all-errors` the same download took 18,078 ms,
@@ -3580,8 +3440,7 @@ inside `C:\mvm-work`.
 - `git init --quiet` took 103 ms.
 - `git fetch --quiet --depth=1 origin 838a6eaa0ab00e2a06e4f5a0076f7b7a911a507f`
   (the pushed `origin/main` commit of the repository,
-  over the public HTTPS URL)
-  took 141,802 ms with exit 0 in the first measured call.
+  over the public HTTPS URL) took 141,802 ms with exit 0 in the first measured call.
 - `git checkout --quiet --force --detach` of that commit then took 9,902 ms and ended 128
   with `error: unable to create file ...: Filename too long` on many paths
   and `fatal: cannot create directory at '...': Filename too long`.
@@ -3600,8 +3459,7 @@ inside `C:\mvm-work`.
   313 with a checkout prefix;
   from this tree 27 tracked paths would exceed 260 characters inside a checkout root,
   and the longest file path seen in the Windows checkout was 287 characters.
-- `node --test package/ide/app/bin/test-name-part.test.ts` in the checkout
-  took 356 ms and printed:
+- `node --test package/ide/app/bin/test-name-part.test.ts` in the checkout took 356 ms and printed:
   `tests 2`,
   `pass 2`,
   `fail 0`.
@@ -3616,8 +3474,7 @@ inside `C:\mvm-work`.
 - With `core.symlinks=false` the index's symbolic-link entry
   `package/async-prompt/cli/src/keeping_results_for_a_prompt/uses/knowing_the_operating_system`
   checked out as a regular file of 34 bytes holding the target path.
-  After removing it and running
-  `git -c core.symlinks=true checkout --quiet --force -- <path>`,
+  After removing it and running `git -c core.symlinks=true checkout --quiet --force -- <path>`,
   the entry was a real link with `LinkType` `SymbolicLink`,
   exit 0.
   A whole-tree checkout with `-c core.symlinks=true` in one call did not finish
@@ -3654,14 +3511,12 @@ Read from:
   the fresh temporary folder,
   the ignored-file clearing and the template metrics never have a later run to protect on Hyper-V.
 - The Windows `exec` path (`machine-command.ts`,
-  `windows-machine-host.ts`)
-  captures both streams and the exit code and prints them after the command ends;
+  `windows-machine-host.ts`) captures both streams and the exit code and prints them after the command ends;
   it does not stream output while the command runs,
   and has no separate `connection-lost` outcome.
 - Windows `streamCommand` on hyper-v would call `sh -c`,
   which the base lacks,
-  and the `sudo --non-interactive --` prefix of
-  `hyper-v/run-commit-port.ts` would be the first word.
+  and the `sudo --non-interactive --` prefix of `hyper-v/run-commit-port.ts` would be the first word.
 
 ### The shell a person's command runs in
 
@@ -3677,12 +3532,15 @@ and 1 when the body throws.
 Each case ran once in the throwaway machine;
 values are what the guest printed.
 
-- **PowerShell, one word** (5.8 s):
-  `-- 'Write-Output "spaces: two words"; Write-Output "percent: 50%"; Write-Output "dollar-literal: `$HOME"; Write-Output "dollar-value-length: $($env:COMPUTERNAME.Length -gt 0)"; exit 7'`
-  printed `spaces: two words`, `percent: 50%`,
-  `dollar-literal: $HOME`, `dollar-value-length: True`,
-  and `mvm` exited 7.
-  PowerShell parsed the line: `$NAME` expanded, a backtick escaped the dollar sign,
+- **PowerShell,
+  one word** (5.8 s):
+  `-- 'Write-Output "spaces: two words"; Write-Output "percent: 50%"; Write-Output "dollar-literal: `$HOME";
+  Write-Output "dollar-value-length: $($env:COMPUTERNAME.Length -gt 0)";
+  exit 7'` printed `spaces:
+  two words`, `percent:
+  50%`, `dollar-literal: $HOME`, `dollar-value-length:
+  True`,
+  and `mvm` exited 7. PowerShell parsed the line: `$NAME` expanded, a backtick escaped the dollar sign,
   and `%` stayed literal.
 - **PowerShell,
   several words to a native program** (7.1 s):
@@ -3691,10 +3549,8 @@ values are what the guest printed.
   A second call (5.3 s) with words `a"b`,
   `x;y`,
   `it's`,
-  `semi;colon`
-  printed `["ab x;y it's semi;colon"]`.
-  The same Node command on this computer answered
-  `["/usr/bin/node","a\"b","x;y","it's","semi;colon"]`.
+  `semi;colon` printed `["ab x;y it's semi;colon"]`.
+  The same Node command on this computer answered `["/usr/bin/node","a\"b","x;y","it's","semi;colon"]`.
   So spaces,
   `$`,
   `%`,
@@ -3714,8 +3570,7 @@ values are what the guest printed.
   script file,
   several words** (5.7 s),
   after `push` of the script:
-  `-- 'C:\mvm-work\git\bin\sh.exe' 'C:\mvm-work\probe.sh' 'two words' '50%' '$HOME' "it's"`
-  printed `argc=4`,
+  `-- 'C:\mvm-work\git\bin\sh.exe' 'C:\mvm-work\probe.sh' 'two words' '50%' '$HOME' "it's"` printed `argc=4`,
   `arg=two words`,
   `arg=50%`,
   `arg=$HOME`,
@@ -3733,7 +3588,7 @@ values are what the guest printed.
   PowerShell 5.1 dropped the double quotes before `sh` read its format string.
 - **Git's `sh -c`,
   several words** (5.5 s) ended with only `spaces=an` and exit 0 for the same reason.
-- **A missing transient failure:**
+- A missing transient failure:
   one `exec` call ended after 3.8 s with
   `New-PSSession : ... The Hyper-V socket target process has ended` and status 1;
   the same call 13 s later answered normally.
@@ -3781,15 +3636,13 @@ no setting and no other folder was touched.
 ### What was wrong and why the 15 s bound arrived late
 
 - `windowsMachineExec` called `runWindowsMachineHostScript` without `deadlineMs`,
-  so `runOnHost` used `DEFAULT_COMMAND_TIMEOUT_MS` (15 000 ms) from
-  `package/mvm/cli/src/backend/hosts/ssh-command.ts`
+  so `runOnHost` used `DEFAULT_COMMAND_TIMEOUT_MS` (15 000 ms) from `package/mvm/cli/src/backend/hosts/ssh-command.ts`
   as the bound of the whole command.
 - The 1 min 25 s wall time of the earlier failure had the 15 s bound as one term.
   The call's ssh client had opened the kept connection with `ControlPersist=60`;
   when the bound sent `SIGKILL` to the ssh client,
   the master process kept the call's output pipes open up to 60 s,
-  and `runCommandKeepingItsOutput` waited for those pipes to close before the
-  error could return.
+  and `runCommandKeepingItsOutput` waited for those pipes to close before the error could return.
   The host calls before the exec script (marker read,
   base write,
   script upload) and the cleanup after it added the rest.
@@ -3805,16 +3658,15 @@ no setting and no other folder was touched.
   and drops an empty argument.
   A word with a double quote merged with the next word,
   and an empty word was not seen by the program.
-- A transient `New-PSSession` failure saying
-  `The Hyper-V socket target process has ended` happened before the command
+- A transient `New-PSSession` failure saying `The Hyper-V socket target process has ended` happened before the command
   started.
   mvm now tries the whole attempt once more only when no `S <pid>` line arrived,
   so a command that had started is never run twice.
 
 ### Measured on the real machine
 
-- **A 90 s command,
-  one line every 10 s**:
+- A 90 s command,
+  one line every 10 s:
   a PowerShell line printed line 1 at 05:04:42 UTC and line 9 at 05:06:02 UTC,
   slept another 10 s and printed `done` at 05:06:12 UTC.
   Each line arrived at this computer in the same second it was printed
@@ -3829,44 +3681,40 @@ no setting and no other folder was touched.
   05:05:52,
   05:06:02 and 05:06:12 for `done`).
   The call exited 0 and was not cut off at 15 s.
-- **Words handed over unchanged**:
-  a tiny native probe compiled inside the machine from pushed C# source
-  printed its `argv` as base64.
+- Words handed over unchanged:
+  a tiny native probe compiled inside the machine from pushed C# source printed its `argv` as base64.
   Running it with words `two words`,
   `50%`,
   `$HOME`,
   `it's`,
   `a"b`,
-  `trail\` and an empty word gave 7 arguments whose decoded values were exactly
-  those words,
+  `trail\` and an empty word gave 7 arguments whose decoded values were exactly those words,
   including the embedded double quote,
   the trailing backslash and the empty word.
   The probe files stood under a folder named `mvm-` in the guest.
-- **Exit status**:
+- Exit status:
   `mvm exec` with one PowerShell word `exit 7` exited 7,
   and with several words `cmd.exe /c 'exit 7'` exited 7.
-- **Standard input**:
-  `mvm exec --stdin` with two piped lines printed
-  `got=hello stdin line|second|`.
-- **Bytes,
-  UTF-8 and a long line**:
+- Standard input:
+  `mvm exec --stdin` with two piped lines printed `got=hello stdin line|second|`.
+- Bytes,
+  UTF-8 and a long line:
   one word wrote a 20 000-character line ending in `ü`,
   a short `ü` line and stderr `err ü`.
   The captured stdout held 20 014 bytes,
   20 000 `x` characters and `ü`,
   and stderr was `err ü\r\n`.
-- **Ctrl-C**:
+- Ctrl-C:
   a line wrote `started` to a guest file,
   printed a tick each second and wrote `ended` after 120 ticks.
   A SIGINT sent to the mvm process at 05:21:50 UTC made mvm exit 130;
   reading the guest file afterwards gave `started`,
   never `ended`,
   so the command ended in the machine.
-- **One connect attempt per test**:
+- One connect attempt per test:
   one session-open failure before start was retried once and the command ran once;
-  a failure after the `S <pid>` line reported that the result was unknown and the
-  stand-in saw one run.
-- **The stand-in host**:
+  a failure after the `S <pid>` line reported that the result was unknown and the stand-in saw one run.
+- The stand-in host:
   the controls for stream arrival,
   no command deadline,
   word quoting,

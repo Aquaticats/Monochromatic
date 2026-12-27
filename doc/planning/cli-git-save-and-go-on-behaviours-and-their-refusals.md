@@ -33,7 +33,7 @@ The plan for the merge is under its own section.
 
 ## How each fact below is labelled
 
-- **run**:
+- run:
   shown by running the wrapper on a disposable repository,
   with real Git's answer in the same state beside it.
   Every fixture had its own `HOME`,
@@ -44,7 +44,7 @@ The plan for the merge is under its own section.
   and the scripts that made them in `../the-probe-scripts/`.
   The installed release moved from `0.6.1-alpha.13` to `0.6.1-alpha.15` during the work;
   each quoted run names the release it used.
-- **code**:
+- code:
   read from the code named beside it.
 
 ## What is out of scope
@@ -77,9 +77,9 @@ The owner's brief excludes:
 
 ## 1. `git clean` over a nested Git repository
 
-**Status:
+Status:
 listed,
-another agent's.**
+another agent's.
 
 The typed command and the state:
 `git clean -ffdX` in a linked worktree that holds an ignored directory which is its own Git repository.
@@ -136,9 +136,9 @@ Another agent holds this case:
 
 ## 2. A `checkout` or `restore` that takes a side of a conflicted file
 
-**Status:
+Status:
 converted in this branch,
-commit `a9beb329b3`.**
+commit `a9beb329b3`.
 
 The typed command and the state:
 a merge (or a rebase of either backend,
@@ -241,9 +241,9 @@ and no other case builds on the copy.
 
 ## 3. The abort forms of `merge`, `rebase`, `cherry-pick`, `revert` and `am`
 
-**Status:
+Status:
 listed,
-another agent's.**
+another agent's.
 
 The typed command and the state:
 a linked worktree stopped in a merge with `a.rs` conflicted,
@@ -304,9 +304,9 @@ This branch does not touch it.
 
 ## 4. A merge or a pull that carries a person's uncommitted edits
 
-**Status:
+Status:
 listed with a plan,
-not changed.**
+not changed.
 
 ### The typed command and the state
 
@@ -588,10 +588,10 @@ which a conversion has to amend through the owner rather than here
 
 ## 4a. `git worktree add` whose package repair displaced `Cargo.lock`
 
-**Status:
+Status:
 listed,
 not converted;
-another branch owns the add and the removal.**
+another branch owns the add and the removal.
 
 The typed command and the state:
 `git worktree add`,
@@ -636,9 +636,9 @@ out of this inventory's converting scope.
 
 ## 5. `git pull` when an untracked file stands where the fetch adds a path
 
-**Status:
+Status:
 listed,
-not converted (it never lets a command run).**
+not converted (it never lets a command run).
 
 The typed command and the state:
 `git pull` whose merge would write a path an untracked file occupies.
@@ -667,10 +667,10 @@ it is not a candidate for a refusal.
 
 ## 6. A repository exempted by a tool-cache variable
 
-**Status:
+Status:
 listed,
 not converted (it is the opposite of a save);
-another agent's.**
+another agent's.
 
 The typed command and the state:
 `git reset --hard` in a repository below a directory `OUT_DIR` names.
@@ -716,9 +716,9 @@ held by `fix/git-policy-cli-exempt-repository-saves-untracked-files-and-nested-r
 
 ## 7. `git worktree remove` and `git worktree prune`: the snapshot and the held commit
 
-**Status:
+Status:
 listed,
-excluded by the brief (the wrapper's own records and scratch references).**
+excluded by the brief (the wrapper's own records and scratch references).
 
 Two things are copied before Git runs the removal (**code**):
 
@@ -743,10 +743,10 @@ about 10:33).
 
 ## 8. `git worktree add`: the leave-out trash
 
-**Status:
+Status:
 listed,
 excluded:
-the source keeps every byte.**
+the source keeps every byte.
 
 A snapshot of the main checkout carries nested worktrees,
 other checkouts,
@@ -830,7 +830,7 @@ made its own list under the same heading.
 Item by item,
 with what each list has that the other does not.
 
-- **The carry of uncommitted edits through a merge or a `pull --no-rebase`**:
+- The carry of uncommitted edits through a merge or a `pull --no-rebase`:
   both lists.
   Its detail is better than this page's was:
   the record lives under `<git-dir>/monochromatic-git-policy-cli-merges/<uuid>.json`,
@@ -840,30 +840,30 @@ with what each list has that the other does not.
   deleted files and changed modes keep the person's side whole.
   This page now says the same,
   and adds that the carry's paths are also merged by the word-level second pass.
-- **A file the merge set aside and could not put back**:
+- A file the merge set aside and could not put back:
   both lists.
   The audit names the file (`.cli-git-recovery-<key>-<pid>-<n>-<moment>`);
   this page had it only as part of the carry's family.
   Both are kept now.
-- **A merge that meets a live foreign `index.lock`**:
+- A merge that meets a live foreign `index.lock`:
   the audit has it as its own item;
   this page had it only under the plan's "what stays".
   It is now its own item,
   with its ref and its second record.
-- **The copies of a `checkout` or `restore` of conflicted paths**:
+- The copies of a `checkout` or `restore` of conflicted paths:
   both lists;
   this branch converted it.
-- **The copies of an abort form**:
+- The copies of an abort form:
   both lists;
   another branch converts it.
-- **The `pull-kept/<n>` copies of a fast-forward pull**:
+- The `pull-kept/<n>` copies of a fast-forward pull:
   both lists.
   The audit read it from `SPEC.md` and could not reach it;
   this page reads the constant (`pull-untracked-paths-in-the-way-kept-copies.rs`,
   `KEPT_FOLDER_NAME = "pull-kept"`,
   below the data folder of the worktree's Git directory),
   and neither of us reached it by running a pull.
-- **`clean -ff` of a nested repository**:
+- `clean -ff` of a nested repository:
   both lists.
   The audit adds the interactive clean,
   which is not moved aside:
@@ -873,16 +873,16 @@ with what each list has that the other does not.
   That is a rewrite that prevents a loss,
   not a save,
   and this page now says so under the clean's case.
-- **`Cargo.lock` displaced by a `worktree add`'s package repair**:
+- `Cargo.lock` displaced by a `worktree add`'s package repair:
   the audit has it as its own item,
   with finding 9 (the copies are never pruned);
   this page did not have it at all.
   It is now case 4a.
-- **The ignored-state copy into a new worktree,
-  and the `relink`/`prewarm` work records**:
+- The ignored-state copy into a new worktree,
+  and the `relink`/`prewarm` work records:
   the audit has both;
   this page has the copy (case 8) and excludes the work records as the wrapper's own.
-- **Every guard decision's audit line**:
+- Every guard decision's audit line:
   the audit has it;
   this page excludes it,
   with the reason (a record of a decision,

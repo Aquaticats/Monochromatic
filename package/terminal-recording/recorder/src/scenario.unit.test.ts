@@ -449,6 +449,11 @@ await describe({
               shell: 'zsh',
             },);
             expect(zsh.shell,).toBe('zsh',);
+            const pwsh = validateScenario({
+              ...validScenario(),
+              shell: 'pwsh',
+            },);
+            expect(pwsh.shell,).toBe('pwsh',);
             const absent = validateScenario(validScenario(),);
             expect(absent.shell,).toBeUndefined();
           },
@@ -474,6 +479,7 @@ await describe({
             expect(failures[0],).toContain('bash',);
             expect(failures[0],).toContain('fish',);
             expect(failures[0],).toContain('zsh',);
+            expect(failures[0],).toContain('pwsh',);
             expect(failures[1],).toContain('"shell" must be one of',);
             expect(failures[2],).toContain('"shell" must be a string',);
           },

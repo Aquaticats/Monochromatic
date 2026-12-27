@@ -12,8 +12,8 @@ From lines 2367 to 2387 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-**"No commit goes to `main` between the dispatch and the publication" was a rule of this session's own making,
-and it is withdrawn.**
+"No commit goes to `main` between the dispatch and the publication" was a rule of this session's own making,
+and it is withdrawn.
 The owner,
 2026-11-13:
 "that's backwards and implies a defect in our process or CI or whatever."

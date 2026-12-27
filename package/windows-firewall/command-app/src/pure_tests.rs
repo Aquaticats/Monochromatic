@@ -84,8 +84,7 @@ use crate::confirmed_check::{
     validate_elevated_action,
 };
 /// What:
-///     `crate::environment::{ ChangeAnswer, ConfirmedChange }` are a change outcome and the
-///     confirmed change request.
+///     `crate::environment::{ ChangeAnswer, ConfirmedChange }` are a change outcome and the confirmed change request.
 /// Why:
 ///     The saved-state controls round trip confirmed changes and their answers.
 ///

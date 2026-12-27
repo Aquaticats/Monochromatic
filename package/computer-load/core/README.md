@@ -35,7 +35,6 @@ so tests read a computer held in memory and generate no load.
   every reading at once,
   with the first one at or above the line.
 - `jobPassingTheLine`:
-  whether processors and memory a job asks for would push the computer past the
-  job line.
+  whether processors and memory a job asks for would push the computer past the job line.
 - `describeResourceReading` and `logLocalResourceReadings`:
   one sentence per reading for diagnostics.

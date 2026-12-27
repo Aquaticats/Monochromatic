@@ -6,9 +6,7 @@ No acceptance or rejection of these files by the owner is recorded here.
 Each action,
 resource form and condition key was compared with
 [Amazon's service authorization reference](https://docs.aws.amazon.com/service-authorization/latest/reference/reference.html)
-in its
-[machine-readable form](https://servicereference.us-east-1.amazonaws.com/)
-on 2026-12-25,
+in its [machine-readable form](https://servicereference.us-east-1.amazonaws.com/) on 2026-12-25,
 which shows that a name exists and not that a call passes.
 
 ## What was tried against an account
@@ -29,8 +27,7 @@ The session that started the round 1 writer reported
   The two redundant resources grant nothing more and are still in the file.
 
 The same day `mvm --backend aws sizes` ran with that profile and was refused nothing:
-of `AskWhatMayBeRentedAndItsPrice` that shows
-`ec2:DescribeRegions`,
+of `AskWhatMayBeRentedAndItsPrice` that shows `ec2:DescribeRegions`,
 `ec2:DescribeInstanceTypes`,
 `ec2:DescribeSpotPriceHistory`,
 `pricing:GetProducts` and `servicequotas:ListServiceQuotas`.

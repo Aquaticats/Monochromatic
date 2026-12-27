@@ -160,7 +160,7 @@ the patch only fixes the hang.
    A single missed escape silently re-introduces the hang.
    Tradeoff:
    ongoing maintenance burden.
-- **Move the schema part out of i18n into a constant in `generator.ts`**:
+- Move the schema part out of i18n into a constant in `generator.ts`:
    loses locale-aware schema phrasing (the Chinese prompt has the schema in the same sentence as the count guidance).
    The split would either duplicate the natural-language part across locales or interleave i18n
   strings with hardcoded chunks.
@@ -291,22 +291,22 @@ or `i18next` for migration ease.
 
 All 5 constraints hold:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes;
      the regex is pathological for an input class the library is meant to accept.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
      the catastrophic- backtracking shape is eliminated by reshaping the regex
     itself so that the inner alternation no longer has a shared left-factor with a nested quantifier.
      One-line change to `package/parser/src/basic.mts:117`.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes;
      the library accepts arbitrary translation strings.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     Codingcommons revival is focused on plumbing;
      no bug-fix commits since the revival.
     Possible but not assured.
-5.  **Have we prototyped a minimal fix?**
+5.  Have we prototyped a minimal fix?
     Yes.
      One-line regex change at `package/parser/src/basic.mts:117`.
     Preserves matching contract:

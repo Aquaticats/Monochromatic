@@ -206,11 +206,11 @@ but the tasks of the service counted none at that instant:
 the holder was the commit's own command process,
 whose working directory was the slot.
 
-**What this shows:**
+What this shows:
 the service starts Git whose working directory is the clone,
 and a landing's Git steps last a few milliseconds each;
 the kernel refuses the slot's unmount while any task's working directory is in it.
-**What it does not show:**
+What it does not show:
 a window in which a service's Git task,
 and no other task,
 holds the clone,
@@ -463,7 +463,7 @@ the termination request is repeated with the SIGKILL signal … if … the delay
 via the TimeoutStopSec= has passed
 ```
 
-**Does the measurement agree?**
+### Does the measurement agree?
 
 - `UserStopDelaySec`'s ten-second default agrees with the measured gap:
   a session ended at 03:04:13 and the manager stopped the service and the unit ten seconds later.
@@ -497,7 +497,7 @@ plus its one line in that target's module list.
 
 It stands in for two things and shows three:
 
-- **In for the message**:
+- In for the message:
   instead of a `Removal` message on the slot's service socket,
   the arm starts a transient unit of the same manager with `systemd-run --user`
   whose command is the same `git worktree remove --force --force <slot>`.
@@ -506,13 +506,13 @@ It stands in for two things and shows three:
   which is the property the way rests on;
   what is missing is the socket,
   the message and the service's own decision to take the claim.
-- **In for the claim's takeover**:
+- In for the claim's takeover:
   nothing.
   The order inside the unit takes the slot's claim as its own first step,
   and `take_claim_over` was not called by any process that is not a fork child.
   So the cost of taking over the very file the command held is **not measured**,
   and the page's item about a takeover inside the command's wait stands open.
-- **Shown**:
+- Shown:
   the whole order runs in such a process and finishes (measurement 4),
   the manager's start costs 15,
   17 and 23 ms in the kept runs,
@@ -541,7 +541,7 @@ and a sampler that ended at the command's own process.
 
 ## What was not measured, and why
 
-- **A service's Git task as the only holder of the clone.**
+- A service's Git task as the only holder of the clone.
   A commit typed in the slot always has the command's own process in the slot,
   so the kernel's refusal cannot be attributed to the service alone in that scene.
   The measurement that would isolate it:
@@ -569,11 +569,11 @@ and a sampler that ended at the command's own process.
 - **The guest's kernel's `NS_GET_ID` and `listns`**,
   which the package's own note says the recipe's image answers with `ENOTTY`/`ENOSYS`:
   nothing here read a namespace by that call.
-- **A whole run of the library's and the executable's test targets**:
+- A whole run of the library's and the executable's test targets:
   the rented machine's check,
   clippy and one filter of the library's tests ran,
   and no whole gate did.
-- **Anything on the owner's workstation**:
+- Anything on the owner's workstation:
   no service manager was started there,
   no unit was asked there,
   and no ZFS command ran there.

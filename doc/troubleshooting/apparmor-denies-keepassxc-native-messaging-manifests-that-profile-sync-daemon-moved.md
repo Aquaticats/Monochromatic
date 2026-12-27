@@ -423,23 +423,23 @@ in `apparmor.d/profiles-g-l/keepassxc:55-57`.
 Only apparmor.d was searched;
 KeePassXC's and profile-sync-daemon's trackers were not.
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   KeePassXC writes the documented path,
   profile-sync-daemon links it as designed,
   and the stock profile is right for a home folder that is not a link.
   The gap is this machine's combination of the two.
-- **Can upstream fix it?**
+- Can upstream fix it?
   apparmor.d could add psd paths to every browser-adjacent profile,
   so this holds.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   No evidence:
   no stock profile here names a `psd` path,
   and the searches found no request for one.
-- **Would the repo welcome our contribution?**
+- Would the repo welcome our contribution?
   Not evaluated,
   because the first and third constraints fail.
-- **Have we prototyped a compatible fix?**
+- Have we prototyped a compatible fix?
   Only the consumer-side rule,
   which is local policy and not an upstream patch.
 

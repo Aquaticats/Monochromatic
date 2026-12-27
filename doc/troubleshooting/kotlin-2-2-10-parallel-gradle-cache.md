@@ -175,14 +175,14 @@ Tasks for different Gradle projects may still run concurrently when they do not 
 
 ## Upstream filing decision
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   The repository harness launched two commands concurrently against one mutable Gradle output directory.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   No evidence was found that separate Gradle invocations may mutate one project cache concurrently.
-- **Would the repository welcome our contribution?**
+- Would the repository welcome our contribution?
   Not evaluated because this is a consumer scheduling error.
-- **Have we prototyped a minimal fix?**
+- Have we prototyped a minimal fix?
   The consumer-side fix is verified serialization;
   no upstream patch is warranted.
 

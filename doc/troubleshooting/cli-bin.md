@@ -186,20 +186,19 @@ bash's command lookup,
 and the absence of a shebang in our own code.
 Walking the filing constraints anyway:
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No. Every component behaves as documented;
    the workspace's CLI scripts were the ones missing the shebang.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Each upstream is correct individually.
   Asking ImageMagick to rename `import` would break decades of existing scripts;
-   asking bash to refuse running unknown-format files would break the POSIX requirement
-   the invoking shell implements.
-- **Are they supporting this use case?**
+   asking bash to refuse running unknown-format files would break the POSIX requirement the invoking shell implements.
+- Are they supporting this use case?
   ImageMagick supports `import`;
    bash supports executing scripts that happen to call it.
   The use case is "run a malformed script";
    no upstream is required to make that work.
-- **Have we prototyped a minimal fix?**
+- Have we prototyped a minimal fix?
   Yes,
    on our side:
    add the shebang.

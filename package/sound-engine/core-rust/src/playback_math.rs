@@ -2,8 +2,7 @@
 //! the track gain with a hard clamp,
 //! and a frame count in seconds with an unknown-rate guard.
 //! Both name nothing of the player,
-//! and moved here from
-//! `package/music-player/desktop-app/src/playback.rs`.
+//! and moved here from `package/music-player/desktop-app/src/playback.rs`.
 
 /// What:
 ///      `pub fn process_sample(sample: f32, gain: f32) -> f32`.

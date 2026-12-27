@@ -197,7 +197,7 @@ console.log(spawnSync('/bin/true', words).error?.code ?? 'started'); // started
 The lint check now uses three arms,
 and each one is a workaround for a different face of the same limit:
 
-- **A whole-tree range passes no path at all.**
+- A whole-tree range passes no path at all.
   `monochromatic-lint` walks `.` when it is given none,
   so no list is built and no string is long.
   Tradeoff:
@@ -209,8 +209,8 @@ and each one is a workaround for a different face of the same limit:
   as `mise run lint` skips them,
   and untracked static files are read,
   which the list never named.
-- **A commit range passes one argument per path,
-  straight to the linter.**
+- A commit range passes one argument per path,
+  straight to the linter.
   Tradeoff:
   the step no longer goes through the task route,
   so a future change to the root `lint:monochromatic-lint` task body
@@ -218,7 +218,7 @@ and each one is a workaround for a different face of the same limit:
   today the bare program name) is not picked up by this step,
   and the linter must be on `PATH`,
   which `repo-tools-setup` in that job already arranges for `file-enforcer`.
-- **A range whose whole argument list the kernel refuses is linted as the whole tree.**
+- A range whose whole argument list the kernel refuses is linted as the whole tree.
   The program reads the failed start's own `code` (`E2BIG`) and,
   for that code only,
   lints the whole tree,
@@ -242,30 +242,39 @@ see [What does not work](#what-does-not-work).
 
 ## What does not work
 
-- **Splitting the list into several task calls.**
-  Each call repeats the task's own prerequisites:
-  `mise run lint:monochromatic-lint` depends on `fetch:rust-dependencies`
-  (`mise.toml`,
-  the `depends` above the task),
-  which runs `cargo fetch --locked` once per locked package.
-  Paying that per chunk costs more than the lint.
-- **Raising the limit.**
-  `MAX_ARG_STRLEN` is the kernel's,
-  fixed at build time and identical for every process on the runner,
-  so nothing in this repository can raise it.
-- **Comparing the list against `getconf ARG_MAX`.**
-  Measured in section `What does not work`:
-  the total limit was not the one that fired.
-  The per-string limit has no `getconf` name and no procfs file,
-  so a run-time read of it would have to be a probe of the kernel itself rather than a lookup.
-- **Passing the pathspecs instead of the changed files.**
-  The linter takes paths and path globs,
-  so a commit range could pass `*.md *.rs ...`,
-  which lints the whole tree for every range,
-  including a one-file change.
-- **Passing a list through standard input.**
-  `monochromatic-lint --help` has `--stdin` and `--stdin-filename` for one source document,
-  and no option that reads a list of paths.
+### Splitting the list into several task calls
+
+Each call repeats the task's own prerequisites:
+`mise run lint:monochromatic-lint` depends on `fetch:rust-dependencies`
+(`mise.toml`,
+the `depends` above the task),
+which runs `cargo fetch --locked` once per locked package.
+Paying that per chunk costs more than the lint.
+
+### Raising the limit
+
+`MAX_ARG_STRLEN` is the kernel's,
+fixed at build time and identical for every process on the runner,
+so nothing in this repository can raise it.
+
+### Comparing the list against `getconf ARG_MAX`
+
+Measured in section `What does not work`:
+the total limit was not the one that fired.
+The per-string limit has no `getconf` name and no procfs file,
+so a run-time read of it would have to be a probe of the kernel itself rather than a lookup.
+
+### Passing the pathspecs instead of the changed files
+
+The linter takes paths and path globs,
+so a commit range could pass `*.md *.rs ...`,
+which lints the whole tree for every range,
+including a one-file change.
+
+### Passing a list through standard input
+
+`monochromatic-lint --help` has `--stdin` and `--stdin-filename` for one source document,
+and no option that reads a list of paths.
 
 ## Upstream filing decision
 

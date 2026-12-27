@@ -840,8 +840,7 @@ fn a_seek_during_a_staged_late_level_change_rewinds_only_the_old_tracks_unheard_
 
 /// A seek whose unheard frames are all in the settled plateau stays at the target.
 /// What:
-///     `a_seek_with_a_settled_level_and_no_change_in_reach_keeps_that_level`
-///     lets a short late change arrive,
+///     `a_seek_with_a_settled_level_and_no_change_in_reach_keeps_that_level` lets a short late change arrive,
 ///     plays well past its arrival so the ring holds only settled frames,
 ///     and seeks.
 /// Why:

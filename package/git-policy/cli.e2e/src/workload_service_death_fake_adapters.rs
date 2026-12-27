@@ -38,8 +38,7 @@ use crate::concurrent_report_ledger_model::{
 /// `FakeShared`,
 /// `FakeState`,
 /// `FakeWorld`,
-/// `ServiceCall` and `lock_state`
-/// are the shared world record,
+/// `ServiceCall` and `lock_state` are the shared world record,
 /// its recorded call names and the lock helper these stand-ins read.
 /// Why:
 /// the recording service and runner report their calls and answers into the one world the fake world file defines.

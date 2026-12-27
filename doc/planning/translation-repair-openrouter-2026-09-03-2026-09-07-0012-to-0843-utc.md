@@ -26,7 +26,7 @@ zero USD.
 `DESTINATIONS source=0 page=0 dropped=0` with no finding,
 where the 23:11 UTC line carried `destinations-mdx-downgraded (page)`.
 
-- **The component line holds.**
+- The component line holds.
   `> <PhotoScroll photos={["${path}/photos/photo3.webp"]} />`,
     straight,
     and the multi-line `PhotoScroll` keeps its single-quoted paths;
@@ -35,22 +35,22 @@ where the 23:11 UTC line carried `destinations-mdx-downgraded (page)`.
     both the closing quotes of those paths.
     No `mdx-downgraded`,
     no `would ship a page`.
-- **The quotes hold.**
+- The quotes hold.
   Zero straight apostrophes inside words against thirty-five curly ones;
     the archive has thirty-six.
     The `girls'` sentence was rendered without a possessive this time,
     so the trailing rule was not exercised on the page.
-- **The floors spoke twice and were right.**
+- The floors spoke twice and were right.
   Two consolidation standings were withheld from the slate under the line-structured rule,
     slice 8 at 8 lines against 9 and slice 12 at 14 against 15,
     both lyric sections,
     and each slice shipped from its remaining candidates.
     `fails the deterministic` reads 2 in the log for that reason;
     the other refusal greps read 0.
-- **Five distinct headings,
+- Five distinct headings,
   fourteen comments,
-  three pictures textless.**
-- **The judges settled the two wording findings.**
+  three pictures textless.
+- The judges settled the two wording findings.
   自慰 reads "self-pleasing fantasies",
     the archive's sense,
     after a ballot argued the literal rendering "is blunter than needed";
@@ -58,7 +58,7 @@ where the 23:11 UTC line carried `destinations-mdx-downgraded (page)`.
     `*Angel Beats!*` gains the exclamation mark the source and the archive omit,
     which is the house rule on a work's official English title,
     by design.
-- **One ellipsis.**
+- One ellipsis.
   The page carries one U+2026 ("no chance anymore…") against eleven three-dot ellipses,
     on an archive that writes eleven three-dot ellipses and no U+2026,
     from a source that writes twenty U+2026.
@@ -77,8 +77,8 @@ where the 23:11 UTC line carried `destinations-mdx-downgraded (page)`.
     where they show both forms or neither it says nothing.
     Guard shown to fail neutralised and pass restored (the counts are in the section that follows the launch).
     The reading step gains the ellipsis count beside the apostrophe count.
-- **Recorded,
-  not fixed.**
+- Recorded,
+  not fixed.
   The blank line after the front matter is dropped as before.
     The archive's `> Take up arms if you have them.  ` ends in two spaces,
     a hard break with nothing after it,
@@ -218,7 +218,7 @@ zero USD.
 no refusal grep above zero,
 no `mdx-downgraded`.
 
-- **The footnote holds.**
+- The footnote holds.
   The reference `[^1]` sits inside the quoted wish where the source and the archive put it,
     and the definition `[^1]:` closes the page on one line as the archive writes it.
     The judges read both slices as their own:
@@ -227,7 +227,7 @@ no `mdx-downgraded`.
     ("characters who are a kind of human made up of various minerals and gemstones",
     "and so in fact there is no gender distinction"),
     which the source says and the archive dropped.
-- **Typography holds.**
+- Typography holds.
   Two curly apostrophes and no straight one,
     four curly doubles and no straight one,
     two three-dot ellipses and no U+2026,
@@ -236,8 +236,8 @@ no `mdx-downgraded`.
     no comment,
     no component,
     no picture.
-- **Measured and within the corpus's own habit,
-  not defects.**
+- Measured and within the corpus's own habit,
+  not defects.
   Two lines end in whitespace,
     one at a paragraph end and one a blank blockquote line;
     59 of 92 archives carry trailing whitespace on 441 lines,
@@ -255,7 +255,7 @@ no `mdx-downgraded`.
     the archive's aliases and the source's 鹿鹿,
     both by the rules already recorded.
     The blank line after the front matter is dropped as on every page.
-- **The transport shape of the night.**
+- The transport shape of the night.
   Five times across the last three runs a stream from `gemma-4-26b-a4b-it` on Hyper ended without `message_stop`,
     every one recovered on the first retry;
     that seat completed its other streams.

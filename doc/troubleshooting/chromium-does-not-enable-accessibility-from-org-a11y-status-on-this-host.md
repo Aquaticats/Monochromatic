@@ -22,8 +22,7 @@ and `a11y` returns the Chromium tree with the document and button.
 ## Root cause
 
 Chromium's Linux ATK bridge reads environment switches first.
-In the current Chromium source at commit
-`5871b1d6b8ecf6aa2c29f716adc604151a06e612`,
+In the current Chromium source at commit `5871b1d6b8ecf6aa2c29f716adc604151a06e612`,
 `ui/accessibility/platform/atk_util_auralinux.cc` checks:
 
 ```cpp
@@ -52,8 +51,7 @@ bool AtkUtilAuraLinux::ShouldEnableAccessibility() {
   }
 ```
 
-The source then has a `USE_GIO` fallback querying
-`org.a11y.Status` property `IsEnabled` on the session bus
+The source then has a `USE_GIO` fallback querying `org.a11y.Status` property `IsEnabled` on the session bus
 (`atk_util_auralinux.cc:147-167`).
 On this host's Chromium 159 package,
 with the session's private `DBUS_SESSION_BUS_ADDRESS` and both status properties true,
@@ -73,8 +71,7 @@ Working catalog:
 `GNOME_ACCESSIBILITY=1` alone (no Chromium flag) made Chromium speak
 `Orca Browser Page - Chromium` and `Speak Target button`,
 and `a11y` returned a 241-record tree with the document.
-Electron 44 with `GNOME_ACCESSIBILITY=1` alone also spoke
-`Orca Browser Page` and `Speak Target button`.
+Electron 44 with `GNOME_ACCESSIBILITY=1` alone also spoke `Orca Browser Page` and `Speak Target button`.
 Helium also worked with `--force-renderer-accessibility` in place of the environment variable.
 
 Failing catalog:
@@ -87,16 +84,14 @@ The session's `org.a11y.Status` properties were true in both arms.
 
 For accessible sessions the session sets `GNOME_ACCESSIBILITY=1` and
 `ACCESSIBILITY_ENABLED=1` in the hosted child environment
-(`package/nested-wayland-session/cli/src/child.rs`)
-whenever an accessibility bus address is passed,
+(`package/nested-wayland-session/cli/src/child.rs`) whenever an accessibility bus address is passed,
 and removes any inherited `NO_AT_BRIDGE`.
 
 Tradeoff:
 Chromium and Electron always build their renderer accessibility tree in an accessible session,
 even when an ambient environment tried to disable it;
 that is the intended behavior of a session hosting a screen reader.
-A Chromium build that ignores the environment can still take
-`--force-renderer-accessibility` from the user.
+A Chromium build that ignores the environment can still take `--force-renderer-accessibility` from the user.
 
 ## What does not work
 

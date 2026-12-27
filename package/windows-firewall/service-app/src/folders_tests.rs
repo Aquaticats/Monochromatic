@@ -1,8 +1,7 @@
 //! Controls for folder scans and update watch scans.
 
 /// What:
-///     `super::*` brings the folder-scan and check-schedule helpers of `folders.rs`
-///     into this test file,
+///     `super::*` brings the folder-scan and check-schedule helpers of `folders.rs` into this test file,
 ///     private names included.
 /// Why:
 ///     The controls build a core,

@@ -64,9 +64,8 @@ resolved through something only this workstation fills.
 The machine carries the release each one needs;
 what it did not carry was the search path or the component that puts it there.
 
-**The fixtures' `node`.**
-The three TypeScript move suites of that round each wrote their
-stand-in's search path as the stand-in's own folder,
+The fixtures' `node`.
+The three TypeScript move suites of that round each wrote their stand-in's search path as the stand-in's own folder,
 then `/usr/bin:/bin`.
 The Rust move tests replay the same captured cases with native stand-ins under
 `package/git-policy/cli.container-tests/tests/source_move_*.rs`
@@ -79,7 +78,7 @@ A rented machine keeps the pinned release under `~/git-policy-cli-rented/node`
 and neither folder was on that path,
 so `env node` found nothing at all and the stand-in never ran.
 
-**The linter.**
+The linter.
 `package/git-policy/cli/bin/the-crate-split-rounds-left-linter-reading.ts` starts the repository linter
 by the name `monochromatic-lint`,
 which `roundTwo`'s own default names,
@@ -93,8 +92,8 @@ so the worktree snapshot a rented machine receives does not carry it,
 and a stock Ubuntu image has no `monochromatic-lint` package:
 nothing on the machine answered to the name.
 
-**The formatter,
-in two parts.**
+The formatter,
+in two parts.
 The mover formats every Rust file a move wrote with `rustfmt`,
 started by name (`package/git-policy/cli.container-tests/src/source_move_apply_format.rs`,
 `format_rewritten_rust`).
@@ -127,8 +126,7 @@ pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- 
 ```
 
 The Rust move controls replay the captured cases with native stand-ins.
-The preparation controls in
-`package/git-policy/cli.container-tests/tests/remote_prepare_script_terms_tests.rs`
+The preparation controls in `package/git-policy/cli.container-tests/tests/remote_prepare_script_terms_tests.rs`
 hold the script's linter download,
 its pinned row and the search path holding `/usr/local/bin`,
 and the formatter component `rustfmt` in the toolchain the shared preparation installs.
@@ -151,36 +149,47 @@ The round's report records that log beside this doc's commit.
 
 ## What does not work
 
-- **Adding `~/git-policy-cli-rented/node/bin` to the fixtures' paths by hand.**
-  It names one machine's folder in a test,
-  and the test would then fail on any other machine.
-  `dirname(process.execPath)` is the runtime the test itself runs under,
-  so it is right everywhere.
-  The machine's own `/usr/local/bin/node` link is not enough either:
-  a fixture may run under a different Node than the one that link names,
-  and nothing proves they are the same release.
-- **Letting each round-reading file install the linter itself.**
-  A reading is a reader of the tree and writes nothing;
-  an install inside one would run three times in one checks run,
-  beside the gate's own containers.
-- **`pants --no-pantsd run //:chromapm.install` on the machine.**
-  `mpm-shadow install` converges **every** locked tool the host applies to (its own help says so),
-  which for this repository is hundreds of archives and several gigabytes.
-  The gate's preparation needs one program,
-  and the lock's `cargo:monochromatic-lint` archive row is where the version
-  and digest for it already stand (`AGENTS.md` rule `CM7`).
-- **Putting the linter in the pushed tree's `.cache/toolchain-bin`.**
-  The tree is replaced whole at the start of every call,
-  so the install would run again on each call,
-  and the folder would be the account's copy of a machine-wide tool.
-- **Installing `rustfmt` in the gate's own preparation rather than the shared one.**
-  It is a component of the toolchain the shared preparation installs,
-  and the shared preparation converges the components on every call,
-  so the second call is all a machine needs.
-- **Installing the component alone.**
-  The move fixtures hand their own search path to the command they start,
-  so a component standing where that path does not look is a program the move cannot start,
-  and the refusal names a formatter that exited 1 rather than a program that was not found.
+### Adding `~/git-policy-cli-rented/node/bin` to the fixtures' paths by hand
+
+It names one machine's folder in a test,
+and the test would then fail on any other machine.
+`dirname(process.execPath)` is the runtime the test itself runs under,
+so it is right everywhere.
+The machine's own `/usr/local/bin/node` link is not enough either:
+a fixture may run under a different Node than the one that link names,
+and nothing proves they are the same release.
+
+### Letting each round-reading file install the linter itself
+
+A reading is a reader of the tree and writes nothing;
+an install inside one would run three times in one checks run,
+beside the gate's own containers.
+
+### `pants --no-pantsd run //:chromapm.install` on the machine
+
+`mpm-shadow install` converges **every** locked tool the host applies to (its own help says so),
+which for this repository is hundreds of archives and several gigabytes.
+The gate's preparation needs one program,
+and the lock's `cargo:monochromatic-lint` archive row is where the version
+and digest for it already stand (`AGENTS.md` rule `CM7`).
+
+### Putting the linter in the pushed tree's `.cache/toolchain-bin`
+
+The tree is replaced whole at the start of every call,
+so the install would run again on each call,
+and the folder would be the account's copy of a machine-wide tool.
+
+### Installing `rustfmt` in the gate's own preparation rather than the shared one
+
+It is a component of the toolchain the shared preparation installs,
+and the shared preparation converges the components on every call,
+so the second call is all a machine needs.
+
+### Installing the component alone
+
+The move fixtures hand their own search path to the command they start,
+so a component standing where that path does not look is a program the move cannot start,
+and the refusal names a formatter that exited 1 rather than a program that was not found.
 
 ## Upstream filing decision
 

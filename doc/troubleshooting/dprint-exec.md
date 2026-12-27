@@ -4,11 +4,9 @@ This file groups three independent dprint-plugin-exec quirks
 that bit this workspace's format pipeline.
 Each gets its own canonical section.
 
-**Rechecked 2026-12-17:**
-dprint 0.67.1 still returns one plugin from the
-extension fallback (`claiming_plugins` in `name_resolution.rs`),
-and no upstream
-issue tracks it.
+Rechecked 2026-12-17:
+dprint 0.67.1 still returns one plugin from the extension fallback (`claiming_plugins` in `name_resolution.rs`),
+and no upstream issue tracks it.
 The repository no longer configures the exec plugin,
 so no `associations` workaround remains active.
 
@@ -132,19 +130,19 @@ The annotation is emitted at `crates/dprint/src/format.rs:335-336`.
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Borderline;
      the extension fallback's "first wins" rule is documented but unintuitive when chaining is the goal.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     They could warn when extension fallback masks chaining;
      non-trivial change.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes;
      chaining is the documented feature.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     No movement noticed;
      the workaround is documented.
-5.  **Have we prototyped a minimal fix?**
+5.  Have we prototyped a minimal fix?
     No.
 
 Decision:
@@ -204,16 +202,16 @@ Source citations (exec plugin source 0.6.0):
 
 This creates three incompatibilities with `oxlint --fix`:
 
-1.  **Output destination**:
+1.  Output destination:
      `oxlint` writes fixes to the file on disk and writes diagnostic messages to stdout/stderr.
     The exec plugin captures diagnostic text from stdout and treats it as the "formatted" file content,
      corrupting the file.
-2.  **Exit-code semantics**:
+2.  Exit-code semantics:
      `oxlint` exits 1 when any unfixable errors remain,
      even after successfully auto-fixing others.
      exec requires exit code 0;
      there is no option to accept non-zero exit codes.
-3.  **In-memory chaining**:
+3.  In-memory chaining:
      when multiple plugins chain
     (e.g. typescript formatter then exec),
      dprint passes the in-memory formatted result from the previous plugin to the next.
@@ -284,20 +282,20 @@ formatted content written to stdout.
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Borderline;
      the stdin/file-mode dichotomy is documented but does not cover "modify on disk".
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
      add an "in-place" mode that re-reads the file after the command exits.
      Non-trivial API change.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Not currently;
     only stdin-based formatters.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     Unknown;
      depends on demand.
-5.  **Have we prototyped a minimal fix?**
+5.  Have we prototyped a minimal fix?
     No.
 
 Decision:
@@ -391,18 +389,18 @@ no behaviour change required.
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Borderline;
      the `null` per-command output is correct given the implementation,
      but presents as confusing.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
      preserve the hash in the serialised output or omit the field rather than emit `null`.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     The `cacheKey` at the top is the supported answer.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     Unknown.
-5.  **Have we prototyped a minimal fix?**
+5.  Have we prototyped a minimal fix?
     No.
 
 Decision:

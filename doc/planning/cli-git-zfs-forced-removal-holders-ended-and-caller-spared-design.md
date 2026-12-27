@@ -2059,8 +2059,8 @@ After the preflight and the signal stage ("The preflight",
 "The signal"),
 for one holder namespace:
 
-**Way 8,
-in place by the handle.**
+Way 8,
+in place by the handle.
 
 1.  The preflight proved the handle;
     the handler opens the checkout's mount in the holder's namespace as a readable directory descriptor (`O_RDONLY`,
@@ -2080,8 +2080,8 @@ in place by the handle.**
     the copy's mount id is gone,
     and no row of the dataset remains.
 
-**Way 7,
-the parent a slave.**
+Way 7,
+the parent a slave.
 
 1.  In the structural stage,
     before any signal,
@@ -3250,8 +3250,8 @@ the option the record did not choose is (2).
 
 ### V10. What a forced removal does about a holder in a user namespace of its own
 
-**Answered by the owner on 2026-11-23 with "Stop that unit (Recommended)",
-option (2).**
+Answered by the owner on 2026-11-23 with "Stop that unit (Recommended)",
+option (2).
 `doc/decision/cli-git-zfs-step-17-forced-and-cancelled-removal-designs-accepted.md`,
 "A holder whose copy is locked (V10)",
 records the answer and its scope:
@@ -3604,7 +3604,7 @@ never passed (Z5).
   No guest with the production kernel exists (the fixture's item 16 says the image registry offers no CachyOS guest);
   the arms that only a `7.3` guest decides are named,
   and a CachyOS qcow2 with `linux-cachyos-zfs` and a guest agent is what the project must build for them.
-- **The constants**:
+- The constants:
   the wait between `SIGTERM` and `SIGKILL` is `T_wait = 10 s` provisional;
   the heartbeat period `T_h = 1 s` and the give-up window `T_g = 4 s` (= 4 `T_h`) provisional;
   the wait for a locked unit's stop,
@@ -3705,8 +3705,8 @@ who is a peer or slave of whom);
 the action runs only when the check passes,
 and the check and the tables are recorded.
 
-- **T0-1.
-  A plain unmount reaches the parent's receivers.**
+- T0-1.
+  A plain unmount reaches the parent's receivers.
   Start:
   H,
   and P as the common start;
@@ -3735,8 +3735,8 @@ and the check and the tables are recorded.
   run on `6.8` and repeated on `7.3`,
   identical line for line.
 
-- **T0-2.
-  A private parent before the unmount stops it.**
+- T0-2.
+  A private parent before the unmount stops it.
   Start:
   T0-1's,
   with `mount(NULL, P, NULL, MS_PRIVATE, NULL)` in U.
@@ -3753,8 +3753,8 @@ and the check and the tables are recorded.
   a private parent before the unmount leaves the slaves' copies alone (way 3's change).
   Tier 0.
 
-- **T0-3.
-  A slave parent before the unmount stops it.**
+- T0-3.
+  A slave parent before the unmount stops it.
   Start:
   two variants.
   (a) With a master:
@@ -3802,8 +3802,8 @@ and the check and the tables are recorded.
   and which row each state gives.
   Tier 0.
 
-- **T0-4.
-  The peer case's rows.**
+- T0-4.
+  The peer case's rows.
   Start:
   H and P as the common start;
   P' made a peer of P by `mount --bind P P'` in H;
@@ -3834,8 +3834,8 @@ and the check and the tables are recorded.
   the rows and the delivery under P' are the first run's,
   and its delivery sentence is the one that run corrected.
 
-- **T0-5a.
-  The nested-in-nested receiver.**
+- T0-5a.
+  The nested-in-nested receiver.
   Start:
   H and P as the common start,
   with the covered directory and a stand-in handle taken with `name_to_handle_at` on H's root filesystem before the cover (if that filesystem refuses a handle,
@@ -3871,8 +3871,8 @@ and the check and the tables are recorded.
   the "mount at the slot" filter and the descriptor unmount.
   Tier 0.
 
-- **T0-5b.
-  A receiver with no mount at the slot.**
+- T0-5b.
+  A receiver with no mount at the slot.
   Start:
   T0-5a's start,
   with V's copy removed in V by a local `umount2` before the action.
@@ -3891,8 +3891,8 @@ and the check and the tables are recorded.
   only members with a mount at the slot count.
   Tier 0.
 
-- **T0-5c.
-  A stacked mount at the slot.**
+- T0-5c.
+  A stacked mount at the slot.
   Start:
   T0-5a's start,
   with a tmpfs mounted in V over its copy after the copy exists.
@@ -3917,7 +3917,7 @@ and the check and the tables are recorded.
   and that the mount the person put there stays.
   Tier 0.
 
-- **T0-5's oracle**:
+- T0-5's oracle:
   a Python closure over the tables:
   map every group number to the order it first appears,
   compute the set from the seed and the members rule of "The preflight",
@@ -3926,8 +3926,8 @@ and the check and the tables are recorded.
   The normalisation is the comparison rule for every arm (Z9),
   and the members rule is the one "The preflight" states.
 
-- **T0-6.
-  The shared-state difference.**
+- T0-6.
+  The shared-state difference.
   Start:
   H,
   and P as the common start;
@@ -3965,8 +3965,8 @@ and the check and the tables are recorded.
   what a service keeps receiving under a shared checkout with way 7 and with way 3.
   Tier 0.
 
-- **T0-7.
-  The move sits after the signals.**
+- T0-7.
+  The move sits after the signals.
   Start:
   H,
   P as the common start,
@@ -3995,8 +3995,8 @@ and the check and the tables are recorded.
   the old order's hazard exists and the new order avoids it.
   Tier 0.
 
-- **T0-8.
-  A socket in another network namespace.**
+- T0-8.
+  A socket in another network namespace.
   Start:
   a namespace made with `unshare --net`;
   a unix socket bound by absolute path inside the copy.
@@ -4016,8 +4016,8 @@ and the check and the tables are recorded.
   a bound socket in another network namespace is found and matched to the copy.
   Tier 0.
 
-- **T0-9.
-  Blind and gone reads.**
+- T0-9.
+  Blind and gone reads.
   Start:
   a root-owned task,
   and an unprivileged reader (`setuid` to `nobody` in a forked child) reading its `/proc/<pid>/exe`;
@@ -4038,8 +4038,8 @@ and the check and the tables are recorded.
   which errno is blind and which is gone.
   Tier 0.
 
-- **T0-10.
-  The taskless namespace.**
+- T0-10.
+  The taskless namespace.
   Start:
   a namespace pinned by a descriptor with no task,
   on a guest of kernel `6.19` or newer:
@@ -4083,10 +4083,10 @@ and the check and the tables are recorded.
   the taskless route and the call's own arguments.
   Tier 0 on a guest of `6.19` or newer only.
 
-- **T0-11.
+- T0-11.
   The chain:
   a unit started shared,
-  then repaired.**
+  then repaired.
   Start:
   H and P as the common start;
   U = `unshare --mount --propagation slave` from H,
@@ -4121,9 +4121,9 @@ and the check and the tables are recorded.
   and that way 7 equals way 3 there.
   Tier 0.
 
-- **T0-12.
+- T0-12.
   A sandbox that holds no copy,
-  after way 7.**
+  after way 7.
   Start:
   H and P as the common start;
   U = `unshare --mount --propagation slave` from H,
@@ -4154,8 +4154,8 @@ and the check and the tables are recorded.
   Decides:
   a sandbox that holds no copy stops receiving the service's own later mounts after way 7.
   Tier 0.
-- **T0-13.
-  The host's own copy when the holder unmounts.**
+- T0-13.
+  The host's own copy when the holder unmounts.
   Start:
   H and P as the common start;
   H mounts the copy at the slot and U receives it by propagation,
@@ -4198,8 +4198,8 @@ and the check and the tables are recorded.
   Tier 0;
   four shapes with an oracle line for three ran on both kernels in the third record.
 
-- **T0-14.
-  A holder in a user namespace of its own.**
+- T0-14.
+  A holder in a user namespace of its own.
   Start:
   one holder per shape,
   each with a copy mounted at the slot before the holder is made:
@@ -4249,444 +4249,453 @@ and the check and the tables are recorded.
 
 ### Tier 1: a ZFS pool, no route
 
-- **Z1-1.
-  The recorded handle on a ZFS dataset.**
-  State:
-  a ZFS dataset mount,
-  a directory under it,
-  a handle taken with `name_to_handle_at` before a clone or bind covers the directory;
-  then the cover,
-  then a rename of an ancestor.
-  One action:
-  `open_by_handle_at` on the dataset mount's descriptor (the handler runs as root;
-  the capability and the model are F53).
-  Expected:
-  the descriptor names the covered directory in both cases,
-  and `umount2("/proc/self/fd/<n>")` unmounts the topmost mount there.
-  Bound:
-  120 s.
-  Decides:
-  way 8's real-filesystem question.
-  Tier 1.
+#### Z1-1. The recorded handle on a ZFS dataset
 
-- **Z1-2.
-  No room and the clone-holding states.**
-  State:
-  a dataset at its quota,
-  and a dataset holding a clone.
-  One action:
-  try the directory creation;
-  read the free space and quota.
-  Expected:
-  the creation fails with the quota's error;
-  the preflight's read names it.
-  Bound:
-  120 s.
-  Decides:
-  that a dataset at its quota refuses the directory and the preflight names the quota.
-  Tier 1.
+State:
+a ZFS dataset mount,
+a directory under it,
+a handle taken with `name_to_handle_at` before a clone or bind covers the directory;
+then the cover,
+then a rename of an ancestor.
+One action:
+`open_by_handle_at` on the dataset mount's descriptor (the handler runs as root;
+the capability and the model are F53).
+Expected:
+the descriptor names the covered directory in both cases,
+and `umount2("/proc/self/fd/<n>")` unmounts the topmost mount there.
+Bound:
+120 s.
+Decides:
+way 8's real-filesystem question.
+Tier 1.
+
+#### Z1-2. No room and the clone-holding states
+
+State:
+a dataset at its quota,
+and a dataset holding a clone.
+One action:
+try the directory creation;
+read the free space and quota.
+Expected:
+the creation fails with the quota's error;
+the preflight's read names it.
+Bound:
+120 s.
+Decides:
+that a dataset at its quota refuses the directory and the preflight names the quota.
+Tier 1.
 
 ### Tier 2: step 17's code
 
-- **M1.
-  The repaired state end to end.**
-  State:
-  the repaired state,
-  a `PrivateMounts=yes` unit of the system manager holding an own-root copy with no recorded handle (so the policy takes way 7),
-  a job under `WorkingDirectory=` in the clone,
-  a second slot's clone in the unit.
-  One action:
-  `git worktree remove --force <slot>`.
-  Expected:
-  the parent stops propagating,
-  the copy is moved and unmounted,
-  the directory is removed,
-  the job's `wait` status is `SIGTERM` or `SIGKILL`,
-  the head destroy 0,
-  a host mount and a host unmount of the second slot after the act not reaching the unit.
-  Bound:
-  900 s harness timeout;
-  the wait `T_wait`;
-  the liveness `T_h`/`T_g`.
-  Invocation:
-  the wrapper as a child of the harness's shell (Z1).
-  Decides:
-  what the repaired state costs the service,
-  that the directory is made and removed,
-  and that the stage order ends with the head destroy.
-  Tier 2.
+#### M1. The repaired state end to end
 
-- **M2.
-  The peer parent in the full act.**
-  State:
-  M1's unit with a peer namespace and a slave namespace inside it;
-  all holders,
-  handled in namespace-inode order,
-  with the table recorded after each namespace's stage and at the end.
-  One action:
-  one way 7 removal.
-  Expected:
-  after the parent's stage,
-  P's row reads `master:<the former group>` with no `shared:`,
-  P' keeps its `shared:` and its own `master:`,
-  and S's row still reads `master:<the former group>`;
-  a mount under P' reaches P and S,
-  one under P reaches neither;
-  at the end,
-  in the repaired state,
-  no `master:` anywhere;
-  each holder's copy gone by its own act.
-  Bound:
-  900 s.
-  Decides:
-  the peer rows inside the act and the order's effect.
-  Tier 2;
-  its kernel facts are T0-4.
+State:
+the repaired state,
+a `PrivateMounts=yes` unit of the system manager holding an own-root copy with no recorded handle (so the policy takes way 7),
+a job under `WorkingDirectory=` in the clone,
+a second slot's clone in the unit.
+One action:
+`git worktree remove --force <slot>`.
+Expected:
+the parent stops propagating,
+the copy is moved and unmounted,
+the directory is removed,
+the job's `wait` status is `SIGTERM` or `SIGKILL`,
+the head destroy 0,
+a host mount and a host unmount of the second slot after the act not reaching the unit.
+Bound:
+900 s harness timeout;
+the wait `T_wait`;
+the liveness `T_h`/`T_g`.
+Invocation:
+the wrapper as a child of the harness's shell (Z1).
+Decides:
+what the repaired state costs the service,
+that the directory is made and removed,
+and that the stage order ends with the head destroy.
+Tier 2.
 
-- **M3a.
-  Way 8 in the full act.**
-  State:
-  M1's unit with a recorded handle.
-  One action:
-  one `--force` removal.
-  Expected:
-  no change,
-  no move,
-  no directory,
-  the copy unmounted in place,
-  the head destroy 0.
-  Bound:
-  900 s.
-  Decides:
-  way 8's selection by the preflight and the act.
-  Tier 2;
-  the handle itself is Z1-1.
-- **M3b.
-  Way 8 after an ancestor's rename.**
-  State:
-  M3a's unit,
-  the slot's ancestor renamed before the act.
-  One action:
-  one `--force` removal.
-  Expected:
-  the handle still names the covered directory,
-  the unmount succeeds,
-  the head destroy 0.
-  Bound:
-  900 s.
-  Decides:
-  the handle's rename resistance in the act.
-  Tier 2;
-  the fact is Z1-1.
+#### M2. The peer parent in the full act
 
-- **M5.
-  The chain from a shared start.**
-  State:
-  a unit started while the checkout was shared,
-  then the checkout repaired private (the handler's or `mount --make-private` as the stand-in),
-  then the act.
-  One action:
-  one way 7 removal.
-  Expected:
-  the parent has no master after the repair and the service loses nothing it was receiving;
-  the shared control's way 7 keeps a master.
-  Bound:
-  900 s.
-  Decides:
-  what the repair does to a unit started while the checkout was shared,
-  and that nothing flows to it afterwards.
-   Tier 2;
-  the propagation facts are T0-11 and T0-3.
+State:
+M1's unit with a peer namespace and a slave namespace inside it;
+all holders,
+handled in namespace-inode order,
+with the table recorded after each namespace's stage and at the end.
+One action:
+one way 7 removal.
+Expected:
+after the parent's stage,
+P's row reads `master:<the former group>` with no `shared:`,
+P' keeps its `shared:` and its own `master:`,
+and S's row still reads `master:<the former group>`;
+a mount under P' reaches P and S,
+one under P reaches neither;
+at the end,
+in the repaired state,
+no `master:` anywhere;
+each holder's copy gone by its own act.
+Bound:
+900 s.
+Decides:
+the peer rows inside the act and the order's effect.
+Tier 2;
+its kernel facts are T0-4.
 
-- **M7.
-  The writing blocker in the full act.**
-  State:
-  M1's unit with a blocker that writes by absolute path during the `SIGTERM` wait.
-  One action:
-  one way 7 removal.
-  Expected:
-  the write lands in the copy;
-  the slot is empty when the move is due.
-  Bound:
-  900 s;
-  `T_wait`.
-  Decides:
-  that a write during the wait lands in the copy and not in the checkout.
-  Tier 2;
-  the fact is T0-7.
+#### M3a. Way 8 in the full act
 
-- **M9a.
-  The wrapper killed during the handler's wait.**
-  State:
-  M1's unit,
-  the wrapper killed during the wait.
-  One action:
-  one `--force` removal.
-  Expected:
-  the handler sends no `SIGKILL`,
-  files `caller-gone`;
-  the copy and the parent are as the stages left them.
-  Bound:
-  900 s;
-  `T_h`/`T_g`.
-  Decides:
-  that a dead wrapper sends no kill and files `caller-gone`.
-  Tier 2.
-- **M9b.
-  The handler killed during the wrapper's wait.**
-  State:
-  M1's unit,
-  the handler killed while the wrapper waits.
-  One action:
-  one `--force` removal.
-  Expected:
-  the counter stops,
-  the wrapper prints the handler-gone report within `T_g`,
-  and the request stands as non-force work for the next trigger.
-  Bound:
-  900 s;
-  `T_h`/`T_g`.
-  Decides:
-  that a dead handler stops the counter and the wrapper prints the handler-gone report.
-  Tier 2.
-- **M9c.
-  The structural-stage refusal.**
-  State:
-  M1's unit,
-  a kernel refusal in the middle of the structural stage,
-  injected by a seam as the claim controls do.
-  One action:
-  one `--force` removal.
-  Expected:
-  nothing ended;
-  the parent is a slave and reported,
-  the directory is removed when safe,
-  no copy was moved;
-  the receipt's `holder-structural`.
-  Bound:
-  900 s.
-  Decides:
-  that a structural-stage stop ends nothing,
-  leaves the parent a slave and removes the directory when safe.
-  Tier 2.
+State:
+M1's unit with a recorded handle.
+One action:
+one `--force` removal.
+Expected:
+no change,
+no move,
+no directory,
+the copy unmounted in place,
+the head destroy 0.
+Bound:
+900 s.
+Decides:
+way 8's selection by the preflight and the act.
+Tier 2;
+the handle itself is Z1-1.
 
-- **M10a.
-  A user service unit.**
-  State:
-  a `systemd-run --user --pipe --wait` unit holding a copy.
-  One action:
-  one `--force` removal.
-  Expected:
-  exit 2,
-  the text names the manager,
-  no property written.
-  Bound:
-  300 s.
-  Decides:
-  the parent check.
-  Tier 2.
-- **M10b.
-  A system service unit.**
-  State:
-  a system unit whose parent is pid 1.
-  One action:
-  one `--force` removal.
-  Expected:
-  exit 2,
-  the text names the manager.
-  Bound:
-  300 s.
-  Decides:
-  the system-manager recognition.
-  Tier 2.
-- **M10c.
-  A script-main unit.**
-  State:
-  a unit whose main process is a script that runs the removal.
-  One action:
-  one `--force` removal.
-  Expected:
-  exit 2,
-  the text names the session leader's parent.
-  Bound:
-  300 s.
-  Decides:
-  the script answer.
-  Tier 2.
-- **M10d.
-  A console login and its remedy.**
-  State:
-  a console login with a getty.
-  One action:
-  one `--force` removal typed there,
-  then the same under `setsid --wait`.
-  Expected:
-  the first exits 2 with the console sentence;
-  the remedy is allowed and its session leader is the shim.
-  Bound:
-  300 s.
-  Decides:
-  that the console-login refusal is answered by a session started under `setsid --wait`.
-  Tier 2.
-- **M10e.
-  An orphaned session.**
-  State:
-  a session whose leader's parent cannot be read.
-  One action:
-  one `--force` removal.
-  Expected:
-  exit 2 with the orphan sentence.
-  Bound:
-  300 s.
-  Decides:
-  the unreadable-leader rule.
-  Tier 2.
-- **M10f.
-  Pi's and Claude Code's shapes.**
-  State:
-  the `chain.ts` shapes (F1,
-  F4).
-  One action:
-  one `--force` removal from each.
-  Expected:
-  allowed;
-  the protected set names the harness and the shell.
-  Bound:
-  300 s.
-  Decides:
-  the allowed shapes.
-  Tier 2.
+#### M3b. Way 8 after an ancestor's rename
 
-- **M11a.
-  The shared control,
-  way 7.**
-  State:
-  the shared checkout with a unit holding a copy.
-  One action:
-  one way 7 removal.
-  Expected:
-  the host's mounts and unmounts under the checkout still reach the unit;
-  no other namespace changes.
-  Bound:
-  900 s.
-  Decides:
-  what a unit under a shared checkout keeps receiving with way 7.
-  Tier 2;
-  the fact is T0-6.
-- **M11b.
-  The shared control,
-  way 3 by a test-only switch.**
-  State:
-  M11a's state,
-  a test-only switch that selects way 3.
-  One action:
-  one removal.
-  Expected:
-  the unit loses the host's mounts and unmounts under the checkout.
-  Bound:
-  900 s.
-  Decides:
-  what way 3 loses under a shared checkout.
-  way 3 is not the policy.
-  Tier 2.
+State:
+M3a's unit,
+the slot's ancestor renamed before the act.
+One action:
+one `--force` removal.
+Expected:
+the handle still names the covered directory,
+the unmount succeeds,
+the head destroy 0.
+Bound:
+900 s.
+Decides:
+the handle's rename resistance in the act.
+Tier 2;
+the fact is Z1-1.
 
-- **M12.
-  The timings and the constants.**
-  State:
-  the scan file's publish to the wrapper's read;
-  the wait for one and for many blockers;
-  the liveness detection;
-  a locked unit's stop through its manager;
-  the slave change,
-  the directory,
-  the move and the unmount.
-  One action:
-  time each,
-  interleaved with a control arm in the same round (rule `TVC`).
-  Expected:
-  the numbers that size `T_wait`,
-  `T_h`,
-  `T_g` and step 22's removal deadline.
-  Bound:
-  900 s;
-  each timing's own control.
-  Decides:
-  the constants.
-  Tier 2.
+#### M5. The chain from a shared start
 
-- **M13.
-  A hardened unit.**
-  State:
-  a `ProtectHome=read-only` unit holding a copy.
-  One action:
-  one `--force` removal with way 7 selected,
-  and one with way 8.
-  Expected:
-  way 7 refuses at the preflight (no room,
-  read-only parent);
-  way 8 is reached when the handle exists.
-  Bound:
-  900 s.
-  Decides:
-  L20.
-  Tier 2.
+State:
+a unit started while the checkout was shared,
+then the checkout repaired private (the handler's or `mount --make-private` as the stand-in),
+then the act.
+One action:
+one way 7 removal.
+Expected:
+the parent has no master after the repair and the service loses nothing it was receiving;
+the shared control's way 7 keeps a master.
+Bound:
+900 s.
+Decides:
+what the repair does to a unit started while the checkout was shared,
+and that nothing flows to it afterwards.
+ Tier 2;
+the propagation facts are T0-11 and T0-3.
 
-- **M14a.
-  A kill between the slave change and the directory.**
-  State:
-  M1's unit,
-  the handler killed there.
-  One action:
-  one `--force` removal,
-  then the next removal.
-  Expected:
-  the parent stays a slave and is reported;
-  no directory was made;
-  the next removal proceeds and reports the parent.
-  Bound:
-  900 s.
-  Decides:
-  the parent a slave,
-  the directory left and the copy where it stands.
-  Tier 2.
-- **M14b.
-  A kill between the directory and the move.**
-  State:
-  M1's unit,
-  the handler killed there.
-  One action:
-  one `--force` removal,
-  then the next removal and `doctor`.
-  Expected:
-  the parent stays a slave,
-  the directory is left;
-  the next removal's sweep removes it;
-  `doctor` prints it.
-  Bound:
-  900 s.
-  Decides:
-  V7's cleanup,
-  X7.
-  Tier 2.
-- **M14c.
-  A kill after the move before the unmount.**
-  State:
-  M1's unit,
-  the handler killed there.
-  One action:
-  one `--force` removal,
-  then the next removal.
-  Expected:
-  the copy is at the destination,
-  the parent a slave,
-  the directory left;
-  the next removal reports both and removes the directory when safe.
-  Bound:
-  900 s.
-  Decides:
-  V6,
-  V7.
-  Tier 2.
+#### M7. The writing blocker in the full act
+
+State:
+M1's unit with a blocker that writes by absolute path during the `SIGTERM` wait.
+One action:
+one way 7 removal.
+Expected:
+the write lands in the copy;
+the slot is empty when the move is due.
+Bound:
+900 s;
+`T_wait`.
+Decides:
+that a write during the wait lands in the copy and not in the checkout.
+Tier 2;
+the fact is T0-7.
+
+#### M9a. The wrapper killed during the handler's wait
+
+State:
+M1's unit,
+the wrapper killed during the wait.
+One action:
+one `--force` removal.
+Expected:
+the handler sends no `SIGKILL`,
+files `caller-gone`;
+the copy and the parent are as the stages left them.
+Bound:
+900 s;
+`T_h`/`T_g`.
+Decides:
+that a dead wrapper sends no kill and files `caller-gone`.
+Tier 2.
+
+#### M9b. The handler killed during the wrapper's wait
+
+State:
+M1's unit,
+the handler killed while the wrapper waits.
+One action:
+one `--force` removal.
+Expected:
+the counter stops,
+the wrapper prints the handler-gone report within `T_g`,
+and the request stands as non-force work for the next trigger.
+Bound:
+900 s;
+`T_h`/`T_g`.
+Decides:
+that a dead handler stops the counter and the wrapper prints the handler-gone report.
+Tier 2.
+
+#### M9c. The structural-stage refusal
+
+State:
+M1's unit,
+a kernel refusal in the middle of the structural stage,
+injected by a seam as the claim controls do.
+One action:
+one `--force` removal.
+Expected:
+nothing ended;
+the parent is a slave and reported,
+the directory is removed when safe,
+no copy was moved;
+the receipt's `holder-structural`.
+Bound:
+900 s.
+Decides:
+that a structural-stage stop ends nothing,
+leaves the parent a slave and removes the directory when safe.
+Tier 2.
+
+#### M10a. A user service unit
+
+State:
+a `systemd-run --user --pipe --wait` unit holding a copy.
+One action:
+one `--force` removal.
+Expected:
+exit 2,
+the text names the manager,
+no property written.
+Bound:
+300 s.
+Decides:
+the parent check.
+Tier 2.
+
+#### M10b. A system service unit
+
+State:
+a system unit whose parent is pid 1.
+One action:
+one `--force` removal.
+Expected:
+exit 2,
+the text names the manager.
+Bound:
+300 s.
+Decides:
+the system-manager recognition.
+Tier 2.
+
+#### M10c. A script-main unit
+
+State:
+a unit whose main process is a script that runs the removal.
+One action:
+one `--force` removal.
+Expected:
+exit 2,
+the text names the session leader's parent.
+Bound:
+300 s.
+Decides:
+the script answer.
+Tier 2.
+
+#### M10d. A console login and its remedy
+
+State:
+a console login with a getty.
+One action:
+one `--force` removal typed there,
+then the same under `setsid --wait`.
+Expected:
+the first exits 2 with the console sentence;
+the remedy is allowed and its session leader is the shim.
+Bound:
+300 s.
+Decides:
+that the console-login refusal is answered by a session started under `setsid --wait`.
+Tier 2.
+
+#### M10e. An orphaned session
+
+State:
+a session whose leader's parent cannot be read.
+One action:
+one `--force` removal.
+Expected:
+exit 2 with the orphan sentence.
+Bound:
+300 s.
+Decides:
+the unreadable-leader rule.
+Tier 2.
+
+#### M10f. Pi's and Claude Code's shapes
+
+State:
+the `chain.ts` shapes (F1,
+F4).
+One action:
+one `--force` removal from each.
+Expected:
+allowed;
+the protected set names the harness and the shell.
+Bound:
+300 s.
+Decides:
+the allowed shapes.
+Tier 2.
+
+#### M11a. The shared control, way 7
+
+State:
+the shared checkout with a unit holding a copy.
+One action:
+one way 7 removal.
+Expected:
+the host's mounts and unmounts under the checkout still reach the unit;
+no other namespace changes.
+Bound:
+900 s.
+Decides:
+what a unit under a shared checkout keeps receiving with way 7.
+Tier 2;
+the fact is T0-6.
+
+#### M11b. The shared control, way 3 by a test-only switch
+
+State:
+M11a's state,
+a test-only switch that selects way 3.
+One action:
+one removal.
+Expected:
+the unit loses the host's mounts and unmounts under the checkout.
+Bound:
+900 s.
+Decides:
+what way 3 loses under a shared checkout.
+way 3 is not the policy.
+Tier 2.
+
+#### M12. The timings and the constants
+
+State:
+the scan file's publish to the wrapper's read;
+the wait for one and for many blockers;
+the liveness detection;
+a locked unit's stop through its manager;
+the slave change,
+the directory,
+the move and the unmount.
+One action:
+time each,
+interleaved with a control arm in the same round (rule `TVC`).
+Expected:
+the numbers that size `T_wait`,
+`T_h`,
+`T_g` and step 22's removal deadline.
+Bound:
+900 s;
+each timing's own control.
+Decides:
+the constants.
+Tier 2.
+
+#### M13. A hardened unit
+
+State:
+a `ProtectHome=read-only` unit holding a copy.
+One action:
+one `--force` removal with way 7 selected,
+and one with way 8.
+Expected:
+way 7 refuses at the preflight (no room,
+read-only parent);
+way 8 is reached when the handle exists.
+Bound:
+900 s.
+Decides:
+L20.
+Tier 2.
+
+#### M14a. A kill between the slave change and the directory
+
+State:
+M1's unit,
+the handler killed there.
+One action:
+one `--force` removal,
+then the next removal.
+Expected:
+the parent stays a slave and is reported;
+no directory was made;
+the next removal proceeds and reports the parent.
+Bound:
+900 s.
+Decides:
+the parent a slave,
+the directory left and the copy where it stands.
+Tier 2.
+
+#### M14b. A kill between the directory and the move
+
+State:
+M1's unit,
+the handler killed there.
+One action:
+one `--force` removal,
+then the next removal and `doctor`.
+Expected:
+the parent stays a slave,
+the directory is left;
+the next removal's sweep removes it;
+`doctor` prints it.
+Bound:
+900 s.
+Decides:
+V7's cleanup,
+X7.
+Tier 2.
+
+#### M14c. A kill after the move before the unmount
+
+State:
+M1's unit,
+the handler killed there.
+One action:
+one `--force` removal,
+then the next removal.
+Expected:
+the copy is at the destination,
+the parent a slave,
+the directory left;
+the next removal reports both and removes the directory when safe.
+Bound:
+900 s.
+Decides:
+V6,
+V7.
+Tier 2.
 
 ## Limitations
 

@@ -166,12 +166,12 @@ so there is no external tracker.
 
 Walking the filing constraints anyway:
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No;
   there is no upstream and the debris is produced by our sudo relaunch path.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Not applicable;
   the fix would land in `package/logger/core`.
-- **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
   Not attempted;
   the two candidate changes in [Durable fix not landed](#durable-fix-not-landed) are recorded for the owning package.

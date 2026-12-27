@@ -1,8 +1,7 @@
 //! Compile regex replacements once per configuration,
 //! then expand them once per match.
 //! `capture_names` checks the shared naming rules.
-//! This module resolves the limited
-//! JavaScript-style lookups to indexes.
+//! This module resolves the limited JavaScript-style lookups to indexes.
 //! No template text is evaluated as code.
 
 /// Which names a capture group may have.
@@ -65,8 +64,7 @@ fn unsupported(input: &str) -> String {
 /// Accept only decimal indexes.
 /// Signs,
 /// leading zeroes,
-/// expressions and nested lookups
-/// would need different interpretations in JavaScript.
+/// expressions and nested lookups would need different interpretations in JavaScript.
 fn resolve(
     expression: &str,
     names: &HashMap<&str, usize>,

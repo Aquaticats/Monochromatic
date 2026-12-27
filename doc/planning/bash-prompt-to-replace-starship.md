@@ -277,29 +277,29 @@ for which Starship prints less or nothing.
 None of these was run except Starship.
 The claims about the others come from their documentation on 2026-12-20.
 
-- **Starship.**
+- Starship.
   It renders synchronously,
   masks only through a script,
   and has nothing that moves a segment which does not fit.
-- **Flyline.**
+- Flyline.
   Its prompt widgets run in the background and show their previous output meanwhile.
   It replaces readline,
   which the owner now allows.
-- **Tide,
+- Tide,
   Oh My Posh streaming,
-  `fish-async-prompt` and powerlevel10k.**
+  `fish-async-prompt` and powerlevel10k.
   Each needs fish or zsh,
   and the owner keeps bash.
   Oh My Posh's documentation says of streaming:
   "For any other shell,
   the setting has no effect".
-- **Oh My Posh in bash.**
+- Oh My Posh in bash.
   Its templates carry string functions,
   a regular-expression replace among them,
   its `gcp` segment exposes the account,
   and a right-aligned block takes `overflow` with `break` or `hide`.
   In bash it renders synchronously.
-- **Starship's own streaming.**
+- Starship's own streaming.
   Upstream pull request 7772,
   open on that day,
   adds `starship prompt --stream`.
@@ -307,7 +307,7 @@ The claims about the others come from their documentation on 2026-12-20.
   "Bash streaming requires ble.sh 4.0 or later.
   Without ble.sh,
   Starship renders the completed prompt synchronously."
-- **A prompt program of this repository's own.**
+- A prompt program of this repository's own.
   Not designed.
 
 ## What is not known
@@ -325,8 +325,8 @@ The claims about the others come from their documentation on 2026-12-20.
 
 ## What is chosen
 
-- **The line editor is readline as bash ships it,
-  with a repaint of our own.**
+- The line editor is readline as bash ships it,
+  with a repaint of our own.
   The owner chose it on 2026-12-20 over a patched Flyline and over testing both in OdyTTY first
   ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
   section `Which line editor the prompt is built on`).
@@ -335,7 +335,7 @@ The claims about the others come from their documentation on 2026-12-20.
   [the `before-enter` test under Flyline](bash-prompt-to-replace-starship-evidence/before-enter-in-full-under-flyline-2026-12-20.md),
   and [the vet report](../audit/tech-a-line-editor-for-bash-that-lets-the-segmen-vet-2026-12-20.md) with its two evidence files.
 
-- **Git status is read by running `git`.**
+- Git status is read by running `git`.
   The program starts `git status --porcelain=v2 --branch --show-stash` as a child process,
   with optional locks off,
   and parses what it prints.
@@ -345,7 +345,7 @@ The claims about the others come from their documentation on 2026-12-20.
   The evidence behind it:
   [the vet report](../audit/tech-a-way-for-a-rust-program-to-read-the-status-vet-2026-12-20.md) with its two evidence files.
 
-- **An operation in progress is found from Git's own marker files.**
+- An operation in progress is found from Git's own marker files.
   One more `git` call beside the status call finds Git's folder,
   and the program checks the files Git keeps there,
   `rebase-merge`,
@@ -355,7 +355,7 @@ The claims about the others come from their documentation on 2026-12-20.
   ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
   section `What is kept from before-enter, and three choices of what the prompt shows`).
 
-- **The program is `async-prompt`.**
+- The program is `async-prompt`.
   By the shape of its sibling `package/before-enter/cli`,
   that is the package `package/async-prompt/cli`,
   the binary `async-prompt`,

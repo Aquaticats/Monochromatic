@@ -62,22 +62,21 @@ Paste this at a bash prompt and wait two seconds:
 `a_key_wait_is_known_by_every_name_a_kernel_gives_it` in
 [`painting_the_reserved_rows.rs`](../../package/async-prompt/cli/tests/painting_the_reserved_rows.rs) holds the names that must be accepted
 (both functions,
-with and without an ending)
-and those that must not
+with and without an ending) and those that must not
 (`0`,
 `do_wait`,
 `wait_woken` and others).
 
 ## Verified workarounds
 
-- **Cut the name at its first dot and accept both functions.**
+- Cut the name at its first dot and accept both functions.
   async-prompt does this in `is_a_wait_for_a_key`
   ([source](../../package/async-prompt/cli/src/running_a_prompt_worker/telling_the_shell_process_from_its_ancestors.rs)).
   Tradeoff:
   `poll` also sleeps in `poll_schedule_timeout`,
   so the name alone no longer tells the two calls apart;
   async-prompt also asks whether the terminal is in the mode readline sets.
-- **Have a fallback for every other answer.**
+- Have a fallback for every other answer.
   async-prompt then waits half a second once for each prompt.
   Tradeoff:
   the first late part is that much later on such a system.

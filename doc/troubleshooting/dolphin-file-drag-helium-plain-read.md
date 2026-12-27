@@ -205,22 +205,22 @@ and drag terms under `KDE`,
 `roddhjav`,
 and `imputnet` returned no matching records.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No. Dolphin exports the selected URL and offers a portal transfer;
     the locally authored Helium policy omitted the selected synced tree.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     No Dolphin,
     KCoreAddons,
     or Helium code change is required for this measured policy failure.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Dolphin explicitly constructs file-URL drags and portal transfer offers.
     The local consumer policy must authorize the path the receiver opens.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not evaluated because there is no upstream defect to report.
     No contribution-policy claim is made.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     No upstream fix request is recommended for this local omission.
-6.  **Have we prototyped a compatible fix?**
+6.  Have we prototyped a compatible fix?
     The local read-only rule passed the exact confined payload reproduction and preserved the outside-tree denial.
     No upstream source prototype is needed.
 

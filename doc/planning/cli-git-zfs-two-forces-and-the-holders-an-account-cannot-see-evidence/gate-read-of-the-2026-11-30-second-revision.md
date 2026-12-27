@@ -1259,10 +1259,10 @@ the moments of every count and the terms would all need writing out for a reader
 
 ## What I did not verify, and why
 
-- **The reflog of the fix branch at 07:31.**
+- The reflog of the fix branch at 07:31.
   I may not run `git reflog`;
   I can say only that the two commits are dated before the page's measurement (B1).
-- **Whether "Destroy anyway" is the owner's own answer.**
+- Whether "Destroy anyway" is the owner's own answer.
   The design proposal records it as "the project's decision" with the question's label,
   and the authority record calls it "the project's earlier answer";
   the question-tool transcript is not in the repository.
@@ -1270,22 +1270,22 @@ the moments of every count and the terms would all need writing out for a reader
 - **The kernel's `Kthread` flag for io workers** in other kernels,
   and the package record's reading of `kernel/fork.c`.
   I measured one kernel (7.3.6) and did not fetch the source.
-- **AppArmor mediation of `ptrace`,
-  `signal` and `capability` at a zedlet's calls.**
+- AppArmor mediation of `ptrace`,
+  `signal` and `capability` at a zedlet's calls.
   I read the profile files only.
-- **`hidepid=1` and `hidepid=2`**:
+- `hidepid=1` and `hidepid=2`:
   from `proc(5)` as the page does;
   not run here.
-- **`listmount(2)` and `statmount(2)`**:
+- `listmount(2)` and `statmount(2)`:
   not probed.
-- **Any live holder or clone**:
+- Any live holder or clone:
   none exists here (no worktree dataset);
   the mount-table read is untested against a real copy.
-- **Whether the owner's current priority puts these questions off their path.**
+- Whether the owner's current priority puts these questions off their path.
   Not checked.
-- **The whole two-forces design,
+- The whole two-forces design,
   the whole owner-answers record,
-  the whole forced-removal design.**
+  the whole forced-removal design.
   I read the passages the page and the questions cite and the neighbouring text where a passage pointed elsewhere (the design's question 7,
   the forced design's "What a holder is,
   and what the proof establishes" and its limits list,

@@ -12,8 +12,7 @@
 
 /// What:
 ///     `BTreeMap` is the standard library's sorted map (owned keys,
-///     a value each)
-///     and `BTreeSet` its sorted unique key set;
+///     a value each) and `BTreeSet` its sorted unique key set;
 ///     their siblings are `HashMap` and `HashSet`,
 ///     which are hashed and unordered.
 /// Why:

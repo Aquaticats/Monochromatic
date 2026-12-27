@@ -111,10 +111,10 @@ The open choices issue 398 lists are recorded as open below.
 
 ## What I would make equal
 
-- **Placement**:
+- Placement:
   already equal under `SBS`;
   keep every future conformance package a private `<package>.conformance` sidecar.
-- **Task names**:
+- Task names:
   give every sidecar a `test:conformance` task that runs its corpus,
   whether that is a local unit file,
   a shared-fixture suite,
@@ -124,11 +124,11 @@ The open choices issue 398 lists are recorded as open below.
   Today CSS has no `test:conformance`,
   JSONC's duplicates its unit file,
   and TOML's runs the external runner.
-- **CI entry**:
+- CI entry:
   give every sidecar named by a push check a `task.ts` that mirrors its `mise.toml`,
   as the TOML sidecar has,
   so `task-run` works without mise.
-- **Corpus files**:
+- Corpus files:
   name an in-repo corpus test `<format>.conformance.unit.test.ts`
   and keep its cases in one canonical file;
   CSS and JSONC already follow the test-file name,
@@ -136,21 +136,21 @@ The open choices issue 398 lists are recorded as open below.
   An external-runner package has no local corpus file and names its adapters
   for their runner roles,
   as TOML does.
-- **Divergence records**:
+- Divergence records:
   put deliberate divergences in one place beside the corpus,
   either a `divergences` list in the fixture JSON or a section in the sidecar README,
   with each entry naming the case and the reason.
   TOML's list stays empty because upstream failures are never skipped.
-- **Updating a corpus**:
+- Updating a corpus:
   keep a written update step in each README.
   For an in-repo corpus edited by hand,
   add a copy or drift check only when the same corpus is shared (as JSONC does).
   For an external runner,
   keep the resolved version logged and keep following the latest release.
-- **Amplification**:
+- Amplification:
   keep fast-check amplification optional and owned by the fuzz sidecar,
   or at most an opt-in arm of a sidecar's corpus as CSS already has;
   do not make it required for a conformance package.
-- **Coverage floor**:
+- Coverage floor:
   keep no corpus-size or category-coverage gate for package completeness;
   require every discovered case to pass instead.

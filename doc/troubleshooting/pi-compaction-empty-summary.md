@@ -5,13 +5,12 @@ Upstream:
 `src/core/compaction/compaction.ts`.
 Date 2026-04-28.
 
-**Resolved in the installed `@earendil-works/pi-coding-agent` 1.10.0.**
+Resolved in the installed `@earendil-works/pi-coding-agent` 1.10.0.
 `prepareCompaction` returns `undefined` when both `messagesToSummarize` and
 `turnPrefixMessages` are empty (`dist/core/compaction/compaction.js:645-646`),
 and the caller treats `undefined` as "nothing to compact".
 Verified on 2026-12-17:
-a two-message session with `keepRecentTokens: 20000` returns
-`undefined`.
+a two-message session with `keepRecentTokens: 20000` returns `undefined`.
 The Morph Compact guard in the paused package remains untouched
 until that tree resumes.
 
@@ -216,20 +215,20 @@ the workaround is to avoid running `/compact` on sessions that are too small to 
 
 All 5 constraints hold:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes;
      both `prepareCompaction` and `compact()` should reject empty message lists.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
      two small patches sketched below;
      either alone would resolve the symptom.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes;
      small sessions are explicitly in scope for compaction.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     Plausible;
      pi is actively maintained.
-5.  **Have we prototyped a minimal fix?**
+5.  Have we prototyped a minimal fix?
     Yes;
      both patches in section `Why we would file this upstream` are minimal and exercise the same code paths the workaround in Morph Compact already validates.
 

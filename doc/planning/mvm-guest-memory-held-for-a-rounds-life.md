@@ -1889,8 +1889,8 @@ all 269 samples of `gb-o1` read 0.
 The section wrote 6,291,456 kB and four kilobytes used,
 which was wrong in both numbers.
 
-**The 2.88 GiB belongs to `gb-i1`,
-not to a `b3-8-flex` machine.**
+The 2.88 GiB belongs to `gb-i1`,
+not to a `b3-8-flex` machine.
 The last revision's text attached it to "a machine of that size";
 `gb-i1` is a local guest of 8,192 MiB with 4 vCPUs,
 made by `alpha.52`,
@@ -2161,7 +2161,7 @@ And a container's `memory.peak` is a cgroup figure that counts page cache,
 where a guest's `AnonPages` counts only anonymous memory,
 so the two numbers are not comparable quantities and are set beside each other here only as what each machine held.
 
-**The `b3-8-flex` pair's artifacts have no per-artifact line in the log that file cites.**
+The `b3-8-flex` pair's artifacts have no per-artifact line in the log that file cites.
 The section used to say that pair's two artifacts were 18,127,040 and 32,623,152 bytes,
 `GLIBC_2.39` each,
 and that the guest held "the container artifact's own sha256,
@@ -2397,7 +2397,7 @@ The build is stated under "The CachyOS build this revision made".
 The other two are here,
 and they are the same machine and the same build.
 
-**The round with the build issued at the create.**
+The round with the build issued at the create.
 
 The machine is `gb-r1`,
 a `b3-8-flex` created by `mvm`'s own create rather than by the recipe's,
@@ -2472,7 +2472,7 @@ and it holds this round's own 7.5 s facts step,
 which the design does not have,
 so the design's window on this machine would be about that much shorter.
 
-**The arm from pushed binaries on `b3-8-flex`.**
+The arm from pushed binaries on `b3-8-flex`.
 
 The design's start,
 run by the same round from the CachyOS build's artifacts (`gb-r1-arm-direct.log.txt`):
@@ -2501,8 +2501,8 @@ So a binary built in the CachyOS image with `cargo-zigbuild` targeting glibc 2.3
 on that machine's own processor,
 and runs the driver's arm to its fifteen markers.
 
-**What the saving is,
-one way.**
+What the saving is,
+one way.
 
 From `gb-i2` and `gb-o7`,
 the only pair that measured both routes on the same size:
@@ -2533,8 +2533,8 @@ so the wait is the build's time minus the create and the preparation together.
 The 14.9 subtracted the outside route's push and unpack from the saving although that cost is already inside the outside window.
 The round this revision ran measures the wait the design actually creates,
 and it is 0.1 s.
-**What the measurement cost,
-in machines that ran no arm of their own.**
+What the measurement cost,
+in machines that ran no arm of their own.
 
 The earlier round's outside arm on `b3-8-flex` took three machines:
 `gb-o4` was prepared for about 12.5 minutes before the round's own unpack step failed,
@@ -2558,7 +2558,8 @@ each with how it works,
 what it stores or changes for good,
 and what it gives up.
 
-**When the container build runs.**
+##### When the container build runs
+
 A driver's `all` step issues the container build first,
 then the create,
 then the prepare,
@@ -2576,7 +2577,8 @@ a round that issues the build after the create,
 which on this size adds the build's whole time to the machine's bill for no gain;
 and this host's two CPUs and its cgroup memory while the build runs.
 
-**Where the container build lives.**
+##### Where the container build lives
+
 One helper in `package/git-policy/cli/bin/`,
 `mvm-guest-test-binaries.ts`,
 that takes from a driver its crate path,
@@ -2608,8 +2610,8 @@ the toolchain step);
 removing that is a change to the ZFS binding's package,
 and no round here measured what the preparation would cost without it.
 
-**How many builds,
-and with what job count.**
+##### How many builds, and with what job count
+
 Every one of the eighteen drivers under `package/git-policy/cli/e2e/` builds a crate in its guest today,
 at a path of its own and with flags of its own:
 
@@ -2711,7 +2713,8 @@ for 9.0 GiB of this host's memory,
 which is the trade a round would make,
 and nothing here measured one of these targets at more than one job.
 
-**Which image.**
+##### Which image
+
 Three shapes can deliver binaries that start in the guest,
 and each is a departure from a recorded rule or is measured:
 
@@ -2756,7 +2759,8 @@ and each is a departure from a recorded rule or is measured:
   and the helper's floor check would refuse them.
   Fedora 43 was struck out for the same reason and stays struck out.
 
-**How the path is kept the same.**
+##### How the path is kept the same
+
 The container extracts the drivers' snapshot at the driver's own crate path
 and builds there,
 so `env!("CARGO_MANIFEST_DIR")` and `env!("CARGO_BIN_EXE_monochromatic-git-policy-cli")` hold the path the guest uses,
@@ -2779,7 +2783,8 @@ What it gives up:
 a guest that mounts the tree elsewhere,
 which would need the nextest archive route and those 46 sites changed to reads at run time.
 
-**How an arm starts.**
+##### How an arm starts
+
 The driver's arm today is one `cargo nextest run` with the driver's own filterset,
 which needs a `target` folder in the guest and would compile the target again without one.
 Three shapes start an arm from binaries built outside,
@@ -2922,7 +2927,8 @@ The yes this section asks for is worded "for every arm whose subject is not the 
 with that list the yes means every arm but the step-19 rebuild and the start probe's arms,
 and the owner can take the whole list or take the direct start only where it has run.
 
-**What a round's build step becomes.**
+##### What a round's build step becomes
+
 The step that ran `cargo build` inside the guest becomes two host steps and one guest step:
 the helper's container build,
 a push of the source tarball and the artifacts tarball,
@@ -2945,7 +2951,8 @@ because the shared folder the arm scripts name is made where no share is mounted
 (`package/git-policy/cli/bin/mvm-guest-shared-folder.ts`),
 and `mvm push` there writes that path over `scp`.
 
-**What `mvm` must offer for a smaller guest.**
+##### What `mvm` must offer for a smaller guest
+
 Nothing further.
 `main` has the two floors and the record of them
 (`mvm create --memory <GiB> --vcpus <n>`,
@@ -2975,7 +2982,8 @@ since nothing checks a guest's size against its work.
 A guest whose arm needs no build therefore needs no size of its own from this document:
 it runs on the size rounds name.
 
-**Where the binaries are aimed.**
+##### Where the binaries are aimed
+
 The container passes no `RUSTFLAGS` and no `target-cpu`,
 so the binaries are generic x86-64,
 and no committed log carries an environment either way,
@@ -3213,8 +3221,8 @@ and what a yes would leave undecided.
 Question one is asked first;
 the other four are asked only if question one is not "keep building inside".
 
-**Question one:
-does the build of the crate's test binaries leave the guest?**
+Question one:
+does the build of the crate's test binaries leave the guest?
 
 The trade turned round when the owner moved guest rounds to OVHcloud.
 The owner reopened this question for "possibly eight small guests under the cap",
@@ -3302,8 +3310,8 @@ and this is the whole list:
 - the size a round names,
   which the record settled at `b3-8-flex` and this question does not reopen.
 
-**Question two:
-how does an arm start from the binaries the container built?**
+Question two:
+how does an arm start from the binaries the container built?
 
 Nothing recorded settles this.
 The owner's reopening text says nothing of an arm's start and adds "no driver changes before that".
@@ -3379,9 +3387,9 @@ what the five `--run-ignored all` arms pass,
 whether the archive route is tried later beside the chosen one,
 and what happens to a test that hangs once nextest's one-process-per-test boundary is gone.
 
-**Question three:
+Question three:
 one build for each driver,
-or one build for every driver?**
+or one build for every driver?
 
 The owner's words say "once per commit".
 The design makes one build for each driver,
@@ -3443,8 +3451,8 @@ what a shared build's peak is on this machine,
 and whether every driver can move to one crate path,
 since each driver's binaries bake that path and two drivers' fixtures name their own.
 
-**Question four:
-where does the container build live?**
+Question four:
+where does the container build live?
 
 Asked only if question one is not "keep building inside".
 
@@ -3498,8 +3506,8 @@ whether a published image follows,
 who owns the image constant,
 and how the helper reports a build that fails.
 
-**Question five:
-which image builds the binaries?**
+Question five:
+which image builds the binaries?
 
 - `docker.io/library/ubuntu:24.04` on its `24.04` tag,
   with the recipe's pinned Rust 1.100.0 installed inside every build.
@@ -3758,8 +3766,8 @@ This machine is shared with other rounds:
 each of the four container builds that ran with no machine of their own has a `*-host-load-before.txt` file,
 and the spread of the one-job builds is what a job count's figure is held beside.
 
-**What the evidence covers,
-and what it does not.**
+What the evidence covers,
+and what it does not.
 Every arm measured here is one driver's one arm:
 the lock driver's `zfs_managed_lock_guest`,
 which is one test of 1,397 (`1396 filtered out`,
@@ -3862,8 +3870,8 @@ No round has met another region's quota yet either,
 but a create now walks to one,
 which is why the count of rounds that waited for room is owed as evidence.
 
-**And the question this part called the one to put was put,
-and came back as a correction of its own options.**
+And the question this part called the one to put was put,
+and came back as a correction of its own options.
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "Four parked questions put to the owner on 2026-11-29 at about 19:20",
 recorded 2026-11-29T19:25:38-05:00,
@@ -3906,9 +3914,9 @@ Corrected 2026-11-29,
 in the record and not here:
 that is the same mix-up the second read's Low 4 found in this page.
 
-**What is measured now,
+What is measured now,
 beside this revision,
-and where its figures go.**
+and where its figures go.
 The measurements the correction names were started this evening,
 in rounds of their own beside this one,
 and no figure of theirs is in this part:
@@ -3966,8 +3974,8 @@ What they measure:
   the count of rounds that waited for room is owed,
   and one of those rounds is owed too.
 
-**What a serial order costs,
-wherever a way uses one.**
+What a serial order costs,
+wherever a way uses one.
 The owner's rule counts a serial order against a way,
 so a way that moves or measures drivers in turn states what the turn costs.
 A driver left on the inside route costs 15.8 to 17.1 more minutes on every round it runs,
@@ -4317,10 +4325,10 @@ with what this revision did about it,
 so that it outlasts the scratch folder that holds the review.
 A finding is marked **held** where this worktree's own check found it true of the part.
 
-- **High 1,
+- High 1,
   Question two's ranking was unconditional,
   its figures give a crossover,
-  and the "eighteen equal rounds" times were wrong.**
+  and the "eighteen equal rounds" times were wrong.
   The rates a minute reproduce,
   but they are arithmetic on windows measured with at most five machines alive,
   and the question never said "computed".
@@ -4334,7 +4342,7 @@ A finding is marked **held** where this worktree's own check found it true of th
   and the demand on record sits where it turns.
   The read also found option B priced as a house of large machines only,
   which strands memory in every region.
-  **Held.**
+  Held.
   The wave times are recomputed from the part's own windows under
   "What each size delivers for one round and for a full quota",
   the condition is stated beside the figures and in Question two,
@@ -4346,9 +4354,9 @@ A finding is marked **held** where this worktree's own check found it true of th
   and this worktree's arithmetic gives 1.649 at `fm-o6`'s window and 1.791 at `gb-o7`'s,
   against 1.769 and 2.228 for twenty-nine small ones,
   so the mixed house is closer than all-large and still short of all-small.
-- **High 2,
+- High 2,
   Questions three and four were priced at the size Question two does not recommend,
-  and ranked on reasons other than minutes.**
+  and ranked on reasons other than minutes.
   A kept machine's 4.3 minutes was set against `fm-o7`'s 8.2,
   a `b3-16-flex` round,
   where the recommended answer's windows are 13.0 to 16.4;
@@ -4359,15 +4367,15 @@ A finding is marked **held** where this worktree's own check found it true of th
   isolation,
   a keeper and effort to build;
   and neither computed rounds a minute a place for the kept machine.
-  **Held.**
+  Held.
   Both are now priced at both sizes,
   the two sums are separated,
   the kept machine's 0.230 rounds a minute a place is computed against 0.061 to 0.077 for a fresh small place and 0.122 for a large one,
   and each adjacent pair is ranked by minutes delivered,
   with money and effort stated as costs.
-- **High 3,
+- High 3,
   Question one was not the only question that unblocks work,
-  and it did not stand alone.**
+  and it did not stand alone.
   The record it quoted says four other questions "go to the owner with the measured design",
   the page's earlier section still carries all five with its own rankings,
   and the part never said which set stands;
@@ -4378,23 +4386,23 @@ A finding is marked **held** where this worktree's own check found it true of th
   option B bundled every driver with the wider target set;
   "15.8 to 24.0 minutes" mixed two sizes;
   and the `gb-r1` example said a build that does not fit the window saves nothing.
-  **Held.**
+  Held.
   Question one now says it replaces the section's first question and quotes the record's wording for the other four;
   it names the image the windows were measured with and the record's pick,
   with the departure from the base-image rule in the option's own text;
   it gives the host cost;
   it unbundles option B and adds the sequence;
   and it corrects the range and the example.
-- **Medium 1,
+- Medium 1,
   the premises were not stated where the figures stand,
-  and one was false for two rounds.**
+  and one was false for two rounds.
   "Every arm began in a project with nothing else alive" is false for `gb-o7`,
   which began with three other machines listed,
   and for `gb-i2`,
   which began with two;
   every committed create line reads `in BHS5`;
   and every round is the lock driver's arm with the round started together.
-  **Held.**
+  Held.
   The premises stand beside the figures,
   in "What each size delivers for one round and for a full quota",
   the Canadian claim is corrected there,
@@ -4402,51 +4410,51 @@ A finding is marked **held** where this worktree's own check found it true of th
   This worktree counts eighteen create lines,
   all `in BHS5`,
   where the read counted sixteen.
-- **Medium 2,
-  the full-house figures assume the host can hide that many container builds at once.**
+- Medium 2,
+  the full-house figures assume the host can hide that many container builds at once.
   With one build per round and a build of four processors and about 5 GiB,
   twenty-nine places ask for more processors and memory than this host holds free.
-  **Held,
-  as an unstated premise.**
+  Held,
+  as an unstated premise.
   The premise is stated beside the rates,
   with this host's 32 processors and 61.7 GiB,
   of which 21.6 to 23.1 GiB were free before each build,
   and no order of the sizes is claimed to rest on the full house alone.
-- **Medium 3,
+- Medium 3,
   Question one's options bundled separable choices,
   one example did not show what it said,
-  and one range mixed sizes.**
+  and one range mixed sizes.
   Option B held every driver at once and the wider target set together,
   so "A,
   then every driver with its own narrowed build" was not offered;
   `gb-r1`'s build fit the window and waited 81 ms;
   and "15.8 to 24.0 minutes" took 24.0 from a `b3-16-flex` round in a question that says it is not about the size.
-  **Held.**
+  Held.
   Option B is now the sequence the read asked for,
   the wider set is its own option,
   the example says what an overrunning build costs (the overrun,
   and not the whole saving),
   and the range is 15.8 to 17.1 minutes.
-- **Medium 4,
+- Medium 4,
   Question two did not say what the larger size buys,
-  and option B named a criterion that does not apply.**
+  and option B named a criterion that does not apply.
   Under the outside route no round's build runs on the guest,
   so "where its build needs four cores" names nothing;
   what the larger size buys is the preparation,
   which halves on four cores (411.3 s against 758.3 and 765.5 s).
-  **Held.**
+  Held.
   The mechanism is stated in Question two,
   and option B is withdrawn rather than dressed with a rule nothing measured,
   with the withdrawal named in the question.
-- **Medium 5,
-  figure and label slips inside Questions three and four.**
+- Medium 5,
+  figure and label slips inside Questions three and four.
   "3.9 minutes" subtracts a clock from a billed window;
   the kept machine's 4.3 and the snapshot's 4.3 are two different sums;
   Question four's "gives up 3.4 to 3.7 minutes of billed window" is that option's own round length;
   the "per GB per month" quotation occurs only in this page;
   and the count of 52 images has no committed line.
-  **Held,
-  all five.**
+  Held,
+  all five.
   The two sums are separated and each is labelled;
   the gain is given as the read asked;
   the monthly period is stated as what the record's own quotation shows,
@@ -4455,26 +4463,26 @@ A finding is marked **held** where this worktree's own check found it true of th
   and the count of images is dropped and marked as a reading of the project's image list
   that cannot be repeated here,
   because reading it again is a call to the provider.
-- **Medium 6,
-  the questions did not stand alone for a reader who had read nothing else.**
+- Medium 6,
+  the questions did not stand alone for a reader who had read nothing else.
   "The lock driver" appeared in none of Questions two to four,
   terms such as "arm",
   "preparation" and "the standing yes" went unexplained,
   and examples were named by internal round labels.
-  **Held.**
+  Held.
   Each question now says what a round is and names the arm once,
   and each example says what that round did and when.
-- **Medium 7,
-  three claims about what the revision did were not borne out.**
+- Medium 7,
+  three claims about what the revision did were not borne out.
   "The reason for every adjacent pair in minutes delivered" was not true of Question one's C over B,
   of Question three or of Question four;
   the kept machine's rate when the quota is full was not stated;
   and "the two ways that would need no bound changed" named one.
-  **Held.**
+  Held.
   Each is corrected where it stood,
   and Question three states the kept machine's rate.
-- **Low 1,
-  stale line citations.**
+- Low 1,
+  stale line citations.
   `waitForSnapshotReady` was cited at `instances.ts:510`,
   `ovhClone` at `lifecycle.ts:337`,
   the sweep at `lifecycle.ts:551`,
@@ -4488,36 +4496,36 @@ A finding is marked **held** where this worktree's own check found it true of th
   `createSnapshot` at `api-resources.ts:606`,
   and the field's doc at `api-resources.ts:295`.
   All five are corrected here.
-- **Low 2,
-  "the preparation and the build are 14.1 to 43.4 times that" lists 8.1 two lines on.**
-  **Held.**
+- Low 2,
+  "the preparation and the build are 14.1 to 43.4 times that" lists 8.1 two lines on.
+  Held.
   Restated as 8.1 to 43.4.
-- **Low 3,
-  "CA$0.0248" set beside `gb-o7`.**
+- Low 3,
+  "CA$0.0248" set beside `gb-o7`.
   **Held**:
   CA$0.0248 is `fm-o5`'s and `gb-o7`'s is CA$0.0213.
   Corrected.
-- **Low 4,
-  the owner's answers were mixed up.**
+- Low 4,
+  the owner's answers were mixed up.
   Guest rounds name `b3-8-flex` because that is the owner's answer "b3-8-flex (Recommended)",
   not because it is "Cheapest that fits",
   which is the answer for the size `mvm` picks when several fit an ask.
-  **Held.**
+  Held.
   Corrected.
-- **Low 5,
-  "No recommendation is made here" is followed by recommended options.**
-  **Held.**
+- Low 5,
+  "No recommendation is made here" is followed by recommended options.
+  Held.
   The sentence now says no recommendation is made among the routes for one round alone,
   and the one recommendation this part makes is Question one's option A.
-- **Low 6,
-  six evidence files were cited without their `.txt` suffix.**
-  **Held.**
+- Low 6,
+  six evidence files were cited without their `.txt` suffix.
+  Held.
   Corrected to `fm-l1-lock-arm.log.txt`,
   `fm-s1-lock-arm.log.txt`,
   `fm-o2-mvm-destroy.log.txt`
   and the three container build logs' own names.
-- **Low 7,
-  "each region's own memory binds first".**
+- Low 7,
+  "each region's own memory binds first".
   **Held**:
   the picture of the other eight regions shows three dimensions (3 servers,
   6 vCPUs,
@@ -4527,19 +4535,19 @@ A finding is marked **held** where this worktree's own check found it true of th
   and the sentence about a create landing in Canada is replaced by the state the merge of 2026-11-29 left,
   with `--location` and `MVM_OVH_REGIONS` naming regions
   (`package/mvm/cli/src/backend/ovh/config.ts:121`).
-- **Low 8,
-  the quoted mixed house holds only at `fm-o6`'s window.**
+- Low 8,
+  the quoted mixed house holds only at `fm-o6`'s window.
   **Held**,
   and it is not a tie at any of the three windows.
   Recomputed under "What each size delivers for one round and for a full quota".
-- **Low 9,
-  the handover entry states the withdrawn recommendation.**
-  **Held.**
+- Low 9,
+  the handover entry states the withdrawn recommendation.
+  Held.
   `doc/handover/` is not this round's to edit;
   the text that should replace that entry is written in this revision's report,
   for the coordinating session to carry over.
 
-**What this revision does with the verdict.**
+What this revision does with the verdict.
 The read's verdict was that the four questions were not ready,
 and its fewest changes were three,
 in order.
@@ -4763,8 +4771,8 @@ The clone steps themselves took 8.7 and 12.0 s,
 and the second attempt made a fresh snapshot,
 so it adds nothing about timing.
 
-**What is known,
-and what is a hypothesis.**
+What is known,
+and what is a hypothesis.
 Known,
 from the committed lines above:
 `mvm` asked for a snapshot of `fm-s1` and then read an image identifier
@@ -5154,7 +5162,7 @@ for a batch of equal rounds,
 the order turns with the count alive at once,
 which the next part of this section measures.
 
-**No recommendation is made among the routes for one round alone.**
+No recommendation is made among the routes for one round alone.
 The first version said this was the route with the fewest minutes by the owner's rule.
 It is the route with the fewest minutes for one round,
 with nothing else alive.
@@ -5208,8 +5216,8 @@ filled it".
 The record's reading of the owner's rule says the rule "does not move the provider's quota",
 so the quota stands as it is and the arithmetic is the owner's to weigh.
 
-**That quota is one region's,
-and since 2026-11-29 it is not the only one.**
+That quota is one region's,
+and since 2026-11-29 it is not the only one.
 The owner typed,
 while rounds ran:
 
@@ -5310,8 +5318,8 @@ which no round has met.
 Side by side,
 with that said once for every figure below:
 
-**In Canada,
-where every window used here was measured:**
+In Canada,
+where every window used here was measured:
 
 - `b3-8-flex`,
   8000 MiB,
@@ -5361,9 +5369,9 @@ A `b3-16-flex` create is refused in Canada while more than 28000 MiB of that reg
 so four `b3-8-flex` machines alive there block it;
 and the 4000 MiB a full Canadian quota leaves takes no machine of either size.
 
-**Across the regions together,
+Across the regions together,
 where a create lands today,
-with each region's own quota as the only bound and the Canadian windows carried to the other eight:**
+with each region's own quota as the only bound and the Canadian windows carried to the other eight:
 
 - `b3-8-flex`,
   8000 MiB,
@@ -5584,8 +5592,8 @@ No `SPEC.md` bears on any option here:
 `package/mvm/` holds none.
 The binding rules are records of this project and one rule of `AGENTS.md`.
 
-**The owner's rule,
-which every option answers to.**
+##### The owner's rule, which every option answers to
+
 `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 line 2305:
 
@@ -5603,8 +5611,8 @@ is at line 2327:
 "and it does not move the provider's quota."
 So no option here may assume a larger quota.
 
-**The same record's correction,
-which binds every rank in this part.**
+##### The same record's correction, which binds every rank in this part
+
 Line 2348:
 
 > That is a criterion applied and not a design accepted.
@@ -5614,7 +5622,8 @@ and line 2352:
 No option amends it:
 it is why Question one is a question and why nothing is built before its answer.
 
-**The four choices Question one's text names.**
+##### The four choices Question one's text names
+
 The same record,
 lines 2373 to 2375:
 
@@ -5627,7 +5636,8 @@ a yes to it covers those four because its own text names them.
 No option amends the sentence;
 the handover's older "picks with the veto open" is the wording that gives way.
 
-**The standing yes for billed runs.**
+##### The standing yes for billed runs
+
 `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
 "A standing yes for billed runs,
 2026-11-28" holds,
@@ -5648,7 +5658,8 @@ Each option's relation to these:
   by the record of 2026-11-29 named below,
   so no option amends it.
 
-**The provider's quota as the bound.**
+##### The provider's quota as the bound
+
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "The provider's quotas bound the rented machines alive at once",
 lines 347 to 351:
@@ -5668,7 +5679,8 @@ which no option amends either,
 and which Question four's option B is limited by:
 a clone stands in its source's region and in no other.
 
-**The size guest rounds name.**
+##### The size guest rounds name
+
 `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
 "The size guest rounds name",
 line 645 chosen and line 648 its text:
@@ -5687,7 +5699,8 @@ line 653,
 is "five fit inside the quota at once.",
 which is the Canadian region's count and no longer the project's.
 
-**The container's base image.**
+##### The container's base image
+
 `doc/decision/container-base-distro.md`,
 line 5:
 
@@ -5733,8 +5746,8 @@ and money and effort to build stated as costs rather than as reasons.
 
 #### Question one: are a guest round's test binaries built outside the guest
 
-**What a round is,
-in this question.**
+What a round is,
+in this question.
 One run of one driver's `mise` task:
 it makes one OVHcloud machine,
 prepares it by building OpenZFS and installing Rust and `cargo-nextest` in it,
@@ -5748,8 +5761,8 @@ A round's minutes,
 here and everywhere in this part,
 are the machine's billed window.
 
-**What is asked,
-and what came back when it was put.**
+What is asked,
+and what came back when it was put.
 Today all eighteen drivers under `package/git-policy/cli/e2e/` compile their Rust test binaries
 inside the rented machine;
 on the size rounds name now that costs a round 29.3 to 32.3 minutes (`gb-i2`,
@@ -5777,8 +5790,8 @@ quoted at the head of this part:
 You didn't even try allocating bigger machines on OVH,
 and \"fewest total minutes ... features\" implied penalizing non-concurrency."
 So nothing was chosen.
-**This question is withdrawn until the measurements above are in,
-and this part asks the owner nothing about it meanwhile.**
+This question is withdrawn until the measurements above are in,
+and this part asks the owner nothing about it meanwhile.
 The options below are what it will offer then,
 with the correction's two conditions met:
 a bigger rented machine is among them,
@@ -5787,8 +5800,8 @@ and a wait is stated as a cost.
 None of them is put while the rounds beside this one are running,
 and nothing of theirs is claimed here.
 
-**What a wait costs,
-and why it is a figure this part does not have.**
+What a wait costs,
+and why it is a figure this part does not have.
 A round that finds every region full waits,
 which the owner's quota answer of 2026-11-29 makes the bound,
 and none of the four measured windows was measured with a round waiting.
@@ -5803,8 +5816,8 @@ which the rule counts as minutes and this part cannot yet price.
 So a ranking here is a ranking of the minutes measured,
 and the owner's correction is right that it is not yet the full rule.
 
-**A yes also settles four choices,
-which this question names so that the yes covers them.**
+A yes also settles four choices,
+which this question names so that the yes covers them.
 The record of 2026-11-28 says of exactly these four:
 "They are not decided.
 They go to the owner with the measured design,
@@ -5834,8 +5847,8 @@ with what the session proposes:
   which is the one of the four that bears on the minutes,
   and is stated next.
 
-**The image,
-and what it departs from.**
+The image,
+and what it departs from.
 Every container build behind this part's windows used `docker.io/library/ubuntu:24.04`,
 which ten files of the evidence folder print,
 against the two CachyOS builds that print their own image.
@@ -5864,8 +5877,8 @@ fits inside the first by 77.5 s.
 So a four-job CachyOS build is owed as a run before its own minutes are claimed,
 and it is not owned as a factor in the window while the build stays hidden.
 
-**What this question replaces,
-and what becomes of the section's other questions.**
+What this question replaces,
+and what becomes of the section's other questions.
 It replaces the first question of the earlier section "The questions for the owner",
 which also carried four others.
 Those four are the four choices above;
@@ -6016,9 +6029,9 @@ and names replacing it in its own report as work for the coordinating session.
   `fm-i1` and `fm-i2`,
   32.2 and 32.3 minutes.
 
-**Ranking on the minutes measured:
+Ranking on the minutes measured:
 A > B > D > E,
-and no way ranked for a serial order.**
+and no way ranked for a serial order.
 A ranks first because it delivers 15.8 to 17.1 fewer minutes a round for the driver measured,
 and it asks for every driver in one change rather than in turn;
 for the seventeen unmeasured drivers it delivers what E delivers until each is timed.
@@ -6047,14 +6060,14 @@ No value of that ranking is put to the owner before those runs return.
 
 #### Question two: what size may a guest round name
 
-**Held until the count of rounds alive at once is read from a day of the rounds' own create logs.**
+Held until the count of rounds alive at once is read from a day of the rounds' own create logs.
 It is repaired here as the second read asked,
 and it blocks no work:
 rounds keep naming `b3-8-flex` meanwhile,
 which the owner's answer of 2026-11-28 already says.
 
-**What a round is,
-in this question.**
+What a round is,
+in this question.
 One run of one driver's `mise` task,
 as in Question one:
 one OVHcloud machine,
@@ -6066,7 +6079,7 @@ the machine destroyed.
 Its minutes are the machine's billed window,
 read from the round's own `mvm` lines.
 
-**What is asked.**
+What is asked.
 A round's brief or task command names its size,
 `MVM_OVH_FLAVOR=b3-8-flex mise run ...` today.
 The owner answered "b3-8-flex (Recommended)" for that on 2026-11-28,
@@ -6083,8 +6096,8 @@ Whether rounds in general may name `b3-16-flex` is the owner's to say,
 and the question turns on one thing:
 how many rounds are alive at once against how many places a region has for each size.
 
-**What each size delivers,
-and the premises behind every figure.**
+What each size delivers,
+and the premises behind every figure.
 A machine holds memory in the region whose quota takes it:
 44000 MiB in Canada,
 and 25 GB with 6 vCPUs and 3 servers in each of the other eight.
@@ -6229,8 +6242,8 @@ so a full house of 29 builds at once is more than this host holds free.
   which reached `AnonPages` 6.59 and 6.67 GiB at one job in a guest of 8,192 MiB,
   are the case the withdrawn sentence was written for.
 
-**Ranking,
-and it depends on the load.**
+Ranking,
+and it depends on the load.
 For a queue that refills and a full house,
 **A > C > B > D**:
 A delivers 1.45 to 1.82 times the large size's rounds a minute across the regions,
@@ -6249,10 +6262,10 @@ The count that chooses between the two orders is the one the hold asks for.
 
 #### Question three: may a machine be kept alive between rounds
 
-**Held until Question two is answered and a design exists for what one round leaves the next.**
+Held until Question two is answered and a design exists for what one round leaves the next.
 
-**What a round is,
-in this question.**
+What a round is,
+in this question.
 One run of one driver's `mise` task,
 as in Question one,
 with the lock driver's arm in it.
@@ -6260,7 +6273,7 @@ Its minutes are the machine's billed window,
 and a kept machine's are the round's clock,
 which is a different measure and is labelled as one wherever it appears.
 
-**What is asked.**
+What is asked.
 A bound of the owner's standing yes reads "each deleted by the run that made it"
 (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
 "A standing yes for billed runs,
@@ -6271,8 +6284,8 @@ no preparation and no delete,
 which needs that bound changed.
 The question is whether that bound stands.
 
-**What the two deliver,
-per place.**
+What the two deliver,
+per place.
 Rounds a minute a place is the figure that compares them,
 because a fresh machine and a kept machine each hold one place in a region.
 A fresh small machine delivers 0.061 to 0.077 rounds a minute a place
@@ -6349,8 +6362,8 @@ so rounds alive at once need one kept machine each.
   whose round ran 18.5 minutes with the build inside the machine
   and which nothing has run with the outside build.
 
-**Ranking:
-B > A.**
+Ranking:
+B > A.
 B delivers 8.7 to 12.1 fewer minutes a round on the small size and 3.8 on the large one,
 and 0.230 rounds a minute a place against 0.061 to 0.077,
 which is what the owner's rule counts.
@@ -6366,17 +6379,17 @@ both are named under "What is still unmeasured and the run that would settle eac
 
 #### Question four: may a snapshot of a prepared machine be kept at the provider
 
-**Held until the clone's 404 is diagnosed and the three other pieces of work exist.**
+Held until the clone's 404 is diagnosed and the three other pieces of work exist.
 
-**What a round is,
-in this question.**
+What a round is,
+in this question.
 One run of one driver's `mise` task,
 as in Question one,
 with the lock driver's arm in it.
 Its minutes are the machine's billed window;
 a snapshot round's clock from the build's issue is a different measure and is labelled so.
 
-**What is asked.**
+What is asked.
 A machine's preparation could be made once,
 snapshotted,
 and kept as an image,
@@ -6449,8 +6462,8 @@ the record's dated text fragment for that rule is about an instance's monthly pr
   rate per GB per month,
   regardless of the original instance and image type".
 
-**Ranking:
-B > A.**
+Ranking:
+B > A.
 B delivers 4.5 to 13.0 fewer minutes a round on the two sizes measured
 (9.3 to 12.7 on the small size against its 13.0 to 16.4,
 and 4.5 against the large size's 8.2),

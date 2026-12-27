@@ -56,8 +56,7 @@ use windows::Win32::Foundation::{
 ///     `eRender` and `eConsole` are the playback flow and console role constants;
 ///     `DEVICE_STATE_ACTIVE` selects only active endpoints.
 /// Why:
-///     The player opens the concrete default render endpoint by id and lists active output
-///     ids,
+///     The player opens the concrete default render endpoint by id and lists active output ids,
 ///     and it implements the notification callback that sees the default move.
 ///
 /// In TS you'd write (pseudocode):
@@ -92,8 +91,7 @@ use windows::Win32::Media::Audio::{
 ///     `CoTaskMemFree` frees a string Windows allocated.
 /// Why:
 ///     Reading the default endpoint,
-///     enumerating endpoints and building the notification client
-///     each run inside `with_com`,
+///     enumerating endpoints and building the notification client each run inside `with_com`,
 ///     and `endpoint_id` frees the id that Windows returned.
 ///
 /// In TS you'd write (pseudocode):
@@ -118,18 +116,15 @@ use windows::Win32::System::Com::{
 /// What:
 ///     `use windows::Win32::System::Services::{...};` imports the service manager calls:
 ///     `OpenSCManagerW` opens the service control manager,
-///     `OpenServiceW` opens the named
-///     service,
+///     `OpenServiceW` opens the named service,
 ///     `QueryServiceStatusEx` reads its state and pid,
-///     and `CloseServiceHandle` closes
-///     either handle;
+///     and `CloseServiceHandle` closes either handle;
 ///     `SC_MANAGER_CONNECT` and `SERVICE_QUERY_STATUS` name the access needed;
 ///     `SC_STATUS_PROCESS_INFO` selects the status struct that includes the pid;
 ///     `SERVICE_STATUS_PROCESS` is that struct and `SERVICE_RUNNING` is the running state.
 /// Why:
 ///     `audio_service` reads whether the Windows Audio service runs and its process id,
-///     so a
-///     restarted service is told from the same one.
+///     so a restarted service is told from the same one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -158,12 +153,10 @@ use windows::Win32::System::Services::{
 };
 /// What:
 ///     `PCWSTR` is a pointer to null-terminated UTF-16 text,
-///     and `w!` is the macro that turns a
-///     literal into that UTF-16 text at compile time.
+///     and `w!` is the macro that turns a literal into that UTF-16 text at compile time.
 /// Why:
 ///     `OnDefaultDeviceChanged` takes the device id as `PCWSTR`,
-///     and `audio_service` passes the
-///     service name `w!("Audiosrv")` to `OpenServiceW`.
+///     and `audio_service` passes the service name `w!("Audiosrv")` to `OpenServiceW`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

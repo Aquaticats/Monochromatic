@@ -12,8 +12,7 @@
 ///     sibling `BTreeMap` keeps keys sorted,
 ///     which this lookup by path does not need.
 /// Why:
-///     `HUNG` maps each hung `PathBuf` to its shared `State` so a read can find its file in one
-///     lookup.
+///     `HUNG` maps each hung `PathBuf` to its shared `State` so a read can find its file in one lookup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -37,8 +36,7 @@ use std::io::Error;
 /// Why:
 ///     `hang`,
 ///     `hang_from` and `state_of` take `&Path` from the caller,
-///     while `HungFileRead`
-///     stores an owned `PathBuf` that outlives the caller's borrow.
+///     while `HungFileRead` stores an owned `PathBuf` that outlives the caller's borrow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -49,8 +47,7 @@ use std::path::{
     PathBuf,
 };
 /// What:
-///     `Arc` shares one `State` between the test and the reading thread (sibling `Rc` is
-///     single-threaded);
+///     `Arc` shares one `State` between the test and the reading thread (sibling `Rc` is single-threaded);
 ///     `Condvar` wakes the waiting read when the test releases the file;
 ///     `Mutex` protects the shared flags and counter.
 /// Why:
@@ -70,8 +67,7 @@ use std::sync::{
 /// What:
 ///     `Duration` is a span of time,
 ///     here built from seconds;
-///     sibling `Instant` is a point on a
-///     clock.
+///     sibling `Instant` is a point on a clock.
 /// Why:
 ///     `LONGEST_HANG` bounds the wait in `wait_timeout_while` so a forgotten release fails the
 ///     test instead of hanging it.

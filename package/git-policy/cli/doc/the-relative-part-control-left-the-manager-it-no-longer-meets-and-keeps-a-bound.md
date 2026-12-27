@@ -69,7 +69,8 @@ and it is the kernel's own name for what the thread waits in.
 
 Three facts come out of those files.
 
-**The command asked no manager.**
+### The command asked no manager
+
 The stand-in bus is a listening unix socket at `~/temp/agent/<the fixture's folder>/rt-0/bus`,
 held by the test binary on descriptor 3 (`ss --unix --listening --processes`,
 and the `/proc/net/unix` rows).
@@ -80,7 +81,8 @@ A client that had connected would have left `accept()`,
 and the stand-in would have answered a member.
 It answered none.
 
-**The commit landed through the service the command started.**
+### The commit landed through the service the command started
+
 The fixture's repository holds it:
 `git log` in `<fixture>/repo` reads `82a3f992f8... through a long runtime directory` above `base`,
 and `a.txt` in the working tree is what that commit recorded,
@@ -96,7 +98,8 @@ which `bounded_for` starts beside every wrapped command,
 listened at a socket file under `rt-1`,
 in a directory the command never looked at.
 
-**What the two waiting threads wait on.**
+### What the two waiting threads wait on
+
 The test's own thread is in `futex_wait_queue`,
 parked on the join of the stand-in bus's thread,
 and that thread is the `__skb_wait_for_more_packets` one:

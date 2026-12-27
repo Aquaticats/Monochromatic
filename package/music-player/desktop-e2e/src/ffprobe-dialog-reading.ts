@@ -4,8 +4,8 @@
  @packageDocumentation
  */
 
-import { runCommand, } from './command.ts';
 import { expect, } from './errors.ts';
+import { wordsDrawnIn, } from './image-words.ts';
 import type { Box, } from './image.ts';
 import { WIDE_WINDOW, } from './layout.ts';
 
@@ -34,95 +34,6 @@ export const DETAILS_READING_BOX: Box = {
   width: DETAILS_CARD_WIDTH_PX,
   height: DETAILS_READING_BOX_HEIGHT_PX,
 };
-
-/**
- Reads the letters and digits Tesseract draws in a rectangle of a screenshot.
-
- @param shot - path of the screenshot
-
- @param box - rectangle to read
-
- @returns the words read, as letters and digits only, lowercase
-
- @throws CheckFailureError when ImageMagick or Tesseract fails
-
- @example
- ```ts
- await wordsDrawnIn({ shot: '/work/shots/ffprobe.png', box: DETAILS_READING_BOX, },);
- ```
- */
-async function wordsDrawnIn(
-  {
-    shot,
-    box,
-  }: {
-    readonly box: Box;
-    readonly shot: string;
-  },
-): Promise<string> {
-  /**
-   The rectangle cut out and enlarged, which small text needs to be read.
-   */
-  const cut = `${shot}.cut.png`;
-  /**
-   What ImageMagick answered.
-   */
-  const cropped = await runCommand({
-    command: 'magick',
-    args: [
-      shot,
-      '-crop',
-      `${box.width}x${box.height}+${box.x}+${box.y}`,
-      '+repage',
-      '-resize',
-      '300%',
-      cut,
-    ],
-  },);
-  expect({
-    condition: cropped.status === 0,
-    message: `magick could not cut the reading row out: ${cropped.stderr}`,
-  },);
-  /**
-   What Tesseract read.
-   */
-  const read = await runCommand({
-    command: 'tesseract',
-    args: [
-      cut,
-      'stdout',
-    ],
-  },);
-  expect({
-    condition: read.status === 0,
-    message: `tesseract could not read the reading row: ${read.stderr}`,
-  },);
-  return lettersOf(read.stdout,);
-}
-
-/**
- Keeps the letters and digits of a text, lowercase, so wrapping and punctuation do not matter to a comparison.
-
- @param text - any text
-
- @returns the letters and digits
-
- @example
- ```ts
- lettersOf('Reading the file…'); // 'readingthefile'
- ```
- */
-function lettersOf(text: string,): string {
-  /**
-   The characters of the text, lowercase.
-   */
-  const characters = Array.from(text.toLowerCase(),);
-  return characters
-    .filter(function isLetterOrDigit(character,): boolean {
-      return ((character >= 'a') && (character <= 'z')) || ((character >= '0') && (character <= '9'));
-    },)
-    .join('',);
-}
 
 /**
  Checks that the open File details dialog visibly says `Reading the file…`.

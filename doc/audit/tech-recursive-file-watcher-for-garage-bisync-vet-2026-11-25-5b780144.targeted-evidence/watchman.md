@@ -1627,19 +1627,19 @@ Vet report hard constraints,
 in its order,
 with the record that decides each.
 
-- **Open source with inspectable source**:
+- Open source with inspectable source:
   pass.
   E01 (MIT,
   `LICENSE:1-3`),
   E02 (tag `v2026.11.23.00` is commit `389ebc8` and the whole tree is readable).
-- **Runs an arbitrary command,
-  here `systemctl --user start rclone-bisync-garage.service`**:
+- Runs an arbitrary command,
+  here `systemctl --user start rclone-bisync-garage.service`:
   pass.
   E14 (JSON argv array through `posix_spawnp` on Linux and macOS;
   `cmd.exe /c` on Windows),
   with E16 recording the quoting limits when paths are appended.
-- **Runs on Linux x86-64,
-  macOS arm64 and Windows x64**:
+- Runs on Linux x86-64,
+  macOS arm64 and Windows x64:
   pass.
   E03,
   E04 and E05 map each artifact to the tag through the committed workflows and the release assets;
@@ -1650,13 +1650,13 @@ with the record that decides each.
   macOS 15.0 deployment target (E04),
   dependency resolution by commit time (E08),
   and an intermittent artifact pipeline (E33).
-- **Watches every folder under the root recursively,
-  including folders created after it starts**:
+- Watches every folder under the root recursively,
+  including folders created after it starts:
   pass.
   E12 for Linux (new directory triggers a recursive crawl and `inotify_add_watch` per directory),
   E13 for macOS (FSEvents stream on the root) and Windows (`bWatchSubtree = TRUE`).
-- **After a change that lands while a sync runs,
-  one more sync starts after that run ends**:
+- After a change that lands while a sync runs,
+  one more sync starts after that run ends:
   fail.
   E17 (on Linux and macOS the running trigger command is SIGTERM'd and waited for before the next spawn),
   E18 (the documentation says otherwise;
@@ -1664,8 +1664,8 @@ with the record that decides each.
   On Windows E19 serialises by blocking,
   so that platform would satisfy this;
   the hard requirement is platform-wide and fails on the Linux machine in scope.
-- **Never interrupts a running command;
-  each run finishes**:
+- Never interrupts a running command;
+  each run finishes:
   fail.
   E17,
   with E18 as corroboration.
@@ -1673,7 +1673,7 @@ with the record that decides each.
   whose SIGTERM does not stop the unit,
   so the visible effect there differs from macOS,
   where the kill would land on `rclone` itself.
-- **Queues one more run of its command natively when events arrive while the command runs**:
+- Queues one more run of its command natively when events arrive while the command runs:
   fail.
   E17 (there is no queue;
   the running child is killed and replaced),

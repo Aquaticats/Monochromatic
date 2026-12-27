@@ -206,7 +206,7 @@ Owner review remains open.
 
 ## Verified workarounds
 
-1. **Give a suite a target directory of its own.**
+1. Give a suite a target directory of its own.
    `CARGO_TARGET_DIR=$HOME/temp/agent/<run>/target pants --no-pantsd run //package/git-policy/cli:native.test.host`
    compiles the crate and its dependencies once in that directory,
    and no other worktree's build can rewrite what it runs.
@@ -214,7 +214,7 @@ Owner review remains open.
    so this is the workaround to pick when two agents must build in the same window,
    and not the default.
    Does not change what is tested.
-2. **Use the container gate for a suite that others may build beside.**
+2. Use the container gate for a suite that others may build beside.
    `pants --no-pantsd run //package/git-policy/cli:native.test.container` compiles inside its own image,
    so a host build cannot touch its binaries;
    its limits (2 GiB,
@@ -222,8 +222,8 @@ Owner review remains open.
    512 PIDs by default) also keep the run from loading the host.
    The tradeoff is that it tests the image's Git and toolchain,
    not the host's.
-3. **Serialize:
-   let a suite finish before the next build starts.**
+3. Serialize:
+   let a suite finish before the next build starts.
    This is what the repository's own tasks assume,
    and it needs no flag:
    a rebuild after the suite ends leaves the next suite with a current list and a current path.

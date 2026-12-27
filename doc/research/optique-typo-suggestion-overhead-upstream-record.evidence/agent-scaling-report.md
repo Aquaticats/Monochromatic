@@ -313,7 +313,7 @@ per round:
 
 ### Did the predictions hold
 
-- **1.1.1 linear in tokens**:
+- 1.1.1 linear in tokens:
   yes,
   1.085 ± 0.100.
   Per-doubling ratios of the minima are 2.0,
@@ -323,7 +323,7 @@ per round:
   3.4,
   so slight superlinearity at the largest size,
   but the exponent sits at 1.09 to 1.12.
-- **1.1.1 quadratic in options**:
+- 1.1.1 quadratic in options:
   yes,
   by the `a + b·P²` fit (R² ≥ 0.9975) and by the marginal increments:
   each doubling of P multiplies the time by 2.9,
@@ -334,7 +334,7 @@ per round:
   approaching the 4× a pure quadratic predicts.
   The log-log slope is 1.75 rather than 2.00 only because about 5 ms of fixed per-parse cost sits in the curve;
   the slope of a quadratic with an additive constant is always below 2.
-- **1.1.1 linear in token length**:
+- 1.1.1 linear in token length:
   yes,
   as a line with an intercept:
   4.4 to 4.9 ms per added character (R² 0.96 to 0.9997).
@@ -347,9 +347,9 @@ per round:
   4.4,
   4.5,
   5.0 ms.
-- **1.3.6 linear in tokens,
+- 1.3.6 linear in tokens,
   quadratic in options,
-  flat in length**:
+  flat in length:
   yes for all three (1.110 ± 0.059;
   R² 0.999 for `a + b·P²`;
   -0.068 ± 0.042).
@@ -362,10 +362,10 @@ per round:
   The prefilter is `minDistance > maxDistance` or `minDistance / input.length > maxDistanceRatio` with `maxDistance` 3 and `maxDistanceRatio` 0.5,
   so names of 12 characters only search at 9 to 15 characters of token.
   2664 shows the same spike (83.8 ms at L=12 against about 28 ms elsewhere).
-- **2971 no search,
+- 2971 no search,
   linear in tokens,
   flat in length,
-  options open**:
+  options open:
   probes are 0 at every point,
   length is flat (+0.040 ± 0.041),
   and options are linear,
@@ -377,7 +377,7 @@ per round:
   So option-scope bookkeeping does not grow with the grammar;
   tokens are the exception,
   at 1.252 ± 0.048.
-- **2971 slightly superlinear in tokens**:
+- 2971 slightly superlinear in tokens:
   real,
   and traced below.
 
@@ -441,10 +441,10 @@ reached by file path because 0.7.0's exports map has no `./suggestion` subpath (
   3.04 ns per edit-distance cell over 50 × 20 × 20 = 20,000 cells).
   The note's prediction was about 0.07 ms at 3.4 ns per cell,
   so the prediction holds.
-- **Margin against "less than 1 ms":
-  16.5×.**
+- Margin against "less than 1 ms":
+  16.5×.
   For one search the note is comfortable.
-- **But one mistyped option is not one search.**
+- But one mistyped option is not one search.
   A single failing parse of that token against those 50 option parsers costs **3.359 ms** (median of 2,000 parses),
   which is 55.3 searches,
   because each option parser probes the token and each probe runs its own search with its own error message.
@@ -638,7 +638,7 @@ and none of it is suggestion work.
   not 5 to 7).
   The prefilter's window for 12-character names is 9 to 15 characters,
   so a log-spaced sweep without L=12 would have missed the 3.5× spike entirely and reported "flat" without its mechanism.
-- **Different fixed values per sweep**:
+- Different fixed values per sweep:
   N=100 for the options sweep and N=500 for the length sweep,
   because 1.1.1 is quadratic in options and linear in length,
   so N=1000 everywhere would have made the P=128 and L=256 points multi-second.
@@ -648,26 +648,26 @@ and none of it is suggestion work.
   The fits use per-round medians for the uncertainty and per-level minima for the headline exponents;
   the brief allowed either,
   and minima are the more robust choice under this host load.
-- **Two probes outside the brief**:
+- Two probes outside the brief:
   the one-option token sweep (N up to 8000) and the separator profile at N=1000 and 4000.
   They decide whether the token exponent above 1 belongs to option probing or to per-token bookkeeping,
   and the answer changes the story.
-- **Part 2 beyond the isolated search**:
+- Part 2 beyond the isolated search:
   because 0.7.0 does not export `findSimilar`,
   the search is timed through the shipped file path,
   and I added the failing-parse and the counted 1000-path measurements,
   since the note's claim is about a CLI's worst case rather than about one function call.
-- **The 0.7.0 arm carries only the search-cost probe**:
+- The 0.7.0 arm carries only the search-cost probe:
   its API predates the commit parser (no `parseSync`;
   `parse` instead),
   so it cannot run the thousands-of-paths commit workload.
 
 ## Could not do, and what surprised me
 
-- **Could not measure 0.7.0 on the real commit parser.**
+- Could not measure 0.7.0 on the real commit parser.
   The library at 0.7.0 has a different API,
   so the 1000-path count uses the 50-option parser and the issue-988 path shape instead.
-- **Could not get a quieter host.**
+- Could not get a quieter host.
   The final collection ran at load 95 to 100 on 32 CPUs,
   with earlier rounds up to 160.
   Absolute figures here sit above the first round's (the commit parser's 2971 arm measured 90 to 95 ms in round one;
@@ -675,8 +675,8 @@ and none of it is suggestion work.
   so I report minima and per-round slopes for shape,
   and treat the round-one matrix as the better absolute source.
   Ratios agree across both rounds.
-- **Surprise,
-  and a correction to my previous report**:
+- Surprise,
+  and a correction to my previous report:
   the standard-deviation helper I used in round one was wrong (a `reduce` without an initial value,
   so the first sample's raw value was added into the sum of squared deviations).
   Ranges and medians were unaffected;
@@ -688,8 +688,8 @@ and none of it is suggestion work.
   the owned parser 0.011 ms (0.154).
   The helper is fixed in `scripts/spread.ts` and `scripts/fit-scaling.ts`,
   and `results/spread-summary.json` has been regenerated.
-- **Surprise:
-  the O(N²) token floor.**
+- Surprise:
+  the O(N²) token floor.
   Every version,
   including 1.1.1 and the best 1.4 dev build,
   is quadratic in the number of positional tokens because `InputTrace.set` copies its whole entry map per recorded input.
@@ -699,15 +699,15 @@ and none of it is suggestion work.
   This is not a suggestion cost,
   it is not fixed by the 992 patch or by 997,
   and it is invisible in the earlier round because suggestion work dominated there.
-- **Surprise:
-  the 992 prefilter is not monotone in token length.**
+- Surprise:
+  the 992 prefilter is not monotone in token length.
   It makes long tokens cheap and short tokens cheap,
   and it makes tokens whose length matches the option names expensive.
   At the one level where they match,
   1.3.6 is 3.5× slower than at any other length,
   and 2664 is 3× slower.
-- **Surprise:
-  on the separator shape the versions invert.**
+- Surprise:
+  on the separator shape the versions invert.
   2971 is about twice as fast as 1.3.6 on the thousand-path workload without a separator (90 to 95 ms against 184 ms) and about 1.9 times slower with one (79.7 ms against 42.9 ms),
   because the second shape has no suggestion work to save and pays the new scope bookkeeping on every probe.
 - **Mild surprise:

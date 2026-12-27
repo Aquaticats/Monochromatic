@@ -187,8 +187,7 @@ and prints the drift it would change
 retired ids,
 facts the models.dev slice contradicts).
 It reads `QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY` from the environment when set,
-otherwise from the repository's SOPS-encrypted `.env.local.json` through
-`@monochromatic-dev/env-local-json-core`,
+otherwise from the repository's SOPS-encrypted `.env.local.json` through `@monochromatic-dev/env-local-json-core`,
 without adding the key to the task's process environment.
 
 ## Test fixtures
@@ -245,8 +244,7 @@ Its consumers (`build`,
 `watch:build:js:node`,
 `lint:types`,
 `lint:oxlint`,
-`format:oxlint` and
-`refresh-snapshot`) take it through their execution dependency,
+`format:oxlint` and `refresh-snapshot`) take it through their execution dependency,
 so a fresh checkout builds and type-checks without a missing-import trace;
 `check:generated` still refuses a checkout that has no file,
 naming `build:generate` in one line.

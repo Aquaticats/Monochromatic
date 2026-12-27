@@ -3,9 +3,9 @@
 # Gate review: aquati.cat site update, decisions file, deploy proposal, defect survey
 
 Status:
-**unapproved,
+unapproved,
 non-final,
-and a second pass.**
+and a second pass.
 A Claude Code subagent on Sonnet wrote this,
 so it is not an independent review.
 Nothing was edited,
@@ -55,12 +55,12 @@ No. Nobody can build and publish this without guessing.
 
 ### 1. Git-derived dates are a new visible defect no decision covers
 
-- **Where:**
+- Where:
   - Decisions 242-245 record that git dates cannot date the content,
     but nothing decides what to do about it.
   - Survey 174 and 222-224 give the visitor effect.
   - `README.md:70-78` says legacy frontmatter dates are already compared against git dates and a warning is logged.
-- **What fails:**
+- What fails:
   - Publishing main replaces live card dates ("May 10,
     2026",
     "Apr 17,
@@ -75,15 +75,15 @@ No. Nobody can build and publish this without guessing.
   - English and Catalan disagree:
     `/en/about` says Apr 16,
     2026 and `/ca/about` says 12 May 2026.
-- **Fix:**
+- Fix:
   The owner needs to choose one of these:
   skip the rename commit `ece5b7553f` when deriving dates,
   let frontmatter win when it diverges,
   or hide the line.
   Then check that the English and Catalan dates agree.
-- **Basis:**
+- Basis:
   [measured] by the survey.
-- **Severity:**
+- Severity:
   High.
   A real run met it,
   it covers nearly every post,
@@ -91,13 +91,13 @@ No. Nobody can build and publish this without guessing.
 
 ### 2. The only candidate Caddy block cannot send `no-cache` for clean URLs
 
-- **Where:**
+- Where:
   - `Caddyfile:9-10` has `@html path *.html`.
   - Decisions 168-169 require HTML `no-cache`,
     and decisions 178-180 say the repository will document "the exact block the server must hold".
   - Proposal 745 and 749 assert `no-cache` on `/`,
     `/en` and `/en/about`.
-- **What fails:**
+- What fails:
   - `caddy adapt` shows the two header routes (hashed,
     then `*.html`) run before the `try_files` rewrite route.
   - The matcher therefore sees `/en/about`,
@@ -110,20 +110,20 @@ No. Nobody can build and publish this without guessing.
     so the request semantics are [guess].
   - I found no document of the production block in the package,
     and the proposal that describes it sits on another branch.
-- **Fix:**
+- Fix:
   - Write the block as a real document (README or runbook) with the not-found handler and `precompressed`.
   - Prove it with real requests for `/`,
     `/en/about`,
     a fingerprinted asset and a missing path before the owner pastes it.
   - Fix the dev `Caddyfile` the same way,
     so it does not keep the broken promise.
-- **Basis:**
+- Basis:
   [measured] adapt output,
   [guess] semantics.
 
 ### 3. CloudFront on an S3 origin with the live policies is untested
 
-- **Where:**
+- Where:
   - `cloudfront/README.md:7-8, 75-76, 116-119`.
     The live distribution uses the managed cache policy `4cc15a8a-...` (`UseOriginCacheControlHeaders-QueryStrings`),
     which has `Host` in its cache key [doc].
@@ -133,7 +133,7 @@ No. Nobody can build and publish this without guessing.
   - Proposal 413 and 425-426 keep both policies and call the change the "smallest diff".
   - Proposal 421 drops the override function.
   - Proposal 884-889 admits nothing was tested.
-- **What fails:**
+- What fails:
   - The docs I fetched do not say what an S3 REST origin does with a forwarded viewer `Host`.
   - The helper doc says `hostHeader` is "for non-S3 custom origins" (line 68),
     so the rewrite function cannot set it for S3.
@@ -143,28 +143,28 @@ No. Nobody can build and publish this without guessing.
     and the design maps 403 to the not-found page.
     Both AWS names then answer the not-found page at the first publish.
   - The proposal itself names `CachingOptimized` as a fallback and calls it unsuitable for HTML `no-cache` (proposal 386-389).
-- **Fix:**
+- Fix:
   - Repeat the 2026-09-07 disposable-distribution method (`cloudfront/README.md:75-88`) with an S3 and OAC origin,
     both live policies and the rewrite function.
   - Run the mirror check against it before touching the live distribution,
     and keep the saved config for rollback.
-- **Basis:**
+- Basis:
   [read] and [doc] for the policies,
   [guess] for the S3 behaviour.
-- **Severity:**
+- Severity:
   High by consequence.
   The likelihood is unknown.
 
 ### 4. The Fastly move of a live name is untested and has no rollback
 
-- **Where:**
+- Where:
   - Decisions 123-124 say the certificate carry-over is "to be checked during the move".
   - Proposal 873-875 admits no move was tried.
   - The rollback list (proposal 832-839) covers content,
     not the service move.
   - Proposal 529-536 cites the pricing page's free allowances,
     not the owner's account plan.
-- **What fails:**
+- What fails:
   - The first test of TLS carry-over would happen on `fastly.aquati.cat` inside the one publish.
   - Nothing says who attaches the domain,
     who watches TLS,
@@ -172,7 +172,7 @@ No. Nobody can build and publish this without guessing.
   - Whether the account has Compute and KV Store enabled was not checked.
   - Fastly allowing a domain on only one service at a time is [guess].
     Verify it from Fastly's documentation before writing the runbook.
-- **Fix:**
+- Fix:
   Order the runbook as follows:
   1. Create the Compute service on its own default domain.
   2. Publish a test collection from the real build.
@@ -180,7 +180,7 @@ No. Nobody can build and publish this without guessing.
   4. Only then move the live name,
      keeping the VCL service version for re-attachment.
   5. Record the account's entitlements first.
-- **Basis:**
+- Basis:
   [read].
 
 ### 5. Three documents disagree and nobody can build from them
@@ -188,22 +188,22 @@ No. Nobody can build and publish this without guessing.
 The proposal differs from the decisions file in these places,
 and the decisions file wins:
 
-- **The pointer route.**
+- The pointer route.
   - Proposal 131-169,
     the ranking at 341-343 and the write order at 730-735 describe the bucket-pointer route.
   - Decisions 116-122 replace it with a release asset the timer pulls.
   - The "pointer written last" commit point and the check's wait on it (751) need redoing for a release.
-- **`releases/latest`.**
+- `releases/latest`.
   Proposal 175 reads `releases/latest/download/...`,
   but decisions 120-122 say "never the latest release".
-- **Token permission.**
+- Token permission.
   Proposal 792 says `GITHUB_TOKEN` with `contents: read`.
   Creating a release needs write.
-- **Artifact contents.**
+- Artifact contents.
   - Proposal 721 excludes `.zst` files,
     but decisions 202-203 keep them (see finding 8).
   - Proposal 174 says `.tar.zst` and proposal 721 says `.tar.gz`.
-- **Open questions.**
+- Open questions.
   Proposal 915-928 lists five,
   all since answered:
   - Fastly:
@@ -216,13 +216,13 @@ and the decisions file wins:
     the build gains one (165-167).
   - `.zst`:
     kept (202).
-- **Rationale.**
+- Rationale.
   The "Where I disagree" section (892-913) argues for the route the owner overrode.
-- **Where the files live.**
+- Where the files live.
   The proposal exists only on branch `docs/ssg-aquati.cat-deploy-and-mirror-own-copies-research-2026-12-02`.
   The decisions file on main says "Nothing has been built yet" (line 8).
 
-**Fix:**
+Fix:
 One consolidated design document with the release route,
 the workflow,
 the write order and the check.
@@ -232,46 +232,53 @@ The owner then confirms that one document.
 
 ### 6. The release route is unspecified
 
-- **Missing pieces:**
-  - the tag prefix,
-    and the rule by which the timer selects a release (list,
-    filter by prefix,
-    skip drafts and prereleases);
-  - the step order:
-    the release should be created last,
-    after both mirrors are written,
-    because the timer can pick it up the moment it exists;
-  - the check's deadline:
-    at least the five-minute interval plus download and unpack (decisions 199-201).
-- **Repo convention.**
-  `package/monorepo-task/core-exec/src/repo-tools-setup-archives.ts:220` shows tags are `<name>-v<version>`.
-  Choose a prefix that cannot be mistaken for a crate.
-- **Rollback.**
-  Proposal 834 hand-sets the symlink,
-  but a timer that converges on the newest prefixed release moves it forward again within one interval.
-  Roll back by publishing the previous commit,
-  or pause the timer.
-- **Firewall reach.**
-  - Decisions 121-122 say to measure reach before relying on the timer.
-  - `hetzner.tf:360-367` lists `hooks`,
-    `web`,
-    `api`,
-    `git`,
-    `packages`,
-    `importer` and `actions`,
-    and no release-asset host [read].
-  - Fixing a miss needs a firewall apply with a Hetzner credential agents do not hold.
-  - If the measurement fails,
-    no fallback is recorded.
-    The designed one is the proposal's bucket-pointer route.
-    The owner has not said it is allowed.
+#### Missing pieces
+
+- the tag prefix,
+  and the rule by which the timer selects a release (list,
+  filter by prefix,
+  skip drafts and prereleases);
+- the step order:
+  the release should be created last,
+  after both mirrors are written,
+  because the timer can pick it up the moment it exists;
+- the check's deadline:
+  at least the five-minute interval plus download and unpack (decisions 199-201).
+
+#### Repo convention
+
+`package/monorepo-task/core-exec/src/repo-tools-setup-archives.ts:220` shows tags are `<name>-v<version>`.
+Choose a prefix that cannot be mistaken for a crate.
+
+#### Rollback
+
+Proposal 834 hand-sets the symlink,
+but a timer that converges on the newest prefixed release moves it forward again within one interval.
+Roll back by publishing the previous commit,
+or pause the timer.
+
+#### Firewall reach
+
+- Decisions 121-122 say to measure reach before relying on the timer.
+- `hetzner.tf:360-367` lists `hooks`,
+  `web`,
+  `api`,
+  `git`,
+  `packages`,
+  `importer` and `actions`,
+  and no release-asset host [read].
+- Fixing a miss needs a firewall apply with a Hetzner credential agents do not hold.
+- If the measurement fails,
+  no fallback is recorded.
+  The designed one is the proposal's bucket-pointer route.
+  The owner has not said it is allowed.
 
 ### 7. The host receiver, timer and cutover have no owner or spec
 
-- **Where:**
+- Where:
   Proposal 138 and 162 call it "a small receiver ... written and reviewed by us".
   Decisions 205-209 leave the host steps to the owner "from a runbook".
-- **Gaps:**
+- Gaps:
   - Its language and runtime are unstated.
     The repo forbids bash scripts and requires adversarial tests,
     and whether the host has a suitable runtime is unchecked.
@@ -281,31 +288,31 @@ The owner then confirms that one document.
   - Its update path is unstated:
     every change needs a manual copy to the host.
   - No runbook exists.
-- **Cutover order.**
+- Cutover order.
   The live root is `/srv/ssg-test` (decisions 131).
   Pointing Caddy's root at a `current` symlink before the first release is unpacked serves nothing.
   The runbook must seed `current` first,
   convert the directory,
   keep a copy of the old block,
   and only then reload Caddy.
-- **Basis:**
+- Basis:
   [read].
 
 ### 8. Artifact contents contradict the `.zst` decision
 
-- **Where:**
+- Where:
   Proposal 721 says the tarball holds "served files only (`.zst` companions stay on the origin)".
   Decisions 202-203 say the build keeps writing `.zst` because the origin serves them with `precompressed`.
-- **What fails:**
+- What fails:
   - Nothing on the origin creates companions,
     so excluding them silently loses compression.
   - Including them leaves 187 files with no digest in the 245-file manifest,
     so "verify every file digest" (proposal 816-817) is incomplete for them.
-- **Fix:**
+- Fix:
   - Ship the full `dist/` in the release.
   - Cover the companions by the archive digest or a decode check.
   - Add an origin check that a `zstd` request decodes to the same digest.
-- **Basis:**
+- Basis:
   [measured] on the stale `dist/`:
   432 files,
   187 `.zst`,
@@ -313,11 +320,11 @@ The owner then confirms that one document.
 
 ### 9. Fastly static publisher facts are unchecked for this layout
 
-- **Where:**
+- Where:
   Proposal 553-554,
   559-560,
   571-573 and 749.
-- **Gaps:**
+- Gaps:
   - The proposal sets `staticItems` to "the fingerprinted directories".
     This site has none:
     fingerprinted files sit at the root beside HTML (`apple-touch-icon.dccc391218.png` next to `about.html`) [measured].
@@ -332,17 +339,17 @@ The owner then confirms that one document.
   - Whether `/en` resolves to `en/index.html` under `autoIndex` is not documented in what I read.
     The CloudFront option adds `en.html` aliases (proposal 405-406) and the Fastly option adds none.
   - Hidden files need app version 8.1 (README 55 and 611).
-- **Fix:**
+- Fix:
   Test on a throwaway Compute service.
   Define the check as per-target policy classes if the exact strings cannot be set.
   Carry the vetting step (decisions 210) and the Fastly CLI and runtime into the toolchain plan.
 
 ### 10. Files with no cache policy
 
-- **Where:**
+- Where:
   `README.md:288-302` and proposal 399-402 define two classes only:
   fingerprinted and HTML.
-- **What is left out:**
+- What is left out:
   `dist/` also holds `pagefind/` (about 50 files,
   including the unhashed `pagefind-entry.json` and `pagefind.js`),
   `robots.txt`,
@@ -350,11 +357,11 @@ The owner then confirms that one document.
   `en/rss.xml`,
   `ca/rss.xml` and `zh/rss.xml`,
   and the `.mdx` sources [measured].
-- **What fails:**
+- What fails:
   With no header,
   browsers apply heuristic freshness,
   so a stale search entry file after a publish is possible [guess].
-- **Fix:**
+- Fix:
   Default every non-fingerprinted file to `no-cache`.
   Put the table in the manifest.
   Have the check assert every file,
@@ -362,11 +369,11 @@ The owner then confirms that one document.
 
 ### 11. The survey does not certify the artifact that will ship
 
-- **Where:**
+- Where:
   - It built at worktree HEAD `906984403c` on the owner's machine (survey 21).
   - The publish builds on a GitHub runner (proposal 694-699).
   - Issue 3489 (build output depends on locale) was "not testable on one host" (survey 203).
-- **Gaps:**
+- Gaps:
   - The content rewrite,
     translations,
     fixes,
@@ -380,13 +387,13 @@ The owner then confirms that one document.
     the Catalan quiz page,
     and 42 external links.
   - The contact page's external links matter most for a job-search site.
-- **Fix:**
+- Fix:
   Re-run the 480-load sweep on the runner-built release asset served by Caddy before the publish.
   Fetch every external link on the refreshed contact page.
 
 ### 12. The held branch overlaps the quiz-colour fix
 
-- **Where:**
+- Where:
   `fix/ssg-aquati-cat-ready-bugs` is ahead of main by `7c8530f8b6`,
   `4b56a3a235`,
   `af11e78eb7` and merge `85348f9688` [measured].
@@ -394,7 +401,7 @@ The owner then confirms that one document.
   `README.md:307-314` records the owner's 2026-11-10 answer that it "lands as it stands".
   Decisions 149-151 plan a separate fix and never mention it.
   The survey measured main without it (survey 99).
-- **Fix:**
+- Fix:
   Land the branch first,
   re-measure contrast,
   then add only what remains,
@@ -403,57 +410,64 @@ The owner then confirms that one document.
 
 ### 13. The survey evidence expires
 
-- **Where:**
+- Where:
   Decisions 141-142 cite the report "until it expires".
   Survey 11 says `keep/` expires a day after its last change.
   Survey 7 says the coordinator must save it.
-- **What fails:**
+- What fails:
   The numbers behind the adopted fixes (84px,
   3.76:1,
   4.02:1,
   3.34:1,
   17 plus 1 pages) would vanish.
-- **Fix:**
+- Fix:
   Copy the report and the key screenshots into repository records now.
 
 ### 14. Other uncovered visible defects
 
-- **Root chooser pages.**
-  The 18 root-level pages (`/about` and so on) have the raw slug as heading,
-  the title "about | Aquaticat" and `lang="ca"` (survey 80).
-  Decisions 150-153 fix only the fallback sentence and links,
-  and these pages stay reachable.
-- **Callout accents.**
-  Issue 1540 covers callout accents too,
-  and all callouts look alike (survey 179 and 190).
-  Decisions 149-151 cover only the quiz part,
-  although the owner's rule is to fix issues a visitor can see (139-141).
-  Either fix them or record that 1540 stays partly open.
-- **Date wrap.**
-  At 320px the date breaks inside the date (survey 175).
-  Cosmetic,
-  and a real run met it.
-- **Ticker.**
-  Live has an extra ticker line on 113 of 115 pages that main dropped (survey 222).
-  Whether that is intended is not recorded,
-  and decisions 186-187 translate "the lines" without saying which.
+#### Root chooser pages
+
+The 18 root-level pages (`/about` and so on) have the raw slug as heading,
+the title "about | Aquaticat" and `lang="ca"` (survey 80).
+Decisions 150-153 fix only the fallback sentence and links,
+and these pages stay reachable.
+
+#### Callout accents
+
+Issue 1540 covers callout accents too,
+and all callouts look alike (survey 179 and 190).
+Decisions 149-151 cover only the quiz part,
+although the owner's rule is to fix issues a visitor can see (139-141).
+Either fix them or record that 1540 stays partly open.
+
+#### Date wrap
+
+At 320px the date breaks inside the date (survey 175).
+Cosmetic,
+and a real run met it.
+
+#### Ticker
+
+Live has an extra ticker line on 113 of 115 pages that main dropped (survey 222).
+Whether that is intended is not recorded,
+and decisions 186-187 translate "the lines" without saying which.
 
 ### 15. The line-wrapping tool is unnamed and its ordering is unstated
 
-- **Where:**
+- Where:
   Decisions 155 say "the tool that wrapped the source lines is fixed too" without naming it.
-- **Evidence:**
+- Evidence:
   - Commit `72c435aedf` (2026-11-28T18:15:40-05:00,
     `style(ssg-aquati.cat): break lines at the prose break points the Markdown rule names`) touched `magicbread.mdx` [measured].
   - `magicbread.mdx` lines 68-72 show "MagicBread."
     then "ca as the name" [measured].
   - `README.md:93-95` shows the same split in "github."
     then "com".
-- **What fails:**
+- What fails:
   The tool must be fixed before the content rewrite,
   or the new about and resume pages get re-wrapped.
   The existing breaks also need repair.
-- **Fix:**
+- Fix:
   Name the tool,
   fix it,
   add a test that `.ca` and `.cat` survive,
@@ -505,19 +519,19 @@ and "met" means whether a real run has met the state.
 
 ## What I found sound
 
-- **Decisions file:**
+- Decisions file:
   - The rounds,
     timestamps and scope are consistent with each other.
   - The adopted defect list matches the survey's D1 to D9:
     D1 to D6 and D8 by the adopted list,
     D7 by the sixth-round `localStorage` decision,
     and D9 by the todo removal.
-- **Survey method:**
+- Survey method:
   It used positive controls (blocked font,
   injected low-contrast element),
   dropped its false positives,
   and honestly lists what it could not do.
-- **Proposal constraints:**
+- Proposal constraints:
   - No agent credentials;
     AWS by OIDC;
     Fastly has no federation;
@@ -526,18 +540,18 @@ and "met" means whether a real run has met the state.
     never transferred bytes.
   - Fingerprinted assets are written before HTML.
   - One build on a runner beats building twice.
-- **Origin pull:**
+- Origin pull:
   It needs no credential,
   and the repo is public (measured),
   so unauthenticated release reads work.
-- **Host:**
+- Host:
   Caddy there is self-managed and hand-edited with `systemctl reload caddy` (`doc/runbook/deploy-pnpr-registry.md:161-185`).
   A symlinked root is plausible,
   and the hand-kept block matches that practice.
-- **No other workflow wakes on a site release:**
+- No other workflow wakes on a site release:
   No workflow in this repo triggers on release or tag events.
   `crate-release.yml:21-23` records that `GITHUB_TOKEN` events do not start other workflows.
-- **CloudFront Free-plan facts:**
+- CloudFront Free-plan facts:
   The Free plan rejecting a custom cache policy and allowing functions matches `cloudfront/README.md:8, 130-131`.
 
 ## Not checked
