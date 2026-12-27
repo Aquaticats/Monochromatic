@@ -21,6 +21,17 @@
 use std::fs;
 
 /// What:
+/// The rights of a file or folder as a number.
+/// Why:
+/// One test makes a folder that nothing can be taken out of.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { chmodSync } from 'node:fs';
+/// ```
+use std::os::unix::fs::PermissionsExt;
+
+/// What:
 /// The types for paths.
 /// Why:
 /// The base,
@@ -267,7 +278,7 @@ fn an_old_folder_without_a_lock_is_removed_and_a_young_one_stays() {
     fs::create_dir(&old).expect("makes the old folder");
     fs::create_dir(&young).expect("makes the young folder");
     make_old(&old);
-    remove_old_folders_nobody_holds(&base).expect("the sweep runs");
+    assert_eq!(remove_old_folders_nobody_holds(&base), Vec::<String>::new());
     assert!(!old.exists(), "the old folder goes");
     assert!(young.exists(), "the young folder stays");
 }
@@ -286,10 +297,10 @@ fn an_old_folder_whose_door_holds_the_lock_stays() {
         lock_certificate_folder_for_its_door(&old).is_err(),
         "a second door cannot take the same lock"
     );
-    remove_old_folders_nobody_holds(&base).expect("the sweep runs");
+    assert_eq!(remove_old_folders_nobody_holds(&base), Vec::<String>::new());
     assert!(old.exists(), "the folder of a live door stays");
     drop(lock);
-    remove_old_folders_nobody_holds(&base).expect("the sweep runs again");
+    assert_eq!(remove_old_folders_nobody_holds(&base), Vec::<String>::new());
     assert!(!old.exists(), "the folder goes once no door holds it");
 }
 
@@ -322,9 +333,45 @@ fn an_old_folder_whose_holder_was_killed_goes_at_the_next_sweep() {
             .expect("the holder starts"),
     };
     wait_for_file(&marker, 5);
-    remove_old_folders_nobody_holds(&base).expect("the sweep runs");
+    assert_eq!(remove_old_folders_nobody_holds(&base), Vec::<String>::new());
     assert!(old.exists(), "the folder stays while the holder lives");
     drop(holder);
-    remove_old_folders_nobody_holds(&base).expect("the sweep runs after the kill");
+    assert_eq!(remove_old_folders_nobody_holds(&base), Vec::<String>::new());
     assert!(!old.exists(), "the folder goes once the holder is killed");
+}
+
+/// What:
+/// A folder that cannot be removed is named,
+/// and the other old folders go all the same.
+/// Why:
+/// The sweep runs before every new container,
+/// and one folder with something odd in it must not keep all of them from starting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(removeOldFoldersNobodyHolds(base)).toHaveLength(1); expect(existsSync(other)).toBe(false);
+/// ```
+#[test]
+fn a_folder_that_cannot_be_removed_keeps_no_other_one() {
+    let base: PathBuf = fixture("locks-cannot-be-removed");
+    let stuck: PathBuf = folder_named(&base, 1);
+    let inside: PathBuf = stuck.join("inside");
+    let other: PathBuf = folder_named(&base, 2);
+    fs::create_dir_all(&inside).expect("makes a folder in the first one");
+    fs::write(inside.join("file"), "text").expect("puts a file into it");
+    fs::create_dir(&other).expect("makes the second folder");
+    // Nothing can be taken out of a folder that cannot be written to.
+    fs::set_permissions(&inside, fs::Permissions::from_mode(0o500)).expect("locks the inner one");
+    make_old(&stuck);
+    make_old(&other);
+
+    let problems: Vec<String> = remove_old_folders_nobody_holds(&base);
+
+    fs::set_permissions(&inside, fs::Permissions::from_mode(0o700)).expect("unlocks it again");
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert!(
+        problems[0].contains(&stuck.display().to_string()),
+        "{problems:?}"
+    );
+    assert!(!other.exists(), "the other old folder goes");
 }

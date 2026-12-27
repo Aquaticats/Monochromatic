@@ -143,6 +143,18 @@ use crate::certificate_folder_of_a_container::locks_and_stale_folders_of_certifi
 };
 
 /// What:
+/// Writes one line for the person.
+/// Why:
+/// An old folder that cannot be removed is worth a sentence,
+/// and no reason to stop a new container.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::remark;
+
+/// What:
 /// The files in which an image keeps its list of certificate authorities,
 /// written relative to the root of the image.
 /// Why:
@@ -469,7 +481,10 @@ pub fn make_folder_for_one_container(
     if !base.is_dir() {
         return Err(format!("{} is not there", base.display()));
     }
-    remove_old_folders_nobody_holds(base)?;
+    for problem in remove_old_folders_nobody_holds(base) {
+        // Only tidying up went wrong, and this container needs none of it.
+        remark(&format!("secret: {problem}"));
+    }
     let folder: PathBuf = make_a_free_folder(base)?;
     let written: Result<(), String> = write_lists(&folder, lists);
     let made_readable: Result<(), String> = match written {

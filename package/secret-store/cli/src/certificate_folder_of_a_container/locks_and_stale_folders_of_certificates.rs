@@ -53,18 +53,15 @@ use std::io;
 use std::os::unix::fs::OpenOptionsExt;
 
 /// What:
-/// The types for paths.
+/// The type for a borrowed path.
 /// Why:
-/// The folder base and each certificate folder have paths.
+/// The runtime folder of the person and the folders in it are paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: a path is a string.
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::Path;
 
 /// What:
 /// A length of time and a moment of the clock.
@@ -243,15 +240,109 @@ fn lock_folder_for_removal(folder: &Path) -> io::Result<Option<File>> {
 }
 
 /// What:
-/// Removes certificate folders older than an hour that nobody holds.
+/// Removes one certificate folder when it is older than an hour and nobody holds it.
 /// Why:
-/// A container that never started leaves its folder until the next preparation removes it.
+/// Each folder is judged on its own,
+/// so one that cannot be removed does not keep the others.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function removeOldFoldersNobodyHolds(base: string): void
+/// function removeAnOldFolderNobodyHolds(path: string, now: number): void
 /// ```
-pub fn remove_old_folders_nobody_holds(base: &Path) -> Result<(), String> {
+fn remove_an_old_folder_nobody_holds(
+    path: &Path,
+    now: SystemTime,
+) -> Result<(), String> {
+    // What:
+    // What the path names without following a link.
+    // Why:
+    // Only a real folder is removed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const details = lstatSync(path);
+    // ```
+    let details = match fs::symlink_metadata(path) {
+        Ok(details) => details,
+        Err(problem) if problem.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(problem) => {
+            return Err(format!("{} cannot be looked at: {problem}", path.display()));
+        }
+    };
+    if !details.file_type().is_dir() {
+        return Ok(());
+    }
+    // What:
+    // When the folder was last changed.
+    // Why:
+    // A young folder may be waiting for its door.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const modified = details.mtime;
+    // ```
+    let modified: SystemTime = details.modified().map_err(|problem| {
+        return format!("{} cannot be looked at: {problem}", path.display());
+    })?;
+    // What:
+    // How long ago the folder was last changed.
+    // Why:
+    // A time in the future is no old folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const age = now - modified;
+    // ```
+    let age: Duration = match now.duration_since(modified) {
+        Ok(age) => age,
+        Err(_) => return Ok(()),
+    };
+    if age < AGE_BEFORE_A_FOLDER_NOBODY_HOLDS_GOES {
+        return Ok(());
+    }
+    // What:
+    // The lock on the old folder,
+    // or `None` when a door holds it.
+    // Why:
+    // The lock stays held until the folder is gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lock = tryLock(path);
+    // ```
+    let lock: File = match lock_folder_for_removal(path) {
+        Ok(Some(lock)) => lock,
+        Ok(None) => return Ok(()),
+        Err(problem) if problem.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(problem) => {
+            return Err(format!("{} cannot be locked: {problem}", path.display()));
+        }
+    };
+    match fs::remove_dir_all(path) {
+        Ok(()) => {}
+        Err(problem) if problem.kind() == io::ErrorKind::NotFound => {}
+        Err(problem) => {
+            return Err(format!("{} cannot be removed: {problem}", path.display()));
+        }
+    }
+    drop(lock);
+    return Ok(());
+}
+
+/// What:
+/// Removes certificate folders older than an hour that nobody holds,
+/// and answers with one sentence for each thing that went wrong.
+/// Why:
+/// A container that never started leaves its folder until the next preparation removes it.
+/// This only tidies up:
+/// whatever goes wrong here must not keep a new container from starting,
+/// so the caller tells the person and goes on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeOldFoldersNobodyHolds(base: string): string[]
+/// ```
+pub fn remove_old_folders_nobody_holds(base: &Path) -> Vec<String> {
     // What:
     // Every entry in the runtime folder of the person.
     // Why:
@@ -261,9 +352,12 @@ pub fn remove_old_folders_nobody_holds(base: &Path) -> Result<(), String> {
     // ```ts
     // const entries = readdirSync(base, { withFileTypes: true });
     // ```
-    let entries = fs::read_dir(base).map_err(|problem| {
-        return format!("{} cannot be looked at: {problem}", base.display());
-    })?;
+    let entries = match fs::read_dir(base) {
+        Ok(entries) => entries,
+        Err(problem) => {
+            return vec![format!("{} cannot be looked at: {problem}", base.display())];
+        }
+    };
     // What:
     // The moment that decides whether a folder is old.
     // Why:
@@ -274,117 +368,25 @@ pub fn remove_old_folders_nobody_holds(base: &Path) -> Result<(), String> {
     // const now = Date.now();
     // ```
     let now: SystemTime = SystemTime::now();
+    let mut problems: Vec<String> = Vec::new();
     for entry in entries {
-        // What:
-        // One entry of the runtime folder.
-        // Why:
-        // Its name and path tell whether it is a certificate folder.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const entry = entries.next();
-        // ```
-        let read_entry = entry.map_err(|problem| {
-            return format!("{} cannot be read: {problem}", base.display());
-        })?;
-        // What:
-        // The name of the entry.
-        // Why:
+        let read_entry = match entry {
+            Ok(read_entry) => read_entry,
+            Err(problem) => {
+                problems.push(format!("{} cannot be read: {problem}", base.display()));
+                continue;
+            }
+        };
         // Only folders whose name begins like ours are looked at.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const name = entry.name;
-        // ```
         let name: String = read_entry.file_name().to_string_lossy().into_owned();
         if !name.starts_with(CERTIFICATE_FOLDER_NAME_BEGINNING) {
             continue;
         }
-        // What:
-        // The path of the certificate folder.
-        // Why:
-        // Its age, kind and contents are checked and it is removed here.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const path = join(base, name);
-        // ```
-        let path: PathBuf = read_entry.path();
-        // What:
-        // What the path names without following a link.
-        // Why:
-        // Only a real folder is removed.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const details = lstatSync(path);
-        // ```
-        let details = match fs::symlink_metadata(&path) {
-            Ok(details) => details,
-            Err(problem) if problem.kind() == io::ErrorKind::NotFound => continue,
-            Err(problem) => {
-                return Err(format!("{} cannot be looked at: {problem}", path.display()));
-            }
-        };
-        if !details.file_type().is_dir() {
-            continue;
+        if let Err(problem) = remove_an_old_folder_nobody_holds(&read_entry.path(), now) {
+            problems.push(problem);
         }
-        // What:
-        // When the folder was last changed.
-        // Why:
-        // A young folder may be waiting for its door.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const modified = details.mtime;
-        // ```
-        let modified: SystemTime = details.modified().map_err(|problem| {
-            return format!("{} cannot be looked at: {problem}", path.display());
-        })?;
-        // What:
-        // How long ago the folder was last changed.
-        // Why:
-        // A time in the future is no old folder.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const age = now - modified;
-        // ```
-        let age: Duration = match now.duration_since(modified) {
-            Ok(age) => age,
-            Err(_) => continue,
-        };
-        if age < AGE_BEFORE_A_FOLDER_NOBODY_HOLDS_GOES {
-            continue;
-        }
-        // What:
-        // The lock on the old folder,
-        // or `None` when a door holds it.
-        // Why:
-        // The lock stays held until the folder is gone.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const lock = tryLock(path);
-        // ```
-        let lock: File = match lock_folder_for_removal(&path) {
-            Ok(Some(lock)) => lock,
-            Ok(None) => continue,
-            Err(problem) if problem.kind() == io::ErrorKind::NotFound => continue,
-            Err(problem) => {
-                return Err(format!("{} cannot be locked: {problem}", path.display()));
-            }
-        };
-        match fs::remove_dir_all(&path) {
-            Ok(()) => {}
-            Err(problem) if problem.kind() == io::ErrorKind::NotFound => {}
-            Err(problem) => {
-                return Err(format!("{} cannot be removed: {problem}", path.display()));
-            }
-        }
-        drop(lock);
     }
-    return Ok(());
+    return problems;
 }
 
 /// What:
