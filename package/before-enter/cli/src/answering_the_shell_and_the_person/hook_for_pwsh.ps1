@@ -311,6 +311,7 @@ function __before_enter_write_below_line([string]$text, [string[]]$lines, [strin
     $output.WriteLine([string]$line)
   }
   $output.Flush()
+  # A prompt function can read this, to tell the same line drawn once more from a new line to type.
   $global:__before_enter_redrawing_prompt = $true
   try {
     [Microsoft.PowerShell.PSConsoleReadLine]::InvokePrompt($null, [Console]::CursorTop)
