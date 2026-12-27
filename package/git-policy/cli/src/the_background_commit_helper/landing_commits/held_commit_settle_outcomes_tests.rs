@@ -57,6 +57,8 @@ fn held() -> Held {
             "{}/.git/refs/heads/main.lock",
             REPOSITORY
         ))],
+        behind: Vec::new(),
+        behind_seqs: Vec::new(),
         created: String::from("2026-11-12T00:00:00+00:00"),
     };
 }

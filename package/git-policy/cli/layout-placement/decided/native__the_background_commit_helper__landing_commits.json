@@ -17,6 +17,12 @@
     "file": "owed_index_exclude_or_stop",
     "why": "It is the wiring between a commit's owed-index repair and its transaction stop, which the commit preparation asks."
   },
+  "native/the_background_commit_helper/landing_commits/held_commit_base_behind.rs": {
+    "crate": "cli",
+    "folder": "landing_commits",
+    "file": "held_commit_base_behind",
+    "why": "It builds the tree a held commit is merged from on the paths it names when it was held behind earlier held commits, so a second pathspec commit of one file does not conflict with the first for ever."
+  },
   "native/the_background_commit_helper/landing_commits/held_commit_settle_the_entries_still_ours.rs": {
     "crate": "cli",
     "folder": "landing_commits",

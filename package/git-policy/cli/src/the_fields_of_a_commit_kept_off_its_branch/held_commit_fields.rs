@@ -12,7 +12,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type Held = { seq; journal; repository; commonDir; gitDir; reference; old; new; commits; index; reflog; locks; created };
+//! type Held = { seq; journal; repository; commonDir; gitDir; reference; old; new; commits; index; reflog; locks; behind; created };
 //! ```
 
 use std::path::PathBuf;
@@ -48,6 +48,11 @@ pub struct Held {
     pub reflog: Vec<u8>,
     /// The locks that stood when the branch write did not happen.
     pub locks: Vec<PathBuf>,
+    /// The held commits of this branch that stood before this one when it was held.
+    pub behind: Vec<String>,
+    /// The batch numbers of the records in `behind`,
+    /// in the same order.
+    pub behind_seqs: Vec<u64>,
     /// When the commit was held,
     /// as ISO 8601.
     pub created: String,

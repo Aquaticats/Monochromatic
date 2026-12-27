@@ -95,6 +95,8 @@ fn held_of(
         // Bytes no text form could carry, so the hexadecimal field is what the reader has to decode.
         reflog: b"commit: caf\xc3\xa9 \xff\n".to_vec(),
         locks: vec![git_dir.join("refs/heads/main.lock")],
+        behind: Vec::new(),
+        behind_seqs: Vec::new(),
         created: String::from("2026-11-09T18:30:54-05:00"),
     };
 }
