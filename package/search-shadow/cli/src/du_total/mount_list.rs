@@ -75,8 +75,7 @@ pub(crate) struct MountEntry {
 /// `const TYPES_COUNTING_OWN_BLOCKS` names the file-system types whose `f_blocks - f_bfree` counts the bytes
 /// of the mounted tree itself.
 /// Why:
-/// Each type here rests on its kernel source or a measurement recorded in
-/// `doc/du-total-from-the-filesystem.md`;
+/// Each type here rests on its kernel source or a measurement recorded in `doc/du-total-from-the-filesystem.md`;
 /// every type not on either list is walked so a shared-storage file system is never answered from another disk's
 /// used bytes.
 ///
