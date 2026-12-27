@@ -6,7 +6,7 @@
 
 import { runCommand, } from './command.ts';
 import { expect, } from './errors.ts';
-import { type Box, } from './image.ts';
+import type { Box, } from './image.ts';
 import { WIDE_WINDOW, } from './layout.ts';
 
 /**

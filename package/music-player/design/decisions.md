@@ -6913,6 +6913,10 @@ also when the player does not play it:
 the list above says what is played,
 while any unreadable file may still have facts to show,
 and without `ffprobe` or a usable answer the dialog says "Unknown" as before.
+The end-to-end suite checks a hanging stand-in `ffprobe`:
+File details shows "Reading the file…" while it runs,
+an ordinary file shows its facts at once,
+and Ctrl+Q or SIGKILL of the app ends the stand-in.
 
 ### D191. UniFFI comes from its makers' newest commit (2026-12-26T23:54:56-05:00)
 

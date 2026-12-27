@@ -8,10 +8,17 @@ import { readFile, } from 'node:fs/promises';
 
 import { runCommand, } from './command.ts';
 import { expect, } from './errors.ts';
-import { processIsAlive, standInPidFrom, waitForStandInPid, } from './ffprobe-stand-in.ts';
+import {
+  processIsAlive,
+  standInPidFrom,
+  waitForStandInPid,
+} from './ffprobe-stand-in.ts';
 import { pathExists, } from './files.ts';
 import { pollUntilDeadline, } from './poll.ts';
-import { STATE_POLL_MS, STATE_TIMEOUT_MS, } from './timing.ts';
+import {
+  STATE_POLL_MS,
+  STATE_TIMEOUT_MS,
+} from './timing.ts';
 
 /**
  Reads the app's exit code recorded by the wrapper.
@@ -71,7 +78,9 @@ export async function endStandInIfAlive(
    The stand-in's process id, or empty when none was written.
    */
   const pid = await standInPidFrom({ pidFile, },);
-  if ((pid === '') || !(await processIsAlive({ pid, },)))
+  if (pid === '')
+    return;
+  if (!(await processIsAlive({ pid, },)))
     return;
   await runCommand({
     command: 'kill',

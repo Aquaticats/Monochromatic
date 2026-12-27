@@ -23,6 +23,7 @@ import {
 } from './ffprobe-stand-in.ts';
 import { WIDE_WINDOW, } from './layout.ts';
 import { pollUntilDeadline, } from './poll.ts';
+import { press, } from './press.ts';
 import type { Session, } from './session.ts';
 import {
   SESSION_READY_MS,
@@ -212,7 +213,15 @@ export async function waitForRingTitle(
     timeoutMs: STATE_TIMEOUT_MS,
     intervalMs: STATE_POLL_MS,
     check: async function ringHasText(): Promise<boolean> {
-      return ringTitleOf(await session.last(),).includes(text,);
+      /**
+       Latest state before the look.
+       */
+      const state = await session.last();
+      /**
+       Title of the row under the ring.
+       */
+      const title = ringTitleOf(state,);
+      return title.includes(text,);
     },
   },);
   expect({

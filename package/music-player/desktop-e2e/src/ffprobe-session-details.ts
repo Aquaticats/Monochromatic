@@ -146,8 +146,12 @@ export async function showOrdinaryFileDetails(session: Session,): Promise<number
    State after the refused dialog closed.
    */
   const afterEscape = await session.last();
-  if (!afterEscape.ring_track_title.includes('ordinary',)) {
-    if (!afterEscape.ring_track_title.includes('refused',)) {
+  /**
+   Title of the row under the ring after the dialog closed.
+   */
+  const ringTitle = afterEscape.ring_track_title;
+  if (!ringTitle.includes('ordinary',)) {
+    if (!ringTitle.includes('refused',)) {
       await session.tap('home',);
       await waitForRingTitle({
         session,
