@@ -815,8 +815,8 @@ fn a_saved_pull_lands_when_the_services_own_hold_on_the_index_ends() {
         .arg("-c")
         .arg(format!("sleep 2; rm -- '{}'", index_lock.display()))
         .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null());
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
     let release_child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut release).expect("the lock release starts");
     let status: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     let status_said: String = String::from_utf8_lossy(&status.stderr).into_owned();
