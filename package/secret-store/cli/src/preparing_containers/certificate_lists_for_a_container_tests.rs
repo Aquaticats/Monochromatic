@@ -10,6 +10,20 @@
 //! ```
 
 /// What:
+/// A length of time.
+/// Why:
+/// The sweep keeps folders younger than an hour.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A number of milliseconds.
+/// ```
+use std::time::{
+    Duration,
+    SystemTime,
+};
+
+/// What:
 /// Files,
 /// folders and links.
 /// Why:
@@ -326,4 +340,76 @@ fn the_folder_is_in_the_runtime_folder() {
         folder_base(person),
         PathBuf::from(format!("/run/user/{person}"))
     );
+}
+
+/// What:
+/// A folder name for a process number no test uses.
+/// Why:
+/// The sweep looks at the name of every certificate folder it finds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const anOldFolderNamed = (base: string, number: number) => join(base, `secret-store-certificates-4294967295-${number}`);
+/// ```
+fn an_old_folder_named(
+    base: &Path,
+    number: u32,
+) -> PathBuf {
+    return base.join(format!("secret-store-certificates-4294967295-{number}"));
+}
+
+/// What:
+/// Sets a folder's modification time two hours back.
+/// Why:
+/// The sweep removes only folders older than an hour.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { utimesSync } from 'node:fs';
+/// ```
+fn make_old(folder: &Path) {
+    // What:
+    // The moment two hours before now.
+    // Why:
+    // It is older than the hour the sweep waits.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    // ```
+    let two_hours_ago: SystemTime = SystemTime::now()
+        .checked_sub(Duration::from_secs(2 * 60 * 60))
+        .expect("the clock is past the start of the computer");
+    // What:
+    // The open handle of the folder.
+    // Why:
+    // Its modification time is set through the handle.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const handle = openSync(folder, 'r');
+    // ```
+    let handle: fs::File = fs::File::open(folder).expect("the folder opens");
+    handle
+        .set_modified(two_hours_ago)
+        .expect("the folder time is set");
+}
+
+/// The next preparation removes an old folder nobody holds
+/// and keeps a young one.
+#[test]
+fn an_old_folder_nobody_holds_is_removed_when_the_next_container_is_prepared() {
+    let base: PathBuf = fixture("certificate-lists-old-folders");
+    let lists = TheTwoLists {
+        ours: b"OURS\n".to_vec(),
+        all_and_ours: b"ALL\n".to_vec(),
+    };
+    let stale: PathBuf = an_old_folder_named(&base, 0);
+    let young: PathBuf = an_old_folder_named(&base, 1);
+    fs::create_dir(&stale).expect("makes a folder");
+    fs::create_dir(&young).expect("makes a folder");
+    make_old(&stale);
+    let _chosen: PathBuf = make_folder_for_one_container(&base, &lists).expect("can be made");
+    assert!(young.exists(), "a young folder stays");
+    assert!(!stale.exists(), "an old folder nobody holds goes");
 }

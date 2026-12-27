@@ -129,6 +129,17 @@ use crate::keeping_secrets_in_files::writing_a_file_in_one_step::{
 };
 
 /// What:
+/// The removal of old folders nobody holds.
+/// Why:
+/// The next container removes folders that a container which never started left behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { removeOldFoldersNobodyHolds } from '../certificate_folder_of_a_container/locks_and_stale_folders_of_certificates.ts';
+/// ```
+use crate::certificate_folder_of_a_container::locks_and_stale_folders_of_certificates::remove_old_folders_nobody_holds;
+
+/// What:
 /// The files in which an image keeps its list of certificate authorities,
 /// written relative to the root of the image.
 /// Why:
@@ -441,6 +452,8 @@ pub fn folder_base(uid: u32) -> PathBuf {
 /// The container mounts this folder at `/dev/secret-store`,
 /// and the door removes it when that container ends,
 /// so each container gets a folder of its own.
+/// Old folders that nobody holds are removed first,
+/// which clears the folder of a container that never started.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -453,6 +466,7 @@ pub fn make_folder_for_one_container(
     if !base.is_dir() {
         return Err(format!("{} is not there", base.display()));
     }
+    remove_old_folders_nobody_holds(base)?;
     let folder: PathBuf = folder_for_one_container(base);
     match fs::symlink_metadata(&folder) {
         Ok(details) if details.file_type().is_dir() => {

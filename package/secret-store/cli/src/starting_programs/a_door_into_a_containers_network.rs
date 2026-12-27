@@ -12,6 +12,17 @@
 //! ```
 
 /// What:
+/// An open file that keeps the lock on the certificates folder.
+/// Why:
+/// Its lock lasts as long as the helper process lives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A file descriptor.
+/// ```
+use std::fs::File;
+
+/// What:
 /// The standard library's part for reading and writing.
 /// Why:
 /// The state comes on standard input and the readiness answer comes through a pipe.
@@ -185,11 +196,12 @@ use crate::starting_programs::what_a_helper_gives_up::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { checkSettingFile, checkCertificatesFolder, removeCertificatesFolder } from './files_and_folders_of_a_container.ts';
+/// import { checkSettingFile, checkCertificatesFolder, lockCertificatesFolder, removeCertificatesFolder } from './files_and_folders_of_a_container.ts';
 /// ```
 use crate::starting_programs::files_and_folders_of_a_container::{
     check_certificates_folder,
     check_setting_file,
+    lock_certificates_folder,
     remove_certificates_folder,
 };
 
@@ -255,6 +267,20 @@ pub fn open_the_door(
     // ```
     let certificates: Option<PathBuf> = match certificates_folder {
         Some(folder) => Some(check_certificates_folder(folder)?),
+        None => None,
+    };
+    // What:
+    // The open handle whose lock keeps the certificates folder for this door.
+    // Why:
+    // The sweep removes only old folders that no door holds,
+    // and the kernel drops this lock when the helper dies in any way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const certificatesLock = certificates ? lockCertificatesFolder(certificates) : undefined;
+    // ```
+    let certificates_lock: Option<File> = match &certificates {
+        Some(folder) => Some(lock_certificates_folder(folder)?),
         None => None,
     };
     // What:
@@ -356,6 +382,7 @@ pub fn open_the_door(
             &names,
             &hosts,
             certificates.as_deref(),
+            certificates_lock,
             pid_number,
             outer_side,
             inner_side,
@@ -376,6 +403,7 @@ pub fn open_the_door(
     drop(inner_side);
     drop(ready_writer);
     drop(pidfd);
+    drop(certificates_lock);
     // What:
     // What the helper wrote before it closed the pipe.
     // Why:
@@ -476,12 +504,37 @@ fn be_the_helper(
     names: &Path,
     hosts: &Path,
     certificates: Option<&Path>,
+    certificates_lock: Option<File>,
     pid_number: u32,
     outer_side: UnixStream,
     inner_side: UnixStream,
     mut ready_writer: std::io::PipeWriter,
     pidfd: OwnedFd,
 ) -> Result<(), String> {
+    // What:
+    // Keeps the lock on the certificates folder for this helper's whole life.
+    // Why:
+    // A sweep must not remove the folder while this helper serves the container,
+    // and ending this process lets the kernel release the lock.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const keepLock = certificatesLock;
+    // ```
+    let held_certificates_lock: Option<File> = certificates_lock;
+    // What:
+    // The number of the open file whose lock is kept.
+    // Why:
+    // Giving up unneeded files must not close the lock of the certificates folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lockFd = keepLock ? keepLock.fd : -1;
+    // ```
+    let lock_fd: libc::c_int = match &held_certificates_lock {
+        Some(file) => file.as_raw_fd(),
+        None => -1,
+    };
     // What:
     // The process that lives in the network of the container.
     // Why:
@@ -547,9 +600,11 @@ fn be_the_helper(
                     "the helper inside the container cannot watch its parent: {problem}"
                 );
             })?;
-            give_up_what_a_helper_does_not_need(&[channel.as_raw_fd()]).map_err(|problem| {
-                return format!("the helper inside the container cannot give up what it does not need: {problem}");
-            })?;
+            give_up_what_a_helper_does_not_need(&[channel.as_raw_fd(), lock_fd]).map_err(
+                |problem| {
+                    return format!("the helper inside the container cannot give up what it does not need: {problem}");
+                },
+            )?;
             return live_in_the_container_network(
                 pid_number,
                 port,
@@ -597,6 +652,7 @@ fn be_the_helper(
             outer_side.as_raw_fd(),
             ready_writer.as_raw_fd(),
             pidfd.as_raw_fd(),
+            lock_fd,
         ])
         .map_err(|problem| {
             return format!("the helper cannot give up what it does not need: {problem}");

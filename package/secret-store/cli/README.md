@@ -356,6 +356,10 @@ and it closes when the container ends.
 It uses the names and hosts files of the container and leaves no file of its own.
 A container with a network of its own has a folder of certificates for itself,
 and that folder is removed when the container ends.
+If a container never starts,
+or its door is killed,
+its folder stays until the next container is prepared;
+that preparation removes folders older than an hour that no door holds.
 A container on the host's network mounts the installed certificate folder instead.
 When the terminal with stand-ins ends while a container still runs,
 the stand-in in it is no longer worth anything:
