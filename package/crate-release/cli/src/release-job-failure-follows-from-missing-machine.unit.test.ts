@@ -7,27 +7,37 @@ import {
 import { recordedReleaseFailedOnMissingArchiveAnnotations } from './fixture/recorded-run-answers.ts';
 import {
   archiveBelongsToBuildJob,
+  isReleaseJobName,
   missingArchiveFromAnnotation,
 } from './release-job-failure-follows-from-missing-machine.ts';
 
 /**
+ Annotations of every job of the recorded run, keyed by job identifier.
+ */
+type AnnotationsByJob = Readonly<Record<string, readonly Readonly<Record<string, unknown>>[]>>;
+
+/**
  Annotation of the release job of run 52088047303, attempt 1, on `monochromatic-chromapm` 0.3.0-alpha.17.
  */
-const recordedAnnotations = recordedReleaseFailedOnMissingArchiveAnnotations as Readonly<
-  Record<string, readonly Readonly<Record<string, unknown>>[]>
->;
+const recordedAnnotations = recordedReleaseFailedOnMissingArchiveAnnotations as AnnotationsByJob;
 const releaseJobAnnotations = recordedAnnotations['161070762581'] ?? [];
 
 /**
- The recorded missing-archive annotation's message, or the empty text when the fixture lacks it.
+ The recorded missing-archive annotation's message.
+
+ @returns the message
+
+ @throws Error when the fixture holds no missing-archive annotation
  */
-const recordedMissingArchiveMessage = releaseJobAnnotations
-  .map(function messageOf(annotation) {
-    return annotation.message;
-  })
-  .find(function namesAnArchive(message) {
-    return (typeof message) === 'string' && message.startsWith('The archive ');
-  }) as string | undefined ?? '';
+function recordedMissingArchiveMessage(): string {
+  for (const annotation of releaseJobAnnotations) {
+    const { message } = annotation;
+    if (((typeof message) === 'string')
+      && message.startsWith('The archive '))
+      return message;
+  }
+  throw new Error('The recorded annotations hold no missing-archive annotation.');
+}
 
 /**
  Archive of the recorded annotation.
@@ -42,21 +52,51 @@ await describe({
       children: [
         it({
           name: 'reads the archive name from the recorded annotation of the release job',
-          fn: () => {
-            expect(missingArchiveFromAnnotation(recordedMissingArchiveMessage)).toBe(recordedArchive);
+          fn: async () => {
+            const lookup = missingArchiveFromAnnotation(recordedMissingArchiveMessage());
+            expect(lookup.found).toBe(true);
+            expect(lookup.found ? lookup.value : '').toBe(recordedArchive);
           },
         }),
         ...[
           { label: 'the message is another refusal', message: 'Something else failed.' },
-          { label: 'the message lacks the prefix', message: recordedMissingArchiveMessage.replace('The archive ', '') },
-          { label: 'the message lacks the suffix', message: recordedMissingArchiveMessage.replace(', so the release is not made. Its build job failed or uploaded nothing; run the failed jobs again.', '') },
-          { label: 'the message lacks the marker', message: recordedMissingArchiveMessage.replace(' is missing from ', ' lacks ') },
-          { label: 'the message names no archive', message: recordedMissingArchiveMessage.replace(recordedArchive, '') },
+          { label: 'the message lacks the prefix', message: recordedMissingArchiveMessage().replace('The archive ', '') },
+          { label: 'the message lacks the suffix', message: recordedMissingArchiveMessage().replace(', so the release is not made. Its build job failed or uploaded nothing; run the failed jobs again.', '') },
+          { label: 'the message lacks the marker', message: recordedMissingArchiveMessage().replace(' is missing from ', ' lacks ') },
+          { label: 'the message names no archive', message: recordedMissingArchiveMessage().replace(recordedArchive, '') },
         ].map(function notMissingArchive({ label, message }) {
           return it({
             name: `reads no archive when ${label}`,
-            fn: () => {
-              expect(missingArchiveFromAnnotation(message)).toBeUndefined();
+            fn: async () => {
+              expect(missingArchiveFromAnnotation(message).found).toBe(false);
+            },
+          });
+        }),
+      ],
+    }),
+    describe({
+      name: isReleaseJobName.name,
+      children: [
+        ...[
+          { label: 'create-release of a crate', jobName: 'create-release (monochromatic-chromapm)' },
+          { label: 'create-release-alpha of a crate', jobName: 'create-release-alpha (monochromatic-chromapm)' },
+        ].map(function releaseJob({ label, jobName }) {
+          return it({
+            name: `accepts ${label}`,
+            fn: async () => {
+              expect(isReleaseJobName(jobName)).toBe(true);
+            },
+          });
+        }),
+        ...[
+          { label: 'a build job', jobName: 'build-binary (monochromatic-chromapm, aarch64-apple-darwin)' },
+          { label: 'a job of another workflow', jobName: 'release' },
+          { label: 'a release job name without its closing parenthesis', jobName: 'create-release (monochromatic-chromapm' },
+        ].map(function otherJob({ label, jobName }) {
+          return it({
+            name: `refuses ${label}`,
+            fn: async () => {
+              expect(isReleaseJobName(jobName)).toBe(false);
             },
           });
         }),
@@ -84,7 +124,7 @@ await describe({
         ].map(function belongs({ label, archive, jobName }) {
           return it({
             name: `accepts ${label}`,
-            fn: () => {
+            fn: async () => {
               expect(archiveBelongsToBuildJob({
                 archive,
                 jobName
@@ -113,10 +153,15 @@ await describe({
             archive: recordedArchive,
             jobName: 'create-release-alpha (monochromatic-chromapm)'
           },
+          {
+            label: 'the build job name holds no crate and target',
+            archive: recordedArchive,
+            jobName: 'build-binary (monochromatic-chromapm)'
+          },
         ].map(function belongsNot({ label, archive, jobName }) {
           return it({
             name: `refuses when ${label}`,
-            fn: () => {
+            fn: async () => {
               expect(archiveBelongsToBuildJob({
                 archive,
                 jobName

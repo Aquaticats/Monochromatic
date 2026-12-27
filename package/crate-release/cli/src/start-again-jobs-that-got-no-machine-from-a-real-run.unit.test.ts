@@ -47,9 +47,26 @@ const recorded = recordedRunReleaseFailedOnMissingArchive as {
 /**
  The recorded annotations, by job identifier.
  */
-const recordedAnnotations = recordedReleaseFailedOnMissingArchiveAnnotations as Readonly<
-  Record<string, unknown>
->;
+type AnnotationsByJob = Readonly<Record<string, unknown>>;
+const recordedAnnotations = recordedReleaseFailedOnMissingArchiveAnnotations as AnnotationsByJob;
+
+/**
+ Read the numeric job identifier out of an annotations request path.
+
+ @param path - path of the request
+
+ @returns the identifier, or the empty text for a path of another request
+ */
+function jobIdFromAnnotationPath(path: string): string {
+  const marker = '/check-runs/';
+  const suffix = '/annotations';
+  if ((!path.includes(marker)) || (!path.endsWith(suffix)))
+    return '';
+  return path.slice(
+    path.indexOf(marker) + marker.length,
+    path.length - suffix.length,
+  );
+}
 
 /**
  A successful call that printed the value as JSON.
@@ -139,9 +156,11 @@ async function follow({
       calls.push(call);
       if (call.args.includes('--method=POST'))
         return json('');
-      const annotation = /\/check-runs\/(\d+)\/annotations$/u.exec(call.args[1] ?? '');
-      if (annotation !== null) {
-        const jobId = annotation[1] ?? '';
+      /**
+       Identifier of the job whose annotations are asked for, or the empty text for another call.
+       */
+      const jobId = jobIdFromAnnotationPath(call.args[1] ?? '');
+      if (jobId !== '') {
         annotationReads.push(jobId);
         return json(annotations[jobId] ?? []);
       }

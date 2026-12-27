@@ -28,6 +28,7 @@ import {
 import { describeDuration } from './publish-results.ts';
 import {
   archiveBelongsToBuildJob,
+  isReleaseJobName,
   missingArchiveFromAnnotation,
 } from './release-job-failure-follows-from-missing-machine.ts';
 import {
@@ -64,6 +65,14 @@ type GhInput = {
     readonly repo?: string;
   };
   readonly run: (call: ProgramCall) => Promise<ProgramResult>;
+};
+
+/**
+ One failed job together with what its annotations read.
+ */
+type FailedJobAnnotations = {
+  readonly job: RunJob;
+  readonly answer: Lookup<readonly string[]>;
 };
 
 /**
@@ -169,15 +178,30 @@ export async function findJobsWithoutMachine({
   const failed = jobsThatDidNotPass(outcome);
   if (failed.length === 0)
     return foundValue([]);
+  /**
+   Jobs whose annotations can explain their failure: one cancelled without a step, or a release job that ran the
+   release action.
+   */
+  const candidates = failed.filter(function couldHaveMissedAMachine(job) {
+    return ((job.conclusion === cancelledJobConclusion)
+      && (job.steps
+        .length
+        === 0))
+      || isReleaseJobName(job.name);
+  });
+  if (candidates.length < failed.length)
+    return foundValue([]);
   // A job without an identifier cannot be asked about, so nothing settles that it missed its machine.
-  if (failed.some(function hasNoIdentifier(job) {
+  if (candidates.some(function hasNoIdentifier(job) {
     return job.databaseId === undefined;
   }))
     return foundValue([]);
   /**
    What the annotations of each such job say.
    */
-  const answers = await Promise.all(failed.map(async function askAbout(job: RunJob) {
+  const answers: readonly FailedJobAnnotations[] = await Promise.all(candidates.map(async function askAbout(
+    job: RunJob,
+  ): Promise<FailedJobAnnotations> {
     return {
       job,
       answer: await readJobAnnotations({
@@ -195,7 +219,10 @@ export async function findJobsWithoutMachine({
    Archives whose release jobs failed because they were missing.
    */
   const missingArchives: string[] = [];
-  for (const { job, answer } of answers) {
+  for (const {
+    job,
+    answer,
+  } of answers) {
     if (!answer.found)
       continue;
     /**
@@ -208,7 +235,11 @@ export async function findJobsWithoutMachine({
     const saysNoMachine = messages.some(function isNoMachine(message) {
       return message === noMachineAnnotation;
     });
-    if (saysNoMachine && (job.conclusion === cancelledJobConclusion) && (job.steps.length === 0)) {
+    if (saysNoMachine
+      && (job.conclusion === cancelledJobConclusion)
+      && (job.steps
+        .length
+        === 0)) {
       withoutMachine.push(job);
       continue;
     }
@@ -220,7 +251,7 @@ export async function findJobsWithoutMachine({
        Archive the message names, when it is the release action's missing-archive refusal.
        */
       const archive = missingArchiveFromAnnotation(message);
-      return archive === undefined ? [] : [archive];
+      return archive.found ? [archive.value] : [];
     });
     if (archives.length > 0) {
       missingArchives.push(...archives);
@@ -234,8 +265,14 @@ export async function findJobsWithoutMachine({
   const unread = answers.find(function wasNotRead({ answer }) {
     return !answer.found;
   });
-  if ((unread !== undefined) && (!unread.answer.found))
-    return missingValue(unread.answer.reason);
+  if (unread !== undefined) {
+    /**
+     Answer of that job.
+     */
+    const { answer: unreadAnswer } = unread;
+    if (!unreadAnswer.found)
+      return missingValue(unreadAnswer.reason);
+  }
   if (withoutMachine.length === 0)
     return foundValue([]);
   /**

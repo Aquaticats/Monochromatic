@@ -20,13 +20,36 @@ import {
   sourcePackageTarget,
   zipArchiveExtension,
 } from './constants.ts';
+import {
+  foundValue,
+  type Lookup,
+  missingValue,
+} from './lookup.ts';
 import { isReleaseVersion } from './version.ts';
 
 /**
- Name of a build job of the publish workflow, as `.github/workflows/cargo-publish.yml` writes it:
- `build-binary (<crate>, <target>)`.
+ Prefix of a build job's name, as `.github/workflows/cargo-publish.yml` writes it before its matrix values.
  */
-const buildBinaryJobNamePattern = /^build-binary \(([^,]+), ([^)]+)\)$/u;
+const buildBinaryJobNamePrefix = 'build-binary (';
+
+/**
+ Separator between the crate and target of a build job's name.
+ */
+const buildJobNameSeparator = ', ';
+
+/**
+ Closing character of a build job's name.
+ */
+const jobNameClosingParenthesis = ')';
+
+/**
+ Starts of the names of the release jobs of `.github/workflows/cargo-publish.yml`, which both run the release action
+ whose missing-archive annotation this module reads.
+ */
+const releaseJobNamePrefixes: readonly string[] = [
+  'create-release (',
+  'create-release-alpha ('
+];
 
 /**
  Crate and target a build job's name carries.
@@ -37,34 +60,69 @@ type BuildJobFacts = {
 };
 
 /**
+ Say whether a job name is one of the release jobs that run the release action.
+
+ @param jobName - job name as GitHub reports it
+
+ @returns true for `create-release (<crate>)` and `create-release-alpha (<crate>)`
+
+ @example
+ ```ts
+ isReleaseJobName('create-release-alpha (monochromatic-chromapm)');
+ ```
+ */
+export function isReleaseJobName(jobName: string): boolean {
+  return releaseJobNamePrefixes.some(function startsWith(prefix) {
+    return jobName.startsWith(prefix) && jobName.endsWith(jobNameClosingParenthesis);
+  });
+}
+
+/**
  Read the crate and target out of a build job's name.
 
  @param jobName - job name as GitHub reports it
 
- @returns the crate and target, or undefined for a job of another name
+ @returns the crate and target, or a miss when the name is no build job's
 
  @example
  ```ts
  buildJobFactsOf('build-binary (monochromatic-chromapm, aarch64-apple-darwin)');
  ```
  */
-function buildJobFactsOf(jobName: string): BuildJobFacts | undefined {
+function buildJobFactsOf(jobName: string): Lookup<BuildJobFacts> {
+  if ((!jobName.startsWith(buildBinaryJobNamePrefix))
+    || (!jobName.endsWith(jobNameClosingParenthesis)))
+    return missingValue('The job name is no build-binary job name.');
   /**
-   Parts of the job name.
+   Text inside the parentheses.
    */
-  const match = buildBinaryJobNamePattern.exec(jobName);
-  if (match === null)
-    return undefined;
+  const inside = jobName.slice(
+    buildBinaryJobNamePrefix.length,
+    jobName.length - jobNameClosingParenthesis.length,
+  );
   /**
-   Crate and target of the match.
+   Position of the separator between the crate and target.
    */
-  const [, crate, target] = match;
-  if ((crate === undefined) || (target === undefined) || (crate === '') || (target === ''))
-    return undefined;
-  return {
+  const separator = inside.indexOf(buildJobNameSeparator);
+  if (separator <= 0)
+    return missingValue('The job name holds no crate and target.');
+  /**
+   Text before the separator.
+   */
+  const crate = inside.slice(
+    0,
+    separator,
+  );
+  /**
+   Text after the separator.
+   */
+  const target = inside.slice(separator + buildJobNameSeparator.length);
+  if ((target === '') || target.includes(buildJobNameSeparator))
+    return missingValue('The job name holds no single target.');
+  return foundValue({
     crate,
     target
-  };
+  });
 }
 
 /**
@@ -72,17 +130,17 @@ function buildJobFactsOf(jobName: string): BuildJobFacts | undefined {
 
  @param message - annotation message as GitHub reports it
 
- @returns the archive's name, or undefined for a message that is not the release action's missing-archive refusal
+ @returns the archive's name, or a miss when the message is not the release action's missing-archive refusal
 
  @example
  ```ts
  missingArchiveFromAnnotation('The archive a-1.0.0-x86_64-unknown-linux-gnu.tar.gz is missing from /assets, so the release is not made. Its build job failed or uploaded nothing; run the failed jobs again.');
  ```
  */
-export function missingArchiveFromAnnotation(message: string): string | undefined {
+export function missingArchiveFromAnnotation(message: string): Lookup<string> {
   if ((!message.startsWith(releaseArchiveMissingAnnotationPrefix))
     || (!message.endsWith(releaseArchiveMissingAnnotationSuffix)))
-    return undefined;
+    return missingValue('The annotation is no missing-archive refusal.');
   /**
    Text between the prefix and the suffix, which names the archive and the folder.
    */
@@ -96,7 +154,7 @@ export function missingArchiveFromAnnotation(message: string): string | undefine
    */
   const markerAt = body.indexOf(releaseArchiveMissingAnnotationMarker);
   if (markerAt <= 0)
-    return undefined;
+    return missingValue('The annotation names no archive before the folder.');
   /**
    Name of the archive before the marker.
    */
@@ -104,7 +162,7 @@ export function missingArchiveFromAnnotation(message: string): string | undefine
     0,
     markerAt,
   );
-  return archive === '' ? undefined : archive;
+  return archive === '' ? missingValue('The annotation names no archive.') : foundValue(archive);
 }
 
 /**
@@ -131,17 +189,28 @@ export function archiveBelongsToBuildJob({
   /**
    Crate and target of the build job.
    */
-  const facts = buildJobFactsOf(jobName);
-  if (facts === undefined)
+  const factsLookup = buildJobFactsOf(jobName);
+  if (!factsLookup.found)
     return false;
+  /**
+   Crate and target of the build job.
+   */
+  const {
+    crate,
+    target,
+  } = factsLookup.value;
   /**
    Start of the archive's name: the job's crate and a hyphen.
    */
-  const nameStart = `${facts.crate}-`;
+  const nameStart = `${crate}-`;
   if (!archive.startsWith(nameStart))
     return false;
   /**
    Read the version out of the archive's name, given its extension suffix.
+
+   @param suffix - end of the archive's name after the version
+
+   @returns the text between the crate and the suffix
    */
   function versionBefore(suffix: string): string {
     return archive.slice(
@@ -149,7 +218,7 @@ export function archiveBelongsToBuildJob({
       archive.length - suffix.length,
     );
   }
-  if (facts.target === sourcePackageTarget) {
+  if (target === sourcePackageTarget) {
     if (!archive.endsWith(sourcePackageExtension))
       return false;
     return isReleaseVersion(versionBefore(sourcePackageExtension));
@@ -157,13 +226,13 @@ export function archiveBelongsToBuildJob({
   /**
    Extension the archive of this target has.
    */
-  const extension = facts.target.includes(archiveExtensionOfTargetMarker)
+  const extension = target.includes(archiveExtensionOfTargetMarker)
     ? zipArchiveExtension
     : gzipArchiveExtension;
   /**
    End of the archive's name: the target and its extension.
    */
-  const targetSuffix = `-${facts.target}${extension}`;
+  const targetSuffix = `-${target}${extension}`;
   if (!archive.endsWith(targetSuffix))
     return false;
   return isReleaseVersion(versionBefore(targetSuffix));
