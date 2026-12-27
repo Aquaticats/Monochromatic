@@ -41,7 +41,8 @@ import {
   restoreBackups,
   writeJsonAtomic,
 } from './migrate-files.ts';
-import { cleanBashrc, } from './migrate-bashrc.ts';
+import { existingShellStartFiles, } from './migrate-shell-files.ts';
+import { cleanStartFiles, } from './migrate-start-files.ts';
 
 /**
  Mode for the rewritten Pi config.
@@ -157,9 +158,16 @@ async function runMigration(): Promise<void> {
     name: backupDirectoryName(),
   },);
   /**
-   Local value for bashrcPath.
+   Existing shell start files of bash, zsh, fish and PowerShell 7.
    */
-  const bashrcPath = `${home}/.bashrc`;
+  const startFiles = await existingShellStartFiles({
+    home,
+    environment: process.env,
+  },);
+  /**
+   Labels of the shell start files this migration changes, empty when none changes.
+   */
+  const changedStartFiles: string[] = [];
   /**
    Local value for backedUp.
    */
@@ -169,7 +177,9 @@ async function runMigration(): Promise<void> {
       piConfigPath,
       legacyConfigPath,
       storePath,
-      bashrcPath,
+      ...startFiles.map(function pathOfFile(file,) {
+        return file.path;
+      },),
     ],
   },);
 
@@ -207,10 +217,10 @@ async function runMigration(): Promise<void> {
     }
     if (legacyConfig.present)
       await rm(legacyConfigPath,);
-    await cleanBashrc({
-      bashrcPath,
+    changedStartFiles.push(...await cleanStartFiles({
+      startFiles,
       storePath,
-    },);
+    },));
   }
   catch (error: unknown) {
     await restoreBackups({
@@ -220,9 +230,15 @@ async function runMigration(): Promise<void> {
     throw error;
   }
 
+  /**
+   Names of the shell start files the migration changed, or `none`.
+   */
+  const cleanedStartFiles = changedStartFiles.length > 0
+    ? changedStartFiles.join(', ',)
+    : 'none';
   console.log(
     `migration: store updated; Pi credentials removed; ${legacyConfig.present ? 'legacy file removed' : 'no legacy file'}; `
-      + `.bashrc cleaned; backups: ${backupDir}`,
+      + `start files cleaned: ${cleanedStartFiles}; backups: ${backupDir}`,
   );
 }
 
