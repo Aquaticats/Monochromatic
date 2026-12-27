@@ -1,0 +1,155 @@
+//! What:
+//! The hook text of each shell and the shell code that applies variables.
+//! Why:
+//! The hooks are files of their own so each shell's checker can read them,
+//! and values become shell text only here.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export const hookText = (shell: Shell): string => shell === 'bash' ? BASH : shell === 'zsh' ? ZSH : FISH;
+//! ```
+
+/// The bash hook,
+/// loaded at build time.
+const BASH_HOOK: &str = include_str!("../hooks/hook_for_bash.bash");
+/// The zsh hook,
+/// loaded at build time.
+const ZSH_HOOK: &str = include_str!("../hooks/hook_for_zsh.zsh");
+/// The fish hook,
+/// loaded at build time.
+const FISH_HOOK: &str = include_str!("../hooks/hook_for_fish.fish");
+
+/// What:
+/// The three shells that load a hook.
+/// Why:
+/// Each has its own start file,
+/// prompt hook and quoting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Shell = 'bash' | 'zsh' | 'fish';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Shell {
+    /// The Bourne Again shell.
+    Bash,
+    /// The Z shell.
+    Zsh,
+    /// The friendly interactive shell.
+    Fish,
+}
+
+/// What:
+/// Reads a shell by its name.
+/// Why:
+/// The command line and the hidden apply command name it as text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const shellFromName = (name: string): Shell | undefined => ({ bash: 'bash', zsh: 'zsh', fish: 'fish' } as const)[name];
+/// ```
+pub fn shell_from_name(name: &str) -> Option<Shell> {
+    return match name {
+        "bash" => Some(Shell::Bash),
+        "zsh" => Some(Shell::Zsh),
+        "fish" => Some(Shell::Fish),
+        _ => None,
+    };
+}
+
+/// What:
+/// The hook text for a shell.
+/// Why:
+/// `folder-variables hook bash` prints this,
+/// and the person's start file loads it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hook_text(shell: Shell): string
+/// ```
+pub fn hook_text(shell: Shell) -> &'static str {
+    return match shell {
+        Shell::Bash => BASH_HOOK,
+        Shell::Zsh => ZSH_HOOK,
+        Shell::Fish => FISH_HOOK,
+    };
+}
+
+/// What:
+/// One text as a single-quoted shell word.
+/// Why:
+/// Values with spaces,
+/// quotes,
+/// `$()` ,
+/// backticks and line breaks must stay plain text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function quote(shell: Shell, text: string): string
+/// ```
+pub fn quote(
+    shell: Shell,
+    text: &str,
+) -> String {
+    return match shell {
+        Shell::Bash | Shell::Zsh => {
+            let escaped: String = text.replace('\'', "'\\''");
+            format!("'{escaped}'")
+        }
+        Shell::Fish => {
+            let mut escaped: String = String::new();
+            for character in text.chars() {
+                match character {
+                    '\\' => escaped.push_str("\\\\"),
+                    '\'' => escaped.push_str("\\'"),
+                    other => escaped.push(other),
+                }
+            }
+            format!("'{escaped}'")
+        }
+    };
+}
+
+/// What:
+/// The shell line that sets a variable to a finished value.
+/// Why:
+/// The hook's helper records what was there before and restores it on leaving.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const putLine = (shell: Shell, name: string, value: string) => `__folder_variables_put ${quote(shell, name)} ${quote(shell, value)}\n`;
+/// ```
+pub fn put_line(
+    shell: Shell,
+    name: &str,
+    value: &str,
+) -> String {
+    return format!(
+        "__folder_variables_put {} {}\n",
+        quote(shell, name),
+        quote(shell, value)
+    );
+}
+
+/// What:
+/// The shell line that appends a finished text with its separator.
+/// Why:
+/// The hook adds it behind the value the shell holds and removes exactly it on leaving.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const appendLine = (shell: Shell, name: string, text: string, separator: string) => `__folder_variables_append ${quote(shell, name)} ${quote(shell, text)} ${quote(shell, separator)}\n`;
+/// ```
+pub fn append_line(
+    shell: Shell,
+    name: &str,
+    text: &str,
+    separator: &str,
+) -> String {
+    return format!(
+        "__folder_variables_append {} {} {}\n",
+        quote(shell, name),
+        quote(shell, text),
+        quote(shell, separator)
+    );
+}

@@ -241,7 +241,7 @@ impl Pattern {
         kind: Kind,
         home: &str,
     ) -> Result<Pattern, PatternProblem> {
-        return Pattern::build(written, kind, home, true, true, true);
+        return Pattern::build(written, kind, home, true, true, true, false);
     }
 
     /// What:
@@ -262,7 +262,7 @@ impl Pattern {
         kind: Kind,
         home: &str,
     ) -> Result<Pattern, PatternProblem> {
-        return Pattern::build(written, kind, home, false, false, false);
+        return Pattern::build(written, kind, home, false, false, false, true);
     }
 
     /// What:
@@ -282,6 +282,7 @@ impl Pattern {
         refuse_bare_dot: bool,
         refuse_strangers: bool,
         require_full_path: bool,
+        dot_matches_new_line: bool,
     ) -> Result<Pattern, PatternProblem> {
         let is_a_path: bool = matches!(kind, Kind::Program | Kind::Folder);
         if require_full_path && is_a_path && !written.starts_with('/') && !written.starts_with("~/")
@@ -326,6 +327,7 @@ impl Pattern {
         };
         let built: Result<Regex, regex::Error> = RegexBuilder::new(&format!("^(?:{full})$"))
             .case_insensitive(matches!(kind, Kind::Site | Kind::Header))
+            .dot_matches_new_line(dot_matches_new_line)
             .build();
         return match built {
             Ok(regex) => Ok(Pattern {

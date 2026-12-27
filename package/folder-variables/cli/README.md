@@ -1,0 +1,198 @@
+# folder-variables
+
+EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
+
+Sets a project's variables after `cd`,
+only as far as the person's allowed pairs of whole-text patterns permit.
+Folders on `PATH` stay with `chromapm`,
+and this program never touches `PATH`.
+
+It is the small `cd` variable manager the owner asked for.
+The design is in `doc/planning/variables-that-a-folder-sets-after-cd.md`.
+
+## What a person sees
+
+A project says what it wants in `.folder-variables.jsonc`:
+
+```jsonc
+// ~/work/some-project/.folder-variables.jsonc
+{
+  "HCLOUD_LOCATION": "nbg1",
+  "TEST_DATABASE": "app_${USER}",
+  "KUBECONFIG": "${configDir}/kubeconfig.yaml",
+  "NODE_OPTIONS": { "append": "--max-old-space-size=4096", "separator": " " }
+}
+```
+
+The person says once what any project may set,
+in `~/.config/folder-variables/allowed.jsonc`:
+
+```jsonc
+{
+  "allowed": [
+    { "name": ["HCLOUD_LOCATION"], "value": ["[a-z]{3}[0-9]"], "in": ["~/work/.*"] },
+    {
+      "name": ["ACLOUDVENDOR_PROFILE", "BCLOUDVENDOR_PROFILE"],
+      "value": ["production", "staging"],
+      "in": ["~/work/customer-a", "~/work/customer-b"]
+    },
+    { "name": ["APP_ENV"], "value": ["prod", "abTesting"], "in": ["~/work/live/.*"] },
+    { "name": ["APP_ENV"], "value": ["abTesting", "staging"], "in": ["~/work/dev/.*"] }
+  ]
+}
+```
+
+Every entry has three lists of regexes:
+names,
+values and folders.
+A single text in place of a list and an empty list are mistakes.
+Every name of an entry goes with every one of its values,
+so names stand together only when they may have the same values.
+`~` at the beginning of a folder pattern is the person's home folder,
+and `.*` lets an entry count everywhere.
+
+An entry fits when one of its names,
+one of its values and one of its folders all fit.
+All three are regexes that have to fit the whole text.
+Several entries with the same name add up,
+and none takes away what another allows.
+Where two entries cover one folder,
+the values of both count.
+One entry that fits completely is enough:
+a value of one entry never goes with a folder of another.
+The folder that is checked is the real path of the folder that holds the project's file,
+so a link that points at another project does not make that project count.
+The nearest `.folder-variables.jsonc` from the current folder upwards counts,
+and only that one.
+
+After `cd` into the project an allowed variable is set,
+and after leaving it is what it was before.
+A variable the person changed meanwhile stays as they left it.
+A value that no entry allows is not set,
+and the terminal says so once and shows the line that would allow exactly this name and value here,
+with every regex sign escaped.
+The program never writes the allowed file.
+Without the allowed file nothing is ever set,
+and with a mistake in either file nothing is set and the terminal names the line.
+`PATH` is never set,
+and the message says that `chromapm` adds folders.
+
+Some names make programs run other code,
+and some lead a connection somewhere else.
+A pair counts for one of them only when its name list names it letter by letter as an item of its own,
+so `.*` and `LD_.*` do not open that door by accident.
+The lists include the dynamic linker,
+shells,
+git,
+ssh,
+Node.js,
+Python,
+Perl,
+Ruby,
+Java,
+make,
+less,
+editors and pagers,
+build tools,
+proxies and their small spellings,
+certificate lists,
+package registries and indexes,
+Git configuration,
+cloud endpoints,
+container and Kubernetes configuration.
+`folder-variables doctor` names a value pattern that fits every text,
+and a dot in a name or value pattern that is not written `[.]`;
+the pair still counts.
+
+## What a value can be
+
+A value is either a text or an object with `append` and `separator`.
+
+Inside a text,
+`${NAME}` stands for the variable as it was before the project,
+and `${configDir}` always stands for the real folder that holds the project's file,
+even when a variable named `configDir` is set.
+Other variables of the same file are not seen,
+and nothing carries over from one project into the next.
+There are no commands,
+functions or default values.
+A dollar sign means something only before a brace,
+and `$${NAME}` stands for the plain text `${NAME}`.
+What was inserted is never scanned again for more `${...}`.
+The allowed value pattern checks the finished text,
+so a key copied from another variable is checked too.
+When a variable to insert is not set,
+nothing is set for that name and the terminal says which one is missing.
+Messages show the text of the project's file and never what was inserted,
+except for the project's folder.
+The suggested line leaves a gap in words,
+such as `<what USER may be>`,
+and the person narrows it.
+
+The append form puts text behind what is there,
+with `separator` between them:
+a space,
+a colon,
+a comma or a semicolon.
+When the variable was empty or not there,
+the text stands alone.
+The allowed value pattern checks only the new text after inserting.
+On leaving,
+exactly that text is taken out once and the rest stays,
+also when the person added something meanwhile;
+when nothing else is left and the variable was not there before,
+it is unset.
+When the text is no longer there,
+nothing is touched.
+There is no `prepend`:
+what stands in front of a list of folders wins over the person's own,
+so whoever needs that writes the whole value with `${configDir}` and `${NAME}`,
+and the pattern has to fit the whole value then.
+
+## Loading the hook
+
+Put `folder-variables` into a folder on `PATH`,
+then load the hook at the end of the start file of the shell:
+
+```sh
+# ~/.bashrc
+eval "$(folder-variables hook bash)"
+```
+
+```sh
+# ~/.zshrc
+eval "$(folder-variables hook zsh)"
+```
+
+```fish
+# ~/.config/fish/config.fish
+folder-variables hook fish | source
+```
+
+The hook calls what was there before when it wraps `cd`;
+another hook that wraps `cd` works in either load order.
+It keeps a person's `PROMPT_COMMAND` and `fish_prompt`,
+and `set -e`,
+`set -u` and `pipefail` in bash.
+A prompt without a change starts no program:
+the hook checks only the folder and the times of the two files with shell builtins.
+The program starts only when the folder or one of the two files changed.
+
+## `folder-variables doctor`
+
+`doctor` changes nothing and reports in two parts.
+First it names what is not in order:
+the hook is not loaded in this terminal,
+a file cannot be read or has a mistake with its line,
+or a pattern allows more than it seems.
+Those make it end with status 1.
+Then it says what the project of the current folder gets,
+what it does not get and why,
+which entry allowed each value,
+and for every name of the project's file which value patterns it may have here.
+A value that is not allowed is no fault and does not change the exit status.
+
+## What it does not protect against
+
+A program that already runs as the person can change the person's allowed file.
+That is not something this protects against.

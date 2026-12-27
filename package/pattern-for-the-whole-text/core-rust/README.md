@@ -27,7 +27,8 @@ and `~` stands for the home folder in a path.
   such as `[^.]+[.]com`,
 - a program or folder path that does not start at the top folder or at the home folder.
 
-`Pattern::read_permissive` checks only that the text is a regular expression.
+`Pattern::read_permissive` checks only that the text is a regular expression,
+and a dot in it also fits a line break.
 It still keeps the flags of the pattern:
 whether a bare dot is inside,
 what its meaning can end with,

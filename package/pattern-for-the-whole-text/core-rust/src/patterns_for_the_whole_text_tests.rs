@@ -213,6 +213,7 @@ fn a_permissive_pattern_is_read_and_its_flags_reported() {
     let broad: Pattern =
         Pattern::read_permissive(".*", Kind::Field, "/home/a.b").expect("a regex is accepted");
     assert!(broad.fits("anything"));
+    assert!(broad.fits("a\nb"));
     assert!(broad.has_a_bare_dot());
     assert!(broad.allows_any_text());
     let filled: Pattern =
