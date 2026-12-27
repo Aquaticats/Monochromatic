@@ -160,7 +160,7 @@ fn webm_io_probe() {
             let p = path();
             let before = rchar();
             let mut player = crate::read_ahead::ReadAhead::default();
-            let held = player.play(&p);
+            let held = player.play_checked(&p, None).expect("held");
             let mut source = crate::decode::open_heard(&p, held.clone()).expect("open held");
             decode_seconds(&mut source, 10.0);
             report(
@@ -200,20 +200,34 @@ fn webm_io_probe() {
                 let before_next = rchar();
                 player.fetch_next(&next);
                 let start = Instant::now();
+                let mut last_next = 0_usize;
+                let mut stable_next = Instant::now();
                 loop {
                     let Some(next_file) = player.held_file_of(&next) else {
                         break;
                     };
-                    if next_file.is_whole() || start.elapsed() > Duration::from_secs(30) {
-                        eprintln!(
-                            "PROBE next whole={} held={}",
-                            next_file.is_whole(),
-                            next_file.held_bytes()
-                        );
+                    let now_next = next_file.held_bytes();
+                    if now_next != last_next {
+                        last_next = now_next;
+                        stable_next = Instant::now();
+                    } else if stable_next.elapsed() > Duration::from_secs(1) {
                         break;
                     }
-                    std::thread::sleep(Duration::from_millis(100));
+                    if next_file.is_whole() || start.elapsed() > Duration::from_secs(30) {
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_millis(10));
                 }
+                let next_file = player.held_file_of(&next);
+                eprintln!(
+                    "PROBE next whole={} held={}",
+                    next_file
+                        .as_ref()
+                        .is_some_and(|file| return file.is_whole()),
+                    next_file
+                        .as_ref()
+                        .map_or(0, |file| return file.held_bytes())
+                );
                 report("next_after_play_held", before_next);
             }
         }
@@ -221,7 +235,7 @@ fn webm_io_probe() {
             let p = path();
             let before = rchar();
             let mut player = crate::read_ahead::ReadAhead::default();
-            let held = player.play(&p);
+            let held = player.play_checked(&p, None).expect("held");
             std::thread::sleep(Duration::from_millis(500));
             report(
                 &format!(
@@ -236,7 +250,7 @@ fn webm_io_probe() {
             let p = path();
             let before = rchar();
             let mut player = crate::read_ahead::ReadAhead::default();
-            let held = player.play(&p);
+            let held = player.play_checked(&p, None).expect("held");
             let mut source = crate::decode::open_heard(&p, held.clone()).expect("open held");
             let duration = source.spec().duration_secs;
             let middle = if duration.is_finite() && duration > 2.0 {
