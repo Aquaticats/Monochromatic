@@ -23405,9 +23405,12 @@ and cannot be disabled or assigned a severity through repository config.
   (`git commit --message <text> -- <paths>`).
   The staging start whose words this reads runs under the C locale,
   so the finding appears whatever language the person's shell asks for,
-  and a token that itself holds Git's closing wording is named whole
+  and a token that itself holds Git's closing wording
+  (`x' did not match any files`) is named whole,
+  because only a wording that ends Git's line closes the refusal
   (`commit_pathspec_matching_nothing.rs`,
-  `private_index_request.rs`).
+  `private_index_request.rs`,
+  `caller_pathspec_request`).
   Every other failure of that staging start keeps its engine-failure report
   (issue 6283).
   The twenty commits that stopped inside that staging on 2026-11-10,
@@ -27827,19 +27830,9 @@ For injected commit-only semantics:
     A pathspec whose elements match no entry of the private index is refused as native Git refuses it:
     the `git add --update` start fails before anything lands,
     and its "pathspec ... did not match any files" sentence is reported as
-    the `explicit-path-commit/pathspec-matches-nothing` finding (see "Core finding event"),
-    which names the token the caller wrote and,
-    when that token begins with a hyphen,
-    says that options belong before `--` (`git commit --message <text> -- <paths>`).
-    A token that itself holds Git's closing wording
-    (`x' did not match any files`) is named whole,
-    because only a wording that ends Git's line closes the refusal.
-    Every other failure of that start stays an engine failure (`commit_pathspec_matching_nothing.rs`;
-    issue 6283).
-    The start whose sentence this is runs under `LC_ALL=C`,
-    so the reading holds under any locale the person's shell asks for
-    (`private_index_request.rs`,
-    `caller_pathspec_request`).
+    the `explicit-path-commit/pathspec-matches-nothing` finding,
+    which names the token the caller wrote and gives the `--` advice
+    (see [Core finding event](#core-finding-event)).
     An empty pathspec file stages nothing,
     as native Git commits nothing for one.
     A pathspec file with more bytes than one command line may carry is passed as a file with `git add --update`,
@@ -32812,42 +32805,17 @@ Wrapper-added latency for every forwarded real Git command must remain strictly 
 
 What a commit made through the wrapper adds over the same commit made with native Git is at most the larger of
 `5,000 ms` and twice native Git's own time for it,
-so a commit real Git takes 50 ms to make may gain five seconds,
-and one it takes 30 s to make under disk pressure may gain 60 s.
-The bound holds for each commit,
-not for a percentile of them.
-It is the owner's change of 2026-11-12,
-"The five-second rule is changed":
-"Change the 5s rule to max(5s,
-double what native git takes)",
-read as the extra over real Git.
-The requirements it replaces were the flat 5,000 ms,
-which is what the owner set on 2026-11-01:
-
-> " 5-second bound on wrapped commands" - there is never a 5s bound on wrapped commands.
-> The measure is always just commits vs native git should not take 5s longer.
-
-A wrapper time alone says nothing under this rule:
-every wrapper commit is measured beside a native Git commit of the same change set,
-in the same repository,
-under the same conditions,
-alternating with it.
-The `native.perf` task judges a commit by this rule:
-each paired round's added time against `max(5,000 ms, 2 x that round's native time)`,
-and a round over it is named with the round,
-its added time and that round's native time,
-so a run that fails says which commit and what real Git took for it.
-Every round is judged,
-so a commit arm whose worst round is inside its own bound passes even where its p95 delta is over 5,000 ms,
-and an arm real Git made in 50 ms still fails at a 5,000 ms delta.
-This is the only latency requirement on a commit;
-no wrapped command has to finish within a fixed time.
-
-The 5-second kill in the binary tests (`TIME_BOUND_SECONDS`) is a hang guard of the test harness,
-not this requirement.
-The `native.perf` task enforces both latency requirements:
-the forwarded bound on the added p95 of each forwarded command,
-and the commit bound on the maximum paired delta of each commit arm.
+for each commit and not for a percentile of them.
+The `native.perf` task enforces both latency requirements,
+the forwarded bound on the added p95 of each forwarded command
+and the commit bound on the maximum paired delta of each commit arm,
+and no wrapped command has to finish within a fixed time.
+[Latency requirements](README.md#latency-requirements) in `README.md`
+gives the owner's change of 2026-11-12 that made this rule the bound it is,
+the owner's words of 2026-11-01 that it replaced,
+the examples,
+the pairing rule of each measurement,
+and the hang guard of the binary tests.
 
 Explicit dry runs bypass manual-push policies.
 Pure ref deletion is clean.
