@@ -7,8 +7,6 @@
 //!      `nativeWarmTrack` writes what it measures into the private cache,
 //!           and a folder that can be written must be the only place for levels.
 
-/// Import the cause classification of open errors.
-use crate::error::PlayerErrorCause;
 /// Import the helper that runs a body with a usable `Env`.
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -53,6 +51,8 @@ use crate::{
     decode,
     truepeak,
 };
+/// Import the cause classification of open errors.
+use crate::error::PlayerErrorCause;
 /// Import the calling convention types.
 /// What:
 ///     `Env` is the handle for calling into Java,

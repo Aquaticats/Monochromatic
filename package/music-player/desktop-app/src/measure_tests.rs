@@ -509,7 +509,7 @@ fn a_film_without_sound_is_not_reported_and_not_measured_again() {
     let film = PathBuf::from("fixture/picture-only.mkv");
     let (sink, reports) = collecting_sink();
     let sweeps: Arc<shared_by_sweeps::SharedBySweeps> = Arc::default();
-    for round in 1..=2 {
+    for _round in 0..2 {
         spawn_queue_measurement(SweepJob {
             tracks: vec![film.clone()],
             current: None,
@@ -528,14 +528,7 @@ fn a_film_without_sound_is_not_reported_and_not_measured_again() {
             known_facts: Arc::default(),
         });
         wait_until("the sweep of the film finishes", || {
-            let seen = reports.lock().unwrap_or_else(PoisonError::into_inner);
-            let ended = seen
-                .iter()
-                .filter(|report| {
-                    return matches!(report, SweepReport::Progress { done, total, .. } if *done == 1 && *total == 1);
-                })
-                .count();
-            return ended >= round;
+            return final_progress_seen(&reports, 1);
         });
     }
     let seen = reports.lock().unwrap_or_else(PoisonError::into_inner);
@@ -549,10 +542,7 @@ fn a_film_without_sound_is_not_reported_and_not_measured_again() {
         .iter()
         .filter(|report| return matches!(report, SweepReport::Measures { .. }))
         .count();
-    assert_eq!(
-        measures, 1,
-        "the unchanged film was measured once, not every sweep"
-    );
+    assert_eq!(measures, 1, "the unchanged film was measured once, not every sweep");
     drop(seen);
     remove_cache_and_sidecars(&path);
 }

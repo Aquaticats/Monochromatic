@@ -108,7 +108,9 @@ pub(super) fn fail_load<O: AudioOutput>(
     control.start_frame.store(0, Ordering::Release);
     control.frames_played.store(0, Ordering::Release);
     control.duration_ms.store(0, Ordering::Release);
-    control.failed_cause.store(cause.code(), Ordering::Release);
+    control
+        .failed_cause
+        .store(cause.code(), Ordering::Release);
     control
         .failed_load
         .store(state.loads_handled, Ordering::Release);

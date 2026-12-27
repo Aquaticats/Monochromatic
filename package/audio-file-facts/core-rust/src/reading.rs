@@ -147,7 +147,7 @@ pub fn read_facts(
 
     let has_moving_picture = tracks
         .iter()
-        .any(|track| return track.track_type() == Some(TrackType::Video));
+        .any(|track| track.track_type() == Some(TrackType::Video));
     let sound_bit_rate_bps = match audio_params {
         Some(params) => pcm_bit_rate_bps(
             params.codec,

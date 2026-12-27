@@ -14,10 +14,10 @@ use super::tracks_taken_by_sweeps::TracksTaken;
 use crate::sweep_report::FileStamp;
 /// The sign that what is heard goes first.
 use crate::what_is_heard_goes_first::HeardFirst;
-/// Import the path map of files known to have no sound.
-use std::collections::HashMap;
 /// Import borrowed paths.
 use std::path::Path;
+/// Import the path map of files known to have no sound.
+use std::collections::HashMap;
 /// Import shared ownership.
 use std::sync::{
     Arc,
@@ -141,9 +141,7 @@ impl SharedBySweeps {
         time_nanos: i128,
     ) -> bool {
         let known = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.silent_files);
-        return known
-            .get(path)
-            .is_some_and(|record| return *record == (size, time_nanos));
+        return known.get(path).is_some_and(|record| *record == (size, time_nanos));
     }
 
     /// Remembers a file as having no sound at this size and time.
@@ -153,19 +151,14 @@ impl SharedBySweeps {
         size: u64,
         time_nanos: i128,
     ) {
-        let mut known =
-            crate::mutex_poison_recovery::lock_recovering_from_poison(&self.silent_files);
+        let mut known = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.silent_files);
         known.insert(path.to_path_buf(), (size, time_nanos));
     }
 
     /// Forgets a file that opened and measured,
     /// so a later version can be tried.
-    pub(crate) fn forget_silent(
-        &self,
-        path: &Path,
-    ) {
-        let mut known =
-            crate::mutex_poison_recovery::lock_recovering_from_poison(&self.silent_files);
+    pub(crate) fn forget_silent(&self, path: &Path) {
+        let mut known = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.silent_files);
         known.remove(path);
     }
 }

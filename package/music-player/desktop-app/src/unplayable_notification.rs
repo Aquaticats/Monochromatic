@@ -228,8 +228,7 @@ impl UnplayableNotifier {
             }
             crate::command::Update::NoSound(paths) => {
                 crate::walked::note(paths.len());
-                self.thread
-                    .send(Input::NoSound(std::sync::Arc::clone(paths)));
+                self.thread.send(Input::NoSound(std::sync::Arc::clone(paths)));
             }
             crate::command::Update::Measures(measures) => self.measured(measures),
             // `_` is every other kind, which says nothing about a file that cannot be played.

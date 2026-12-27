@@ -2597,7 +2597,7 @@ A file that could not be decoded is tried again at the next start and whenever t
 and it is reported once,
 in plain words,
 with no retry button.
-A file that has no sound is neither reported nor tried again.
+A file that has no sound is neither reported nor tried again (D193).
 
 Both measuring jobs take their thread count from the phone state (`severalMayMeasure`):
 the charging sweep uses one thread for every core while nobody uses the phone
