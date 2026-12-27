@@ -14,6 +14,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import type { ExecResult, } from '../../exec.ts';
+import { hostCommandFailureDetail, } from '../hosts/host-command-failure-detail.ts';
 import { runMacGuestSsh, } from './mac-guest-ssh-transport.ts';
 import { describeWindowsGuestSshFailure, } from './windows-guest-ssh-failure.ts';
 import { captureWindowsGuestScreen, } from './windows-guest-screendump.ts';
@@ -235,7 +236,7 @@ Write-Output 'KEY_INSTALLED'`;
   },);
   if ((result.exitCode !== 0) || (!result.stdout
     .includes('KEY_INSTALLED',))) {
-    throw new Error(`installing the machine's key in its Windows guest on host ${alias} failed with status ${String(result.exitCode,)}`,);
+    throw new Error(`installing the machine's key in its Windows guest on host ${alias} failed with status ${String(result.exitCode,)}${hostCommandFailureDetail(result,)}`,);
   }
   return publicKey;
 }
