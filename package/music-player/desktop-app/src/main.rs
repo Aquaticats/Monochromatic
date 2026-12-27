@@ -283,7 +283,6 @@ mod test_modules;
 pub(crate) use test_modules::{
     scale_library_tests,
     test_scratch,
-    time_limits_for_tests,
     ui_focus_ring_tests,
     ui_render_support,
     ui_test_shortcuts,

@@ -69,7 +69,7 @@ fn written_so_far(library: &MusicFolderLibrary) -> usize {
     let (reached, served) = std::sync::mpsc::channel();
     library.say_when_written(reached).expect("barrier");
     served
-        .recv_timeout(crate::refresh_test_support::HANG_LIMIT)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the worker served the batch");
     return library
         .take_events()
@@ -137,7 +137,7 @@ fn a_write_on_a_silent_drive_holds_no_batch_up_and_no_second_write_follows_it() 
                 waiting_for_the_drive
                     .lock()
                     .expect("release")
-                    .recv_timeout(crate::refresh_test_support::HANG_LIMIT)
+                    .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
                     .expect("released");
             }
             return Ok(());

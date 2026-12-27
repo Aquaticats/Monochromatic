@@ -11,17 +11,19 @@
 //! export class GraphicsCards { names(): Map<string, string>; read(sheet: Sheet): void }
 //! ```
 
-/// The description of a line and the places of the groups.
+/// The description of a line and the place of its first graph.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type FirstGraph, type Line, type Unit, place } from './a_line.ts';
+/// import { type FirstGraph, FirstPlace, type Line, Part, Shows, type Unit } from './a_line.ts';
 /// ```
 use crate::a_line::{
     FirstGraph,
+    FirstPlace,
     Line,
+    Part,
+    Shows,
     Unit,
-    place,
 };
 /// The number after names that are there more than once.
 ///
@@ -255,7 +257,7 @@ fn memory_line(
             key: format!("graphics/{address}/memory"),
             title: format!("{name} memory"),
             stacked: false,
-            place: place::GRAPHICS_MEMORY,
+            place: FirstPlace::of(Part::GraphicsCard, address, Shows::Amount),
         },
     };
 }
@@ -283,7 +285,7 @@ fn put(
                     key: format!("graphics/{address}/use"),
                     title: format!("{name} use"),
                     stacked: false,
-                    place: place::GRAPHICS_USE,
+                    place: FirstPlace::of(Part::GraphicsCard, address.as_str(), Shows::Use),
                 },
             },
             Reading {

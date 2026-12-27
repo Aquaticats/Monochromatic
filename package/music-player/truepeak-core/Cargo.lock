@@ -220,6 +220,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-waiting-in-tests"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "ntapi"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -396,6 +400,7 @@ dependencies = [
  "arc-swap",
  "getrandom",
  "monochromatic-time-growth-with-input-size",
+ "monochromatic-waiting-in-tests",
  "sha2",
  "sysinfo",
  "tracing",

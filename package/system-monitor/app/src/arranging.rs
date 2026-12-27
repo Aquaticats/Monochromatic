@@ -74,7 +74,7 @@ pub fn show_total(
 /// What:
 ///     Gives these graphs a width,
 ///     a height or both,
-///     in tenths of the page.
+///     in twelfths of the page.
 pub fn resize(
     arrangement: &mut Arrangement,
     ids: &[i32],

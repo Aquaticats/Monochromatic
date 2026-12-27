@@ -42,7 +42,7 @@ use std::collections::VecDeque;
 /// ```ts
 /// class History { #limit: number; #moments = 0; #lines: Float32Array[] = []; }
 /// ```
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct History {
     /// How many moments are kept.
     limit: usize,

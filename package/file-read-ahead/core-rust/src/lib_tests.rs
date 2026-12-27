@@ -19,9 +19,12 @@ use std::time::{
     Instant,
 };
 
-/// How long a test waits for something that has to come.
-/// It only ends a test that would wait for ever.
-const A_HANG: Duration = Duration::from_secs(300);
+/// How long a test waits for something that has to come,
+/// and the wait that gives up at it.
+use monochromatic_waiting_in_tests::{
+    A_HANG,
+    wait_until,
+};
 
 /// What the pretended drive does and has done.
 struct Book {
@@ -179,16 +182,6 @@ impl Drive for Pretended {
     }
 }
 
-/// Waits until `done` answers true;
-/// a test that would hang fails instead.
-fn until(done: &mut dyn FnMut() -> bool) {
-    let end = Instant::now() + A_HANG;
-    while !done() {
-        assert!(Instant::now() < end, "waited too long");
-        std::thread::sleep(Duration::from_millis(2));
-    }
-}
-
 /// Reads `length` bytes at `from` and checks each is the file's.
 fn check_bytes(
     reader: &mut HeldReader,
@@ -283,7 +276,7 @@ fn a_seek_reads_its_place_first_and_the_rest_afterwards() {
         .expect("seek");
     drive.set(usize::MAX, false);
     check_bytes(&mut leading, PIECE_BYTES * 6, 10);
-    until(&mut || return held.is_whole());
+    wait_until("the held file is whole", || return held.is_whole());
     let reads = drive.reads();
     let place = PIECE_BYTES as u64 * 6;
     // The first read may already have been under way for byte 0 when the seek came.
@@ -312,7 +305,7 @@ fn a_seek_reads_its_place_first_and_the_rest_afterwards() {
 fn a_drive_that_stops_answering_is_not_noticed_while_bytes_are_ahead() {
     let drive = Pretended::new(LENGTH);
     let held = drive.held(AMPLE);
-    until(&mut || return held.is_whole());
+    wait_until("the held file is whole", || return held.is_whole());
     drive.set(0, true);
     assert_eq!(held.readiness(PIECE_BYTES), Readiness::Ready);
     check_bytes(&mut held.leading_reader(), 0, LENGTH);
@@ -323,7 +316,9 @@ fn a_failed_read_is_tried_again_and_what_is_there_stays() {
     let drive = Pretended::new(LENGTH);
     drive.set(2, false);
     let held = drive.held(AMPLE);
-    until(&mut || return held.held_bytes() == PIECE_BYTES * 2);
+    wait_until("the held bytes reach two pieces", || {
+        return held.held_bytes() == PIECE_BYTES * 2;
+    });
     drive.set(usize::MAX, true);
     let mut leading = held.leading_reader();
     check_bytes(&mut leading, 0, PIECE_BYTES * 2);
@@ -335,10 +330,12 @@ fn a_failed_read_is_tried_again_and_what_is_there_stays() {
     assert_eq!(held.readiness(PIECE_BYTES), Readiness::Failing);
     // One read succeeds again: the drive no longer counts as failing, though more is to come.
     drive.set(1, false);
-    until(&mut || return held.held_bytes() == PIECE_BYTES * 3);
+    wait_until("the held bytes reach three pieces", || {
+        return held.held_bytes() == PIECE_BYTES * 3;
+    });
     assert_eq!(held.readiness(PIECE_BYTES * 3), Readiness::Waiting);
     drive.set(usize::MAX, false);
-    until(&mut || return held.is_whole());
+    wait_until("the held file is whole", || return held.is_whole());
     assert_eq!(held.readiness(PIECE_BYTES), Readiness::Ready);
     check_bytes(&mut leading, 0, LENGTH);
 }
@@ -355,7 +352,9 @@ fn a_small_room_keeps_what_lies_ahead_and_gives_the_right_bytes() {
     }
     // Far ahead of the place leading, another reader is served and the room holds.
     check_bytes(&mut held.reader(), 0, 100);
-    until(&mut || return held.held_bytes() <= room);
+    wait_until("the held bytes fit the room", || {
+        return held.held_bytes() <= room;
+    });
     assert!(!held.is_whole());
 }
 
@@ -364,7 +363,9 @@ fn a_file_that_no_longer_comes_first_reads_only_what_is_asked() {
     let drive = Pretended::new(LENGTH);
     drive.set(1, false);
     let held = drive.held(AMPLE);
-    until(&mut || return held.held_bytes() == PIECE_BYTES);
+    wait_until("the held bytes reach one piece", || {
+        return held.held_bytes() == PIECE_BYTES;
+    });
     held.allow(AMPLE, false);
     drive.set(usize::MAX, false);
     check_bytes(&mut held.reader(), PIECE_BYTES * 5, 10);
@@ -378,14 +379,16 @@ fn a_file_changed_in_the_middle_is_not_mixed_with_its_older_bytes() {
     let drive = Pretended::new(LENGTH);
     drive.set(2, false);
     let held = drive.held(AMPLE);
-    until(&mut || return held.held_bytes() == PIECE_BYTES * 2);
+    wait_until("the held bytes reach two pieces", || {
+        return held.held_bytes() == PIECE_BYTES * 2;
+    });
     {
         let mut book = drive.book.0.lock().expect("book");
         book.version = 2;
         book.bytes.fill(0);
     }
     drive.set(usize::MAX, false);
-    until(&mut || return held.is_spent());
+    wait_until("the held file is spent", || return held.is_spent());
     assert_eq!(
         held.held_bytes(),
         PIECE_BYTES * 2,
@@ -427,21 +430,27 @@ fn the_reading_stops_and_the_drive_is_closed_when_nobody_holds_the_file() {
     drive.set(1, false);
     // A room too small for the file, so that the thread would sleep with its drive open.
     let held = drive.held(PIECE_BYTES * 4);
-    until(&mut || return held.held_bytes() == PIECE_BYTES);
+    wait_until("the held bytes reach one piece", || {
+        return held.held_bytes() == PIECE_BYTES;
+    });
     let weak = held.downgrade();
     drop(held);
     assert!(weak.upgrade().is_none());
     drive.set(usize::MAX, false);
     // The thread's copy of the drive goes away: only the test's pointer to the book is left.
-    until(&mut || return Arc::strong_count(&drive.book) == 1);
+    wait_until("the reading thread lets its drive go", || {
+        return Arc::strong_count(&drive.book) == 1;
+    });
 }
 
 #[test]
 fn a_whole_file_closes_its_drive() {
     let drive = Pretended::new(LENGTH);
     let held = drive.held(AMPLE);
-    until(&mut || return held.is_whole());
-    until(&mut || return Arc::strong_count(&drive.book) == 1);
+    wait_until("the held file is whole", || return held.is_whole());
+    wait_until("the reading thread lets its drive go", || {
+        return Arc::strong_count(&drive.book) == 1;
+    });
     check_bytes(&mut held.reader(), 0, LENGTH);
 }
 
@@ -457,11 +466,15 @@ fn the_sign_is_up_while_there_is_something_to_read_and_down_afterwards() {
         Box::new(move || return Box::new(Arc::clone(&raised))),
     );
     // Two pointers are this test's and the function's; a third one is the raised sign.
-    until(&mut || return held.held_bytes() == PIECE_BYTES);
-    until(&mut || return Arc::strong_count(&sign) == 3);
+    wait_until("the held bytes reach one piece", || {
+        return held.held_bytes() == PIECE_BYTES;
+    });
+    wait_until("the sign is raised", || {
+        return Arc::strong_count(&sign) == 3;
+    });
     drive.set(usize::MAX, false);
-    until(&mut || return held.is_whole());
-    until(&mut || return Arc::strong_count(&sign) < 3);
+    wait_until("the held file is whole", || return held.is_whole());
+    wait_until("the sign is down", || return Arc::strong_count(&sign) < 3);
 }
 
 /// A click starts to read a song ahead,
@@ -487,7 +500,7 @@ fn no_other_reader_takes_a_piece_while_the_song_is_being_opened() {
         AMPLE,
         Box::new(move || return Box::new(Arc::clone(&raised))),
     );
-    until(&mut || return held.is_whole());
+    wait_until("the held file is whole", || return held.is_whole());
     assert_eq!(
         *other_reads.lock().expect("counted"),
         0,
@@ -563,7 +576,9 @@ fn a_reader_of_another_piece_does_not_wait_out_the_pause_of_a_failing_one() {
     // Read ahead: the pieces before the fifth arrive, then the fifth fails again and again.
     let failing = PIECE_BYTES * 5;
     // After five tries the pauses between them have grown to their longest, one second.
-    until(&mut || return reads_of(&drive, failing) >= 5);
+    wait_until("the failing piece is tried five times", || {
+        return reads_of(&drive, failing) >= 5;
+    });
     let ended_before = held.handle.shared.lock().pauses_ended_early;
     let got = read_within(&held, PIECE_BYTES * 9, 100, A_HANG).expect("an answer");
     assert!(got.is_err(), "the ninth piece cannot be read either");
@@ -588,7 +603,9 @@ fn a_refused_piece_that_is_not_read_ahead_is_tried_again_until_the_drive_is_back
     assert_eq!(held.held_bytes(), 0);
     drive.fail(u64::MAX, 0);
     // Nobody asks: the thread goes on trying by itself.
-    until(&mut || return held.held_bytes() == PIECE_BYTES);
+    wait_until("the held bytes reach one piece", || {
+        return held.held_bytes() == PIECE_BYTES;
+    });
     check_bytes(&mut reader, PIECE_BYTES * 7, 100);
 }
 
@@ -631,7 +648,9 @@ fn another_reader_waits_until_the_leading_one_has_a_reserve() {
         let _ignored = answered_tx.send(Instant::now());
     });
     // The first read is still waiting for its permit, so the ask is there before anything was read.
-    until(&mut || return !held.handle.shared.lock().wanted.is_empty());
+    wait_until("a reader wants a piece", || {
+        return !held.handle.shared.lock().wanted.is_empty();
+    });
     let asked = Instant::now();
     drive.set(usize::MAX, false);
     let answered = answered_rx
@@ -703,7 +722,9 @@ fn an_interruptible_reader_ends_its_wait_for_a_piece_and_an_ordinary_reader_wait
     let drive = Pretended::new(LENGTH);
     drive.set(1, false);
     let held = drive.held(AMPLE);
-    until(&mut || return held.held_bytes() == PIECE_BYTES);
+    wait_until("the held bytes reach one piece", || {
+        return held.held_bytes() == PIECE_BYTES;
+    });
     let (ordinary_out, ordinary) = std::sync::mpsc::channel();
     let ordinary_held = held.clone();
     std::thread::spawn(move || {
@@ -717,7 +738,7 @@ fn an_interruptible_reader_ends_its_wait_for_a_piece_and_an_ordinary_reader_wait
             .map(|given| return into[..given].to_vec());
         let _ = ordinary_out.send(outcome);
     });
-    until(&mut || {
+    wait_until("a reader wants the seventh piece", || {
         return held
             .handle
             .shared
@@ -737,7 +758,7 @@ fn an_interruptible_reader_ends_its_wait_for_a_piece_and_an_ordinary_reader_wait
         let outcome = reader.read(&mut into);
         let _ = ended_out.send(outcome);
     });
-    until(&mut || {
+    wait_until("the leading reader wants the fifth piece", || {
         return held
             .handle
             .shared

@@ -2649,6 +2649,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-dash-layout"
+version = "0.1.0"
+
+[[package]]
 name = "monochromatic-mounted-volumes"
 version = "0.1.0"
 dependencies = [
@@ -2684,6 +2688,7 @@ name = "monochromatic-system-monitor-app"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "monochromatic-dash-layout",
  "monochromatic-nested-wayland-session-starting-a-program-in-a-test",
  "monochromatic-system-monitor",
  "monochromatic-time-growth-with-input-size",
