@@ -99,15 +99,21 @@ async function runCommandByName(
     tag: runCommandByName.name,
     l: logger,
   },);
+  if (command === 'capture') {
+    /**
+     The desktop capture command's runner, imported only when the capture command is asked for; it sets up the private
+     environment before checking or starting any program.
+     */
+    const { runCapture, } = await import('./capture-command.ts');
+    await runCapture({ only, },);
+    return;
+  }
   /**
-   The programs each command runs, which are named before the command starts rather than when it fails.
+   The programs each command other than the desktop capture runs, named before the command starts rather than when it
+   fails.
    */
-  const needed = {
+  const programsByCommand: Readonly<Record<Exclude<Command, 'capture'>, readonly string[]>> = {
     library: [PROGRAMS.ffmpeg,],
-    capture: [
-      PROGRAMS.magick,
-      PROGRAMS.monochromaticLint,
-    ],
     'capture-android': [
       PROGRAMS.magick,
       PROGRAMS.adb,
@@ -120,7 +126,11 @@ async function runCommandByName(
       PROGRAMS.magick,
       PROGRAMS.monochromaticLint,
     ],
-  }[command];
+  };
+  /**
+   The programs this command runs.
+   */
+  const needed = programsByCommand[command];
   /**
    The programs this machine cannot start.
    */
@@ -131,8 +141,6 @@ async function runCommandByName(
         avif: `Install ${PROGRAMS.ssimulacra2} and ${PROGRAMS.monochromaticLint} with "pants --no-pantsd run //:chromapm.install" `
           + '(the lock\'s "cargo:ssimulacra2_rs" row and the linter\'s own row) and the encoder and decoder with the '
           + 'system libavif package.',
-        capture: `Install ImageMagick with the system package manager, and ${PROGRAMS.monochromaticLint} with `
-          + '"pants --no-pantsd run //:chromapm.install".',
         'capture-android': 'Install ImageMagick with the system package manager, the Android SDK with '
           + `"pants --no-pantsd export-codegen //:prepare.android", and ${PROGRAMS.monochromaticLint} with "pants --no-pantsd run //:chromapm.install".`,
         library: 'Install ffmpeg with the system package manager.',
@@ -145,14 +153,6 @@ async function runCommandByName(
      */
     const { runLibrary, } = await import('./library.ts');
     await runLibrary();
-    return;
-  }
-  if (command === 'capture') {
-    /**
-     The desktop capture command's runner, imported only when the capture command is asked for.
-     */
-    const { runCapture, } = await import('./capture-command.ts');
-    await runCapture({ only, },);
     return;
   }
   if (command === 'capture-android') {

@@ -1,7 +1,7 @@
 # What the gallery captures
 
 Unapproved and non-final.
-Captured with the gallery at commit `f3bef872f80e` in the nested Wayland compositor (monochromatic-nested-wayland-session 0.7.1),
+Captured with the gallery at commit `cc429dcbf4a3` in the nested Wayland compositor (monochromatic-nested-wayland-session 0.7.1),
 headless,
 with a private appearance portal and a private PipeWire null sink.
 Every desktop image below was written by `pants --no-pantsd run //package/music-player/readme-gallery:capture.desktop`,
@@ -350,7 +350,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-empty-two-pane-light.png`,
   153777 bytes
 - AVIF:
-  the settings search has not run yet
+  35105 bytes,
+  SSIMULACRA 2 85.34 at `q60 s6 420 ssim`
 
 ### `desktop-empty-two-pane-dark.avif`
 
@@ -372,7 +373,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-empty-two-pane-dark.png`,
   155104 bytes
 - AVIF:
-  the settings search has not run yet
+  30144 bytes,
+  SSIMULACRA 2 85.58 at `q50 s6 444 ssim`
 
 ### `desktop-player-narrow-light.avif`
 
@@ -395,7 +397,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-player-narrow-light.png`,
   199324 bytes
 - AVIF:
-  the settings search has not run yet
+  30861 bytes,
+  SSIMULACRA 2 85.64 at `q50 s6 444 ssim`
 
 ### `desktop-search-narrow-light.avif`
 
@@ -418,7 +421,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-search-narrow-light.png`,
   109432 bytes
 - AVIF:
-  the settings search has not run yet
+  25693 bytes,
+  SSIMULACRA 2 85.63 at `q60 s6 444 ssim`
 
 ### `desktop-folders-narrow-light.avif`
 
@@ -442,7 +446,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-folders-narrow-light.png`,
   137729 bytes
 - AVIF:
-  the settings search has not run yet
+  22128 bytes,
+  SSIMULACRA 2 85.54 at `q50 s6 444 ssim`
 
 ### `desktop-editor-narrow-light.avif`
 
@@ -466,7 +471,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-editor-narrow-light.png`,
   159282 bytes
 - AVIF:
-  the settings search has not run yet
+  22599 bytes,
+  SSIMULACRA 2 86.70 at `q50 s6 420 ssim`
 
 ### `desktop-player-narrow-dark.avif`
 
@@ -489,7 +495,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-player-narrow-dark.png`,
   199981 bytes
 - AVIF:
-  the settings search has not run yet
+  34836 bytes,
+  SSIMULACRA 2 85.85 at `q60 s6 422 ssim`
 
 ### `desktop-search-narrow-dark.avif`
 
@@ -512,7 +519,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-search-narrow-dark.png`,
   111732 bytes
 - AVIF:
-  the settings search has not run yet
+  14060 bytes,
+  SSIMULACRA 2 85.01 at `q50 s6 422 ssim`
 
 ### `desktop-folders-narrow-dark.avif`
 
@@ -536,7 +544,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-folders-narrow-dark.png`,
   137672 bytes
 - AVIF:
-  the settings search has not run yet
+  22796 bytes,
+  SSIMULACRA 2 85.33 at `q50 s6 444 ssim`
 
 ### `desktop-editor-narrow-dark.avif`
 
@@ -560,7 +569,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-editor-narrow-dark.png`,
   160319 bytes
 - AVIF:
-  the settings search has not run yet
+  24234 bytes,
+  SSIMULACRA 2 85.17 at `q50 s6 444 ssim`
 
 ### `desktop-round-button-short-light.avif`
 
@@ -674,7 +684,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-player-ultrawide-light.png`,
   124404 bytes
 - AVIF:
-  the settings search has not run yet
+  26976 bytes,
+  SSIMULACRA 2 85.99 at `q60 s6 420 ssim`
 
 ### `desktop-search-ultrawide-light.avif`
 
@@ -696,7 +707,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-search-ultrawide-light.png`,
   108349 bytes
 - AVIF:
-  the settings search has not run yet
+  23438 bytes,
+  SSIMULACRA 2 86.08 at `q60 s6 420 ssim`
 
 ### `desktop-player-ultrawide-dark.avif`
 
@@ -718,7 +730,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-player-ultrawide-dark.png`,
   123342 bytes
 - AVIF:
-  the settings search has not run yet
+  28360 bytes,
+  SSIMULACRA 2 87.68 at `q60 s6 420 ssim`
 
 ### `desktop-search-ultrawide-dark.avif`
 
@@ -740,7 +753,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-search-ultrawide-dark.png`,
   108966 bytes
 - AVIF:
-  the settings search has not run yet
+  20981 bytes,
+  SSIMULACRA 2 85.63 at `q50 s6 444 ssim`
 
 ### `desktop-player-portrait-light.avif`
 
@@ -762,7 +776,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-player-portrait-light.png`,
   389348 bytes
 - AVIF:
-  the settings search has not run yet
+  132497 bytes,
+  SSIMULACRA 2 85.16 at `q88 s6 444 ssim`
 
 ### `desktop-search-portrait-light.avif`
 
@@ -784,7 +799,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-search-portrait-light.png`,
   346952 bytes
 - AVIF:
-  the settings search has not run yet
+  119371 bytes,
+  SSIMULACRA 2 85.13 at `q88 s6 444 ssim`
 
 ### `desktop-player-portrait-dark.avif`
 
@@ -806,7 +822,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-player-portrait-dark.png`,
   386902 bytes
 - AVIF:
-  the settings search has not run yet
+  85496 bytes,
+  SSIMULACRA 2 86.72 at `q60 s6 420 ssim`
 
 ### `desktop-search-portrait-dark.avif`
 
@@ -828,7 +845,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-search-portrait-dark.png`,
   347518 bytes
 - AVIF:
-  the settings search has not run yet
+  76306 bytes,
+  SSIMULACRA 2 86.01 at `q60 s6 420 ssim`
 
 ### `desktop-player-smallest-light.avif`
 
@@ -851,7 +869,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-player-smallest-light.png`,
   152372 bytes
 - AVIF:
-  the settings search has not run yet
+  22468 bytes,
+  SSIMULACRA 2 85.44 at `q50 s6 444 ssim`
 
 ### `desktop-search-smallest-light.avif`
 
@@ -874,7 +893,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-search-smallest-light.png`,
   105036 bytes
 - AVIF:
-  the settings search has not run yet
+  13941 bytes,
+  SSIMULACRA 2 85.08 at `q50 s6 444 ssim`
 
 ### `desktop-player-smallest-dark.avif`
 
@@ -897,7 +917,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-player-smallest-dark.png`,
   152634 bytes
 - AVIF:
-  the settings search has not run yet
+  25378 bytes,
+  SSIMULACRA 2 86.01 at `q60 s6 422 ssim`
 
 ### `desktop-search-smallest-dark.avif`
 
@@ -920,7 +941,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-search-smallest-dark.png`,
   106899 bytes
 - AVIF:
-  the settings search has not run yet
+  14869 bytes,
+  SSIMULACRA 2 85.46 at `q50 s6 444 ssim`
 
 ### `desktop-library-two-pane-light-2563EB.avif`
 
@@ -943,7 +965,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-library-two-pane-light-2563EB.png`,
   302039 bytes
 - AVIF:
-  the settings search has not run yet
+  70870 bytes,
+  SSIMULACRA 2 85.33 at `q60 s6 444 ssim`
 
 ### `desktop-library-two-pane-light-0F766E.avif`
 
@@ -966,7 +989,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-library-two-pane-light-0F766E.png`,
   300080 bytes
 - AVIF:
-  the settings search has not run yet
+  82387 bytes,
+  SSIMULACRA 2 85.74 at `q70 s6 444 ssim`
 
 ### `desktop-template-none-two-pane-light.avif`
 
@@ -989,7 +1013,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-template-none-two-pane-light.png`,
   356777 bytes
 - AVIF:
-  the settings search has not run yet
+  42087 bytes,
+  SSIMULACRA 2 85.35 at `q50 s6 444 ssim`
 
 ### `desktop-template-none-two-pane-dark.avif`
 
@@ -1012,7 +1037,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-template-none-two-pane-dark.png`,
   362088 bytes
 - AVIF:
-  the settings search has not run yet
+  46696 bytes,
+  SSIMULACRA 2 85.40 at `q60 s6 422 ssim`
 
 ### `desktop-trash-two-pane-light.avif`
 
@@ -1035,7 +1061,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-trash-two-pane-light.png`,
   283341 bytes
 - AVIF:
-  the settings search has not run yet
+  69143 bytes,
+  SSIMULACRA 2 85.44 at `q60 s6 444 ssim`
 
 ### `desktop-trash-two-pane-dark.avif`
 
@@ -1058,7 +1085,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-trash-two-pane-dark.png`,
   283345 bytes
 - AVIF:
-  the settings search has not run yet
+  70921 bytes,
+  SSIMULACRA 2 85.67 at `q60 s6 422 ssim`
 
 ### `desktop-library-two-pane-light.avif`
 
@@ -1079,9 +1107,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-library-two-pane-light.png`,
-  302544 bytes
+  302739 bytes
 - AVIF:
-  the settings search has not run yet
+  68793 bytes,
+  SSIMULACRA 2 85.03 at `q60 s6 422 ssim`
 
 ### `desktop-menu-two-pane-light.avif`
 
@@ -1103,7 +1132,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-menu-two-pane-light.png`,
   316723 bytes
 - AVIF:
-  the settings search has not run yet
+  48788 bytes,
+  SSIMULACRA 2 85.69 at `q60 s6 422 ssim`
 
 ### `desktop-hints-two-pane-light.avif`
 
@@ -1126,7 +1156,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-hints-two-pane-light.png`,
   307603 bytes
 - AVIF:
-  the settings search has not run yet
+  72641 bytes,
+  SSIMULACRA 2 85.43 at `q60 s6 444 ssim`
 
 ### `desktop-search-two-pane-light.avif`
 
@@ -1148,7 +1179,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-search-two-pane-light.png`,
   235513 bytes
 - AVIF:
-  the settings search has not run yet
+  55755 bytes,
+  SSIMULACRA 2 85.05 at `q60 s6 444 ssim`
 
 ### `desktop-settings-two-pane-light.avif`
 
@@ -1172,9 +1204,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-settings-two-pane-light.png`,
-  336926 bytes
+  337472 bytes
 - AVIF:
-  the settings search has not run yet
+  40974 bytes,
+  SSIMULACRA 2 85.31 at `q50 s6 444 ssim`
 
 ### `desktop-text-size-two-pane-light.avif`
 
@@ -1194,7 +1227,7 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-text-size-two-pane-light.png`,
-  296154 bytes
+  296712 bytes
 - AVIF:
   the settings search has not run yet
 
@@ -1217,7 +1250,7 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-memory-two-pane-light.png`,
-  283459 bytes
+  281678 bytes
 - AVIF:
   the settings search has not run yet
 
@@ -1240,9 +1273,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-licenses-two-pane-light.png`,
-  370164 bytes
+  369210 bytes
 - AVIF:
-  the settings search has not run yet
+  35911 bytes,
+  SSIMULACRA 2 85.54 at `q50 s6 422 ssim`
 
 ### `desktop-copy-two-pane-light.avif`
 
@@ -1263,9 +1297,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-copy-two-pane-light.png`,
-  309782 bytes
+  309493 bytes
 - AVIF:
-  the settings search has not run yet
+  74388 bytes,
+  SSIMULACRA 2 85.64 at `q60 s6 444 ssim`
 
 ### `desktop-details-two-pane-light.avif`
 
@@ -1287,9 +1322,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-details-two-pane-light.png`,
-  365677 bytes
+  319465 bytes
 - AVIF:
-  the settings search has not run yet
+  53555 bytes,
+  SSIMULACRA 2 85.08 at `q60 s6 420 ssim`
 
 ### `desktop-details-scrolled-two-pane-light.avif`
 
@@ -1309,9 +1345,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-details-scrolled-two-pane-light.png`,
-  332208 bytes
+  379126 bytes
 - AVIF:
-  the settings search has not run yet
+  68132 bytes,
+  SSIMULACRA 2 85.10 at `q60 s6 420 ssim`
 
 ### `desktop-mode-repeat-two-pane-light.avif`
 
@@ -1331,9 +1368,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-mode-repeat-two-pane-light.png`,
-  301941 bytes
+  301590 bytes
 - AVIF:
-  the settings search has not run yet
+  70875 bytes,
+  SSIMULACRA 2 85.24 at `q60 s6 444 ssim`
 
 ### `desktop-mode-shuffle-folder-two-pane-light.avif`
 
@@ -1353,9 +1391,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-mode-shuffle-folder-two-pane-light.png`,
-  304670 bytes
+  304414 bytes
 - AVIF:
-  the settings search has not run yet
+  70897 bytes,
+  SSIMULACRA 2 85.29 at `q60 s6 444 ssim`
 
 ### `desktop-mode-shuffle-all-two-pane-light.avif`
 
@@ -1375,9 +1414,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-mode-shuffle-all-two-pane-light.png`,
-  304016 bytes
+  304646 bytes
 - AVIF:
-  the settings search has not run yet
+  70810 bytes,
+  SSIMULACRA 2 85.24 at `q60 s6 444 ssim`
 
 ### `desktop-search-none-two-pane-light.avif`
 
@@ -1398,9 +1438,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-search-none-two-pane-light.png`,
-  170101 bytes
+  169824 bytes
 - AVIF:
-  the settings search has not run yet
+  38554 bytes,
+  SSIMULACRA 2 85.45 at `q60 s6 444 ssim`
 
 ### `desktop-paused-two-pane-light.avif`
 
@@ -1421,9 +1462,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-paused-two-pane-light.png`,
-  302081 bytes
+  302468 bytes
 - AVIF:
-  the settings search has not run yet
+  69147 bytes,
+  SSIMULACRA 2 85.10 at `q60 s6 422 ssim`
 
 ### `desktop-wrapped-two-pane-light.avif`
 
@@ -1468,7 +1510,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-library-two-pane-dark.png`,
   302876 bytes
 - AVIF:
-  the settings search has not run yet
+  72664 bytes,
+  SSIMULACRA 2 86.86 at `q60 s6 420 iq`
 
 ### `desktop-menu-two-pane-dark.avif`
 
@@ -1490,7 +1533,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-menu-two-pane-dark.png`,
   318549 bytes
 - AVIF:
-  the settings search has not run yet
+  50566 bytes,
+  SSIMULACRA 2 86.31 at `q60 s6 422 ssim`
 
 ### `desktop-hints-two-pane-dark.avif`
 
@@ -1513,7 +1557,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-hints-two-pane-dark.png`,
   308661 bytes
 - AVIF:
-  the settings search has not run yet
+  74963 bytes,
+  SSIMULACRA 2 86.46 at `q60 s6 420 iq`
 
 ### `desktop-search-two-pane-dark.avif`
 
@@ -1535,7 +1580,8 @@ drawn from the same session and cropped to the app's own card
   `desktop-search-two-pane-dark.png`,
   238010 bytes
 - AVIF:
-  the settings search has not run yet
+  58512 bytes,
+  SSIMULACRA 2 85.87 at `q60 s6 422 ssim`
 
 ### `desktop-settings-two-pane-dark.avif`
 
@@ -1559,9 +1605,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-settings-two-pane-dark.png`,
-  341848 bytes
+  342347 bytes
 - AVIF:
-  the settings search has not run yet
+  45459 bytes,
+  SSIMULACRA 2 85.47 at `q60 s6 422 ssim`
 
 ### `desktop-text-size-two-pane-dark.avif`
 
@@ -1581,7 +1628,7 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-text-size-two-pane-dark.png`,
-  299407 bytes
+  299840 bytes
 - AVIF:
   the settings search has not run yet
 
@@ -1604,7 +1651,7 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-memory-two-pane-dark.png`,
-  287185 bytes
+  285332 bytes
 - AVIF:
   the settings search has not run yet
 
@@ -1627,9 +1674,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-licenses-two-pane-dark.png`,
-  375503 bytes
+  374713 bytes
 - AVIF:
-  the settings search has not run yet
+  33752 bytes,
+  SSIMULACRA 2 85.81 at `q50 s6 420 iq`
 
 ### `desktop-copy-two-pane-dark.avif`
 
@@ -1650,9 +1698,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-copy-two-pane-dark.png`,
-  310797 bytes
+  310478 bytes
 - AVIF:
-  the settings search has not run yet
+  76641 bytes,
+  SSIMULACRA 2 86.32 at `q60 s6 420 iq`
 
 ### `desktop-details-two-pane-dark.avif`
 
@@ -1674,9 +1723,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-details-two-pane-dark.png`,
-  369188 bytes
+  322708 bytes
 - AVIF:
-  the settings search has not run yet
+  52811 bytes,
+  SSIMULACRA 2 85.05 at `q50 s6 444 ssim`
 
 ### `desktop-details-scrolled-two-pane-dark.avif`
 
@@ -1696,9 +1746,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-details-scrolled-two-pane-dark.png`,
-  335878 bytes
+  382641 bytes
 - AVIF:
-  the settings search has not run yet
+  73194 bytes,
+  SSIMULACRA 2 86.16 at `q60 s6 422 ssim`
 
 ### `desktop-mode-repeat-two-pane-dark.avif`
 
@@ -1718,9 +1769,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-mode-repeat-two-pane-dark.png`,
-  302949 bytes
+  302618 bytes
 - AVIF:
-  the settings search has not run yet
+  73497 bytes,
+  SSIMULACRA 2 85.45 at `q60 s6 422 ssim`
 
 ### `desktop-mode-shuffle-folder-two-pane-dark.avif`
 
@@ -1740,9 +1792,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-mode-shuffle-folder-two-pane-dark.png`,
-  305839 bytes
+  305605 bytes
 - AVIF:
-  the settings search has not run yet
+  73187 bytes,
+  SSIMULACRA 2 85.39 at `q60 s6 422 ssim`
 
 ### `desktop-mode-shuffle-all-two-pane-dark.avif`
 
@@ -1762,9 +1815,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-mode-shuffle-all-two-pane-dark.png`,
-  305221 bytes
+  305841 bytes
 - AVIF:
-  the settings search has not run yet
+  73356 bytes,
+  SSIMULACRA 2 85.41 at `q60 s6 422 ssim`
 
 ### `desktop-search-none-two-pane-dark.avif`
 
@@ -1785,9 +1839,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-search-none-two-pane-dark.png`,
-  170590 bytes
+  170344 bytes
 - AVIF:
-  the settings search has not run yet
+  39652 bytes,
+  SSIMULACRA 2 86.28 at `q60 s6 420 ssim`
 
 ### `desktop-paused-two-pane-dark.avif`
 
@@ -1808,9 +1863,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-paused-two-pane-dark.png`,
-  302942 bytes
+  303510 bytes
 - AVIF:
-  the settings search has not run yet
+  73012 bytes,
+  SSIMULACRA 2 86.88 at `q60 s6 420 iq`
 
 ### `desktop-wrapped-two-pane-dark.avif`
 
@@ -1830,7 +1886,7 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-wrapped-two-pane-dark.png`,
-  258121 bytes
+  258115 bytes
 - AVIF:
   the settings search has not run yet
 
@@ -1858,7 +1914,8 @@ drawn from the same session and cropped to the app's own card
   `android-library-fold-cover-light.png`,
   152083 bytes
 - AVIF:
-  the settings search has not run yet
+  23817 bytes,
+  SSIMULACRA 2 85.37 at `q50 s6 444 ssim`
 
 ### `android-menu-fold-cover-light.avif`
 
@@ -1883,7 +1940,8 @@ drawn from the same session and cropped to the app's own card
   `android-menu-fold-cover-light.png`,
   145272 bytes
 - AVIF:
-  the settings search has not run yet
+  26819 bytes,
+  SSIMULACRA 2 85.68 at `q60 s6 422 ssim`
 
 ### `android-folders-fold-cover-light.avif`
 
@@ -1907,7 +1965,8 @@ drawn from the same session and cropped to the app's own card
   `android-folders-fold-cover-light.png`,
   109544 bytes
 - AVIF:
-  the settings search has not run yet
+  17639 bytes,
+  SSIMULACRA 2 85.53 at `q50 s6 444 ssim`
 
 ### `android-search-fold-cover-light.avif`
 
@@ -1930,7 +1989,8 @@ drawn from the same session and cropped to the app's own card
   `android-search-fold-cover-light.png`,
   82528 bytes
 - AVIF:
-  the settings search has not run yet
+  18344 bytes,
+  SSIMULACRA 2 85.28 at `q60 s6 420 ssim`
 
 ### `android-settings-fold-cover-light.avif`
 
@@ -1957,7 +2017,8 @@ drawn from the same session and cropped to the app's own card
   `android-settings-fold-cover-light.png`,
   93696 bytes
 - AVIF:
-  the settings search has not run yet
+  21546 bytes,
+  SSIMULACRA 2 86.00 at `q60 s6 420 iq`
 
 ### `android-licenses-fold-cover-light.avif`
 
@@ -1981,7 +2042,8 @@ drawn from the same session and cropped to the app's own card
   `android-licenses-fold-cover-light.png`,
   308831 bytes
 - AVIF:
-  the settings search has not run yet
+  68223 bytes,
+  SSIMULACRA 2 87.97 at `q50 s6 420 ssim`
 
 ### `android-details-fold-cover-light.avif`
 
@@ -2006,7 +2068,8 @@ drawn from the same session and cropped to the app's own card
   `android-details-fold-cover-light.png`,
   162010 bytes
 - AVIF:
-  the settings search has not run yet
+  25815 bytes,
+  SSIMULACRA 2 85.18 at `q50 s6 444 ssim`
 
 ### `android-paused-fold-cover-light.avif`
 
@@ -2031,7 +2094,8 @@ drawn from the same session and cropped to the app's own card
   `android-paused-fold-cover-light.png`,
   151722 bytes
 - AVIF:
-  the settings search has not run yet
+  23308 bytes,
+  SSIMULACRA 2 85.50 at `q50 s6 444 ssim`
 
 ### `android-search-none-fold-cover-light.avif`
 
@@ -2055,7 +2119,8 @@ drawn from the same session and cropped to the app's own card
   `android-search-none-fold-cover-light.png`,
   31988 bytes
 - AVIF:
-  the settings search has not run yet
+  4342 bytes,
+  SSIMULACRA 2 85.36 at `q40 s6 420 ssim`
 
 ### `android-library-fold-cover-dark.avif`
 
@@ -2079,7 +2144,8 @@ drawn from the same session and cropped to the app's own card
   `android-library-fold-cover-dark.png`,
   152875 bytes
 - AVIF:
-  the settings search has not run yet
+  26952 bytes,
+  SSIMULACRA 2 85.04 at `q60 s6 422 ssim`
 
 ### `android-menu-fold-cover-dark.avif`
 
@@ -2104,7 +2170,8 @@ drawn from the same session and cropped to the app's own card
   `android-menu-fold-cover-dark.png`,
   154239 bytes
 - AVIF:
-  the settings search has not run yet
+  27372 bytes,
+  SSIMULACRA 2 86.75 at `q60 s6 444 ssim`
 
 ### `android-folders-fold-cover-dark.avif`
 
@@ -2128,7 +2195,8 @@ drawn from the same session and cropped to the app's own card
   `android-folders-fold-cover-dark.png`,
   110216 bytes
 - AVIF:
-  the settings search has not run yet
+  20242 bytes,
+  SSIMULACRA 2 85.99 at `q60 s6 422 ssim`
 
 ### `android-search-fold-cover-dark.avif`
 
@@ -2151,7 +2219,8 @@ drawn from the same session and cropped to the app's own card
   `android-search-fold-cover-dark.png`,
   85505 bytes
 - AVIF:
-  the settings search has not run yet
+  19470 bytes,
+  SSIMULACRA 2 87.84 at `q60 s6 420 iq`
 
 ### `android-settings-fold-cover-dark.avif`
 
@@ -2178,7 +2247,8 @@ drawn from the same session and cropped to the app's own card
   `android-settings-fold-cover-dark.png`,
   88415 bytes
 - AVIF:
-  the settings search has not run yet
+  22655 bytes,
+  SSIMULACRA 2 87.67 at `q60 s6 420 iq`
 
 ### `android-licenses-fold-cover-dark.avif`
 
@@ -2202,7 +2272,8 @@ drawn from the same session and cropped to the app's own card
   `android-licenses-fold-cover-dark.png`,
   307478 bytes
 - AVIF:
-  the settings search has not run yet
+  82072 bytes,
+  SSIMULACRA 2 87.16 at `q60 s6 444 ssim`
 
 ### `android-details-fold-cover-dark.avif`
 
@@ -2227,7 +2298,8 @@ drawn from the same session and cropped to the app's own card
   `android-details-fold-cover-dark.png`,
   161768 bytes
 - AVIF:
-  the settings search has not run yet
+  29785 bytes,
+  SSIMULACRA 2 85.03 at `q60 s6 422 ssim`
 
 ### `android-paused-fold-cover-dark.avif`
 
@@ -2252,7 +2324,8 @@ drawn from the same session and cropped to the app's own card
   `android-paused-fold-cover-dark.png`,
   153019 bytes
 - AVIF:
-  the settings search has not run yet
+  27305 bytes,
+  SSIMULACRA 2 86.76 at `q60 s6 444 ssim`
 
 ### `android-search-none-fold-cover-dark.avif`
 
@@ -2276,7 +2349,8 @@ drawn from the same session and cropped to the app's own card
   `android-search-none-fold-cover-dark.png`,
   33286 bytes
 - AVIF:
-  the settings search has not run yet
+  4629 bytes,
+  SSIMULACRA 2 85.61 at `q40 s6 420 ssim`
 
 ### `android-player-fold-inner-light.avif`
 
@@ -2300,7 +2374,8 @@ drawn from the same session and cropped to the app's own card
   `android-player-fold-inner-light.png`,
   132450 bytes
 - AVIF:
-  the settings search has not run yet
+  32158 bytes,
+  SSIMULACRA 2 85.07 at `q60 s6 420 ssim`
 
 ### `android-search-fold-inner-light.avif`
 
@@ -2323,7 +2398,8 @@ drawn from the same session and cropped to the app's own card
   `android-search-fold-inner-light.png`,
   178083 bytes
 - AVIF:
-  the settings search has not run yet
+  27970 bytes,
+  SSIMULACRA 2 85.43 at `q60 s6 422 ssim`
 
 ### `android-player-fold-inner-dark.avif`
 
@@ -2347,7 +2423,8 @@ drawn from the same session and cropped to the app's own card
   `android-player-fold-inner-dark.png`,
   133667 bytes
 - AVIF:
-  the settings search has not run yet
+  33876 bytes,
+  SSIMULACRA 2 85.39 at `q60 s6 420 ssim`
 
 ### `android-search-fold-inner-dark.avif`
 
@@ -2370,7 +2447,8 @@ drawn from the same session and cropped to the app's own card
   `android-search-fold-inner-dark.png`,
   180984 bytes
 - AVIF:
-  the settings search has not run yet
+  29138 bytes,
+  SSIMULACRA 2 86.06 at `q60 s6 422 ssim`
 
 ### `android-player-phone-360-light.avif`
 
@@ -2394,7 +2472,8 @@ drawn from the same session and cropped to the app's own card
   `android-player-phone-360-light.png`,
   114597 bytes
 - AVIF:
-  the settings search has not run yet
+  21006 bytes,
+  SSIMULACRA 2 85.80 at `q50 s6 444 ssim`
 
 ### `android-search-phone-360-light.avif`
 
@@ -2417,7 +2496,8 @@ drawn from the same session and cropped to the app's own card
   `android-search-phone-360-light.png`,
   92181 bytes
 - AVIF:
-  the settings search has not run yet
+  12306 bytes,
+  SSIMULACRA 2 85.46 at `q50 s6 444 ssim`
 
 ### `android-player-phone-360-dark.avif`
 
@@ -2441,7 +2521,8 @@ drawn from the same session and cropped to the app's own card
   `android-player-phone-360-dark.png`,
   115948 bytes
 - AVIF:
-  the settings search has not run yet
+  24453 bytes,
+  SSIMULACRA 2 86.02 at `q60 s6 422 ssim`
 
 ### `android-search-phone-360-dark.avif`
 
@@ -2464,7 +2545,8 @@ drawn from the same session and cropped to the app's own card
   `android-search-phone-360-dark.png`,
   95947 bytes
 - AVIF:
-  the settings search has not run yet
+  12689 bytes,
+  SSIMULACRA 2 85.10 at `q50 s6 444 ssim`
 
 ### `android-player-phone-landscape-light.avif`
 
@@ -2488,7 +2570,8 @@ drawn from the same session and cropped to the app's own card
   `android-player-phone-landscape-light.png`,
   90753 bytes
 - AVIF:
-  the settings search has not run yet
+  15784 bytes,
+  SSIMULACRA 2 85.39 at `q50 s6 444 ssim`
 
 ### `android-search-phone-landscape-light.avif`
 
@@ -2511,7 +2594,8 @@ drawn from the same session and cropped to the app's own card
   `android-search-phone-landscape-light.png`,
   98364 bytes
 - AVIF:
-  the settings search has not run yet
+  16643 bytes,
+  SSIMULACRA 2 86.23 at `q60 s6 420 ssim`
 
 ### `android-player-phone-landscape-dark.avif`
 
@@ -2535,7 +2619,8 @@ drawn from the same session and cropped to the app's own card
   `android-player-phone-landscape-dark.png`,
   92435 bytes
 - AVIF:
-  the settings search has not run yet
+  18510 bytes,
+  SSIMULACRA 2 86.16 at `q60 s6 422 ssim`
 
 ### `android-search-phone-landscape-dark.avif`
 
@@ -2558,7 +2643,8 @@ drawn from the same session and cropped to the app's own card
   `android-search-phone-landscape-dark.png`,
   101336 bytes
 - AVIF:
-  the settings search has not run yet
+  17619 bytes,
+  SSIMULACRA 2 85.97 at `q60 s6 422 ssim`
 
 ### `android-player-fold-tabletop-light.avif`
 
@@ -2582,7 +2668,8 @@ drawn from the same session and cropped to the app's own card
   `android-player-fold-tabletop-light.png`,
   129695 bytes
 - AVIF:
-  the settings search has not run yet
+  30892 bytes,
+  SSIMULACRA 2 85.34 at `q60 s6 420 ssim`
 
 ### `android-search-fold-tabletop-light.avif`
 
@@ -2605,7 +2692,8 @@ drawn from the same session and cropped to the app's own card
   `android-search-fold-tabletop-light.png`,
   175458 bytes
 - AVIF:
-  the settings search has not run yet
+  25073 bytes,
+  SSIMULACRA 2 85.08 at `q50 s6 444 ssim`
 
 ### `android-player-fold-tabletop-dark.avif`
 
@@ -2629,7 +2717,8 @@ drawn from the same session and cropped to the app's own card
   `android-player-fold-tabletop-dark.png`,
   130981 bytes
 - AVIF:
-  the settings search has not run yet
+  32814 bytes,
+  SSIMULACRA 2 85.63 at `q60 s6 422 ssim`
 
 ### `android-search-fold-tabletop-dark.avif`
 
@@ -2652,7 +2741,8 @@ drawn from the same session and cropped to the app's own card
   `android-search-fold-tabletop-dark.png`,
   178281 bytes
 - AVIF:
-  the settings search has not run yet
+  28954 bytes,
+  SSIMULACRA 2 85.66 at `q60 s6 422 ssim`
 
 ### `android-mode-shuffle-folder-fold-cover-light.avif`
 
@@ -2675,7 +2765,8 @@ drawn from the same session and cropped to the app's own card
   `android-mode-shuffle-folder-fold-cover-light.png`,
   153317 bytes
 - AVIF:
-  the settings search has not run yet
+  23432 bytes,
+  SSIMULACRA 2 85.35 at `q50 s6 444 ssim`
 
 ### `android-mode-shuffle-folder-fold-cover-dark.avif`
 
@@ -2698,7 +2789,8 @@ drawn from the same session and cropped to the app's own card
   `android-mode-shuffle-folder-fold-cover-dark.png`,
   154793 bytes
 - AVIF:
-  the settings search has not run yet
+  27124 bytes,
+  SSIMULACRA 2 85.14 at `q60 s6 422 ssim`
 
 ### `android-notification-fold-cover-light.avif`
 
@@ -2722,7 +2814,8 @@ drawn from the same session and cropped to the app's own card
   `android-notification-fold-cover-light.png`,
   20888 bytes
 - AVIF:
-  the settings search has not run yet
+  4275 bytes,
+  SSIMULACRA 2 86.33 at `q50 s6 444 ssim`
 
 ### `android-lock-screen-fold-cover-light.avif`
 
@@ -2746,7 +2839,8 @@ drawn from the same session and cropped to the app's own card
   `android-lock-screen-fold-cover-light.png`,
   24210 bytes
 - AVIF:
-  the settings search has not run yet
+  3994 bytes,
+  SSIMULACRA 2 86.02 at `q50 s6 444 ssim`
 
 ### `android-notification-fold-cover-dark.avif`
 
@@ -2770,7 +2864,8 @@ drawn from the same session and cropped to the app's own card
   `android-notification-fold-cover-dark.png`,
   19858 bytes
 - AVIF:
-  the settings search has not run yet
+  3944 bytes,
+  SSIMULACRA 2 85.44 at `q50 s6 444 ssim`
 
 ### `android-lock-screen-fold-cover-dark.avif`
 
@@ -2794,7 +2889,8 @@ drawn from the same session and cropped to the app's own card
   `android-lock-screen-fold-cover-dark.png`,
   24169 bytes
 - AVIF:
-  the settings search has not run yet
+  3986 bytes,
+  SSIMULACRA 2 86.01 at `q50 s6 444 ssim`
 
 ### `android-trash-fold-cover-light.avif`
 
@@ -2817,7 +2913,8 @@ drawn from the same session and cropped to the app's own card
   `android-trash-fold-cover-light.png`,
   148940 bytes
 - AVIF:
-  the settings search has not run yet
+  21686 bytes,
+  SSIMULACRA 2 85.25 at `q50 s6 444 ssim`
 
 ### `android-template-none-fold-cover-light.avif`
 
@@ -2841,7 +2938,8 @@ drawn from the same session and cropped to the app's own card
   `android-template-none-fold-cover-light.png`,
   121288 bytes
 - AVIF:
-  the settings search has not run yet
+  17055 bytes,
+  SSIMULACRA 2 87.78 at `q50 s6 420 ssim`
 
 ### `android-template-none-fold-cover-dark.avif`
 
@@ -2865,7 +2963,8 @@ drawn from the same session and cropped to the app's own card
   `android-template-none-fold-cover-dark.png`,
   121995 bytes
 - AVIF:
-  the settings search has not run yet
+  19684 bytes,
+  SSIMULACRA 2 86.46 at `q60 s6 444 ssim`
 
 ### `android-empty-fold-cover-light.avif`
 
@@ -2888,7 +2987,8 @@ drawn from the same session and cropped to the app's own card
   `android-empty-fold-cover-light.png`,
   114353 bytes
 - AVIF:
-  the settings search has not run yet
+  20856 bytes,
+  SSIMULACRA 2 85.03 at `q50 s6 420 iq`
 
 ### `android-empty-fold-cover-dark.avif`
 
@@ -2911,7 +3011,8 @@ drawn from the same session and cropped to the app's own card
   `android-empty-fold-cover-dark.png`,
   114688 bytes
 - AVIF:
-  the settings search has not run yet
+  24129 bytes,
+  SSIMULACRA 2 87.16 at `q60 s6 420 iq`
 
 ### `android-trash-fold-cover-dark.avif`
 
@@ -2934,7 +3035,8 @@ drawn from the same session and cropped to the app's own card
   `android-trash-fold-cover-dark.png`,
   148979 bytes
 - AVIF:
-  the settings search has not run yet
+  25841 bytes,
+  SSIMULACRA 2 85.98 at `q60 s6 444 ssim`
 
 ## What the AVIF settings mean
 

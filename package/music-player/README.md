@@ -109,9 +109,9 @@ Copy filename and Move to trash,
 each with an underlined access letter,
 and the rows that have a shortcut show it.
 
-![The track menu opened with the keyboard in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/34ed449e0390a0bc49589a0f68439d8599a8748039f9d815647589bbca65b61b/package/music-player/asset/readme/desktop-menu-two-pane-light.avif)
+![The track menu opened with the keyboard in light appearance, with File details showing the 8.2 MB size](https://monochromatic-lfs.aquaticat.workers.dev/e5f7030011b2262ae82f136a3dc658ce6b3e482f1d468b474653216f571abda4/package/music-player/asset/readme/desktop-menu-two-pane-light.avif)
 
-![The track menu opened with the keyboard in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/a24ce8115c09a636efd1849c62bf9bd3905272577fae9fdc7edf8ece7e1fb42b/package/music-player/asset/readme/desktop-menu-two-pane-dark.avif)
+![The track menu opened with the keyboard in dark appearance, with File details showing the 8.2 MB size](https://monochromatic-lfs.aquaticat.workers.dev/4c0f5fd6a2e0255b48dda4d3c6ab59466a39b428de171e15ebff6afe8d58d50a/package/music-player/asset/readme/desktop-menu-two-pane-dark.avif)
 
 Copy filename puts the file name on the clipboard and says so over the track list.
 
@@ -119,19 +119,44 @@ Copy filename puts the file name on the clipboard and says so over the track lis
 
 ![The copy notice in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/f6c38614c9a7407e7dde0cc8db9d6f86ad957635009278ab14b9b3e5ea6c82ad/package/music-player/asset/readme/desktop-copy-two-pane-dark.avif)
 
-Choose **File details** to see the full filename and folder,
-file size,
-duration,
-sample rate,
-channel count and true peak.
-Long names and paths wrap,
-and you can scroll the details while **Close** stays in reach.
+Choose **File details** to see the selected track's filename and its invented folder,
+then its facts in ordered groups:
+Title,
+Artist,
+Album,
+Album artist,
+Track,
+Disc,
+Date and Genre,
+Sound with Format,
+Bit rate,
+Sample rate,
+Channels,
+Duration,
+True peak and Playback level,
+File with File size,
+Modified,
+Created,
+Picture and Encoder,
+People with Composer and Lyricist,
+and Release with Label,
+Copyright,
+Language and Mood.
+Scrolling shows Levels written in the file,
+Comments and lyrics with the Description and Lyrics,
+and Links and numbers with ISRC and URL.
+Long names and paths wrap within the card,
+and **Close** stays in reach.
 Press `Escape`,
 click outside the popup or choose **Close** to return to the list.
 
-![File details in the light desktop theme](https://monochromatic-lfs.aquaticat.workers.dev/4383155ac2b979d2e9a5d32e370486c22aa73bed656170ab51a2225c6dddeae2/package/music-player/asset/readme/desktop-details-two-pane-light.avif)
+![File details in the light desktop theme, with the title, artist, album, track, date, genre, format, bit rate, peak, playback level, cover picture and composer shown](https://monochromatic-lfs.aquaticat.workers.dev/fb4f6612f5e68c9cd81e033deea62f0cbe2f1f59908d633c06fbf958b0339c41/package/music-player/asset/readme/desktop-details-two-pane-light.avif)
 
-![File details in the dark desktop theme](https://monochromatic-lfs.aquaticat.workers.dev/5ecb6a2435bdea468b0ead4ee6cdb793c6f5e63a07a0dd3ea6e8e31830d5e6d5/package/music-player/asset/readme/desktop-details-two-pane-dark.avif)
+![File details in the dark desktop theme, with the title, artist, album, track, date, genre, format, bit rate, peak, playback level, cover picture and composer shown](https://monochromatic-lfs.aquaticat.workers.dev/f8e4560c3b9462f7c14348a75efa45ac6c6efcb70461c84dc8b1e2abd0e0028c/package/music-player/asset/readme/desktop-details-two-pane-dark.avif)
+
+![File details scrolled in the light desktop theme to the label, song levels, lyrics and ISRC](https://monochromatic-lfs.aquaticat.workers.dev/a32ced221a73537f10d4790b1d14c0185dcbd37feabe1a2a4bc6aabf21906ce2/package/music-player/asset/readme/desktop-details-scrolled-two-pane-light.avif)
+
+![File details scrolled in the dark desktop theme to the label, song levels, lyrics and ISRC](https://monochromatic-lfs.aquaticat.workers.dev/5cd24731828cb6c67ee36fce2d4787c86b6dac244b569726275c32e84bea04a9/package/music-player/asset/readme/desktop-details-scrolled-two-pane-dark.avif)
 
 Move to trash moves the file to the system's trash (the Trash on macOS,
 the Recycle Bin on Windows,
