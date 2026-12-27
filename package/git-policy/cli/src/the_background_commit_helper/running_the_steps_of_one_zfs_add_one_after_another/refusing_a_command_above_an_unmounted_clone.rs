@@ -53,11 +53,18 @@ use std::path::{
 /// interface UnmountedCloneSeams { mountStands; liveOwner; requestMountBack; enterMounted }
 /// ```
 pub(super) trait UnmountedCloneSeams {
-    /// Whether the clone's own mount stands at the slot in this process's table.
-    fn mount_stands(
+    /// The device of the clone's own mount at the slot,
+    /// when it stands there.
+    fn mount_device(
         &self,
         slot_path: &Path,
         clone_dataset: &str,
+    ) -> Result<Option<u64>, String>;
+    /// Whether this process's working folder is already on that mounted device.
+    fn process_is_in_mounted_tree(
+        &self,
+        process_start: &Path,
+        mounted_device: u64,
     ) -> Result<bool, String>;
     /// The live process holding the slot's claim,
     /// if one does.
@@ -93,12 +100,25 @@ pub(super) trait UnmountedCloneSeams {
 pub(super) struct LiveTheUnmountedClone;
 
 impl UnmountedCloneSeams for LiveTheUnmountedClone {
-    fn mount_stands(
+    fn mount_device(
         &self,
         slot_path: &Path,
         clone_dataset: &str,
+    ) -> Result<Option<u64>, String> {
+        return the_mount_at(slot_path, clone_dataset)
+            .map(|found| return found.map(|mount| return mount.device));
+    }
+
+    fn process_is_in_mounted_tree(
+        &self,
+        _process_start: &Path,
+        mounted_device: u64,
     ) -> Result<bool, String> {
-        return the_mount_at(slot_path, clone_dataset).map(|found| return found.is_some());
+        use std::os::unix::fs::MetadataExt as _;
+        let here: std::fs::Metadata = std::fs::metadata(".").map_err(|error| {
+            return format!("this process's working folder cannot be examined ({error})");
+        })?;
+        return Ok(here.dev() == mounted_device);
     }
 
     fn live_owner(
@@ -246,19 +266,45 @@ pub(super) fn standing_at_an_unmounted_clone<S: UnmountedCloneSeams>(
     seams: &S,
 ) -> Standing {
     let main: &Path = common_dir.parent().unwrap_or(common_dir);
-    let mounted: bool = match seams.mount_stands(slot_path, record.clone_dataset.as_str()) {
-        Ok(stands) => stands,
-        Err(_reason) => {
-            return Standing::Refused(not_mounted_line(
-                record,
-                slot_path,
-                main,
-                None,
-                Some("whether the clone is mounted at its slot could not be read"),
-            ));
+    let mounted_device: Option<u64> =
+        match seams.mount_device(slot_path, record.clone_dataset.as_str()) {
+            Ok(device) => device,
+            Err(_reason) => {
+                return Standing::Refused(not_mounted_line(
+                    record,
+                    slot_path,
+                    main,
+                    None,
+                    Some("whether the clone is mounted at its slot could not be read"),
+                ));
+            }
+        };
+    if let Some(device) = mounted_device {
+        if let Some(start) = process_start
+            && lies_in_slot(start, slot_path)
+        {
+            match seams.process_is_in_mounted_tree(start, device) {
+                Ok(true) => {}
+                Ok(false) => {
+                    if let Err(reason) = seams.enter_mounted(start) {
+                        return Standing::Refused(format!(
+                            "the worktree {} is mounted now, and no file is lost, but this command's working folder {} still stood in the bare folder and could not be entered in the mounted worktree ({reason}), so this command did not run. Type the same command again from the worktree's top folder {}.",
+                            slot_path.display(),
+                            start.display(),
+                            slot_path.display()
+                        ));
+                    }
+                }
+                Err(reason) => {
+                    return Standing::Refused(format!(
+                        "the worktree {} is mounted now, and no file is lost, but whether this command's working folder {} stands in the mounted tree could not be read ({reason}), so this command did not run. Type the same command again from the worktree's top folder {}.",
+                        slot_path.display(),
+                        start.display(),
+                        slot_path.display()
+                    ));
+                }
+            }
         }
-    };
-    if mounted {
         return Standing::Usual;
     }
     let owner: Option<BusyOwner> = match seams.live_owner(common_dir, slot) {
@@ -291,9 +337,9 @@ pub(super) fn standing_at_an_unmounted_clone<S: UnmountedCloneSeams>(
             Some(reason.as_str()),
         ));
     }
-    match seams.mount_stands(slot_path, record.clone_dataset.as_str()) {
-        Ok(true) => {}
-        Ok(false) => {
+    match seams.mount_device(slot_path, record.clone_dataset.as_str()) {
+        Ok(Some(_device)) => {}
+        Ok(None) => {
             return Standing::Refused(not_mounted_line(
                 record,
                 slot_path,

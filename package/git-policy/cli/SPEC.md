@@ -7123,6 +7123,20 @@ a wrapped Git command whose start directory,
 waits for it within the protocol's bound,
 verifies the mount at the slot,
 and enters the mounted worktree from the command's start folder before Git starts.
+A command already finding its clone mounted compares the device its own working folder stands on with the mount at the slot,
+one stat when its working folder lies in the slot,
+and enters the mounted folder when the shell still stands in the bare underlay below the mount;
+a command naming the slot from outside with `-C` or an ordinary checkout does neither.
+The commit service and its detached helpers do not write into a filled clone's worktree while its clone is unmounted:
+the saved-merge install,
+the fast-forward's worktree update,
+the relink and prewarm jobs,
+the landing's index and worktree update,
+and the owed-index settle and stat refresh each read the same rule first.
+An unmounted clone or an unreadable mount state makes that work leave the worktree whole and pending,
+write one line naming it to the service journal,
+and go on in a later round once the clone is mounted at its slot again;
+the jobs hold no unbounded wait and each worktree's work goes on independently.
 When a live removal holds the slot's claim,
 or the mount cannot come back within the bound,
 the command ends with a failure and one line that says the worktree is not mounted,

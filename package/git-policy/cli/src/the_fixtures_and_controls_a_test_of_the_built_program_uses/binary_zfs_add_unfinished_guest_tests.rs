@@ -428,3 +428,80 @@ fn a_command_in_an_unmounted_clone_asks_for_the_mount_and_refuses_when_it_cannot
     );
     fixture.clear_the_slot(blocked);
 }
+
+/// A shell standing in the bare folder before the mount comes back still runs its second command in the mounted clone.
+#[test]
+fn a_shell_in_the_bare_folder_enters_the_mounted_tree_on_its_next_command() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name: &str = "shell-in-bare-folder";
+    fixture.clear_the_slot(name);
+    let added: Output = fixture.run_add(name);
+    assert!(
+        added.status.success(),
+        "the add failed: {}",
+        String::from_utf8_lossy(added.stderr.as_slice())
+    );
+    let slot: PathBuf = fixture.slot(name);
+    std::fs::write(slot.join("plain.txt"), b"edited in the clone\n")
+        .expect("a tracked edit in the mounted clone");
+    assert!(
+        fixture.unmount(name),
+        "the clone was mounted before the unmount"
+    );
+    assert!(
+        !fixture.mounted_at(slot.as_path()),
+        "the clone is unmounted"
+    );
+    let mut shell: Command = Command::new("/bin/bash");
+    shell
+        .current_dir(slot.as_path())
+        .env_clear()
+        .env(
+            "PATH",
+            format!("{}:/usr/bin:/bin", fixture.bin_folder().display()),
+        )
+        .env("HOME", fixture.home_folder())
+        .env("XDG_RUNTIME_DIR", fixture.runtime_folder())
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env(
+            "GIT_CONFIG_GLOBAL",
+            crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG,
+        )
+        .env("GIT_AUTHOR_NAME", "Fixture")
+        .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
+        .env("GIT_COMMITTER_NAME", "Fixture")
+        .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
+        .args([
+            "-c",
+            "git status --porcelain > /dev/null && git restore -- plain.txt",
+        ]);
+    let child: Child = spawn_owned(&mut shell).expect("the shell starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let finished: Output = output_of_the_started_child(child);
+    let said: String = String::from_utf8_lossy(finished.stderr.as_slice()).into_owned();
+    assert!(
+        finished.status.success(),
+        "the shell commands failed: {said}"
+    );
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "the first command mounted the clone"
+    );
+    let mounted_after: String = std::fs::read_to_string(slot.join("plain.txt"))
+        .expect("the tracked file in the mounted clone");
+    assert!(fixture.unmount(name), "the clone can be unmounted");
+    let bare_after: Option<String> = std::fs::read_to_string(slot.join("plain.txt")).ok();
+    assert_eq!(
+        mounted_after, "plain\n",
+        "the restore wrote into the mounted clone; the bare folder held {bare_after:?}"
+    );
+    assert!(
+        bare_after.is_none(),
+        "the restore wrote into the bare folder below the mount: {bare_after:?}"
+    );
+    fixture.clear_the_slot(name);
+}

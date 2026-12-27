@@ -64,6 +64,7 @@ export const MEASURED_ADD_SUITE_SECONDS: Readonly<Record<string, number>> = {
   'two_recoveries_of_one_slot_leave_no_recovery_slot_or_handler_record': 3.316,
   'unfinished_add::a_typed_removal_succeeds_while_a_try_to_settle_is_held_open': 1.966,
   'unfinished_add::a_command_in_an_unmounted_clone_asks_for_the_mount_and_refuses_when_it_cannot_come_back': 5.0,
+  'unfinished_add::a_shell_in_the_bare_folder_enters_the_mounted_tree_on_its_next_command': 5.0,
   'unfinished_add::an_add_cut_off_after_its_clean_step_settles_by_itself': 1.978,
   'untouched_clone::a_clone_the_add_cannot_tell_untouched_at_once_is_set_aside_and_not_read': 94.4,
   'untouched_clone::a_file_added_after_the_change_times_were_read_keeps_the_clone': 5.768,

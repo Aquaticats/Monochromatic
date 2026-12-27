@@ -1213,6 +1213,20 @@ run the real Git unchanged.
   waits for it with a bound,
   verifies the mount at the slot,
   and runs in the mounted worktree after entering it from the command's start folder.
+  A command that finds the clone already mounted compares the device its working folder stands on with the mount,
+  one stat only when its folder lies in the slot,
+  and enters the mounted folder when a shell still stands in the bare underlay below it;
+  `-C <slot>` from outside and an ordinary checkout cost and change nothing.
+  The commit service and its detached helpers follow the same rule before writing a worktree:
+  saved-merge install,
+  fast-forward worktree update,
+  relink and prewarm jobs,
+  landing index and worktree update,
+  and owed-index settle and stat refresh.
+  While the clone is unmounted they leave the work whole and pending,
+  name it in the service journal,
+  and go on in a later round once the mount is back,
+  with no unbounded wait and no other worktree held up.
   When a live removal holds the slot,
   or the mount does not come back within the bound,
   the command fails with one line that says the worktree is not mounted,

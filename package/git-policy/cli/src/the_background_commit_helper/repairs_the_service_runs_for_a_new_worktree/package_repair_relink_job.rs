@@ -53,6 +53,32 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 const TAG: &str = "packageRepairRelinkJob";
 
 /// What:
+///  Leave the relink whole and pending while the worktree's clone is not mounted.
+/// Why:
+///  The tools rewrite link layouts inside the worktree,
+///  and the bare folder below an unmounted
+///  clone is not the worktree.
+fn waiting_for_the_mount(root: &std::path::Path) -> Option<Verdict> {
+    match crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::standing_before_a_service_write(root) {
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::WorktreeWriteStanding::Writable => None,
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::WorktreeWriteStanding::UnmountedClone {
+            clone_dataset,
+        } => {
+            let line: String = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::pending_line(root, clone_dataset.as_str());
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log(line.as_str());
+            Some(Verdict::Retry(line))
+        }
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::WorktreeWriteStanding::Unreadable {
+            reason,
+        } => {
+            let line: String = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::unreadable_line(root, reason.as_str());
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log(line.as_str());
+            Some(Verdict::Retry(line))
+        }
+    }
+}
+
+/// What:
 ///  Run one tool's repair in the worktree,
 /// awaited by the service's round.
 /// Why:
@@ -114,6 +140,9 @@ pub(crate) async fn relink_with(
             entry.root.display()
         ));
     }
+    if let Some(verdict) = waiting_for_the_mount(entry.root.as_path()) {
+        return verdict;
+    }
     let held: HeldWorktree = match HeldWorktree::open(entry.root.as_path()) {
         Ok(opened) => opened,
         Err(refusal) => return verdict_for_a_refusal(refusal),
@@ -130,6 +159,9 @@ pub(crate) async fn relink_with(
     for tool in &entry.tools {
         // The tool before this one can take a minute, so the directory the record names is proved again here: a worktree
         //  removed and replaced meanwhile is another directory, whatever its pointer says.
+        if let Some(verdict) = waiting_for_the_mount(entry.root.as_path()) {
+            return verdict;
+        }
         if let Some(verdict) = refusal_of_a_replaced_or_unregistered_worktree(item, &entry, &held) {
             return verdict;
         }

@@ -395,6 +395,9 @@ pub(crate) fn refresh_before_the_lock(
     // ```ts
     // let copy; try { copy = await PrivateCopy.beside(live, seq); } catch { return empty; }
     // ```
+    if !matches!(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::standing_before_a_service_write(repository), crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::WorktreeWriteStanding::Writable) {
+        return StatRefreshedBeforeTheLock::default();
+    }
     let Ok(copy) = PrivateCopy::beside(live, seq) else {
         return StatRefreshedBeforeTheLock::default();
     };

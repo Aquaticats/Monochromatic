@@ -33,8 +33,9 @@ use std::rc::Rc;
 /// the claim,
 /// the request and the chdir.
 struct StandIn {
-    mounted_before: bool,
-    mounted_after: bool,
+    device_before: Option<u64>,
+    device_after: Option<u64>,
+    cwd_on_mounted_device: bool,
     owner: Option<BusyOwner>,
     request_fails: bool,
     enter_fails: bool,
@@ -43,16 +44,24 @@ struct StandIn {
 }
 
 impl UnmountedCloneSeams for StandIn {
-    fn mount_stands(
+    fn mount_device(
         &self,
         _slot_path: &Path,
         _clone_dataset: &str,
-    ) -> Result<bool, String> {
+    ) -> Result<Option<u64>, String> {
         return Ok(if *self.requested.borrow() {
-            self.mounted_after
+            self.device_after
         } else {
-            self.mounted_before
+            self.device_before
         });
+    }
+
+    fn process_is_in_mounted_tree(
+        &self,
+        _process_start: &Path,
+        _mounted_device: u64,
+    ) -> Result<bool, String> {
+        return Ok(self.cwd_on_mounted_device);
     }
 
     fn live_owner(
@@ -111,8 +120,10 @@ fn a_mounted_clone_runs_as_usual_and_asks_for_nothing() {
     let requested = Rc::new(RefCell::new(false));
     let entered = Rc::new(RefCell::new(None));
     let seams: StandIn = StandIn {
-        mounted_before: true,
-        mounted_after: true,
+        device_before: Some(7),
+        device_after: Some(7),
+
+        cwd_on_mounted_device: true,
         owner: None,
         request_fails: false,
         enter_fails: false,
@@ -144,8 +155,10 @@ fn an_unmounted_clone_beside_a_live_removal_is_refused_in_one_line() {
     let requested = Rc::new(RefCell::new(false));
     let entered = Rc::new(RefCell::new(None));
     let seams: StandIn = StandIn {
-        mounted_before: false,
-        mounted_after: false,
+        device_before: None,
+        device_after: None,
+
+        cwd_on_mounted_device: true,
         owner: Some(BusyOwner {
             pid: 77,
             path: common.join("topic.claim.1"),
@@ -189,8 +202,10 @@ fn an_unmounted_clone_asks_for_the_mount_and_enters_the_mounted_folder() {
     let requested = Rc::new(RefCell::new(false));
     let entered = Rc::new(RefCell::new(None));
     let seams: StandIn = StandIn {
-        mounted_before: false,
-        mounted_after: true,
+        device_before: None,
+        device_after: Some(7),
+
+        cwd_on_mounted_device: true,
         owner: None,
         request_fails: false,
         enter_fails: false,
@@ -222,8 +237,10 @@ fn a_command_outside_the_slot_asks_for_the_mount_and_stays_where_it_is() {
     let requested = Rc::new(RefCell::new(false));
     let entered = Rc::new(RefCell::new(None));
     let seams: StandIn = StandIn {
-        mounted_before: false,
-        mounted_after: true,
+        device_before: None,
+        device_after: Some(7),
+
+        cwd_on_mounted_device: true,
         owner: None,
         request_fails: false,
         enter_fails: false,
@@ -255,8 +272,10 @@ fn a_mount_that_does_not_come_back_is_refused_in_one_line() {
     let requested = Rc::new(RefCell::new(false));
     let entered = Rc::new(RefCell::new(None));
     let seams: StandIn = StandIn {
-        mounted_before: false,
-        mounted_after: false,
+        device_before: None,
+        device_after: None,
+
+        cwd_on_mounted_device: true,
         owner: None,
         request_fails: true,
         enter_fails: false,

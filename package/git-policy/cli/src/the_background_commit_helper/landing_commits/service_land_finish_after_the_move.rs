@@ -132,6 +132,17 @@ fn follow_up_with(
     // ```ts
     // using step = git.stepRecord.enter(`the update of the index in ${repository}`);
     // ```
+    match crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::standing_before_a_service_write(repository) {
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::WorktreeWriteStanding::Writable => {}
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::WorktreeWriteStanding::UnmountedClone { clone_dataset } => {
+            error(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::pending_line(repository, clone_dataset.as_str()).as_str());
+            return false;
+        }
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::WorktreeWriteStanding::Unreadable { reason } => {
+            error(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::unreadable_line(repository, reason.as_str()).as_str());
+            return false;
+        }
+    }
     let _step = git
         .step_record
         .enter(format!("the update of the index in {}", repository.display()).as_str());

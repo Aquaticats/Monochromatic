@@ -424,6 +424,9 @@ pub mod dataset_guid_reads;
 
 pub mod lexical_path_resolution;
 
+/// Whether a service write into a worktree may run there or waits for its clone's mount.
+pub(crate) mod mount_check_before_a_service_writes;
+
 pub mod lock_and_pointer_readings;
 
 pub mod lock_classification;
