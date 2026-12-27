@@ -3,7 +3,7 @@
 # This file is the repository copy of `/etc/apparmor.d/local/zed`.
 # `__CHECKOUT_PATH__` is the main checkout (for example `/home/user/Monochromatic`)
 # and `__ACCOUNT_HOME__` is that account's home (for example `/home/user` or `/root`).
-# The installer or the ZFS guest suite fills both in before it installs the file.
+# Whoever installs the file fills both in: a person on a workstation, the ZFS guest suite in its guests.
 # Record: doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md
   /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets rix,
   @{sys}/kernel/btf/{vmlinux,zfs} r,

@@ -41,7 +41,8 @@ The library inside the crate is named `git_policy_cli`.
 
 The local AppArmor rules the root half needs under the `zed` profile live in
 `doc/apparmor-zed-local-rules`,
-with checkout and account placeholders the installer or test fills in;
+with placeholders for the checkout and the account's home,
+which whoever installs them fills in;
 the ZFS guest suite installs the apparmor.d `zed` profile with those rules in enforce mode,
 starts the handler under it,
 and refuses the suite when the guest logged a refusal of that profile.
