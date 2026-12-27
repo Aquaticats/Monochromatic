@@ -2416,7 +2416,7 @@ async function runWindowsGuestInner({
       'base64',
     )
       .toString('utf16le',);
-    if (body.includes('# mvm-windows-run-commit-setup')) {
+    if (body.includes(WINDOWS_RUN_COMMIT_SETUP_PATH)) {
       await recordWindowsRunCommitStep({
         kind: 'setup',
         script: body,
@@ -2736,7 +2736,7 @@ async function streamStandInWindowsExec({ script, }: { readonly script: string; 
     'base64',
   )
     .toString('utf16le',);
-  if (body.includes('# mvm-windows-run-commit-setup')) {
+  if (body.includes(WINDOWS_RUN_COMMIT_SETUP_PATH)) {
     await recordWindowsRunCommitStep({
       kind: 'setup',
       script: body,

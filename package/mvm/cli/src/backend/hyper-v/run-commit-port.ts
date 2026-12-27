@@ -302,7 +302,7 @@ export function createHyperVRunCommitWindowsPort({
               hostPath: scriptPath,
               name,
             },);
-            runWords = [`# mvm-windows-run-commit-setup\n& '${WINDOWS_RUN_COMMIT_SETUP_PATH}'`,];
+            runWords = [`& '${WINDOWS_RUN_COMMIT_SETUP_PATH}'`,];
           }
           /**
            Exit code the streamed guest script answered.

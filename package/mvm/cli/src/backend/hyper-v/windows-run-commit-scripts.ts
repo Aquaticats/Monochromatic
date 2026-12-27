@@ -26,7 +26,7 @@ export const WINDOWS_RUN_COMMIT_GIT_CONFIG_PATH: string = String.raw`C:\mvm-run-
 /**
  Guest path the setup script is pushed to and runs from.
  */
-export const WINDOWS_RUN_COMMIT_SETUP_PATH: string = String.raw`C:\mvm-run-commit\setup.ps1`;
+export const WINDOWS_RUN_COMMIT_SETUP_PATH: string = String.raw`C:\m\s.ps1`;
 
 //endregion Constants
 
