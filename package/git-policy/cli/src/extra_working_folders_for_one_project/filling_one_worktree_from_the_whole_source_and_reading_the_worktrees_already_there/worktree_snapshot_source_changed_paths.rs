@@ -302,36 +302,12 @@ pub fn changed_paths(
             "--no-renames",
         ],
     )?;
-    let filtered_listing: Vec<u8> =
-        crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::without_stale_untracked_folders(
-            listing.as_slice(),
-            true,
-            |arguments: &[OsString]| {
-                let question: GitRequest = GitRequest {
-                    cwd: root.to_path_buf(),
-                    arguments: arguments.to_vec(),
-                    without_prefix: true,
-                    ..GitRequest::default()
-                }
-                .own_pathspecs();
-                let answer: std::io::Result<GitOutput> = run_git(context, &question);
-                let Ok(finished) = answer else {
-                    return None;
-                };
-                if finished.code != Some(0) {
-                    return None;
-                }
-                return Some(
-                    crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::nul_separated_paths(finished.stdout.as_slice()),
-                );
-            },
-        );
     // Each status entry is two status letters, a space, then the path; `??` is the one pair that names a path nobody
     //  tracks, and every other pair names a tracked path whose change a checkout has to write.
     let mut paths: Vec<&[u8]> = Vec::new();
     let mut untracked: Vec<Vec<u8>> = Vec::new();
     let mut tracked: usize = 0;
-    for entry in filtered_listing.split(is_nul_byte) {
+    for entry in listing.split(is_nul_byte) {
         if entry.is_empty() {
             continue;
         }
