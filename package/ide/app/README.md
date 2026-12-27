@@ -6498,7 +6498,7 @@ then refreshes that folder's `mimeinfo.cache` with `update-desktop-database` whe
 It was verified only with disposable `HOME` folders,
 never against the real home.
 
-The entry follows the sibling entries in `package/terminal/app/share/applications/`
+The entry follows the sibling entries in `package-paused/terminal/app/share/applications/`
 and `package/music-player/desktop-app/share/applications/`:
 
 - `Exec=monochromatic-ide %f`.

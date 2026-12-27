@@ -7,7 +7,7 @@ name: music-player-tests-on-windows-and-mac
 # systems also run the tests of every package the app is built from: the list comes from cargo metadata --filter-platform
 # (development dependencies included, never a hand-written list), each package runs locked into the app's target directory
 # so the app's compiled dependencies are reused, one failure does not stop the others, a package with no test on that
-# system is not a failure, ignored tests stay ignored, and the step ends naming every package that failed. The tests-only
+# system fails like a red test, ignored tests stay ignored, and the step ends naming every package that failed. The tests-only
 # cache prune reads the same metadata so every repository package's own artifacts stay out of the saved entry.
 #
 # Start it by hand for any branch on Namespace machines (machines defaults to namespace):

@@ -1,7 +1,7 @@
 /**
- The one-place address rule: no page, link, request or bundle address in either
- Done package is written from the root by hand. Every root path and route
- pattern lives in each package's `src/lib/base-path.ts`, and every emitted
+ The one-place address rule: no page, link, request or bundle address in this
+ package is written from the root by hand. Every root path and route
+ pattern lives in `src/lib/base-path.ts`, and every emitted
  address is built from the prefix there.
 
  @module
@@ -26,7 +26,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 /**
- Done package roots under the repository that the scan covers.
+ Repository root, which file labels are relative to.
  */
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url),);
 
@@ -35,7 +35,6 @@ const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url),)
  */
 const PACKAGE_ROOTS = [
   join(REPOSITORY_ROOT, 'package', 'done', 'app',),
-  join(REPOSITORY_ROOT, 'package', 'done', 'variant-postcss',),
 ] as const;
 
 /**
@@ -229,7 +228,7 @@ await describe({
       },
     },),
     it({
-      name: 'finds no production source of either Done package writing a root address by hand',
+      name: 'finds no production source of the package writing a root address by hand',
       fn: async () => {
         /**
          Per-package scan results with the file label and findings.
@@ -273,7 +272,7 @@ await describe({
          */
         const flat = perPackage.flat();
         /**
-         Every production source file scanned, used to prove both packages ran.
+         Every production source file scanned, used to prove the scan ran.
          */
         const scanned = flat
           .map(function pathOf(entry,) {
@@ -291,9 +290,6 @@ await describe({
         expect(scanned.length,).toBeGreaterThan(0,);
         expect(scanned.some(function fromApp(path,) {
           return path.startsWith('package/done/app/src/',);
-        },),).toBe(true,);
-        expect(scanned.some(function fromVariant(path,) {
-          return path.startsWith('package/done/variant-postcss/src/',);
         },),).toBe(true,);
         expect(matches,).toEqual([],);
       },

@@ -1,5 +1,11 @@
 # @monochromatic-dev/android-exempt-unused-cli
 
+> **Quiet** since 2026-12-26.
+> It works and stays in the workspace,
+> but nobody starts work on it unasked.
+> What a shared change breaks in it is repaired.
+> [What quiet means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#quiet).
+
 Interactive CLI to exempt (and un-exempt) third-party Android apps from permission auto-revoke,
 over adb.
 

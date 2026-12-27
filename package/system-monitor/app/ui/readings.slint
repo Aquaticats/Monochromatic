@@ -24,7 +24,9 @@ export struct GraphLook {
     headline: int,
     // The graph's own time span as text, or empty when it has that of all others.
     own-span: string,
-    // Twelfths of the page.
+    // Where it stands and how large it is, in twelfths of the page. The height is that of its row.
+    left: int,
+    top: int,
     width: int,
     height: int,
 }

@@ -12,4 +12,4 @@ An OVHcloud instance cannot use that underscore.
 The [mvm backends](../cli/README.md) apply their own rules as well.
 
 The [scope decision](../../../doc/decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md)
-keeps [vmsync](../../vmsync/cli/README.md) and mvm separate.
+keeps [vmsync](../../../package-paused/vmsync/cli/README.md) and mvm separate.

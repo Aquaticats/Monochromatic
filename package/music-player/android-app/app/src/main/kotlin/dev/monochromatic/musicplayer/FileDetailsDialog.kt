@@ -100,30 +100,37 @@ internal const val FILE_DETAILS_DIALOG_TAG: String = "file-details-dialog"
 private const val FILE_DETAILS_LOG_TAG: String = "FileDetails"
 
 /**
- * What: A Compose content lambda draws the inspected track as one scrolling list of cells and long texts (D188).
+ * What: A Compose content function draws the inspected track as one scrolling list of cells and long texts (D188).
  * Why: The listener can read every tag and fact, keep reading while playback advances, and dismiss during a slow read.
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * const fileDetailsDialog = (track, measure, crease, onDismiss) => {
+ * function fileDetailsDialog(track, measure, crease, beforeRowsPrepared, onInfoRead, onDismiss) {
  *   const info = useFileInfo(track);
  *   return <Dialog onClose={onDismiss} groups={fileDetailRows(info, measure)} />;
  * }
  * ```
  */
-internal val fileDetailsDialog: @Composable (
-    Track,
-    TrackMeasure?,
-    CreaseState,
-    () -> Unit,
-) -> Unit = { track, measure, crease, onDismiss ->
+@Composable
+internal fun fileDetailsDialog(
+    track: Track,
+    measure: TrackMeasure?,
+    crease: CreaseState,
+    /** Optional door a wiring test uses to hold row preparation while it checks the dialog's first frames. */
+    beforeRowsPrepared: suspend () -> Unit = {},
+    /** Optional observer a wiring test uses to see the facts object the dialog owns and closes. */
+    onInfoRead: (TrackFileInfo) -> Unit = {},
+    onDismiss: () -> Unit,
+) {
     /** Context holding the existing library grant. */
     val context = LocalContext.current
     /** File facts for this row only, initially pending even if a different row just finished loading. */
     var info: TrackFileInfo? by remember(track) { mutableStateOf(null) }
-    /** Whether the read answered, so the dialog shows either the reading line or the finished groups. */
+    /** Whether the read answered; the rows for it are prepared after that. */
     var answered: Boolean by remember(track) { mutableStateOf(false) }
-    /** Whether the short wait passed without an answer, so the dialog opened tall for a slow drive. */
+    /** Whether the rows of the read file are prepared, so the dialog shows either the reading line or these rows. */
+    var rowsReady: Boolean by remember(track) { mutableStateOf(false) }
+    /** Whether the short wait passed without rows, so the dialog opened tall for a slow drive. */
     var openedTall: Boolean by remember(track) { mutableStateOf(false) }
     // Leaving the composition cancels the handoff and closes a facts object the read finished while cancelling.
     LaunchedEffect(track) {
@@ -131,7 +138,10 @@ internal val fileDetailsDialog: @Composable (
         var loaded: TrackFileInfo? = null
         try {
             withContext(Dispatchers.IO) {
-                loaded = readTrackFileInfo(context, track)
+                /** Facts read from the file, handed to the read observer before the handoff to state. */
+                val readInfo: TrackFileInfo = readTrackFileInfo(context, track)
+                loaded = readInfo
+                onInfoRead(readInfo)
             }
             info = loaded?.takeIf { loadedInfo ->
                 loadedInfo.hasFacts() || loadedInfo.sizeBytes != null || loadedInfo.modifiedMillis != null
@@ -145,7 +155,7 @@ internal val fileDetailsDialog: @Composable (
     // A short moment lets ordinary storage answer before the dialog opens, as D188 asks.
     LaunchedEffect(track) {
         delay(FILE_DETAILS_OPEN_WAIT_MS)
-        if (!answered) {
+        if (!rowsReady) {
             openedTall = true
         }
     }
@@ -155,10 +165,19 @@ internal val fileDetailsDialog: @Composable (
             info?.close()
         }
     }
-    /** Finished D188 groups for the current app-known values; recomputed when a level arrives. */
-    val groups: List<FileFactGroup> = remember(info, measure) { fileDetailRows(info, measure) }
-    /** Rows cut at line breaks and packed into cell rows; computed off the layout pass only when facts change. */
-    val splitGroups: List<FileFactGroup> = remember(groups) { splitLongTextRows(groups) }
+    /** Rows cut at line breaks for the current facts, built off main so a huge tag list does not stall a frame. */
+    var splitGroups: List<FileFactGroup> by remember(track) { mutableStateOf(emptyList()) }
+    // The shared package answers thousands of rows; turning them into app rows and cutting long lines runs on a
+    // background dispatcher so the dialog's first frame and later recompositions stay short.
+    LaunchedEffect(info, measure, answered) {
+        splitGroups = withContext(Dispatchers.Default) {
+            beforeRowsPrepared()
+            splitLongTextRows(fileDetailRows(info, measure))
+        }
+        if (answered) {
+            rowsReady = true
+        }
+    }
     /** Density used for pixel measurements and dp conversions. */
     val density = LocalDensity.current
     /** One scroll position across a fold change; the state reports the first visible item and its offset. */
@@ -168,8 +187,9 @@ internal val fileDetailsDialog: @Composable (
     /** Offset in pixels of the first visible item, saved across a fold change. */
     var savedOffset: Int by rememberSaveable(track) { mutableStateOf(0) }
     // The dialog may be recreated when the fold changes; return the list to the place it had before once rows show.
-    LaunchedEffect(track, answered) {
-        if (!answered) {
+    // A list without its rows would take the place back to the top, so this waits for them.
+    LaunchedEffect(track, rowsReady) {
+        if (!rowsReady) {
             return@LaunchedEffect
         }
         scrollPosition.scrollToItem(index = savedIndex, scrollOffset = savedOffset)
@@ -187,16 +207,16 @@ internal val fileDetailsDialog: @Composable (
     }
     // The capture tool waits for these two lines: reading when a slow dialog opens before the read answers,
     // shown when its rows stand. Neither line carries a song name or path.
-    LaunchedEffect(track, openedTall, answered) {
-        if (openedTall && !answered) {
+    LaunchedEffect(track, openedTall, rowsReady) {
+        if (openedTall && !rowsReady) {
             Log.i(FILE_DETAILS_LOG_TAG, "file details reading")
         }
-        if (answered) {
+        if (rowsReady) {
             Log.i(FILE_DETAILS_LOG_TAG, "file details shown")
         }
     }
     // A quick answer opens with everything in the list; a slow one opens after the short wait, tall and reading.
-    if (openedTall || answered) {
+    if (openedTall || rowsReady) {
         Dialog(
             onDismissRequest = onDismiss,
             properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -247,7 +267,7 @@ internal val fileDetailsDialog: @Composable (
                 Box(modifier = padded, contentAlignment = Alignment.Center) {
                     fileDetailsSurface(
                         track = track,
-                        answered = answered,
+                        answered = rowsReady,
                         tall = openedTall,
                         dialogWidthDp = dialogWidthDp,
                         maxDialogHeightDp = maxDialogHeightDp,

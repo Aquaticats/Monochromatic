@@ -848,45 +848,6 @@ files(
 )
 
 files(
-    name="workspace_sources_package_claude-code-plugin_cost-dismissal",
-    sources=[
-        "package/agent-harness-shared/agent-spawn/**",
-        "package/agent-harness-shared/current-time-context/**",
-        "package/agent-harness-shared/session-discovery/**",
-        "package/agent-harness-shared/shell-command-analyzer/**",
-        "package/agent-harness-shared/terminal-title/**",
-        "package/agent-harness-shared/text-scan/**",
-        "package/async-time/core/**",
-        "package/cachyos-image/core/**",
-        "package/caught-value/core/**",
-        "package/claude-code-plugin/hook-type/**",
-        "package/claude-code-plugin/session-transcript/**",
-        "package/claude-code-plugin/source/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/container-limit/core/**",
-        "package/env-local-json/core/**",
-        "package/find-many-included-strings/core/**",
-        "package/fs-path/core/**",
-        "package/git-executable/core/**",
-        "package/logger/core/**",
-        "package/null-record/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/ownership-marker/foreign-borrowed/**",
-        "package/repository-link/check/**",
-        "package/shell-argument/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-matrix/**",
-        "package/test-harness/core-sandbox/**",
-        "package/test-harness/core/**",
-        "package/type-guard/core/**",
-    ],
-)
-
-files(
     name="workspace_sources_package_claude-code-plugin_guardrail",
     sources=[
         "package/computer-load/core/**",
@@ -1666,11 +1627,6 @@ files(
 )
 
 files(
-    name="workspace_sources_package_file-manager_app",
-    sources=["package/nested-wayland-session/starting-a-program-in-a-test-rust/**"],
-)
-
-files(
     name="workspace_sources_package_find-many-included-strings_core",
     sources=[
         "package/async-time/core/**",
@@ -1730,13 +1686,6 @@ files(
     ],
 )
 
-files(
-    name="workspace_sources_package_terminal_app",
-    sources=[
-        "package/download-retry/core/**",
-        "package/nested-wayland-session/starting-a-program-in-a-test-rust/**",
-    ],
-)
 files(
     name="workspace_sources_package_test-container_core",
     sources=[
@@ -2095,31 +2044,6 @@ files(
 )
 
 files(
-    name="workspace_sources_package_done_variant-postcss",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/css/cli/**",
-        "package/css/core-edit/**",
-        "package/fs-path/core/**",
-        "package/hyperscript/core/**",
-        "package/llm/llm-type/**",
-        "package/logger/core/**",
-        "package/named-error/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-    ],
-)
-
-files(
     name="workspace_sources_package_doodle-widget_app",
     sources=[
         "package/async-time/core/**",
@@ -2184,26 +2108,6 @@ files(
         "package/test-harness/core-expect/**",
         "package/test-harness/core-sandbox/**",
         "package/test-harness/core/**",
-        "package/type-guard/core/**",
-    ],
-)
-
-files(
-    name="workspace_sources_package_dsh-plugin_cost-dismissal",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
         "package/type-guard/core/**",
     ],
 )
@@ -2303,49 +2207,6 @@ files(
         "package/test-harness/core/**",
         "package/type-guard/core/**",
         "!package/agent-harness-shared/qwen-token-plan-individual-listing/src/generated/**",
-    ],
-)
-
-files(
-    name="workspace_sources_package_electron-infra_app-counter",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/electron-infra/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/ownership-marker/foreign-borrowed/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-    ],
-)
-
-files(
-    name="workspace_sources_package_electron-infra_core",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/ownership-marker/foreign-borrowed/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
     ],
 )
 
@@ -2471,33 +2332,6 @@ files(
         "package/desktop-notification/core-rust/**",
         "package/jsonc-edit/core-rust/**",
     ],
-)
-
-files(
-    name="workspace_sources_package_file-manager_variant-electron",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/electron-infra/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/ownership-marker/foreign-borrowed/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-    ],
-)
-
-files(
-    name="workspace_sources_package_file-manager_variant-gtk-sticky",
-    sources=["package/file-manager/app/**"],
 )
 
 files(
@@ -4289,29 +4123,6 @@ files(
 )
 
 files(
-    name="workspace_sources_package_pi-plugin_auto-mode",
-    sources=[
-        "package/agent-harness-shared/shell-command-analyzer/**",
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/git-executable/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/ownership-marker/foreign-borrowed/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-    ],
-)
-
-files(
     name="workspace_sources_package_pi-plugin_bash-poke",
     sources=[
         "package/agent-harness-shared/config-file/**",
@@ -4330,44 +4141,6 @@ files(
         "package/scratch/parent/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/test-harness/core/**",
-        "package/type-guard/core/**",
-    ],
-)
-
-files(
-    name="workspace_sources_package_pi-plugin_cost-dismissal",
-    sources=[
-        "package/agent-harness-shared/agent-spawn/**",
-        "package/agent-harness-shared/current-time-context/**",
-        "package/agent-harness-shared/session-discovery/**",
-        "package/agent-harness-shared/shell-command-analyzer/**",
-        "package/agent-harness-shared/terminal-title/**",
-        "package/agent-harness-shared/text-scan/**",
-        "package/async-time/core/**",
-        "package/cachyos-image/core/**",
-        "package/caught-value/core/**",
-        "package/claude-code-plugin/hook-type/**",
-        "package/claude-code-plugin/source/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/container-limit/core/**",
-        "package/env-local-json/core/**",
-        "package/fs-path/core/**",
-        "package/git-executable/core/**",
-        "package/logger/core/**",
-        "package/null-record/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/ownership-marker/foreign-borrowed/**",
-        "package/pi-shared/extension-verification/**",
-        "package/repository-link/check/**",
-        "package/shell-argument/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-matrix/**",
         "package/test-harness/core-sandbox/**",
         "package/test-harness/core/**",
         "package/type-guard/core/**",
@@ -4792,28 +4565,6 @@ files(
 )
 
 files(
-    name="workspace_sources_package_pi-plugin_vercel-token-pass",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/ownership-marker/foreign-borrowed/**",
-        "package/pi-shared/extension-verification/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-    ],
-)
-
-files(
     name="workspace_sources_package_pi-shared_extension-verification",
     sources=[
         "package/async-time/core/**",
@@ -5171,26 +4922,6 @@ files(
         "package/hyperscript/core/**",
         "package/kv-store/core/**",
         "package/kv-store/memoize/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-    ],
-)
-
-files(
-    name="workspace_sources_package_runtime-error_bun",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
         "package/or-throw/core/**",
@@ -6350,73 +6081,8 @@ files(
 )
 
 files(
-    name="workspace_sources_package_vm-builder_cli",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/container-limit/core/**",
-        "package/fs-path/core/**",
-        "package/hyperscript/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-    ],
-)
-
-files(
-    name="workspace_sources_package_vmsync_cli",
-    sources=[
-        "package/agent-harness-shared/text-scan/**",
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/jsonc-edit/core-ts/**",
-        "package/logger/core/**",
-        "package/mvm/guest-name/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/test-harness/core/**",
-        "package/type-guard/core/**",
-    ],
-)
-
-files(
     name="workspace_sources_package_waiting-in-tests_core-rust",
     sources=["package/waiting-in-tests/core-rust/**"],
-)
-
-files(
-    name="workspace_sources_package_watch-restart_cli",
-    sources=[
-        "package/async-time/core/**",
-        "package/caught-value/core/**",
-        "package/config/rolldown/**",
-        "package/config/typescript/**",
-        "package/const/core/**",
-        "package/fs-path/core/**",
-        "package/logger/core/**",
-        "package/numeric-format/core/**",
-        "package/or-throw/core/**",
-        "package/test-harness/core/**",
-        "package/test-harness/core-diagnostic/**",
-        "package/test-harness/core-expect/**",
-        "package/test-harness/core-sandbox/**",
-        "package/type-guard/core/**",
-    ],
 )
 
 files(
@@ -6673,25 +6339,6 @@ files(
 )
 
 files(
-    name="external_inputs_package_done_app",
-    sources=["package/done/variant-postcss/src/**"],
-)
-
-files(
-    name="external_inputs_package_done_variant-postcss",
-    sources=["package/done/app/src/**"],
-)
-
-files(
-    name="external_inputs_package_electron-infra_core",
-    sources=[
-        "package/*/*/package.json",
-        "package/electron-infra/app-counter/src/main.ts",
-        "package/file-manager/variant-electron/src/main.ts",
-    ],
-)
-
-files(
     name="external_inputs_package_file-enforcer_core-rust",
     sources=["package/*/*/package.json"],
 )
@@ -6907,20 +6554,6 @@ files(
 files(
     name="external_inputs_package_toml-edit_core.fuzz",
     sources=[".github/workflows/push-checks.yml", "package/test-fixture/toml-edit/**"],
-)
-
-files(
-    name="external_inputs_package_vm-builder_cli",
-    sources=[
-        "package/config/dotfiles/kdeglobals",
-        "package/config/dotfiles/odytty/**",
-        "package/config/dotfiles/xdg-terminals.list",
-    ],
-)
-
-files(
-    name="external_inputs_package_vmsync_cli",
-    sources=["package/mvm/cli/package.json", "package/mvm/cli/src/cli.ts"],
 )
 
 files(
@@ -7344,7 +6977,6 @@ adhoc_tool(
         "//package/claude-code-plugin/bash-output-filter:build",
         "//package/claude-code-plugin/claude-spawn:build",
         "//package/claude-code-plugin/correction-reminder:build",
-        "//package/claude-code-plugin/cost-dismissal:build",
         "//package/claude-code-plugin/guardrail:build",
         "//package/claude-code-plugin/prompt-time:build",
         "//package/claude-code-plugin/session-start-housekeeping:build",
@@ -7378,7 +7010,6 @@ adhoc_tool(
         "//package/drive-unmount-notice/core-rust:build",
         "//package/dom/core:build",
         "//package/done/app:build",
-        "//package/done/variant-postcss:build",
         "//package/doodle-widget/app:build",
         "//package/advisor/dsh-plugin:build",
         "//package/common-folder/core-rust:build",
@@ -7387,8 +7018,6 @@ adhoc_tool(
         "//package/dsh-plugin/neuralwatt:build",
         "//package/dsh-plugin/qwen-token-plan-individual:build",
         "//package/duplicate-prose/cli:build",
-        "//package/electron-infra/app-counter:build",
-        "//package/electron-infra/core:build",
         "//package/env-local-json/core:build",
         "//package/environment/launcher:build",
         "//package/figma/kiwi:build",
@@ -7398,10 +7027,6 @@ adhoc_tool(
         "//package/debounced-folder-watch/core-rust:build",
         "//package/file-read-ahead/core-rust:build",
         "//package/sound-engine/core-rust:build",
-        "//package/file-manager/app:build",
-        "//package/file-manager/variant-electron:build",
-        "//package/file-manager/variant-gtk-sticky:build",
-        "//package/file-manager/variant-qt:build",
         "//package/find-many-included-strings/core:build",
         "//package/firewall/ivpn-ipv6-rule-repair:build",
         "//package/fix-packages-after-copying-a-folder/core-rust:build",
@@ -7482,9 +7107,7 @@ adhoc_tool(
         "//package/advisor/pi-plugin:build",
         "//package/pi-plugin/agent-settled-notification:build",
         "//package/pi-plugin/ask-user-question:build",
-        "//package/pi-plugin/auto-mode:build",
         "//package/pi-plugin/bash-poke:build",
-        "//package/pi-plugin/cost-dismissal:build",
         "//package/pi-plugin/current-time-context:build",
         "//package/pi-plugin/goal:build",
         "//package/pi-plugin/guardrail:build",
@@ -7499,7 +7122,6 @@ adhoc_tool(
         "//package/pi-plugin/statusline:build",
         "//package/pi-plugin/terminal-title:build",
         "//package/pi-plugin/thinking-default:build",
-        "//package/pi-plugin/vercel-token-pass:build",
         "//package/pi-shared/extension-verification:build",
         "//package/pi-shared/model-pool:build",
         "//package/pi-shared/model-review:build",
@@ -7528,7 +7150,6 @@ adhoc_tool(
         "//package/system-monitor/core-rust:build",
         "//package/terminal-recording/player-page:build",
         "//package/terminal-exec/cli:build",
-        "//package/terminal/app:build",
         "//package/test-harness/core:build",
         "//package/test-harness/core-diagnostic:build",
         "//package/test-harness/core-expect:build",
@@ -7546,9 +7167,6 @@ adhoc_tool(
         "//package/upstream-fork/p-memoize:build",
         "//package/upstream-fork/pify:build",
         "//package/upstream-fork/quick-lru:build",
-        "//package/vm-builder/cli:build",
-        "//package/vmsync/cli:build",
-        "//package/watch-restart/cli:build",
         "//package/terminal-recording/recorder:build",
         "//package/wc/app:build",
         "//package/windows-firewall/command-app:build",
@@ -7609,7 +7227,6 @@ adhoc_tool(
         "//package/claude-code-plugin/bash-output-filter:watch.build",
         "//package/claude-code-plugin/claude-spawn:watch.build",
         "//package/claude-code-plugin/correction-reminder:watch.build",
-        "//package/claude-code-plugin/cost-dismissal:watch.build",
         "//package/claude-code-plugin/guardrail:watch.build",
         "//package/claude-code-plugin/prompt-time:watch.build",
         "//package/claude-code-plugin/session-start-housekeeping:watch.build",
@@ -7631,11 +7248,9 @@ adhoc_tool(
         "//package/desktop-notification/core:watch.build",
         "//package/dom/core:watch.build",
         "//package/done/app:watch.build",
-        "//package/done/variant-postcss:watch.build",
         "//package/advisor/dsh-plugin:watch.build",
         "//package/dsh-plugin/neuralwatt:watch.build",
         "//package/dsh-plugin/qwen-token-plan-individual:watch.build",
-        "//package/electron-infra/core:watch.build",
         "//package/env-local-json/core:watch.build",
         "//package/environment/launcher:watch.build",
         "//package/figma/kiwi:watch.build",
@@ -7680,9 +7295,7 @@ adhoc_tool(
         "//package/advisor/pi-plugin:watch.build",
         "//package/pi-plugin/agent-settled-notification:watch.build",
         "//package/pi-plugin/ask-user-question:watch.build",
-        "//package/pi-plugin/auto-mode:watch.build",
         "//package/pi-plugin/bash-poke:watch.build",
-        "//package/pi-plugin/cost-dismissal:watch.build",
         "//package/pi-plugin/current-time-context:watch.build",
         "//package/pi-plugin/goal:watch.build",
         "//package/pi-plugin/guardrail:watch.build",
@@ -7696,7 +7309,6 @@ adhoc_tool(
         "//package/pi-plugin/statusline:watch.build",
         "//package/pi-plugin/terminal-title:watch.build",
         "//package/pi-plugin/thinking-default:watch.build",
-        "//package/pi-plugin/vercel-token-pass:watch.build",
         "//package/pi-shared/extension-verification:watch.build",
         "//package/pi-shared/model-pool:watch.build",
         "//package/pi-shared/model-review:watch.build",
@@ -7730,9 +7342,6 @@ adhoc_tool(
         "//package/upstream-fork/p-memoize:watch.build",
         "//package/upstream-fork/pify:watch.build",
         "//package/upstream-fork/quick-lru:watch.build",
-        "//package/vm-builder/cli:watch.build",
-        "//package/vmsync/cli:watch.build",
-        "//package/watch-restart/cli:watch.build",
         "//package/terminal-recording/recorder:watch.build",
         "//package/wc/app:watch.build",
         "//package/wg/cli-allowedips:watch.build",
@@ -7789,7 +7398,6 @@ adhoc_tool(
         "//package/claude-code-plugin/bash-output-filter:test.unit",
         "//package/claude-code-plugin/claude-spawn:test.unit",
         "//package/claude-code-plugin/correction-reminder:test.unit",
-        "//package/claude-code-plugin/cost-dismissal:test.unit",
         "//package/claude-code-plugin/guardrail:test.unit",
         "//package/claude-code-plugin/prompt-time:test.unit",
         "//package/claude-code-plugin/session-start-housekeeping:test.unit",
@@ -7822,13 +7430,10 @@ adhoc_tool(
         "//package/desktop-notification/core:test.unit",
         "//package/dom/core:test.unit",
         "//package/done/app:test.unit",
-        "//package/done/variant-postcss:test.unit",
         "//package/doodle-widget/app:test.unit",
         "//package/download-retry/core:test.unit",
-        "//package/dsh-plugin/cost-dismissal:test.unit",
         "//package/dsh-plugin/neuralwatt:test.unit",
         "//package/dsh-plugin/qwen-token-plan-individual:test.unit",
-        "//package/electron-infra/core:test.unit",
         "//package/env-local-json/core:test.unit",
         "//package/environment/launcher:test.unit",
         "//package/figma/kiwi:test.unit",
@@ -7889,9 +7494,7 @@ adhoc_tool(
         "//package/page-weight/cli:test.unit",
         "//package/pi-plugin/agent-settled-notification:test.unit",
         "//package/pi-plugin/ask-user-question:test.unit",
-        "//package/pi-plugin/auto-mode:test.unit",
         "//package/pi-plugin/bash-poke:test.unit",
-        "//package/pi-plugin/cost-dismissal:test.unit",
         "//package/pi-plugin/current-time-context:test.unit",
         "//package/pi-plugin/goal:test.unit",
         "//package/pi-plugin/guardrail:test.unit",
@@ -7907,7 +7510,6 @@ adhoc_tool(
         "//package/pi-plugin/statusline:test.unit",
         "//package/pi-plugin/terminal-title:test.unit",
         "//package/pi-plugin/thinking-default:test.unit",
-        "//package/pi-plugin/vercel-token-pass:test.unit",
         "//package/pi-shared/extension-verification:test.unit",
         "//package/pi-shared/model-pool:test.unit",
         "//package/pi-shared/model-review:test.unit",
@@ -7925,7 +7527,6 @@ adhoc_tool(
         "//package/repository-move/cli:test.unit",
         "//package/rgffplay/cli:test.unit",
         "//package/rss/app:test.unit",
-        "//package/runtime-error/bun:test.unit",
         "//package/scratch/parent:test.unit",
         "//package/search-fetch/cli:test.unit",
         "//package/search-fetch/core:test.unit",
@@ -7968,9 +7569,6 @@ adhoc_tool(
         "//package/upstream-fork/pify:test.unit",
         "//package/upstream-fork/quick-lru.fuzz:test.unit",
         "//package/upstream-fork/quick-lru:test.unit",
-        "//package/vm-builder/cli:test.unit",
-        "//package/vmsync/cli:test.unit",
-        "//package/watch-restart/cli:test.unit",
         "//package/wc/app:test.unit",
         "//package/wg/cli-allowedips:test.unit",
         "//package/wg/cli-quicker-exempt:test.unit",
@@ -8078,16 +7676,11 @@ adhoc_tool(
         "//package/drive-answer/core-rust:test",
         "//package/drive-unmount-notice/core-rust:test",
         "//package/duplicate-prose/cli:test",
-        "//package/electron-infra/app-counter:test",
         "//package/file-enforcer/cli:test",
         "//package/file-enforcer/core-rust:test",
         "//package/debounced-folder-watch/core-rust:test",
         "//package/file-read-ahead/core-rust:test",
         "//package/sound-engine/core-rust:test",
-        "//package/file-manager/app:test",
-        "//package/file-manager/variant-electron:test",
-        "//package/file-manager/variant-gtk-sticky:test",
-        "//package/file-manager/variant-qt:test",
         "//package/fix-packages-after-copying-a-folder/core-rust:test",
         "//package/forbidden-strings/cli:test",
         "//package/forbidden-strings/cli.fuzz:test",
@@ -8130,7 +7723,6 @@ adhoc_tool(
         "//package/starting-and-watching-programs/core-rust:test",
         "//package/system-monitor/app:test",
         "//package/system-monitor/core-rust:test",
-        "//package/terminal/app:test",
         "//package/test-harness/core-matrix:test",
         "//package/waiting-in-tests/core-rust:test",
         "//package/xml-edit/core-rust:test",
@@ -8186,7 +7778,6 @@ adhoc_tool(
         "//package/claude-code-plugin/bash-output-filter:test.unit",
         "//package/claude-code-plugin/claude-spawn:test.unit",
         "//package/claude-code-plugin/correction-reminder:test.unit",
-        "//package/claude-code-plugin/cost-dismissal:test.unit",
         "//package/claude-code-plugin/guardrail:test.unit",
         "//package/claude-code-plugin/prompt-time:test.unit",
         "//package/claude-code-plugin/session-start-housekeeping:test.unit",
@@ -8219,13 +7810,10 @@ adhoc_tool(
         "//package/desktop-notification/core:test.unit",
         "//package/dom/core:test.unit",
         "//package/done/app:test.unit",
-        "//package/done/variant-postcss:test.unit",
         "//package/doodle-widget/app:test.unit",
         "//package/download-retry/core:test.unit",
-        "//package/dsh-plugin/cost-dismissal:test.unit",
         "//package/dsh-plugin/neuralwatt:test.unit",
         "//package/dsh-plugin/qwen-token-plan-individual:test.unit",
-        "//package/electron-infra/core:test.unit",
         "//package/env-local-json/core:test.unit",
         "//package/environment/launcher:test.unit",
         "//package/figma/kiwi:test.unit",
@@ -8286,9 +7874,7 @@ adhoc_tool(
         "//package/page-weight/cli:test.unit",
         "//package/pi-plugin/agent-settled-notification:test.unit",
         "//package/pi-plugin/ask-user-question:test.unit",
-        "//package/pi-plugin/auto-mode:test.unit",
         "//package/pi-plugin/bash-poke:test.unit",
-        "//package/pi-plugin/cost-dismissal:test.unit",
         "//package/pi-plugin/current-time-context:test.unit",
         "//package/pi-plugin/goal:test.unit",
         "//package/pi-plugin/guardrail:test.unit",
@@ -8304,7 +7890,6 @@ adhoc_tool(
         "//package/pi-plugin/statusline:test.unit",
         "//package/pi-plugin/terminal-title:test.unit",
         "//package/pi-plugin/thinking-default:test.unit",
-        "//package/pi-plugin/vercel-token-pass:test.unit",
         "//package/pi-shared/extension-verification:test.unit",
         "//package/pi-shared/model-pool:test.unit",
         "//package/pi-shared/model-review:test.unit",
@@ -8322,7 +7907,6 @@ adhoc_tool(
         "//package/repository-move/cli:test.unit",
         "//package/rgffplay/cli:test.unit",
         "//package/rss/app:test.unit",
-        "//package/runtime-error/bun:test.unit",
         "//package/scratch/parent:test.unit",
         "//package/search-fetch/cli:test.unit",
         "//package/search-fetch/core:test.unit",
@@ -8364,9 +7948,6 @@ adhoc_tool(
         "//package/upstream-fork/pify:test.unit",
         "//package/upstream-fork/quick-lru.fuzz:test.unit",
         "//package/upstream-fork/quick-lru:test.unit",
-        "//package/vm-builder/cli:test.unit",
-        "//package/vmsync/cli:test.unit",
-        "//package/watch-restart/cli:test.unit",
         "//package/wc/app:test.unit",
         "//package/wg/cli-allowedips:test.unit",
         "//package/wg/cli-quicker-exempt:test.unit",
@@ -8595,7 +8176,6 @@ adhoc_tool(
         "//package/claude-code-plugin/bash-output-filter:lint",
         "//package/claude-code-plugin/claude-spawn:lint",
         "//package/claude-code-plugin/correction-reminder:lint",
-        "//package/claude-code-plugin/cost-dismissal:lint",
         "//package/claude-code-plugin/guardrail:lint",
         "//package/claude-code-plugin/hook-type:lint",
         "//package/claude-code-plugin/prompt-time:lint",
@@ -8646,15 +8226,11 @@ adhoc_tool(
         "//package/drive-unmount-notice/core-rust:lint",
         "//package/dom/core:lint",
         "//package/done/app:lint",
-        "//package/done/variant-postcss:lint",
         "//package/doodle-widget/app:lint",
         "//package/download-retry/core:lint",
-        "//package/dsh-plugin/cost-dismissal:lint",
         "//package/dsh-plugin/neuralwatt:lint",
         "//package/dsh-plugin/qwen-token-plan-individual:lint",
         "//package/duplicate-prose/cli:lint",
-        "//package/electron-infra/app-counter:lint",
-        "//package/electron-infra/core:lint",
         "//package/env-local-json/core:lint",
         "//package/environment/launcher:lint",
         "//package/figma/kiwi:lint",
@@ -8664,10 +8240,6 @@ adhoc_tool(
         "//package/debounced-folder-watch/core-rust:lint",
         "//package/file-read-ahead/core-rust:lint",
         "//package/sound-engine/core-rust:lint",
-        "//package/file-manager/app:lint",
-        "//package/file-manager/variant-electron:lint",
-        "//package/file-manager/variant-gtk-sticky:lint",
-        "//package/file-manager/variant-qt:lint",
         "//package/find-many-included-strings/core:lint",
         "//package/firewall/ivpn-ipv6-rule-repair:lint",
         "//package/fix-packages-after-copying-a-folder/core-rust:lint",
@@ -8754,9 +8326,7 @@ adhoc_tool(
         "//package/parallel-work-within-a-budget/core-rust:lint",
         "//package/pi-plugin/agent-settled-notification:lint",
         "//package/pi-plugin/ask-user-question:lint",
-        "//package/pi-plugin/auto-mode:lint",
         "//package/pi-plugin/bash-poke:lint",
-        "//package/pi-plugin/cost-dismissal:lint",
         "//package/pi-plugin/current-time-context:lint",
         "//package/pi-plugin/goal:lint",
         "//package/pi-plugin/guardrail:lint",
@@ -8772,7 +8342,6 @@ adhoc_tool(
         "//package/pi-plugin/statusline:lint",
         "//package/pi-plugin/terminal-title:lint",
         "//package/pi-plugin/thinking-default:lint",
-        "//package/pi-plugin/vercel-token-pass:lint",
         "//package/pi-shared/extension-verification:lint",
         "//package/pi-shared/model-pool:lint",
         "//package/pi-shared/model-review:lint",
@@ -8792,7 +8361,6 @@ adhoc_tool(
         "//package/repository-move/cli:lint",
         "//package/rgffplay/cli:lint",
         "//package/rss/app:lint",
-        "//package/runtime-error/bun:lint",
         "//package/scratch/parent:lint",
         "//package/search-fetch/cli:lint",
         "//package/search-fetch/core:lint",
@@ -8811,7 +8379,6 @@ adhoc_tool(
         "//package/terminal-recording/readme-images:lint",
         "//package/terminal-recording/recorder:lint",
         "//package/terminal-recording/windows-desktop-video:lint",
-        "//package/terminal/app:lint",
         "//package/test-fixture/data-sequence:lint",
         "//package/test-fixture/oxlint-tsdoc:lint",
         "//package/test-harness/core-diagnostic:lint",
@@ -8842,10 +8409,7 @@ adhoc_tool(
         "//package/upstream-fork/pify:lint",
         "//package/upstream-fork/quick-lru.fuzz:lint",
         "//package/upstream-fork/quick-lru:lint",
-        "//package/vm-builder/cli:lint",
-        "//package/vmsync/cli:lint",
         "//package/waiting-in-tests/core-rust:lint",
-        "//package/watch-restart/cli:lint",
         "//package/wc/app:lint",
         "//package/wg/cli-allowedips:lint",
         "//package/wg/cli-quicker-exempt:lint",
@@ -9322,7 +8886,6 @@ adhoc_tool(
         "//package/claude-code-plugin/bash-output-filter:format.oxlint",
         "//package/claude-code-plugin/claude-spawn:format.oxlint",
         "//package/claude-code-plugin/correction-reminder:format.oxlint",
-        "//package/claude-code-plugin/cost-dismissal:format.oxlint",
         "//package/claude-code-plugin/guardrail:format.oxlint",
         "//package/claude-code-plugin/hook-type:format.oxlint",
         "//package/claude-code-plugin/prompt-time:format.oxlint",
@@ -9361,19 +8924,14 @@ adhoc_tool(
         "//package/desktop-notification/core:format.oxlint",
         "//package/dom/core:format.oxlint",
         "//package/done/app:format.oxlint",
-        "//package/done/variant-postcss:format.oxlint",
         "//package/doodle-widget/app:format.oxlint",
         "//package/download-retry/core:format.oxlint",
-        "//package/dsh-plugin/cost-dismissal:format.oxlint",
         "//package/dsh-plugin/neuralwatt:format.oxlint",
         "//package/dsh-plugin/qwen-token-plan-individual:format.oxlint",
-        "//package/electron-infra/app-counter:format.oxlint",
-        "//package/electron-infra/core:format.oxlint",
         "//package/env-local-json/core:format.oxlint",
         "//package/environment/launcher:format.oxlint",
         "//package/figma/kiwi:format.oxlint",
         "//package/figma/to-penpot:format.oxlint",
-        "//package/file-manager/variant-electron:format.oxlint",
         "//package/find-many-included-strings/core:format.oxlint",
         "//package/firewall/ivpn-ipv6-rule-repair:format.oxlint",
         "//package/fs-id/core:format.oxlint",
@@ -9432,9 +8990,7 @@ adhoc_tool(
         "//package/page-weight/cli:format.oxlint",
         "//package/pi-plugin/agent-settled-notification:format.oxlint",
         "//package/pi-plugin/ask-user-question:format.oxlint",
-        "//package/pi-plugin/auto-mode:format.oxlint",
         "//package/pi-plugin/bash-poke:format.oxlint",
-        "//package/pi-plugin/cost-dismissal:format.oxlint",
         "//package/pi-plugin/current-time-context:format.oxlint",
         "//package/pi-plugin/goal:format.oxlint",
         "//package/pi-plugin/guardrail:format.oxlint",
@@ -9450,7 +9006,6 @@ adhoc_tool(
         "//package/pi-plugin/statusline:format.oxlint",
         "//package/pi-plugin/terminal-title:format.oxlint",
         "//package/pi-plugin/thinking-default:format.oxlint",
-        "//package/pi-plugin/vercel-token-pass:format.oxlint",
         "//package/pi-shared/extension-verification:format.oxlint",
         "//package/pi-shared/model-pool:format.oxlint",
         "//package/pi-shared/model-review:format.oxlint",
@@ -9468,7 +9023,6 @@ adhoc_tool(
         "//package/repository-move/cli:format.oxlint",
         "//package/rgffplay/cli:format.oxlint",
         "//package/rss/app:format.oxlint",
-        "//package/runtime-error/bun:format.oxlint",
         "//package/scratch/parent:format.oxlint",
         "//package/search-fetch/cli:format.oxlint",
         "//package/search-fetch/core:format.oxlint",
@@ -9483,7 +9037,6 @@ adhoc_tool(
         "//package/terminal-recording/readme-images:format.oxlint",
         "//package/terminal-recording/recorder:format.oxlint",
         "//package/terminal-recording/windows-desktop-video:format.oxlint",
-        "//package/terminal/app:format.oxlint",
         "//package/test-harness/core-diagnostic:format.oxlint",
         "//package/test-harness/core-expect:format.oxlint",
         "//package/test-harness/core-matrix:format.oxlint",
@@ -9512,9 +9065,6 @@ adhoc_tool(
         "//package/upstream-fork/pify:format.oxlint",
         "//package/upstream-fork/quick-lru.fuzz:format.oxlint",
         "//package/upstream-fork/quick-lru:format.oxlint",
-        "//package/vm-builder/cli:format.oxlint",
-        "//package/vmsync/cli:format.oxlint",
-        "//package/watch-restart/cli:format.oxlint",
         "//package/wc/app:format.oxlint",
         "//package/wg/cli-allowedips:format.oxlint",
         "//package/wg/cli-quicker:format.oxlint",

@@ -892,7 +892,7 @@ The shift is **unrelated to the walker fix**:
 - Repo content changed between benches:
    tracked file count grew from ~2700 to 2860 (+5%);
    tracked byte volume shifted from ~21 MiB to 19.8 MiB.
-   New content under `package/pi-plugin/auto-mode/src/` triggers two true rule violations (rules 104 and 319 in
+   New content under `package-paused/pi-plugin/auto-mode/src/` triggers two true rule violations (rules 104 and 319 in
   `signals.unit.test.ts`) and apparently more AC prefix-match queueing
   that drives extra per-file `find_all` invocations.
 - Math sanity:
