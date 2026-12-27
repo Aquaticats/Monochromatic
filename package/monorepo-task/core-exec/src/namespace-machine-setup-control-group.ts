@@ -274,6 +274,9 @@ async function moveRootProcessesInto({
   readonly cwd: string;
 },): Promise<void> {
   /* oxlint-disable eslint/no-await-in-loop, no-restricted-syntax/no-function-root-let -- each process is moved by one write and the list is re-read after each pass, so the remaining processes are one binding updated across passes. */
+  /**
+   The processes of the root group still to move, read afresh on every pass.
+   */
   let remaining = await rootGroupPids({ cwd, },);
   for (let pass = 0; (remaining.length > 0) && (pass < MOVE_PASSES); pass += 1) {
     for (const pid of remaining) {
@@ -360,7 +363,10 @@ export async function giveControlGroup({
     ],
     cwd,
   },);
-  await moveRootProcessesInto({ workerGroup, cwd, },);
+  await moveRootProcessesInto({
+    workerGroup,
+    cwd,
+  },);
   await enableControllers({
     path: join(
       CGROUP_MOUNT,
@@ -393,7 +399,10 @@ export async function giveControlGroup({
         file: 'chown',
         args: [
           owner,
-          join(group, file,),
+          join(
+            group,
+            file,
+          ),
         ],
         cwd,
       },);
