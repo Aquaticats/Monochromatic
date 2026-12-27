@@ -206,6 +206,7 @@ await describe({
               '.github/workflows/cargo-publish.yml',
               `${PROGRAM_FOLDER}ci-push-checks-oxlint-packages.ts`,
               `${PROGRAM_FOLDER}ci-push-checks-catalogue.data.ts`,
+              `${PROGRAM_FOLDER}package-test-kinds-tasks.ts`,
               'oxlint.config.ts',
               'pnpm-lock.yaml',
               'README.md',
