@@ -171,8 +171,20 @@ symphonia = { version = "=0.6.1", default-features = false, features = ["mkv"] }
         if path.exists():
             run([str(ROOT / "target/release/mkv-missing-elements-repro"), "-", str(path)])
 
+    def compare_details(path):
+        run(["ffprobe", "-v", "error", "-show_entries",
+             "format_tags:stream=index,codec_type,codec_name:stream_tags:chapter=start_time:chapter_tags",
+             "-of", "compact", str(path)])
+        run(["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:a:0", "-f", "md5", "-"])
+
+    print("=== details before workarounds")
+    for name in ["base.webm", "broken-muxing.webm", "base.mkv", "broken-edition-uid.mkv"]:
+        path = ROOT / name
+        if path.exists():
+            print(f"--- {name}")
+            compare_details(path)
+
     print("=== workaround: ffmpeg remux")
-    ffmpeg_outs = []
     for name, out in [
         ("broken-muxing.webm", "remux-ffmpeg.webm"),
         ("broken-both-apps.webm", "remux-ffmpeg-both.webm"),
@@ -185,24 +197,18 @@ symphonia = { version = "=0.6.1", default-features = false, features = ["mkv"] }
         run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
              "-i", str(source), "-map", "0", "-codec", "copy", str(destination)])
         if destination.exists():
-            ffmpeg_outs.append(destination)
             print(f"--- {out}")
             probe_and_ffprobe(destination)
+            compare_details(destination)
             run(["python3", str(VOID), str(destination), "list"])
 
     print("=== workaround: mkvpropedit")
-    listed = run(["mkvpropedit", "--list-property-names"])
-    for line in listed.stdout.splitlines():
-        if any(word in line for word in ["muxing", "writing", "edition", "uid"]):
-            print("property:", line)
     for source, args in [
-        ("broken-muxing.webm", ["--edit", "info", "--set", "muxing-app=InventedMuxer"]),
-        ("broken-muxing.webm", ["--edit", "info", "--set", "writing-app=InventedWriter"]),
-        ("broken-writing.webm", ["--edit", "info", "--set", "writing-app=InventedWriter"]),
-        ("broken-muxing.webm", ["--edit", "info", "--set", "muxing-app=InventedMuxer", "--set", "writing-app=InventedWriter"]),
-        ("broken-edition-uid.mkv", ["--edit", "chapters", "--set", "edition-uid=42"]),
+        ("broken-muxing.webm", ["--edit", "info", "--set", "muxing-application=InventedMuxer"]),
+        ("broken-writing.webm", ["--edit", "info", "--set", "writing-application=InventedWriter"]),
+        ("broken-both-apps.webm", ["--edit", "info", "--set", "muxing-application=InventedMuxer", "--set", "writing-application=InventedWriter"]),
         ("broken-edition-uid.mkv", ["--chapters", str(ROOT / "chapters.xml")]),
-        ("broken-edition-uid.mkv", ["--edit", "info", "--delete", "muxing-app"]),
+        ("broken-edition-uid.mkv", ["--chapters", ""]),
     ]:
         source = ROOT / source
         if not source.exists():
@@ -213,6 +219,7 @@ symphonia = { version = "=0.6.1", default-features = false, features = ["mkv"] }
         result = run(["mkvpropedit", str(copy), *args])
         if result.returncode == 0:
             probe_and_ffprobe(copy)
+            compare_details(copy)
             run(["python3", str(VOID), str(copy), "list"])
 
 
