@@ -36,6 +36,7 @@ import {
   WINDOWS_RUN_COMMIT_REPOSITORY_DIR,
   WINDOWS_RUN_COMMIT_SETUP_PATH,
   windowsRunCommitCommand,
+  windowsRunCommitScriptBytes,
   windowsRunCommitSetupScript,
 } from './windows-run-commit-scripts.ts';
 import { WindowsMachineCommandLostError, } from './windows-machine-exec.ts';
@@ -253,8 +254,7 @@ async function pushWindowsRunCommitScript({
   );
   await writeFile(
     scriptPath,
-    script,
-    'utf8',
+    windowsRunCommitScriptBytes(script,),
   );
   await hyperVPushFile({
     guestPath,

@@ -35,6 +35,43 @@ export const WINDOWS_RUN_COMMIT_COMMAND_PATH: string = String.raw`C:\c.ps1`;
 
 //endregion Constants
 
+//region Bytes
+
+/**
+ UTF-8 byte order mark Windows PowerShell 5.1 needs to read a script as UTF-8
+ rather than the machine's ANSI code page.
+ */
+const WINDOWS_POWERSHELL_UTF8_BOM: readonly number[] = [
+  0xef,
+  0xbb,
+  0xbf,
+];
+
+/**
+ Bytes of one pushed PowerShell script, with the UTF-8 byte order mark Windows
+ PowerShell 5.1 reads non-ASCII text by.
+
+ @param script - PowerShell script text
+
+ @returns its UTF-8 bytes preceded by the byte order mark
+
+ @example
+ ```ts
+ windowsRunCommitScriptBytes('Write-Output "é"')[0]; // 0xef
+ ```
+ */
+export function windowsRunCommitScriptBytes(script: string,): Buffer {
+  return Buffer.concat([
+    Buffer.from(WINDOWS_POWERSHELL_UTF8_BOM,),
+    Buffer.from(
+      script,
+      'utf8',
+    ),
+  ],);
+}
+
+//endregion Bytes
+
 //region Setup script
 
 /**

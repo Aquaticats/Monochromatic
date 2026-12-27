@@ -48,6 +48,7 @@ import {
   runCommitWithPorts,
   windowsBaseDevToolsDigestOf,
   windowsRunCommitCommand,
+  windowsRunCommitScriptBytes,
   windowsRunCommitSetupScript,
   WINDOWS_RUN_COMMIT_GIT_CONFIG_PATH,
   WINDOWS_RUN_COMMIT_REPOSITORY_DIR,
@@ -435,6 +436,23 @@ await describe({
       timeout: 30_000,
     },),
     it({
+      name: 'writes pushed scripts with the UTF-8 byte order mark Windows PowerShell 5.1 reads',
+      fn: async () => {
+        /**
+         Text holding non-ASCII characters.
+         */
+        const text = 'Write-Output "é ü 日"';
+        /**
+         Bytes the push writes.
+         */
+        const bytes = windowsRunCommitScriptBytes(text,);
+        expect([...bytes.subarray(0, 3,),],).toEqual([0xef, 0xbb, 0xbf,],);
+        expect(bytes.subarray(3,)
+          .equals(Buffer.from(text, 'utf8',),),).toBe(true,);
+      },
+      timeout: 30_000,
+    },),
+    it({
       name: 'maps Windows pull paths with a Windows basename and refuses an empty name',
       fn: async () => {
         expect(resultTargetsForOs({
@@ -724,7 +742,7 @@ await describe({
     it({
       name: 'runs a command live through the PowerShell scripts, pulls a file and leaves no machine',
       fn: async () => {
-        const world = await worldOf({},);
+        const world = await worldOf({ extraWorld: { windowsPullSessionFailures: 1, }, },);
         const fixture = await copyGitRepository({ root: join(ROOT, 'ok-git',), },);
         const guestFile = join(
           world.state,
@@ -783,6 +801,17 @@ await describe({
           expect(steps.some(function noSh(step,) {
             return step.script.includes("'sh', '-c'",) || step.script.includes('sh -c');
           },),).toBe(false,);
+          /**
+           Bytes of the pushed command script the stand-in guest holds.
+           */
+          const pushedBytes = await readFile(
+            join(world.state, HOST_ALIAS, 'hyperv-guest', 'C', 'c.ps1',),
+          );
+          expect([...pushedBytes.subarray(0, 3,),],).toEqual([0xef, 0xbb, 0xbf,],);
+          expect(await readFile(
+            join(world.state, HOST_ALIAS, 'pull-session-failures.txt',),
+            'utf8',
+          ),).toBe('1',);
         },);
         expect(await standInMachines(world.state,),).toEqual([],);
         expect(await notesOf(world,),).toEqual([],);

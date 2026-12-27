@@ -160,6 +160,7 @@ export {
   WINDOWS_RUN_COMMIT_REPOSITORY_DIR,
   WINDOWS_RUN_COMMIT_SETUP_PATH,
   windowsRunCommitCommand,
+  windowsRunCommitScriptBytes,
   windowsRunCommitSetupScript,
 } from './windows-run-commit-scripts.ts';
 export { requireWindowsRunCommitBase, } from './windows-run-commit-base.ts';

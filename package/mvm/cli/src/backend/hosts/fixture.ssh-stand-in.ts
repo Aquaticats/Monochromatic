@@ -323,6 +323,7 @@ type AliasWorld = {
   readonly windowsExecFailAfterChunks?: boolean;
   readonly windowsExecHang?: boolean;
   readonly windowsExecSessionFailures?: number;
+  readonly windowsPullSessionFailures?: number;
   readonly windowsExecSilentMs?: number;
   readonly windowsNeverAnswers?: boolean;
   readonly windowsStartFails?: string;
@@ -489,6 +490,9 @@ async function readWorld({
       ...(parsed.windowsExecHang === true ? { windowsExecHang: true, } : {}),
       ...((typeof parsed.windowsExecSessionFailures) === 'number'
         ? { windowsExecSessionFailures: parsed.windowsExecSessionFailures, }
+        : {}),
+      ...((typeof parsed.windowsPullSessionFailures) === 'number'
+        ? { windowsPullSessionFailures: parsed.windowsPullSessionFailures, }
         : {}),
       ...((typeof parsed.windowsExecSilentMs) === 'number'
         ? { windowsExecSilentMs: parsed.windowsExecSilentMs, }
@@ -2629,6 +2633,49 @@ async function runWindowsGuestInner({
     };
   }
   if (inner.includes('# mvm-windows-pull')) {
+    if ((world.windowsPullSessionFailures ?? 0) > 0) {
+      /**
+       Alias this call reaches.
+       */
+      const alias = process.env
+        .MVM_FAKE_HOST_ALIAS
+        ?? '';
+      /**
+       File counting pull sessions this stand-in failed before opening.
+       */
+      const failureFile = join(
+        state,
+        alias,
+        'pull-session-failures.txt',
+      );
+      /**
+       Failures counted so far.
+       */
+      let counted = 0;
+      try {
+        counted = Number(
+          (await readFile(
+            failureFile,
+            'utf8',
+          )).trim(),
+        );
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+      }
+      if (counted < (world.windowsPullSessionFailures ?? 0)) {
+        await writeFile(
+          failureFile,
+          String(counted + 1,),
+        );
+        return {
+          status: 1,
+          stderr: 'New-PSSession : The Hyper-V socket target process has ended\n',
+          stdout: '',
+        };
+      }
+    }
     /**
      Guest path the script reads.
      */
