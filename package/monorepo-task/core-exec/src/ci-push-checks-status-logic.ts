@@ -490,7 +490,8 @@ export function reportOf({
       input,
       id: check.id,
     },);
-    if ((!shards.present) || (shards.value.length === 0)) {
+    if ((!shards.present)
+      || (shards.value.length === 0)) {
       return {
         ...named,
         verdict: 'failed',
