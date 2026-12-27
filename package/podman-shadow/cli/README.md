@@ -259,8 +259,9 @@ A call is not remembered when:
   `additionallayerstores` and `mount_program`.
   A value of `false`,
   an empty string or an empty list moves nothing.
-  The file `secret-store` names in a terminal with stand-ins sets `http_proxy = false` and `hooks_dir`,
-  and is allowed.
+  The file `secret-store` names in a terminal with stand-ins sets `http_proxy = false`,
+  and a file that also names `hooks_dir` moves no storage either,
+  so it is allowed.
 - any other `CONTAINERS_*` variable,
   `CONTAINER_*`,
   `STORAGE_DRIVER` or `STORAGE_OPTS` is set;
