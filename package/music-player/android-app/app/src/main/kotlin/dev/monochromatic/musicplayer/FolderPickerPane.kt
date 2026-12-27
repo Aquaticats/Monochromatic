@@ -470,9 +470,12 @@ private fun letterRail(
     ) {
         sections.forEachIndexed { sectionIndex, section ->
             if (sectionIndex > 0) {
+                /** Position of the section's first cell, which its hairline follows past the hinge band (E3). */
+                val firstCellAt: Int = cells.indexOfFirst { listed -> listed.key == section.cells.first().key }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .tabletopRowOffset(child = firstCellAt, hop = hop)
                         .height(SECTION_HAIRLINE_HEIGHT)
                         .background(MaterialTheme.colorScheme.outlineVariant),
                 )
