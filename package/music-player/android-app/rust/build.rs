@@ -3,7 +3,8 @@
 //! and link Android's liblog for logcat.
 //!
 //! `uniffi_bindgen_kotlin_jni::generate_scaffolding()` reads this crate's UniFFI-exporting
-//! dependencies (`search-core` behind its `uniffi` feature) and writes
+//! dependencies (`search-core` and `audio-file-facts`,
+//! both behind their `uniffi` feature) and writes
 //! `uniffi_bindgen_kotlin_jni.uniffi.rs` into `OUT_DIR` for every target,
 //! because the host build also carries the generated exports for the Robolectric tests.
 //!

@@ -29,13 +29,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -68,14 +68,14 @@ import dev.monochromatic.musicplayer.core.TrackMeasure
 import dev.monochromatic.musicplayer.core.fileDetailRows
 import dev.monochromatic.musicplayer.core.fileDetailsCellWidthPx
 import dev.monochromatic.musicplayer.core.fileDetailsColumnCount
-import dev.monochromatic.musicplayer.core.fileDetailsDialogWidthDp
 import dev.monochromatic.musicplayer.core.fileDetailsFolder
+import dev.monochromatic.musicplayer.core.fileDetailsPlacement
 import dev.monochromatic.musicplayer.core.layoutFactGroups
-import dev.monochromatic.musicplayer.core.rightPaneClearance
 import dev.monochromatic.musicplayer.core.splitLongTextRows
 import dev.monochromatic.musicplayer.core.trackFileNameOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.withContext
 
 /** How long the dialog waits for a file that answers quickly before appearing with the reading line (D188). */
@@ -162,78 +162,78 @@ internal val fileDetailsDialog: @Composable (
     var savedIndex: Int by rememberSaveable(track) { mutableStateOf(0) }
     /** Offset in pixels of the first visible item, saved across a fold change. */
     var savedOffset: Int by rememberSaveable(track) { mutableStateOf(0) }
-    // The dialog may be recreated when the fold changes; return the list to the place it had before.
-    LaunchedEffect(track) {
+    // The dialog may be recreated when the fold changes; return the list to the place it had before once rows show.
+    LaunchedEffect(track, answered) {
+        if (!answered) {
+            return@LaunchedEffect
+        }
         scrollPosition.scrollToItem(index = savedIndex, scrollOffset = savedOffset)
+        // Remember every later scroll place so a new fold reading can restore it.
+        snapshotFlow {
+            if (scrollPosition.layoutInfo.totalItemsCount == 0) {
+                null
+            } else {
+                Pair(scrollPosition.firstVisibleItemIndex, scrollPosition.firstVisibleItemScrollOffset)
+            }
+        }.filterNotNull().collect { (index, offset) ->
+            savedIndex = index
+            savedOffset = offset
+        }
     }
-    // Remember the place after each scroll so a new fold reading can restore it.
-    SideEffect {
-        savedIndex = scrollPosition.firstVisibleItemIndex
-        savedOffset = scrollPosition.firstVisibleItemScrollOffset
-    }
-    /** Window width in dp, read from the full-screen dialog container. */
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+    // A quick answer opens with everything in the list; a slow one opens after the short wait, tall and reading.
+    if (openedTall || answered) {
+        Dialog(
+            onDismissRequest = onDismiss,
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
-            /** Whether the dialog stands whole in the right half: two panes without a horizontal hinge band. */
-            val rightHalf: Boolean = unfolded && crease.tabletopBand == null
-            /** Width free to the dialog in its window or the half the fold leaves. */
-            val paneWidthDp: Float = if (rightHalf) maxWidth.value / 2f else maxWidth.value
-            /** Physical pixels per dp, used for the crease clearance. */
-            val densityValue: Float = density.density
-            /** Clearance of the right pane on the side of the crease. */
-            val clearance = rightPaneClearance(creaseWidthPx = crease.widthPxOrNull, density = densityValue)
-            /** Distance kept free at the start edge. */
-            val startInsetDp: Float = if (rightHalf) {
-                maxOf(FILE_DETAILS_EDGE_INSET_DP, clearance.startDp)
-            } else {
-                FILE_DETAILS_EDGE_INSET_DP
-            }
-            /** Distance kept free at the end edge. */
-            val endInsetDp: Float = if (rightHalf) {
-                maxOf(FILE_DETAILS_EDGE_INSET_DP, clearance.endDp)
-            } else {
-                FILE_DETAILS_EDGE_INSET_DP
-            }
-            /** Width of the dialog surface in dp. */
-            val dialogWidthDp: Float = fileDetailsDialogWidthDp(
-                paneWidthDp = paneWidthDp,
-                startInsetDp = startInsetDp,
-                endInsetDp = endInsetDp,
-            )
-            /** Height limit of the dialog surface, keeping 16 dp above and below. */
-            val maxDialogHeightDp: Dp = (maxHeight - FILE_DETAILS_EDGE_INSET_DP.dp * 2).coerceAtLeast(0.dp)
-            /** The half of the window the dialog occupies; the right half with a vertical fold, the whole window
-             * otherwise. */
-            val place: Modifier = if (rightHalf) {
-                Modifier
-                    .fillMaxWidth(0.5f)
-                    .fillMaxHeight()
-                    .align(Alignment.CenterEnd)
-            } else {
-                Modifier
+            BoxWithConstraints(
+                modifier = Modifier
                     .fillMaxSize()
-                    .align(Alignment.Center)
-            }
-            /** Inner padding kept free on both sides of the dialog surface. */
-            val padded: Modifier = place.padding(
-                start = startInsetDp.dp,
-                end = endInsetDp.dp,
-                top = FILE_DETAILS_EDGE_INSET_DP.dp,
-                bottom = FILE_DETAILS_EDGE_INSET_DP.dp,
-            )
-            Box(modifier = padded, contentAlignment = Alignment.Center) {
-                if (openedTall || answered) {
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
+            ) {
+                /** Where the dialog sits and how wide it is: right half for a vertical fold, whole window for a
+                 * horizontal hinge band. */
+                val placement = fileDetailsPlacement(
+                    windowWidthDp = maxWidth.value,
+                    unfolded = unfolded || crease.present,
+                    tabletopBandPresent = crease.tabletopBand != null,
+                    creaseWidthPx = crease.widthPxOrNull,
+                    density = density.density,
+                )
+                /** Whether the dialog stands whole in the right half. */
+                val rightHalf: Boolean = placement.inRightHalf
+                /** Distance kept free at the start edge. */
+                val startInsetDp: Float = placement.startInsetDp
+                /** Distance kept free at the end edge. */
+                val endInsetDp: Float = placement.endInsetDp
+                /** Width of the dialog surface in dp. */
+                val dialogWidthDp: Float = placement.widthDp
+                /** Height limit of the dialog surface, keeping 16 dp above and below. */
+                val maxDialogHeightDp: Dp = (maxHeight - FILE_DETAILS_EDGE_INSET_DP.dp * 2).coerceAtLeast(0.dp)
+                /** The half of the window the dialog occupies; the right half with a vertical fold, the whole window
+                 * otherwise. */
+                val place: Modifier = if (rightHalf) {
+                    Modifier
+                        .fillMaxWidth(0.5f)
+                        .fillMaxHeight()
+                        .align(Alignment.CenterEnd)
+                } else {
+                    Modifier
+                        .fillMaxSize()
+                        .align(Alignment.Center)
+                }
+                /** Inner padding kept free on both sides of the dialog surface. */
+                val padded: Modifier = place.padding(
+                    start = startInsetDp.dp,
+                    end = endInsetDp.dp,
+                    top = FILE_DETAILS_EDGE_INSET_DP.dp,
+                    bottom = FILE_DETAILS_EDGE_INSET_DP.dp,
+                )
+                Box(modifier = padded, contentAlignment = Alignment.Center) {
                     FileDetailsSurface(
                         track = track,
-                        info = info,
                         answered = answered,
+                        tall = openedTall,
                         dialogWidthDp = dialogWidthDp,
                         maxDialogHeightDp = maxDialogHeightDp,
                         splitGroups = splitGroups,
@@ -253,8 +253,8 @@ internal val fileDetailsDialog: @Composable (
 @Composable
 private fun FileDetailsSurface(
     track: Track,
-    info: TrackFileInfo?,
     answered: Boolean,
+    tall: Boolean,
     dialogWidthDp: Float,
     maxDialogHeightDp: Dp,
     splitGroups: List<FileFactGroup>,
@@ -354,8 +354,8 @@ private fun FileDetailsSurface(
             }
         }
     }
-    /** Surface height: full allowed height while reading slowly, otherwise content height up to the limit. */
-    val surfaceHeight: Modifier = if (!answered) {
+    /** Surface height: full allowed height for a slow read, otherwise content height up to the limit. */
+    val surfaceHeight: Modifier = if (tall) {
         Modifier.height(maxDialogHeightDp)
     } else {
         Modifier.heightIn(max = maxDialogHeightDp)
@@ -383,8 +383,11 @@ private fun FileDetailsSurface(
                 state = listState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f, fill = !answered),
-                contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp),
+                    .weight(1f, fill = tall),
+                contentPadding = PaddingValues(
+                    top = 8.dp,
+                    bottom = 8.dp + with(density) { listHop.heightPx.toDp() },
+                ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item(key = "file-name") {

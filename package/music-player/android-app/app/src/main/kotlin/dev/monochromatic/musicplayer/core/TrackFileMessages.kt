@@ -434,17 +434,18 @@ internal fun fileDetailRows(
     return groups
 }
 
-/** Longest text one visible row lays out before the next chunk is its own row. */
+/** Longest line one visible row lays out before the next chunk is its own row. */
 internal const val LONG_TEXT_ROW_CHARS: Int = 512
 
 /**
- * What: Cuts one long text at line breaks into pieces of at most [LONG_TEXT_ROW_CHARS] characters.
- * Why: One Text of 256 KiB lays out in one go on the main thread; 512 characters bounds what a visible row
- * lays out, while every line break stays a boundary and a line longer than 512 is cut at 512.
+ * What: Cuts one long text at every line break into rows, and a line longer than [LONG_TEXT_ROW_CHARS] at that
+ * chosen length.
+ * Why: One Text of 256 KiB lays out in one go on the main thread; each visible row stays one short line or a bounded
+ * 512-character piece, so the LazyColumn builds and lays out only what is visible.
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * function longTextChunks(text: string, maxChars = 512): string[] { /* prefer newline boundaries */ }
+ * function longTextChunks(text: string, maxChars = 512): string[] { /* one row per line and per 512-char piece */ }
  * ```
  */
 internal fun longTextChunks(
@@ -452,29 +453,37 @@ internal fun longTextChunks(
     maxChars: Int = LONG_TEXT_ROW_CHARS,
 ): List<String> {
     require(maxChars > 0) { "Chunk size must be positive, was $maxChars." }
-    if (text.length <= maxChars) {
+    if (text.isEmpty()) {
         return listOf(text)
     }
-    /** Pieces cut from the text in order. */
+    /** Pieces cut from the text in order, one per line and per bounded piece of a longer line. */
     val chunks: MutableList<String> = mutableListOf()
-    /** Start position of the piece being cut. */
-    var start: Int = 0
-    while (start < text.length) {
-        /** Furthest character this piece may reach. */
-        val limit: Int = minOf(text.length, start + maxChars)
-        if (limit == text.length) {
-            chunks.add(text.substring(start))
+    /** Start of the line being cut. */
+    var lineStart: Int = 0
+    while (lineStart < text.length) {
+        /** Next line break at or after the line start, or -1 for the last line. */
+        val newline: Int = text.indexOf('\n', lineStart)
+        /** End of this line, before its line break. */
+        val lineEnd: Int = if (newline < 0) text.length else newline
+        if (lineEnd == lineStart) {
+            chunks.add("")
+        } else {
+            /** Start of the piece of this line being cut. */
+            var chunkStart: Int = lineStart
+            while (chunkStart < lineEnd) {
+                /** End of this piece, at most [maxChars] later. */
+                val chunkEnd: Int = minOf(lineEnd, chunkStart + maxChars)
+                chunks.add(text.substring(chunkStart, chunkEnd))
+                chunkStart = chunkEnd
+            }
+        }
+        if (newline < 0) {
             break
         }
-        /** Last newline inside this piece's span, or -1 when the span has none. */
-        val newline: Int = text.lastIndexOf('\n', limit - 1)
-        if (newline >= start) {
-            chunks.add(text.substring(start, newline))
-            start = newline + 1
-        } else {
-            chunks.add(text.substring(start, limit))
-            start = limit
-        }
+        lineStart = newline + 1
+    }
+    if (chunks.isEmpty()) {
+        chunks.add("")
     }
     return chunks
 }

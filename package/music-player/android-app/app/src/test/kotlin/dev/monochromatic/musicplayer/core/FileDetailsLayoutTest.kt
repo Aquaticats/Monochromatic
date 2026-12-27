@@ -1,6 +1,7 @@
 package dev.monochromatic.musicplayer.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -204,5 +205,57 @@ class FileDetailsLayoutTest {
             300f,
             fileDetailsDialogWidthDp(paneWidthDp = 380f, startInsetDp = 64f, endInsetDp = 16f),
         )
+    }
+
+    /** Upright and sideways windows, a vertical fold and a horizontal hinge band place the dialog as D188 asks. */
+    @Test
+    fun dialogPlacementCoversUprightSidewaysAndBothFolds() {
+        val upright = fileDetailsPlacement(
+            windowWidthDp = 400f,
+            unfolded = false,
+            tabletopBandPresent = false,
+            creaseWidthPx = null,
+            density = 2f,
+        )
+        assertFalse(upright.inRightHalf)
+        assertEquals(16f, upright.startInsetDp)
+        assertEquals(16f, upright.endInsetDp)
+        assertEquals(368f, upright.widthDp)
+
+        val sideways = fileDetailsPlacement(
+            windowWidthDp = 800f,
+            unfolded = true,
+            tabletopBandPresent = false,
+            creaseWidthPx = null,
+            density = 2f,
+        )
+        assertTrue(sideways.inRightHalf)
+        assertEquals(16f, sideways.startInsetDp)
+        assertEquals(16f, sideways.endInsetDp)
+        assertEquals(368f, sideways.widthDp)
+
+        val verticalFold = fileDetailsPlacement(
+            windowWidthDp = 800f,
+            unfolded = true,
+            tabletopBandPresent = false,
+            creaseWidthPx = 400f,
+            density = 2f,
+        )
+        assertTrue(verticalFold.inRightHalf)
+        assertEquals(100f, verticalFold.startInsetDp)
+        assertEquals(16f, verticalFold.endInsetDp)
+        assertEquals(284f, verticalFold.widthDp)
+
+        val horizontalFold = fileDetailsPlacement(
+            windowWidthDp = 800f,
+            unfolded = true,
+            tabletopBandPresent = true,
+            creaseWidthPx = 400f,
+            density = 2f,
+        )
+        assertFalse(horizontalFold.inRightHalf)
+        assertEquals(16f, horizontalFold.startInsetDp)
+        assertEquals(16f, horizontalFold.endInsetDp)
+        assertEquals(768f, horizontalFold.widthDp)
     }
 }

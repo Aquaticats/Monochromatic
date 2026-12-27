@@ -1,6 +1,7 @@
 package dev.monochromatic.musicplayer.core
 
 import android.os.ParcelFileDescriptor
+import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.loadPlayerLibrary
 import dev.monochromatic.musicplayer.facts.AudioFileFactsHandle
 import java.io.File
@@ -17,7 +18,8 @@ class FileFactsBindingsHostTest {
     @Test
     fun unreadableFileKeepsSoundAndFileGroupsInOrder() {
         loadPlayerLibrary()
-        val file = File.createTempFile("file-facts-bindings", ".bin")
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val file = File(context.cacheDir, "file-facts-bindings.bin")
         file.writeText("not an audio file")
         val handle = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { open ->
             AudioFileFactsHandle(open.fd, null)

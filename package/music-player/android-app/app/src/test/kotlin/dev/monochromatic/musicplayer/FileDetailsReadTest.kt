@@ -80,7 +80,12 @@ internal class LateOpenProvider : ContentProvider() {
 
     override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
 
-    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = 0
+    override fun update(
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int = 0
 }
 
 /** The descriptor race: open, read and close run in one bounded call, and a late answer only releases its handle. */
@@ -150,7 +155,7 @@ class FileDetailsReadTest {
     @Test(timeout = 10_000L)
     fun lateProviderDescriptorIsClosedInsideTheBoundedCall() {
         loadPlayerLibrary()
-        val file = File.createTempFile("late-facts", ".bin")
+        val file = File(context.cacheDir, "late-facts.bin")
         file.writeText("not an audio file")
         try {
             LimitedProviderCalls.limitMs = LATE_LIMIT_MS

@@ -157,3 +157,51 @@ internal fun layoutFactGroups(
         measureValueWidthPx = measureValueWidthPx,
     )
 }
+
+/** Where the File details dialog sits in its window and how wide it is. */
+internal data class FileDetailsPlacement(
+    /** Whether the dialog stands whole in the right half, away from a vertical crease. */
+    val inRightHalf: Boolean,
+    /** Distance kept free at the start edge in dp. */
+    val startInsetDp: Float,
+    /** Distance kept free at the end edge in dp. */
+    val endInsetDp: Float,
+    /** Width of the dialog surface in dp. */
+    val widthDp: Float,
+)
+
+/**
+ * Places the File details dialog in a window [windowWidthDp] wide: in the right half with two panes and no horizontal
+ * hinge band, in the whole window with a horizontal band, with 16 dp edges and the right pane's crease clearance.
+ */
+internal fun fileDetailsPlacement(
+    windowWidthDp: Float,
+    unfolded: Boolean,
+    tabletopBandPresent: Boolean,
+    creaseWidthPx: Float?,
+    density: Float,
+): FileDetailsPlacement {
+    /** Whether the dialog stands whole in the right half, replacing the window with half of it. */
+    val inRightHalf: Boolean = unfolded && !tabletopBandPresent
+    /** Width of the area the dialog may use before its own edge insets. */
+    val paneWidthDp: Float = if (inRightHalf) windowWidthDp / 2f else windowWidthDp
+    /** Clearance of the right pane on the side of the crease, zero when there is no vertical crease. */
+    val clearance: PaneClearance = rightPaneClearance(
+        creaseWidthPx = if (inRightHalf) creaseWidthPx else null,
+        density = density,
+    )
+    /** Distance kept free at the start edge. */
+    val startInsetDp: Float = maxOf(FILE_DETAILS_EDGE_INSET_DP, clearance.startDp)
+    /** Distance kept free at the end edge. */
+    val endInsetDp: Float = maxOf(FILE_DETAILS_EDGE_INSET_DP, clearance.endDp)
+    return FileDetailsPlacement(
+        inRightHalf = inRightHalf,
+        startInsetDp = startInsetDp,
+        endInsetDp = endInsetDp,
+        widthDp = fileDetailsDialogWidthDp(
+            paneWidthDp = paneWidthDp,
+            startInsetDp = startInsetDp,
+            endInsetDp = endInsetDp,
+        ),
+    )
+}

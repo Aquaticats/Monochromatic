@@ -68,12 +68,16 @@ class TrackDetailsMessagesTest {
         assertTrue(fileDetailRows(null, TrackMeasure(durationSec = 84.0)).isEmpty())
     }
 
-    /** Long texts are cut at line breaks first, and a line without a break is cut at the chosen length. */
+    /** Long texts become one row per line break, and a line without a break is cut at the chosen length. */
     @Test
-    fun longTextChunksCutAtLineBreaksAndThenAtTheChosenLength() {
+    fun longTextChunksCutAtEveryLineBreakAndThenAtTheChosenLength() {
         assertEquals(
             listOf("line one", "line two", "xxxx"),
             longTextChunks("line one\nline two\nxxxx", maxChars = 8),
+        )
+        assertEquals(
+            listOf("line one", "line two"),
+            longTextChunks("line one\nline two"),
         )
         assertEquals(
             listOf("abcdefgh", "ij"),

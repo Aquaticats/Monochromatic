@@ -1871,25 +1871,42 @@ The [dialog](app/src/main/kotlin/dev/monochromatic/musicplayer/FileDetailsDialog
 shows the name and folder within the library,
 then every tag and every sound fact in the order D188 gives,
 from the shared [`audio-file-facts` package](../../audio-file-facts/core-rust/README.md).
-The rows come finished from the Rust bridge in
-[`file_facts_jni.rs`](rust/src/file_facts_jni.rs);
+The rows come finished from the shared package through its UniFFI object,
+like Search's index;
 Android adds only what it knows:
 size,
-dates,
+the modification date in English month names,
 duration,
 true peak and playback level.
+Android leaves Created out because it does not know that date.
 Playback level is taken from the same normalization decision the player applies
 ([`core/Normalization.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/Normalization.kt)).
-The file is opened through a bounded descriptor call (`LimitedProviderCalls`)
-and the descriptor is closed in every case;
+The file is opened,
+read and closed through one bounded descriptor call (`LimitedProviderCalls`),
+and a late provider answer only releases what arrives;
 `MediaExtractor` is no longer used for this dialog.
 A quick read opens with everything in the list;
-a slow read opens tall with `Reading the file…` and fills the groups without moving the dialog,
+a slow read opens tall with `Reading the file…` while the read runs,
+then fills the groups without moving
+the dialog,
 while later measurements change only their own rows and keep the scroll place.
+Facts are cells with the label above the value,
+both start aligned.
+Cells fill equal-width columns left to right then down in D188 order,
+with one to five columns counted from how many fit the width of `Encoder settings` at the current text size;
+long values and long texts take a full-width row and wrap,
+and long texts are split at line breaks into separate rows so only visible rows are laid out.
+The width is the window or half of it minus 16 dp each side,
+at most 840 dp;
+with a vertical fold the dialog sits in the right half clear of the crease,
+and with a horizontal hinge band it covers both halves while its title,
+rows and Close leave the band free.
+A fold change moves the dialog and keeps the scroll place.
 Use **Close**,
 Back or a tap outside to dismiss it.
 
 Run `pants --no-pantsd export-codegen //package/music-player/android-app:test.file-details` to check the file facts,
+row layout,
 row menu and feedback timers.
 
 ## The feedback overlay
