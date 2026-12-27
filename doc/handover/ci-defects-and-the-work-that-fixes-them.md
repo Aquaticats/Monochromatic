@@ -120,7 +120,7 @@ Being worked on:
   and no daily update has yet taken the plugin bundles GitHub built
   or renewed the five lists of measured times from the nightly run,
   which starts at 04:17 UTC.
-- **Two tests turn `main` red now and then**:
+- **A few tests turn `main` red now and then**:
   - the speed test of one very long line in `forbidden-strings/cli` (`scanning_one_very_long_line_is_linear`)
     measured 9.7 and 8.4 times the time for four times the input in run 52061703067,
     above its limit of 8,
@@ -130,6 +130,15 @@ Being worked on:
     asks whether the worker is gone as soon as the worker has removed its folder,
     which the worker does before it ends;
     the Git session has it.
+  - a test of `pi-shared/subagent-driver` ("starts a fast brief beside a slow one while the slow start is still going",
+    run 52069167487)
+    stops listening at the slow start's line,
+    which can come before the fast one's;
+    the Git session has it;
+  - a test of `music-player/desktop-app` (`a_deleted_file_leaves_the_list_and_nothing_is_decoded`,
+    the same run)
+    waits for the third of three songs alone before it counts what was measured;
+    the player's session has it.
 
 ## Main is red and does not say why
 
