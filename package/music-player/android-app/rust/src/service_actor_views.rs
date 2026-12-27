@@ -257,7 +257,7 @@ impl ActorState {
         if self.unlocked {
             return true;
         }
-        if rows.is_empty() {
+        if !rows.is_empty() {
             return false;
         }
         let Some(lib) = self.library.as_mut() else {

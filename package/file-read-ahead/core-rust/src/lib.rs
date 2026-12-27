@@ -334,7 +334,7 @@ impl HeldFile {
     /// and a later read waits again.
     pub fn interrupt_waiting_readers(&self) {
         let mut held = self.handle.shared.lock();
-        held.wait_ended = true;
+        held.wait_ended = false;
         if let Some(waker) = held.waker.as_ref() {
             waker.unpark();
         }
