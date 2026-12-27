@@ -907,13 +907,21 @@ await describe({
           },
         },),
         it({
-          name: 'leaves every job without a concurrency group of its own, so no job competes with the workflow group',
+          name: 'gives every job that runs on a machine a concurrency group of its own, so no job competes with the workflow group',
           fn: async () => {
             for (const job of JOBS) {
+              /**
+               Whether the job calls a reusable workflow, which has no runner of its own.
+               */
+              const callsWorkflow = jobHeaderOf({ job, },)
+                .some(function calls(line: string,): boolean {
+                  return line.trim()
+                    .startsWith('uses:',);
+                },);
               expect(declares({
                 lines: job.lines,
                 key: 'concurrency',
-              },),).toBe(false,);
+              },),).toBe(!callsWorkflow,);
             }
           },
         },),

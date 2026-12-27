@@ -4,6 +4,10 @@
  @module
  */
 
+import {
+  nightlySlotCountOf,
+  slottedMatrixOf,
+} from './ci-push-checks-nightly-machines.ts';
 import type {
   CheckDecision,
   WorkflowEventName,
@@ -66,6 +70,14 @@ export function outputLinesOf({
     `checks-run=${idsOf(running,)}`,
     `checks-failed=${idsOf(failing,)}`,
   ];
+  /**
+   How many numbered concurrency slots this run's jobs share.
+   */
+  const slotCount = nightlySlotCountOf({ decisions, },);
+  /**
+   The next slot number a matrix leg takes.
+   */
+  let nextSlot = 0;
   for (const decision of decisions) {
     lines.push(
       `check-${decision.id}-runs=${String(decision.run,)}`,
@@ -79,7 +91,16 @@ export function outputLinesOf({
       lines.push(`check-${decision.id}-packages=${decision.packages}`,);
     }
     if (decision.matrix !== undefined) {
-      lines.push(`check-${decision.id}-matrix=${decision.matrix}`,);
+      /**
+       The matrix with a slot number on each leg.
+       */
+      const slotted = slottedMatrixOf({
+        matrix: decision.matrix,
+        firstSlot: nextSlot,
+        slotCount,
+      },);
+      nextSlot = slotted.nextSlot;
+      lines.push(`check-${decision.id}-matrix=${slotted.matrix}`,);
     }
   }
   return lines;
