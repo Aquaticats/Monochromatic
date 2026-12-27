@@ -138,15 +138,29 @@ start the program with `secret run -- duplicate-prose score`.
 
 ## What it costs, and how often it is right
 
-Measured on this repository on 2026-12-26:
+Measured on this repository on 2026-12-26 and 2026-12-27,
+on a computer whose disk was busy with other work:
 
-- The first full run read about 95000 places,
-  took 19 minutes,
-  used 219 MB of memory and cost about 6 US dollars at Voyage's list price.
-- A `check` of a morning's 233 commits took 11 seconds and cost less than 2 cents.
-- Of 50 reported groups picked at random,
-  Claude judged that 38 really say the same thing.
-  Near the cut-off it was 8 of 10.
+- The first full run compared about 26600 places,
+  took 54 minutes,
+  used 463 MB of memory and cost 17 US dollars at Voyage's list price.
+  Later runs pay only for new text,
+  about six hundredths of a cent for each place.
+- A later run with little new text took a little over two minutes.
+- `report` took 11 to 79 seconds,
+  and a `check` of 17 changed places 23 to 41.
+- The database takes 315 MB.
+- Claude Sonnet and DeepSeek judged 1207 pairs of places without seeing the scores;
+  no person did.
+  Where both agree,
+  4.6 percent of the shown pairs say nothing twice,
+  and 96 percent of the places that mostly repeat each other are found.
+  By the answers of only one of them it is 8 to 9 percent and 90 percent.
+- About one shown pair in five is mostly the same.
+  Most others share one point or a few,
+  which is why the report prints the statement.
+  Pairs that share only one point are not counted as missed when the report leaves them out,
+  and it leaves out about half of them.
 
 So read a group before you act on it.
 How the models and cut-offs were chosen is in
