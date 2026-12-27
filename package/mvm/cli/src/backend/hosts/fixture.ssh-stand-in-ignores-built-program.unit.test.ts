@@ -35,7 +35,7 @@ await describe({
          */
         const source = await readFile(STAND_IN_SOURCE, 'utf8',);
         expect(source.includes('windows-guest-paths.ts',),).toBe(true,);
-        expect([...source.matchAll(/dist\/final\/node\/index\.mjs/g,)].length,).toBe(0,);
+        expect(source.split('dist/final/node/index.mjs',).length - 1,).toBe(0,);
       },
     },),
   ],
