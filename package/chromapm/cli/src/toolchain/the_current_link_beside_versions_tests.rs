@@ -14,15 +14,15 @@
 
 /// Imports the global file system operations.
 use std::fs;
-/// Imports the synchronization types the unpacking observation shares with the test.
-use std::sync::{
-    Arc,
-    Mutex,
-};
 /// Imports the owned path type.
 use std::path::{
     Path,
     PathBuf,
+};
+/// Imports the synchronization types the unpacking observation shares with the test.
+use std::sync::{
+    Arc,
+    Mutex,
 };
 
 /// Imports the marker writer of a finished copy.
@@ -36,6 +36,8 @@ use super::fakes::{
     Rig,
     write_executable,
 };
+/// Imports the digest a test marker records.
+use super::fixtures::SAMPLE_SHA256;
 /// Imports the SHA-256 helper.
 use super::hash::sha256_hex;
 /// Imports the lock shape a sync is given.
@@ -57,8 +59,6 @@ use super::prune_cargo::{
 use super::scope::Scope;
 /// Imports the sync entry point.
 use super::sync::sync_tools;
-/// Imports the digest a test marker records.
-use super::fixtures::SAMPLE_SHA256;
 
 /// The id of the java fixture tool.
 const JAVA_ID: &str = "java";
@@ -125,8 +125,7 @@ fn java_tool(
         Request::parse(&format!("github:example/java@{version}")).expect("parses");
     tool.declaration.route = Route::Archive;
     tool.declaration.bins = vec!["java".to_string(), "jar".to_string()];
-    tool.declaration.env =
-        vec![("JAVA_HOME".to_string(), format!("java/{version}"))];
+    tool.declaration.env = vec![("JAVA_HOME".to_string(), format!("java/{version}"))];
     tool.declaration.options = Default::default();
     tool.version = version.to_string();
     let body: Vec<u8> = format!("java archive {version}").into_bytes();
@@ -320,7 +319,8 @@ fn an_install_moves_current_only_after_the_new_version_is_complete() {
     rig.runner.on(
         "tar --extract",
         Box::new(move |request| {
-            let during: PathBuf = fs::read_link(&link_for_effect).expect("the old link is still there");
+            let during: PathBuf =
+                fs::read_link(&link_for_effect).expect("the old link is still there");
             *seen_for_effect.lock().expect("the lock") = Some(during);
             let directory: PathBuf = tar_directory(request);
             let home: PathBuf = directory.join("jdk-2.0.0");
@@ -330,10 +330,8 @@ fn an_install_moves_current_only_after_the_new_version_is_complete() {
     );
     let version = "2.0.0";
     let (tool, body) = java_tool(&rig, version);
-    rig.http.serve(
-        "https://example.invalid/java-2.0.0.tar.gz",
-        &body,
-    );
+    rig.http
+        .serve("https://example.invalid/java-2.0.0.tar.gz", &body);
     let lock: Lock = lock_of(vec![tool]);
     let report = sync_tools(&context_of(&rig, &rig.scope, &lock), None);
     assert!(report.failed.is_empty(), "{report:?}");
@@ -420,7 +418,11 @@ fn a_foreign_current_folder_or_file_stays_with_one_warning_line() {
             .iter()
             .filter(|warning| return warning.contains(&path_text))
             .collect();
-        assert_eq!(lines.len(), 1, "one line names the foreign entry: {report:?}");
+        assert_eq!(
+            lines.len(),
+            1,
+            "one line names the foreign entry: {report:?}"
+        );
         assert!(
             lines[0].contains("stays"),
             "the line says the entry stays: {}",
@@ -459,11 +461,7 @@ fn an_android_sdk_install_leaves_current_beside_its_versions() {
     let lock: Lock = lock_of(vec![tool]);
     let report = sync_tools(&context_of(&rig, &rig.scope, &lock), None);
     assert!(report.failed.is_empty(), "{report:?}");
-    assert_eq!(
-        report.installed,
-        vec![ANDROID_ID.to_string()],
-        "{report:?}"
-    );
+    assert_eq!(report.installed, vec![ANDROID_ID.to_string()], "{report:?}");
     let root: PathBuf = rig.scope.toolchain_root.clone();
     let link: PathBuf = root.join(ANDROID_ID).join(CURRENT);
     assert_eq!(
@@ -502,7 +500,10 @@ fn prune_keeps_the_version_current_names_even_when_the_count_and_locks_would_del
         "only the version neither kept by the count nor named by the link goes"
     );
     assert!(linked.is_dir(), "the version the link names stays");
-    assert!(!superseded.exists(), "the version outside the keep set went");
+    assert!(
+        !superseded.exists(),
+        "the version outside the keep set went"
+    );
     assert_eq!(
         fs::read_link(&link).expect("the link stays"),
         PathBuf::from("1.0.0/jdk-1.0.0")

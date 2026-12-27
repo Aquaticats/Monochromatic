@@ -39,10 +39,8 @@ and the `shadow_identity` tests copy `/usr/bin/echo` or write a script and start
 ## Root cause
 
 `execve` answers `ETXTBSY` for a file that **any** process of the machine holds open for writing,
-and a `fork` copies the whole descriptor table of the process that forks.
-So a descriptor this process opened for writing on a program
-is inherited by every child another thread forks while it is open,
-and that child keeps it until its own start closes the close-on-exec descriptors.
+so a child another thread forks while a program is open for writing holds it until its own start
+([how the descriptor is inherited and a trace of it](git-policy-cli-a-fixture-git-is-refused-with-etxtbsy.md#root-cause)).
 That child,
 not the test,
 is the holder the refusal names.

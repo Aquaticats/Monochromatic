@@ -1,10 +1,10 @@
 # A cli-git control's fixture Git was refused with ETXTBSY, because another thread's forked child held its write descriptor
 
-`package/git-policy/cli`'s tests run as threads of one process under `cargo test --lib`
-(`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`).
-A control that copies the host's Git into its fixture and then starts it can meet `Text file busy (os error 26)`,
-because `execve` refuses a file that any process holds open for writing,
-and a `fork` by another thread duplicates the whole descriptor table.
+`package/git-policy/cli`'s tests share one process under `cargo test --lib`
+([how the tests run](../../package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md#tests-hold-as-threads-of-one-process)).
+A control that copies the host's Git into its fixture and then starts it can meet `Text file busy (os error 26)`
+when another thread's forked child holds its write descriptor
+([the root cause](#root-cause)).
 This is issue 6517,
 measured on 2026-11-26;
 issue 6516 reports the same defect with its own measurement.

@@ -13,7 +13,7 @@
  @module
  */
 
-import { kindOf, } from './model.ts';
+import { kindOf, } from './model-value-kind.ts';
 import {
   isAnyMap,
   isAnySet,

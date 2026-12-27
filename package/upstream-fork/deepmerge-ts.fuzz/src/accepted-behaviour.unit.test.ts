@@ -2,7 +2,8 @@
  Characterization tests for behaviour accepted as intended but otherwise
  untested upstream (`doc/handover/deepmerge-ts-hardening.md`, Q10 and Q12).
 
- - Past the default `maxDepth` of 1000 the last value wins silently.
+ - At the default `maxDepth` of 1000 the merge throws `DeepMergeMaxDepthError`
+   unless `onMaxDepth` handles the cap.
  - Getters are read and flattened into data properties; a throwing getter
    propagates its error.
  - `deepmergeInto` into a frozen target throws `TypeError`; frozen sources
@@ -58,7 +59,7 @@ await describe({
   name: 'deepmerge-ts accepted behaviour',
   children: [
     it({
-      name: 'the default maxDepth merges up to depth 1000 and then lets the last value win',
+      name: 'the default maxDepth merges up to depth 1000 and then throws unless onMaxDepth handles it',
       fn: async () => {
         /**
          Bottom record of the later input, reached at the default limit.
@@ -67,11 +68,17 @@ await describe({
         /**
          Merge of two chains whose leaves sit exactly at the limit.
          */
-        const atLimit = target.deepmerge(
+        const mergeAtLimit = () => target.deepmerge(
           chain({ depth: DEFAULT_MAX_DEPTH, leaf: { earlier: true, }, },),
           chain({ depth: DEFAULT_MAX_DEPTH, leaf: laterLeaf, },),
         );
-        expect(descend({ root: atLimit, depth: DEFAULT_MAX_DEPTH, },),).toBe(laterLeaf,);
+        expect(mergeAtLimit,).toThrow(target.DeepMergeMaxDepthError,);
+        try {
+          mergeAtLimit();
+        } catch (error) {
+          expect(error instanceof target.DeepMergeMaxDepthError,).toBe(true,);
+          expect(Reflect.get(error as object, 'maxDepth',),).toBe(DEFAULT_MAX_DEPTH,);
+        }
 
         /**
          Merge of the same chains one level shallower, still merged.
@@ -81,6 +88,19 @@ await describe({
           chain({ depth: DEFAULT_MAX_DEPTH - 1, leaf: laterLeaf, },),
         );
         expect(descend({ root: belowLimit, depth: DEFAULT_MAX_DEPTH - 1, },),).toEqual({ earlier: true, later: true, },);
+
+        /**
+         Same merge with the last-value cap handler restored.
+         */
+        const handled = target.deepmergeCustom({
+          onMaxDepth: function lastAtCap(present: readonly unknown[]) {
+            return present.at(-1,);
+          },
+        },)(
+          chain({ depth: DEFAULT_MAX_DEPTH, leaf: { earlier: true, }, },),
+          chain({ depth: DEFAULT_MAX_DEPTH, leaf: laterLeaf, },),
+        );
+        expect(descend({ root: handled, depth: DEFAULT_MAX_DEPTH, },),).toBe(laterLeaf,);
       },
     },),
     it({

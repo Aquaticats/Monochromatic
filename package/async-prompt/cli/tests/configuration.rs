@@ -107,27 +107,6 @@ use async_prompt::reading_the_configuration::configuration_ready_to_use::{
     LoadedConfiguration,
 };
 
-/// What:
-/// Import the rewrite template types and functions.
-/// Why:
-/// Tests cover every way a template is written and resolved.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import {
-///   ResolvedTemplatePart,
-///   TemplatePart,
-///   parseTemplate,
-///   resolveTemplateParts,
-/// } from '@monochromatic-dev/async-prompt/reading_the_configuration/filling_matched_text_into_a_rewrite.ts';
-/// ```
-use async_prompt::reading_the_configuration::filling_matched_text_into_a_rewrite::{
-    ResolvedTemplatePart,
-    TemplatePart,
-    parse_template,
-    resolve_template_parts,
-};
-
 /// Import the shared shipped-account mask expectation.
 /// What:
 /// `expected_mask` builds the mask from an input's characters and ends.
@@ -674,16 +653,7 @@ fn shipped_default_has_lines_the_account_mask_and_tool_entries() {
     let gcloud_rewrite = gcloud.rewrite.as_ref().expect("gcloud rewrite");
     assert_eq!(gcloud_rewrite.value.as_deref(), Some(GCLOUD_ACCOUNT_VALUE));
     assert_eq!(gcloud_rewrite.replace_text, MASK_PATTERN);
-    assert_eq!(
-        gcloud_rewrite.template,
-        vec![
-            ResolvedTemplatePart::Group(1),
-            ResolvedTemplatePart::Literal(String::from("*(x")),
-            ResolvedTemplatePart::GroupLength(2),
-            ResolvedTemplatePart::Literal(String::from(")")),
-            ResolvedTemplatePart::Group(3),
-        ]
-    );
+    assert_eq!(gcloud_rewrite.apply("a🐈b"), "a*(x2)b");
     assert!(
         !loaded.configuration.segments.contains_key("git-branch"),
         "the shipped default has no cut setting left on git-branch"
@@ -825,7 +795,7 @@ fn the_account_mask_works_on_texts_of_one_two_three_and_many_characters() {
     // What:
     // `"é"` is one character in two UTF-8 bytes.
     // Why:
-    // The mask counts characters as the pattern's `.` does.
+    // The pattern keeps whole characters at the ends and counts the middle in UTF-16 code units.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -837,10 +807,12 @@ fn the_account_mask_works_on_texts_of_one_two_three_and_many_characters() {
     assert_eq!(unicode_two, "é*");
     let unicode_three: String = loaded.configuration.mask_account("éàü");
     assert_eq!(unicode_three, "é*(x1)ü");
+    // A pair of UTF-16 code units at either end contributes nothing to the count.
+    assert_eq!(loaded.configuration.mask_account("🐾é🐈🐾"), "🐾*(x3)🐾");
     // What:
-    // `format!` builds a twelve-character account whose twenty hidden middle characters are all two-byte `é`.
+    // `format!` builds an account whose hidden middle characters are all two-byte `é`.
     // Why:
-    // The count must count characters rather than UTF-8 bytes.
+    // Each of those characters needs one UTF-16 code unit.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -854,7 +826,7 @@ fn the_account_mask_works_on_texts_of_one_two_three_and_many_characters() {
 }
 
 /// What:
-/// Checks a rewrite replaces every match and expands `$1`,
+/// Checks a rewrite replaces every match and expands `${match[1]}`,
 /// `${name}` and `$$`.
 /// Why:
 /// The mask and a declared segment's rewrite depend on the same expansion rules.
@@ -865,7 +837,7 @@ fn rewrite_replaces_every_match_and_expands_groups_and_dollar_signs() {
             "custom": {
                 "rewrite": {
                     "replace": "(?<digits>[0-9]+)",
-                    "with": "${digits}-${1}$$"
+                    "with": "${digits}-${match[1]}$$"
                 }
             }
         }
@@ -894,7 +866,7 @@ fn rewrite_expands_a_missing_optional_group_to_nothing() {
             "optional": {
                 "rewrite": {
                     "replace": "(a)?b",
-                    "with": "<${1}>[${len:1}]"
+                    "with": "<${match[1]}>[${match[1].length}]"
                 }
             }
         }
@@ -913,29 +885,29 @@ fn rewrite_expands_a_missing_optional_group_to_nothing() {
 /// What:
 /// Checks the length token writes a named group's count,
 /// writes a numbered group's count,
-/// and counts multi-byte characters as single characters.
+/// and counts UTF-16 code units even for characters requiring a surrogate pair.
 /// Why:
 /// The account mask and every segment rewrite use the same token expansion.
 #[test]
-fn rewrite_expands_named_numbered_and_multibyte_group_lengths() {
+fn rewrite_counts_utf16_code_units_in_named_numbered_and_whole_matches() {
     let config = r#"{
         "segments": {
             "named": {
                 "rewrite": {
                     "replace": "(?<word>[a-z]+)",
-                    "with": "<${len:word}>"
+                    "with": "<${word.length}>"
                 }
             },
             "numbered": {
                 "rewrite": {
-                    "replace": "(é+)",
-                    "with": "<${len:1}>"
+                    "replace": "(🐈+)",
+                    "with": "<${match[1].length}>"
                 }
             },
             "multibyte": {
                 "rewrite": {
-                    "replace": "(?<middle>.+)",
-                    "with": "<${len:middle}>"
+                    "replace": "^a(?<middle>.+)b$",
+                    "with": "<${middle.length}>[${match[0].length}]"
                 }
             }
         }
@@ -955,14 +927,14 @@ fn rewrite_expands_named_numbered_and_multibyte_group_lengths() {
         .get("numbered")
         .expect("numbered segment");
     let numbered_rewrite = numbered.rewrite.as_ref().expect("numbered rewrite");
-    assert_eq!(numbered_rewrite.apply("éé"), "<2>");
+    assert_eq!(numbered_rewrite.apply("🐈🐈"), "<4>");
     let multibyte = loaded
         .configuration
         .segments
         .get("multibyte")
         .expect("multibyte segment");
     let multibyte_rewrite = multibyte.rewrite.as_ref().expect("multibyte rewrite");
-    assert_eq!(multibyte_rewrite.apply("é😀"), "<2>");
+    assert_eq!(multibyte_rewrite.apply("aé😀b"), "<3>[5]");
 }
 
 /// What:
@@ -977,7 +949,7 @@ fn an_unknown_length_group_is_refused_with_a_notice() {
             "bad-length": {
                 "rewrite": {
                     "replace": "(?<digits>[0-9]+)",
-                    "with": "${len:absent}"
+                    "with": "${absent.length}"
                 }
             }
         }
@@ -996,121 +968,82 @@ fn an_unknown_length_group_is_refused_with_a_notice() {
     assert!(notices.contains("does not exist"), "{notices}");
 }
 
-/// What:
-/// Checks every branch of template parsing and resolution.
-/// Why:
-/// A wrong template must become a notice and not reach a prompt.
+/// Unsupported replacements must leave the other segments in the same file usable.
 #[test]
-fn template_parsing_and_resolution_cover_each_form_and_mistake() {
+fn unsupported_templates_leave_other_segments_alone() {
+    let config = r#"{
+        "segments": {
+            "bare": {"rewrite": {"replace": "(.)", "with": "$1"}},
+            "bare-name": {"rewrite": {"replace": "(?<word>.)", "with": "$word"}},
+            "number": {"rewrite": {"replace": "(.)", "with": "${1}"}},
+            "length": {"rewrite": {"replace": "(?<word>.)", "with": "${len:word}"}},
+            "spread": {"rewrite": {"replace": "(?<word>.)", "with": "${[...word].length}"}},
+            "unknown": {"rewrite": {"replace": "(.)", "with": "${match[2]}"}},
+            "valid": {"rewrite": {"replace": "(?<word>.)", "with": "${word}!"}}
+        }
+    }"#;
+    let (_home, loaded) = load(&[("prompt.jsonc", config)]);
+    for name in ["bare", "bare-name", "number", "length", "spread", "unknown"] {
+        assert!(
+            loaded.configuration.segments[name].rewrite.is_none(),
+            "{name}"
+        );
+        let rule = format!("segment \"{name}\"");
+        assert!(
+            loaded.notices.iter().any(|notice| {
+                return notice.rule.as_deref() == Some(rule.as_str())
+                    && notice.message.contains("rewrite");
+            }),
+            "no notice for {name}: {:?}",
+            loaded.notices
+        );
+    }
+    let valid = loaded.configuration.segments["valid"]
+        .rewrite
+        .as_ref()
+        .expect("valid rewrite");
+    assert_eq!(valid.apply("é"), "é!");
+}
+
+/// Capture names must be JavaScript identifiers even when the template ignores them.
+/// A broken account rewrite still hides the account with stars.
+#[test]
+fn capture_names_are_checked_in_rewrites_and_output_patterns() {
+    let config = r#"{
+        "segments": {
+            "gcloud": {"rewrite": {"value": "account", "replace": "(?<word.length>.)", "with": "*"}},
+            "brackets": {"output-pattern": "(?<match[1]>.)"},
+            "keyword": {"output-pattern": "(?<class>.)"},
+            "valid": {"output-pattern": "(?<工具>.+)"}
+        }
+    }"#;
+    let (_home, loaded) = load(&[("prompt.jsonc", config)]);
+    assert!(loaded.configuration.segments["gcloud"].rewrite.is_none());
+    assert!(matches!(
+        loaded.configuration.account_masking,
+        AccountMasking::FailClosed
+    ));
     assert_eq!(
-        parse_template("a$1-b").expect("parse $1 before a hyphen"),
-        vec![
-            TemplatePart::Literal(String::from("a")),
-            TemplatePart::Group(String::from("1")),
-            TemplatePart::Literal(String::from("-b")),
-        ]
+        loaded.configuration.mask_account(ACCOUNT),
+        MASK_STAR.repeat(ACCOUNT.chars().count())
     );
-    assert_eq!(
-        parse_template("a$1b").expect("an unbraced name goes on through letters"),
-        vec![
-            TemplatePart::Literal(String::from("a")),
-            TemplatePart::Group(String::from("1b")),
-        ]
-    );
-    assert_eq!(
-        parse_template("$$").expect("parse $$"),
-        vec![TemplatePart::Literal(String::from("$"))]
-    );
-    assert_eq!(
-        parse_template("$").expect("parse trailing $"),
-        vec![TemplatePart::Literal(String::from("$"))]
-    );
-    assert_eq!(
-        parse_template("$!").expect("parse a dollar before punctuation"),
-        vec![TemplatePart::Literal(String::from("$!"))]
-    );
-    assert_eq!(
-        parse_template("${name}").expect("parse a braced name"),
-        vec![TemplatePart::Group(String::from("name"))]
-    );
-    assert_eq!(
-        parse_template("${len:middle}").expect("parse a named length token"),
-        vec![TemplatePart::GroupLength(String::from("middle"))]
-    );
-    assert_eq!(
-        parse_template("${len:1}").expect("parse a numbered length token"),
-        vec![TemplatePart::GroupLength(String::from("1"))]
-    );
-    assert_eq!(
-        parse_template("${len}").expect("a braced name without the prefix stays a group"),
-        vec![TemplatePart::Group(String::from("len"))]
-    );
-    assert_eq!(
-        parse_template("é$1").expect("parse a multibyte literal"),
-        vec![
-            TemplatePart::Literal(String::from("é")),
-            TemplatePart::Group(String::from("1")),
-        ]
-    );
-    let empty: String = parse_template("${}").expect_err("empty ${} is wrong");
-    assert!(empty.contains("empty"), "{empty}");
-    let empty_length: String =
-        parse_template("${len:}").expect_err("empty length group name is wrong");
-    assert!(empty_length.contains("empty"), "{empty_length}");
-    let unclosed: String = parse_template("${name").expect_err("unclosed ${ is wrong");
-    assert!(unclosed.contains("unclosed"), "{unclosed}");
-    let unclosed_length: String =
-        parse_template("${len:middle").expect_err("unclosed length ${ is wrong");
-    assert!(unclosed_length.contains("unclosed"), "{unclosed_length}");
-    let pattern = regex::Regex::new("(?<digits>[0-9]+)").expect("compile a test pattern");
-    assert_eq!(
-        resolve_template_parts("$1$$", &pattern).expect("resolve $1 and $$"),
-        vec![
-            ResolvedTemplatePart::Group(1),
-            ResolvedTemplatePart::Literal(String::from("$")),
-        ]
-    );
-    let mask_pattern = regex::Regex::new("(?<first>.)(?<middle>.+)(?<last>.)")
-        .expect("compile a mask-shaped test pattern");
-    assert_eq!(
-        resolve_template_parts("${len:middle}", &mask_pattern)
-            .expect("resolve a named length token"),
-        vec![ResolvedTemplatePart::GroupLength(2)]
-    );
-    assert_eq!(
-        resolve_template_parts("${len:1}", &mask_pattern).expect("resolve a numbered length token"),
-        vec![ResolvedTemplatePart::GroupLength(1)]
-    );
-    assert_eq!(
-        resolve_template_parts("${len:0}", &mask_pattern).expect("the whole match has a length"),
-        vec![ResolvedTemplatePart::GroupLength(0)]
-    );
-    let missing: String = resolve_template_parts("${absent}", &pattern).expect_err("unknown group");
-    assert!(missing.contains("absent"), "{missing}");
-    let missing_length: String =
-        resolve_template_parts("${len:absent}", &pattern).expect_err("unknown length group");
-    assert!(missing_length.contains("absent"), "{missing_length}");
-    let too_big: String = resolve_template_parts("$9", &pattern).expect_err("no group 9");
-    assert!(too_big.contains("9"), "{too_big}");
-    let huge: String = resolve_template_parts("$999999999999999999999999", &pattern)
-        .expect_err("a number too large to be a group");
-    assert!(huge.contains("999999999999999999999999"), "{huge}");
-    let huge_length: String = resolve_template_parts("${len:999999999999999999999999}", &pattern)
-        .expect_err("a length number too large to be a group");
-    assert!(
-        huge_length.contains("999999999999999999999999"),
-        "{huge_length}"
-    );
-    for hostile in [
-        "${len: }",
-        "${len:first:extra}",
-        "${len:../first}",
-        "${len:first\n}",
-        "${len:$1}",
-    ] {
-        let error: String = resolve_template_parts(hostile, &mask_pattern)
-            .expect_err("a hostile length group name is refused");
-        assert!(error.contains("does not exist"), "{hostile}: {error}");
+    for name in ["brackets", "keyword"] {
+        assert!(loaded.configuration.segments[name].output_pattern.is_none());
+    }
+    let valid = loaded.configuration.segments["valid"]
+        .output_pattern
+        .as_ref()
+        .expect("valid output pattern");
+    assert_eq!(valid.value_in("version").as_deref(), Some("version"));
+    for name in ["word.length", "match[1]", "class"] {
+        assert!(
+            loaded.notices.iter().any(|notice| {
+                return notice.message.contains(name)
+                    && notice.message.contains("JavaScript identifier");
+            }),
+            "missing diagnostic for {name}: {:?}",
+            loaded.notices
+        );
     }
 }
 
@@ -1170,7 +1103,7 @@ fn an_account_rewrite_that_leaves_the_account_readable_shows_stars_and_names_fil
         ),
         (
             "text added between all characters",
-            r#"{"value":"account","replace":".","with":"$0-"}"#,
+            r#"{"value":"account","replace":".","with":"${match[0]}-"}"#,
         ),
         (
             "a space added in front",
@@ -1178,7 +1111,7 @@ fn an_account_rewrite_that_leaves_the_account_readable_shows_stars_and_names_fil
         ),
         (
             "text added on both sides",
-            r#"{"value":"account","replace":"^.*$","with":"<$0>"}"#,
+            r#"{"value":"account","replace":"^.*$","with":"<${match[0]}>"}"#,
         ),
         (
             "empty match",
@@ -1186,7 +1119,7 @@ fn an_account_rewrite_that_leaves_the_account_readable_shows_stars_and_names_fil
         ),
         (
             "whole match put back",
-            r#"{"value":"account","replace":".*","with":"$0"}"#,
+            r#"{"value":"account","replace":".*","with":"${match[0]}"}"#,
         ),
     ];
     for (label, rewrite) in cases {
@@ -1349,7 +1282,7 @@ fn a_bad_account_template_hides_the_account_and_names_file_and_rule() {
                 "rewrite": {
                     "value": "account",
                     "replace": "(?<first>.)",
-                    "with": "${len:missing}"
+                    "with": "${missing.length}"
                 }
             }
         }

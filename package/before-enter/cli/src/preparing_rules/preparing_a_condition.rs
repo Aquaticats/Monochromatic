@@ -27,6 +27,10 @@
 /// ```
 use std::collections::HashMap;
 
+/// Conditions and rewrites accept the same capture names,
+/// even when the rule does not refer to a capture.
+use monochromatic_rewrite_template::validate_capture_names;
+
 /// Import the pattern matching.
 /// What:
 /// `regex` is the usual pattern library for Rust,
@@ -321,6 +325,13 @@ pub(crate) fn compile_pattern(
     // ```
     match Regex::new(&text) {
         Ok(regex) => {
+            if let Err(message) = validate_capture_names(&regex) {
+                push_unique(
+                    &mut findings.mistakes,
+                    mistake_in(names.part, format!("pattern \"{text}\": {message}")),
+                );
+                return None;
+            }
             findings.patterns.push(text);
             return Some(regex);
         }

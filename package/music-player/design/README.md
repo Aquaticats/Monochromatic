@@ -214,11 +214,11 @@ decisions D41 and D42 record the choices.
 The form prepared a visible answer and directed the user to reply in chat;
 it intentionally has no clipboard API or copy button.
 
-The folded-cover screen round compared four native subdirectory-picker prototypes:
-P1 outlined text field plus floating menu panel,
-P2 the same field plus in-slot picker,
-P3 app-bar title plus floating panel,
-and P4 title plus in-slot picker.
+The folded-cover picker is P4:
+the app-bar folder title and caret open the picker in the list slot,
+leaving the deck visible;
+[candidates.md](candidates.md#cover-picker-opened-state-prototypes-p-round-native-captures)
+describes the other three prototypes of that round.
 D46 selects P4
 as a **temporary pre-1.x decision**:
 it is the current design baseline,

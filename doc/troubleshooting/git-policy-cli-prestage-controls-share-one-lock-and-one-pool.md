@@ -1,7 +1,8 @@
 # The prestage controls shared one serial lock and one blocking pool, so one failure failed the twenty-one after it
 
-`package/git-policy/cli`'s tests run as threads of one process under `cargo test --lib`,
-and the controls of `landing/service_index_prestage_tests.rs` were written as if each had the process to itself.
+The controls of `landing/service_index_prestage_tests.rs` share the run's process with its other tests
+([how the tests run](../../package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md#tests-hold-as-threads-of-one-process)),
+and were written as if each had the process to itself.
 Two facts of the whole process broke them beside the run's other tests:
 the serial lock they take in turn,
 and the blocking pool their markers are made on.
@@ -103,9 +104,8 @@ it is not in the change.
 
 ## The change
 
-Every control of the module now runs its body in a child of this test binary,
-`run_the_body_in_a_child_of_its_own` (`testing/process_wide_state_child_test_support.rs`),
-where it is the only test that process runs.
+Every control of the module now runs its body in a child of its own
+([how the child helper works](../../package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md#nothing-a-test-changes-may-be-process-wide)).
 The child owns the pool its making needs and the counters it reads
 (`FLUSHES`,
 `HELD_FLUSHES_ENDED`,
@@ -192,12 +192,9 @@ every control passed while the pool of the process that started them was full.
   (`runtime_plan.rs`).
 - `landing::service_land_take_index_lock::tests` carries the same two defects
   (a serial lock of its own,
-  and the same markers made ahead),
-  and the ten-thread run under one processor failed two of its controls:
-  `taking_this_batchs_lock_does_not_wait_for_another_indexs_flush` at `267:9` with
-  `taking this batch's lock waited for another index's marker to finish flushing`,
-  and `the_batch_after_this_one_begins_flushing_when_the_landing_takes_the_lock` at `117:44` with
-  `serial: PoisonError { .. }`.
+  and the same markers made ahead);
+  [its own note](git-policy-cli-take-index-lock-controls-share-one-lock-and-one-pool.md#symptom)
+  records the failures of that ten-thread run under one processor.
   That module is not this record's to change.
 - The same run failed two controls of `landing::service_work_items_side_by_side::tests`
   (`the two branches were inside the push handler at the same moment`,
