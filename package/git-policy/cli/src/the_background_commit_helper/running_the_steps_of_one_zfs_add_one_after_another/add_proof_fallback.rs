@@ -42,6 +42,7 @@ use super::add_proof_set_the_refused_clone_aside::{
 use super::add_route_report::end_step_with;
 use super::add_proof_fallback_checkout::{
     TheClonesFate,
+    gits_own_checkout_ended,
     release_and_checkout_with_git,
     remove_the_adds_records,
 };
@@ -81,6 +82,21 @@ pub(crate) fn finish_with_gits_own_checkout_leaving_the_clone(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
 ) -> Result<Vec<String>, StepRefusal> {
+    // What: Git's own checkout already ended in this slot.
+    // Why:  only the add's records are still owed, and running the checkout again would overwrite a person's work.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (gitsOwnCheckoutEnded(slotPath, slot, record)) { removeTheAddsRecords(steps); return []; }
+    // ```
+    if gits_own_checkout_ended(
+        steps.route.destination.as_path(),
+        steps.route.slot.as_str(),
+        record,
+    )? {
+        remove_the_adds_records(steps)?;
+        return Ok(Vec::new());
+    }
     // What: the record says the add is settling before the clone is set aside.
     // Why:  a kill after the set-aside leaves a settling record whose recovery finishes the checkout
     //  instead of rolling back and trying to mount the clone over the checkout's files.
@@ -148,6 +164,21 @@ pub(crate) fn finish_with_gits_own_checkout(
     record: &mut BindingRecord,
     reason: &str,
 ) -> Result<FallbackEnd, StepRefusal> {
+    // What: Git's own checkout already ended in this slot.
+    // Why:  only the add's records are still owed, and running the checkout again would overwrite a person's work.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (gitsOwnCheckoutEnded(slotPath, slot, record)) { removeTheAddsRecords(steps); return { kind: 'fell-back', lines: [] }; }
+    // ```
+    if gits_own_checkout_ended(
+        steps.route.destination.as_path(),
+        steps.route.slot.as_str(),
+        record,
+    )? {
+        remove_the_adds_records(steps)?;
+        return Ok(FallbackEnd::FellBack(Vec::new()));
+    }
     if record.phase != Phase::Settling || record.settle_reason != Some(SettleReason::Proof) {
         record.phase = Phase::Settling;
         record.settle_reason = Some(SettleReason::Proof);
@@ -172,9 +203,19 @@ pub(crate) fn finish_with_gits_own_checkout(
             record.clone_dataset.as_str(),
         );
         if already_set_aside {
+            steps
+                .stops
+                .hold("fallback-before-checkout")
+                .map_err(StepRefusal::refused)?;
+            steps.stops.after("fallback-before-checkout");
             // `?` stops the fallback when the checkout or a record removal refuses.
             let lines: Vec<String> =
                 release_and_checkout_with_git(steps, record, TheClonesFate::SetAside)?;
+            steps
+                .stops
+                .hold("fallback-checked-out")
+                .map_err(StepRefusal::refused)?;
+            steps.stops.after("fallback-checked-out");
             remove_the_adds_records(steps)?;
             // `FallbackEnd::FellBack` wraps the lines the person reads after the claim is released.
             return Ok(FallbackEnd::FellBack(lines));
@@ -257,7 +298,17 @@ pub(crate) fn finish_with_gits_own_checkout(
             }
             TheClonesFate::Destroyed
         };
+        steps
+            .stops
+            .hold("fallback-before-checkout")
+            .map_err(StepRefusal::refused)?;
+        steps.stops.after("fallback-before-checkout");
         let lines: Vec<String> = release_and_checkout_with_git(steps, record, fate)?;
+        steps
+            .stops
+            .hold("fallback-checked-out")
+            .map_err(StepRefusal::refused)?;
+        steps.stops.after("fallback-checked-out");
         remove_the_adds_records(steps)?;
         return Ok(FallbackEnd::FellBack(lines));
     }

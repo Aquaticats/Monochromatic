@@ -79,10 +79,9 @@ fn inet_socket_addresses_take_defaults_and_explicit_values() {
         let parsed = SpeechServiceAddress::parse_environment_value(text, runtime)
             .unwrap_or_else(|error| panic!("{text:?} should parse: {error}"));
         assert_eq!(parsed, expected, "{text}");
-        let round_trip = SpeechServiceAddress::parse_configuration_text(
-            parsed.configuration_text().as_str(),
-        )
-        .expect("canonical inet text parses");
+        let round_trip =
+            SpeechServiceAddress::parse_configuration_text(parsed.configuration_text().as_str())
+                .expect("canonical inet text parses");
         assert_eq!(round_trip, parsed, "{text}");
     }
 }

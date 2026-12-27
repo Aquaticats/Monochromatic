@@ -34,6 +34,14 @@
 //! - `figures_of_links.rs`:
 //!   the numbers as a person reads them.
 
+/// The control window.
+mod empty_slint_window;
+/// The printed numbers.
+mod figures_of_links;
+/// The short list.
+mod files_a_link_may_open;
+/// Files and programs.
+mod files_of_links;
 /// The fixture browsers of the nested session's tests.
 /// What:
 ///     `#[path = "..."]` takes the module from a file of another folder;
@@ -48,21 +56,79 @@
 #[path = "../picker_in_a_nested_wayland_session/fixtures.rs"]
 #[allow(dead_code)]
 mod fixtures;
-/// The session.
-mod picker_in_the_session;
-/// One link.
-mod one_link;
-/// The control window.
-mod empty_slint_window;
 /// The two judged link cases.
 mod link_speed;
-/// Files and programs.
-mod files_of_links;
-/// The short list.
-mod files_a_link_may_open;
-/// The printed numbers.
-mod figures_of_links;
+/// One link.
+mod one_link;
+/// The session.
+mod picker_in_the_session;
 
+/// The middle of many links.
+/// What:
+///     `median` of the printing file.
+/// Why:
+///     The budget is held against it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { median } from './figures_of_links.ts';
+/// ```
+use crate::figures_of_links::median;
+/// Milliseconds as text.
+/// What:
+///     `ms` of the printing file.
+/// Why:
+///     The failure messages hold numbers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ms } from './figures_of_links.ts';
+/// ```
+use crate::figures_of_links::ms;
+/// Print one link.
+/// What:
+///     `print_a_link` of the printing file.
+/// Why:
+///     Every link's numbers are shown.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printALink } from './figures_of_links.ts';
+/// ```
+use crate::figures_of_links::print_a_link;
+/// Print the links' middle and slowest.
+/// What:
+///     `print_the_summary` of the printing file.
+/// Why:
+///     The same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printTheSummary } from './figures_of_links.ts';
+/// ```
+use crate::figures_of_links::print_the_summary;
+/// The longest of many links.
+/// What:
+///     `slowest` of the printing file.
+/// Why:
+///     It is reported beside the middle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { slowest } from './figures_of_links.ts';
+/// ```
+use crate::figures_of_links::slowest;
+/// One allowed file.
+/// What:
+///     `Allowed` of the same file.
+/// Why:
+///     The check takes a list of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Allowed } from './files_a_link_may_open.ts';
+/// ```
+use crate::files_a_link_may_open::Allowed;
 /// What a link may open and run.
 /// What:
 ///     The two lists of `files_a_link_may_open.rs`;
@@ -86,17 +152,6 @@ use crate::files_a_link_may_open::allowed_for_the_client;
 /// import { allowedForTheServer } from './files_a_link_may_open.ts';
 /// ```
 use crate::files_a_link_may_open::allowed_for_the_server;
-/// One allowed file.
-/// What:
-///     `Allowed` of the same file.
-/// Why:
-///     The check takes a list of them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Allowed } from './files_a_link_may_open.ts';
-/// ```
-use crate::files_a_link_may_open::Allowed;
 /// Why a file may be opened.
 /// What:
 ///     `reason_for` of the same file.
@@ -108,17 +163,6 @@ use crate::files_a_link_may_open::Allowed;
 /// import { reasonFor } from './files_a_link_may_open.ts';
 /// ```
 use crate::files_a_link_may_open::reason_for;
-/// Trace links for their files.
-/// What:
-///     `trace_links` and its record.
-/// Why:
-///     The files and programs are judged from it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { traceLinks, type Traced } from './files_of_links.ts';
-/// ```
-use crate::files_of_links::trace_links;
 /// The record of the traced links.
 /// What:
 ///     `Traced` of the same file.
@@ -130,61 +174,17 @@ use crate::files_of_links::trace_links;
 /// import type { Traced } from './files_of_links.ts';
 /// ```
 use crate::files_of_links::Traced;
-/// Milliseconds as text.
+/// Trace links for their files.
 /// What:
-///     `ms` of the printing file.
+///     `trace_links` and its record.
 /// Why:
-///     The failure messages hold numbers.
+///     The files and programs are judged from it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ms } from './figures_of_links.ts';
+/// import { traceLinks, type Traced } from './files_of_links.ts';
 /// ```
-use crate::figures_of_links::ms;
-/// The middle of many links.
-/// What:
-///     `median` of the printing file.
-/// Why:
-///     The budget is held against it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { median } from './figures_of_links.ts';
-/// ```
-use crate::figures_of_links::median;
-/// The longest of many links.
-/// What:
-///     `slowest` of the printing file.
-/// Why:
-///     It is reported beside the middle.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { slowest } from './figures_of_links.ts';
-/// ```
-use crate::figures_of_links::slowest;
-/// Print one link.
-/// What:
-///     `print_a_link` of the printing file.
-/// Why:
-///     Every link's numbers are shown.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { printALink } from './figures_of_links.ts';
-/// ```
-use crate::figures_of_links::print_a_link;
-/// Print the links' middle and slowest.
-/// What:
-///     `print_the_summary` of the printing file.
-/// Why:
-///     The same.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { printTheSummary } from './figures_of_links.ts';
-/// ```
-use crate::figures_of_links::print_the_summary;
+use crate::files_of_links::trace_links;
 /// One measured link.
 /// What:
 ///     `Link` of the file that measures one.
@@ -335,7 +335,9 @@ fn show_the_links(session: &mut PickerSession) -> Links {
     let first = show_one_link(session, "https://example.test/first", token, None);
     print_a_link("first link, which starts the server", &first);
     // `.expect(text)` takes the number or stops the test with the text.
-    let server = session.listening_server().expect("a server listens after the first link");
+    let server = session
+        .listening_server()
+        .expect("a server listens after the first link");
     // What:     `Vec::new()` collects the links; `for number in 1..=LINKS` counts from one to `LINKS`.
     //           `std::thread::sleep` waits.
     // Why:      The pause lets KWin draw the next window at once.
@@ -355,7 +357,12 @@ fn show_the_links(session: &mut PickerSession) -> Links {
         with_a_server.push(shown);
     }
     std::thread::sleep(KWIN_DRAWS_AT_ONCE_AFTER + CLOSING);
-    let without_permission = show_one_link(session, "https://example.test/no-permission", None, Some(server));
+    let without_permission = show_one_link(
+        session,
+        "https://example.test/no-permission",
+        None,
+        Some(server),
+    );
     print_a_link("link without a permission", &without_permission);
     print_the_summary(&with_a_server);
     return Links {
@@ -408,7 +415,11 @@ fn check_the_window(
     // if (window.frameSizes.some((size) => !equal(size, window.frameSizes[0]))) wrong.push(...);
     // ```
     let first_size = window.frame_sizes.first();
-    if window.frame_sizes.iter().any(|size| return Some(size) != first_size) {
+    if window
+        .frame_sizes
+        .iter()
+        .any(|size| return Some(size) != first_size)
+    {
         wrong.push(format!(
             "{name}: the window's size changed after its first frame, so that frame did not hold everything: {:?}",
             window.frame_sizes
@@ -438,7 +449,11 @@ fn check_the_window(
                      KWin 6 or later"
                 ));
             }
-            if !window.activated_with.iter().any(|used| return used == token) {
+            if !window
+                .activated_with
+                .iter()
+                .any(|used| return used == token)
+            {
                 wrong.push(format!(
                     "{name}: the window did not use the permission {token:?} KWin gave; it used {:?}",
                     window.activated_with
@@ -478,7 +493,9 @@ fn check_the_files(
     for path in opened {
         // `.any(f)` is "some entry covers it".
         if !allowed.iter().any(|entry| return entry.covers(path)) {
-            wrong.push(format!("{who} opened {path}, which is not in the list of files a link may open"));
+            wrong.push(format!(
+                "{who} opened {path}, which is not in the list of files a link may open"
+            ));
         }
     }
 }
@@ -532,13 +549,28 @@ fn check_the_trace(
     // ```ts
     // if (!traced.programsRun.includes(CLIENT)) wrong.push('the trace saw no client');
     // ```
-    for expected in [picker_in_the_session::CLIENT_PROGRAM, picker_in_the_session::SERVER_PROGRAM] {
-        if !traced.programs_run.iter().any(|program| return program == expected) {
-            wrong.push(format!("the record of the traced links holds no start of {expected}, so it saw too little"));
+    for expected in [
+        picker_in_the_session::CLIENT_PROGRAM,
+        picker_in_the_session::SERVER_PROGRAM,
+    ] {
+        if !traced
+            .programs_run
+            .iter()
+            .any(|program| return program == expected)
+        {
+            wrong.push(format!(
+                "the record of the traced links holds no start of {expected}, so it saw too little"
+            ));
         }
     }
-    if traced.links.iter().any(|link| return link.client.is_empty()) {
-        wrong.push("the record holds no file a traced client opened, so it saw too little".to_owned());
+    if traced
+        .links
+        .iter()
+        .any(|link| return link.client.is_empty())
+    {
+        wrong.push(
+            "the record holds no file a traced client opened, so it saw too little".to_owned(),
+        );
     }
     // `.iter().enumerate()` walks the links with their numbers.
     for (number, link) in traced.links.iter().enumerate() {
@@ -550,7 +582,9 @@ fn check_the_trace(
         check_the_files(&server, &link.server, &server_list, wrong);
         // Walks the programs the server started before this link's window was shown.
         for program in &link.programs_started_by_the_server {
-            wrong.push(format!("{server} started {program} before the window was shown"));
+            wrong.push(format!(
+                "{server} started {program} before the window was shown"
+            ));
         }
     }
     println!("programs run: {:?}", traced.programs_run);
@@ -570,7 +604,9 @@ fn check_the_trace(
     ];
     for program in &traced.programs_run {
         if !own_programs.contains(&program.as_str()) {
-            wrong.push(format!("a program that is not the picker's was run: {program}"));
+            wrong.push(format!(
+                "a program that is not the picker's was run: {program}"
+            ));
         }
     }
 }
@@ -603,7 +639,11 @@ fn a_link_shows_its_window_within_the_budget() {
     for (number, link) in links.with_a_server.iter().enumerate() {
         check_the_window(&format!("link {}", number + 1), link, &mut wrong);
     }
-    check_the_window("the link without a permission", &links.without_permission, &mut wrong);
+    check_the_window(
+        "the link without a permission",
+        &links.without_permission,
+        &mut wrong,
+    );
     // What:     `median(&links.with_a_server, Link::judged)` passes the method as the function that reads a span.
     // Why:      The middle link's judged time is held against the budget.
     //
@@ -663,8 +703,16 @@ fn print_the_times_of_links() {
     let client_list = allowed_for_the_client();
     let server_list = allowed_for_the_server(&session.kwin.home());
     for (number, link) in traced.links.iter().enumerate() {
-        print_the_files(&format!("traced link {}: the client", number + 1), &link.client, &client_list);
-        print_the_files(&format!("traced link {}: the server", number + 1), &link.server, &server_list);
+        print_the_files(
+            &format!("traced link {}: the client", number + 1),
+            &link.client,
+            &client_list,
+        );
+        print_the_files(
+            &format!("traced link {}: the server", number + 1),
+            &link.server,
+            &server_list,
+        );
     }
     println!("programs run: {:?}", traced.programs_run);
 }

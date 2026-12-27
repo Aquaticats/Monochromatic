@@ -307,6 +307,20 @@ mod controller_lost_output;
 pub mod thread_priority;
 
 /// What:
+///      `#[cfg(any(windows, test))] mod sound_output_thread_priority;` holds the Windows MMCSS request for the cpal output callback thread (`src/sound_output_thread_priority.rs`).
+/// Why:
+///       The callback thread asks Windows once for the scheduling Windows gives sound work,
+///  and a refusal leaves one log line and keeps the song playing.
+///       Its refusal text is pure logic and unit-tested without Windows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as soundOutputThreadPriority from "./soundOutputThreadPriority";
+/// ```
+#[cfg(any(windows, test))]
+mod sound_output_thread_priority;
+
+/// What:
 ///      `pub mod playback;` the device-free playback helpers (`src/playback.rs`):
 ///  folder expansion,
 ///  and the audio-file test.
@@ -1452,6 +1466,18 @@ pub mod music_folder_cache;
 /// placed in the build directory instead of `/tmp`.
 #[cfg(test)]
 mod test_scratch;
+
+/// What:
+/// `mod test_fixture;` finds a committed fixture file under the package (`src/test_fixture.rs`).
+/// Why:
+/// the fixture tones are read from the package folder whatever the working directory of the test process is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as testFixture from "./test_fixture";
+/// ```
+#[cfg(test)]
+mod test_fixture;
 
 /// What:
 /// `mod folder_rights_and_links_for_tests;` holds what a test does to a real folder so that the system refuses it

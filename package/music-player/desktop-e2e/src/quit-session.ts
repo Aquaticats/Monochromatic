@@ -11,26 +11,14 @@
  @packageDocumentation
  */
 
-import { pathExists, } from './files.ts';
 import {
   type RunContext,
   startContextSession,
 } from './context.ts';
-import { expect, } from './errors.ts';
 import { WIDE_WINDOW, } from './layout.ts';
-import { pollUntil, } from './poll.ts';
+import { quitAndWaitProcessGone, } from './quit-and-wait-process-gone.ts';
 import { SESSION_READY_MS, } from './timing.ts';
 import type { UiState, } from './ui-state.ts';
-
-/**
- How many times the app process is looked for after Ctrl+Q.
- */
-const EXIT_LOOKS = 40;
-
-/**
- Pause between two looks for the app process.
- */
-const EXIT_LOOK_PAUSE_MS = 200;
 
 /**
  Condition: a folder is shown, so the player page is up.
@@ -90,33 +78,9 @@ export async function runQuitSession(context: RunContext,): Promise<void> {
     title: 'Ctrl+Q quits the app',
     body: async function ctrlQQuitsApp(): Promise<string> {
       /**
-       Process id of the app, found by its own unit.
+       Process id of the app that ended.
        */
-      const pid = await session.findAppPid();
-      expect({
-        condition: pid !== '',
-        message: 'the app process was not found',
-      },);
-      await session.chord({
-        mods: ['ctrl',],
-        key: 'q',
-      },);
-
-      /**
-       Whether the process is gone.
-       */
-      const gone = await pollUntil({
-        attempts: EXIT_LOOKS,
-        intervalMs: EXIT_LOOK_PAUSE_MS,
-        order: 'wait-then-check',
-        check: async function processIsGone(): Promise<boolean> {
-          return !(await pathExists(`/proc/${pid}`,));
-        },
-      },);
-      expect({
-        condition: gone,
-        message: `the app process ${pid} is still running after Ctrl+Q`,
-      },);
+      const pid = await quitAndWaitProcessGone(session,);
       return `process ${pid} ended`;
     },
   },);

@@ -34,10 +34,11 @@ import type { CheckDecision, } from './ci-push-checks-types.ts';
 //region The measured shard sizing
 
 /**
- The wall time one leg aims for: 20 minutes. The longest task, `test.unit.app`, takes 13 m 12 s and each leg spends about
- 2 m 20 s before its first task, so two legs cover the check; a third would bill its setup and still wait behind that task.
+ The wall time one leg aims for: 15 minutes, which makes three legs of the app's tasks. The longest task, `test.unit.app`,
+ fills one of them. With two legs the other one ended last, after 16 minutes to that task's 12 in run 51965270788 on
+ 2026-12-26.
  */
-export const ANDROID_APP_SHARD_TARGET_MILLISECONDS: number = 1_200_000;
+export const ANDROID_APP_SHARD_TARGET_MILLISECONDS: number = 900_000;
 
 /**
  The time one leg spends before its first task starts: checkout, the Gradle restore, Pants setup, chromapm and the locked
@@ -49,6 +50,12 @@ export const ANDROID_APP_SETUP_MILLISECONDS: number = 140_000;
  The task whose Gradle build output the Kotlin linter's test shares, so the linter runs on the leg that runs this task.
  */
 export const ANDROID_APP_LINTER_KOTLIN_SHARD_TASK: string = '//package/music-player/android-app:lint:detekt';
+
+/**
+ The task whose leg fills the Gradle build cache with the two Rust codegen entries: `test.unit.app` runs
+ `buildHeadingHost` beside `generateUniffiKotlin`, while each other leg runs at most `generateUniffiKotlin`.
+ */
+export const ANDROID_APP_GRADLE_BUILD_CACHE_SHARD_TASK: string = '//package/music-player/android-app:test:unit:app';
 
 /**
  The id of the Android music player's check, whose job runs the Kotlin linter's check in the same matrix.
@@ -105,7 +112,7 @@ export function androidAppMillisecondsOf({
 //region Sizing and filling the legs
 
 /**
- How many matrix legs one run needs: two when the app check runs, one when only the linter check or neither runs.
+ How many matrix legs one run needs: three when the app check runs, one when only the linter check or neither runs.
 
  @param runs - whether the plan selected the app check
 
@@ -115,7 +122,7 @@ export function androidAppMillisecondsOf({
 
  @example
  ```ts
- androidAppShardCountOf({ runs: true, linterKotlinRuns: true }); // 2
+ androidAppShardCountOf({ runs: true, linterKotlinRuns: true }); // 3
  ```
  */
 export function androidAppShardCountOf({
@@ -205,7 +212,7 @@ export function androidAppShardTasksOf({
 
 /**
  The matrix a workflow's `fromJSON` reads for the Android app's legs: each leg names its shard, whether the Kotlin
- linter's test runs there, and the tools its tasks need.
+ linter's test runs there, the tools its tasks need, and whether it saves the Gradle build cache.
 
  @param runs - whether the plan selected the app check
 
@@ -267,11 +274,19 @@ export function androidAppShardMatrixOf({
           : [],
         linterKotlin,
       },);
+      /**
+       Whether this leg fills the Gradle build cache with the two Rust codegen entries, and so saves it.
+       */
+      const savesGradleBuildCache = runs
+        && tasks.some(function isUnitApp(task: AndroidAppTask,): boolean {
+          return task.task === ANDROID_APP_GRADLE_BUILD_CACHE_SHARD_TASK;
+        },);
       return {
         shard: shard.index,
         shards: shard.total,
         linter: linterKotlin,
         tools: tools.join(' ',),
+        savesGradleBuildCache,
       };
     },
   ),);

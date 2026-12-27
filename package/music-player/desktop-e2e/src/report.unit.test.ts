@@ -16,10 +16,12 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { CheckFailureError, } from './errors.ts';
 import {
   ID_COLUMN_WIDTH,
   MS_PER_SECOND,
   type Outcome,
+  requireOneOutcome,
   summaryLine,
   tableLines,
   totalsOf,
@@ -73,6 +75,33 @@ await describe({
         expect(summaryLine({ totals: { passed: 74, failed: 0, skipped: 5, }, seconds: 57.34, },),).toBe(
           '74 passed, 0 failed, 5 not injectable; 57.3 s',
         );
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: requireOneOutcome.name,
+  children: [
+    it({
+      name: 'refuses a run in which the filter matched no check, naming the filter',
+      fn: async ({ expect, }) => {
+        let caught: unknown;
+        try {
+          requireOneOutcome({ outcomes: [], only: 'seekk', },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(CheckFailureError,);
+        expect((caught as Error).message,).toContain('"seekk"',);
+      },
+    },),
+    it({
+      name: 'accepts a run with any outcome, also only a skipped one',
+      fn: async ({ expect, }) => {
+        for (const outcome of OUTCOMES)
+          expect(requireOneOutcome({ outcomes: [outcome,], only: outcome.id, },),).toBeUndefined();
       },
     },),
   ],

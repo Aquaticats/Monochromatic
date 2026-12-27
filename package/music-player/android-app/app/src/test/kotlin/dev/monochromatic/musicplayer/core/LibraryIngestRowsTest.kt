@@ -74,6 +74,9 @@ class LibraryIngestRowsTest {
                 install = { built -> installed.add(built) },
                 executor = executor,
                 minIntervalNanos = 0L,
+                // A clock that stands still: the pause after a publication is a multiple of what that one took, and on
+                // a busy machine the pause after a million songs alone would outlast the wait below.
+                clock = { 0L },
             )
             try {
                 val builder = PackedTracksBuilder()

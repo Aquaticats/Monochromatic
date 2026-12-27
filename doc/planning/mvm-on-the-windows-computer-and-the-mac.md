@@ -465,7 +465,29 @@ with tests against stand-ins for the host's programs and one real run:
 9.  Development tools in the bases,
     then `run-commit` for each system.
 10. `auto` knows the hosts,
-    as the owner decides.
+    as the owner decides:
+    it asks hyper-v and utm places only for jobs no cloud or local machine offers (macOS,
+    Arm,
+    a Windows image with `--screen on`)
+    and for overflow only when every cloud and this workstation refused for lack of room;
+    a Windows image alone does not ask a host,
+    because this workstation's Windows guest has a screen by default;
+    a Windows screen job that Hyper-V does not take (off,
+    unreachable,
+    short of memory or already holding the name) goes on to this workstation with a line saying so,
+    and no cloud is asked for a screen;
+    a host that is off,
+    asleep,
+    unreachable,
+    whose question failed or that has no hosts file costs no create time and never fails a create another place can do;
+    the question ends its SSH child when its bound passes;
+    a host without memory for the size or already holding the name is passed over with a line saying so;
+    a failed host create ends a machine only when the host's own note proves this attempt made it,
+    otherwise the machine stays untouched and the record stays;
+    `auto list` asks only a host a record here names;
+    the answer names the place and why it was chosen;
+    the provider record carries the host alias,
+    so every follow-up call reaches it.
 
 ## Still to be tried
 

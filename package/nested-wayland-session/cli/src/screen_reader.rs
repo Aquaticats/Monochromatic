@@ -188,7 +188,8 @@ impl ScreenReader {
     ///  the monitor,
     ///  or Orca's start.
     pub fn start(start: ScreenReaderStart<'_>) -> Result<Self> {
-        let programs = find_programs().context("finding the programs for the Orca screen reader")?;
+        let programs =
+            find_programs().context("finding the programs for the Orca screen reader")?;
         let layout = OrcaLayout::create(start.runtime_directory, start.settings_file)
             .context("creating the temporary Orca home and settings")?;
         let speech = if start.audible_voice {
@@ -225,9 +226,7 @@ impl ScreenReader {
         let orca = OrcaProcess::start(&context, &programs)
             .context("starting Orca inside its bubblewrap sandbox")?;
         {
-            let mut roots = allowed_roots
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner);
+            let mut roots = allowed_roots.lock().unwrap_or_else(PoisonError::into_inner);
             roots.set_roots(orca.host_process_roots());
         }
         let orca_control = OrcaControl::connect(start.session_bus_address)
@@ -469,7 +468,10 @@ impl ScreenReader {
     /// ```ts
     /// setOrcaSpeechVerbosity(value: string): void { this.ensureReadyAndHealthy(); this.orcaControl.setSpeechVerbosity(value); }
     /// ```
-    pub fn set_orca_speech_verbosity(&mut self, value: &str) -> Result<()> {
+    pub fn set_orca_speech_verbosity(
+        &mut self,
+        value: &str,
+    ) -> Result<()> {
         if !self.poll_ready()? {
             bail!(
                 "Orca screen reader is not ready yet; its accessibility event listeners are not registered"

@@ -26,6 +26,7 @@ import {
 } from '../hosts/host-hold.ts';
 import {
   baseFolderOf,
+  HYPERV_BASE_FILE_PREFIX,
   HYPERV_BASE_MAX_AGE_DAYS,
   type FoundBase,
 } from './base-image-facts.ts';
@@ -214,6 +215,7 @@ export async function hyperVBaseOf({
    */
   const whole = newestWholeFirst(await listBaseCandidates({
     alias,
+    filePrefix: HYPERV_BASE_FILE_PREFIX,
     folder,
   },),);
   /**
@@ -237,6 +239,7 @@ export async function hyperVBaseOf({
        */
       const remaining = await clearHalfMade({
         alias,
+        filePrefix: HYPERV_BASE_FILE_PREFIX,
         folder,
         onLine,
       },);

@@ -5,12 +5,12 @@
 
 #[path = "mutation_units_support/fixture_basics.rs"]
 mod fixture_basics;
-#[path = "mutation_units_support/string_reader.rs"]
-mod string_reader;
 #[path = "mutation_units_support/number_reader.rs"]
 mod number_reader;
 #[path = "mutation_units_support/scripted_command_runner.rs"]
 mod scripted_command_runner;
+#[path = "mutation_units_support/string_reader.rs"]
+mod string_reader;
 
 use fixture_basics::{
     load_fixture,
@@ -42,8 +42,7 @@ async fn captured_start_cases_match_the_fixture() {
         // What: Build the inert captured result from the fixture response.
         // Why: Only status and stderr drive the start line.
         let captured: CapturedResult = CapturedResult {
-            status: i32::try_from(unsigned_field(response, "status"))
-                .expect("status fits in i32"),
+            status: i32::try_from(unsigned_field(response, "status")).expect("status fits in i32"),
             signal: String::new(),
             stdout: String::new(),
             stderr: String::from(text_field(response, "stderr")),
@@ -57,26 +56,18 @@ async fn captured_start_cases_match_the_fixture() {
         };
         // What: Read the unit name and arguments from the row.
         // Why: The starter forwards them unchanged.
-        let arguments: Vec<String> = string_list(
-            input
-                .get("systemdRunArguments")
-                .expect("start arguments"),
-        );
-        let outcome = start_unit(
-            text_field(input, "unit"),
-            arguments.as_slice(),
-            &mut runner,
-        )
-        .await
-        .expect("captured start case succeeds");
+        let arguments: Vec<String> =
+            string_list(input.get("systemdRunArguments").expect("start arguments"));
+        let outcome = start_unit(text_field(input, "unit"), arguments.as_slice(), &mut runner)
+            .await
+            .expect("captured start case succeeds");
         // What: Serialize the outcome into the fixture's field shape.
         // Why: The expected object compares unit,
         //  started and line.
-        let actual_outcome: Value = serde_json::to_value(&outcome)
-            .expect("started unit serializes");
+        let actual_outcome: Value =
+            serde_json::to_value(&outcome).expect("started unit serializes");
         assert_eq!(
-            actual_outcome,
-            row["expected"]["value"]["outcome"],
+            actual_outcome, row["expected"]["value"]["outcome"],
             "{id}: start outcome differs"
         );
         // What: Check the single recorded call.

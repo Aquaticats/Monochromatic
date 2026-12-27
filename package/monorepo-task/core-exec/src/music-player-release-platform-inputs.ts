@@ -20,7 +20,7 @@ const PLAYER_LIBRARIES = [
 /**
  Paths the glibc desktop builds and the Windows tests read.
  */
-const DESKTOP_INPUTS: readonly string[] = [
+export const DESKTOP_INPUTS: readonly string[] = [
   'package/music-player/desktop-app/',
   'package/debounced-folder-watch/core-rust/',
   'package/drive-answer/core-rust/',

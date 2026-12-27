@@ -35,10 +35,33 @@ What runs there:
   The plan keeps its checkout on a cache volume and takes 8 to 10 seconds with it,
   85 without
   (run 51948310189).
+- Clippy,
+  the closure rule and the tests over the Rust crates,
+  whenever the selected crates would hold GitHub's machines at least twelve minutes longer.
+  Each takes one machine of 16 processors,
+  which keeps what the last run built.
+  The Rust lint and Rust tests checks run up to six crates beside each other there,
+  as many as its processors and memory hold,
+  where a GitHub machine runs one after another.
+  With an empty cache the Rust tests over all crates took 1,537 seconds there with six at once
+  (run 51985617526) and 2,179 one crate after another
+  (run 51965926356);
+  with the last run's build in the cache they took 849
+  (run 51989568214).
+  A smaller selection stays on GitHub,
+  because twelve minutes is what the owner named and the month's minutes are limited.
+- The tests and the x64 build of every release of the source navigator:
+  the release takes 22 minutes where it took 38
+  (dry runs 52009287708 and 51938422124).
+  Its arm64 build stays on GitHub,
+  which is as fast
+  ([its releases](ide-releases.md)).
 - The Mac file of every release of the music player
   ([the player's decision](music-player-releases.md)).
 
-The other long jobs of the push checks follow,
+The other long jobs of the push checks,
+the Android app and the Git wrapper's among them,
+follow,
 as [the register of CI defects](../handover/ci-defects-and-the-work-that-fixes-them.md) says.
 
 What stays on GitHub's machines:
@@ -48,8 +71,18 @@ What stays on GitHub's machines:
 - A pull request from a fork,
   as our files write it.
   The fork brings its own copy of the files,
-  so what keeps it off the machines is GitHub's question to the owner before it runs one
-  ([open](../handover/questions-for-the-owner.md)).
+  so what keeps it off the machines is GitHub's question to the owner before it runs one.
+  GitHub asks for everybody outside the project since 2026-12-26
+  (`all_external_contributors`,
+  the owner's choice that day);
+  before,
+  it asked only for people who never had a change accepted here.
+- The release of a Rust crate.
+  Its jobs waited for a machine for most of the 33 minutes of run 51943652747
+  while the Rust tests held up to twelve of GitHub's twenty;
+  run 52026225487 took 19 minutes on 2026-12-26,
+  17 of them work,
+  so a move cannot save the twelve minutes the owner named.
 - A job that holds a secret,
   until the owner has said that the secret may go there.
   The quick checks hold the list of the string scanner.
@@ -66,6 +99,24 @@ The push checks used 4,339 minutes on GitHub's machines of four processors in 16
 which would use up the month within two weeks,
 so a job moves when it has become cheap enough,
 and not all at once.
+Counted from the jobs that ran on 2026-12-26 between 05:05 and 20:25 UTC,
+the plan's first day in use,
+27,922 units were used:
+1,102 by 15 runs of the push checks on `main`,
+11,476 by push checks that sessions started for their branches,
+and 14,804 by trials and by the music player's runs of a branch.
+A minute of a Mac counts ten times.
+So a trial nobody waits for runs on GitHub's machines,
+and trials on Namespace are few and planned together
+(decided here,
+open to the owner's veto).
+A machine of 32 processors ran the Rust tests in 640 seconds with a full cache
+(run 52001634392),
+where one of 16 took 1,002
+(run 51989568214),
+for a quarter more units.
+Six minutes are less than the twelve the owner named,
+so the Rust checks stay on 16.
 
 ## The first decision: GitHub's standard hosted runners
 

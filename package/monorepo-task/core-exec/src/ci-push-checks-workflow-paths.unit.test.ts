@@ -150,7 +150,7 @@ const REPLACED_WORKFLOWS: readonly ReplacedWorkflow[] = [
   },
   {
     file: 'git-policy-cli-fuzz.yml',
-    checks: ['git-policy-cli-fuzz',],
+    checks: ['rust-lint',],
     watchesEveryPush: false,
     pushPaths: [
       'package/git-policy/cli/**',
@@ -160,7 +160,6 @@ const REPLACED_WORKFLOWS: readonly ReplacedWorkflow[] = [
       'package/forbidden-strings/cli/**',
       'package/forbidden-strings/core/**',
       'package/linter/monochromatic-lint/**',
-      '.github/workflows/git-policy-cli-fuzz.yml',
     ],
     requestPaths: [
       'package/git-policy/cli/**',
@@ -170,8 +169,10 @@ const REPLACED_WORKFLOWS: readonly ReplacedWorkflow[] = [
       'package/forbidden-strings/cli/**',
       'package/forbidden-strings/core/**',
       'package/linter/monochromatic-lint/**',
-      '.github/workflows/git-policy-cli-fuzz.yml',
     ],
+    // The workflow file is gone, and the Rust lint check reads no workflow file itself: its job's lines reach it through
+    // the job-files reader instead, so this carried path selects nothing by the check's own patterns.
+    unreadPaths: ['.github/workflows/git-policy-cli-fuzz.yml',],
   },
   {
     file: 'readonly-semantic-bridge.yml',

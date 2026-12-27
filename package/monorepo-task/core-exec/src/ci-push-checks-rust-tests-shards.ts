@@ -8,6 +8,7 @@
 import {
   listedFoldersOf,
   longestFirstShardFoldersOf,
+  namespaceMachineMatrix,
   shardCountOfWork,
   shardMatrixOf,
   type PackageShard,
@@ -17,6 +18,7 @@ import {
   CRATE_TEST_MILLISECONDS,
   DEFAULT_CRATE_TEST_MILLISECONDS,
 } from './ci-push-checks-rust-tests-times.data.ts';
+import { takesNamespaceMachine, } from './ci-push-checks-where-the-rust-jobs-run.ts';
 
 //region The measured shard sizing
 
@@ -29,6 +31,15 @@ export const RUST_TESTS_SHARD_TARGET_MILLISECONDS: number = 900_000;
  The time one shard spends before its first crate starts.
  */
 export const RUST_TESTS_SETUP_MILLISECONDS: number = 130_000;
+
+/**
+ How many times faster one Namespace machine finishes the tests than GitHub's machines one after another do, when nothing
+ is built yet. The step took 1,537 seconds for 83 crates on one machine of 16 processors and 32 GB on 2026-12-26 with an
+ empty cache (run 51985617526), where the list sums to 9,281 with the 30-second default for the crates no run measured.
+ With the last run's build in the cache it took 661 seconds for 78 crates (run 51974561335). The figure is the one for an
+ empty cache, because a machine can start without the cache at any time.
+ */
+export const RUST_TESTS_TIMES_FASTER_ON_NAMESPACE: number = 6;
 
 //endregion The measured shard sizing
 
@@ -55,6 +66,8 @@ export function crateTestMillisecondsOf(folder: string,): number {
 
  @param packages - the plan's crate list, or empty when nothing is selected
 
+ @param runnerName - the name of the runner the plan runs on, or empty for a GitHub machine
+
  @returns one JSON line holding the matrix's legs as an array
 
  @example
@@ -62,7 +75,13 @@ export function crateTestMillisecondsOf(folder: string,): number {
  rustTestsShardMatrixOf({ packages: '' }); // '[{"shard":1,"shards":1}]'
  ```
  */
-export function rustTestsShardMatrixOf({ packages, }: { readonly packages: string; },): string {
+export function rustTestsShardMatrixOf({
+  packages,
+  runnerName = '',
+}: {
+  readonly packages: string;
+  readonly runnerName?: string;
+},): string {
   /**
    The selected folders, each once.
    */
@@ -79,6 +98,11 @@ export function rustTestsShardMatrixOf({ packages, }: { readonly packages: strin
     },
     0,
   );
+  if (takesNamespaceMachine({
+    estimatedMilliseconds: estimated,
+    timesFaster: RUST_TESTS_TIMES_FASTER_ON_NAMESPACE,
+    runnerName,
+  },)) return namespaceMachineMatrix();
   // More shards than crates would leave a shard with nothing to test, which the step refuses.
   return shardMatrixOf({
     shards: Math.min(

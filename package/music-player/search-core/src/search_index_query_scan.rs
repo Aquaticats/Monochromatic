@@ -21,12 +21,15 @@ use std::thread;
 use crate::search_index::{
     FOLDER_BIT,
     ROOT_FOLDER_SLOT,
+    UNFILED,
 };
 /// Imports the ranked candidate type and the cheap tier test.
 use crate::search_index_rank::{
     Ranked,
     fast_tier,
 };
+/// Imports the one record builder that normalizes a folder name and measures its UTF-16 length.
+use crate::search_index_records::folder_record;
 /// Imports the track and result views that matching and folder lookup read.
 use crate::search_index_view::{
     ResultView,
@@ -338,14 +341,16 @@ pub(crate) fn folder_matches<V: ResultView + ?Sized>(
         }
     }
     // The root-level group is a folder result only when the view lists it.
-    if view.root_group_listed()
-        && let Some(tier) = fast_tier("unfiled", terms, joined)
-    {
-        ranked.push(Ranked {
-            tier,
-            nlen: 7,
-            id: FOLDER_BIT | ROOT_FOLDER_SLOT,
-        });
+    if view.root_group_listed() {
+        // Build the root group's record with the same normalization and length rule as every listed folder.
+        let root = folder_record(String::from(UNFILED), false);
+        if let Some(tier) = fast_tier(&root.norm, terms, joined) {
+            ranked.push(Ranked {
+                tier,
+                nlen: root.nlen,
+                id: FOLDER_BIT | ROOT_FOLDER_SLOT,
+            });
+        }
     }
     return ranked;
 }

@@ -1,4 +1,5 @@
 import com.android.build.api.artifact.SingleArtifact
+import groovy.json.JsonSlurper
 import java.util.zip.ZipFile
 import javax.inject.Inject
 import org.gradle.process.ExecOperations
@@ -185,24 +186,25 @@ android {
     }
 }
 
-// The 1,000,000-track Search and scale tests (D112) hold a whole synthetic library, its index and the old matcher's
-// oracle copy in one JVM, which does not fit Gradle's default 512 MiB test heap.
-// The serial collector is also chosen on purpose: with the default G1 collector, HotSpot's loop strip mining made every
-// short counted loop (a 24-character name scan) cost about 240 ns instead of 12 ns on the development host, which made
-// the timings of the index tests measure the collector, not the index.
+// On a rented 4-processor, 16 GB machine on 2026-12-26, with 4 processes and the old 3 GiB heap, sampling heap use
+// every 20 ms put the highest peak by test class at 763,992,576 bytes (729 MiB) in KnownLevelsAnswerRunsHeapTest;
+// all processes together peaked at 7,056 MB of RSS (6,690 MB used by the system). 1 GiB leaves about 260 MiB above
+// that class peak, and the 1 GiB arm peaked at 6,459 MB of RSS with all processes together.
+// The serial collector stays because the timed tests (PackedTracksBuildSpeedTest, FolderNameRowsGrowthTest,
+// PackedTracksCostTest) still time short counted loops, which G1's loop strip mining slowed about twentyfold on the
+// development host. The heap tests count live bytes from the class histogram, which holds no dead room, so the
+// collector may leave some.
 tasks.withType<Test>().configureEach {
-    maxHeapSize = "3g"
-    // The heap tests read the heap in use before and after letting something go. By default a full collection of the
-    // serial collector may leave a share of the old generation uncompacted, dead objects and all, and late in a whole
-    // run that share was 10 MB: a walk's answer read as 186 bytes a song where it holds 87, and a queue as 61 bytes a
-    // track where it holds 4 (2026-12-24, FolderWalkPackedListTest and QueueNumbersTest).
-    jvmArgs("-XX:+UseSerialGC", "-XX:MarkSweepDeadRatio=0")
-    // Test classes run side by side, each process with a heap of its own. Rented machines, 8 processors, in turns on
-    // one machine (2026-12-26): the suite took 419 s and 306 s with 4 processes, and 299 s and 260 s with 8, with
-    // 20 GB of 32 free at the lowest. On 4 processors 2 processes were best (185 s against 191 s with 4, 2026-12-25).
-    // So 8 processes from 8 processors on, and half the processors below that.
+    // Test reports are the evidence that this run ran its tests, so no test task takes them from the cache.
+    outputs.cacheIf { false }
+    maxHeapSize = "1g"
+    jvmArgs("-XX:+UseSerialGC")
+    // Test classes run side by side, each process with a heap of its own. Rented 4-processor, 16 GB machine, in turns
+    // on one machine (2026-12-26): the test task took 435.5 s and 430.2 s with 3 g and 2 processes, and 343.8 s and
+    // 344.4 s with 1 g and 4 processes, a ratio of 0.789 to 0.801. So 4 processors give 4 processes, fewer than 4 give
+    // half, and 8 processors on still give 8; more than 8 was not measured.
     val processors: Int = Runtime.getRuntime().availableProcessors()
-    maxParallelForks = if (processors >= 8) 8 else (processors / 2).coerceAtLeast(1)
+    maxParallelForks = if (processors >= 8) 8 else if (processors >= 4) processors else (processors / 2).coerceAtLeast(1)
 }
 
 // Robolectric runs each wiring test on a real Android framework jar for API 36. By default it downloads that jar
@@ -247,17 +249,123 @@ val syncRobolectricRuntime: TaskProvider<Sync> = tasks.register<Sync>("syncRobol
 val headingNativeDir = rootProject.layout.projectDirectory.dir("rust")
 val headingHostDir = layout.buildDirectory.dir("heading-host")
 
+// What:
+// `repositoryRoot` is the checkout root above the Android Gradle island. A file tree rooted here keeps every input
+// path relative to the checkout, so another checkout folder shares Gradle's build cache entry.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const repositoryRoot = path.resolve(__dirname, '../../../..');
+// ```
+val repositoryRoot: File = rootProject.layout.projectDirectory.dir("../../..").asFile
+
+// What:
+// `cargoMetadata` runs the locked metadata command and returns its JSON; the caller runs it only while a Rust task's
+// inputs are resolved, not while Gradle configures unrelated tasks.
+// Why:
+// Local crates come from Cargo's own resolution instead of a maintained list.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const metadata = JSON.parse(execFileSync('cargo', ['metadata', '--format-version', '1', '--locked', '--manifest-path', manifest], { cwd: dirname(manifest) }).toString());
+// ```
+fun cargoMetadata(manifest: File): String = providers.exec {
+    commandLine("cargo", "metadata", "--format-version", "1", "--locked", "--manifest-path", manifest.absolutePath)
+    workingDir = manifest.parentFile
+}.standardOutput.asText.get()
+
+// What:
+// `crateInputs` returns one file tree rooted at the checkout holding every file below the named crate folders except
+// `target`, plus `.cargo/config.toml`.
+// Why:
+// Every path crate is fingerprinted by checkout relative path, so a new path dependency cannot be forgotten and a
+// changed crate file reruns both Rust tasks.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const tree = fileTree(repositoryRoot, { include: [...directories.map((d) => `${relative(d)}/**`), '.cargo/config.toml'], exclude: ['**/target/**'] });
+// ```
+fun crateInputs(directories: List<File>): FileTree = fileTree(repositoryRoot) {
+    directories.forEach { directory ->
+        // What: `invariantSeparatorsPath` gives the folder as slash-separated text below the checkout root.
+        // In TS: `path.relative(repositoryRoot, directory).replaceAll('\\', '/')`.
+        include("${directory.relativeTo(repositoryRoot).invariantSeparatorsPath}/**")
+    }
+    include(".cargo/config.toml")
+    exclude("**/target/**")
+}
+
+// What:
+// `pathCrateDirectories` reads the local crate folders from `cargo metadata` lazily; `pathCrateInputs` and
+// `kotlinInputs` are the trees both tasks and the Kotlin task take.
+// Why:
+// The generator crate is a separate workspace, so only the Kotlin task includes it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const pathCrateDirectories = provider(() => JSON.parse(cargoMetadata(manifest)).packages.filter((p) => p.source === null).map((p) => dirname(p.manifest_path)));
+// ```
+val rustManifest: File = headingNativeDir.file("Cargo.toml").asFile
+val pathCrateDirectories: Provider<List<File>> = providers.provider {
+    val packages = (JsonSlurper().parseText(cargoMetadata(rustManifest)) as Map<*, *>)["packages"] as List<*>
+    packages
+        .map { pkg -> pkg as Map<*, *> }
+        .filter { pkg -> pkg["source"] == null }
+        .map { pkg -> File(pkg["manifest_path"] as String).parentFile }
+        .distinct()
+}
+val pathCrateInputs: Provider<FileTree> = pathCrateDirectories.map { directories -> crateInputs(directories) }
+val kotlinInputs: Provider<FileTree> = pathCrateDirectories.map { directories ->
+    crateInputs(directories + rootProject.layout.projectDirectory.dir("uniffi-bindgen").asFile)
+}
+
+// What:
+// `rustCompiler` holds the compiler banner plus the active toolchain name; `rustEnvironment` holds the environment
+// variables that change Cargo's output.
+// Why:
+// Both tasks are keyed by these values, so another compiler, toolchain name, flag or wrapper reruns them. The only C
+// compiler in Cargo.lock belongs to opusic-sys for the Android target, which these host tasks do not build, so CC
+// and CFLAGS are left out.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const rustCompiler = `${execFileSync('rustc', ['-vV']).toString().trim()}\n${process.env.RUSTUP_TOOLCHAIN ?? ''}`;
+// const rustEnvironment = { ...envPrefixed('CARGO_BUILD_'), ...envPrefixed('CARGO_PROFILE_'), RUSTFLAGS: ..., CARGO_ENCODED_RUSTFLAGS: ..., RUSTC: ..., RUSTC_WRAPPER: ... };
+// ```
+val rustCompiler: Provider<String> = providers.exec {
+    commandLine("rustc", "-vV")
+}.standardOutput.asText.map { text -> text.trim() + "\n" + (providers.environmentVariable("RUSTUP_TOOLCHAIN").orNull ?: "") }
+val rustEnvironment: Provider<Map<String, String>> = providers.provider {
+    val values = mutableMapOf<String, String>()
+    values.putAll(providers.environmentVariablesPrefixedBy("CARGO_BUILD_").get())
+    values.putAll(providers.environmentVariablesPrefixedBy("CARGO_PROFILE_").get())
+    for (name in listOf("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "RUSTC", "RUSTC_WRAPPER")) {
+        values[name] = providers.environmentVariable(name).orNull ?: ""
+    }
+    values
+}
+
 /**
  * Runs UniFFI's Kotlin JNI generator from the Android Rust crate and writes the generated Kotlin
  * into [outputDir]. Its inputs are the Rust sources and manifests the generator parses; the
  * generated directory is registered as a Kotlin source directory for every variant.
  */
+@CacheableTask
 abstract class GenerateUniffiKotlinTask @Inject constructor(
     private val execOperations: ExecOperations,
 ) : DefaultTask() {
     /** Files and directories the generated Kotlin is derived from. */
     @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val sources: ConfigurableFileCollection
+
+    /** Actual compiler banner and active toolchain name. */
+    @get:Input
+    abstract val rustToolchain: Property<String>
+
+    /** Environment variables that change what Cargo and rustc produce. */
+    @get:Input
+    abstract val cargoEnvironment: MapProperty<String, String>
 
     /** Directory of the Android Rust crate, which the generator's `cargo metadata` call reads. */
     @get:Internal
@@ -273,6 +381,9 @@ abstract class GenerateUniffiKotlinTask @Inject constructor(
         val output = outputDir.get().asFile
         output.deleteRecursively()
         output.mkdirs()
+        // What: `execOperations.exec` runs Cargo with a relative manifest path and the source and output arguments.
+        // Why: The generator parses the locked crate graph and writes Kotlin into the declared output folder.
+        // In TS: `execFileSync('cargo', ['run', '--locked', '--release', '--manifest-path', '../uniffi-bindgen/Cargo.toml', '--', 'bindings', 'src:musicplayer-native', output.absolutePath], { cwd: rustDirectory })`.
         execOperations.exec {
             workingDir = rustDirectory.get().asFile
             commandLine(
@@ -291,33 +402,79 @@ abstract class GenerateUniffiKotlinTask @Inject constructor(
     }
 }
 
+/**
+ * Builds the host cdylib the Robolectric wiring tests load. Gradle restores only [outputLibrary]; Cargo's
+ * [cargoTargetDirectory] is local state, so a cache restore cannot overwrite Cargo's own output while an older
+ * fingerprint still stands.
+ */
+@CacheableTask
+abstract class BuildHeadingHostTask @Inject constructor(
+    private val execOperations: ExecOperations,
+) : DefaultTask() {
+    /** Files and directories the host library is compiled from. */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sources: ConfigurableFileCollection
+
+    /** Actual compiler banner and active toolchain name. */
+    @get:Input
+    abstract val rustToolchain: Property<String>
+
+    /** Environment variables that change what Cargo and rustc produce. */
+    @get:Input
+    abstract val cargoEnvironment: MapProperty<String, String>
+
+    /** Directory of the Android Rust crate, where Cargo runs. */
+    @get:Internal
+    abstract val rustDirectory: DirectoryProperty
+
+    /** Cargo's own target folder, kept local and outside the declared output. */
+    @get:LocalState
+    abstract val cargoTargetDirectory: DirectoryProperty
+
+    /** The host cdylib copied out of Cargo's target folder for the tests to load. */
+    @get:OutputFile
+    abstract val outputLibrary: RegularFileProperty
+
+    /** Compiles the host library and copies it to [outputLibrary]. */
+    @TaskAction
+    fun build() {
+        val targetDirectory = cargoTargetDirectory.get().asFile
+        val library = outputLibrary.get().asFile
+        library.parentFile.mkdirs()
+        library.delete()
+        // What: `execOperations.exec` builds the locked host library into Cargo's local target folder.
+        // Why: The copy below keeps Gradle's cached file separate from Cargo's target folder and fingerprint.
+        // In TS: `execFileSync('cargo', ['build', '--locked', '--lib', '--target-dir', targetDirectory.absolutePath], { cwd: rustDirectory })`.
+        execOperations.exec {
+            workingDir = rustDirectory.get().asFile
+            commandLine("cargo", "build", "--locked", "--lib", "--target-dir", targetDirectory.absolutePath)
+        }
+        // What: `builtLibrary` is Cargo's debug library; `copyTo` writes the declared output.
+        // In TS: `copyFileSync(path.join(targetDirectory, 'debug', System.mapLibraryName('musicplayer_native')), library)`.
+        val builtLibrary = targetDirectory.resolve("debug").resolve(System.mapLibraryName("musicplayer_native"))
+        if (!builtLibrary.isFile) throw GradleException("cargo build produced no host library at $builtLibrary")
+        builtLibrary.copyTo(library, overwrite = true)
+    }
+}
+
 // Generates the shared Search Kotlin bindings from search-core's UniFFI surface. The generated
 // files are never rewritten; the generator's own settings come from search-core/uniffi.toml.
 val generateUniffiKotlin: TaskProvider<GenerateUniffiKotlinTask> = tasks.register<GenerateUniffiKotlinTask>("generateUniffiKotlin") {
     rustDirectory.set(headingNativeDir)
-    sources.from(
-        headingNativeDir.dir("src"),
-        headingNativeDir.file("Cargo.toml"),
-        headingNativeDir.file("Cargo.lock"),
-        headingNativeDir.file("build.rs"),
-        rootProject.layout.projectDirectory.dir("../search-core/src"),
-        rootProject.layout.projectDirectory.file("../search-core/Cargo.toml"),
-        rootProject.layout.projectDirectory.file("../search-core/uniffi.toml"),
-    )
+    sources.from(kotlinInputs)
+    rustToolchain.set(rustCompiler)
+    cargoEnvironment.set(rustEnvironment)
     outputDir.set(layout.buildDirectory.dir("generated/uniffi/kotlin"))
 }
 
-val buildHeadingHost by tasks.registering(Exec::class) {
-    workingDir(headingNativeDir)
-    inputs.files(headingNativeDir.files("Cargo.toml", "Cargo.lock", "build.rs"))
-    inputs.dir(headingNativeDir.dir("src"))
-    inputs.dir(rootProject.layout.projectDirectory.dir("../paired-text/src"))
-    inputs.file(rootProject.layout.projectDirectory.file("../paired-text/Cargo.toml"))
-    inputs.dir(rootProject.layout.projectDirectory.dir("../search-core/src"))
-    inputs.file(rootProject.layout.projectDirectory.file("../search-core/Cargo.toml"))
-    inputs.file(rootProject.layout.projectDirectory.file("../search-core/uniffi.toml"))
-    outputs.file(headingHostDir.map { it.file("debug/" + System.mapLibraryName("musicplayer_native")) })
-    commandLine("cargo", "build", "--locked", "--lib", "--target-dir", headingHostDir.get().asFile)
+val buildHeadingHost: TaskProvider<BuildHeadingHostTask> = tasks.register<BuildHeadingHostTask>("buildHeadingHost") {
+    rustDirectory.set(headingNativeDir)
+    sources.from(pathCrateInputs)
+    rustToolchain.set(rustCompiler)
+    cargoEnvironment.set(rustEnvironment)
+    cargoTargetDirectory.set(layout.buildDirectory.dir("heading-host-cargo"))
+    outputLibrary.set(headingHostDir.map { it.file("debug/" + System.mapLibraryName("musicplayer_native")) })
 }
 
 tasks.withType<Test>().configureEach {
@@ -515,6 +672,7 @@ abstract class ThirdPartyLicensesAssetTask : DefaultTask() {
                 "Release builds include them: run `pants --no-pantsd export-codegen //package/music-player/android-app:notices` before the\n" +
                 "release build. Every release also ships them as a separate file next to the APK.\n"
             )
+        // Heading prefix that package/third-party-notices/core/src/android-section.ts renders and its unit test pins.
         if (source != null && !text.contains("Android libraries (")) {
             throw GradleException("$source lists no Android library, so it is not a notice file of the notices task.")
         }

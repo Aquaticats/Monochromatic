@@ -450,21 +450,17 @@ no hash) for the editord-on-editord path it already covered.
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?**
-    No;
-     the OS reports `Modify(Data(Any))` for "same bytes" writes because the
-    kernel cannot tell them apart from "different bytes".
-     The watcher behaves correctly.
-2.  **Can upstream fix it?**
-    Not in watchexec;
-     the data is not there to filter on.
-3.  **Are they supporting this use case?**
-    Yes;
-     the `-j` filter program exists for exactly this.
-4.  **Will they likely fix it?**
-    N/A.
-5.  **Have we prototyped a minimal fix?**
-    N/A.
+- **Is it really upstream's fault?**
+  No;
+   the OS reports `Modify(Data(Any))` for "same bytes" writes because the
+  kernel cannot tell them apart from "different bytes".
+   The watcher behaves correctly.
+- **Can upstream fix it?**
+  Not in watchexec;
+   the data is not there to filter on.
+- **Are they supporting this use case?**
+  Yes;
+   the `-j` filter program exists for exactly this.
 
 Decision:
 no upstream report.

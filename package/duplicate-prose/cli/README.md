@@ -1,82 +1,174 @@
 # duplicate-prose
 
-Finds prose in tracked Markdown that says the same thing twice.
+Finds prose in a repository's Markdown that says the same thing twice,
+also when it says it in other words.
 
-This crate lists passages,
-embeds them,
-scores their nearest pairs with Voyage's rerankers,
-and reports groups of passages that say the same thing:
+It compares meaning,
+not letters:
+[Voyage AI](https://www.voyageai.com/),
+a paid service,
+turns each paragraph into numbers and scores the paragraphs that come close to each other.
+It only reports.
+It never changes a document and never blocks a commit.
 
-- `duplicate-prose passages` prints every paragraph and list item of at least twelve words as one JSON line.
-- `duplicate-prose embed` leaves a Voyage vector for each passage in one SQLite file.
-- `duplicate-prose score` scores the five nearest neighbours of each passage with `rerank-3-lite`
-  and scores pairs from 0.65 up again with `rerank-2.5` and the plan's instruction.
-- `duplicate-prose check` shows which passages a change touches say what another file already says.
-- `duplicate-prose report` prints groups of passages whose stored `rerank-2.5` average says they state the same idea.
+EXTREMELY UNSTABLE AND UNFINISHED.
+Its releases are alphas and are on GitHub as archives,
+in no registry.
 
-## Run
+## What it does
 
-Build from the repository root:
+`duplicate-prose score` compares every paragraph with the rest of the repository and keeps the answers,
+and `duplicate-prose report` shows what is said twice:
 
-```bash
-# Monochromatic/
-pants --no-pantsd export-codegen //package/duplicate-prose/cli:build
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/duplicate-prose/cli/asset/readme/find-repeats.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/find-repeats-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/find-repeats-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/find-repeats-still-light.svg">
+<img src="asset/readme/find-repeats-animated-light.svg" width="1124" height="508" alt="Terminal recording: duplicate-prose score compares an invented shop&#39;s three documents and prints the cost, and duplicate-prose report shows that README.md and doc/closing-the-shop.md both say to count the money in the evening and write it down, in different words.">
+</picture>
+</a>
+
+`duplicate-prose check` looks only at what your change touches,
+committed or not,
+and shows which of it another file already says:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/duplicate-prose/cli/asset/readme/check-a-change.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-a-change-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-a-change-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-a-change-still-light.svg">
+<img src="asset/readme/check-a-change-animated-light.svg" width="1124" height="464" alt="Terminal recording: a paragraph about unsold loaves is added to doc/first-day.md, and duplicate-prose check shows that README.md already says the same about bread left at closing time.">
+</picture>
+</a>
+
+A repeat that is meant to stay goes into `duplicate-prose.ignore.txt` with its reason,
+and the report leaves it out from then on:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/duplicate-prose/cli/asset/readme/dismiss-a-repeat.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/dismiss-a-repeat-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/dismiss-a-repeat-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/dismiss-a-repeat-still-light.svg">
+<img src="asset/readme/dismiss-a-repeat-animated-light.svg" width="1124" height="420" alt="Terminal recording: duplicate-prose report shows one repeat, its identifier is written into duplicate-prose.ignore.txt with a reason, and the next report counts it as dismissed and shows nothing else.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+The recordings use an invented shop's documents and a stand-in for Voyage.
+Its scores are what the real Voyage answered for these sentences on 2026-12-26;
+its token counts,
+and so the prices on screen,
+are made up.
+In the last two recordings `duplicate-prose score` ran before the first prompt.
+
+## What it needs
+
+- A Git repository.
+  Only its tracked `.md` and `.mdx` files are read.
+- [`file-enforcer`](../../file-enforcer/cli/README.md) on the search path.
+  It names the files it generates from others,
+  and those are left out:
+  a copy that is made from its source cannot drift from it.
+- A file `duplicate-prose.config.jsonc` in the repository's top folder
+  ("Settings file").
+  This one leaves nothing out:
+
+  ```jsonc
+  // duplicate-prose.config.jsonc
+  {
+    "excludedPatterns": [],
+    "neverComparedPairs": []
+  }
+  ```
+
+- A Voyage key in `DUPLICATE_PROSE_VOYAGE_API_KEY` for `score`,
+  `check` and `embed`.
+  `report` reads stored answers and needs no key.
+- Linux,
+  x86_64 or aarch64,
+  with glibc 2.39 or newer.
+
+**Your prose leaves the computer.**
+Every paragraph of at least twelve words is sent to Voyage,
+with `<address>` in place of each mail address.
+Nothing else is taken out,
+so leave out files with secrets through `excludedPatterns`.
+
+## Install
+
+Each [release](https://github.com/Aquaticats/Monochromatic/releases?q=monochromatic-duplicate-prose)
+holds one archive for each kind of processor.
+This takes the newest one for x86_64:
+
+```sh
+# any folder; needs the gh command
+tag=$(gh release list --repo Aquaticats/Monochromatic --limit 200 --json tagName \
+  --jq '[.[].tagName | select(startswith("monochromatic-duplicate-prose-v"))][0]')
+gh release download "$tag" --repo Aquaticats/Monochromatic --pattern '*x86_64-unknown-linux-gnu.tar.gz'
+tar --extract --gzip --file monochromatic-duplicate-prose-*-x86_64-unknown-linux-gnu.tar.gz
+install -D --target-directory="$HOME/.local/bin" monochromatic-duplicate-prose-*/duplicate-prose
 ```
 
-Run the built program from any folder inside the checkout.
-It finds the checkout root by itself,
-and reads the settings file,
-`git ls-files` and `file-enforcer outputs` from that root.
+## Use
 
-In a new terminal,
-the stand-in for `DUPLICATE_PROSE_VOYAGE_API_KEY` is already set,
-so run:
-
-```bash
-./package/duplicate-prose/cli/target/release/duplicate-prose embed
-./package/duplicate-prose/cli/target/release/duplicate-prose score
-./package/duplicate-prose/cli/target/release/duplicate-prose check
-./package/duplicate-prose/cli/target/release/duplicate-prose report
+```sh
+# any folder inside the repository
+duplicate-prose score --estimate   # what it would cost, without a key or a request
+duplicate-prose score              # compare everything; later runs pay only for new text
+duplicate-prose report             # the twenty strongest repeats
+duplicate-prose report --all doc   # every repeat with a paragraph in the folder doc
+duplicate-prose check              # what the change since main repeats
 ```
 
-In an older terminal or from an agent,
-start it through the `secret` command:
+A group in the report ends in one of three ways:
+one text stays and the other files link to it,
+`file-enforcer` writes one source into every file that needs it,
+or the group is dismissed.
 
-```bash
-secret run -- ./package/duplicate-prose/cli/target/release/duplicate-prose embed
-secret run -- ./package/duplicate-prose/cli/target/release/duplicate-prose score
-secret run -- ./package/duplicate-prose/cli/target/release/duplicate-prose check
-```
+In this repository `duplicate-prose` comes with the other tools
+(`pants --no-pantsd run //:chromapm.install`),
+and the key is kept by the `secret` command.
+A new terminal has its stand-in already;
+from an older terminal or an agent,
+start the program with `secret run -- duplicate-prose score`.
 
-The report reads only stored answers and needs no key.
+## What it costs, and how often it is right
 
-To see the estimates without a key or a request:
+Measured on this repository on 2026-12-26:
 
-```bash
-./package/duplicate-prose/cli/target/release/duplicate-prose embed --estimate
-./package/duplicate-prose/cli/target/release/duplicate-prose score --estimate
-./package/duplicate-prose/cli/target/release/duplicate-prose check --estimate
-```
+- The first full run read about 95000 paragraphs,
+  took 19 minutes,
+  used 219 MB of memory and cost about 6 US dollars at Voyage's list price.
+- A `check` of a morning's 233 commits took 11 seconds and cost less than 2 cents.
+- Of 50 reported groups picked at random,
+  Claude judged that 38 really say the same thing.
+  Near the cut-off it was 8 of 10.
 
-The embed estimate prints how many distinct passage texts have no vector,
+So read a group before you act on it.
+How the models and cut-offs were chosen is in
+[the plan](../../../doc/planning/finding-prose-that-says-the-same-thing-twice.md).
+
+## Its commands
+
+- `duplicate-prose passages` prints every paragraph of at least twelve words as one JSON line.
+- `duplicate-prose embed` stores a Voyage vector for each paragraph in one SQLite file.
+- `duplicate-prose score` does that too,
+  then scores the five nearest neighbours of each paragraph with `rerank-3-lite`,
+  and pairs from 0.65 up again with `rerank-2.5` and an instruction.
+- `duplicate-prose check` does the same for the paragraphs a change touches and shows them.
+- `duplicate-prose report` prints the groups whose stored `rerank-2.5` average says they state the same idea.
+
+`--estimate` works with `embed`,
+`score` and `check`.
+It prints how many texts or pairs have no answer yet,
 an estimated token count (one token per four Unicode characters,
-at least one per text),
-and the estimated US dollars from the model's table price.
-The score estimate prints the candidate pair count,
-the equal-text pair count,
-the pairs without a `rerank-3-lite` score,
-and estimated tokens and dollars for `rerank-3-lite`.
-It also prints the upper bound for `rerank-2.5` if every pair reached the threshold.
-The real token count in each answer's `usage.total_tokens` is what the cost row stores.
-The end of a real run prints the tokens and US dollars spent in that run.
-
-If `DUPLICATE_PROSE_VOYAGE_API_KEY` is missing,
-the error names both starts for the command that ran:
-`duplicate-prose embed`,
-`duplicate-prose score` or `duplicate-prose check` in a new terminal,
-and `secret run -- duplicate-prose embed`,
-`secret run -- duplicate-prose score` or
-`secret run -- duplicate-prose check`.
+at least one per text)
+and the price from the model's table.
+For `rerank-2.5` it is the upper bound,
+as if every pair reached the threshold.
+The end of a real run prints the tokens and US dollars that run spent.
 
 ## Passages
 
@@ -89,6 +181,8 @@ Each `passages` output line is one JSON object:
 - `path` is the tracked file's path relative to the repository root.
 - `startLine` and `endLine` are inclusive 1-based source line numbers.
 - `text` joins the passage's source line breaks with single spaces and collapses every whitespace run to one space.
+  `<address>` stands where the source has a mail address,
+  so no address is sent to Voyage.
 
 A passage is one paragraph,
 inside a list item or not.
@@ -367,6 +461,15 @@ Groups are ordered by their highest score plus a small bonus per folder step
 (`FOLDER_DISTANCE_BONUS` in `src/report_settings.rs`),
 so between groups with nearly the same score the one whose files lie further apart comes first.
 
+A group ends in one of three ways:
+
+- One text stays and the other files link to it.
+- One source file holds the text,
+  and a `concat` rule in `file-enforcer.config.jsonc` writes it into every file that needs it.
+  Those files then count as generated and are skipped,
+  while the source is still compared.
+- The repeat is deliberate and a person dismisses it.
+
 A person dismisses a group in `duplicate-prose.ignore.txt` at the repository root,
 one identifier per line,
 with `#` before the reason:
@@ -570,12 +673,14 @@ The report tests cover:
 - plain text cuts long non-ASCII text without breaking a character,
   and `--json` keeps whole texts.
 
-## Status
+## Build and record
 
-No release of this crate is out.
+```sh
+# Monochromatic/
+pants --no-pantsd export-codegen //package/duplicate-prose/cli:build
+node package/terminal-recording/recorder/dist/final/node/cli.mjs replay package/duplicate-prose/cli
+```
 
-Status:
-unapproved and non-final;
-this README was updated in the run that built the check step,
-its tests passed against fixture repositories and a loopback stand-in server,
-and real Voyage and `secret run` were not invoked in this run.
+The second command plays the README's recordings again and says whether the program still prints the same.
+A release is started with `pants --no-pantsd run //package/duplicate-prose/cli:release`,
+as [the release guide](../../crate-release/cli/README.md) says.

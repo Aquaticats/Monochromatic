@@ -86,7 +86,9 @@ export function destroyMachineScript({
     '  $mvmKey = $mvmMachine.Id.ToString()',
     '  if ($mvmSeen.ContainsKey($mvmKey)) { continue }',
     '  $mvmSeen[$mvmKey] = $true',
-    '  Stop-VM -VM $mvmMachine -Force -ErrorAction SilentlyContinue',
+    // The disk goes with the machine, so it is switched off: a shutdown in good order would be waited for,
+    //  which took 53 s for a Windows machine still in its first start.
+    '  Stop-VM -VM $mvmMachine -Force -TurnOff -ErrorAction SilentlyContinue',
     '  Remove-VM -VM $mvmMachine -Force -ErrorAction SilentlyContinue',
     '}',
     ...(machineId === undefined ? [] : [removeDeadlineTaskScript({ machineId, },),]),
@@ -222,14 +224,16 @@ export async function endOneNotedMachine({
  */
 export async function destroyHyperVMachine({
   by,
+  host,
   word,
 }: DestroyTarget,): Promise<void> {
   /**
-   Hosts the file names for the backend.
+   Hosts the file names for the backend, or the one host the record routed to.
    */
   const hosts = await hostsForBackend({
     askAll: true,
     backend: 'hyper-v',
+    ...(host === undefined ? {} : { host, }),
   },);
   /**
    Matching notes, each with its host.

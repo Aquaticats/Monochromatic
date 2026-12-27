@@ -11,13 +11,6 @@
 //! for (const row of cases) assert.deepEqual(runCaptured(row.input), row.expected);
 //! ```
 
-/// Import path types for helper and missing programs.
-use std::path::PathBuf;
-/// Import the captured request and runner under test.
-use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_captured::{
-    CapturedRequest,
-    run_captured,
-};
 /// Import fixture readers and comparisons.
 use super::support::{
     argument_list,
@@ -30,8 +23,15 @@ use super::support::{
     success_value,
     text_field,
 };
+/// Import the captured request and runner under test.
+use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_captured::{
+    CapturedRequest,
+    run_captured,
+};
 /// Import JSON values.
 use serde_json::Value;
+/// Import path types for helper and missing programs.
+use std::path::PathBuf;
 
 /// What:
 ///  Replays one captured row against its expectation.

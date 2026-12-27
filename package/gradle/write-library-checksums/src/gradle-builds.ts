@@ -74,6 +74,10 @@ export const CHECKSUMMED_BUILDS: readonly ChecksummedBuild[] = [
         'app',
         'build.gradle.kts',
       ),
+      join(
+        'gradle',
+        'libs.versions.toml',
+      ),
     ],
   },
   {

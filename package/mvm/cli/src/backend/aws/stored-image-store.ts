@@ -28,10 +28,8 @@ import {
   at,
   listAt,
 } from './records.ts';
-import {
-  runAws,
-  tellAws,
-} from './runner.ts';
+import { readAws, } from './read-aws.ts';
+import { tellWriteAws, } from './write-aws.ts';
 
 //region Constants
 
@@ -260,7 +258,7 @@ export async function listAwsStoredImages(region: string,): Promise<readonly Aws
   /**
    What the image listing answered.
    */
-  const answer = await runAws({
+  const answer = await readAws({
     args: [
       'ec2',
       'describe-images',
@@ -315,7 +313,7 @@ export async function describeAwsStoredImage({
     /**
      What `ec2 describe-images` answered.
      */
-    const answer = await runAws({
+    const answer = await readAws({
       args: [
         'ec2',
         'describe-images',
@@ -373,7 +371,7 @@ export async function deleteAwsStoredImage({
   readonly region: string;
 },): Promise<void> {
   try {
-    await tellAws({
+    await tellWriteAws({
       args: [
         'ec2',
         'deregister-image',
@@ -393,7 +391,7 @@ export async function deleteAwsStoredImage({
   for (const snapshotId of image.snapshotIds) {
     try {
       // oxlint-disable-next-line no-await-in-loop -- one snapshot deleted at a time, each confirmed gone
-      await tellAws({
+      await tellWriteAws({
         args: [
           'ec2',
           'delete-snapshot',

@@ -10,9 +10,11 @@ A time alone says nothing on a computer that other work shares.
 So the subject takes turns with a control in the same run,
 in an order that changes every round,
 and the control also runs against itself:
-when two runs of one program differ by more than the caller allows,
+when two runs of one program differ by more than the caller allows
+and the bound lies between what the one and the other say of the subject,
 the verdict is `SaysNothing`,
 never a pass or a failure.
+A subject within its bound against the quickest run of the control is within it whatever the control did.
 
 ```rust
 //! Holds a program to 1.25 times another (`tests/example.rs`).
@@ -47,7 +49,7 @@ fn main() {
     let judged = compare_two_programs(
         &mut Programs,
         Rounds { warm_up: 1, at_least: 5, at_most: 15 },
-        Bounds { figure: Figure::Fastest, most_times: 1.25, most_control_spread: 1.1 },
+        Bounds { figure: Figure::NearFastest, most_times: 1.25, most_control_spread: 1.1 },
     );
     assert_eq!(judged.verdict, Verdict::Within, "{}", judged.line("new-build"));
 }
@@ -56,8 +58,9 @@ fn main() {
 ## What a caller chooses
 
 - **The figure** that stands for an arm:
-  the fastest turn,
-  nearest to what the program itself takes,
+  the turn a tenth of the way in from the fastest,
+  near what the program itself takes,
+  which one turn read as far too short does not move once there are ten,
   or the middle turn,
   which one held-up turn does not move.
 - **The bound** (`most_times`) and **the control's spread** (`most_control_spread`),

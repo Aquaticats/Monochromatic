@@ -191,7 +191,10 @@ fn scripted_server(
     // ```ts
     // const address = addressForRuntimeFolder(`/nonexistent/...`);
     // ```
-    let folder = format!("/nonexistent/browser-selector-conversation-{}-{name}", std::process::id());
+    let folder = format!(
+        "/nonexistent/browser-selector-conversation-{}-{name}",
+        std::process::id()
+    );
     let address = connection::address_for_runtime_folder(Path::new(&folder)).expect("an address");
     let listener = connection::listen(&address)
         .expect("listen")
@@ -364,7 +367,10 @@ fn a_server_that_always_leaves_is_given_up_after_the_bound() {
     let (outcome, asks, reports) = converse(server);
     assert_eq!(
         outcome,
-        Err("no picker server took the link in 3 tries: each one left or is of another build".to_owned())
+        Err(
+            "no picker server took the link in 3 tries: each one left or is of another build"
+                .to_owned()
+        )
     );
     assert_eq!(asks, ASKS_PER_LINK);
     assert!(reports.is_empty());
@@ -372,8 +378,13 @@ fn a_server_that_always_leaves_is_given_up_after_the_bound() {
     let other_builds = (0..ASKS_PER_LINK + 1)
         .map(|_| return vec![Step::Say(Answer::OtherVersion)])
         .collect();
-    let (given_up, other_build_asks, _) = converse(scripted_server("always-another-build", other_builds));
-    assert!(given_up.unwrap_err().starts_with("no picker server took the link"));
+    let (given_up, other_build_asks, _) =
+        converse(scripted_server("always-another-build", other_builds));
+    assert!(
+        given_up
+            .unwrap_err()
+            .starts_with("no picker server took the link")
+    );
     assert_eq!(other_build_asks, ASKS_PER_LINK);
 }
 
@@ -388,7 +399,10 @@ fn a_server_that_always_leaves_is_given_up_after_the_bound() {
 /// ```
 #[test]
 fn another_desktop_session_and_nonsense_give_up_at_once() {
-    let elsewhere = scripted_server("elsewhere", vec![vec![Step::Say(Answer::OtherDesktopSession)]]);
+    let elsewhere = scripted_server(
+        "elsewhere",
+        vec![vec![Step::Say(Answer::OtherDesktopSession)]],
+    );
     assert_eq!(
         converse(elsewhere),
         (
@@ -400,7 +414,11 @@ fn another_desktop_session_and_nonsense_give_up_at_once() {
     let garbled = scripted_server("garbled", vec![vec![Step::SayNonsense]]);
     let (outcome, asks, _reports) = converse(garbled);
     // `.unwrap_err()` takes the words out of the failure, or fails the test.
-    assert!(outcome.unwrap_err().starts_with("the picker server's answer could not be understood"));
+    assert!(
+        outcome
+            .unwrap_err()
+            .starts_with("the picker server's answer could not be understood")
+    );
     assert_eq!(asks, 1);
 }
 
@@ -419,7 +437,10 @@ fn another_desktop_session_and_nonsense_give_up_at_once() {
 fn each_start_is_reported_and_a_failure_waits_for_the_next_choice() {
     let started = scripted_server(
         "started",
-        vec![vec![start(HowToStart::WaitUntilItEnds, "exit 0"), Step::Hear]],
+        vec![vec![
+            start(HowToStart::WaitUntilItEnds, "exit 0"),
+            Step::Hear,
+        ]],
     );
     assert_eq!(converse(started), (Ok(()), 1, vec![Report::Started]));
     let again = scripted_server(
@@ -483,11 +504,17 @@ fn done_after_a_failure_ends_with_success_and_a_lost_server_does_not() {
     assert_eq!(converse(meanwhile).0, Ok(()));
     let lost = scripted_server(
         "lost-after-failure",
-        vec![vec![start(HowToStart::WaitUntilItEnds, "exit 1"), Step::Hear]],
+        vec![vec![
+            start(HowToStart::WaitUntilItEnds, "exit 1"),
+            Step::Hear,
+        ]],
     );
     assert_eq!(
         converse(lost).0,
-        Err("the picker server ended while its window showed why a program could not be started".to_owned())
+        Err(
+            "the picker server ended while its window showed why a program could not be started"
+                .to_owned()
+        )
     );
 }
 

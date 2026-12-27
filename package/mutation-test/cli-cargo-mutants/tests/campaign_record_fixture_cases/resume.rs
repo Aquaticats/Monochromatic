@@ -11,31 +11,6 @@
 //! ```
 
 /// What:
-///  `JsObject` and `JsValue` build the returned resume record for comparison.
-/// Why:
-///  The fixture compares the attempt number,
-///  report directory,
-///  earlier names and seeded count.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // return { number, reportDirectory, scoredBefore, seededMutants };
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::{
-    JsObject,
-    JsValue,
-};
-/// What:
-///  `open_attempt` is the production resume record reader and writer.
-/// Why:
-///  Each case runs the real opening and seeding flow on its disposable directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // await openAttempt({ evidence, inherited });
-/// ```
-use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_resume::open_attempt;
-/// What:
 ///  Input helpers read the evidence path and optional inherited scored names.
 /// Why:
 ///  Resume cases name the evidence directory and may carry pass-one names.
@@ -64,6 +39,31 @@ use super::replay_support::{
     OperationOutcome,
     replay_fixture,
 };
+/// What:
+///  `JsObject` and `JsValue` build the returned resume record for comparison.
+/// Why:
+///  The fixture compares the attempt number,
+///  report directory,
+///  earlier names and seeded count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // return { number, reportDirectory, scoredBefore, seededMutants };
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::{
+    JsObject,
+    JsValue,
+};
+/// What:
+///  `open_attempt` is the production resume record reader and writer.
+/// Why:
+///  Each case runs the real opening and seeding flow on its disposable directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // await openAttempt({ evidence, inherited });
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_resume::open_attempt;
 /// What:
 ///  `Path` names the disposable case root.
 /// Why:

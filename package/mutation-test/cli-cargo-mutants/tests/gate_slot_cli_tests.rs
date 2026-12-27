@@ -71,18 +71,18 @@ fn check_row(row: &Value) {
         .expect("expected status number")
         .try_into()
         .expect("status fits i32");
-    assert_eq!(output.status.code(), Some(expected_status), "{id}: CLI status");
+    assert_eq!(
+        output.status.code(),
+        Some(expected_status),
+        "{id}: CLI status"
+    );
     let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
     if let Some(expected_stdout) = expected["stdout"].as_str() {
         assert_eq!(stdout, expected_stdout, "{id}: CLI stdout");
     }
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     if let Some(expected_stderr) = expected["stderr"].as_str() {
-        assert_eq!(
-            stderr.trim_end(),
-            expected_stderr,
-            "{id}: CLI stderr"
-        );
+        assert_eq!(stderr.trim_end(), expected_stderr, "{id}: CLI stderr");
     }
     if let Some(expected_files) = expected["files"].as_array() {
         let actual: Vec<String> = listed_files(temp.path());
@@ -130,8 +130,8 @@ fn cli_missing_command_program_reports_127_and_releases_claim() {
         String::from("/no/such/program"),
     ]);
     assert_eq!(output.status.code(), Some(127));
-    let claim: String = fs::read_to_string(temp.path().join("slot-1.owner.1"))
-        .expect("claim file readable");
+    let claim: String =
+        fs::read_to_string(temp.path().join("slot-1.owner.1")).expect("claim file readable");
     assert_eq!(claim, "cargo-mutants owner-claim v1\nreleased\n");
 }
 

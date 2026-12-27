@@ -209,11 +209,7 @@ fn run_probe(
         }
     };
     while !stop.load(Ordering::Relaxed) {
-        match named_toplevels_within(
-            &connection,
-            excluded_bus_name.as_deref(),
-            PROBE_STEP_BOUND,
-        ) {
+        match named_toplevels_within(&connection, excluded_bus_name.as_deref(), PROBE_STEP_BOUND) {
             Ok(toplevels) => {
                 let matched = toplevels.iter().any(|toplevel| {
                     return toplevel_name_matches(&toplevel.name, expected_name.as_deref());

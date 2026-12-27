@@ -76,6 +76,26 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
     `SINCE=${SINCE_PLACEHOLDER} ${RUN_OWN_PROGRAM}ci-push-checks-lint-changed.ts`,
   ],
   [
+    'lint-agents-rules',
+    'pants --no-pantsd export-codegen //:lint.agents-rules',
+  ],
+  [
+    'lint-chromapm-cache-folder-names',
+    'pants --no-pantsd export-codegen //:lint.chromapm-cache-folder-names',
+  ],
+  [
+    'lint-forced-removal-record-amendments',
+    'pants --no-pantsd export-codegen //:lint.forced-removal-record-amendments',
+  ],
+  [
+    'lint-pnpm-overrides',
+    'pants --no-pantsd export-codegen //:lint.pnpm-overrides',
+  ],
+  [
+    'lint-skills',
+    'pants --no-pantsd run //:lint.skills',
+  ],
+  [
     'plugin-bundles',
     `SINCE=${SINCE_PLACEHOLDER} ${RUN_OWN_PROGRAM}ci-push-checks-plugin-bundles-changed.ts`,
   ],
@@ -102,10 +122,6 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
   [
     'tsrs-filter',
     'pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.tsrs-filter',
-  ],
-  [
-    'rust-cli-fy',
-    'pants --no-pantsd export-codegen //package/fy/cli-rust:test',
   ],
   [
     'fs-id-linux',
@@ -138,6 +154,10 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
   [
     'music-player-android-app',
     `${RUN_OWN_PROGRAM}ci-push-checks-android-app-checks.ts`,
+  ],
+  [
+    'music-player-desktop-tests',
+    `gh workflow run push-checks.yml --ref <branch> --field checks=music-player-desktop-tests`,
   ],
   [
     'linter-kotlin',

@@ -13,6 +13,17 @@
 /// import { start } from './running_server.ts';
 /// ```
 use crate::running_server;
+/// The server program's path.
+/// What:
+///     `SERVER_PROGRAM` of the harness.
+/// Why:
+///     A plain row names it as the program to run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SERVER_PROGRAM } from './running_server.ts';
+/// ```
+use crate::running_server::SERVER_PROGRAM;
 /// Reading an answer.
 /// What:
 ///     `answer` of the harness.
@@ -35,29 +46,6 @@ use crate::running_server::answer;
 /// import { report } from './running_server.ts';
 /// ```
 use crate::running_server::report;
-/// The server program's path.
-/// What:
-///     `SERVER_PROGRAM` of the harness.
-/// Why:
-///     A plain row names it as the program to run.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SERVER_PROGRAM } from './running_server.ts';
-/// ```
-use crate::running_server::SERVER_PROGRAM;
-/// The methods of a file object.
-/// What:
-///     `FileExt` gives `gio::File` its `uri`.
-/// Why:
-///     The expected address of a local file is made with GIO,
-///     as the server makes it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { pathToFileURL } from 'node:url';
-/// ```
-use gio::prelude::FileExt;
 /// The answers.
 /// What:
 ///     `Answer` of the library's shared module.
@@ -91,6 +79,18 @@ use browser_selector_shared_by_client_and_server::requests_and_answers_of_client
 /// import type { Report } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
 use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Report;
+/// The methods of a file object.
+/// What:
+///     `FileExt` gives `gio::File` its `uri`.
+/// Why:
+///     The expected address of a local file is made with GIO,
+///     as the server makes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pathToFileURL } from 'node:url';
+/// ```
+use gio::prelude::FileExt;
 /// Text of the operating system,
 /// owned.
 /// What:
@@ -235,8 +235,14 @@ fn a_profile_row_is_started_directly_with_a_relative_path_read_from_the_client_s
     // ```
     let address = gio::File::for_path(pages.join(file_name)).uri().to_string();
     assert!(address.contains("%22"), "quotes are escaped in {address}");
-    assert!(address.contains("%23"), "the number sign is escaped in {address}");
-    assert!(address.contains("%E9%9B%AA"), "the character is escaped in {address}");
+    assert!(
+        address.contains("%23"),
+        "the number sign is escaped in {address}"
+    );
+    assert!(
+        address.contains("%E9%9B%AA"),
+        "the character is escaped in {address}"
+    );
     let data = std::fs::canonicalize(&server.fixtures.helium_data).expect("the profile data");
     let expected = [
         OsString::from("fixed argument"),
@@ -289,7 +295,10 @@ fn a_failed_start_keeps_the_window_and_shows_why() {
     // The window takes another choice, which is answered in full.
     server.key("enter");
     let (_, _, arguments) = start_of(answer(&mut connection));
-    assert_eq!(arguments.last(), Some(&OsString::from("https://example.test/fails")));
+    assert_eq!(
+        arguments.last(),
+        Some(&OsString::from("https://example.test/fails"))
+    );
     // Escape while the client is still starting: the user gives up.
     server.key("esc");
     assert_eq!(answer(&mut connection), Some(Answer::Done));

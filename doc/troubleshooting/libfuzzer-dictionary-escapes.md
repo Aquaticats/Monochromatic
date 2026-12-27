@@ -199,27 +199,21 @@ which already wrote `"\x0a"`.
 
 `.out-of-scope/` has no entry for libFuzzer or cargo-fuzz.
 
-1.  Is it really upstream's fault?
-    No.
-    The behavior matches the documented dictionary syntax,
-    which lists only `\\`,
-    `\"` and `\xAB`.
-2.  Can upstream fix it?
-    Yes:
-    more escapes could be accepted.
-3.  Are they supporting this use case?
-    Not as documented:
-    the format is AFL's,
-    and `\xAB` already covers every byte.
-4.  Would the repo welcome our contribution?
-    Not evaluated,
-    since constraint 1 fails.
-5.  Will they likely fix it?
-    Not evaluated,
-    since constraint 1 fails.
-6.  Have we prototyped a minimal fix?
-    No;
-    with constraint 1 failing there is nothing to fix.
+- Is it really upstream's fault?
+  No.
+  The behavior matches the documented dictionary syntax,
+  which lists only `\\`,
+  `\"` and `\xAB`.
+- Can upstream fix it?
+  Yes:
+  more escapes could be accepted.
+- Are they supporting this use case?
+  Not as documented:
+  the format is AFL's,
+  and `\xAB` already covers every byte.
+- Have we prototyped a minimal fix?
+  No;
+  with constraint 1 failing there is nothing to fix.
 
 Duplicate search:
 `gh search issues --repo llvm/llvm-project "libfuzzer dictionary escape"`,

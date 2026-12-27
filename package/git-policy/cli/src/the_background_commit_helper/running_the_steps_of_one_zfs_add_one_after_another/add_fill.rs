@@ -193,6 +193,10 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
         }
         input.nonce.as_str();
     }
+    input
+        .stops
+        .hold("marker-published")
+        .map_err(FillRefusal::from)?;
     let fresh_proof: bool = matches!(
         read_fill_tree_proof(input.home, input.slot, input.nonce)?,
         Some(FillTreeProof::OriginSnapshot(_))
@@ -233,6 +237,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
                 administration,
             )?;
         }
+        input.stops.hold("leave-outs").map_err(FillRefusal::from)?;
         input.stops.after("leave-outs");
         left_out
     };
@@ -306,6 +311,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
         prepare_the_exchange(input.clone_root, input.pointer, manifest),
     )?;
     input.stops.after("trash-entry");
+    input.stops.hold("trash-entry").map_err(FillRefusal::from)?;
     let admin: std::fs::File = match open_root(input.admin_path) {
         Ok(admin) => admin,
         Err(error) => {
@@ -321,6 +327,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     input.stops.after("publish");
     exchange_the_git_entry(input.clone_root, &prepared)?;
     input.stops.after("exchange");
+    input.stops.hold("exchange").map_err(FillRefusal::from)?;
     check_the_result(input)?;
     // The filled worktree is no resumable state, so the proof's records go in
     // the design's order: the marker first, then the capture. A kill between

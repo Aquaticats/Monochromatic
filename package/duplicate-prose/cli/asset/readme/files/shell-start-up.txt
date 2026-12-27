@@ -1,0 +1,22 @@
+# Shell start-up of the recordings: a small Git repository with an invented shop's documents,
+# a stand-in for Voyage on this computer and a stand-in for file-enforcer that lists no generated file.
+export DUPLICATE_PROSE_VOYAGE_API_KEY=stand-in
+export DUPLICATE_PROSE_VOYAGE_ENDPOINT=http://127.0.0.1:18080/v1/embeddings
+export DUPLICATE_PROSE_VOYAGE_RERANK_ENDPOINT=http://127.0.0.1:18080/v1/rerank
+mkdir --parents "$HOME/stand-in/bin"
+printf '#!/bin/sh\n' > "$HOME/stand-in/bin/file-enforcer"
+chmod u+x "$HOME/stand-in/bin/file-enforcer"
+export PATH="$HOME/stand-in/bin:$PATH"
+cd "$HOME/Projects/shop" || exit 1
+git init --quiet --initial-branch=main
+git config user.name 'Example Author'
+git config user.email 'author@example.invalid'
+git config commit.gpgsign false
+git config color.ui false
+git config core.pager cat
+printf '{\n  "excludedPatterns": [],\n  "neverComparedPairs": []\n}\n' > duplicate-prose.config.jsonc
+git add -- README.md doc duplicate-prose.config.jsonc
+git commit --quiet --message 'the shop handbook' -- README.md doc duplicate-prose.config.jsonc
+(node "$HOME/stand-in/voyage.ts" > "$HOME/stand-in/voyage.log" 2>&1 &)
+until [ -f "$HOME/stand-in/ready" ]; do sleep 0.05; done
+if [ -f "$HOME/stand-in/score-first" ]; then duplicate-prose score > /dev/null; fi

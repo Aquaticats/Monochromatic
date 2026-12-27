@@ -41,10 +41,11 @@ const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),
 const PROGRAM_FOLDER = 'package/monorepo-task/core-exec/src/';
 
 /**
- The programs the job's steps run: its two own steps, the tool setup action's, and the one `test.unit` starts.
+ The programs the job's steps run: its three own steps, the tool setup action's, and the one `test.unit` starts.
  */
 const JOB_PROGRAMS: readonly string[] = [
   'ci-push-checks-android-app-checks.ts',
+  'ci-push-checks-android-app-gradle-build-cache.ts',
   'ci-push-checks-android-app-toolchain.ts',
   'repo-tools-setup.ts',
   'root-unit-test-discovery.ts',
@@ -222,6 +223,7 @@ await describe({
                 'closure-rust',
                 'linter-kotlin',
                 'music-player-android-app',
+                'music-player-desktop-tests',
                 'oxlint-packages',
                 'rust-lint',
                 'windows-firewall-tests',

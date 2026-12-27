@@ -10,7 +10,7 @@
 //! ```
 
 use super::add_proof_mount_request_back::cancel_a_pending_mount;
-use super::add_proof_untouched_clone::the_copy_holds_what_it_was_made_with;
+use super::add_proof_shown_untouched::the_copy_holds_what_it_was_made_with;
 use super::add_proof_unmounted_clone::the_clone_is_mounted;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_proof_clone_written_record::written_space_when_made;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;

@@ -176,30 +176,31 @@ fn the_line_of_a_kept_set_aside_clone(record: &BindingRecord) -> String {
 }
 
 /// What:
-///  The short lines of the kept copies a command hears of.
-///  `&dyn Fn(&str) -> bool` borrows a function that answers for one slot's name whether it is heard of.
+///  The short lines of the kept copies one command hears of,
+///  by the command's kind and the slot names it stood in.
 /// Why:
-///  A command about another worktree says nothing,
-///  unless it is a `git worktree` command;
-///  the caller knows which command runs and where.
+///  A worktree command hears of every kept copy,
+///  and every other command only of copies at a slot it named,
+///  so no closure passes the command's own facts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theLinesOfKeptSetAsideClones(commonDir: string, hears: (slot: string) => boolean): string[];
+/// function theLinesOfKeptSetAsideClonesHeardOf(commonDir: string, aWorktreeCommand: boolean, stoodSlots: string[]): string[];
 /// ```
-pub(crate) fn the_lines_of_kept_set_aside_clones(
+pub(crate) fn the_lines_of_kept_set_aside_clones_heard_of(
     common_dir: &Path,
-    hears: &dyn Fn(&str) -> bool,
+    a_worktree_command: bool,
+    stood_slots: &[String],
 ) -> Vec<String> {
-    // `for` hands the copies over one by one, and `push` adds the line of each kept one a command hears of.
     let mut lines: Vec<String> = Vec::new();
     for clone in given_up_clones(common_dir) {
-        // `match` takes the look's cases apart; only a copy whose last look says it stays is named.
-        let stays: bool = match the_look_at(&clone) {
-            Some(found) => found.state == AttemptState::Stays,
-            None => false,
+        let Some(look) = the_look_at(&clone) else {
+            continue;
         };
-        if !stays || !hears(the_slot_of(&clone.record).as_str()) {
+        if look.state != AttemptState::Stays {
+            continue;
+        }
+        if !a_worktree_command && !stood_slots.contains(&the_slot_of(&clone.record)) {
             continue;
         }
         lines.push(the_line_of_a_kept_set_aside_clone(&clone.record));

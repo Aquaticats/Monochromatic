@@ -35,12 +35,13 @@ export const PACKAGE_LIST_DATA_PATHS: readonly string[] = [
   'package/monorepo-task/core-exec/src/ci-push-checks-container-tests.data.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-fuzz.data.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-exemptions.data.ts',
-  'package/monorepo-task/core-exec/src/ci-push-checks-test-tasks-no-job-runs.data.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-test-tasks-no-job-runs-groups.data.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-test-tasks-run-as-program.data.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-tested-package-exemptions.data.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-tested-package-runner-needs.data.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-runner-needs.data.ts',
   'package/monorepo-task/core-exec/src/rust-ubuntu-packages.ts',
-  'package/crate-release/cli/releasable-crates.json',
 ];
 
 /**

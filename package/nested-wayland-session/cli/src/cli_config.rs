@@ -1,11 +1,11 @@
 //! Display-independent configuration consumed by the compositor.
 
-/// The screen reader choice the new option selects.
-use crate::screen_reader_choice::ScreenReaderChoice;
 /// The device choice for headless rendering.
 use crate::gpu_choice::GpuChoice;
 /// Validated output scale shared with the runtime `scale` verb.
 use crate::screen_geometry::OutputScale;
+/// The screen reader choice the new option selects.
+use crate::screen_reader_choice::ScreenReaderChoice;
 /// Existing private-portal appearance values.
 use crate::{
     accent_color::AccentColor,

@@ -4,8 +4,6 @@
 //! plans the WebDriver raw keys,
 //! and injects them through the nested seat and Orca's keyboard monitor.
 
-/// The compositor state holding the nested seat.
-use crate::state::Compositor;
 /// The root AT Driver value holding connections.
 use super::AtDriver;
 /// The response builders.
@@ -34,6 +32,8 @@ use super::webdriver_keys_to_key_events::{
     apply_key_sequence,
     plan_press_keys,
 };
+/// The compositor state holding the nested seat.
+use crate::state::Compositor;
 
 /// Runs one `interaction.userIntent` command.
 ///
@@ -116,11 +116,7 @@ pub(super) fn run_user_intent(
             send_text(
                 driver,
                 connection,
-                error_response(
-                    Some(id),
-                    ERROR_INVALID_ARGUMENT,
-                    &message,
-                ),
+                error_response(Some(id), ERROR_INVALID_ARGUMENT, &message),
             );
             return;
         }

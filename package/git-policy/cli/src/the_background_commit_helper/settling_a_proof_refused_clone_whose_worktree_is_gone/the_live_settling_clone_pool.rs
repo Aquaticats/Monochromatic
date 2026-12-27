@@ -42,6 +42,7 @@ use super::settling_proof_mounted_at_a_private_slot::prove_the_gone_clones_tree;
 // ```
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::settling_the_records_of_a_zfs_clone::settling_removals::TheAddsOriginSnapshot;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_pool_answers::ObjectIdentityReading;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::request_budget::the_removals_request_budget;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::request_refusal::BatchRefusal;
@@ -146,14 +147,10 @@ impl SettlingClonePool for TheLiveSettlingClonePool {
         &self,
         name: &str,
     ) -> Result<Option<CloneAtName>, String> {
-        let identity = match self.device.identity_of(name) {
-            Ok(identity) => identity,
-            Err(reason)
-                if reason.contains("ENOENT") || reason.contains("No such file or directory") =>
-            {
-                return Ok(None);
-            }
-            Err(reason) => return Err(reason),
+        let identity = match self.device.identity_reading(name) {
+            ObjectIdentityReading::Present(identity) => identity,
+            ObjectIdentityReading::Absent(_) => return Ok(None),
+            ObjectIdentityReading::Refused(reason) => return Err(reason),
         };
         let origin: String = self.device.origin_of(name)?.unwrap_or_default();
         return Ok(Some(CloneAtName {

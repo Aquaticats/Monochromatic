@@ -390,6 +390,12 @@ A malformed or unreadable lock stops the build.
   Exit status is 0 when the image is current or built,
   1 when the build fails,
   2 for a malformed command line.
+  The build mounts a `pacman` wrapper at `/usr/local/bin/pacman`.
+  When a refresh ends with an invalid database signature,
+  it moves the first `Server` line of each `/etc/pacman.d/*mirrorlist` file after the last one and retries up to three times,
+  printing a line that says so.
+  It leaves `SigLevel` alone and does not retry any other failure;
+  see [pacman refresh invalid database signature](../../../doc/troubleshooting/pacman-refresh-invalid-database-signature-does-not-try-another-mirror.md).
 
 ## Mounting the shared pnpm store
 

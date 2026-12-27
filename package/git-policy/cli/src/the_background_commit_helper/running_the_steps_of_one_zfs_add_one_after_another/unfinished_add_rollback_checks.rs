@@ -22,6 +22,8 @@ use super::add_proof_tree::{
     the_tree_is_kept_line,
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_pool_answers::ObjectIdentityReading;
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::identity_of;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
@@ -75,6 +77,57 @@ pub(super) fn identity_checked_under_the_claim(
         (None, _) => {}
     }
     return Ok(Some((guid, createtxg)));
+}
+
+/// What:
+///  Whether a registration that stands is the folder the record identified,
+///  checked before a rollback changes anything else.
+/// Why:
+///  A rollback with no clone GUID has no destruction proof for the lock,
+///  so the registration's own inode and birth time are what prove it is this add's folder.
+///
+/// # Errors
+/// The folder is not the record's own,
+/// the record names no identity,
+/// or the folder cannot be opened or identified.
+pub(super) fn the_registration_is_the_records(record: &BindingRecord) -> Result<(), String> {
+    let Some(registration) = record.registration_path() else {
+        return Ok(());
+    };
+    if !registration.is_dir() {
+        return Ok(());
+    }
+    let Some(recorded) = record.registration_identity else {
+        return Err(format!(
+            "the registration {} still stands and the record names no identity for it, so nothing removes it",
+            registration.display()
+        ));
+    };
+    let opened: std::fs::File = match std::fs::File::open(registration.as_path()) {
+        Ok(opened) => opened,
+        Err(error) => {
+            return Err(format!(
+                "the registration {} cannot be opened ({error}), so nothing was changed",
+                registration.display()
+            ));
+        }
+    };
+    let live = match identity_of(&opened) {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(format!(
+                "the registration {} cannot be identified ({error}), so nothing was changed",
+                registration.display()
+            ));
+        }
+    };
+    if live.inode != recorded.inode() || live.birth != recorded.birth() {
+        return Err(format!(
+            "the registration {} answers another folder than the record names, so nothing was changed",
+            registration.display()
+        ));
+    }
+    return Ok(());
 }
 
 /// The phase a record needs once its clone's live identity is known,
@@ -134,11 +187,9 @@ pub(super) fn the_origin_snapshot_is_the_records(
             record.origin_snapshot
         ));
     };
-    let live = match device.identity_of(record.origin_snapshot.as_str()) {
-        Ok(found) => found,
-        Err(reason)
-            if reason.contains("ENOENT") || reason.contains("No such file or directory") =>
-        {
+    let live = match device.identity_reading(record.origin_snapshot.as_str()) {
+        ObjectIdentityReading::Present(found) => found,
+        ObjectIdentityReading::Absent(_) => {
             if record.phase.order() < Phase::Mounted.order() {
                 return Ok(());
             }
@@ -147,7 +198,7 @@ pub(super) fn the_origin_snapshot_is_the_records(
                 record.origin_snapshot
             ));
         }
-        Err(reason) => return Err(reason),
+        ObjectIdentityReading::Refused(reason) => return Err(reason),
     };
     if live.guid != guid || live.createtxg != txg {
         return Err(format!(

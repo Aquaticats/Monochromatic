@@ -420,9 +420,6 @@ Changing repository topology is not required to change either input.
   Searches of open and closed `github/docs` issues and pull requests for
   `default setup protected branch wildcard scans every push` found no duplicate,
   but the current documentation already states the decisive behavior.
-- **Will they likely fix it?**
-   Not applicable.
-  There is no demonstrated documentation error or service defect to fix.
 - **Have we prototyped a minimal fix compatible with their architecture?**
    No.
   The relevant change belongs in this repository's CodeQL or branch-protection configuration,

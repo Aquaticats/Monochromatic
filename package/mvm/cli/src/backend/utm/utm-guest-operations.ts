@@ -50,7 +50,7 @@ export async function exec(args: Parameters<Backend['exec']>[0],): Promise<ExecR
   /**
    Alias of the Mac.
    */
-  const alias = await utmAliasOf({},);
+  const alias = await utmAliasOf((args.host === undefined ? {} : { host: args.host, }),);
   /**
    Note the name names.
    */
@@ -107,7 +107,7 @@ export async function pullFile(args: Parameters<Backend['pullFile']>[0],): Promi
   /**
    Alias of the Mac.
    */
-  const alias = await utmAliasOf({},);
+  const alias = await utmAliasOf((args.host === undefined ? {} : { host: args.host, }),);
   /**
    Note the name names.
    */
@@ -162,7 +162,7 @@ export async function pushFile(args: Parameters<Backend['pushFile']>[0],): Promi
   /**
    Alias of the Mac.
    */
-  const alias = await utmAliasOf({},);
+  const alias = await utmAliasOf((args.host === undefined ? {} : { host: args.host, }),);
   /**
    Note the name names.
    */

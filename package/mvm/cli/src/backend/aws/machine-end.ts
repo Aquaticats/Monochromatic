@@ -19,9 +19,10 @@ import {
 import { textsOfList, } from './machine-answers.ts';
 import { isRefusedWith, } from './aws-call-refusals.ts';
 import {
-  runAws,
-  tellAws,
-} from './runner.ts';
+  tellWriteAws,
+  writeAws,
+} from './write-aws.ts';
+import { readAws, } from './read-aws.ts';
 import { VM_PREFIX, } from '../../config.ts';
 
 //region Duration
@@ -335,7 +336,7 @@ export async function createEndSchedule({
   },);
   if (!roleArn.endsWith(`/${AWS_SCHEDULER_ROLE}`,))
     throw new AwsCallError(`the ARN of ${AWS_SCHEDULER_ROLE} could not be told from the instance profile's: run mvm --backend aws leftovers to see the roles, remove the standing roles in the AWS console, and create again`,);
-  await runAws({
+  await writeAws({
     args: [
       'scheduler',
       'create-schedule',
@@ -384,7 +385,7 @@ export async function deleteEndSchedule({
   readonly schedule: string;
 },): Promise<boolean> {
   try {
-    await tellAws({
+    await tellWriteAws({
       args: [
         'scheduler',
         'delete-schedule',
@@ -421,7 +422,7 @@ export async function awsSchedules(region: string,): Promise<readonly string[]> 
   return textsOfList({
     field: 'Name',
     key: 'Schedules',
-    value: await runAws({
+    value: await readAws({
       args: [
         'scheduler',
         'list-schedules',

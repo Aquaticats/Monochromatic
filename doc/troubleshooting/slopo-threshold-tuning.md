@@ -514,24 +514,20 @@ It would add a shallow interface while coupling opening and closing boundary pol
 
 ### Upstream filing decision
 
-1.  **Is it really upstream's fault?**
-     No.
-    Both threshold behavior and hash-based dismissal are documented Slopo workflows.
-2.  **Can upstream fix it?**
-     No defect was identified.
-    A semantic refactoring verdict cannot be derived from cosine similarity alone.
-3.  **Are they supporting this use case?**
-     Yes.
-    `README.md:89-94` explicitly expects reviewers to dismiss non-actionable clusters by hash.
-4.  **Would the repository welcome a contribution?**
-     No restriction was found,
-    but the repository contains no `CONTRIBUTING.md`,
-     issue template,
-     or pull request template.
-5.  **Will they likely fix it?**
-     Not applicable because there is no defect or missing documented mechanism.
-6.  **Have we prototyped a minimal fix?**
-     Not applicable because constraint one fails.
+- **Is it really upstream's fault?**
+   No.
+  Both threshold behavior and hash-based dismissal are documented Slopo workflows.
+- **Can upstream fix it?**
+   No defect was identified.
+  A semantic refactoring verdict cannot be derived from cosine similarity alone.
+- **Are they supporting this use case?**
+   Yes.
+  `README.md:89-94` explicitly expects reviewers to dismiss non-actionable clusters by hash.
+- **Would the repository welcome a contribution?**
+   No restriction was found,
+  but the repository contains no `CONTRIBUTING.md`,
+   issue template,
+   or pull request template.
 
 No matching threshold or reranking issue or pull request was found in open or closed tracker searches on `2026-08-16`.
 The repository has no matching `.out-of-scope/` exemption.

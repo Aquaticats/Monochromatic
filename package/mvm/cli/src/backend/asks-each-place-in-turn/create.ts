@@ -44,6 +44,10 @@ import {
   localOnlyReason,
   validateNameAcrossChain,
 } from './chain.ts';
+import {
+  hostJobReason,
+  tryHostPlaces,
+} from './host-places.ts';
 import type { VirtualContext, } from './chain-types.ts';
 
 /**
@@ -160,6 +164,76 @@ export async function createOverChain({
    */
   const notAboutRoom: string[] = [];
   /**
+   Why a host computer may take this job as one only it offers, or empty text.
+   */
+  const hostReason = hostJobReason({
+    ...(args.image === undefined ? {} : { image: args.image, }),
+    ...(args.screen === undefined ? {} : { screen: args.screen, }),
+  },);
+  /**
+   Lines about the host places tried for a Windows screen job that went on to
+   this workstation instead.
+   */
+  const hostFallbackNotes: string[] = [];
+  if (hostReason !== '') {
+    /**
+     What the host places answered for this special job.
+     */
+    const onHost = await tryHostPlaces({
+      args: {
+        ...args,
+        needs,
+      },
+      ctx,
+      reason: hostReason,
+      refusals,
+      rl,
+    },);
+    if (onHost.kind === 'made')
+      return onHost.made;
+    /**
+     Refusals the host places gave for this special job.
+     */
+    const hostRefusals = onHost.refusals;
+    /**
+     Why no host took this special job.
+     */
+    const why = (hostRefusals.length === 0)
+      ? 'no host place in the hosts file offers it'
+      : hostRefusals
+        .join('; ',);
+    if (hostReason !== 'a Windows screen')
+      throw new Error(`creating ${name} failed: no host could take this job, which only a host offers: ${why}`,);
+    /**
+     Line saying the Windows screen job goes on to this workstation.
+     */
+    const fallbackLine = `mvm: the job for ${name} needs a Windows screen, and no host took it (${why}), so it goes on to this workstation`;
+    rl.info(fallbackLine,);
+    hostFallbackNotes.push(
+      ...hostRefusals,
+      fallbackLine,
+    );
+  }
+  /**
+   Adds lines about host places passed over for a Windows screen job to what
+   this workstation made.
+
+   @param made - machine this workstation made
+
+   @returns machine carrying the passed-over lines in its notes
+   */
+  function withHostFallbackNotes(made: CreatedMachine,): CreatedMachine {
+    if (hostFallbackNotes.length === 0)
+      return made;
+    return {
+      ...made,
+      notes: [
+        ...(made.notes ?? []),
+        ...hostFallbackNotes,
+      ],
+    };
+  }
+  /**
    What this workstation can be asked to do for this create.
    */
   const workstation = stepsOnThisWorkstation({
@@ -181,7 +255,7 @@ export async function createOverChain({
    */
   const local = await workstation.beforeEveryOtherPlace();
   if (local.kind === 'made')
-    return workstation.madeHere(local.made,);
+    return workstation.madeHere(withHostFallbackNotes(local.made,),);
   /**
    Where this workstation stands for the rest of the asks: last when only its
    load passed it over, never when it cannot be asked again.
@@ -227,7 +301,7 @@ export async function createOverChain({
    */
   const last = workstationLast ? await workstation.afterEveryOtherPlace() : local;
   if (last.kind === 'made')
-    return workstation.madeHere(last.made,);
+    return workstation.madeHere(withHostFallbackNotes(last.made,),);
   /**
    Whether every cloud offer refused for capacity or full quota while this
    workstation also had no room.
@@ -238,6 +312,23 @@ export async function createOverChain({
     gcloudKinds: kinds.gcloud,
     localCapacityRefusal: last.capacityRefusal,
   },);
+  if ((hostReason === '') && allFull) {
+    /**
+     What the host places answered when every cloud and this workstation refused.
+     */
+    const onHost = await tryHostPlaces({
+      args: {
+        ...args,
+        needs,
+      },
+      ctx,
+      reason: 'overflow',
+      refusals,
+      rl,
+    },);
+    if (onHost.kind === 'made')
+      return onHost.made;
+  }
   /**
    The line written for the owner, empty unless every provider was full.
    */

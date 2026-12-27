@@ -27,10 +27,7 @@ fn optional_text(
     object: &Value,
     key: &str,
 ) -> Option<String> {
-    return object
-        .get(key)
-        .and_then(Value::as_str)
-        .map(String::from);
+    return object.get(key).and_then(Value::as_str).map(String::from);
 }
 
 /// Read an optional unsigned number field from a JSON object.
@@ -97,7 +94,10 @@ fn captured_task_argument_cases_match_the_fixture() {
         let actual: Vec<String> = build_task_arguments(&request);
         let actual_value: Value =
             serde_json::to_value(actual).expect("task arguments serialize to JSON");
-        assert_eq!(actual_value, expected["value"], "{id}: task arguments differ");
+        assert_eq!(
+            actual_value, expected["value"],
+            "{id}: task arguments differ"
+        );
     }
 }
 

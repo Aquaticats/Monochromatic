@@ -27,9 +27,11 @@
 //! ```
 
 use super::add_zfs_pool_answers::{
+    ObjectIdentityReading,
     an_earlier_run_of_this_add_took_it,
     guid_of,
     read_identity,
+    read_identity_reading,
     read_the_clone,
     refuse_any_element,
 };
@@ -185,6 +187,21 @@ impl OpenedDevice {
         name: &str,
     ) -> Result<ObjectIdentity, String> {
         return read_identity(&self.device, name);
+    }
+
+    /// What:
+    ///  Read one object's identity,
+    ///  answering presence,
+    ///  `ENOENT` absence by the kernel's error number,
+    ///  or another refusal.
+    /// Why:
+    ///  A caller below the phase that proves an object treats absence as "not made yet",
+    ///  and the object's name in a refusal message must never make that decision.
+    pub(crate) fn identity_reading(
+        &self,
+        name: &str,
+    ) -> ObjectIdentityReading {
+        return read_identity_reading(&self.device, name);
     }
 
     /// Take the origin snapshot of the checkout and read its identity back,

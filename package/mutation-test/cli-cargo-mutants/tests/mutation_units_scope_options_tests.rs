@@ -44,19 +44,16 @@ fn captured_scope_option_cases_match_the_fixture() {
         let id: &str = text_field(row, "id");
         let function: &str = text_field(row, "function");
         let input: &Value = row.get("input").expect("scope row input");
-        let expected: &Value = row
-            .get("expected")
-            .expect("scope row expected");
+        let expected: &Value = row.get("expected").expect("scope row expected");
         match function {
             "takeShard" => {
-                let options: Vec<String> = string_list(
-                    input.get("options").expect("shard options"),
-                );
+                let options: Vec<String> =
+                    string_list(input.get("options").expect("shard options"));
                 let outcome = take_shard(options.as_slice());
                 match outcome {
                     Ok(selection) => {
-                        let actual: Value = serde_json::to_value(&selection)
-                            .expect("shard selection serializes");
+                        let actual: Value =
+                            serde_json::to_value(&selection).expect("shard selection serializes");
                         assert_eq!(actual, expected["value"], "{id}: shard differs");
                     }
                     Err(error) => {
@@ -65,16 +62,13 @@ fn captured_scope_option_cases_match_the_fixture() {
                 }
             }
             "takeMutantRegex" => {
-                let options: Vec<String> = string_list(
-                    input
-                        .get("options")
-                        .expect("regex options"),
-                );
+                let options: Vec<String> =
+                    string_list(input.get("options").expect("regex options"));
                 let outcome = take_mutant_regex(options.as_slice());
                 match outcome {
                     Ok(selection) => {
-                        let actual: Value = serde_json::to_value(&selection)
-                            .expect("regex selection serializes");
+                        let actual: Value =
+                            serde_json::to_value(&selection).expect("regex selection serializes");
                         assert_eq!(actual, expected["value"], "{id}: regex differs");
                     }
                     Err(error) => {
@@ -83,29 +77,23 @@ fn captured_scope_option_cases_match_the_fixture() {
                 }
             }
             "coverageSummary" => {
-                let all: Vec<String> = string_list(
-                    input.get("all").expect("summary all list"),
-                );
+                let all: Vec<String> = string_list(input.get("all").expect("summary all list"));
                 let listing_values = input
                     .get("listings")
                     .and_then(Value::as_array)
                     .expect("summary listings array");
-                let mut listings: Vec<(String, Vec<String>)> =
-                    Vec::<(String, Vec<String>)>::new();
+                let mut listings: Vec<(String, Vec<String>)> = Vec::<(String, Vec<String>)>::new();
                 for listing in listing_values {
                     let pair = listing.as_array().expect("listing pair");
                     listings.push((
-                        String::from(
-                            pair[0].as_str().expect("listing option text"),
-                        ),
+                        String::from(pair[0].as_str().expect("listing option text")),
                         string_list(&pair[1]),
                     ));
                 }
                 let summary = coverage_summary(all.as_slice(), listings.as_slice());
-                let rendered: String =
-                    stringify_compact(&coverage_summary_js_value(&summary));
-                let actual: Value = serde_json::from_str(rendered.as_str())
-                    .expect("summary JSON parses");
+                let rendered: String = stringify_compact(&coverage_summary_js_value(&summary));
+                let actual: Value =
+                    serde_json::from_str(rendered.as_str()).expect("summary JSON parses");
                 assert_eq!(actual, expected["value"], "{id}: summary differs");
             }
             _ => {}

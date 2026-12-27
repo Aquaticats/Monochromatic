@@ -9,6 +9,7 @@
 import {
   AwsCallError,
   AwsSignInError,
+  AwsUncertainError,
 } from './failure.ts';
 import { createFleetOfOne, } from './fleet-request.ts';
 import type { AwsFleetOutcome, } from './machine-answers.ts';
@@ -84,7 +85,7 @@ export async function askAmazonForFleetTurn({
     },);
   }
   catch (error: unknown) {
-    if (error instanceof AwsCallError) {
+    if ((error instanceof AwsCallError) && (!(error instanceof AwsUncertainError))) {
       /**
        Amazon's code, when it refused.
        */

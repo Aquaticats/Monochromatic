@@ -46,6 +46,11 @@ export const JOB_STEP_JUDGEMENTS: readonly JobStepJudgement[] = [
   },
   {
     job: 'closure-rust',
+    step: 'Prepare a Namespace machine and the caches it keeps',
+    counts: true,
+  },
+  {
+    job: 'closure-rust',
     step: 'Resolve the Ubuntu libraries the selected Rust packages need',
     counts: true,
   },

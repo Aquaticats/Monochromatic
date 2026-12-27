@@ -18,7 +18,8 @@
 //!
 //! Everything is best-effort:
 //!  with no session bus (or a shell that ignores the
-//! protocol) the signal is silently dropped and playback is unaffected.
+//! protocol) the signal is dropped and playback is unaffected;
+//!  a missing session bus is logged at debug so the disabled badge has a trail.
 
 /// What:
 /// `pub mod taskbar_state;` the pure state machine that decides what the taskbar bar shows.
@@ -383,20 +384,33 @@ impl Launcher {
     /// static connect(): Launcher { ... }
     /// ```
     pub fn new() -> Launcher {
-        // What:     `let connection = Connection::session().ok();`. Open the session
-        //           bus; `Connection::session()` returns a `Result`, and `.ok()` turns
-        //           a failure into `None` (no bus -> disabled).
-        // Why:      A headless or bus-less environment must not crash the player.
+        // What:     `let connection = match crate::dbus_step_bound::connect(...) { ... }`.
+        //           Open the session bus. `connect` returns a `Result`: `Ok` holds the
+        //           connection, `Err` holds the reason it could not be opened.
+        // Why:      A headless or bus-less environment must not crash the player, and a
+        //           person whose taskbar badge never appears needs a line saying why.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const connection = trySessionBus(); // null on failure
+        // let connection: Connection | null;
+        // try { connection = connectSessionBus(); }
+        // catch (error) { console.debug("no session bus, so no KDE taskbar progress", { error }); connection = null; }
         // ```
-        let connection = crate::dbus_step_bound::connect(
+        let connection: Option<Connection> = match crate::dbus_step_bound::connect(
             zbus::connection::Builder::session(),
             crate::dbus_step_bound::DBUS_STEP_BOUND,
-        )
-        .ok();
+        ) {
+            // What:     `Ok(connection)`. The session bus answered.
+            // Why:      Emit taskbar progress over this connection.
+            Ok(connection) => Some(connection),
+            // What:     `Err(error)`. The session bus could not be opened.
+            // Why:      Log it at debug as the sibling portal probe does, and disable
+            //           the launcher rather than fail the start.
+            Err(error) => {
+                tracing::debug!(%error, "no session bus, so no KDE taskbar progress");
+                None
+            }
+        };
         // What:     `Launcher { connection, app_uri: format!("application://{}.desktop", app_id()) }`.
         //           Build the handle (field shorthand for `connection`); `format!`
         //           builds the URI string. Tail expression -> return value.
@@ -607,3 +621,9 @@ impl Default for Launcher {
         return Self::new();
     }
 }
+
+/// Unit tests of the launcher,
+/// in the sidecar file `launcher_tests.rs`.
+#[cfg(test)]
+#[path = "launcher_tests.rs"]
+mod tests;

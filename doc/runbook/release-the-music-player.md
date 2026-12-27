@@ -28,6 +28,9 @@ and a short text in `package/music-player/changelog/<version>.md`.
 Add both in a commit on `main` or on a branch;
 a dispatch with `dry-run=false` from `main` also starts it.
 The first alpha of a plain version whose tag does not exist yet may be lower than that plain version.
+Once it is published,
+it goes on the owner's phone and computer
+(the last step of "Cut a release").
 An alpha runs no `tests` and no `android-checks` job,
 no speed check,
 no test or smoke test step,
@@ -38,6 +41,9 @@ checksums,
 attestations and GitHub pre-release stay as for any version.
 It leaves no Flatpak repository update,
 and an existing tag still skips it without failing.
+So whoever installs an alpha's Flatpak file sees `flatpak update` refuse the older version of the repository
+("Update is older than current version")
+and stays on the alpha until the next plain version is published.
 
 ## Default release path
 
@@ -400,6 +406,26 @@ and fails loudly on:
     Open the rendered README signed out,
     follow its download link and check that the images load.
     Record the result with the release checks.
+9.  Put the release on the owner's phone and computer without asking,
+    an alpha too ([D187](../../package/music-player/design/decisions.md)).
+    Take the published files:
+    `gh release download`,
+    then `sha256sum --check --ignore-missing SHA256SUMS` and `gh attestation verify`.
+
+    - The phone:
+      `$ANDROID_HOME/platform-tools/adb install -r` with the `android-arm64-v8a.apk`,
+      while nothing plays on it
+      ([the system's `adb` cannot open the file](../troubleshooting/adb-of-the-system-cannot-open-an-app-file-outside-downloads.md)).
+      Never remove the app first:
+      that would delete its library and settings.
+      When `adb devices` does not list the phone,
+      say so in the handover and install it when the phone is plugged in again.
+    - The computer:
+      the steps of `INSTALL.txt` in the `linux-x64.tar.gz`.
+      Leave a running player alone and tell the owner to quit it and start it again:
+      until then it runs the old program.
+
+    Record both with the release checks.
 
 If the tag already exists when the run starts,
 the run skips the release and succeeds with a notice.
@@ -1505,13 +1531,147 @@ passed against the public release later that morning
 - the help page,
   the READMEs and the changelog answer at the tag.
 
-Nobody has installed the released files on a phone,
-a Mac or a Windows computer yet.
+The published ARM64 file was put on the owner's phone,
+a Pixel 6,
+at 2026-12-26T17:58:41-05:00;
+0.2.1-alpha.2 replaced it at 18:04.
+The coordinating Claude session installed it over the 0.1.21 there with `adb install -r`:
+the digest was the published one,
+the phone took the certificate and says 0.2.0 with the code 20099,
+the place in the song was still there,
+the song played on at its normal speed with the sound turned down,
+and nothing crashed.
+
+Nobody has installed the released files on a Mac or a Windows computer yet.
 No owner assessment of the published version is recorded.
 
 [platforms-0200]: https://github.com/Aquaticats/Monochromatic/actions/runs/51951776237
 [release-0200]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.0
 [verify-0200]: https://github.com/Aquaticats/Monochromatic/actions/runs/51962150942
+
+### Published Music Player 0.2.1-alpha.1 (2026-12-26T10:24:22-05:00)
+
+The first alpha of the player,
+[0.2.1-alpha.1][release-021a1],
+came out by the push of its version (`a033c35d17d`,
+[run][platforms-021a1]).
+**Written by Claude:**
+the coordinating Claude session started it under the owner's standing permission for alphas,
+checked the files and wrote this record.
+
+The run took 33 minutes from the push to the page.
+It left out the tests,
+the Android checks,
+the speed check and the upload to the Flatpak repository,
+as an alpha does.
+The slowest build was Linux ARM64 with 29 minutes;
+the Mac file took 3.
+
+An alpha has no `verify-published`,
+so the files were checked by hand:
+
+- all 17 carry an attestation,
+  and the 16 that `SHA256SUMS` lists match it;
+- the Linux x64 program says `music-player 0.2.1-alpha.1`;
+- the Android file has the certificate of 0.2.0 and the code 20101,
+  above its 20099,
+  so Android takes it as an update;
+- the page is marked as a pre-release and shows the changelog.
+
+The Flatpak file installs and starts on a rented Ubuntu machine.
+`flatpak update` keeps the alpha and ends with an error there,
+"Update is older than current version",
+because the player's repository still serves 0.2.0.
+
+[platforms-021a1]: https://github.com/Aquaticats/Monochromatic/actions/runs/51963880980
+[release-021a1]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.1
+
+### Published Music Player 0.2.1-alpha.2 (2026-12-26T15:49:43-05:00)
+
+[0.2.1-alpha.2][release-021a2] came out by the merge of its version (`82226990491`,
+[run][platforms-021a2]),
+32 minutes after the push.
+**Written by Claude:**
+the coordinating Claude session started it under the owner's standing permission for alphas,
+checked the files and wrote this record.
+
+Before the merge the whole Android check passed on the commit of the version,
+with the desktop app's last change in it.
+The files were checked by hand:
+
+- all 17 carry an attestation,
+  and the 16 that `SHA256SUMS` lists match it;
+- the Linux x64 program says `music-player 0.2.1-alpha.2`;
+- the Android file has the certificate of 0.2.0 and the code 20102;
+- the page is marked as a pre-release and shows the changelog,
+  and the READMEs,
+  the changelog and the help page answer at the tag.
+
+It is on the owner's phone and computer since 2026-12-26T18:04-05:00
+([D187](../../package/music-player/design/decisions.md)),
+installed by the coordinating Claude session:
+
+- on the phone over 0.2.0,
+  where the place in the song was still there,
+  the song played on with the sound turned down and nothing crashed;
+- on the computer over 0.1.21 by the steps of `INSTALL.txt`,
+  where the installed program says its version and equals the published one byte for byte.
+  Its window was not opened,
+  because the owner's 0.1.21 was still running.
+
+The step `cp bin/music-player ~/.local/bin/` of `INSTALL.txt` fails with "Text file busy" while the player runs.
+From the next release on it is `cp -f`,
+which replaces the file.
+
+The Flatpak file was not tried again:
+its packaging and the release workflow are those of the first alpha.
+
+[platforms-021a2]: https://github.com/Aquaticats/Monochromatic/actions/runs/52002992157
+[release-021a2]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.2
+
+### Published Music Player 0.2.1-alpha.3 (2026-12-26T19:12:44-05:00)
+
+[0.2.1-alpha.3][release-021a3] came out by the merge of its version (`1be360180f6`,
+[run][platforms-021a3]),
+33 minutes after the push.
+**Written by Claude:**
+the coordinating Claude session started it under the owner's standing permission for alphas,
+checked the files and wrote this record.
+
+It mends what the owner saw in 0.2.1-alpha.2:
+the bar on the taskbar button jumped between the song and the measuring
+([why](../troubleshooting/plasma-shows-a-jobs-progress-on-the-apps-taskbar-button.md)).
+Before the merge the whole desktop check passed on a rented machine except five tests of the notification package,
+which need KDE's `kreadconfig6`;
+on the owner's computer,
+which has it,
+all of that package's tests passed.
+The files were checked by hand:
+
+- all 17 carry an attestation,
+  and the 16 that `SHA256SUMS` lists match it;
+- the Linux x64 program says `music-player 0.2.1-alpha.3`;
+- the Android file has the certificate of 0.2.1-alpha.2 and the code 20103;
+- the page is marked as a pre-release and shows the changelog,
+  and the READMEs and the changelog answer at the tag.
+
+It is on the owner's phone and computer since 2026-12-26T19:14-05:00
+([D187](../../package/music-player/design/decisions.md)),
+installed by the coordinating Claude session:
+
+- on the phone over 0.2.1-alpha.2,
+  where a song played on from its place with the sound turned down and nothing crashed;
+- on the computer over 0.2.1-alpha.2 by the steps of `INSTALL.txt`,
+  while the player ran:
+  the installed program says its version and equals the published one byte for byte.
+  The running player stays 0.2.1-alpha.2 until the owner quits it and starts it again,
+  so the bar was not yet seen with this version.
+
+The Flatpak file was not tried again:
+its packaging and the release workflow are those of the first alpha.
+
+[platforms-021a3]: https://github.com/Aquaticats/Monochromatic/actions/runs/52026284357
+[release-021a3]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.3
 
 ## Limits of platform testing
 

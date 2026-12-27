@@ -190,7 +190,7 @@ Decisive facts from the build log:
 - `cap init capgate dev.monochromatic.iosvet.hellodevice` forced the bundle id into the pbxproj
   (Debug and Release),
    so the existing profile signed it directly.
-- Signing identity `Apple Development: little.plan2433@fastmail.com (L3DN5L9CVL)`,
+- Signing identity `Apple Development: <the developer Apple ID> (L3DN5L9CVL)`,
    profile `iOS Team Provisioning Profile: dev.monochromatic.iosvet.hellodevice`
   (`b08f51d5-37ba-4462-b098-d1533058bf16`),
    `** BUILD SUCCEEDED **`,

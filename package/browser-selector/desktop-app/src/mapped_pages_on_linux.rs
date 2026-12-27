@@ -6,6 +6,17 @@
 //! a page with the present bit set and the file-page bit clear is anonymous private memory,
 //! which includes pages a process wrote into a private file mapping.
 
+/// The kernel's page size.
+/// What:
+///     `rustix::param::page_size` answers the page size in bytes.
+/// Why:
+///     Mapping addresses and page counts are computed in whole pages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No Node equivalent: `os.constants` has no page size.
+/// ```
+use rustix::param::page_size;
 /// An open file.
 /// What:
 ///     `File` is a file this value owns and closes when it goes out of use.
@@ -42,17 +53,6 @@ use std::io;
 /// import { readSync } from 'node:fs';
 /// ```
 use std::os::unix::fs::FileExt;
-/// The kernel's page size.
-/// What:
-///     `rustix::param::page_size` answers the page size in bytes.
-/// Why:
-///     Mapping addresses and page counts are computed in whole pages.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No Node equivalent: `os.constants` has no page size.
-/// ```
-use rustix::param::page_size;
 
 /// What:
 ///     The bit of a pagemap entry that says the page is in memory now.
@@ -247,7 +247,10 @@ pub(crate) fn read_mappings() -> io::Result<Vec<Mapping>> {
         }
         // Parses the inode number from its decimal text.
         let inode = inode_text.parse::<u64>().map_err(|_| {
-            return io::Error::new(io::ErrorKind::InvalidData, "an inode in the maps line is not a number");
+            return io::Error::new(
+                io::ErrorKind::InvalidData,
+                "an inode in the maps line is not a number",
+            );
         })?;
         // What:     `fields.next().unwrap_or("")` takes the path field if there is one, and
         //           `.trim_start()` drops the spaces the kernel pads the column with before the path;

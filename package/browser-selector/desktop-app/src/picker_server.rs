@@ -18,6 +18,8 @@
 //! each using only files listed before it
 //! (the whole folder's list is in `lib.rs`):
 //!
+//! - `picker_server_open_request_actions.rs`:
+//!   connecting one window's actions to its request.
 //! - `picker_server_open_requests.rs`:
 //!   the windows that are open and what happens to each.
 //! - `picker_server_conversations.rs`:
@@ -109,6 +111,54 @@ use std::time::Duration;
 /// import * as colorScheme from '@monochromatic-dev/browser-selector/color-scheme';
 /// ```
 use browser_selector::color_scheme;
+/// The permission to take the keyboard focus.
+/// What:
+///     The library's module that gives each window its permission.
+/// Why:
+///     It sets up the windowing system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as focusPermission from '@monochromatic-dev/browser-selector/focus-permission';
+/// ```
+use browser_selector::focus_permission;
+/// The picker that runs in a process of its own,
+/// from the library.
+/// What:
+///     The library's module with the picker that needs no server.
+/// Why:
+///     This program is that picker when its first argument says so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pickerOnItsOwn from '@monochromatic-dev/browser-selector/picker-on-its-own';
+/// ```
+use browser_selector::picker_on_its_own;
+/// The desktop's registered browsers.
+/// What:
+///     The library's module for them.
+/// Why:
+///     The short mode of this program opens with one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as registeredApplications from '@monochromatic-dev/browser-selector/registered-applications';
+/// ```
+use browser_selector::registered_applications;
+/// The argument that makes this program the picker on its own,
+/// from the crate shared with the client.
+/// What:
+///     A fixed text,
+///     `--picker-on-its-own`.
+/// Why:
+///     The client passes it and this program looks for it,
+///     so one constant keeps them the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PICKER_ON_ITS_OWN_ARGUMENT } from '@monochromatic-dev/browser-selector-shared/command-line';
+/// ```
+use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::PICKER_ON_ITS_OWN_ARGUMENT;
 /// The connection between the client and the server.
 /// What:
 ///     The library's module for everything about the socket.
@@ -131,17 +181,6 @@ use browser_selector_shared_by_client_and_server::connection_between_client_and_
 /// import * as desktopSession from '@monochromatic-dev/browser-selector/desktop-session';
 /// ```
 use browser_selector_shared_by_client_and_server::desktop_session;
-/// The permission to take the keyboard focus.
-/// What:
-///     The library's module that gives each window its permission.
-/// Why:
-///     It sets up the windowing system.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as focusPermission from '@monochromatic-dev/browser-selector/focus-permission';
-/// ```
-use browser_selector::focus_permission;
 /// A program's own lines.
 /// What:
 ///     `write_line` writes to standard error and never ends the program over it.
@@ -153,43 +192,6 @@ use browser_selector::focus_permission;
 /// import { writeLine } from '@monochromatic-dev/browser-selector/lines';
 /// ```
 use browser_selector_shared_by_client_and_server::lines_written_to_standard_error::write_line;
-/// The desktop's registered browsers.
-/// What:
-///     The library's module for them.
-/// Why:
-///     The short mode of this program opens with one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as registeredApplications from '@monochromatic-dev/browser-selector/registered-applications';
-/// ```
-use browser_selector::registered_applications;
-/// The picker that runs in a process of its own,
-/// from the library.
-/// What:
-///     The library's module with the picker that needs no server.
-/// Why:
-///     This program is that picker when its first argument says so.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as pickerOnItsOwn from '@monochromatic-dev/browser-selector/picker-on-its-own';
-/// ```
-use browser_selector::picker_on_its_own;
-/// The argument that makes this program the picker on its own,
-/// from the crate shared with the client.
-/// What:
-///     A fixed text,
-///     `--picker-on-its-own`.
-/// Why:
-///     The client passes it and this program looks for it,
-///     so one constant keeps them the same.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { PICKER_ON_ITS_OWN_ARGUMENT } from '@monochromatic-dev/browser-selector-shared/command-line';
-/// ```
-use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::PICKER_ON_ITS_OWN_ARGUMENT;
 /// The method that lends a stream's number.
 /// What:
 ///     `AsFd` is the standard trait (a set of methods,
@@ -217,6 +219,54 @@ use std::os::fd::AsFd;
 /// ```
 use std::os::fd::OwnedFd;
 
+/// The browser list kept in memory and read again only after a folder it comes from changes.
+#[path = "browser_list_kept_in_memory_on_linux.rs"]
+mod browser_list_kept_in_memory;
+/// Adding and subtracting byte intervals.
+mod byte_intervals;
+/// What a changed path means and why a change wakes the reading thread.
+#[path = "changes_waking_the_browser_list_reading_thread_on_linux.rs"]
+mod changes_waking_the_browser_list_reading_thread;
+/// What:
+///     `#[path = "..."] mod name;` makes the named file a module of this program under that module name.
+/// Why:
+///     The file's name says it is for Linux and the module's name does not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as clientFileKeptInMemory from './client_file_kept_in_memory_on_linux.ts';
+/// ```
+#[path = "client_file_kept_in_memory_on_linux.rs"]
+mod client_file_kept_in_memory;
+/// Which files are offered to helpers first.
+#[path = "file_page_priority_on_linux.rs"]
+mod file_page_priority;
+/// One helper program and its conversation.
+#[path = "file_pages_helper_on_linux.rs"]
+mod file_pages_helper;
+/// The thread that hears GIO's monitor.
+#[path = "gio_monitor_thread_of_the_browser_list_on_linux.rs"]
+mod gio_monitor_thread_of_the_browser_list;
+/// The helper programs that hold the server's file pages in memory.
+#[path = "held_file_pages_on_linux.rs"]
+mod held_file_pages;
+/// The keeper's record and its pass outcome.
+#[path = "held_file_pages_record_on_linux.rs"]
+mod held_file_pages_record;
+/// The bounded log lines about changes to the browser list.
+#[path = "lines_about_changes_to_the_browser_list_on_linux.rs"]
+mod lines_about_changes_to_the_browser_list;
+/// What:
+///     `#[path = "..."] mod name;` makes the named file a module of this program under that module name.
+/// Why:
+///     The files' names say they are for Linux and the module names do not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as mappedPages from './mapped_pages_on_linux.ts';
+/// ```
+#[path = "mapped_pages_on_linux.rs"]
+mod mapped_pages;
 /// What:
 ///     `mod name;` makes the file of that name part of this program.
 /// Why:
@@ -229,63 +279,15 @@ use std::os::fd::OwnedFd;
 mod picker_server_conversations;
 /// The windows that are open and what happens to each.
 mod picker_server_open_requests;
-/// What:
-///     `#[path = "..."] mod name;` makes the named file a module of this program under that module name.
-/// Why:
-///     The file's name says it is for Linux and the module's name does not.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as clientFileKeptInMemory from './client_file_kept_in_memory_on_linux.ts';
-/// ```
-#[path = "client_file_kept_in_memory_on_linux.rs"]
-mod client_file_kept_in_memory;
-/// The bounded log lines about changes to the browser list.
-#[path = "lines_about_changes_to_the_browser_list_on_linux.rs"]
-mod lines_about_changes_to_the_browser_list;
-/// What a changed path means and why a change wakes the reading thread.
-#[path = "changes_waking_the_browser_list_reading_thread_on_linux.rs"]
-mod changes_waking_the_browser_list_reading_thread;
-/// The thread that hears GIO's monitor.
-#[path = "gio_monitor_thread_of_the_browser_list_on_linux.rs"]
-mod gio_monitor_thread_of_the_browser_list;
-/// The browser list kept in memory and read again only after a folder it comes from changes.
-#[path = "browser_list_kept_in_memory_on_linux.rs"]
-mod browser_list_kept_in_memory;
-/// What:
-///     `#[path = "..."] mod name;` makes the named file a module of this program under that module name.
-/// Why:
-///     The files' names say they are for Linux and the module names do not.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as mappedPages from './mapped_pages_on_linux.ts';
-/// ```
-#[path = "mapped_pages_on_linux.rs"]
-mod mapped_pages;
-/// The server's own private pages kept in memory.
-#[path = "server_private_pages_on_linux.rs"]
-mod server_private_pages;
-/// Adding and subtracting byte intervals.
-mod byte_intervals;
-/// Which files are offered to helpers first.
-#[path = "file_page_priority_on_linux.rs"]
-mod file_page_priority;
-/// One helper program and its conversation.
-#[path = "file_pages_helper_on_linux.rs"]
-mod file_pages_helper;
 /// Finding the server's present file pages.
 #[path = "present_file_pages_on_linux.rs"]
 mod present_file_pages;
-/// The keeper's record and its pass outcome.
-#[path = "held_file_pages_record_on_linux.rs"]
-mod held_file_pages_record;
-/// The helper programs that hold the server's file pages in memory.
-#[path = "held_file_pages_on_linux.rs"]
-mod held_file_pages;
 /// The keeper thread that runs after each window closes.
 #[path = "server_pages_kept_in_memory_on_linux.rs"]
 mod server_pages_kept_in_memory;
+/// The server's own private pages kept in memory.
+#[path = "server_private_pages_on_linux.rs"]
+mod server_private_pages;
 
 /// What:
 ///     How long the server runs without a window before it ends,

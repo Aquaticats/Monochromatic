@@ -45,10 +45,18 @@ pub struct GateSlotFlags {
     #[arg(long = "lock-dir", value_name = "dir", allow_hyphen_values = true)]
     pub lock_dir: Option<String>,
     /// Value of `--poll-interval-ms`.
-    #[arg(long = "poll-interval-ms", value_name = "ms", allow_hyphen_values = true)]
+    #[arg(
+        long = "poll-interval-ms",
+        value_name = "ms",
+        allow_hyphen_values = true
+    )]
     pub poll_interval_ms: Option<String>,
     /// Value of `--notice-interval-ms`.
-    #[arg(long = "notice-interval-ms", value_name = "ms", allow_hyphen_values = true)]
+    #[arg(
+        long = "notice-interval-ms",
+        value_name = "ms",
+        allow_hyphen_values = true
+    )]
     pub notice_interval_ms: Option<String>,
     /// Command and arguments after every option,
     /// including words that begin with a hyphen.

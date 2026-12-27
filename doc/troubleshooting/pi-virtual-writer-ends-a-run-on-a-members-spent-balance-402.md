@@ -375,23 +375,14 @@ for Pi's retry classifier,
 or for a provider's payment statuses,
 so no exemption applies.
 
-### The six constraints
+### The filing constraints
 
-1. Is it really upstream's fault?
-   No,
-   because both tools did what their own source says they do.
-2. Can upstream fix it?
-   Not applicable:
-   there is nothing to fix upstream.
-3. Are they supporting this use case?
-   Not applicable.
-4. Would the repo welcome our contribution?
-   Not applicable.
-5. Will they likely fix it?
-   Not applicable.
-6. Have we prototyped a minimal fix?
-   The fix is in this branch,
-   because the code that had to change is ours.
+- Is it really upstream's fault?
+  No,
+  because both tools did what their own source says they do.
+- Have we prototyped a minimal fix?
+  The fix is in this branch,
+  because the code that had to change is ours.
 
 ## What this record leaves open
 

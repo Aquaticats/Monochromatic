@@ -272,28 +272,26 @@ see [What does not work](#what-does-not-work).
 Nothing is filed,
 and the 6-constraint check is walked here so a future reader can see why not.
 
-1. Is it really upstream's fault?
-   No.
-   mise appends forwarded words to an inline command because that is its documented behaviour for inline TOML tasks
-   ([the mise doc](./mise-inline-task-arguments-land-in-the-script.md#root-cause) quotes the doc and the code),
-   and this repository's task CLI mirrors that behaviour in `usage_args` on purpose.
-   The kernel refusing one long string is the documented `E2BIG` of `execve`.
-2. Can upstream fix it?
-   Not as a defect:
-   there is nothing wrong on their side to fix.
-   A request to carry arguments as a file would be a feature.
-3. Are they supporting this use case?
-   mise supports argv for file tasks and shebang tasks,
-   which is the route it documents for arguments that are not options.
-4. Would the repository welcome our contribution?
-   Not checked,
-   because 1 already settles it.
-5. Will they likely fix it?
-   Not applicable.
-6. Has a minimal fix been prototyped?
-   Not applicable:
-   the fix belongs at this repository's boundary and is landed here
-   (`package/monorepo-task/core-exec/src/ci-push-checks-lint-files.ts`).
+- Is it really upstream's fault?
+  No.
+  mise appends forwarded words to an inline command because that is its documented behaviour for inline TOML tasks
+  ([the mise doc](./mise-inline-task-arguments-land-in-the-script.md#root-cause) quotes the doc and the code),
+  and this repository's task CLI mirrors that behaviour in `usage_args` on purpose.
+  The kernel refusing one long string is the documented `E2BIG` of `execve`.
+- Can upstream fix it?
+  Not as a defect:
+  there is nothing wrong on their side to fix.
+  A request to carry arguments as a file would be a feature.
+- Are they supporting this use case?
+  mise supports argv for file tasks and shebang tasks,
+  which is the route it documents for arguments that are not options.
+- Would the repository welcome our contribution?
+  Not checked,
+  because 1 already settles it.
+- Has a minimal fix been prototyped?
+  Not applicable:
+  the fix belongs at this repository's boundary and is landed here
+  (`package/monorepo-task/core-exec/src/ci-push-checks-lint-files.ts`).
 
 `.out-of-scope/` holds no entry for mise or for argument limits
 (`ls .out-of-scope/` read 2026-12-06).

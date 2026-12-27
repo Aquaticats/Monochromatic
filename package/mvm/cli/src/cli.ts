@@ -44,6 +44,7 @@ import {
 } from './background-sweeps-for-a-command.ts';
 import { REFUSAL_EXIT_STATUS, } from './branch-scan-exit-status.ts';
 import { reportCliFailure, } from './cli-failure-report.ts';
+import { noScreenshotOf, } from './where-a-screenshot-can-be-taken.ts';
 
 //region Infra flags: stripped before parsing (logger reads --verbose from raw argv; --backend selects the backend)
 
@@ -182,7 +183,10 @@ async function dispatch(): Promise<void> {
     hostValue,
     kind,
   },);
-  if ((kind !== 'libvirt') && (kind !== AUTO_BACKEND_KIND)
+  if ((kind !== 'libvirt')
+    && (kind !== AUTO_BACKEND_KIND)
+    && (kind !== 'utm')
+    && (kind !== 'hyper-v')
     && ((args.cmd === 'create') || (args.cmd === 'run'))) {
     refuseNetworkNoneOnRentedMachine({
       backend: kind,
@@ -350,6 +354,7 @@ async function dispatch(): Promise<void> {
     await runCommitInAMachine({
       args,
       backend,
+      ...(host === '' ? {} : { host, }),
     },);
   }
   else if (args.cmd
@@ -389,9 +394,7 @@ async function dispatch(): Promise<void> {
   else if (args.cmd
     === 'screenshot') {
     if (backend.screenshot === undefined) {
-      throw new Error(
-        `screenshots are taken only of guests on this machine (--backend libvirt): a rented machine's screen is not reachable from here, and ${args.name} was named on another backend`,
-      );
+      throw new Error(noScreenshotOf(args.name,),);
     }
     console.log(`saved the screen of VM ${args.name} to ${await backend.screenshot({
       file: args.file,

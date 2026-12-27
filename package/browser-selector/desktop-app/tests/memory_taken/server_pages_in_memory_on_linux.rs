@@ -52,28 +52,19 @@ use crate::running_server::{
 /// import type { Answer } from '@monochromatic-dev/browser-selector-shared/requests-and-answers';
 /// ```
 use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Answer;
-/// The standard library's input and output failures.
+/// A value that can be written through a shared reference.
 /// What:
-///     `io::Error` carries the operating system's reason.
+///     `RefCell` holds a value and lends it to change even through a shared reference.
+///     Its sibling `Cell` moves values in and out instead of lending them.
 /// Why:
-///     Cgroup files and process files can fail to be written or read.
+///     `wait_without_a_session` takes a closure that cannot change what it captures,
+///     and the wait fills the list of helpers it found.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in, so there is nothing to import: `Error`.
+/// // Built in, so there is nothing to import: a mutable array in an outer scope.
 /// ```
-use std::io;
-/// Writing to a file.
-/// What:
-///     `Write::write_all` writes every byte of a slice.
-/// Why:
-///     Cgroup control files take one written value.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { writeFileSync } from 'node:fs';
-/// ```
-use std::io::Write;
+use std::cell::RefCell;
 /// An open file.
 /// What:
 ///     `File` owns an open file.
@@ -96,6 +87,39 @@ use std::fs::File;
 /// import { openSync } from 'node:fs';
 /// ```
 use std::fs::OpenOptions;
+/// The standard library's input and output failures.
+/// What:
+///     `io::Error` carries the operating system's reason.
+/// Why:
+///     Cgroup files and process files can fail to be written or read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `Error`.
+/// ```
+use std::io;
+/// Writing to a file.
+/// What:
+///     `Write::write_all` writes every byte of a slice.
+/// Why:
+///     Cgroup control files take one written value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeFileSync } from 'node:fs';
+/// ```
+use std::io::Write;
+/// Making a copied program executable.
+/// What:
+///     `PermissionsExt` adds Unix mode bits to file permissions.
+/// Why:
+///     The test copies the server program to a folder with no helper program beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { chmodSync } from 'node:fs';
+/// ```
+use std::os::unix::fs::PermissionsExt;
 /// A borrowed path and an owned path.
 /// What:
 ///     `Path` is a path someone else owns;
@@ -111,43 +135,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Making a copied program executable.
-/// What:
-///     `PermissionsExt` adds Unix mode bits to file permissions.
-/// Why:
-///     The test copies the server program to a folder with no helper program beside it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { chmodSync } from 'node:fs';
-/// ```
-use std::os::unix::fs::PermissionsExt;
-/// A value that can be written through a shared reference.
-/// What:
-///     `RefCell` holds a value and lends it to change even through a shared reference.
-///     Its sibling `Cell` moves values in and out instead of lending them.
-/// Why:
-///     `wait_without_a_session` takes a closure that cannot change what it captures,
-///     and the wait fills the list of helpers it found.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: a mutable array in an outer scope.
-/// ```
-use std::cell::RefCell;
-/// A sender and receiver for one value across threads.
-/// What:
-///     `mpsc::sync_channel` makes a bounded channel between threads;
-///     `recv_timeout` waits for a value only up to a limit.
-/// Why:
-///     A kernel call that blocks can be given a deadline by running it on another thread and waiting for
-///     its answer with a limit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MessageChannel } from 'node:worker_threads';
-/// ```
-use std::sync::mpsc;
 /// A started program.
 /// What:
 ///     `Child` is the handle of a program this test started.
@@ -170,6 +157,19 @@ use std::process::Child;
 /// import type { StdioOptions } from 'node:child_process';
 /// ```
 use std::process::Stdio;
+/// A sender and receiver for one value across threads.
+/// What:
+///     `mpsc::sync_channel` makes a bounded channel between threads;
+///     `recv_timeout` waits for a value only up to a limit.
+/// Why:
+///     A kernel call that blocks can be given a deadline by running it on another thread and waiting for
+///     its answer with a limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MessageChannel } from 'node:worker_threads';
+/// ```
+use std::sync::mpsc;
 /// A length of time.
 /// What:
 ///     `Duration` is a span of time with its unit in the type.
@@ -261,8 +261,7 @@ const MAXIMUM_MAJOR_FAULTS: u64 = 8;
 /// ```ts
 /// const HELPER_PROGRAM = import.meta.env.CARGO_BIN_EXE;
 /// ```
-const HELPER_PROGRAM: &str =
-    env!("CARGO_BIN_EXE_monochromatic-browser-selector-file-pages-holder");
+const HELPER_PROGRAM: &str = env!("CARGO_BIN_EXE_monochromatic-browser-selector-file-pages-holder");
 
 /// How long a test waits for a program or a record before failing.
 const WAIT_LIMIT: Duration = Duration::from_secs(60);
@@ -313,7 +312,10 @@ impl TrialCgroup {
         // if (!controllers.split(/\s+/).includes('memory')) throw new Error('the cgroup has no memory controller');
         // ```
         let controllers = std::fs::read_to_string("/sys/fs/cgroup/cgroup.controllers")?;
-        if !controllers.split_whitespace().any(|name| return name == "memory") {
+        if !controllers
+            .split_whitespace()
+            .any(|name| return name == "memory")
+        {
             return Err(io::Error::other(
                 "the cgroup2 root has no memory controller",
             ));
@@ -328,7 +330,10 @@ impl TrialCgroup {
         // ```
         if let Err(error) = write_cgroup_file("/sys/fs/cgroup/cgroup.subtree_control", "+memory") {
             let enabled = std::fs::read_to_string("/sys/fs/cgroup/cgroup.subtree_control")?;
-            if !enabled.split_whitespace().any(|name| return name == "memory") {
+            if !enabled
+                .split_whitespace()
+                .any(|name| return name == "memory")
+            {
                 return Err(error);
             }
         }
@@ -360,13 +365,19 @@ impl TrialCgroup {
         // `write_cgroup_file(&parent.join("cgroup.subtree_control").to_string_lossy(), "+memory")?` enables memory
         // for the child group; `let child = parent.join("trial"); std::fs::create_dir(&child)?;` makes the child.
         write_cgroup_file(
-            parent.join("cgroup.subtree_control").to_string_lossy().as_ref(),
+            parent
+                .join("cgroup.subtree_control")
+                .to_string_lossy()
+                .as_ref(),
             "+memory",
         )?;
         let child = parent.join("trial");
         std::fs::create_dir(&child)?;
         // `Ok(Self { parent, child })` returns the group record.
-        return Ok(Self { parent, child });
+        return Ok(Self {
+            parent,
+            child,
+        });
     }
 
     /// What:
@@ -461,7 +472,10 @@ fn swap_is_active() -> bool {
     let Ok(text) = std::fs::read_to_string("/proc/swaps") else {
         return false;
     };
-    return text.lines().skip(1).any(|line| return !line.trim().is_empty());
+    return text
+        .lines()
+        .skip(1)
+        .any(|line| return !line.trim().is_empty());
 }
 
 /// What:
@@ -882,7 +896,9 @@ fn reclaim_until_stable(cgroup: &TrialCgroup) {
         // ```ts
         // if (writeFailed && error.code !== 'EAGAIN') { ... }
         // ```
-        if let Err(error) = written && error.raw_os_error() != Some(libc::EAGAIN) {
+        if let Err(error) = written
+            && error.raw_os_error() != Some(libc::EAGAIN)
+        {
             if error.raw_os_error() == Some(libc::EINVAL) {
                 let retry_path = cgroup.file("memory.reclaim");
                 let _ = run_with_deadline("writing 1G to memory.reclaim", move || {
@@ -959,8 +975,9 @@ fn major_faults(pid: i32) -> u64 {
     // ```ts
     // const text = readFileSync(`/proc/${pid}/stat`, 'utf8');
     // ```
-    let text = std::fs::read_to_string(format!("/proc/{pid}/stat")).expect("read the server's stat");
-    // What:     `text.rsplit_once(')').expect(...).1` takes the fields after the command name in parentheses; 
+    let text =
+        std::fs::read_to_string(format!("/proc/{pid}/stat")).expect("read the server's stat");
+    // What:     `text.rsplit_once(')').expect(...).1` takes the fields after the command name in parentheses;
     //           `.split_whitespace().nth(9)` takes field 12 (state is index 0, major faults index 9).
     // Why:      A command name may contain spaces or parentheses.
     //
@@ -1056,7 +1073,12 @@ fn locked_mappings(pid: i32) -> String {
         // ```ts
         // if (line.endsWith('p') && line.includes('-')) current = line;
         // ```
-        if line.contains("-") && line.split_whitespace().nth(1).is_some_and(|perms| return perms.ends_with('p')) {
+        if line.contains("-")
+            && line
+                .split_whitespace()
+                .nth(1)
+                .is_some_and(|perms| return perms.ends_with('p'))
+        {
             current = line.to_owned();
         }
         // What:     `if let Some(rest) = line.strip_prefix("Locked:")` takes the locked kilobytes line;
@@ -1133,10 +1155,7 @@ fn require_trial_cgroup() -> TrialCgroup {
     // if (missing.length > 0) throw new Error(`the memory-taken test needs: ${missing.join(', ')}`);
     // ```
     if !missing.is_empty() {
-        panic!(
-            "the memory-taken test needs: {}",
-            missing.join(", ")
-        );
+        panic!("the memory-taken test needs: {}", missing.join(", "));
     }
     return cgroup.expect("the cgroup was made");
 }
@@ -1253,7 +1272,8 @@ fn open_file_targets(pid: i32) -> Vec<String> {
     // `let mut targets: Vec<String> = Vec::new();` holds each target.
     let mut targets: Vec<String> = Vec::new();
     // `for entry in std::fs::read_dir(format!("/proc/{pid}/fd")).expect(...)` visits each descriptor.
-    for entry in std::fs::read_dir(format!("/proc/{pid}/fd")).expect("list the helper's open files") {
+    for entry in std::fs::read_dir(format!("/proc/{pid}/fd")).expect("list the helper's open files")
+    {
         let Ok(found_entry) = entry else {
             continue;
         };
@@ -1359,15 +1379,27 @@ fn check_helpers(server_pid: i32) -> Vec<i32> {
         // const targets = openFileTargets(helper); assert.equal(targets.filter((t) => t.startsWith('pipe:')).length, 2); assert.equal(targets.filter((t) => t === '/dev/null').length, 1); assert.equal(targets.length, 3);
         // ```
         let targets = open_file_targets(*helper);
-        let pipes = targets.iter().filter(|target| return target.starts_with("pipe:")).count();
-        let nulls = targets.iter().filter(|target| return target.as_str() == "/dev/null").count();
+        let pipes = targets
+            .iter()
+            .filter(|target| return target.starts_with("pipe:"))
+            .count();
+        let nulls = targets
+            .iter()
+            .filter(|target| return target.as_str() == "/dev/null")
+            .count();
         assert_eq!(
             targets.len(),
             3,
             "helper {helper} has open files besides its two pipes and /dev/null: {targets:?}"
         );
-        assert_eq!(pipes, 2, "helper {helper} does not have exactly two pipes: {targets:?}");
-        assert_eq!(nulls, 1, "helper {helper} does not have exactly one /dev/null: {targets:?}");
+        assert_eq!(
+            pipes, 2,
+            "helper {helper} does not have exactly two pipes: {targets:?}"
+        );
+        assert_eq!(
+            nulls, 1,
+            "helper {helper} does not have exactly one /dev/null: {targets:?}"
+        );
         for target in &targets {
             assert!(
                 target.starts_with("pipe:") || target == "/dev/null",
@@ -1826,7 +1858,10 @@ fn a_killed_helper_s_held_pages_are_held_again_after_the_next_window() {
         "the pages the killed helper held were not asked for again: {last_keep_line}\n{log}"
     );
     let helpers_now = helper_processes(server_pid);
-    assert!(!helpers_now.is_empty(), "no helper runs after the killed one: {log}");
+    assert!(
+        !helpers_now.is_empty(),
+        "no helper runs after the killed one: {log}"
+    );
     assert!(
         !helpers_now.contains(&killed),
         "the killed helper {killed} is still listed: {helpers_now:?}"

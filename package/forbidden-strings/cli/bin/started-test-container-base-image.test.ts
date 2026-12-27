@@ -91,7 +91,7 @@ void test('an image without a Git version line fails the build check', async () 
   );
   assert.ok(
     (await recordedIn(record,) as readonly Start[]).some(function isVersionProbe(start,): boolean {
-      return start[0] === 'podman' && start[1] === 'git-version';
+      return (start[0] === 'podman') && (start[1] === 'git-version');
     },),
   );
 },);

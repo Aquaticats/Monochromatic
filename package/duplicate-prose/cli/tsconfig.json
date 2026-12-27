@@ -1,0 +1,7 @@
+{
+  "extends": "@monochromatic-dev/config-typescript/dom",
+  "include": [
+    "asset/readme/*.ts",
+    "asset/readme/files/*.ts"
+  ]
+}

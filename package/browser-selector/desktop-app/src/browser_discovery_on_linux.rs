@@ -44,7 +44,6 @@ use std::path::{
     PathBuf,
 };
 
-
 /// A row of the picker,
 /// from this crate.
 /// What:
@@ -386,9 +385,7 @@ pub fn find_choices_with_browsers(
 /// ```ts
 /// export function findChoicesFollowing(follow: (folder: string, role: SourceFolder) => void): Choice[];
 /// ```
-pub fn find_choices_following(
-    follow: &mut dyn FnMut(&Path, SourceFolder),
-) -> Vec<Choice> {
+pub fn find_choices_following(follow: &mut dyn FnMut(&Path, SourceFolder)) -> Vec<Choice> {
     return find_choices_with_browsers(registered_applications::web_browsers(), follow);
 }
 

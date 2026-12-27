@@ -5,14 +5,14 @@
 //! or accessibility helper rather
 //! than report success or silence.
 
+/// The compositor state holding the accessibility service and screen reader.
+use crate::state::Compositor;
 /// Error context and early failure.
 use anyhow::{
     Context,
     Result,
     bail,
 };
-/// The compositor state holding the accessibility service and screen reader.
-use crate::state::Compositor;
 
 /// Checks the screen reader,
 /// its helpers,
@@ -48,7 +48,9 @@ pub(super) fn check_driver_helpers(state: &mut Compositor) -> Result<()> {
         bail!("no screen reader (start with --screen-reader orca)");
     };
     if !reader.poll_ready()? {
-        bail!("Orca screen reader is not ready yet; its accessibility event listeners are not registered");
+        bail!(
+            "Orca screen reader is not ready yet; its accessibility event listeners are not registered"
+        );
     }
     reader
         .check_helpers()

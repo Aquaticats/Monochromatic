@@ -24,8 +24,14 @@ use monochromatic_mutation_test_cli_cargo_mutants::gate_slot_taking::{
     SlotTaken,
     take_any_slot,
 };
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
+};
+use std::sync::{
+    Arc,
+    Mutex,
+};
 use tempfile::TempDir;
 
 /// Takes a slot and returns its held value.
@@ -44,10 +50,7 @@ fn take_held(options: &GateSlotOptions) -> SlotTaken {
 /// Releases a held slot's lock and claim.
 fn release_held(taken: &mut SlotTaken) {
     taken.legacy_lock.release();
-    taken
-        .claim
-        .release()
-        .expect("claim released");
+    taken.claim.release().expect("claim released");
 }
 
 /// Each look closes its watch before the next,

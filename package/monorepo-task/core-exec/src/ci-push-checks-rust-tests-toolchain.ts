@@ -12,7 +12,7 @@
 import {
   appendCargoSettings,
   cargoHomeOf,
-} from './ci-push-checks-fetch-locked-crates.ts';
+} from './ci-push-checks-cargo-runner-settings.ts';
 import {
   pathFacts,
   requiredEnvironment,

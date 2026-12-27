@@ -20,43 +20,6 @@
     reason = "this test program includes the server's whole memory modules and uses part of each"
 )]
 
-/// Reading this process's mappings and present pages.
-/// What:
-///     `mapped_pages` reads `/proc/self/maps` and `/proc/self/pagemap`.
-/// Why:
-///     The private pages module needs the same page discovery as the server.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as mappedPages from '../../src/mapped_pages_on_linux.ts';
-/// ```
-#[path = "../../src/mapped_pages_on_linux.rs"]
-mod mapped_pages;
-/// Locking the server's own private pages.
-/// What:
-///     `server_private_pages` holds `PrivatePages`,
-/// the code this test exercises.
-/// Why:
-///     The server itself only declares these modules in its own program file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as serverPrivatePages from '../../src/server_private_pages_on_linux.ts';
-/// ```
-#[path = "../../src/server_private_pages_on_linux.rs"]
-mod server_private_pages;
-/// The client program's file name.
-/// What:
-///     `client_file_kept_in_memory` holds the constant the held-pages module imports.
-/// Why:
-///     The held-pages module is written as part of the server program and looks for its sibling module.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as clientFile from '../../src/client_file_kept_in_memory_on_linux.ts';
-/// ```
-#[path = "../../src/client_file_kept_in_memory_on_linux.rs"]
-mod client_file_kept_in_memory;
 /// Adding and subtracting byte intervals.
 /// What:
 ///     `byte_intervals` holds the arithmetic on byte ranges the keeper uses.
@@ -69,6 +32,18 @@ mod client_file_kept_in_memory;
 /// ```
 #[path = "../../src/byte_intervals.rs"]
 mod byte_intervals;
+/// The client program's file name.
+/// What:
+///     `client_file_kept_in_memory` holds the constant the held-pages module imports.
+/// Why:
+///     The held-pages module is written as part of the server program and looks for its sibling module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as clientFile from '../../src/client_file_kept_in_memory_on_linux.ts';
+/// ```
+#[path = "../../src/client_file_kept_in_memory_on_linux.rs"]
+mod client_file_kept_in_memory;
 /// Which files are offered to helpers first.
 /// What:
 ///     `file_page_priority` gives a file's pages their offering order.
@@ -93,30 +68,6 @@ mod file_page_priority;
 /// ```
 #[path = "../../src/file_pages_helper_on_linux.rs"]
 mod file_pages_helper;
-/// Finding the server's present file pages.
-/// What:
-///     `present_file_pages` scans the present file pages and their failures.
-/// Why:
-///     The held-pages module uses it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as presentFilePages from '../../src/present_file_pages_on_linux.ts';
-/// ```
-#[path = "../../src/present_file_pages_on_linux.rs"]
-mod present_file_pages;
-/// The keeper's record and its pass outcome.
-/// What:
-///     `held_file_pages_record` holds the keeper record's fields.
-/// Why:
-///     The held-pages module uses it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as heldFilePagesRecord from '../../src/held_file_pages_record_on_linux.ts';
-/// ```
-#[path = "../../src/held_file_pages_record_on_linux.rs"]
-mod held_file_pages_record;
 /// Holding the server's file pages through helper programs.
 /// What:
 ///     `held_file_pages` holds `HeldFilePages`,
@@ -130,6 +81,42 @@ mod held_file_pages_record;
 /// ```
 #[path = "../../src/held_file_pages_on_linux.rs"]
 mod held_file_pages;
+/// The keeper's record and its pass outcome.
+/// What:
+///     `held_file_pages_record` holds the keeper record's fields.
+/// Why:
+///     The held-pages module uses it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as heldFilePagesRecord from '../../src/held_file_pages_record_on_linux.ts';
+/// ```
+#[path = "../../src/held_file_pages_record_on_linux.rs"]
+mod held_file_pages_record;
+/// Reading this process's mappings and present pages.
+/// What:
+///     `mapped_pages` reads `/proc/self/maps` and `/proc/self/pagemap`.
+/// Why:
+///     The private pages module needs the same page discovery as the server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as mappedPages from '../../src/mapped_pages_on_linux.ts';
+/// ```
+#[path = "../../src/mapped_pages_on_linux.rs"]
+mod mapped_pages;
+/// Finding the server's present file pages.
+/// What:
+///     `present_file_pages` scans the present file pages and their failures.
+/// Why:
+///     The held-pages module uses it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as presentFilePages from '../../src/present_file_pages_on_linux.ts';
+/// ```
+#[path = "../../src/present_file_pages_on_linux.rs"]
+mod present_file_pages;
 /// The keeper that runs after each window closes.
 /// What:
 ///     `server_pages_kept_in_memory` holds `Keeper` and the summary line's words.
@@ -142,7 +129,57 @@ mod held_file_pages;
 /// ```
 #[path = "../../src/server_pages_kept_in_memory_on_linux.rs"]
 mod server_pages_kept_in_memory;
+/// Locking the server's own private pages.
+/// What:
+///     `server_private_pages` holds `PrivatePages`,
+/// the code this test exercises.
+/// Why:
+///     The server itself only declares these modules in its own program file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as serverPrivatePages from '../../src/server_private_pages_on_linux.ts';
+/// ```
+#[path = "../../src/server_private_pages_on_linux.rs"]
+mod server_private_pages;
 
+/// The file-page keeper.
+/// What:
+///     `HeldFilePages` scans present file pages and asks helpers to hold them.
+/// Why:
+///     The held-pages scenario runs it against the stand-in helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { HeldFilePages } from '../../src/held_file_pages_on_linux.ts';
+/// ```
+use crate::held_file_pages::HeldFilePages;
+/// The keeper and its summary words.
+/// What:
+///     `Keeper` runs a pass and writes its summary line;
+///     `KEEPING_THE_PAGES` is the text the tests count.
+/// Why:
+///     The keeper-log scenario counts those lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Keeper, KEEPING_THE_PAGES } from '../../src/server_pages_kept_in_memory_on_linux.ts';
+/// ```
+use crate::server_pages_kept_in_memory::{
+    KEEPING_THE_PAGES,
+    Keeper,
+};
+/// The private-page keeper.
+/// What:
+///     `PrivatePages` locks this process's present private pages.
+/// Why:
+///     The main-thread probe and the reused-address scenario run that locking.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PrivatePages } from '../../src/server_private_pages_on_linux.ts';
+/// ```
+use crate::server_private_pages::PrivatePages;
 /// The request and answer conversation of the helper protocol.
 /// What:
 ///     `read_request` reads the server's request,
@@ -183,17 +220,6 @@ use browser_selector_shared_by_client_and_server::lines_written_to_standard_erro
 /// // No Node equivalent: `os.constants` has no page size.
 /// ```
 use rustix::param::page_size;
-/// A process exit code.
-/// What:
-///     `ExitCode` is 0 for success and 1 for failure.
-/// Why:
-///     The tests read whether a probe or stand-in helper succeeded.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: `process.exitCode`.
-/// ```
-use std::process::ExitCode;
 /// An open file.
 /// What:
 ///     `File` owns an open file and closes it on drop.
@@ -234,17 +260,6 @@ use std::io::{
     self,
     Write,
 };
-/// A borrowed path.
-/// What:
-///     `Path` is a path someone else owns.
-/// Why:
-///     The scenarios receive their folder as a path argument.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: a `string`.
-/// ```
-use std::path::Path;
 /// The file descriptor of an open file.
 /// What:
 ///     `AsRawFd` gives the kernel's number for an open file.
@@ -268,43 +283,28 @@ use std::os::fd::AsRawFd;
 /// import { readSync } from 'node:fs';
 /// ```
 use std::os::unix::fs::FileExt;
-/// The private-page keeper.
+/// A borrowed path.
 /// What:
-///     `PrivatePages` locks this process's present private pages.
+///     `Path` is a path someone else owns.
 /// Why:
-///     The main-thread probe and the reused-address scenario run that locking.
+///     The scenarios receive their folder as a path argument.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { PrivatePages } from '../../src/server_private_pages_on_linux.ts';
+/// // Built in, so there is nothing to import: a `string`.
 /// ```
-use crate::server_private_pages::PrivatePages;
-/// The file-page keeper.
+use std::path::Path;
+/// A process exit code.
 /// What:
-///     `HeldFilePages` scans present file pages and asks helpers to hold them.
+///     `ExitCode` is 0 for success and 1 for failure.
 /// Why:
-///     The held-pages scenario runs it against the stand-in helper.
+///     The tests read whether a probe or stand-in helper succeeded.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { HeldFilePages } from '../../src/held_file_pages_on_linux.ts';
+/// // Built in, so there is nothing to import: `process.exitCode`.
 /// ```
-use crate::held_file_pages::HeldFilePages;
-/// The keeper and its summary words.
-/// What:
-///     `Keeper` runs a pass and writes its summary line;
-///     `KEEPING_THE_PAGES` is the text the tests count.
-/// Why:
-///     The keeper-log scenario counts those lines.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Keeper, KEEPING_THE_PAGES } from '../../src/server_pages_kept_in_memory_on_linux.ts';
-/// ```
-use crate::server_pages_kept_in_memory::{
-    KEEPING_THE_PAGES,
-    Keeper,
-};
+use std::process::ExitCode;
 
 /// What:
 ///     One mebibyte in bytes.
@@ -549,7 +549,8 @@ fn run_stand_in_helper() -> Result<(), String> {
     // ```ts
     // const exe = fs.realpathSync('/proc/self/exe'); const folder = path.dirname(exe);
     // ```
-    let executable = std::env::current_exe().map_err(|error| return format!("the program's path could not be read: {error}"))?;
+    let executable = std::env::current_exe()
+        .map_err(|error| return format!("the program's path could not be read: {error}"))?;
     let Some(folder) = executable.parent() else {
         return Err(String::from("the program's path has no folder"));
     };
@@ -561,7 +562,9 @@ fn run_stand_in_helper() -> Result<(), String> {
     // const mode = fs.readFileSync(path.join(folder, 'stand-in-helper-mode'), 'utf8').trim();
     // ```
     let mode = std::fs::read_to_string(folder.join("stand-in-helper-mode"))
-        .map_err(|error| return format!("the stand-in helper's mode file could not be read: {error}"))?
+        .map_err(|error| {
+            return format!("the stand-in helper's mode file could not be read: {error}");
+        })?
         .trim()
         .to_owned();
     // What:     `io::stdin().lock()` claims standard input for reading; `io::stdout().lock()` claims standard output.
@@ -602,7 +605,11 @@ fn run_stand_in_helper() -> Result<(), String> {
         let request = match read_request(&mut reader) {
             Ok(Some(ranges)) => ranges,
             Ok(None) => return Ok(()),
-            Err(error) => return Err(format!("the stand-in helper could not read a request: {error}")),
+            Err(error) => {
+                return Err(format!(
+                    "the stand-in helper could not read a request: {error}"
+                ));
+            }
         };
         // What:     `Vec::with_capacity(request.len())` reserves one answer for each requested range.
         // Why:      The server expects answers in the request's order.
@@ -669,11 +676,12 @@ fn run_stand_in_helper() -> Result<(), String> {
         // ```ts
         // writeAnswers(writer, answers); writer.flush();
         // ```
-        write_answers(&mut writer, &answers)
-            .map_err(|error| return format!("the stand-in helper could not write answers: {error}"))?;
-        writer
-            .flush()
-            .map_err(|error| return format!("the stand-in helper could not flush answers: {error}"))?;
+        write_answers(&mut writer, &answers).map_err(|error| {
+            return format!("the stand-in helper could not write answers: {error}");
+        })?;
+        writer.flush().map_err(|error| {
+            return format!("the stand-in helper could not flush answers: {error}");
+        })?;
     }
 }
 
@@ -813,7 +821,9 @@ fn run_private_pages_on_main_thread() -> Result<(), String> {
         .map_err(|error| return format!("the second private-pages pass could not lock: {error}"))?;
     // `if let Some(reason) = second_outcome.shortfall` fails if the second pass could not lock them all.
     if let Some(reason) = second_outcome.shortfall {
-        return Err(format!("the probe's lock limit was too small for the second pass: {reason}"));
+        return Err(format!(
+            "the probe's lock limit was too small for the second pass: {reason}"
+        ));
     }
     // What:     `read_locked_bytes()?` is the bytes this process locks now, from `VmLck` in `/proc/self/status`.
     // Why:      Lowering the soft limit to exactly this fills the limit at what the two passes locked.
@@ -874,7 +884,9 @@ fn touch_lowest_stack_page() -> Result<(), String> {
         // const range = line.split(/\s+/)[0];
         // ```
         let Some(range) = line.split_whitespace().next() else {
-            return Err(String::from("the stack mapping's line has no address range"));
+            return Err(String::from(
+                "the stack mapping's line has no address range",
+            ));
         };
         // `range.split_once('-')` cuts the range at its hyphen into start and end text.
         let Some((start_text, _end_text)) = range.split_once('-') else {
@@ -887,8 +899,9 @@ fn touch_lowest_stack_page() -> Result<(), String> {
         // ```ts
         // const start = parseInt(startText, 16);
         // ```
-        let start = u64::from_str_radix(start_text, 16)
-            .map_err(|error| return format!("the stack mapping's start {start_text:?} is not hexadecimal: {error}"))?;
+        let start = u64::from_str_radix(start_text, 16).map_err(|error| {
+            return format!("the stack mapping's start {start_text:?} is not hexadecimal: {error}");
+        })?;
         // What:     `let pointer = start as *mut u8;` views the lowest address as a byte pointer;
         //           reading and writing it back with volatile operations makes the page present without changing it.
         // Why:      The stack's lowest page must be present for the pass to lock it.
@@ -1001,7 +1014,9 @@ fn enforce_a_small_lock_limit() -> Result<(), String> {
     let answered = unsafe { libc::syscall(libc::SYS_capset, &header, data.as_ptr()) };
     if answered != 0 {
         let error = io::Error::last_os_error();
-        return Err(format!("the probe could not drop its capabilities: {error}"));
+        return Err(format!(
+            "the probe could not drop its capabilities: {error}"
+        ));
     }
     // What:     `let mut limit = libc::rlimit { rlim_cur: 0, rlim_max: 0 };` is the record `getrlimit` fills.
     // Why:      The hard limit bounds the soft limit this scenario sets.
@@ -1066,7 +1081,9 @@ fn set_soft_lock_limit(
     let answered = unsafe { libc::setrlimit(libc::RLIMIT_MEMLOCK, &limit) };
     if answered != 0 {
         let error = io::Error::last_os_error();
-        return Err(format!("the probe could not set its lock limit to {soft_bytes} bytes: {error}"));
+        return Err(format!(
+            "the probe could not set its lock limit to {soft_bytes} bytes: {error}"
+        ));
     }
     return Ok(());
 }
@@ -1114,9 +1131,9 @@ fn read_locked_bytes() -> Result<u64, String> {
         let Some(number_text) = rest.split_whitespace().next() else {
             return Err(String::from("the status file's VmLck line has no number"));
         };
-        let kilobytes = number_text
-            .parse::<u64>()
-            .map_err(|error| return format!("the status file's VmLck number is not a number: {error}"))?;
+        let kilobytes = number_text.parse::<u64>().map_err(|error| {
+            return format!("the status file's VmLck number is not a number: {error}");
+        })?;
         return Ok(kilobytes * 1024);
     }
     return Err(String::from("the status file has no VmLck line"));
@@ -1228,7 +1245,9 @@ fn run_reused_address_scenario() -> Result<(), String> {
     };
     if first == libc::MAP_FAILED {
         let error = io::Error::last_os_error();
-        return Err(format!("the reused-address page could not be mapped: {error}"));
+        return Err(format!(
+            "the reused-address page could not be mapped: {error}"
+        ));
     }
     // `let address = first as u64;` views the mapping's address as a number.
     let address = first as u64;
@@ -1255,7 +1274,9 @@ fn run_reused_address_scenario() -> Result<(), String> {
     let unmapped = unsafe { libc::munmap(first, page) };
     if unmapped != 0 {
         let error = io::Error::last_os_error();
-        return Err(format!("the first reused-address page could not be unmapped: {error}"));
+        return Err(format!(
+            "the first reused-address page could not be unmapped: {error}"
+        ));
     }
     // What:     `libc::MAP_FIXED` maps the new page at the exact address just freed.
     // Why:      The test requires the same address, not a free one the kernel picks.
@@ -1276,7 +1297,9 @@ fn run_reused_address_scenario() -> Result<(), String> {
     };
     if second == libc::MAP_FAILED {
         let error = io::Error::last_os_error();
-        return Err(format!("the second reused-address page could not be mapped: {error}"));
+        return Err(format!(
+            "the second reused-address page could not be mapped: {error}"
+        ));
     }
     touch_page(address);
     pages
@@ -1394,12 +1417,14 @@ fn locked_kilobytes_of_mapping(
         let Some(number_text) = rest.split_whitespace().next() else {
             return Err(String::from("the mapping's Locked line has no number"));
         };
-        let kilobytes = number_text
-            .parse::<u64>()
-            .map_err(|error| return format!("the mapping's Locked number is not a number: {error}"))?;
+        let kilobytes = number_text.parse::<u64>().map_err(|error| {
+            return format!("the mapping's Locked number is not a number: {error}");
+        })?;
         return Ok(kilobytes);
     }
-    return Err(String::from("the smaps file has no section for the chosen mapping"));
+    return Err(String::from(
+        "the smaps file has no section for the chosen mapping",
+    ));
 }
 
 /// What:
@@ -1426,8 +1451,9 @@ fn run_held_pages_scenario(
     // ```ts
     // fs.writeFileSync(path.join(folder, 'stand-in-helper-mode'), mode);
     // ```
-    std::fs::write(folder.join("stand-in-helper-mode"), mode)
-        .map_err(|error| return format!("the stand-in helper's mode file could not be written: {error}"))?;
+    std::fs::write(folder.join("stand-in-helper-mode"), mode).map_err(|error| {
+        return format!("the stand-in helper's mode file could not be written: {error}");
+    })?;
     // What:     `let page = page_size() as usize;` is one page's byte length.
     // Why:      Each mapped file holds exactly one page so its range is easy to see.
     //
@@ -1455,11 +1481,13 @@ fn run_held_pages_scenario(
         // ```
         let file_path = folder.join(format!("mapped-range-{index}"));
         // `vec![index as u8 + 1; page]` makes one page of non-zero bytes.
-        std::fs::write(&file_path, vec![index as u8 + 1; page])
-            .map_err(|error| return format!("a mapped fixture file could not be written: {error}"))?;
+        std::fs::write(&file_path, vec![index as u8 + 1; page]).map_err(|error| {
+            return format!("a mapped fixture file could not be written: {error}");
+        })?;
         // `File::open(&file_path)?` opens the fixture read-only for mapping.
-        let file = File::open(&file_path)
-            .map_err(|error| return format!("a mapped fixture file could not be opened: {error}"))?;
+        let file = File::open(&file_path).map_err(|error| {
+            return format!("a mapped fixture file could not be opened: {error}");
+        })?;
         // What:     `unsafe { libc::mmap(null_mut(), page, PROT_READ, MAP_SHARED, &file? ...) }` maps the file shared and read-only.
         //           `libc::mmap` takes a file descriptor number, so `file.as_raw_fd()` is passed.
         // Why:      A read-only shared file mapping is what the keeper asks helpers to hold.
@@ -1480,7 +1508,9 @@ fn run_held_pages_scenario(
         };
         if mapped == libc::MAP_FAILED {
             let error = io::Error::last_os_error();
-            return Err(format!("a mapped fixture file could not be mapped: {error}"));
+            return Err(format!(
+                "a mapped fixture file could not be mapped: {error}"
+            ));
         }
         // What:     `unsafe { std::ptr::read_volatile(mapped as *const u8) }` touches the file's first page.
         // Why:      Touching makes the page present in the pagemap, so the scan includes it.
@@ -1568,8 +1598,9 @@ fn run_held_pages_scenario(
 /// ```
 fn run_keeper_log_scenario(folder: &Path) -> Result<(), String> {
     // `std::fs::write(folder.join("stand-in-helper-mode"), "accept-all")` makes the stand-in accept every range.
-    std::fs::write(folder.join("stand-in-helper-mode"), "accept-all")
-        .map_err(|error| return format!("the stand-in helper's mode file could not be written: {error}"))?;
+    std::fs::write(folder.join("stand-in-helper-mode"), "accept-all").map_err(|error| {
+        return format!("the stand-in helper's mode file could not be written: {error}");
+    })?;
     // What:     `enforce_a_small_lock_limit()?` drops every capability and lowers the soft `RLIMIT_MEMLOCK`.
     // Why:      The first pass must fill the limit so later passes hold no new private pages, and root's
     //           `CAP_IPC_LOCK` would bypass the limit.
@@ -1610,7 +1641,9 @@ fn run_keeper_log_scenario(folder: &Path) -> Result<(), String> {
     let duplicated = unsafe { libc::dup2(log_file.as_raw_fd(), 2) };
     if duplicated < 0 {
         let error = io::Error::last_os_error();
-        return Err(format!("standard error could not be pointed at the keeper log: {error}"));
+        return Err(format!(
+            "standard error could not be pointed at the keeper log: {error}"
+        ));
     }
     // `folder.join("monochromatic-browser-selector-server")` names the server path beside the helper copy.
     let server_path = folder.join("monochromatic-browser-selector-server");
@@ -1632,8 +1665,9 @@ fn run_keeper_log_scenario(folder: &Path) -> Result<(), String> {
     // ```ts
     // const reader = fs.openSync(logPath, 'r'); const readBuffer = new Uint8Array(8192);
     // ```
-    let log_reader = File::open(&log_path)
-        .map_err(|error| return format!("the keeper log could not be opened for reading: {error}"))?;
+    let log_reader = File::open(&log_path).map_err(|error| {
+        return format!("the keeper log could not be opened for reading: {error}");
+    })?;
     let mut read_buffer = [0_u8; LOG_READ_BUFFER_BYTES];
     // `for _pass in 0..KEEPER_PASSES` runs the keeper several times.
     for _pass in 0..KEEPER_PASSES {
@@ -1659,8 +1693,9 @@ fn run_keeper_log_scenario(folder: &Path) -> Result<(), String> {
         // ```ts
         // const addedLength = Math.max(0, after - before);
         // ```
-        let added_length = usize::try_from(after.saturating_sub(before))
-            .map_err(|error| return format!("the keeper log's added length is too large: {error}"))?;
+        let added_length = usize::try_from(after.saturating_sub(before)).map_err(|error| {
+            return format!("the keeper log's added length is too large: {error}");
+        })?;
         if added_length > read_buffer.len() {
             return Err(format!(
                 "one pass wrote {added_length} bytes, more than the {LOG_READ_BUFFER_BYTES}-byte reading buffer"
@@ -1675,7 +1710,9 @@ fn run_keeper_log_scenario(folder: &Path) -> Result<(), String> {
         // ```
         log_reader
             .read_exact_at(&mut read_buffer[..added_length], before)
-            .map_err(|error| return format!("the keeper log's new bytes could not be read: {error}"))?;
+            .map_err(|error| {
+                return format!("the keeper log's new bytes could not be read: {error}");
+            })?;
         // What:     `std::str::from_utf8(&read_buffer[..added_length])` views the new bytes as text without allocating.
         // Why:      The summary line carries the keeper's words `KEEPING_THE_PAGES`.
         //

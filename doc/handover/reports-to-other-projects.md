@@ -69,15 +69,6 @@ act on them for at least the next 24h."
 
 ## Still open
 
-- pnpm ([the report](https://github.com/pnpm/pnpm/issues/19361) and [the fix](https://github.com/pnpm/pnpm/pull/19362)):
-  on 2026-12-26 the maintainer rebased the branch,
-  added a test of their own and [rejected the one finding of a bot](https://github.com/pnpm/pnpm/pull/19362#issuecomment-8092927784),
-  because it came from the made-up reason in a unit test.
-  All checks pass;
-  the maintainer's approval is what is missing.
-  They also say that `release/11` keeps the old message.
-  Leave the branch `fix/no-save-refusal-names-young-packages` in `Aquaticat/pnpm` alone:
-  the maintainer has pushed to it.
 - Fixed by others,
   not merged yet:
   - [Open Code Review](https://github.com/alibaba/open-code-review/issues/2487) by [2488](https://github.com/alibaba/open-code-review/pull/2488),
@@ -106,10 +97,14 @@ act on them for at least the next 24h."
 - `hcl-edit` 0.10.2,
   not released yet,
   makes [the heredoc patch](../troubleshooting/hcl-edit-heredoc-dedent.md) needless.
+- Contour merged [our fix](https://github.com/contour-terminal/contour/pull/2447) on 2026-12-26,
+  but [its issue](https://github.com/contour-terminal/contour/issues/2446) is still open,
+  because the pull request refers to it without closing it.
+  The `contour-git` package on this computer is still the commit before the fix:
+  close the issue once a build with the fix is installed and a profile edit reaches a new window.
 - Pull requests of other sessions,
   watched as well,
   none of them answered yet:
-  [contour](https://github.com/contour-terminal/contour/pull/2447),
   OpenSnitch ([1728](https://github.com/evilsocket/opensnitch/pull/1728) and [1730](https://github.com/evilsocket/opensnitch/pull/1730)),
   [IVPN](https://github.com/ivpn/desktop-app/pull/720),
   [qBittorrent](https://github.com/qbittorrent/qBittorrent/pull/25497) and

@@ -120,23 +120,6 @@ use crate::mutation_plan_campaign_key_parts::{
 /// ```
 use crate::mutation_plan_campaign_pass_commands::with_baseline;
 /// What:
-///  The pass record helpers build survivors,
-///  two-pass exit records and failure text.
-/// Why:
-///  The orchestrator uses these pure builders instead of repeating record layout.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // survivorsOf, unscoredSurvivors, writeTwoPassExitRecord, campaignFailureMessage
-/// ```
-use crate::mutation_plan_campaign_pass_records::{
-    TwoPassExitFacts,
-    campaign_failure_message,
-    survivors_of,
-    unscored_survivors,
-    write_two_pass_exit_record,
-};
-/// What:
 ///  The pass-one runner returns pass 1's names,
 ///  attempt and optional failure.
 /// Why:
@@ -153,6 +136,23 @@ use crate::mutation_plan_campaign_pass_one::{
     PassRunRequest,
     PassRunResult,
     run_pass_one,
+};
+/// What:
+///  The pass record helpers build survivors,
+///  two-pass exit records and failure text.
+/// Why:
+///  The orchestrator uses these pure builders instead of repeating record layout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // survivorsOf, unscoredSurvivors, writeTwoPassExitRecord, campaignFailureMessage
+/// ```
+use crate::mutation_plan_campaign_pass_records::{
+    TwoPassExitFacts,
+    campaign_failure_message,
+    survivors_of,
+    unscored_survivors,
+    write_two_pass_exit_record,
 };
 /// What:
 ///  `std::fs` creates pass 1's evidence directory.

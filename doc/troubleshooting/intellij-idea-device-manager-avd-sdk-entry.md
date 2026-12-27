@@ -360,9 +360,6 @@ Six-constraint check:
 - Would the repo welcome our contribution?
   Not evaluated beyond public issue search,
   because constraint one fails.
-- Will they likely fix it?
-  Not evaluated,
-  because constraint one fails.
 - Have we prototyped a minimal fix compatible with their architecture?
   No.
   A prototype is not appropriate because the confirmed fix is local configuration repair,

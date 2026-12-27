@@ -193,7 +193,7 @@ fn hand_over_time_grows_at_most_in_proportion_to_the_number_of_files() {
             at_most: ROUNDS_AT_MOST,
         },
         Bounds {
-            figure: Figure::Fastest,
+            figure: Figure::NearFastest,
             most_times: MOST_TIMES_QUARTER_SIZE,
             most_control_spread: MOST_CONTROL_SPREAD,
         },

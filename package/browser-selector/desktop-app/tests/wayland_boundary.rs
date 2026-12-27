@@ -51,6 +51,28 @@ use gio::glib::{
     prelude::ToVariant,
 };
 
+/// The identity of this build.
+/// What:
+///     `BUILD_ID` of the package's library.
+/// Why:
+///     The server accepts only its own build's requests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BUILD_ID } from '@monochromatic-dev/browser-selector/identity-of-this-build';
+/// ```
+use browser_selector::identity_of_this_build::BUILD_ID;
+/// The argument that makes the server program the picker on its own.
+/// What:
+///     A fixed text of the crate the client and the server share.
+/// Why:
+///     The first test runs the picker without a server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PICKER_ON_ITS_OWN_ARGUMENT } from '@monochromatic-dev/browser-selector-shared/command-line';
+/// ```
+use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::PICKER_ON_ITS_OWN_ARGUMENT;
 /// The connection between the client and the server.
 /// What:
 ///     `browser_selector::` is this package's library,
@@ -107,28 +129,6 @@ use browser_selector_shared_by_client_and_server::requests_and_answers_of_client
 /// import type { Request } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
 use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Request;
-/// The identity of this build.
-/// What:
-///     `BUILD_ID` of the package's library.
-/// Why:
-///     The server accepts only its own build's requests.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { BUILD_ID } from '@monochromatic-dev/browser-selector/identity-of-this-build';
-/// ```
-use browser_selector::identity_of_this_build::BUILD_ID;
-/// The argument that makes the server program the picker on its own.
-/// What:
-///     A fixed text of the crate the client and the server share.
-/// Why:
-///     The first test runs the picker without a server.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { PICKER_ON_ITS_OWN_ARGUMENT } from '@monochromatic-dev/browser-selector-shared/command-line';
-/// ```
-use browser_selector_shared_by_client_and_server::command_line_of_the_server_program::PICKER_ON_ITS_OWN_ARGUMENT;
 
 const PORTAL_SERVICE: &str = "org.freedesktop.portal.Desktop";
 const PORTAL_OBJECT_PATH: &str = "/org/freedesktop/portal/desktop";
@@ -178,7 +178,8 @@ fn short_socket_directory() -> tempfile::TempDir {
     if let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR") {
         let runtime_path = PathBuf::from(runtime);
         if runtime_path.is_dir() {
-            return tempfile::tempdir_in(&runtime_path).expect("create socket directory in runtime dir");
+            return tempfile::tempdir_in(&runtime_path)
+                .expect("create socket directory in runtime dir");
         }
     }
     let home = std::env::var_os("HOME").expect("HOME must be set for a short socket directory");
@@ -235,7 +236,9 @@ fn start_private_bus(socket_directory: &Path) -> PrivateBus {
     let stdout = child.stdout.take().expect("dbus-daemon address pipe");
     let mut reader = BufReader::new(stdout);
     let mut raw_address = String::new();
-    reader.read_line(&mut raw_address).expect("read private bus address");
+    reader
+        .read_line(&mut raw_address)
+        .expect("read private bus address");
     let address = raw_address.trim().to_owned();
     assert!(!address.is_empty(), "dbus-daemon printed an empty address");
     return PrivateBus {
@@ -298,37 +301,39 @@ fn install_delayed_portal(
     let already_delayed = Rc::new(Cell::new(false));
     connection
         .register_object(PORTAL_OBJECT_PATH, &interface)
-        .method_call(move |_connection, _sender, _path, _interface, method, params, invocation| {
-            if method != "ReadOne" && method != "Read" {
-                invocation.return_dbus_error(
-                    "org.freedesktop.DBus.Error.UnknownMethod",
-                    "method unavailable in boundary fixture",
-                );
-                return;
-            }
-            let Some((namespace, key)) = params.get::<(String, String)>() else {
-                invocation.return_dbus_error(
-                    "org.freedesktop.DBus.Error.InvalidArgs",
-                    "expected two strings",
-                );
-                return;
-            };
-            if namespace != APPEARANCE_NAMESPACE || key != COLOR_SCHEME_KEY {
-                invocation.return_dbus_error(
-                    "org.freedesktop.portal.Error.NotFound",
-                    "setting unavailable in boundary fixture",
-                );
-                return;
-            }
-            if method == "ReadOne" && !already_delayed.replace(true) {
-                std::thread::sleep(PORTAL_REPLY_DELAY);
-            }
-            let portal_reply = reply_tuple(method, DARK_SCHEME_VALUE);
-            invocation.return_value(Some(&portal_reply));
-            if method == "ReadOne" {
-                delayed_done.store(true, Ordering::SeqCst);
-            }
-        })
+        .method_call(
+            move |_connection, _sender, _path, _interface, method, params, invocation| {
+                if method != "ReadOne" && method != "Read" {
+                    invocation.return_dbus_error(
+                        "org.freedesktop.DBus.Error.UnknownMethod",
+                        "method unavailable in boundary fixture",
+                    );
+                    return;
+                }
+                let Some((namespace, key)) = params.get::<(String, String)>() else {
+                    invocation.return_dbus_error(
+                        "org.freedesktop.DBus.Error.InvalidArgs",
+                        "expected two strings",
+                    );
+                    return;
+                };
+                if namespace != APPEARANCE_NAMESPACE || key != COLOR_SCHEME_KEY {
+                    invocation.return_dbus_error(
+                        "org.freedesktop.portal.Error.NotFound",
+                        "setting unavailable in boundary fixture",
+                    );
+                    return;
+                }
+                if method == "ReadOne" && !already_delayed.replace(true) {
+                    std::thread::sleep(PORTAL_REPLY_DELAY);
+                }
+                let portal_reply = reply_tuple(method, DARK_SCHEME_VALUE);
+                invocation.return_value(Some(&portal_reply));
+                if method == "ReadOne" {
+                    delayed_done.store(true, Ordering::SeqCst);
+                }
+            },
+        )
         .build()
         .expect("register portal settings object");
     return (connection, node);
@@ -537,7 +542,11 @@ fn frame_files(frames_dir: &Path) -> Vec<PathBuf> {
                 .ok()
                 .map(|frame_entry| return frame_entry.path());
         })
-        .filter(|path| return path.extension().is_some_and(|extension| return extension == "bmp"))
+        .filter(|path| {
+            return path
+                .extension()
+                .is_some_and(|extension| return extension == "bmp");
+        })
         .collect();
     files.sort();
     return files;
@@ -588,14 +597,13 @@ fn first_shown_frame_keeps_the_dark_ground_when_the_portal_answers_late() {
 
     let mut control = ControlSocket::connect(&control_socket);
     control.expect_ok("ping");
-    control.expect_ok(&format!(
-        "record {} {RECORD_FPS} bmp",
-        frames_dir.display()
-    ));
+    control.expect_ok(&format!("record {} {RECORD_FPS} bmp", frames_dir.display()));
 
     wait_until("first recorded frame", || {
         let files = frame_files(&frames_dir);
-        return files.first().is_some_and(|path| return try_read_bmp(path).is_some());
+        return files
+            .first()
+            .is_some_and(|path| return try_read_bmp(path).is_some());
     });
     let clear_corner = read_bmp(&frame_files(&frames_dir)[0]).corner();
     wait_until("delayed portal answer", || {
@@ -606,8 +614,7 @@ fn first_shown_frame_keeps_the_dark_ground_when_the_portal_answers_late() {
         let Some(last) = files.last() else {
             return false;
         };
-        return try_read_bmp(last)
-            .is_some_and(|frame| return frame.corner() != clear_corner);
+        return try_read_bmp(last).is_some_and(|frame| return frame.corner() != clear_corner);
     });
     let shown_count = frame_files(&frames_dir).len();
     wait_until("tail frames after the window appears", || {
@@ -643,7 +650,9 @@ fn first_shown_frame_keeps_the_dark_ground_when_the_portal_answers_late() {
     let (first_path, first_corner) =
         first_shown.expect("the browser selector window was never shown");
     assert!(
-        first_corner.iter().all(|channel| return *channel < u8::MAX / 2),
+        first_corner
+            .iter()
+            .all(|channel| return *channel < u8::MAX / 2),
         "the first shown frame in {first_path:?} carried a light ground {first_corner:?}"
     );
     assert_eq!(
@@ -749,10 +758,7 @@ fn the_server_s_first_window_is_dark_and_it_follows_a_change_to_light() {
     let mut control = ControlSocket::connect(&control_socket);
     let display = control.ask("display");
     let display_name = display.strip_prefix("ok ").expect("a display name");
-    control.expect_ok(&format!(
-        "record {} {RECORD_FPS} bmp",
-        frames_dir.display()
-    ));
+    control.expect_ok(&format!("record {} {RECORD_FPS} bmp", frames_dir.display()));
 
     // What:     The address comes from the shared function of the server's runtime folder; the wait tries to
     //           connect until the server listens.
@@ -762,8 +768,7 @@ fn the_server_s_first_window_is_dark_and_it_follows_a_change_to_light() {
     // ```ts
     // const client = await waitFor(() => connect(addressForRuntimeFolder(runtime)));
     // ```
-    let address =
-        connection::address_for_runtime_folder(socket_dir.path()).expect("an address");
+    let address = connection::address_for_runtime_folder(socket_dir.path()).expect("an address");
     let found = std::cell::RefCell::new(None);
     wait_until("the server to listen", || {
         let Ok(connected) = connection::connect(&address) else {
@@ -778,13 +783,16 @@ fn the_server_s_first_window_is_dark_and_it_follows_a_change_to_light() {
         build_id: BUILD_ID.into(),
         // The server's session is the display's socket and the home `disposable_compositor` gives it; every other
         // variable (`_`) is not set (`None`).
-        desktop_session: browser_selector_shared_by_client_and_server::desktop_session::desktop_session_named_by(|name| {
-            return match name {
-                "WAYLAND_DISPLAY" => Some(socket_dir.path().join(display_name).into()),
-                "HOME" => Some(run_dir.join("home").into()),
-                _ => None,
-            };
-        }),
+        desktop_session:
+            browser_selector_shared_by_client_and_server::desktop_session::desktop_session_named_by(
+                |name| {
+                    return match name {
+                        "WAYLAND_DISPLAY" => Some(socket_dir.path().join(display_name).into()),
+                        "HOME" => Some(run_dir.join("home").into()),
+                        _ => None,
+                    };
+                },
+            ),
         focus_permission: Default::default(),
         current_folder: run_dir.clone().into_os_string(),
         arguments: vec![TARGET_URL.into()],
@@ -794,7 +802,9 @@ fn the_server_s_first_window_is_dark_and_it_follows_a_change_to_light() {
     let clear_corner = {
         wait_until("first recorded frame", || {
             let files = frame_files(&frames_dir);
-            return files.first().is_some_and(|path| return try_read_bmp(path).is_some());
+            return files
+                .first()
+                .is_some_and(|path| return try_read_bmp(path).is_some());
         });
         read_bmp(&frame_files(&frames_dir)[0]).corner()
     };
@@ -881,5 +891,8 @@ fn the_server_s_first_window_is_dark_and_it_follows_a_change_to_light() {
         .iter()
         .filter(|corner| return is_light(**corner))
         .collect();
-    assert!(light.is_empty(), "light frames before the change: {light:?}");
+    assert!(
+        light.is_empty(),
+        "light frames before the change: {light:?}"
+    );
 }

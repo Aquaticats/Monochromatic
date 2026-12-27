@@ -7,6 +7,7 @@
 import { readApi, } from './ci-push-checks-api-answer.ts';
 import { READ_ATTEMPTS, } from './ci-push-checks-records.ts';
 import { JOB_QUERY, } from './ci-push-checks-records-runs.ts';
+import { NAMESPACE_RUNNER_PREFIX, } from './namespace-machine-setup-inputs.ts';
 import { stripAnsi, } from './oxlint-augment.ts';
 import type {
   CheckEffects,
@@ -156,13 +157,24 @@ export async function runLogOf({
   readonly jobNamePrefixes: readonly string[];
 },): Promise<string> {
   /**
-   The jobs whose names start with one of the prefixes.
+   The jobs that ran on a GitHub machine and whose names start with one of the prefixes. A skipped job has no log, and
+   asking for one would lose the whole run. The lists hold what a GitHub machine takes: the plan compares that with the
+   faster Namespace machine to choose between them, so a time measured there would keep the next run on GitHub.
    */
   const chosen = (await runJobsOf({
     gh,
     runId,
   },))
     .filter(function printsMeasuredTimes(job: unknown,): boolean {
+      if (fieldOf({
+        value: job,
+        key: 'conclusion',
+      },) === 'skipped') return false;
+      if (String(fieldOf({
+        value: job,
+        key: 'runner_name',
+      },),)
+        .startsWith(NAMESPACE_RUNNER_PREFIX,)) return false;
       /**
        The job's name.
        */

@@ -29,6 +29,7 @@ import {
   type PushCheck,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 import {
+  fixedCheckCoverageOf,
   pantsTargetAddressOf,
   rootBuildImpactOf,
   type CommitTextReader,
@@ -71,10 +72,6 @@ const RUNNER_NEEDS = 'package/monorepo-task/core-exec/src/ci-push-checks-rust-te
  The package list whose records name Ubuntu packages per package folder.
  */
 const RUST_UBUNTU = 'package/monorepo-task/core-exec/src/rust-ubuntu-packages.ts';
-/**
- The crate release registry listing package folders per crate.
- */
-const RELEASABLE = 'package/crate-release/cli/releasable-crates.json';
 /**
  The repository linter configuration.
  */
@@ -428,101 +425,77 @@ await describe({
           },
         },),
         it({
-          name: 'reads the crate release registry by crate entry',
+          name: 'counts a linter layout block only for a package a check that reads the linter configuration runs',
           fn: async () => {
             /**
-             Another crate's entry whose changed list names a package the check does not run.
+             A check that reads the linter configuration and the linter's own package, as the linter tests check did.
              */
-            const otherCrate = await decisionsOf({
-              checkIds: ['unit-git-policy-cli',],
-              paths: [RELEASABLE,],
-              textAt: textsOfOnePath({
-                path: RELEASABLE,
-                before: '{"monochromatic-zfs":{"crateDir":"package/zfs/request-to-openzfs-kernel-device","pinFiles":[],"lockDirs":[]}}\n',
-                after: '{"monochromatic-zfs":{"crateDir":"package/zfs/request-to-openzfs-kernel-device","pinFiles":["package/system-monitor/core-rust/Cargo.toml"],"lockDirs":[]}}\n',
-              },),
-            });
-            expect(otherCrate.get('unit-git-policy-cli',)
-              ?.run,).toBe(false,);
+            const linterCheck: PushCheck = {
+              id: 'fixture-linter',
+              title: 'fixture linter',
+              tier: 'heavy',
+              platform: 'linux',
+              job: 'heavy-linux',
+              marker: 'fixture',
+              reads: [
+                'monochromatic-lint.config.jsonc',
+                'package/linter/monochromatic-lint/',
+              ],
+              wholeTree: false,
+              alwaysRun: false,
+            };
             /**
-             The entry of the check's own package changed.
+             What one changed linter configuration counts for one check.
              */
-            const ownCrate = await decisionsOf({
-              checkIds: ['unit-git-policy-cli',],
-              paths: [RELEASABLE,],
-              textAt: textsOfOnePath({
-                path: RELEASABLE,
-                before: '{"monochromatic-git-policy-cli":{"crateDir":"package/git-policy/cli","checkBins":[]}}\n',
-                after: '{"monochromatic-git-policy-cli":{"crateDir":"package/git-policy/cli","checkBins":["monochromatic-git-policy-cli"]}}\n',
-              },),
-            });
-            expect(ownCrate.get('unit-git-policy-cli',)
-              ?.run,).toBe(true,);
-          },
-        },),
-        it({
-          name: 'counts a linter layout block only for a package the linter-running check runs',
-          fn: async () => {
+            async function changeCountOf({
+              check,
+              before,
+              after,
+            }: {
+              readonly check: PushCheck;
+              readonly before: string;
+              readonly after: string;
+            },) {
+              return (await fixedCheckCoverageOf({
+                check,
+                changed: {
+                  start: BASE,
+                  paths: new Set([LINTER_CONFIG,],),
+                },
+                graph: NO_GRAPH,
+                headCommit: HEAD,
+                textAt: textsOfOnePath({
+                  path: LINTER_CONFIG,
+                  before,
+                  after,
+                },),
+              },)).changeCount;
+            }
             /**
              A configuration with a layout block for another package than the linter's own.
              */
             const baseConfig = '[{"name":"rust","files":["**/*.rs"],"rules":{}},{"name":"layout-system-monitor","files":["package/system-monitor/app/**/*.rs"],"rules":{}}]';
-            /**
-             The same configuration with a global block changed instead.
-             */
-            const globalChange = await decisionsOf({
-              checkIds: ['unit-monochromatic-lint',],
-              paths: [LINTER_CONFIG,],
-              textAt: textsOfOnePath({
-                path: LINTER_CONFIG,
-                before: '[{"ignores":["a/"]}]',
-                after: '[{"ignores":["b/"]}]',
-              },),
-            });
-            expect(globalChange.get('unit-monochromatic-lint',)
-              ?.run,).toBe(true,);
-            /**
-             The layout block of another package alone.
-             */
-            const layoutOnly = await decisionsOf({
-              checkIds: ['unit-monochromatic-lint',],
-              paths: [LINTER_CONFIG,],
-              textAt: textsOfOnePath({
-                path: LINTER_CONFIG,
-                before: '[{"name":"rust","files":["**/*.rs"],"rules":{}}]',
-                after: baseConfig,
-              },),
-            });
-            expect(layoutOnly.get('unit-monochromatic-lint',)
-              ?.run,).toBe(false,);
-            /**
-             The same two blocks in the other order, where the other one has the last word.
-             */
-            const reordered = await decisionsOf({
-              checkIds: ['unit-monochromatic-lint',],
-              paths: [LINTER_CONFIG,],
-              textAt: textsOfOnePath({
-                path: LINTER_CONFIG,
-                before: '[{"rules":{"a":"off"}},{"rules":{"a":"error"}}]',
-                after: '[{"rules":{"a":"error"}},{"rules":{"a":"off"}}]',
-              },),
-            });
-            expect(reordered.get('unit-monochromatic-lint',)
-              ?.run,).toBe(true,);
-            /**
-             A check that never runs the linter does not read the configuration at all.
-             */
-            const buildCheck = await decisionsOf({
-              checkIds: ['build-p-map',],
-              paths: [LINTER_CONFIG,],
-              textAt: textsOfOnePath({
-                path: LINTER_CONFIG,
-                before: '[{"ignores":["a/"]}]',
-                after: '[{"ignores":["b/"]}]',
-              },),
-            });
-            expect(buildCheck.get('build-p-map',)
-              ?.run,).toBe(false,);
+            expect(await changeCountOf({
+              check: linterCheck,
+              before: '[{"ignores":["a/"]}]',
+              after: '[{"ignores":["b/"]}]',
+            },),).toBeGreaterThan(0,);
+            expect(await changeCountOf({
+              check: linterCheck,
+              before: '[{"name":"rust","files":["**/*.rs"],"rules":{}}]',
+              after: baseConfig,
+            },),).toBe(0,);
+            expect(await changeCountOf({
+              check: linterCheck,
+              before: '[{"rules":{"a":"off"}},{"rules":{"a":"error"}}]',
+              after: '[{"rules":{"a":"error"}},{"rules":{"a":"off"}}]',
+            },),).toBeGreaterThan(0,);
+            // A check that never runs the linter does not read the configuration at all.
+            expect(await changeCountOf({
+              check: checkOf('build-p-map',),
+              before: '[{"ignores":["a/"]}]',
+              after: '[{"ignores":["b/"]}]',
+            },),).toBe(0,);
           },
         },),
         it({
@@ -762,7 +735,6 @@ await describe({
               'cargo-shadow-suite',
               'catalog-specifiers',
               'fs-id-linux',
-              'unit-monochromatic-lint',
             ]) {
               expect([
                 id,

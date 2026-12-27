@@ -261,7 +261,7 @@ const COUNTED_ROUNDS_AT_MOST: usize = 15;
 /// What:
 ///     How far the two arms of the control may differ before the run says nothing.
 /// Why:
-///     The fastest turn is compared,
+///     A turn near the fastest is compared,
 ///     which a busy moment barely moves.
 ///     Measured 2026-12-25 (rented Google Cloud machine,
 ///     4 processors,
@@ -937,7 +937,7 @@ fn a_headless_session_answers_within_the_bound_beside_its_own_version() {
             at_most: COUNTED_ROUNDS_AT_MOST,
         },
         Bounds {
-            figure: Figure::Fastest,
+            figure: Figure::NearFastest,
             most_times: MOST_TIMES_THE_VERSION,
             most_control_spread: MOST_SPREAD_OF_THE_CONTROL,
         },

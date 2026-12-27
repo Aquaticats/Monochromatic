@@ -74,29 +74,23 @@ The compositor task itself was not launched in this verification.
 
 Nothing is filed.
 
-1.  Is it upstream's fault?
-    No.
-    Mise renders Tera templates in task fields such as `run` when the task runs
-    ([Tera templates](https://mise.jdx.dev/templates.html),
-    "Where templates are rendered"),
-    and documents `vars` as values available when mise renders a task
-    ([Task configuration](https://mise.jdx.dev/tasks/task-configuration.html),
-    `vars`).
-    The combined text reaching one Node invocation is the documented template behavior;
-    the duplicate `const` is a JavaScript binding collision in this repository's task source.
-2.  Can upstream fix it?
-    No upstream change is needed.
-3.  Are they supporting this use case?
-    Yes;
-    interpolating a var into a task's `run` is documented.
-4.  Would the repository welcome our contribution?
-    Not applicable because no upstream defect is established.
-5.  Will they likely fix it?
-    Not applicable because no upstream change is requested.
-6.  Have we prototyped a minimal compatible fix?
-    Yes,
-    at the consumer boundary:
-    commit `36bc9cd4ba` removed the duplicate import and the task reuses the snippet's binding.
+- Is it upstream's fault?
+  No.
+  Mise renders Tera templates in task fields such as `run` when the task runs
+  ([Tera templates](https://mise.jdx.dev/templates.html),
+  "Where templates are rendered"),
+  and documents `vars` as values available when mise renders a task
+  ([Task configuration](https://mise.jdx.dev/tasks/task-configuration.html),
+  `vars`).
+  The combined text reaching one Node invocation is the documented template behavior;
+  the duplicate `const` is a JavaScript binding collision in this repository's task source.
+- Are they supporting this use case?
+  Yes;
+  interpolating a var into a task's `run` is documented.
+- Have we prototyped a minimal compatible fix?
+  Yes,
+  at the consumer boundary:
+  commit `36bc9cd4ba` removed the duplicate import and the task reuses the snippet's binding.
 
 No upstream issue,
 comment,

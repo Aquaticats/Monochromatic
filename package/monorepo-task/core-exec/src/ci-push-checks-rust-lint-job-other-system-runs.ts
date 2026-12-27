@@ -34,6 +34,7 @@ export type CrateCargoRunner = (request: {
   readonly cwd: string;
   readonly args: readonly string[];
   readonly limitMilliseconds?: number;
+  readonly write?: (text: string,) => void;
 },) => Promise<PackageTestRun>;
 
 /**
@@ -65,6 +66,8 @@ export type OtherSystemRuns = {
 
  @param limitMilliseconds - how long it may take
 
+ @param write - where its output goes, defaulting to standard output
+
  @returns cargo's status and output
 
  @example
@@ -77,11 +80,13 @@ export async function runCrateCargo({
   cwd,
   args,
   limitMilliseconds,
+  write,
 }: {
   readonly folder: string;
   readonly cwd: string;
   readonly args: readonly string[];
   readonly limitMilliseconds?: number;
+  readonly write?: (text: string,) => void;
 },): Promise<PackageTestRun> {
   return await runStreamed({
     file: CARGO_PROGRAM,
@@ -91,6 +96,7 @@ export async function runCrateCargo({
       folder,
     ),
     ...(limitMilliseconds === undefined ? {} : { limitMilliseconds, }),
+    ...(write === undefined ? {} : { write, }),
   },);
 }
 

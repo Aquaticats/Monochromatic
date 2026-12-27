@@ -15,6 +15,17 @@
 /// import * as runningServer from './running_server.ts';
 /// ```
 use crate::running_server;
+/// The server program's path.
+/// What:
+///     `SERVER_PROGRAM` of the harness.
+/// Why:
+///     The second server is started from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SERVER_PROGRAM } from './running_server.ts';
+/// ```
+use crate::running_server::SERVER_PROGRAM;
 /// Reading an answer.
 /// What:
 ///     `answer` of the harness.
@@ -37,17 +48,6 @@ use crate::running_server::answer;
 /// import { endedInTime } from './running_server.ts';
 /// ```
 use crate::running_server::ended_in_time;
-/// The server program's path.
-/// What:
-///     `SERVER_PROGRAM` of the harness.
-/// Why:
-///     The second server is started from it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { SERVER_PROGRAM } from './running_server.ts';
-/// ```
-use crate::running_server::SERVER_PROGRAM;
 /// The connection between the client and the server.
 /// What:
 ///     The library's module for the socket.
@@ -138,9 +138,14 @@ fn a_client_of_another_build_ends_the_server_once_its_windows_are_closed() {
     // assert.throws(() => connect(addressForRuntimeFolder(runtime)));
     // ```
     let address = connection::address_for_runtime_folder(&server.runtime).expect("an address");
-    assert!(connection::connect(&address).is_err(), "the server still listens");
     assert!(
-        connection::listen(&address).expect("try the address").is_some(),
+        connection::connect(&address).is_err(),
+        "the server still listens"
+    );
+    assert!(
+        connection::listen(&address)
+            .expect("try the address")
+            .is_some(),
         "a newer server cannot take the address"
     );
     server.wait_for_windows(1);
@@ -175,7 +180,11 @@ fn the_idle_stop_ends_the_server_after_the_last_window_closed() {
     // await sleep(idle + 2000);
     // ```
     std::thread::sleep(idle + Duration::from_secs(2));
-    assert_eq!(server.session.ask("ping"), "ok", "the server ended with a window open");
+    assert_eq!(
+        server.session.ask("ping"),
+        "ok",
+        "the server ended with a window open"
+    );
     server.wait_for_windows(1);
     let closed = Instant::now();
     server.key("esc");

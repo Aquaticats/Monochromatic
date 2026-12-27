@@ -11,6 +11,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import type { VmInfo, } from '../../list.ts';
+import { noScreenshotOf, } from '../../where-a-screenshot-can-be-taken.ts';
 import { ephemeralRun, } from '../ephemeral-run.ts';
 import type { ProviderName, } from '../provider-records.ts';
 import type {
@@ -77,8 +78,15 @@ export async function execOverChain({
   },);
   return await withGcloudPlacement({
     operation: async function runExec(): ReturnType<Backend['exec']> {
+      /**
+       Host alias the record names.
+       */
+      const { host, } = routed.record;
       return await routed.provider
-        .exec(args,);
+        .exec({
+          ...args,
+          ...(host === undefined ? {} : { host, }),
+        },);
     },
     record: routed.record,
   },);
@@ -115,8 +123,15 @@ export async function pushOverChain({
   },);
   return await withGcloudPlacement({
     operation: async function runPush(): ReturnType<Backend['pushFile']> {
+      /**
+       Host alias the record names.
+       */
+      const { host, } = routed.record;
       return await routed.provider
-        .pushFile(args,);
+        .pushFile({
+          ...args,
+          ...(host === undefined ? {} : { host, }),
+        },);
     },
     record: routed.record,
   },);
@@ -153,8 +168,68 @@ export async function pullOverChain({
   },);
   return await withGcloudPlacement({
     operation: async function runPull(): ReturnType<Backend['pullFile']> {
+      /**
+       Host alias the record names.
+       */
+      const { host, } = routed.record;
       return await routed.provider
-        .pullFile(args,);
+        .pullFile({
+          ...args,
+          ...(host === undefined ? {} : { host, }),
+        },);
+    },
+    record: routed.record,
+  },);
+}
+
+/**
+ Saves a picture of a machine's screen reached through its record, naming the
+ host alias the record carries when the machine stands on a host computer.
+
+ @param ctx - virtual context
+
+ @param args - screenshot arguments
+
+ @returns the picture's local absolute path
+
+ @throws Error when the provider that holds the machine takes no screenshot
+
+ @example
+ ```ts
+ await screenshotOverChain({ args: { file: 'screen.png', name: 'dev-01' }, ctx });
+ ```
+ */
+export async function screenshotOverChain({
+  args,
+  ctx,
+}: {
+  readonly args: Parameters<NonNullable<Backend['screenshot']>>[0];
+  readonly ctx: VirtualContext;
+},): Promise<string> {
+  /**
+   Provider and record that reach the machine.
+   */
+  const routed = await routeFollowUp({
+    ctx,
+    name: args.name,
+    operation: 'screenshot',
+  },);
+  return await withGcloudPlacement({
+    operation: async function runScreenshot(): Promise<string> {
+      /**
+       Host alias the record names.
+       */
+      const { host, } = routed.record;
+      if (routed.provider
+        .screenshot
+        === undefined) {
+        throw new Error(noScreenshotOf(args.name,),);
+      }
+      return await routed.provider
+        .screenshot({
+          ...args,
+          ...(host === undefined ? {} : { host, }),
+        },);
     },
     record: routed.record,
   },);

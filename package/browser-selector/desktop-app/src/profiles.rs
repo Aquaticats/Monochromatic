@@ -145,7 +145,9 @@ fn group_profiles(path: &Path) -> Vec<(String, String)> {
         return Vec::new();
     };
     // Open the copy in read-only mode so a missing store stays missing.
-    let Ok(connection) = Connection::open_with_flags(&copied.path, OpenFlags::SQLITE_OPEN_READ_ONLY) else {
+    let Ok(connection) =
+        Connection::open_with_flags(&copied.path, OpenFlags::SQLITE_OPEN_READ_ONLY)
+    else {
         return Vec::new();
     };
     let Ok(mut statement) = connection.prepare("SELECT name, path FROM Profiles") else {

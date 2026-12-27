@@ -23,7 +23,8 @@ import {
   AWS_UBUNTU_PUBLISHER,
 } from './machine-settings.ts';
 import { isRefusedWith, } from './aws-call-refusals.ts';
-import { runAws, } from './runner.ts';
+import { readAws, } from './read-aws.ts';
+import { writeAws, } from './write-aws.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -48,7 +49,7 @@ export async function awsSecurityGroupIds(region: string,): Promise<readonly str
   return textsOfList({
     field: 'GroupId',
     key: 'SecurityGroups',
-    value: await runAws({
+    value: await readAws({
       args: [
         'ec2',
         'describe-security-groups',
@@ -75,7 +76,7 @@ async function ensureDefaultNetwork(region: string,): Promise<string> {
   const [standing,] = textsOfList({
     field: 'VpcId',
     key: 'Vpcs',
-    value: await runAws({
+    value: await readAws({
       args: [
         'ec2',
         'describe-vpcs',
@@ -97,7 +98,7 @@ async function ensureDefaultNetwork(region: string,): Promise<string> {
       'Vpc',
       'VpcId',
     ],
-    value: await runAws({
+    value: await writeAws({
       args: [
         'ec2',
         'create-default-vpc',
@@ -136,7 +137,7 @@ export async function ensureAwsSecurityGroup(region: string,): Promise<string> {
   try {
     return requiredText({
       path: ['GroupId',],
-      value: await runAws({
+      value: await writeAws({
         args: [
           'ec2',
           'create-security-group',
@@ -195,7 +196,7 @@ export async function newestUbuntuImage(region: string,): Promise<string> {
   /**
    The newest image listed.
    */
-  const image = newestImageOf(await runAws({
+  const image = newestImageOf(await readAws({
     args: [
       'ec2',
       'describe-images',

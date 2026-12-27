@@ -37,7 +37,15 @@ const FIREFOX_PROGRAMS: [&str; 1] = ["firefox"];
 const ARMOR_ALLOWED_CONFIG_PARENT: [&str; 2] = [".config", "mozilla"];
 
 /// Preferences written into the throwaway Firefox profile to keep it off the network.
-const FIREFOX_USER_PREFS: &str = r#"user_pref("browser.shell.checkDefaultBrowser", false);
+///
+/// `termsofuse.bypassNotification` turns off the Terms of Use modal that official Firefox builds show on a fresh
+/// profile (`browser/app/profile/firefox.js` in mozilla-firefox/firefox,
+/// read 2026-12-26);
+/// non-official builds set it
+/// true by default.
+/// Without it the modal takes focus and Orca speaks `Welcome to Firefox` instead of the page.
+const FIREFOX_USER_PREFS: &str = r#"user_pref("termsofuse.bypassNotification", true);
+user_pref("browser.shell.checkDefaultBrowser", false);
 user_pref("browser.startup.homepage_override.mstone", "ignore");
 user_pref("datareporting.policy.dataSubmissionEnabled", false);
 user_pref("toolkit.telemetry.enabled", false);
@@ -76,11 +84,7 @@ fn a_real_orca_speaks_a_firefox_page() -> Result<()> {
     let profile_path = parent.join(format!("nws-orca-firefox-{}", std::process::id()));
     let profile = CreatedDirectory::create(
         profile_path,
-        if parent_existed {
-            None
-        } else {
-            Some(parent)
-        },
+        if parent_existed { None } else { Some(parent) },
     )?;
     let prefs = FIREFOX_USER_PREFS
         .replace("__PROXY_HOST__", BLOCKED_PROXY_HOST)
@@ -116,8 +120,7 @@ fn a_real_orca_speaks_a_firefox_page() -> Result<()> {
     let outcome = (|| -> Result<()> {
         wait_for_ping(&socket, &mut session)?;
         wait_for_window_title(&socket, &mut session, PAGE_TITLE_SPOKEN)?;
-        let transcript =
-            read_speech_until(&socket, &[PAGE_TITLE_SPOKEN, FOCUSED_CONTROL_SPOKEN])?;
+        let transcript = read_speech_until(&socket, &[PAGE_TITLE_SPOKEN, FOCUSED_CONTROL_SPOKEN])?;
         assert!(
             transcript.contains(PAGE_TITLE_SPOKEN),
             "the Firefox page title was not spoken: {transcript}"

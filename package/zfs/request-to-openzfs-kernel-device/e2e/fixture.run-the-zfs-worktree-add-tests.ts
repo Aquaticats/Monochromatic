@@ -73,7 +73,15 @@ export const asRoot = [
   'a_dirty_checkout_is_restored_to_the_commit_the_add_asks_for',
   'a_dirty_checkout_add_counts_the_git_listings_it_starts',
   'unfinished_add::an_add_cut_off_after_its_clean_step_settles_by_itself',
+  'unfinished_add::a_typed_add_takes_the_claim_from_a_held_try_and_finishes',
+  'unfinished_add::an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way',
   'unfinished_add::a_typed_removal_succeeds_while_a_try_to_settle_is_held_open',
+  'claims_and_kept::a_held_copies_fill_killed_around_the_exchange_is_finished',
+  'claims_and_kept::a_persons_edit_during_a_repeated_adds_comparison_keeps_the_tree',
+  'claims_and_kept::a_persons_edit_in_a_held_copies_resumed_fill_keeps_the_tree',
+  'claims_and_kept::an_unchanged_held_copies_killed_fill_is_finished',
+  'claims_and_kept::a_whole_worktree_recorded_cloned_keeps_a_persons_edit',
+  'claims_and_kept::a_whole_worktree_recorded_cloned_is_recorded_filled',
   'a_write_between_the_capture_and_the_snapshot_still_makes_a_clone',
   'a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason',
   'a_commit_in_the_live_checkout_between_the_snapshot_and_the_proof_refuses_nothing',
@@ -82,7 +90,18 @@ export const asRoot = [
   'an_edit_of_a_tracked_file_between_the_snapshot_and_the_proof_refuses_nothing',
   'old_roots_and_kills::a_root_half_without_the_request_ends_in_todays_order_and_says_so',
   'old_roots_and_kills::a_root_half_that_refuses_the_request_ends_in_todays_order_and_destroys_only_its_own',
-  'old_roots_and_kills::a_root_half_that_never_answers_keeps_the_clone_and_snapshot_and_says_why',
+  'old_roots_and_kills::a_kill_after_the_silent_root_checkout_then_the_same_add_and_remove_finish',
+  'old_roots_and_kills::a_kill_at_each_way_back_stop_then_the_same_add_and_remove_leave_nothing',
+  'old_roots_and_kills::a_kill_at_the_snapshot_settled_by_the_service_then_added_and_removed_ends_clean',
+  'old_roots_and_kills::a_record_as_alpha_147_left_it_is_added_again_and_removed_clean',
+  'old_roots_and_kills::a_refused_snapshot_destroy_on_the_way_back_leaves_a_record_the_next_add_and_remove_finish',
+  'old_roots_and_kills::a_retry_settle_stopped_between_its_writes_is_finished_by_the_next_add',
+  'old_roots_and_kills::a_retry_settle_stopped_between_its_writes_is_removed_by_git_worktree_remove',
+  'old_roots_and_kills::a_root_half_that_never_answers_finishes_with_gits_own_checkout_and_leaves_the_clone_to_the_service',
+  'old_roots_and_kills::the_same_add_after_leaving_clone_set_aside_keeps_a_person_file_and_completes_the_folder',
+  'old_roots_and_kills::the_same_add_after_the_leaving_clone_checkout_keeps_person_work',
+  'old_roots_and_kills::the_same_add_after_the_proof_fallback_before_checkout_keeps_a_person_file_and_completes_the_folder',
+  'old_roots_and_kills::the_same_add_after_the_proof_fallback_checkout_keeps_person_work',
   'old_roots_and_kills::a_capture_refused_from_the_snapshot_takes_todays_order_after_the_file_is_mended',
   'old_roots_and_kills::a_resumed_add_without_a_capture_refuses_and_keeps_the_worktree_file',
   'old_roots_and_kills::giving_up_keeps_a_foreign_clone_and_snapshot_of_the_same_names_and_says_so',
@@ -176,15 +195,18 @@ export const allowedNotRun: readonly {
     step: 'zfs-add-arm-account',
   },
   {
-    name: splitArms[0].name,
+    name: splitArms[0]
+      .name,
     step: 'zfs-add-boot-before',
   },
   {
-    name: splitArms[1].name,
+    name: splitArms[1]
+      .name,
     step: 'zfs-add-power-before',
   },
   {
-    name: splitArms[2].name,
+    name: splitArms[2]
+      .name,
     step: 'zfs-add-log-draft-before',
   },
 ];
@@ -207,7 +229,10 @@ export function allowedNotRunWithMissingStep(stepNames: ReadonlySet<string>,): r
     .filter(function noSuchStep({ step, },): boolean {
       return !stepNames.has(step,);
     },)
-    .map(function say({ name, step, },): string {
+    .map(function say({
+      name,
+      step,
+    },): string {
       return `the test ${name} is allowed to skip for step ${step}, which this recipe has no step for`;
     },);
 }
@@ -259,7 +284,8 @@ function everyTestIsNamedAndRan({
    */
   const allowedWords = allowed.map(function word({ name, step, },): string {
     return `${name}=${step}`;
-  },).join(' ',);
+  },)
+    .join(' ',);
   return [
     `awk -v named='${named}' -v allowed='${allowedWords}' '`,
     'BEGIN { count = split(allowed, pairs, " "); for (i = 1; i <= count; i++) { split(pairs[i], pair, "="); elsewhere[pair[1]] = pair[2] } }',

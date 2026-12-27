@@ -6,9 +6,9 @@ use super::AudibleSpeechService;
 /// Imports the private capture seam that runs the real recording module.
 use crate::speech_capture::SpeechCapture;
 
+use crate::helper_process_lifetime::supervisor_program;
 /// Imports the host program locators used by the private server seam.
 use crate::speech_capture::find_speech_dispatcher;
-use crate::helper_process_lifetime::supervisor_program;
 
 /// Imports reading and writing traits for the fake SSIP server.
 use std::io::{
@@ -73,7 +73,9 @@ enum FakeReplyMode {
 
 /// Locks the fake server's request list.
 fn lock_requests(requests: &Mutex<Vec<String>>) -> MutexGuard<'_, Vec<String>> {
-    return requests.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    return requests
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
 }
 
 /// Writes one fake server reply and flushes it.
@@ -84,7 +86,9 @@ fn write_reply(
     stream
         .write_all(text.as_bytes())
         .context("writing a fake speech service reply")?;
-    return stream.flush().context("flushing a fake speech service reply");
+    return stream
+        .flush()
+        .context("flushing a fake speech service reply");
 }
 
 /// Reads one line from the fake server's client and records it.
@@ -203,7 +207,8 @@ impl FakeSpeechService {
         {
             return Err(error).context("removing a stale fake speech service socket");
         }
-        let listener = UnixListener::bind(&socket).context("binding a fake speech service socket")?;
+        let listener =
+            UnixListener::bind(&socket).context("binding a fake speech service socket")?;
         listener
             .set_nonblocking(true)
             .context("making the fake speech service listener nonblocking")?;
@@ -293,7 +298,9 @@ fn a_refused_handshake_names_the_speech_service() -> Result<()> {
     };
     let message = format!("{error:#}");
     assert!(message.contains("user speech service"), "{message}");
-    let socket_path = address.strip_prefix("unix_socket:").unwrap_or(address.as_str());
+    let socket_path = address
+        .strip_prefix("unix_socket:")
+        .unwrap_or(address.as_str());
     assert!(message.contains(socket_path), "{message}");
     assert!(message.contains("303 ERR CLIENT NAME REFUSED"), "{message}");
     let _requests = fake.finish()?;

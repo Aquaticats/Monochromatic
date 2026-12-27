@@ -31,6 +31,9 @@
 > The `toolchain:<word>` tasks of `mise.toml` are now `chromapm:<word>`
 > (2026-12-14 `f6f0e0ef8b`;
 > noted 2026-12-15T18:59:01-05:00).
+> The `.mjs` scripts of `package/music-player/truepeak-core.bench/analysis` are `.ts` files since 2026-12-26
+> (`c09eb8254ee`),
+> and `baseline.mjs` and `bones-validate.mjs` there are gone (`ee890f39dfe`).
 
 ## Task (user instructions)
 

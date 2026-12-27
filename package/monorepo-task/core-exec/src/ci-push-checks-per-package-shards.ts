@@ -254,6 +254,26 @@ export function shardMatrixOf({ shards, }: { readonly shards: number; },): strin
 }
 
 /**
+ The matrix of a check that takes one Namespace machine for everything the plan selected.
+
+ The leg says so in `namespace`, which the job's `runs-on` and its last step read.
+
+ @returns one JSON line holding the matrix's one leg as an array
+
+ @example
+ ```ts
+ namespaceMachineMatrix(); // '[{"shard":1,"shards":1,"namespace":true}]'
+ ```
+ */
+export function namespaceMachineMatrix(): string {
+  return JSON.stringify([{
+    shard: 1,
+    shards: 1,
+    namespace: true,
+  },],);
+}
+
+/**
  The matrix of a check whose job runs its packages one after another, which is one shard whatever the list holds.
 
  @returns the matrix

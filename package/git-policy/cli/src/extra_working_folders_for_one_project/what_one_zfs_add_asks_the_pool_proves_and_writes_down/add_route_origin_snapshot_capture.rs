@@ -23,8 +23,8 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use std::path::Path;
 use std::path::PathBuf;
 use super::add_route_steps_snapshot_and_capture::snapshot_and_inventory;
-use super::add_route_steps_snapshot_and_capture::write_the_capture;
-use super::add_route_steps_snapshot_and_capture::object_format_of;
+use super::add_route_steps_capture_before_the_snapshot::write_the_capture;
+use super::add_route_steps_capture_before_the_snapshot::object_format_of;
 
 /// What:
 ///  Read the frozen capture from the origin snapshot's read-only mount,

@@ -27,6 +27,30 @@ use std::ffi::OsString;
 /// ```
 use std::path::Path;
 
+/// The identity of this program's build,
+/// from the library.
+/// What:
+///     A fixed text the build script made from the sources.
+/// Why:
+///     A request from a program of this build starts with the same text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BUILD_ID } from '@monochromatic-dev/browser-selector/identity-of-this-build';
+/// ```
+use browser_selector::identity_of_this_build::BUILD_ID;
+/// The window and what it shows,
+/// from the library.
+/// What:
+///     `browser_selector::picker_window` is the shared window module.
+/// Why:
+///     The request's arguments are read here and the reading is handed to the event loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as pickerWindow from '@monochromatic-dev/browser-selector/picker-window';
+/// ```
+use browser_selector::picker_window;
 /// One end of a conversation.
 /// What:
 ///     `Connection` of the library's connection module.
@@ -137,30 +161,6 @@ use browser_selector_shared_by_client_and_server::requests_and_answers_of_client
 /// import { isOfBuild } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
 use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::is_of_build;
-/// The identity of this program's build,
-/// from the library.
-/// What:
-///     A fixed text the build script made from the sources.
-/// Why:
-///     A request from a program of this build starts with the same text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { BUILD_ID } from '@monochromatic-dev/browser-selector/identity-of-this-build';
-/// ```
-use browser_selector::identity_of_this_build::BUILD_ID;
-/// The window and what it shows,
-/// from the library.
-/// What:
-///     `browser_selector::picker_window` is the shared window module.
-/// Why:
-///     The request's arguments are read here and the reading is handed to the event loop.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as pickerWindow from '@monochromatic-dev/browser-selector/picker-window';
-/// ```
-use browser_selector::picker_window;
 
 /// The events of the windows,
 /// from the file beside this one.
@@ -242,14 +242,19 @@ fn accept(
             .name(format!("request {this_number}"))
             .spawn(move || {
                 // `if let Err(error) = ...` writes a line when the conversation ended in a failure.
-                if let Err(error) =
-                    converse(this_number, connection, &stop_for_thread, &session_for_thread)
-                {
+                if let Err(error) = converse(
+                    this_number,
+                    connection,
+                    &stop_for_thread,
+                    &session_for_thread,
+                ) {
                     write_line(&format!("picker server: request {this_number}: {error:#}"));
                 }
             });
         if let Err(error) = spawned {
-            write_line(&format!("picker server: request {this_number}: no thread: {error}"));
+            write_line(&format!(
+                "picker server: request {this_number}: no thread: {error}"
+            ));
         }
     });
     // What:     A failure of accepting ends it; the server then leaves once its windows are closed.
@@ -314,7 +319,9 @@ fn converse(
     let request = Request::from_fields(fields)?;
     // `!=` compares the two texts.
     if request.desktop_session != *desktop_session {
-        write_line(&format!("picker server: request {number}: from another desktop session"));
+        write_line(&format!(
+            "picker server: request {number}: from another desktop session"
+        ));
         return refuse(connection, &Answer::OtherDesktopSession);
     }
     // What:     `picker_window::read(&request.arguments, Path::new(&request.current_folder))` resolves the argument
@@ -428,6 +435,8 @@ fn hand_over(event: impl FnOnce() + Send + 'static) {
     // try { mainThread.postMessage(event); } catch { writeLine(...); }
     // ```
     if let Err(error) = slint::invoke_from_event_loop(event) {
-        write_line(&format!("picker server: an event could not be handed over: {error}"));
+        write_line(&format!(
+            "picker server: an event could not be handed over: {error}"
+        ));
     }
 }

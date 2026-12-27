@@ -14,8 +14,6 @@
 //! import { runInFixture, runShellCommand } from './run-fixture-program.ts';
 //! ```
 
-/// Import bounded failures.
-use crate::bounded_tool_error::BoundedToolError;
 /// Import the shared command options and runners.
 use crate::bounded_tool_command::{
     run_bounded_command,
@@ -28,6 +26,8 @@ use crate::bounded_tool_command_options::{
     OutputTarget,
     StandardInput,
 };
+/// Import bounded failures.
+use crate::bounded_tool_error::BoundedToolError;
 /// Import the disposable fixture layout.
 use crate::bounded_tool_fixture_directory::BoundedToolFixture;
 /// Import fixture reading helpers.
@@ -46,17 +46,17 @@ use crate::claim_identity_process_limits::{
     mentions_process_limit,
     process_limit_message,
 };
+/// Import ordered environment entries.
+use std::collections::BTreeMap;
 /// Import owned arguments.
 use std::ffi::OsString;
+/// Import file and directory reading.
+use std::fs;
 /// Import path types for programs and working directories.
 use std::path::{
     Path,
     PathBuf,
 };
-/// Import file and directory reading.
-use std::fs;
-/// Import ordered environment entries.
-use std::collections::BTreeMap;
 /// Import the ceiling duration.
 use std::time::Duration;
 
@@ -232,8 +232,7 @@ fn finish_call(
     let stdout: String = output.standard_output_text();
     let stderr: String = output.standard_error_text();
     if status != 0 && mentions_process_limit(stderr.as_str()) {
-        let limit: String =
-            process_limit_message(program_label, Path::new("/proc"), CGROUP_ROOT);
+        let limit: String = process_limit_message(program_label, Path::new("/proc"), CGROUP_ROOT);
         return Err(BoundedToolError::tooling(format!(
             "{limit} The program wrote: {}",
             stderr.trim()

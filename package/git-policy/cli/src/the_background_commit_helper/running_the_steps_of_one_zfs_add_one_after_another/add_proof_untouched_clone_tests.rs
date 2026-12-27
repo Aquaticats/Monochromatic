@@ -3,7 +3,7 @@
 //!  The pool is a stand-in that answers a number a control states;
 //!  the live pool's answers are the guest controls' of `binary_zfs_add_guest_tests.rs`.
 
-use super::the_copy_holds_what_it_was_made_with;
+use super::super::add_proof_shown_untouched::the_copy_holds_what_it_was_made_with;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_proof_clone_written_record::{
     ReadsWrittenSpace,
     record_the_written_space_of_a_new_clone,
@@ -187,5 +187,37 @@ fn the_record_goes_with_the_adds_other_records() {
         .expect("the record is written");
     remove_capture(home.as_path(), "one");
     assert!(!path.exists());
+    remove(home.as_path());
+}
+
+/// A read that could not show the mounted copy untouched after a command asked the try to let go
+/// answers that word alone instead of going on to the comparison.
+#[test]
+fn a_copy_not_shown_untouched_while_the_try_lets_go_answers_the_word() {
+    use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
+        GAVE_WAY,
+        ask_to_give_way,
+        give_way_if_asked,
+        watch_for_the_word,
+    };
+    let home: PathBuf = fixture("untouched-word-bare");
+    watch_for_the_word(Some((home.as_path(), "topic")));
+    ask_to_give_way(home.as_path(), "topic").expect("the word writes");
+    assert_eq!(give_way_if_asked(), Err(String::from(GAVE_WAY)));
+    let reason: String = String::from(GAVE_WAY);
+    let answered: String = match super::a_changed_copy_not_shown(
+        reason.clone(),
+        "topic",
+        super::EveryEntry::MayBeRead,
+    ) {
+        Ok(_) => String::from("the try went on instead of answering the word"),
+        Err(refusal) => refusal.message,
+    };
+    watch_for_the_word(Some((home.as_path(), "topic")));
+    watch_for_the_word(None);
+    assert_eq!(
+        answered, reason,
+        "the word stands alone when the mounted copy is not shown untouched"
+    );
     remove(home.as_path());
 }

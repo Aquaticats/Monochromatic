@@ -28,6 +28,7 @@ import {
   pullOverChain,
   pushOverChain,
   runOverChain,
+  screenshotOverChain,
   shellOverChain,
   sizesOverChain,
   updateOverChain,
@@ -114,6 +115,12 @@ export function createAsksEachPlaceInTurnBackend(deps: AsksEachPlaceInTurnDeps =
         ctx,
       },);
     },
+    screenshot: async function screenshot(args,) {
+      return await screenshotOverChain({
+        args,
+        ctx,
+      },);
+    },
     runCommit: async function runCommit(args,) {
       /**
        Outcome the core answered, naming the provider that ran.
@@ -197,6 +204,17 @@ export {
   offerPriceLine,
 } from './create-offer-lines.ts';
 export {
+  AUTO_HOST_BOUND_MS,
+  hostJobReason,
+  tryHostPlaces,
+  type HostPlace,
+  type HostPlaceReason,
+  type HostPlaces,
+  type HostPlacesAnswer,
+} from './host-places.ts';
+export { defaultHostPlaces, } from './host-places-default.ts';
+export { machineNameOfHost, } from './host-places-facts.ts';
+export {
   imageExclusions,
   type ImageExclusions,
 } from './image-exclusions.ts';
@@ -230,6 +248,7 @@ export {
   pullOverChain,
   pushOverChain,
   runOverChain,
+  screenshotOverChain,
   shellOverChain,
   sizesOverChain,
   updateOverChain,
