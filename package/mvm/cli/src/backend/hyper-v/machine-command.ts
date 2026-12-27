@@ -146,11 +146,17 @@ export async function runInMachine({
 export async function hyperVExec({
   host,
   name,
+  onStderr,
+  onStdout,
+  signal,
   standardInput = 'end',
   words,
 }: {
   readonly host?: string;
   readonly name: string;
+  readonly onStderr?: (chunk: Buffer,) => void;
+  readonly onStdout?: (chunk: Buffer,) => void;
+  readonly signal?: AbortSignal;
   readonly standardInput?: 'end' | 'forward';
   readonly words: readonly string[];
 },): Promise<ExecResult> {
@@ -169,6 +175,9 @@ export async function hyperVExec({
       alias,
       name,
       note,
+      ...(onStderr === undefined ? {} : { onStderr, }),
+      ...(onStdout === undefined ? {} : { onStdout, }),
+      ...(signal === undefined ? {} : { signal, }),
       standardInput,
       words,
     },);
@@ -183,14 +192,20 @@ export async function hyperVExec({
     alias,
     name,
     note,
+    ...(onStderr === undefined ? {} : { onStderr, }),
+    ...(onStdout === undefined ? {} : { onStdout, }),
     remoteCommand: guestCommandLine({ words, },),
+    ...(signal === undefined ? {} : { signal, }),
   },);
   return {
     exitCode: answer.exitCode,
     stderr: answer.stderr
       .toString('utf8',),
+    stderrBytes: answer.stderr,
     stdout: answer.stdout
       .toString('utf8',),
+    stdoutBytes: answer.stdout,
+    ...((onStderr === undefined) && (onStdout === undefined) ? {} : { streamed: true, }),
   };
 }
 
@@ -256,22 +271,17 @@ export async function hyperVStreamExec({
   },);
   if (isWindowsMachineNote(note,)) {
     /**
-     Captured Windows command result, forwarded as it is.
+     Windows command result whose streams were passed onward as they arrived.
      */
     const windowsResult = await windowsMachineExec({
       alias,
       name,
       note,
+      onStderr: writeStderrChunk,
+      onStdout: writeStdoutChunk,
+      ...(signal === undefined ? {} : { signal, }),
       words,
     },);
-    if (windowsResult.stdout
-      .length
-      > 0)
-      writeStdoutChunk(Buffer.from(windowsResult.stdout,),);
-    if (windowsResult.stderr
-      .length
-      > 0)
-      writeStderrChunk(Buffer.from(windowsResult.stderr,),);
     return windowsResult.exitCode;
   }
   /**

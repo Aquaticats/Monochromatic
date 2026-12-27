@@ -240,10 +240,69 @@ export function windowsMachineStartScript({ machineId, }: { readonly machineId: 
 //region Commands
 
 /**
+ Quotes one word for the command line Windows PowerShell 5.1 builds when it
+ passes a native program's arguments.
+
+ PowerShell 5.1 joins argument values with spaces and wraps a value in double
+ quotes only when it holds whitespace, never escaping a quote or a backslash
+ before the closing quote. The text built here is the value PowerShell must
+ pass so the program reads the word unchanged: quotes are backslash-escaped,
+ trailing backslashes doubled when PowerShell wraps the value, and an empty
+ word becomes two quote characters so PowerShell does not drop it.
+
+ @param word - one caller word
+
+ @returns the value to hand PowerShell as the native program's argument
+
+ @example
+ ```ts
+ windowsNativeArgumentText('a"b'); // 'a\\"b'
+ ```
+ */
+export function windowsNativeArgumentText(word: string,): string {
+  if (word === '')
+    return '""';
+  /**
+   Whether PowerShell wraps this value in double quotes, which it does when
+   the value holds whitespace.
+   */
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- one whitespace test over one caller word, no parsing
+  const wrapped = /\s/u.test(word,);
+  /**
+   Escaped text built so far.
+   */
+  let result = '';
+  /**
+   Backslashes seen since the last other character.
+   */
+  let backslashes = 0;
+  for (const character of word) {
+    if (character === '\\') {
+      backslashes += 1;
+      continue;
+    }
+    if (character === '"') {
+      result += '\\'.repeat((backslashes * 2) + 1) + '"';
+      backslashes = 0;
+      continue;
+    }
+    result += '\\'.repeat(backslashes) + character;
+    backslashes = 0;
+  }
+  result += '\\'.repeat(wrapped ? (backslashes * 2) : backslashes);
+  return result;
+}
+
+/**
  Builds the PowerShell script the caller's words become, matching the Windows
  machines on the other backends: one word is the whole line, several words are
- quoted as literal arguments to the first, a cmd command becomes `cmd.exe /c`,
- output is UTF-8, and an uncaught error prints on standard error and exits 1.
+ literal arguments to the first, a cmd command becomes `cmd.exe /c`, output is
+ UTF-8, and an uncaught error prints on standard error and exits 1.
+
+ When the first word names a native program, its arguments are handed to
+ PowerShell as text the program reads unchanged, including double quotes,
+ trailing backslashes and empty words; a PowerShell command or function gets
+ the words themselves.
 
  @param words - words the caller gave after `--`
 
@@ -282,13 +341,20 @@ export function windowsMachineCommandBody({ words, }: { readonly words: readonly
       : `& 'cmd.exe' '/c' ${powerShellSingleQuoted((cmdMatch.groups
         ?.rest
         ?? ''),)}`)
-    : `& ${[
-      only,
-      ...rest,
-    ].map(function quoted(word,) {
-      return powerShellSingleQuoted(word,);
-    },)
-      .join(' ',)}`;
+    : [
+      `$mvmCommandName = ${powerShellSingleQuoted(only,)}`,
+      `$mvmArguments = @(${rest.map(function quoted(word,) {
+        return powerShellSingleQuoted(word,);
+      },)
+        .join(', ')})`,
+      `$mvmNativeArguments = @(${rest.map(function nativeQuoted(word,) {
+        return powerShellSingleQuoted(windowsNativeArgumentText(word,),);
+      },)
+        .join(', ')})`,
+      '$mvmCommand = Get-Command -Name $mvmCommandName -ErrorAction Stop',
+      'if ($mvmCommand.CommandType -eq \'Application\') { & $mvmCommand.Path @mvmNativeArguments } else { & $mvmCommandName @mvmArguments }',
+    ]
+      .join('\n',);
   return [
     '$ProgressPreference = \'SilentlyContinue\'',
     '$OutputEncoding = New-Object System.Text.UTF8Encoding($false)',

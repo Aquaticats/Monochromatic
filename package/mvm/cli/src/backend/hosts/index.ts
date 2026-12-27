@@ -38,6 +38,8 @@ export {
   hostConnectionBroke,
   hostWasNeverSent,
   runHostSsh,
+  runHostSshStream,
+  type HostSshStreamAnswer,
 } from './ssh-client.ts';
 export {
   askHostConnection,
@@ -45,6 +47,7 @@ export {
   HostConnectionBrokeError,
   HostNoAnswerError,
   runOnHost,
+  runOnHostLines,
   type HostCommandAnswer,
 } from './ssh-command-run.ts';
 export {

@@ -262,11 +262,13 @@ export {
   windowsMachineCommandBody,
   windowsMachineCreateScript,
   windowsMachineStartScript,
+  windowsNativeArgumentText,
 } from './windows-machine-scripts.ts';
 export {
   windowsMachineDirectScript,
   windowsMachineExecScript,
   windowsMachineRenameScript,
+  windowsMachineStopScript,
 } from './windows-machine-guest-scripts.ts';
 export {
   dataLinesText,
@@ -281,11 +283,17 @@ export {
 } from './windows-machine-wait.ts';
 export { registerMachineDeadline, } from './windows-machine-deadline.ts';
 export {
+  WINDOWS_MACHINE_EXEC_RETRY_DELAY_ENV,
+  WINDOWS_MACHINE_EXEC_START_TIMEOUT_ENV,
+  WindowsMachineCommandLostError,
   windowsMachineExec,
   windowsMachineMarkerOf,
   windowsMachinePullFile,
   windowsMachinePushFile,
 } from './windows-machine-host.ts';
+export {
+  runWindowsMachineHostScriptLines,
+} from './windows-machine-host-script.ts';
 export { hyperVScreenshot, } from './screenshot.ts';
 export {
   hyperVScreenScript,

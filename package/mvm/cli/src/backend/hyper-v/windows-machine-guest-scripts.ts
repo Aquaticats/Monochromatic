@@ -149,8 +149,10 @@ export function windowsMachineRenameScript({
 
 /**
  PowerShell that runs one command in the guest through PowerShell Direct and
- prints its exit code and both streams as base64 text, keeping every byte
- including the last newline.
+ prints its progress lines while it runs: `S <pid>` once the command started,
+ `O <base64>` and `E <base64>` for each chunk of its standard output and error
+ as it arrives, and `X <exit code>` at its end, keeping every byte including
+ the last newline and long lines.
 
  @param machineId - Hyper-V identifier of the machine
 
@@ -185,8 +187,9 @@ export function windowsMachineExecScript({
     '$mvmForwarded = [Console]::In.ReadToEnd().Trim()',
     `$mvmBody = ${powerShellSingleQuoted(encodedBody,)}`,
     'try {',
-    '  $mvmResult = Invoke-Command -Session $mvmSession -ArgumentList $mvmBody, $mvmForwarded -ScriptBlock {',
+    '  Invoke-Command -Session $mvmSession -ArgumentList $mvmBody, $mvmForwarded -ScriptBlock {',
     '    param($EncodedBody, $InputBase64)',
+    '    $ErrorActionPreference = \'Stop\'',
     '    $psi = New-Object System.Diagnostics.ProcessStartInfo',
     '    $psi.FileName = \'powershell.exe\'',
     '    $psi.Arguments = \'-NoProfile -NonInteractive -EncodedCommand \' + $EncodedBody',
@@ -195,21 +198,83 @@ export function windowsMachineExecScript({
     '    $psi.RedirectStandardError = $true',
     '    $psi.RedirectStandardInput = $true',
     '    $psi.CreateNoWindow = $true',
-    '    $p = [System.Diagnostics.Process]::Start($psi)',
-    '    if ($InputBase64) { $inBytes = [Convert]::FromBase64String($InputBase64); $p.StandardInput.BaseStream.Write($inBytes, 0, $inBytes.Length); $p.StandardInput.BaseStream.Flush() }',
-    '    $p.StandardInput.Close()',
-    '    $out = New-Object System.IO.MemoryStream',
-    '    $err = New-Object System.IO.MemoryStream',
-    '    $outTask = $p.StandardOutput.BaseStream.CopyToAsync($out)',
-    '    $errTask = $p.StandardError.BaseStream.CopyToAsync($err)',
-    '    $p.WaitForExit()',
-    '    $outTask.Wait()',
-    '    $errTask.Wait()',
-    '    return [pscustomobject]@{ Code = $p.ExitCode; Out = [Convert]::ToBase64String($out.ToArray()); Err = [Convert]::ToBase64String($err.ToArray()) }',
-    '  }',
-    '  Write-Output ("MVM_EXIT " + $mvmResult.Code)',
-    '  Write-Output ("MVM_OUT " + $mvmResult.Out)',
-    '  Write-Output ("MVM_ERR " + $mvmResult.Err)',
+    '    $mvmChild = [System.Diagnostics.Process]::Start($psi)',
+    '    Write-Output ("S " + $mvmChild.Id)',
+    '    if ($InputBase64) { $mvmInBytes = [Convert]::FromBase64String($InputBase64); $mvmChild.StandardInput.BaseStream.Write($mvmInBytes, 0, $mvmInBytes.Length); $mvmChild.StandardInput.BaseStream.Flush() }',
+    '    $mvmChild.StandardInput.Close()',
+    '    $mvmOutStream = $mvmChild.StandardOutput.BaseStream',
+    '    $mvmErrStream = $mvmChild.StandardError.BaseStream',
+    '    $mvmOutBuf = New-Object byte[] 8192',
+    '    $mvmErrBuf = New-Object byte[] 8192',
+    '    $mvmOutTask = $mvmOutStream.ReadAsync($mvmOutBuf, 0, 8192)',
+    '    $mvmErrTask = $mvmErrStream.ReadAsync($mvmErrBuf, 0, 8192)',
+    '    $mvmOutDone = $false',
+    '    $mvmErrDone = $false',
+    '    try {',
+    '      while ((-not $mvmOutDone) -or (-not $mvmErrDone)) {',
+    '        $mvmTasks = @()',
+    '        if (-not $mvmOutDone) { $mvmTasks += $mvmOutTask }',
+    '        if (-not $mvmErrDone) { $mvmTasks += $mvmErrTask }',
+    '        $mvmIndex = [System.Threading.Tasks.Task]::WaitAny([System.Threading.Tasks.Task[]]$mvmTasks, 100)',
+    '        if ($mvmIndex -lt 0) { continue }',
+    '        $mvmTask = $mvmTasks[$mvmIndex]',
+    '        if ([object]::ReferenceEquals($mvmTask, $mvmOutTask)) {',
+    '          $mvmRead = $mvmOutTask.Result',
+    '          if ($mvmRead -le 0) { $mvmOutDone = $true } else {',
+    '            Write-Output ("O " + [Convert]::ToBase64String($mvmOutBuf, 0, $mvmRead))',
+    '            $mvmOutTask = $mvmOutStream.ReadAsync($mvmOutBuf, 0, 8192)',
+    '          }',
+    '        } else {',
+    '          $mvmRead = $mvmErrTask.Result',
+    '          if ($mvmRead -le 0) { $mvmErrDone = $true } else {',
+    '            Write-Output ("E " + [Convert]::ToBase64String($mvmErrBuf, 0, $mvmRead))',
+    '            $mvmErrTask = $mvmErrStream.ReadAsync($mvmErrBuf, 0, 8192)',
+    '          }',
+    '        }',
+    '      }',
+    '      $mvmChild.WaitForExit()',
+    '      Write-Output ("X " + $mvmChild.ExitCode)',
+    '    } finally {',
+    '      if (-not $mvmChild.HasExited) { try { $mvmChild.Kill() } catch {} }',
+    '    }',
+    '  } | ForEach-Object { [Console]::Out.WriteLine($_); [Console]::Out.Flush() }',
+    '} finally {',
+    `  ${sessionCloseStatement()}`,
+    '}',
+    '',
+  ]
+    .join('\n',);
+}
+
+/**
+ PowerShell that ends one guest process by its identifier through PowerShell
+ Direct, used when this computer's interrupt ends a running command.
+
+ @param machineId - Hyper-V identifier of the machine
+
+ @param pid - guest process identifier that was started
+
+ @returns PowerShell statements
+
+ @example
+ ```ts
+ windowsMachineStopScript({ machineId: 'abc', pid: 4242 });
+ ```
+ */
+export function windowsMachineStopScript({
+  machineId,
+  pid,
+}: {
+  readonly machineId: string;
+  readonly pid: number;
+},): string {
+  return [
+    '# mvm-windows-stop',
+    '$ErrorActionPreference = \'Stop\'',
+    ...windowsSessionOpenStatements({ machineId, },),
+    'try {',
+    `  Invoke-Command -Session $mvmSession -ArgumentList ${String(pid,)} -ScriptBlock { param($mvmPid) Stop-Process -Id $mvmPid -Force -ErrorAction SilentlyContinue } -ErrorAction Stop | Out-Null`,
+    '  Write-Output \'STOPPED\'',
     '} finally {',
     `  ${sessionCloseStatement()}`,
     '}',

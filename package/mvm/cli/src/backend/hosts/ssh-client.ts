@@ -5,6 +5,7 @@
  @module
  */
 
+import { spawn, } from 'node:child_process';
 import {
   randomUUID,
 } from 'node:crypto';
@@ -134,6 +135,198 @@ export async function runHostSsh({
       timedOut: false,
     };
   }
+}
+
+/**
+ What one streaming `ssh` call answered.
+ */
+export type HostSshStreamAnswer = {
+  readonly status?: number;
+  readonly messages: string;
+  readonly stderr: string;
+  readonly aborted: boolean;
+  readonly receivedStdout: boolean;
+};
+
+/**
+ Runs one long-lived `ssh` call with no deadline, handing each completed line
+ of its standard output to a sink as it arrives, and keeping ssh's own
+ messages in a file of their own.
+
+ @param args - words after `ssh`'s own, leading words of the configured command included
+
+ @param folder - folder the messages' file stands in
+
+ @param input - text handed to its standard input, when any
+
+ @param onStdoutLine - sink receiving each completed line without its line ending
+
+ @param program - ssh program to run
+
+ @param signal - abort signal that stops the ssh process
+
+ @returns status, the client's messages, stderr and whether it was aborted
+
+ @example
+ ```ts
+ await runHostSshStream({ args: ['-T', 'a-host', 'true'], folder: '/a', onStdoutLine: () => {} });
+ ```
+ */
+export async function runHostSshStream({
+  program = 'ssh',
+  leading = [],
+  args,
+  folder,
+  input,
+  onStdoutLine,
+  signal,
+}: {
+  readonly program?: string;
+  readonly leading?: readonly string[];
+  readonly args: readonly string[];
+  readonly folder: string;
+  readonly input?: string;
+  readonly onStdoutLine: (line: string,) => void;
+  readonly signal?: AbortSignal;
+},): Promise<HostSshStreamAnswer> {
+  /**
+   File `ssh -E` appends its messages to.
+   */
+  const log = join(
+    folder,
+    `log-${randomUUID()}`,
+  );
+  /**
+   Removes the messages file when this scope ends.
+   */
+  await using cleanup = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        log,
+        { force: true, },
+      );
+    },
+  };
+  /**
+   Whether the abort signal ended this call.
+   */
+  const aborted = { flag: false, };
+  /**
+   Whether any standard output arrived already.
+   */
+  const received = { stdout: false, };
+  /**
+   Partial line waiting for its newline.
+   */
+  const pending = { text: '', };
+  /**
+   Standard error text received.
+   */
+  const stderrPieces: string[] = [];
+  /**
+   Child running ssh.
+   */
+  const child = spawn(
+    program,
+    [
+      ...leading,
+      '-E',
+      log,
+      ...args,
+    ],
+    {
+      stdio: [
+        input === undefined ? 'ignore' : 'pipe',
+        'pipe',
+        'pipe',
+      ],
+    },
+  );
+  if ((child.stdout === null) || (child.stderr === null))
+    throw new Error('the host ssh process has no pipes for its streams',);
+  /**
+   Hands one completed line to the sink.
+
+   @param line - line without its line ending
+   */
+  function emit(line: string,): void {
+    onStdoutLine(line.endsWith('\r',) ? line.slice(0, -1,) : line,);
+  }
+  child.stdout.setEncoding('utf8',);
+  child.stdout.on(
+    'data',
+    function got(chunk: string,): void {
+      received.stdout = true;
+      pending.text += chunk;
+      let newlineAt = pending.text.indexOf('\n',);
+      while (newlineAt !== (-1)) {
+        emit(pending.text.slice(0, newlineAt,),);
+        pending.text = pending.text.slice(newlineAt + 1,);
+        newlineAt = pending.text.indexOf('\n',);
+      }
+    },
+  );
+  child.stderr.setEncoding('utf8',);
+  child.stderr.on(
+    'data',
+    function got(chunk: string,): void {
+      stderrPieces.push(chunk,);
+    },
+  );
+  if ((input !== undefined) && (child.stdin !== null)) {
+    /* The child may close its input early; that is not this call's failure. */
+    child.stdin.on(
+      'error',
+      function ignored(): void {
+        // The host closed its input before the forwarded text ended.
+      },
+    );
+    child.stdin.end(input,);
+  }
+  /**
+   Turns this call around when the abort signal fires.
+   */
+  function onAbort(): void {
+    aborted.flag = true;
+    child.kill('SIGKILL',);
+  }
+  signal?.addEventListener(
+    'abort',
+    onAbort,
+    { once: true, },
+  );
+  if (signal?.aborted === true)
+    onAbort();
+  /**
+   Exit status Node reports when ssh closes.
+   */
+  const closed = await new Promise<number | undefined>(function closedPromise(resolve,) {
+    child.once(
+      'close',
+      function onClose(code: number | null,): void {
+        resolve(code ?? undefined,);
+      },
+    );
+    child.once(
+      'error',
+      function onError(): void {
+        resolve(undefined,);
+      },
+    );
+  },);
+  signal?.removeEventListener(
+    'abort',
+    onAbort,
+  );
+  if (pending.text !== '')
+    emit(pending.text,);
+  return {
+    ...(closed === undefined ? {} : { status: closed, }),
+    aborted: aborted.flag,
+    messages: await messagesIn(log,),
+    receivedStdout: received.stdout,
+    stderr: stderrPieces.join('',),
+  };
 }
 
 /**
