@@ -1,6 +1,5 @@
 //! What:
-//! The option table of podman 6.2.1 that this shadow reads to know which words are options and which are their
-//! values,
+//! The option table of podman 6.2.1 that this shadow reads to know which words are options and which are their values,
 //! for the global options and for the `run`,
 //! `create` and `build` commands.
 //! Why:

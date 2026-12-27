@@ -154,13 +154,10 @@ fn frange(
 }
 
 /// What:
-///     `fn has_flag(args: &[String], flag: &str) -> bool` checks whether any
-///     argument equals `flag`;
-///     `&[String]` borrows a slice and `&str` borrows
-///     the flag text.
+///     `fn has_flag(args: &[String], flag: &str) -> bool` checks whether any argument equals `flag`;
+///     `&[String]` borrows a slice and `&str` borrows the flag text.
 /// Why:
-///     The entry point tests several mode flags without the closures the
-///     closure rule reports.
+///     The entry point tests several mode flags without the closures the closure rule reports.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

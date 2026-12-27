@@ -3,8 +3,7 @@
 //! the lock against a second pass,
 //! Podman's containers,
 //! images and volumes,
-//! then the pause
-//! processes.
+//! then the pause processes.
 
 /// What:
 /// `use std::fs::File;` imports an open file.
@@ -230,8 +229,7 @@ const STATE_FOLDER_NAME: &str = "podman-lean";
 /// What:
 ///     `state_directory` is `$XDG_STATE_HOME/podman-lean`,
 ///     or `~/.local/state/podman-lean`,
-///     or nothing when neither
-///     variable is set.
+///     or nothing when neither variable is set.
 ///     `var_os` reads a variable of the environment;
 ///     `?` returns nothing at once when it is unset.
 /// Why:
@@ -261,8 +259,7 @@ pub fn state_directory() -> Option<PathBuf> {
 ///     also when the process is killed.
 /// Why:
 ///     A pass from the timer and one a person starts would otherwise both ask for the same removals,
-///     and the second
-///     would report as failures the things the first had removed.
+///     and the second would report as failures the things the first had removed.
 ///     The lock covers one account's pass and no more.
 ///
 /// In TS you'd write (pseudocode):
@@ -290,8 +287,7 @@ pub fn lock_the_pass(state: &Path) -> Result<Option<File>, String> {
 ///     that may change what it holds),
 ///     and answers its exit status.
 ///     `u8` is a small whole number (0 to 255),
-///     the width an
-///     exit status has;
+///     the width an exit status has;
 ///     its sibling `i32` would allow values the system cuts off.
 /// Why:
 ///     The whole program past its command line.

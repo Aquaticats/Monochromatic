@@ -35,6 +35,7 @@ use crate::build_stand_in::runtime_insertion_index;
 use crate::constants::{
     BUILD_STEP_RUNTIME_PATH,
     EXEC_FAILED_EXIT_CODE,
+    FOLDERS_WITHOUT_A_PATH,
     HTTP_PROXY_FALSE_OPTION,
     NOT_FOUND_EXIT_CODE,
     OWN_NAME,
@@ -105,8 +106,7 @@ use crate::this_account::{
 /// or an empty path when it cannot be read.
 /// Why:
 /// The PATH search skips every candidate that resolves to this path,
-/// which is how the link named `podman`
-/// finds the real podman behind it.
+/// which is how the link named `podman` finds the real podman behind it.
 fn own_real_path() -> PathBuf {
     if let Ok(executable) = env::current_exe() {
         if let Ok(resolved) = fs::canonicalize(&executable) {
@@ -179,14 +179,9 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         return EXEC_FAILED_EXIT_CODE;
     }
     let own: PathBuf = own_real_path();
-    let path_variable: Option<OsString> = env::var_os("PATH");
-    let Some(path_value) = &path_variable else {
-        eprintln!(
-            "{SHADOWED_NAME}-shadow: PATH is not set, so there is no list of folders to look for the real `{SHADOWED_NAME}` on; set PATH and run the command again"
-        );
-        return NOT_FOUND_EXIT_CODE;
-    };
-    let Some(real) = find_in_path(SHADOWED_NAME, path_value, &own, &skipped) else {
+    let path_value: OsString =
+        env::var_os("PATH").unwrap_or_else(|| return OsString::from(FOLDERS_WITHOUT_A_PATH));
+    let Some(real) = find_in_path(SHADOWED_NAME, &path_value, &own, &skipped) else {
         eprintln!("{SHADOWED_NAME}-shadow: no real {SHADOWED_NAME} found on PATH");
         return NOT_FOUND_EXIT_CODE;
     };

@@ -334,7 +334,7 @@ and no HTTP Range request appeared in the logs.
 
 ## Places where the repository could live
 
-**Written by Claude.**
+Written by Claude.
 Each option below was worked out to the point where a rule or a limit decides it.
 Costs are from the cited page or the repository record,
 not from a bill.
@@ -585,7 +585,7 @@ more pieces than a Pages site.
 
 ## One ranking of the places
 
-**Written by Claude.**
+Written by Claude.
 Ranked by how well each place serves a signed,
 updatable Flatpak repository tree for this project,
 not by what the project uses today.
@@ -626,7 +626,7 @@ Reasons between neighbours:
 
 ## Who holds the signing key
 
-**Written by Claude.**
+Written by Claude.
 The trial proved both the signing commands and a two-key overlap rotation;
 the question is custody and automation.
 
@@ -702,7 +702,7 @@ an overlap rotation to a new key is impossible without the old key.
 
 ### Ranking of the key choices
 
-**Written by Claude.**
+Written by Claude.
 
 1.  In a protected environment's secrets of the release workflow,
     with an offline encrypted backup.
@@ -779,11 +779,10 @@ no overlap rotation can be signed.
 [flatpak-builder-signing]: https://github.com/flatpak/flatpak-docs/blob/5a6b0c1df0921e503b75b2f6e4bdf335404c0989/docs/flatpak-builder.rst#L54-L72
 ## What the local Worker trial measures, 2026-12-26T05:37
 
-**Written by Claude.**
+Written by Claude.
 The trial is
 [`publish-and-update-flatpak-repository-trial.ts`](music-player-desktop-the-flatpak-repository-of-our-own-evidence/scripts/publish-and-update-flatpak-repository-trial.ts),
-run by `pants --no-pantsd run //:music-player-flatpak-repository-trial`
-on one rented machine.
+run by `pants --no-pantsd run //:music-player-flatpak-repository-trial` on one rented machine.
 It runs against `wrangler dev --local` on port 8787 and a logging proxy on port 8788,
 with a fresh bucket state for every cut scenario.
 Every figure below is seconds,
@@ -829,8 +828,7 @@ GETs and GET bytes from the proxy log.
   10,116 bytes.
 - Republishing version 3 uploaded 0 files (0 PUTs,
   16 GETs,
-  5,627 bytes) and said
-  `already holds`.
+  5,627 bytes) and said `already holds`.
 - Wrong signing key refused:
   status 1,
   0 s,
@@ -876,11 +874,9 @@ Flatpak 1.14.6,
 `common/flatpak-dir.c`:
 `flatpak_dir_remote_fetch_summary_index` fetches `summary.idx` at line 12331,
 computes its SHA-256,
-requests `summaries/<digest>.idx.sig` and falls back to `summary.idx.sig` at
-lines 12359 to 12367,
+requests `summaries/<digest>.idx.sig` and falls back to `summary.idx.sig` at lines 12359 to 12367,
 and calls `remote_verify_signature` at lines 12379 to 12382.
-`remote_verify_signature` calls `ostree_repo_gpg_verify_data` at
-`common/flatpak-dir.c:12225` and
+`remote_verify_signature` calls `ostree_repo_gpg_verify_data` at `common/flatpak-dir.c:12225` and
 `ostree_gpg_verify_result_require_valid_signature` at line 12231.
 On a mismatch the client gets the signature error;
 OSTree 2024.5 `src/libostree/ostree-gpg-verify-result.c:719` to `773`
@@ -893,8 +889,7 @@ only after verification at lines 12392 to 12396.
 
 ### The legacy summary pair
 
-OSTree 2024.5 `src/libostree/ostree-repo-pull.c` fetches `summary.sig` first
-at lines 4134 to 4149,
+OSTree 2024.5 `src/libostree/ostree-repo-pull.c` fetches `summary.sig` first at lines 4134 to 4149,
 and `summary` at lines 4192 to 4198,
 then verifies them together with `ostree_repo_verify_summary` at lines 4243 to 4245.
 If a new `summary.sig` is present with the old `summary`,
@@ -907,13 +902,12 @@ That is why the upload order puts `summary.idx.sig` before `summary.idx`,
 `summary.sig` before `summary`,
 and `repo/summary` last,
 and why the probe asks for `repo/summary`.
-In the trial the gap from `PUT /repo/summary.idx.sig` to `PUT /repo/summary.idx`
-was 24 ms (both publishes);
+In the trial the gap from `PUT /repo/summary.idx.sig` to `PUT /repo/summary.idx` was 24 ms (both publishes);
 no client fetched in that gap.
 
 ## The single Flatpak file updates itself, 2026-12-26T03:20:36-05:00
 
-**Written by Claude.**
+Written by Claude.
 
 The trial is
 [`trial-single-flatpak-file-updates-itself.ts`](music-player-desktop-the-flatpak-repository-of-our-own-evidence/scripts/trial-single-flatpak-file-updates-itself.ts),

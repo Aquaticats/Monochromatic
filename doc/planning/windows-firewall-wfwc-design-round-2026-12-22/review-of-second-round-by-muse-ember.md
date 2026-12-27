@@ -38,8 +38,7 @@ Checked for this review:
 
 - A service cannot draw the window itself.
   Microsoft's Interactive Services page says all services run in session 0,
-  and the supported pattern is a separate GUI application started in the user
-  session with `CreateProcessAsUser`,
+  and the supported pattern is a separate GUI application started in the user session with `CreateProcessAsUser`,
   talking back over IPC.
 - D says:
   "The service starts the window with administrator rights and applies the answer itself,"
@@ -181,8 +180,7 @@ Checked for this review:
   "An update template records the path with one version segment masked,"
   F1 then follows silently on that template plus signer.
   A re signed build by the same subject after a key compromise,
-  or a same subject signer
-  on a different program that happens to share the masked path shape,
+  or a same subject signer on a different program that happens to share the masked path shape,
   passes silently.
   F1 acknowledges this ("a person may never notice a silent let-through");
   D and E present the follow as pure benefit.
@@ -190,34 +188,27 @@ Checked for this review:
 ### Undo within one minute
 
 - The named adapter hole is real and only F closes it.
-  The package reads a rule's named interfaces (`backend_com_properties.rs:225`)
-  and never writes them back:
+  The package reads a rule's named interfaces (`backend_com_properties.rs:225`) and never writes them back:
   `write_rule` sets interface types and stops.
   So a delete plus recreate undo cannot restore such a rule exactly;
   `cli/src/cmd_change.rs:397` says so in the shipped code.
   F refuses that removal.
-  D and E claim undo for Windows rule deletes and edits
-  without mentioning the case,
+  D and E claim undo for Windows rule deletes and edits without mentioning the case,
   so their undo screens overclaim.
 - No design defines what a service made change does to the one minute slot.
   A folder sweep adding a rule,
   an update follow,
-  or a pop-up answer all happen
-  inside the same minute as a person's own change.
+  or a pop-up answer all happen inside the same minute as a person's own change.
   If the service writes the slot,
   the person's undo takes back the service's change instead.
   If it does not,
-  undo of a folder block that the sweep has since extended
-  restores a state the next sweep immediately overwrites.
+  undo of a folder block that the sweep has since extended restores a state the next sweep immediately overwrites.
   E2 alone notices the edge:
-  "A service update during that minute makes what
-  "the last change" means harder to keep clean."
+  "A service update during that minute makes what "the last change" means harder to keep clean."
   and then leaves it undecided.
 - Undo abandonment is also undefined in all six:
-  if the person starts `wfwc undo`
-  at second 55 and reads the confirmation for ten seconds,
-  no screen says whether
-  the minute is measured at the prompt,
+  if the person starts `wfwc undo` at second 55 and reads the confirmation for ten seconds,
+  no screen says whether the minute is measured at the prompt,
   at Enter,
   or at completion of a 266 rule restore.
   D's folder undo in particular deletes one rule at a time through the rename trick,
@@ -231,8 +222,7 @@ Checked for this review:
   "`home networks` names the rule's LocalSubnet remote address and private and domain profiles."
   LocalSubnet plus Private/Domain profiles also matches a café or office LAN
   whenever Windows classifies that network Private,
-  and excludes the person's own home
-  whenever Windows classifies it Public.
+  and excludes the person's own home whenever Windows classifies it Public.
   D ("lets in your home network",
   situation 6) and F make the same claim in worse words.
 - D's fact source line admits:
@@ -327,8 +317,7 @@ design by design:
 - E makes me learn a private vocabulary before my first success:
   every command needs a direction word (`internet` or `visitors`) that nothing in the situation teaches.
   Situation 1 then teaches it wrongly:
-  "wfwc allow ShareX visitors"
-  is offered as the example under a list of programs refused while going out.
+  "wfwc allow ShareX visitors" is offered as the example under a list of programs refused while going out.
 - F1's bare `wfwc` "shows refusals and waits for an answer",
   and its prompt "Type a number,
   then a to allow or b to block."
@@ -338,14 +327,12 @@ design by design:
   "To allow one,
   copy its full path after:
   wfwc allow" and "Copy one full path into:
-  wfwc allow "<path>""
-  Pasting into a terminal window is itself undiscoverable knowledge,
+  wfwc allow "<path>"" Pasting into a terminal window is itself undiscoverable knowledge,
   and quoting errors inside a long path are undetectable to me.
 - D2 interrogates me:
   "a allow   b block and stop asking   Enter decide later   q quit:
   a" repeated per program,
-  then asks me to confirm a batch whose first answer I gave
-  several questions ago and can no longer see.
+  then asks me to confirm a batch whose first answer I gave several questions ago and can no longer see.
 
 ### The three worst screens, rewritten
 
@@ -381,8 +368,7 @@ Type n to stop here, or run the command above yourself.
 
 Worst three,
 F2 situation 1 and 2 together,
-which make the person carry a 90 character path
-between two commands.
+which make the person carry a 90 character path between two commands.
 Rewrite using the refusal it already found:
 
 ```text
@@ -412,8 +398,7 @@ F1 > E2 > E1 > D1 > F2 > D2.
   but its pop-up is drawn by the service itself
   and its promised mismatch screen ("it says when the two disagree") is never shown anywhere.
 - E2 > E1,
-  because a saved membership list can detect a folder rule deleted in another tool
-  without the 12.5 second walk,
+  because a saved membership list can detect a folder rule deleted in another tool without the 12.5 second walk,
   where E1 states plainly it "cannot know a program is missing";
   E2 pays for that with a second record that can disagree,
   and E1 is otherwise the cleaner file.
@@ -433,8 +418,7 @@ F1 > E2 > E1 > D1 > F2 > D2.
   and F2's opt in update following reinstates the asking again fault.
   D1's screens are also shorter to read than anything in F2.
 - F2 > D2,
-  because F2 shows an exact screen for every situation and binds each answer to a file
-  repeated in full before Enter,
+  because F2 shows an exact screen for every situation and binds each answer to a file repeated in full before Enter,
   while D2 shows no screen at all for situations 3 to 9
   ("Situations 3 to 9 look as in D1."),
   batches answers away from the question that prompted them,
@@ -455,13 +439,11 @@ with these exact pieces taken from the others:
   and reading rules back to name a competing block before claiming success.
 - From E2:
   the saved folder membership list,
-  so a missing folder rule is detectable
-  without rewalking;
+  so a missing folder rule is detectable without rewalking;
   this replaces F1's grouping by marker as the source of the count.
 - From D:
   no pop-up at all for `svchost.exe`,
-  instead of F1's warning line offering Allow and Block
-  on a file that stands for many services.
+  instead of F1's warning line offering Allow and Block on a file that stands for many services.
 - From E1:
   fix the bare `wfwc` first screen wording so Enter never means both "do it" and "leave it".
 
@@ -479,11 +461,9 @@ it is F1's inbox with weaker guarantees.
 
 - The standard user.
   Every changing command ends at a UAC window,
-  and no design shows
-  the screens for UAC declined,
+  and no design shows the screens for UAC declined,
   UAC policy set to never elevate,
-  or a CLI run without admin rights
-  discovering that halfway through.
+  or a CLI run without admin rights discovering that halfway through.
   The pop-up helper problem is the same hole in another place:
   six designs,
   zero screens for the non administrator.

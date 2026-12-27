@@ -22,10 +22,10 @@ no cgroup was created.
 
 ## Conventions
 
-- **verified**:
+- verified:
    read in the cited source or page during this session,
    or measured on the development machine.
-- **unverified**:
+- unverified:
    recall or inference;
    the reason is stated.
 - `SCRATCH` means `/tmp/claude-1000/-var-home-user-Monochromatic/e28ad59c-f3f5-46e9-8c8c-59a61c331610/scratchpad`.
@@ -207,108 +207,125 @@ verified).
 
 ### Plausible (kept)
 
-- **C# on .NET 10 with NativeAOT.**
-  Evidence:
-   the relied-on Microsoft Learn API pages load with plain `curl` with text present
-   (`probe-p1.tsv`),
-   the runtime ships `UnixDomainSocketEndPoint`,
-   `PosixSignalRegistration`,
-   Unix file modes,
-   and `System.IO.Hashing`,
-   and NativeAOT supports P/Invoke to libc
-   (<https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/interop>,
-  verified).
-- **OCaml 5 with Eio.**
-  Evidence:
-   Dune,
-   an OCaml build system,
-   already implements a Linux inotify watcher with queue-overflow handling (`src/dune_scheduler/inotify.ml:136`,
-  `:150`) and an RPC server over Unix-domain sockets (`src/rpc/csexp_rpc.ml:27`),
-   and Eio 1.5 (2026-08-19) provides pidfd-based process management and Unix-socket listening (verified).
-- **Python 3.14 (CPython,
-  standard library first).**
-  Evidence:
-   the standard library documents `fcntl.FICLONE` (3.12),
-   `os.pidfd_open`,
-   `os.waitid` with `P_PIDFD`,
-   `loop.add_reader`,
-   and `asyncio.start_unix_server`
-   (docs.python.org pages in `probe-p1.tsv`/`probe-p2.tsv`,
-  verified),
-   and `ctypes` reached glibc's cgroup spawn on this host (X1 probe).
+#### C# on .NET 10 with NativeAOT
+
+Evidence:
+ the relied-on Microsoft Learn API pages load with plain `curl` with text present
+ (`probe-p1.tsv`),
+ the runtime ships `UnixDomainSocketEndPoint`,
+ `PosixSignalRegistration`,
+ Unix file modes,
+ and `System.IO.Hashing`,
+ and NativeAOT supports P/Invoke to libc
+ (<https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/interop>,
+verified).
+
+#### OCaml 5 with Eio
+
+Evidence:
+ Dune,
+ an OCaml build system,
+ already implements a Linux inotify watcher with queue-overflow handling (`src/dune_scheduler/inotify.ml:136`,
+`:150`) and an RPC server over Unix-domain sockets (`src/rpc/csexp_rpc.ml:27`),
+ and Eio 1.5 (2026-08-19) provides pidfd-based process management and Unix-socket listening (verified).
+
+#### Python 3.14 (CPython, standard library first)
+
+Evidence:
+ the standard library documents `fcntl.FICLONE` (3.12),
+ `os.pidfd_open`,
+ `os.waitid` with `P_PIDFD`,
+ `loop.add_reader`,
+ and `asyncio.start_unix_server`
+ (docs.python.org pages in `probe-p1.tsv`/`probe-p2.tsv`,
+verified),
+ and `ctypes` reached glibc's cgroup spawn on this host (X1 probe).
 
 ### Excluded
 
-- **Swift on Linux.**
-  The relied-on documentation fails the plain-curl gate:
-   <https://developer.apple.com/documentation/foundation/process> returns a JavaScript shell
-   ("requires JavaScript",
-  260 characters of text,
-  keyword absent),
-   and <https://swiftpackageindex.com/swiftlang/swift-subprocess/documentation/subprocess>
-   plus the SwiftNIO `NIOPosix` page return HTTP 403 with a Cloudflare "Just a moment..." challenge
-   (`probe-p1.tsv`,
-  measured).
-- **Java without Kotlin.**
-  It runs on the same JVM with the same `ProcessBuilder`,
-   `WatchService`,
-   and FFM APIs as the Kotlin/JVM option another agent covers,
-   so it adds no capability,
-   while the repository has 65 Kotlin files,
-   a detekt rule set at `package/linter/kotlin/detekt.yml`,
-   and no Java files (measured with `rg --files`).
-- **C++.**
-  It reaches the kernel through the same libc calls as Rust,
-   which additionally has `CommandExt::pre_exec` in its standard library,
-   while the repository has one C++ file (`package/file-manager/variant-qt/src/qt_log.cpp`)
-   and Rust lint infrastructure (`clippy.toml`,
-  `package/linter/rust`);
-   separately,
-   the language's official documentation is a purchased ISO standard
-   ("You can purchase the official standard at the ISO Store",
-   <https://isocpp.org/std/the-standard>,
-  verified),
-   so consumed behavior would come from non-official references.
-- **Haskell.**
-  IO sequencing needs `do`-notation or monadic binds,
-   which the repository's non-TypeScript skill forbids by default ("point-free chains,
-  monad stacks,
-  `do`-notation",
-   `.claude/skills/dum-dum-non-ts/SKILL.md:65-67`,
-  verified),
-   and the `process` package offers process-group and session flags but no pre-exec hook
-   (<https://hackage.haskell.org/package/process/docs/System-Process.html>,
-  verified).
-- **Nim.**
-  The maintained JSON-RPC library is badged "Stability:
-  experimental" and "is designed to automatically generate marshalling and parameter checking code"
-   (`status-im/nim-json-rpc` README,
-  verified),
-   which conflicts with the skill's default ban on macros and code generation (`SKILL.md:58-61`),
-   and `std/osproc` has no pre-exec hook among its `ProcessOption` values
-   (<https://nim-lang.org/docs/osproc.html>,
-  verified).
-- **Crystal.**
-  "A Crystal program by default executes a single fiber at a time,
-  thus concurrent only,
-  while parallelism is opt-in" (<https://crystal-lang.org/reference/1.21/guides/concurrency.html>,
-  verified),
-   so content hashing would stall the watcher and RPC fibers unless opt-in parallelism is adopted,
-   and its `Process` API has `exec` but no pre-exec hook (API page,
-  verified).
-- **Elixir and Gleam (BEAM).**
-  The `erlang` module reference contains no `execve`,
-   `ioctl`,
-   or `inotify`
-   (absence on <https://www.erlang.org/doc/apps/erts/erlang.html>,
-  verified),
-   and Elixir's `file_system` package delegates Linux watching to the external `inotify-tools` program
-   (<https://hexdocs.pm/file_system/readme.html>,
-  verified),
-   so cgroup placement,
-   watching,
-   and reflinks would all live in native code or external programs,
-   making it a two-language design with BEAM as orchestrator only.
+#### Swift on Linux
+
+The relied-on documentation fails the plain-curl gate:
+ <https://developer.apple.com/documentation/foundation/process> returns a JavaScript shell
+ ("requires JavaScript",
+260 characters of text,
+keyword absent),
+ and <https://swiftpackageindex.com/swiftlang/swift-subprocess/documentation/subprocess>
+ plus the SwiftNIO `NIOPosix` page return HTTP 403 with a Cloudflare "Just a moment..." challenge
+ (`probe-p1.tsv`,
+measured).
+
+#### Java without Kotlin
+
+It runs on the same JVM with the same `ProcessBuilder`,
+ `WatchService`,
+ and FFM APIs as the Kotlin/JVM option another agent covers,
+ so it adds no capability,
+ while the repository has 65 Kotlin files,
+ a detekt rule set at `package/linter/kotlin/detekt.yml`,
+ and no Java files (measured with `rg --files`).
+
+#### C++
+
+It reaches the kernel through the same libc calls as Rust,
+ which additionally has `CommandExt::pre_exec` in its standard library,
+ while the repository has one C++ file (`package/file-manager/variant-qt/src/qt_log.cpp`)
+ and Rust lint infrastructure (`clippy.toml`,
+`package/linter/rust`);
+ separately,
+ the language's official documentation is a purchased ISO standard
+ ("You can purchase the official standard at the ISO Store",
+ <https://isocpp.org/std/the-standard>,
+verified),
+ so consumed behavior would come from non-official references.
+
+#### Haskell
+
+IO sequencing needs `do`-notation or monadic binds,
+ which the repository's non-TypeScript skill forbids by default ("point-free chains,
+monad stacks,
+`do`-notation",
+ `.claude/skills/dum-dum-non-ts/SKILL.md:65-67`,
+verified),
+ and the `process` package offers process-group and session flags but no pre-exec hook
+ (<https://hackage.haskell.org/package/process/docs/System-Process.html>,
+verified).
+
+#### Nim
+
+The maintained JSON-RPC library is badged "Stability:
+experimental" and "is designed to automatically generate marshalling and parameter checking code"
+ (`status-im/nim-json-rpc` README,
+verified),
+ which conflicts with the skill's default ban on macros and code generation (`SKILL.md:58-61`),
+ and `std/osproc` has no pre-exec hook among its `ProcessOption` values
+ (<https://nim-lang.org/docs/osproc.html>,
+verified).
+
+#### Crystal
+
+"A Crystal program by default executes a single fiber at a time,
+thus concurrent only,
+while parallelism is opt-in" (<https://crystal-lang.org/reference/1.21/guides/concurrency.html>,
+verified),
+ so content hashing would stall the watcher and RPC fibers unless opt-in parallelism is adopted,
+ and its `Process` API has `exec` but no pre-exec hook (API page,
+verified).
+
+#### Elixir and Gleam (BEAM)
+
+The `erlang` module reference contains no `execve`,
+ `ioctl`,
+ or `inotify`
+ (absence on <https://www.erlang.org/doc/apps/erts/erlang.html>,
+verified),
+ and Elixir's `file_system` package delegates Linux watching to the external `inotify-tools` program
+ (<https://hexdocs.pm/file_system/readme.html>,
+verified),
+ so cgroup placement,
+ watching,
+ and reflinks would all live in native code or external programs,
+ making it a two-language design with BEAM as orchestrator only.
 
 ## Option P1: C# on .NET 10 NativeAOT
 
@@ -544,7 +561,7 @@ all Microsoft Learn pages in `probe-p1.tsv`,
 and `probe-p3.tsv`.
 Triggers:
 
-- **Contradiction on the interop mechanism the design depends on.**
+- Contradiction on the interop mechanism the design depends on.
   <https://learn.microsoft.com/en-us/dotnet/standard/native-interop/pinvoke-source-generation>:
    "Using DllImport isn't an option for platforms that require full Native AOT scenarios
    and therefore using other approaches (for example,
@@ -555,12 +572,12 @@ Triggers:
   A reader cannot tell whether `[DllImport]` is supported under NativeAOT on Linux
   or whether the `[LibraryImport]` source generator is required,
    and the generator is code generation that the skill forbids by default.
-- **Version applicability absent without JavaScript.**
+- Version applicability absent without JavaScript.
   The "Applies to" section of
    <https://learn.microsoft.com/en-us/dotnet/api/system.runtime.interopservices.posixsignalregistration.create?view=net-10.0>
    and of the `XxHash128` page is an empty `moniker-applies-to-table`
    with an empty `<thead>` in the served HTML (verified in raw HTML).
-- **Unversioned URL lands on a release candidate.**
+- Unversioned URL lands on a release candidate.
   <https://learn.microsoft.com/en-us/dotnet/api/system.io.hashing.xxhash3> redirects to `?view=net-11.0-pp`
    and shows "Package:
   System.IO.Hashing v11.0.0-rc.1.26425.128" (verified).
@@ -588,11 +605,11 @@ Triggers:
 
 ### Yikes
 
-1.  **R9 cull trigger on the platform itself.**
+1.  R9 cull trigger on the platform itself.
      Microsoft's own pages contradict each other about whether `DllImport` works under NativeAOT,
       and every kernel feature in this design is a P/Invoke.
      Switching to JIT deployment avoids the NativeAOT question but not the fact that the confusion was hit.
-2.  **Every kernel feature is hand-declared FFI with hand-computed layouts.**
+2.  Every kernel feature is hand-declared FFI with hand-computed layouts.
      cgroup spawn,
       inotify,
       pidfd waits,
@@ -603,11 +620,11 @@ Triggers:
       nothing checks them against the headers at build time.
 3.  **Primary placement depends on a glibc API documented only in NEWS (X1)**,
       and lazily bound P/Invokes fail at the first spawn rather than at startup on glibc older than 2.39.
-4.  **No public readiness API for arbitrary fds.**
+4.  No public readiness API for arbitrary fds.
      inotify and pidfd handling need dedicated threads and hand-written `poll` loops.
 5.  **`FileSystemWatcher` cannot exclude directories**,
       so the watcher is written from scratch on raw inotify.
-6.  **pid 1 reaping hazard**:
+6.  pid 1 reaping hazard:
       in containers the runtime's `waitpid(-1)` steals task exit statuses.
 7.  **Whole new toolchain and lint stack**,
       including native build prerequisites on every build machine.
@@ -651,8 +668,8 @@ Triggers:
   `fork.c:39-41`,
   verified).
 - Paths that remain:
-  - **Chosen:
-    X2 trampoline.**
+  - Chosen:
+    X2 trampoline.
      `Eio_unix.Process.spawn_unix ~pgid:0` (`lib_eio_linux/process.ml:43-61`,
     verified) runs the daemon executable,
      which writes its pid with `Unix.openfile`/`Unix.write` into `cgroup.procs`,
@@ -781,18 +798,18 @@ Eio package pages,
 Dune and opam manuals (`probe-p1.tsv` to `probe-p3.tsv`).
 Triggers:
 
-- **`inotify-eio` describes itself as the wrong library.**
+- `inotify-eio` describes itself as the wrong library.
   <https://ocaml.org/p/inotify-eio/latest/doc/inotify-eio/Eio_inotify/index.html>:
    "An Lwt wrapper for Inotify module" (source `lib/eio_inotify.mli:1`,
   verified).
-- **`ctypes-foreign` documents parameters a function does not have.**
+- `ctypes-foreign` documents parameters a function does not have.
   <https://ocaml.org/p/ctypes-foreign/latest/doc/ctypes-foreign/Foreign/index.html>:
    `funptr` "raises Dl.DL_error if name is not found in ?from and ?stub is false",
    but its signature has neither `?from` nor `?stub`;
    `foreign`'s `?check_errno` warns that "a function that succeeds is allowed to change errno.
   So use this option with caution",
    leaving reliable `errno` retrieval unexplained.
-- **Probable trigger for a TypeScript-only reader.**
+- Probable trigger for a TypeScript-only reader.
   `Eio.Process.spawn` is typed `sw:Switch.t -> [> 'tag mgr_ty ] Std.r -> ... -> 'tag ty Std.r`,
    with `'a t = ([> [> `Generic ] ty ] as 'a) Std.r`,
    and the page does not explain these types (verified).
@@ -835,14 +852,14 @@ Triggers:
 
 ### Yikes
 
-1.  **No in-language cgroup placement.**
+1.  No in-language cgroup placement.
      Eio's own interface says child actions must be C and hides them under `Private`,
       Eio's `clone3` stub cannot carry a cgroup,
       and `Unix.fork` is unavailable once domains exist;
       what remains is an extra exec per task,
       libffi,
       or repository C.
-2.  **The kernel surface is missing from the standard library.**
+2.  The kernel surface is missing from the standard library.
      No `ioctl`,
       `statfs`,
       inotify,
@@ -855,17 +872,17 @@ Triggers:
     `src/rpc/csexp_rpc.ml:19-21`,
     `:301`),
       so following precedent means writing C.
-3.  **R9 triggers in two libraries the natural design would use**
+3.  R9 triggers in two libraries the natural design would use
       (`inotify-eio`,
     `ctypes-foreign`),
       and a probable trigger in Eio's core type signatures.
-4.  **Toolchain is outside mise**:
+4.  Toolchain is outside mise:
       no compiler or Dune entry in the registry,
       so every machine and CI job builds an opam switch.
-5.  **Thin library maintenance**:
+5.  Thin library maintenance:
       the inotify binding has been idle since 2024-07,
       and ctypes' GitHub releases lag its opam releases by several versions.
-6.  **Evidence gap**:
+6.  Evidence gap:
       no OCaml measurement was possible without installing a toolchain,
       so trampoline cost and hashing throughput are unknown.
 
@@ -1033,7 +1050,7 @@ subprocess,
 `multiprocessing` start methods).
 Triggers in third-party documentation:
 
-- **`asyncinotify`**
+- `asyncinotify`
    (<https://asyncinotify.readthedocs.io/en/latest/asyncinotify.html>):
    "class asyncinotify.RecursiveInotify:
   A Recursive superclass of Inotify.
@@ -1044,10 +1061,10 @@ Triggers in third-party documentation:
    `RecursiveWatcher`,
    also watches "a folder recursively",
    with no guidance on how the two differ.
-- **PyPI**
+- PyPI
    (<https://pypi.org/project/blake3/>):
    plain `curl` receives a "Client Challenge" page requiring JavaScript (`probe-p2.tsv`).
-- **`watchdog`**
+- `watchdog`
    (<https://python-watchdog.readthedocs.io/en/stable/>):
    the "stable" site is titled "watchdog 2.1.5 documentation" while the latest GitHub release is v6.0.0 (2024-11-01).
 - Shared X1 trigger for the primary cgroup placement;
@@ -1078,7 +1095,7 @@ Triggers in third-party documentation:
 
 ### Yikes
 
-1.  **All kernel work is untyped `ctypes` memory.**
+1.  All kernel work is untyped `ctypes` memory.
      cgroup spawn,
       inotify event parsing,
       `statfs`,
@@ -1086,7 +1103,7 @@ Triggers in third-party documentation:
       a wrong offset corrupts memory or misreads events instead of failing type checks.
 2.  **Python is named as an unapproved language in the repository's own proposal**,
       and the repository's strict static typing culture has no equivalent over the FFI layer.
-3.  **GIL runtime.**
+3.  GIL runtime.
      Measured threads slower than serial for hashing;
       parallelism requires a forkserver process pool,
       and any CPU work on the loop thread delays RPC and risks inotify overflow unless the reader has its own thread.
@@ -1105,46 +1122,46 @@ Triggers in third-party documentation:
 
 ### By requirement
 
-- **R1 placement.**
+- R1 placement.
   Python has a probed in-language path (X1 via `ctypes`) plus a measured trampoline.
   .NET has the same X1 path through P/Invoke plus a `Process`-based trampoline,
    with a pid 1 reaping hazard.
   OCaml has no in-language path besides the trampoline or libffi;
    Eio documents that child actions must be C.
-- **R2 watching.**
+- R2 watching.
   All three hand-write X5 on raw inotify.
   .NET's built-in watcher cannot exclude directories;
    OCaml has a thin,
    idle binding with Dune as precedent;
    Python writes the binding itself.
-- **R3 RPC.**
+- R3 RPC.
   All three are adequate.
   .NET has peer credentials built in;
    Python has them in `socket`;
    OCaml lacks them without FFI.
-- **R4 btrfs.**
+- R4 btrfs.
   Python documents `FICLONE`;
    .NET needs P/Invoke with a variadic `ioctl`;
    OCaml needs FFI or CLI subprocesses.
-- **R5 hashing.**
+- R5 hashing.
   .NET and OCaml hash on all cores;
    Python measured 273 ms serial for the whole tracked tree and no gain from threads.
-- **R6 supervision.**
+- R6 supervision.
   Python and OCaml have public fd-readiness APIs;
    .NET needs dedicated poll threads.
-- **R8 fit.**
+- R8 fit.
   All three need a full toolchain,
    lint,
    and test stack.
   .NET and Python are in the mise registry;
    OCaml's compiler is not.
   Python is explicitly listed as unapproved.
-- **R9 documentation.**
+- R9 documentation.
   .NET's trigger is on the platform's own interop pages and hits the mechanism every kernel call uses.
   OCaml's and Python's triggers are in swappable libraries,
    which their chosen designs avoid.
   X1 affects any design using glibc's cgroup spawn.
-- **R10 maturity.**
+- R10 maturity.
   .NET needs no third-party packages;
    Python's standard-library design needs none;
    OCaml depends on several small single-maintainer libraries.
@@ -1155,12 +1172,12 @@ Ranking under the user's recorded rules (documentation confusion culls;
 surface pros and cons do not rank):
 Python > OCaml > .NET.
 
-- **Python over OCaml**:
+- Python over OCaml:
    Python's standard library plus `ctypes` covers R1 through R6 without repository C or CLI subprocesses,
    with the cgroup spawn path verified on this host,
    while OCaml's own Eio interface rules out in-process placement without C and its toolchain is outside mise.
   This flips if the user treats Python's explicit unapproved listing or the GIL measurement as disqualifying.
-- **OCaml over .NET**:
+- OCaml over .NET:
    .NET's documentation contradiction sits on the platform's interop mechanism that every kernel call depends on,
    so the strict documentation rule removes the platform path,
    while OCaml's triggers sit in libraries its design can avoid.

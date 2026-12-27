@@ -13,8 +13,8 @@ Found while designing meow's HCL front end
 (`doc/planning/monorepo-manager-from-scratch-design.md`,
 "Declarative configuration").
 
-**Fixed on `main`,
-not yet in a release.**
+Fixed on `main`,
+not yet in a release.
 [martinohmann/hcl-rs#590](https://github.com/martinohmann/hcl-rs/pull/590) was merged on 2026-12-18,
 and the pull request for the release that carries it,
 `hcl-edit` 0.10.2,

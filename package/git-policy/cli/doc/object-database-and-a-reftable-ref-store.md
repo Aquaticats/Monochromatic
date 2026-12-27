@@ -1,6 +1,6 @@
 # The object database reader and a reftable ref store
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 This note records what the in-process object database answered on a reftable repository,
 which shipped callers reached it,
 what each asks Git when it declines,

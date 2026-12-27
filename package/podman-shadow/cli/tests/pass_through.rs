@@ -39,6 +39,31 @@ fn version_answers_as_the_real_program_with_no_words_of_ours() {
     assert_eq!(shadowed.status.code(), Some(0));
 }
 
+/// What:
+/// With nothing at all in its environment the shadow answers as the installed podman does.
+/// Why:
+/// Pants asks each `podman` for its version that way,
+/// and passes over one that does not answer.
+#[test]
+fn version_answers_with_an_empty_environment() {
+    let world: World = make_world();
+    let direct: Output = Command::new("/usr/bin/podman")
+        .arg("--version")
+        .env_clear()
+        .output()
+        .expect("start the installed podman");
+    let shadowed: Output = Command::new(world.shadow_directory.join("podman"))
+        .arg("--version")
+        .env_clear()
+        .output()
+        .expect("start the shadow");
+
+    assert_eq!(direct.status.code(), Some(0));
+    assert_eq!(shadowed.stdout, direct.stdout);
+    assert!(shadowed.stderr.is_empty(), "{:?}", shadowed.stderr);
+    assert_eq!(shadowed.status.code(), Some(0));
+}
+
 #[test]
 fn standard_output_and_exit_status_are_the_real_programs_own() {
     let world: World = make_world();

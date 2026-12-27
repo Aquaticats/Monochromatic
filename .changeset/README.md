@@ -13,8 +13,7 @@ decided in `doc/decision/npm-publishing.md`.
   publishing is a hand-started run of `.github/workflows/npm-publish.yml`.
 - The pnpr policy `mono/changed-package-version-bump`,
   when enabled,
-  raises manifest versions on `main`
-  without writing changeset files.
+  raises manifest versions on `main` without writing changeset files.
   Public packages also listed in pnpr keep this changesets flow for npmjs;
   a pending changeset later versions from the manifest's current version,
   and a manifest-only push with no changeset opens no version pull request.

@@ -365,7 +365,7 @@ question 1 option 2,
 question 1 option 4's example,
 and question 5 option 3's flood and ranking reason.
 
-**Held.**
+Held.
 This revision deletes every "until the installs" statement and replaces each with the measured state:
 both programs are installed by the workflow's own tool step,
 the drift steps pass on a runner,
@@ -381,7 +381,7 @@ and found that the static step lints whichever files a push range changed,
 so its outcome belongs to the range and not to the profile.
 It measured that 366 of the sample's 399 push ranges change such a file.
 
-**Held.**
+Held.
 The section now says the errors are fixed,
 cites `634e50c089`,
 and says the static step's outcome is a property of the push range,
@@ -399,7 +399,7 @@ that the five drift steps passed in both,
 that three fast unit tasks passed on the runner in both runs,
 and that the runs' own seconds were in the logs and not in the page.
 
-**Held.**
+Held.
 Both runs concluded `failure`;
 each failure is named with its step.
 The page now states the drift steps' outcomes and the tasks that passed,
@@ -416,7 +416,7 @@ that the page's model checks the cap when a push arrives,
 and that its own committed script says so,
 and that a finished red run's verdict covers only the unit tasks before the first red one.
 
-**Held.**
+Held.
 This revision reruns the committed script at seven lengths and reports the table.
 At 476 seconds option 4 starts 160 runs against option 3's 156;
 at 502,
@@ -439,7 +439,7 @@ that the page called a 12,517-test gate "the newest on this machine" when three 
 and that the hosted runs' 26 and 27 minutes were the `Run the gate` step,
 not the job.
 
-**Held.**
+Held.
 Option 2 now says what it costs per batch while no hosted run is green:
 a hosted run of about half an hour and then the local gate,
 on every batch.
@@ -460,8 +460,8 @@ two-line steps with no banned construct,
 that the trial file's steps are far longer,
 and that the container ledger test requires every tracked file naming a container program to be listed.
 
-**Held,
-and measured instead of read.**
+Held,
+and measured instead of read.
 Run over the trial workflow file this file quotes,
 `monochromatic-lint 0.5.2-alpha.31` reports twenty findings of error severity,
 all `shell/` rules,
@@ -478,7 +478,7 @@ The read found "one arm of one driver" no longer the evidence,
 that the sentence about `MVM_BACKEND` described a default that no longer exists,
 and that the owner's words on guests and on OVHcloud money point at option 1.
 
-**Held.**
+Held.
 The evidence sentences are rewritten from `deb135bf18` and `2164f6ce21`,
 the backend sentence is rewritten from `a4cffe6940` and `14185915d0`,
 and option 1 is recorded as taken with the owner's veto open,
@@ -490,7 +490,7 @@ The read found the merge-bar record quoted at decision 2 and not at decision 4,
 where a required check is a condition of landing,
 and the bump understated as a twice-a-day event.
 
-**Held.**
+Held.
 Both sentences of the merge-bar record are quoted at decision 4 with their limits,
 and the bump count is twenty-five since 2026-11-28T12:00Z,
 measured by `git log` at this revision.
@@ -504,7 +504,7 @@ The read found `forbidden-strings` green in its newest 300 runs,
 two fuzz workflows with no run since 2026-11-26,
 and option 3's ranking reason holding only under one answer to question 1.
 
-**Held.**
+Held.
 Every tally in this file now carries the command and the time of its reading,
 `forbidden-strings` is stated green in its newest 300 runs,
 and the premise that "the shipped workflows are mostly red or cancelled" is gone:
@@ -517,7 +517,7 @@ The read found the four options crossing "what to count" with "which numbers",
 so that no option offered executions with other numbers,
 and the only recorded wish ("sliding-window rate limits") served by an option that removes the window.
 
-**Held.**
+Held.
 Question 1 is split into two questions asked in order:
 what a cap,
 if any,
@@ -532,7 +532,7 @@ without claiming the second answers the first.
 The read found the numbered summaries using terms defined only later,
 while the owner is asked from those texts.
 
-**Held.**
+Held.
 Each question below is written whole in its own section,
 with the terms it needs defined in the paragraph that asks it,
 and the head says in one sentence what each asks and where the question stands in the order.
@@ -548,7 +548,7 @@ the cap answer that names the gate among work that swaps,
 the fewest-minutes rule,
 and the interview note about missing checks.
 
-**Held.**
+Held.
 The aim is now stated with the owner's own words beside it,
 including the owner's words about the agent-work slice's memory ceiling,
 and this revision says what each one does and does not decide.
@@ -558,26 +558,26 @@ The other recorded criteria are quoted with their contexts where they bear.
 
 ### L1. Two converted figures were off by a fraction of a MiB
 
-**Held.**
+Held.
 Recomputed:
 5,610,471,424 bytes is 5,350.6 MiB and 1,145,188,352 bytes is 1,092.1 MiB.
 
 ### L2. Two job-time labels named a step or a daily rate
 
-**Held.**
+Held.
 The gate's own step is labelled a step,
 and the per-day rate is labelled a rate.
 
 ### L3. The quotation of `ide-release.yml` was not verbatim
 
-**Held.**
+Held.
 The block is now quoted from line 215 exactly,
 marked as excerpted,
 and says so.
 
 ### L4. The trial's sample count was given two ways
 
-**Held.**
+Held.
 One sentence reconciles it:
 the file held 3,081 lines,
 the post-gate step grouped 741 Clippy and 2,340 suite records,
@@ -586,53 +586,53 @@ so two lines of the file are not samples.
 
 ### L5. The nextest archive is not digest-pinned
 
-**Held.**
+Held.
 The page now says the `nextest` binary is fetched at its locked version from `github.com` with no recorded digest,
 and that the comparison with the installed-by-archive tools covers the linter and not `nextest`.
 
 ### L6. The quoted install log dropped two lines without marking it
 
-**Held.**
+Held.
 The block now carries an ellipsis line where the two lines were dropped.
 
 ### L7. A cross-reference named a heading that does not exist
 
-**Held.**
+Held.
 It names "The session's trial of one guest arm".
 
 ### L8. The two 2026-11-29 subsections had no author, round or base commit
 
-**Held.**
+Held.
 Their provenance is in the heading of the subsection that carries them.
 
 ### L9. One settings figure had drifted
 
-**Held.**
+Held.
 The forks count is now a dated one-time reading:
 five at 2026-11-29T20:02:33-05:00,
 by `gh api repos/Aquaticats/Monochromatic --jq .forks_count`.
 
 ### L10. The 401-second run is a different workflow, and its log has expired
 
-**Held.**
+Held.
 The page says so,
 and the 401-second column is labelled as an earlier workflow's length.
 
 ## The order the questions are answered in
 
-**Asked now:
+Asked now:
 decision 2,
-where the wrapper's container gate runs.**
+where the wrapper's container gate runs.
 It is the one question whose answer starts work that is not this file:
 a workflow file on `main`,
 dispatched once per batch.
 Everything it needs is measured or read,
 and no answer to any other question changes it.
 
-**Taken,
+Taken,
 with the owner's veto open,
 from words already recorded:
-decision 3 and decision 4.**
+decision 3 and decision 4.
 
 - Decision 3,
   whether the guest arms gain a hosted second path:
@@ -654,10 +654,10 @@ decision 3 and decision 4.**
 The owner's veto on either is one word,
 and each section says what the veto reverts.
 
-**A session routine,
+A session routine,
 adopted with the veto open,
 and one account setting that waits:
-decision 5.**
+decision 5.
 The session already reads the runs of the checks it dispatches at its batch check;
 this file records that it names a red there,
 which is option 2.
@@ -665,17 +665,17 @@ Option 3 is the owner's own Actions notification setting,
 which this repository cannot read or set,
 and it waits.
 
-**Waits for one green dispatch:
+Waits for one green dispatch:
 decision 1,
-and within it 1a and 1b.**
+and within it 1a and 1b.
 Options 1 and 2 of question 1a deliver the same number of finished runs at every job length now measured,
 and what would separate them at a longer one is the length of a green run,
 which no dispatch has produced.
 Three reds of the repository's own state are what stand in the way,
 and they are work below and not a question.
 
-**Work,
-not questions.**
+Work,
+not questions.
 These are the repository's to fix,
 and none of them needs the owner:
 
@@ -722,8 +722,8 @@ inside a unit capped at ten CPUs and 20 GiB.
 Four recorded sayings bear on that aim,
 and this revision states each with what it does and does not decide.
 
-**"I paid for the whole machine,
-I'm going to use the whole machine".**
+"I paid for the whole machine,
+I'm going to use the whole machine".
 Recorded 2026-11-25 in [the freezing desktop's record][oomd record],
 "Swap capacity was never short;
 the writeback to disk was capped":
@@ -747,7 +747,7 @@ The gate is work that runs in that slice,
 so a reading that the machine's memory is all to be used counts against moving
 the gate for memory's sake and leaves the case stated below.
 
-**"Don't we already have gh?"**
+"Don't we already have gh?"
 Asked which of a Hetzner guest trial and a remote gate proposal to act on,
 the owner chose neither and wrote that
 ([the owner's answers of 2026-11-28][owner answers],
@@ -762,7 +762,7 @@ What it does:
 it is the question this whole file answers,
 and it decides no option.
 
-**The cap answer that names the gate.**
+The cap answer that names the gate.
 The owner chose "Three quarters,
 six guests",
 whose own text gives up "host builds,
@@ -779,8 +779,8 @@ What it does not do:
 it is about the guests' unit's cap,
 and it decides none of the five questions.
 
-**"Wherever results in fewest total minutes overall to build and release features.
-Budget on OVH Cloud is no constraint."**
+"Wherever results in fewest total minutes overall to build and release features.
+Budget on OVH Cloud is no constraint."
 Typed 2026-11-28 about where a guest round's test binaries are built,
 and repeated on 2026-11-29 as the rule for choosing a region
 ([the same record][owner answers];
@@ -856,7 +856,7 @@ Each is defined once here rather than at each use.
 - a **recipe**:
   the guest steps an arm runs inside its guest,
   from the guest's creation to its destruction;
-- **mvm**:
+- mvm:
   this machine's guest tool,
   which creates,
   prepares and destroys a guest on one of its backends.
@@ -2519,64 +2519,77 @@ and the gate's disk footprint.
 What is still open is the list at the end of that subsection,
 not this one.
 
-- **the cache cap.**
-  GitHub's cache is 10 GB per repository on this plan,
-  and the repository's own cache policy record has it over that cap:
-  "11.3 GB of 10 GB at the first reading,
-  7.5 GB after eviction" ([the cache record][ci caching record]).
-  Measured today the repository holds 0.99 GB in 10 entries,
-  most of it `codeql-trap` entries of 132 MB each.
-  A gate that cached its 4.33 GB image plus a cargo cache would press that cap,
-  and the same third-person note of the Depot-era interview records
-  that the user "considers that prohibitively expensive",
-  and that "Paid GitHub cache expansion is not an accepted fallback",
-  beside "The user highlighted GitHub's 10 GB cache space as another concern".
-- **the runner label.**
-  `advisory-core.yml` names `ubuntu-latest`;
-  `ide-release.yml` names `ubuntu-24.04` because "GitHub moves that label to Ubuntu 26.04 (glibc 2.43) in November 2026".
-  What the label resolved to is in this repository's own records:
-  the dispatch log of 2026-11-25 prints `Image: ubuntu-26.04` for both of its jobs (run `45531170934`,
-  `Set up job`),
-  and all four trial runs printed the same.
-  What a pin cannot say is which image a later run resolves to,
-  because the images are updated weekly.
-- **the pull-request path.**
-  `advisory-core.yml` admits every `pull_request` and every `workflow_dispatch` without counting,
-  so the window removal of question 1a changes pushes only,
-  and an open pull request has always run the checks.
-- **memory beside the guests.**
-  The gate's 6.6 GiB of container peak,
-  plus one measured arm's 7.98 GiB of guest charge,
-  is 14.59 GiB against the 14.75 GiB of `MemAvailable` the trial's third run printed
-  and the 14.57 GiB of its fourth,
-  which leaves 0.16 GiB at best and nothing at the lowest figure,
-  for QEMU's overhead,
-  the page cache and the shell steps.
-  Two arms in one job do not fit;
-  one arm beside the gate's containers fits at no figure the trial printed.
-- **the CPU level the gate's image needs.**
-  The gate's base image is `docker.io/cachyos/cachyos-v4:latest` on a CPU with AVX-512
-  and `cachyos-v3` otherwise ([the base distro record][base distro record]),
-  and the resolver picks on the host that builds and runs it.
-  The four first-trial runs saw three processor models and no AVX-512 reading.
-  The trial run of 2026-11-28 answered it:
-  the machine with AVX-512 reported `x86-64-v4 (supported, searched)` and ran the `cachyos-v4` image,
-  and the machine without it reported `x86-64-v4` with no `(supported, searched)` beside it and ran `cachyos-v3`.
-- **the anonymous pull of the base image.**
-  `native-test-base.ts` pulls `docker.io/cachyos/cachyos-v4:latest` on every run,
-  and Docker Hub counts anonymous pulls per address,
-  so a runner starting many gate jobs at once may meet a limit this file did not read.
-  The trial run of 2026-11-28 pulled the image twice,
-  once per machine,
-  and the two pull steps took 15 and 12 seconds,
-  which settles nothing about many jobs at once and settles that one job's pull works.
-- **the gate's share of the night's memory pressure.**
-  This proposal moves,
-  at most,
-  one block of about 6.6 GiB and four CPUs per batch.
-  How much of the 2026-11-27 out-of-memory came from gates rather than guests is not measured here,
-  and since 2026-11-28T08:00-05:00 no guest of a round holds this machine's memory,
-  so the gate's block is what is left to move.
+### The cache cap
+
+GitHub's cache is 10 GB per repository on this plan,
+and the repository's own cache policy record has it over that cap:
+"11.3 GB of 10 GB at the first reading,
+7.5 GB after eviction" ([the cache record][ci caching record]).
+Measured today the repository holds 0.99 GB in 10 entries,
+most of it `codeql-trap` entries of 132 MB each.
+A gate that cached its 4.33 GB image plus a cargo cache would press that cap,
+and the same third-person note of the Depot-era interview records
+that the user "considers that prohibitively expensive",
+and that "Paid GitHub cache expansion is not an accepted fallback",
+beside "The user highlighted GitHub's 10 GB cache space as another concern".
+
+### The runner label
+
+`advisory-core.yml` names `ubuntu-latest`;
+`ide-release.yml` names `ubuntu-24.04` because "GitHub moves that label to Ubuntu 26.04 (glibc 2.43) in November 2026".
+What the label resolved to is in this repository's own records:
+the dispatch log of 2026-11-25 prints `Image: ubuntu-26.04` for both of its jobs (run `45531170934`,
+`Set up job`),
+and all four trial runs printed the same.
+What a pin cannot say is which image a later run resolves to,
+because the images are updated weekly.
+
+### The pull-request path
+
+`advisory-core.yml` admits every `pull_request` and every `workflow_dispatch` without counting,
+so the window removal of question 1a changes pushes only,
+and an open pull request has always run the checks.
+
+### Memory beside the guests
+
+The gate's 6.6 GiB of container peak,
+plus one measured arm's 7.98 GiB of guest charge,
+is 14.59 GiB against the 14.75 GiB of `MemAvailable` the trial's third run printed
+and the 14.57 GiB of its fourth,
+which leaves 0.16 GiB at best and nothing at the lowest figure,
+for QEMU's overhead,
+the page cache and the shell steps.
+Two arms in one job do not fit;
+one arm beside the gate's containers fits at no figure the trial printed.
+
+### The CPU level the gate's image needs
+
+The gate's base image is `docker.io/cachyos/cachyos-v4:latest` on a CPU with AVX-512
+and `cachyos-v3` otherwise ([the base distro record][base distro record]),
+and the resolver picks on the host that builds and runs it.
+The four first-trial runs saw three processor models and no AVX-512 reading.
+The trial run of 2026-11-28 answered it:
+the machine with AVX-512 reported `x86-64-v4 (supported, searched)` and ran the `cachyos-v4` image,
+and the machine without it reported `x86-64-v4` with no `(supported, searched)` beside it and ran `cachyos-v3`.
+
+### The anonymous pull of the base image
+
+`native-test-base.ts` pulls `docker.io/cachyos/cachyos-v4:latest` on every run,
+and Docker Hub counts anonymous pulls per address,
+so a runner starting many gate jobs at once may meet a limit this file did not read.
+The trial run of 2026-11-28 pulled the image twice,
+once per machine,
+and the two pull steps took 15 and 12 seconds,
+which settles nothing about many jobs at once and settles that one job's pull works.
+
+### The gate's share of the night's memory pressure
+
+This proposal moves,
+at most,
+one block of about 6.6 GiB and four CPUs per batch.
+How much of the 2026-11-27 out-of-memory came from gates rather than guests is not measured here,
+and since 2026-11-28T08:00-05:00 no guest of a round holds this machine's memory,
+so the gate's block is what is left to move.
 
 ## Decisions for the owner
 
@@ -3587,7 +3600,7 @@ and one is a tight fit no measurement here settles.
 
 Cannot be built:
 
-- **A required check on `main` satisfied by the release's current bump push.**
+- A required check on `main` satisfied by the release's current bump push.
   The bump commit starts no workflow (read:
   the release record's "Consequences",
   and GitHub's sentence about `GITHUB_TOKEN`),
@@ -3597,13 +3610,13 @@ Cannot be built:
   It becomes buildable only by changing how the release dispatches its publish,
   or by adding the bot to a bypass list,
   which is not checked.
-- **A required check produced by a path-filtered workflow.**
+- A required check produced by a path-filtered workflow.
   A workflow skipped by path filtering leaves its check `Pending` (read:
   the triggering page,
   which states it of pull requests),
   and a required check that never resolves blocks that pull request forever;
   that a push is blocked the same way is inferred here and not exercised.
-- **A required check produced by an advisory run the group replaced.**
+- A required check produced by an advisory run the group replaced.
   With any option of question 1a that keeps the group,
   a push whose waiting run is replaced starts no run,
   so no check is produced for that commit;
@@ -3615,7 +3628,7 @@ Cannot be built:
 
 Can be built:
 
-- **A required check that a skipped `advisory core` job satisfies.**
+- A required check that a skipped `advisory core` job satisfies.
   A required check passes on "a successful,
   skipped,
   or neutral status" (read:
@@ -3624,7 +3637,7 @@ Can be built:
   so requiring it would pass every push without examining anything.
   It can be built,
   and it delivers nothing.
-- **A hosted gate for every wrapper-touching push under the one-gate rule.**
+- A hosted gate for every wrapper-touching push under the one-gate rule.
   About 105 wrapper-touching pushes a day (measured:
   111 of 399 push ranges) at 18.7 to 38.6 minutes each is 33 to 67 job-hours a day,
   one to four of the twenty slots.
@@ -3632,7 +3645,7 @@ Can be built:
   and the owner's rule does not want it:
   the rule asks for one gate per batch and says a merge needs no gate,
   and a gate on a push holds no merge.
-- **A finished check on most pushes with `cancel-in-progress: true`.**
+- A finished check on most pushes with `cancel-in-progress: true`.
   The setting is one line and can be built;
   at 476 seconds of job and the sample's gaps it starts 400 runs,
   cancels 351 and finishes 49 (this round's arithmetic),
@@ -3640,7 +3653,7 @@ Can be built:
 
 An unmeasured tight fit:
 
-- **A guest arm beside the gate's containers in one 16 GB job.**
+- A guest arm beside the gate's containers in one 16 GB job.
   One measured arm's guest charge,
   7.98 GiB,
   plus 6.6 GiB of container peak is 14.59 GiB against the trial's 14.57 to 14.80 GiB of `MemAvailable`,

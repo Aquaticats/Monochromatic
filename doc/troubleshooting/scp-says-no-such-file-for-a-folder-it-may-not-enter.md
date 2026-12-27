@@ -28,8 +28,7 @@ drwx------ root:root 4096 /root
 stat: cannot statx '/root/nothing': Permission denied
 ```
 
-On 2026-12-25 the machine printed
-`OpenSSH_9.6p1 Ubuntu-3ubuntu13.20, OpenSSL 3.0.13 30 Jan 2024`,
+On 2026-12-25 the machine printed `OpenSSH_9.6p1 Ubuntu-3ubuntu13.20, OpenSSL 3.0.13 30 Jan 2024`,
 on `Ubuntu 24.04.5 LTS`.
 
 - Download of a file below `/root` that exists:
@@ -76,8 +75,7 @@ tag `V_9_6_P1`:
   ([source][scp-sink-sftp]).
 - The upload path asks the server for a handle with `send_open(..., "dest", ...)`
   (`sftp-client.c:2102-2107`),
-  and its `get_handle` does report the server's
-  `fx2txt(status)` (`sftp-client.c:327-332`).
+  and its `get_handle` does report the server's `fx2txt(status)` (`sftp-client.c:327-332`).
   ([source][sftp-client-open]).
 - `mvm`'s Google Cloud transfer entered the machine as the login account `ubuntu`,
   so before commit `cabf6a6c938` (run-commit pull) and this record's branch (plain pull and push),
@@ -129,8 +127,7 @@ an existing file below `/root` and a missing file below `/root` both print `scp:
 an upload below `/root` prints `Permission denied` from the SFTP open.
 
 On the same class of machine on 2026-12-25,
-the branch's own `mvm` showed the
-mended calls in the log:
+the branch's own `mvm` showed the mended calls in the log:
 
 ```text
 # old plain pull of an existing file below /root
@@ -153,8 +150,7 @@ or root reads base64 over SSH;
 or streams base64 to root.
 Its stand-in controls are in
 `package/mvm/cli/src/backend/gcloud/a-run-commit-pull-brings-back-a-file-only-root-may-read.unit.test.ts`
-and
-`package/mvm/cli/src/backend/gcloud/a-gcloud-pull-and-push-of-a-file-only-root-may-read.unit.test.ts`;
+and `package/mvm/cli/src/backend/gcloud/a-gcloud-pull-and-push-of-a-file-only-root-may-read.unit.test.ts`;
 they are stand-ins,
 not captures of OpenSSH.
 

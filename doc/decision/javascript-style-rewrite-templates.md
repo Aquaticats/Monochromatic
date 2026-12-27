@@ -41,8 +41,8 @@ Rust accepts `meow.length` and `match[1]` as literal group names.
 Both installed programs expanded those names to the second capture when it carried that name in the old grammar.
 Rejecting those declarations prevents silently giving their references another meaning.
 
-**Arrays,
-spread syntax and `Intl.Segmenter` were rejected because we have no use for them.**
+Arrays,
+spread syntax and `Intl.Segmenter` were rejected because we have no use for them.
 The owner requested that rationale explicitly.
 The earlier idea of spreading a string to preserve the old count was dropped.
 The parser accepts the listed lookups and runs no JavaScript.
@@ -56,8 +56,7 @@ Codex released [before-enter 0.1.0-alpha.14][before-release] and [async-prompt 0
 from `98caa44957b` and installed both through the account's `chromapm` plan.
 Only their lock entries changed.
 With both hooks loaded in a fresh Bash session in a disposable home,
-`echo cat eats fish` became `echo cat likes fish length 4`
-using `${animal}`,
+`echo cat eats fish` became `echo cat likes fish length 4` using `${animal}`,
 `${match[2]}` and `${match[2].length}`.
 The prompt showed `a*(x2)b` for the test account `a🐈b`.
 `before-enter info` read all 17 local rules in 12 files without a diagnostic.

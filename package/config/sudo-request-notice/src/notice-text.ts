@@ -7,7 +7,15 @@
  @module
  */
 
-import type { SudoRequest, } from './read-sudo-request.ts';
+import {
+  shellQuoteForShell,
+  type ShellName,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+
+import type {
+  Shell,
+  SudoRequest,
+} from './read-sudo-request.ts';
 
 /**
  Characters of a command shown from its start when it is too long, about four lines of a Plasma notification.
@@ -58,23 +66,46 @@ function visible(text: string,): string {
 }
 
 /**
- Writes one word the way a shell would have to be given it, so that where a word ends can be seen.
+ Names the shell the shared quoting knows for a shell that started sudo.
+
+ @param shell - the shell that started sudo; none when it is unknown
+
+ @returns the shell name the shared quoting uses, POSIX for sh, dash and an unknown shell
+ */
+function quotingShellOf(shell?: Shell,): ShellName {
+  if ((shell === 'pwsh') || (shell === 'powershell'))
+    return 'pwsh';
+  if (shell === 'fish')
+    return 'fish';
+  if (shell === 'zsh')
+    return 'zsh';
+  return 'bash';
+}
+
+/**
+ Writes one word the way the shell that started sudo would read it, so that where a word ends can be seen.
 
  @param word - one argument of a command
 
+ @param shell - the shell that started sudo; none when it is unknown, quoted as a POSIX shell
+
  @returns the word, in quotes when it needs them
+
+ @throws ShellArgumentError when the word holds a NUL character, which no process argument can hold
  */
-function quoted(word: string,): string {
+function quoted({
+  word,
+  shell,
+}: {
+  readonly word: string;
+  readonly shell?: Shell;
+},): string {
   if (PLAIN_WORD.test(word,))
     return word;
-  /**
-   The word with each quote closed, written and opened again.
-   */
-  const inside = word.replaceAll(
-    "'",
-    String.raw`'\''`,
-  );
-  return `'${inside}'`;
+  return shellQuoteForShell({
+    value: word,
+    shell: quotingShellOf(shell,),
+  },);
 }
 
 /**
@@ -123,7 +154,11 @@ function cut(command: string,): string {
 
  @param folder - where the request comes from
 
+ @param shell - the shell that started sudo, whose quoting the command follows
+
  @returns the bold line and the text under it, both plain text
+
+ @throws ShellArgumentError when a word holds a NUL character, which no process argument can hold
 
  @example
  ```ts
@@ -135,6 +170,7 @@ export function noticeText({
   words,
   program,
   folder,
+  shell,
 }: SudoRequest,): {
   readonly title: string;
   readonly body: string;
@@ -144,7 +180,12 @@ export function noticeText({
    */
   const command = [
     'sudo',
-    ...words.map(quoted,),
+    ...words.map(function quoteWord(word,): string {
+      return quoted({
+        word,
+        ...(shell === undefined ? {} : { shell, }),
+      },);
+    },),
   ]
     .join(' ',);
   /**

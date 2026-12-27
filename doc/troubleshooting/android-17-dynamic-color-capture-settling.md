@@ -155,19 +155,19 @@ but later review can distinguish an app mapping change from an Android palette c
 
 ## Upstream filing decision
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   SystemUI applies observed settings asynchronously,
   and Compose correctly reads resolved Android resources.
-- **Can upstream fix it?**
+- Can upstream fix it?
   No upstream change is needed;
   the capture consumer must wait for the resource boundary it depends on.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Dynamic resources and diagnostic dumps are supported surfaces;
   direct customization-setting injection is a local test technique.
-- **Would the repositories welcome our contribution?**
+- Would the repositories welcome our contribution?
   Not evaluated because no defect remains after consumer-side synchronization.
-- **Have we prototyped a minimal fix?**
+- Have we prototyped a minimal fix?
   Yes.
   The verified capture task waits on SystemUI,
   resolved roles,

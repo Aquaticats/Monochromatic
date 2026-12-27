@@ -4,8 +4,7 @@
 //! Why:
 //!  Test scope follows `use` paths,
 //!  root globs,
-//!  root re-exports and `include!` calls
-//!  without running Cargo,
+//!  root re-exports and `include!` calls without running Cargo,
 //!  over-approximating so a reachable test is not missed.
 //!  Captured from `package/mutation-test/cli-cargo-mutants/src/rust-module-scan.ts`.
 //!

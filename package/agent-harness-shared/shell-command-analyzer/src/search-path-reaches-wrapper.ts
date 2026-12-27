@@ -317,6 +317,8 @@ function commandExcludesWrapper({
 
 export {
   comparableDirectories,
+  comparableDirectory,
   commandExcludesWrapper,
+  searchPathNamesRealGitDirectory,
   statementReassignsSearchPath,
 };

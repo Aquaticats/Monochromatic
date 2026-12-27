@@ -1,7 +1,6 @@
 //! What each system calls the place a deleted file goes:
 //! "trash" on Linux,
-//! "Trash" as macOS writes it in
-//! English,
+//! "Trash" as macOS writes it in English,
 //! "Recycle Bin" on Windows.
 //! Every word of the player a person reads takes it from here.
 //!
@@ -34,8 +33,7 @@ pub enum System {
 
 /// What:
 ///     `pub const THIS_SYSTEM` is fixed while the program is built;
-///     `cfg!(..)` is true or false for the system
-///     it is built for.
+///     `cfg!(..)` is true or false for the system it is built for.
 /// Why:
 ///     The running player uses the words of its own system.
 ///

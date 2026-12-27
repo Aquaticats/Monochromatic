@@ -45,11 +45,11 @@ and count an equivalent mutant suppressed by a `mutation-test-disable-next-line`
 The suppressed `>` to `>=` swap in this invented function changes no result:
 at equality both branches return the same number.
 
-**Known issue**:
+Known issue:
 with the default setting the tool writes its tagged `[info]` log lines to standard output around the result
 ([issue 7237](https://github.com/Aquaticats/Monochromatic/issues/7237)).
 
-**Known issue**:
+Known issue:
 the shared logger's `logger file sink:` notice can appear in a folder with no `node_modules` in it or above it,
 or be absent when the command exits before the logger's check finishes
 ([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).

@@ -1,14 +1,11 @@
 //! What:
-//! Finds the `rustc` program on the prompt's `PATH` and classifies it as
-//! a rustup proxy,
+//! Finds the `rustc` program on the prompt's `PATH` and classifies it as a rustup proxy,
 //! an installed toolchain's compiler,
 //! or another compiler.
 //! Why:
-//! Starship chooses different ways to learn the version by what kind of
-//! `rustc` it finds:
+//! Starship chooses different ways to learn the version by what kind of `rustc` it finds:
 //! a proxy selects a toolchain,
-//! an installed compiler may
-//! answer from its manual page,
+//! an installed compiler may answer from its manual page,
 //! and any other compiler is asked directly
 //! (Starship 1.28.0 `src/modules/rust.rs:436-566`).
 //!
@@ -68,8 +65,7 @@ use std::path::{
 
 /// Import the machine view.
 /// What:
-/// `MachineThePromptRunsOn` holds the environment snapshot whose `PATH` and
-/// `RUSTUP_HOME` choose the compiler.
+/// `MachineThePromptRunsOn` holds the environment snapshot whose `PATH` and `RUSTUP_HOME` choose the compiler.
 /// Why:
 /// Tests give a snapshot of variables instead of changing this process's environment.
 ///
@@ -96,8 +92,7 @@ use crate::reading_the_tool_versions_of_rust_python_and_java::running_a_tool_com
 /// What:
 /// `rustup_home` resolves the folder that holds the installed toolchains.
 /// Why:
-/// An executable found under `<rustup_home>/toolchains/<name>/bin/rustc`
-/// is that toolchain's own compiler.
+/// An executable found under `<rustup_home>/toolchains/<name>/bin/rustc` is that toolchain's own compiler.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -302,8 +297,7 @@ fn file_identity(path: &Path) -> Option<FileIdentity> {
 /// What:
 /// Says whether two paths name the same file.
 /// Why:
-/// Starship compares `same_file::Handle`s for the proxy check and for the
-/// multicall proxy's sibling check.
+/// Starship compares `same_file::Handle`s for the proxy check and for the multicall proxy's sibling check.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -349,8 +343,7 @@ fn same_file(
 /// What:
 /// Lists the `rustup` manager paths Starship checks for a proxy beside `rustc`.
 /// Why:
-/// A package-manager prefix can expose an unrelated `rustup` beside a real
-/// compiler,
+/// A package-manager prefix can expose an unrelated `rustup` beside a real compiler,
 /// so the manager next to the wrapper is tried before `PATH`
 /// (Starship 1.28.0 `src/modules/rust.rs:481-499`).
 ///
@@ -437,8 +430,7 @@ fn rustup_candidates(
 /// Finds a rustup manager program beside a compiler or on `PATH`.
 /// Why:
 /// A rustup proxy sometimes has no manager of its own,
-/// and Starship then
-/// finds one to run `rustup default` and `rustup run`.
+/// and Starship then finds one to run `rustup default` and `rustup run`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -484,8 +476,7 @@ pub(crate) fn find_rustup(
 /// Says whether a compiler path is hard-linked into a rustup multicall program.
 /// Why:
 /// A `no-self-update` rustup installation hard-links `rustc`,
-/// `cargo` and `rustdoc`
-/// to one program without a separate `rustup` file,
+/// `cargo` and `rustdoc` to one program without a separate `rustup` file,
 /// and Starship still detects it
 /// (Starship 1.28.0 `src/modules/rust.rs:509-535`).
 ///

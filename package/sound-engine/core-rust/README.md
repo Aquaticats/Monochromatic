@@ -25,8 +25,7 @@ the ring's producer,
 the format of a decoded stream,
 and the keeper of a lost sound output.
 The meter,
-the gain and the conversion moved from
-`package/music-player/desktop-app/src/audio_meter.rs` and `playback.rs`;
+the gain and the conversion moved from `package/music-player/desktop-app/src/audio_meter.rs` and `playback.rs`;
 the clock moved from `playback_clock.rs`,
 and its tests moved with it.
 

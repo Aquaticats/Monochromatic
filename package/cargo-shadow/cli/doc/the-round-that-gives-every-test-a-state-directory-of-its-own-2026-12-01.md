@@ -1,6 +1,6 @@
 # The round that gives every test a state directory of its own
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 This is a round's report,
 not the owner's word:
 the owner declares the work complete (rule `SGO`).
@@ -391,8 +391,7 @@ because one process can state one answer.
 
 ## 5. Whether this round's own runs wrote to this account's real state directory
 
-**Yes.
-The first run did.**
+### Yes. The first run did
 
 The run this round calls test-1 is the suite on the tree as found,
 `keep/test-1-baseline-as-found-with-the-accounts-own-state-directory.log`.
@@ -554,22 +553,22 @@ or removed a folder of this workstation.
 
 ## What this round chose that the brief did not decide
 
-- **The guard is a `#[cfg(test)]` arm inside the one resolver,
-  not a wrapper the tests call.**
+- The guard is a `#[cfg(test)]` arm inside the one resolver,
+  not a wrapper the tests call.
   A wrapper could be bypassed by a test that calls the resolver directly,
   so the arm sits where the resolution happens;
   the cost is that `lean_progress.rs` carries test-only lines,
   and the way not taken is that wrapper plus a control that greps the sources for direct calls,
   which cannot follow a call through `pass_now()` or `sweep_and_cap()`.
-- **The four-line `if let` and the one-statement `$HOME` fallback.**
+- The four-line `if let` and the one-statement `$HOME` fallback.
   `rust/max-lines` allows 300 code lines and the file had 298 before the guard,
   so the guard's four lines had to displace two.
   The way not taken is a rewrite of the whole environment resolution into one expression,
   which buys the same two lines and changes more release code than one statement does;
   the other way not taken is a `monochromatic-lint` suppression on the length rule,
   which the repository requires to be justified by a document and which this round could not justify.
-- **Six tests of `lean_age_pass_tests` hand the pass a directory of their own rather than six `_own_state` bindings
-  beside a `None`.**
+- Six tests of `lean_age_pass_tests` hand the pass a directory of their own rather than six `_own_state` bindings
+  beside a `None`.
   Two of them have "no state directory" as their subject and still hand the pass `None`;
   the difference is that the clock the pass reads is now their own,
   which is what the guard would otherwise refuse.

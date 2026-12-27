@@ -1,7 +1,7 @@
 # Step 23's host-kernel qualification run, on `7.3.5-1-cachyos`
 
-**Non-final draft by an agent,
-unapproved.**
+Non-final draft by an agent,
+unapproved.
 It records one round's guest measurements,
 with their controls and with what did not run,
 on the kernel release this host boots.

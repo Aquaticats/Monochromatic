@@ -31,8 +31,7 @@ use crate::planted_evidence_manifest_obligations::object_of;
 /// `OBLIGATION_FIELD`,
 /// `PlantedObligation`,
 /// `obligation_identity`,
-/// `obligation_of` and `obligation_of_into`
-/// are the manifest field name,
+/// `obligation_of` and `obligation_of_into` are the manifest field name,
 /// the typed obligation record and the readers that build and identify one;
 /// their sibling the raw manifest JSON would keep untyped fields.
 /// Why:

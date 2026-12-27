@@ -421,7 +421,7 @@ Two distinct CSS import resolution strategies are exercised:
      Modern,
      encapsulated approach
     where the package controls its public surface.
-2.  **Direct file-path resolution**
+2.  Direct file-path resolution
     (`package/test-fixture/css-importing-filepath` + `@monochromatic-dev/test-fixture-css-imported-no-exports`):
      imports like `@import '@monochromatic-dev/test-fixture-css-imported-no-exports/src/index.css'`,
     resolved by reaching directly into the package's file tree.

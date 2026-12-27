@@ -196,19 +196,19 @@ It intentionally excludes checkout-local dependency artifacts and unrelated root
 
 ### Constraint check
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   Git and GitHub Actions preserved a valid repository and config;
   this repository changed `/home` to `/var/home` unconditionally.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Not at the relevant boundary.
   GitHub cannot correct a path rewrite implemented by `module-fs-path`.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   GitHub Actions supports checkout,
   process cwd,
   and temporary repositories,
   all of which worked under real Git.
-- **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
   Yes at the consumer boundary.
   Commit `ac70fa47c` removes the unsupported transform and adds a regression fixture.
 

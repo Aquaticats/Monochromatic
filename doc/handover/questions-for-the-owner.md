@@ -30,6 +30,86 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
+## Should async-prompt replace the prompts of fish and zsh
+
+Written down on 2026-12-27T11:34:00-05:00,
+not asked with the question tool yet.
+Nothing waits for it.
+
+`async-prompt` can put itself into every shell now.
+The owner said on 2026-12-27 that tools with a hook go "across every shell",
+and this one would take the place of a prompt somebody has set up:
+fish shows Pure with a clock of the owner's own on the first line
+(`_pure_print_prompt_rows`),
+and zsh shows Powerlevel10k.
+bash has `async-prompt` already,
+and PowerShell has no prompt of its own,
+so it gets it without a question.
+
+- Leave fish and zsh as they are (what Claude would do until the owner has looked at it there).
+  For it:
+  the clock and what `~/.p10k.zsh` sets stay.
+  Against it:
+  two shells keep a prompt that is not ours.
+- Try it in one new terminal first:
+  `async-prompt init fish | source` in fish,
+  `eval "$(async-prompt init zsh)"` in zsh.
+  It lasts until that terminal is closed and changes no file.
+  For it:
+  the owner sees it before deciding.
+  Against it:
+  a line to type.
+- Put it into both.
+  For it:
+  one prompt in all four shells.
+  Against it:
+  Pure and Powerlevel10k no longer show,
+  and the clock is gone unless `async-prompt` is set up to draw one.
+
+The first is before the second because nothing is lost by waiting,
+and the second before the third because it shows the result before anything changes.
+
+## May copies of fresh files stop waiting for the disk
+
+Asked with the question tool on 2026-12-27T08:02:49-05:00 and not answered.
+Nothing waits for it.
+
+On the owner's computer `cp` of a tiny file that was just written took 139,
+108 and 37 seconds on that morning,
+while the disk was busy;
+the same copy without cloning took 3 to 4 milliseconds each time.
+`cp` clones on ZFS,
+and a clone of a file that is not on the disk yet waits until ZFS has written what it collected.
+On a quiet disk nobody notices.
+`zfs_bclone_wait_dirty` decides it:
+1 waits,
+which is what ZFS brings,
+and with 0 the clone gives up at once and `cp` copies the bytes
+([what was measured](../troubleshooting/zfs-block-cloning-waits-for-a-freshly-written-source-to-sync.md)).
+Both ways to change it need the owner's key or password.
+
+- Set it to 0 now and for good (what Claude would do).
+  For it:
+  no program waits for the disk only to copy a fresh file,
+  also after a restart,
+  and one line in `/etc/modprobe.d/zfs.conf` takes it back.
+  Against it:
+  a fresh file that is copied takes its space twice.
+- Set it to 0 until the next restart.
+  For it:
+  the owner can watch it first.
+  Against it:
+  after a restart the wait is back,
+  and nobody remembers why.
+- Leave it.
+  For it:
+  every copy stays a clone and saves space.
+  Against it:
+  on a busy disk programs that copy fresh files wait for a minute or more.
+
+The first is before the second because it solves it for good,
+and the second before the third because it helps at once.
+
 ## Ask on 2027-01-31: does the owner want the Apple developer account
 
 Asked on 2026-12-25;
@@ -50,14 +130,14 @@ and needs a registered Canadian entity and its D-U-N-S number,
 which is free and can take several business days
 ([the runbook](../../package/music-player/desktop-app/HANDOVER.macos-signing-credentials.md)).
 
-- **Later.**
+- Later.
   The runbook stays ready,
   and trials that need a signed build wait.
   For it:
   no fee and no paperwork yet.
   Against it:
   macOS warns everybody who opens the app.
-- **Start now.**
+- Start now.
   The owner follows the runbook,
   after a session has brought its old `mise` commands up to date.
   For it:
@@ -65,7 +145,7 @@ which is free and can take several business days
   Against it:
   the yearly fee,
   the paperwork and some days of waiting.
-- **Never sign.**
+- Never sign.
   The signing code goes.
   For it:
   less to maintain.

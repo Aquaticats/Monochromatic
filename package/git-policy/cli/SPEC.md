@@ -6612,8 +6612,7 @@ and every step reads the state a kill at the step before it leaves:
 - The root half also mounts the add's origin snapshot read-only at a private place for a moment
   (owner's words,
   2026-12-25).
-  Under the workstation's `zed` AppArmor profile its local rules are the repository file
-  `doc/apparmor-zed-local-rules`
+  Under the workstation's `zed` AppArmor profile its local rules are the repository file `doc/apparmor-zed-local-rules`
   with the checkout and account paths filled in;
   the ZFS guest suite installs the apparmor.d `zed` profile with those rules in enforce mode,
   starts every handler it runs through `aa-exec --profile zed`,
@@ -19997,7 +19996,7 @@ A lock is abandoned when all of these hold (`src/waiting_your_turn_to_change_git
   because a Git of that namespace or machine may be the writer;
 - the file sits on one of this machine's file systems
   (the list `stale_ref_lock_judge_limits.rs` already keeps for reference locks);
-- **nothing can write into it**:
+- nothing can write into it:
   the kernel's own read lease is taken and refused while any program has the file open for writing,
   whatever account owns it and whether or not it is dumpable
   (`the_proof_that_nothing_can_write_into`,

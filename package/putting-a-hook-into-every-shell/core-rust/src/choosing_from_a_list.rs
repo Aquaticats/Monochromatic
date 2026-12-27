@@ -25,27 +25,20 @@ use std::io::{
 };
 
 /// What:
-/// How wide the terminal is.
-/// Why:
-/// A line that breaks in two would spoil the drawing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: `process.stderr.columns`.
-/// ```
-use rustix::termios::tcgetwinsize;
-
-/// What:
-/// A terminal that does not show the keys.
+/// A terminal that does not show the keys,
+/// and how wide it is.
 /// Why:
 /// It gives each key at once,
-/// which this list needs too.
+/// and a line that breaks in two would spoil the drawing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Hidden } from './reading_a_hidden_value.ts';
+/// import { Hidden, terminalWidth } from './setting_the_terminal_for_keys.ts';
 /// ```
-use crate::reading_a_hidden_value::Hidden;
+use crate::setting_the_terminal_for_keys::{
+    Hidden,
+    terminal_width,
+};
 
 /// What:
 /// The keys that mean something here.
@@ -108,10 +101,16 @@ pub struct Entry {
 /// async function choose(entries: Entry[]): Promise<Entry[] | undefined>
 /// ```
 pub fn choose(mut entries: Vec<Entry>) -> io::Result<Option<Vec<Entry>>> {
-    let width: usize = match tcgetwinsize(io::stderr()) {
-        Ok(size) if size.ws_col > 0 => usize::from(size.ws_col),
-        _ => 80,
-    };
+    let width: usize = terminal_width();
+    // What:
+    // `Hidden` changes the terminal mode and puts it back when the value drops at the end of this function.
+    // Why:
+    // A key has to arrive without Enter and without showing which letter it was.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // using hidden = Hidden.begin();
+    // ```
     let _hidden: Hidden = Hidden::begin()?;
     let mut keys = io::stdin().lock().bytes().peekable();
     let mut at: usize = 0;

@@ -147,8 +147,7 @@ fn read_line(
 const LOGIN_SETTLE: Duration = Duration::from_millis(1);
 
 /// What:
-/// `fn authenticate(stream: &mut UnixStream, uid: u32, deadline: Instant) -> bool` performs the D-Bus
-/// EXTERNAL login.
+/// `fn authenticate(stream: &mut UnixStream, uid: u32, deadline: Instant) -> bool` performs the D-Bus EXTERNAL login.
 /// Why:
 /// The private manager socket requires the caller's own user id before messages,
 /// and the pause after `BEGIN` lets the manager read the login line before any message arrives.

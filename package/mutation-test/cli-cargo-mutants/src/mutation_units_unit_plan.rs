@@ -21,8 +21,7 @@ use serde::Serialize;
 ///  `log_base` and `tag` own their texts because a plan outlives planning;
 ///  `systemd_run_arguments` owns its argument words for the same reason.
 /// Why:
-///  `launch_units` and `ensure_unit_images` read one typed plan shape without
-///  re-deriving unit names,
+///  `launch_units` and `ensure_unit_images` read one typed plan shape without re-deriving unit names,
 ///  log paths or tags.
 ///
 /// In TS you'd write (pseudocode):

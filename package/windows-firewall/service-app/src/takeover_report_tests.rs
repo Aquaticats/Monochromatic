@@ -1,8 +1,7 @@
 //! Controls for the takeover plan report JSON shape.
 
 /// What:
-///     `super::*` brings `TakeoverPlan` and `no_older_plan` from `takeover_report.rs`
-///     into this test file,
+///     `super::*` brings `TakeoverPlan` and `no_older_plan` from `takeover_report.rs` into this test file,
 ///     private names included.
 /// Why:
 ///     The control encodes and decodes `TakeoverPlan` values through JSON

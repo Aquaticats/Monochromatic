@@ -26,14 +26,14 @@ and whether a template saved from a Beam VM whose root was replaced from inside 
 
 ## The answer
 
-- **`beam-container`**:
+- `beam-container`:
    not today through mvm,
    but Beam's own CLI allows a container image of our own built first and named by its image ID.
    mvm refuses any named image before calling `beam`,
    with the sentence quoted under "What `beam-container` does today".
    Beam's `beam container create` takes `--image-id` of an image built with `beam image build --dockerfile`,
    not a registry reference directly.
-- **`beam`**:
+- `beam`:
    no for an image or Dockerfile of our own.
    Beam's VM images require Debian or Ubuntu,
    and its VM contract install fails in any other root.
@@ -84,7 +84,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
 
 ## Can a Beam container start from CachyOS
 
-- **A built Containerfile**:
+- A built Containerfile:
    yes,
    by image ID.
    `beam container create --image-id ID` takes "an existing image built with image build" (`beta9/cli/container.py:46`,
@@ -101,7 +101,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    So a Containerfile whose `FROM` is `docker.io/cachyos/cachyos` could be built with `beam image build --dockerfile`
    and the returned ID passed to `beam container create --image-id`.
    Whether that build and that sandbox work is what only a real try can show.
-- **`docker.io/cachyos/cachyos` directly**:
+- `docker.io/cachyos/cachyos` directly:
    no CLI option.
    `beam container create` lists no `--image` and no `--dockerfile`,
    only `--image-id`,
@@ -118,10 +118,10 @@ The linked line numbers in this section and in the `beam` sections are those of 
    (`beta9/abstractions/image.py:559-571`,
    installed `beam-client`),
    and then only its returned image ID reaches the sandbox.
-- **The installed CLI's `beam image` group offers `build` and `get` only**
+- The installed CLI's `beam image` group offers `build` and `get` only
    (`beam image --help` of installed `beam-client` 0.2.245),
    so removing a built image ID is not a CLI operation either.
-- **The CLI build asks for Python by default.**
+- The CLI build asks for Python by default.
    `Image.__init__` defaults `python_version` to `PythonVersion.Python3`
    and `ignore_python` to `False`
    (`beta9/abstractions/image.py:156, 381`,
@@ -148,7 +148,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    `-v4` needs x86-64-v4 (AVX-512),
    and the plain image runs on every x86-64 CPU
    ([the container base distro decision](../../../../doc/decision/container-base-distro.md)).
-- **Beam names one processor and no microarchitecture level.**
+- Beam names one processor and no microarchitecture level.
    Its price list names `AMD Ryzen 9 9950X hosts` for the performance tier only
    ([Beam's pricing page](https://www.beam.cloud/pricing),
    section "CPU pricing tiers",
@@ -160,7 +160,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    So Beam's pages certify x86-64 only;
    no image above the plain one is certified by them for either backend,
    and a probe inside the guest decides.
-- **A `beam-container` create chooses no tier.**
+- A `beam-container` create chooses no tier.
    `beam container create` has no `--cpu-tier` option
    (`beta9/cli/container.py:45-52`,
    installed `beam-client`),
@@ -174,7 +174,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    ([`create.ts:255`](../src/backend/beam/create.ts#L255),
    [`size.ts:114`](../src/backend/beam/size.ts#L114-L118)),
    so its tier depends on what Beam accepts.
-- **The sandbox sees gVisor's CPU features**:
+- The sandbox sees gVisor's CPU features:
    not the host's.
    A container sandbox runs under gVisor's `runsc`
    (probe result in [what a Beam container run-commit starts from](what-a-beam-container-run-commit-starts-from.md);
@@ -188,11 +188,11 @@ The linked line numbers in this section and in the `beam` sections are those of 
    and its compatibility page says "The only real way to know if it will work is to try"
    ([gVisor compatibility](https://gvisor.dev/docs/user_guide/compatibility/)).
    So the host's processor is not evidence for the guest's level.
-- **A `beam` VM runs in a microVM with its own kernel**
+- A `beam` VM runs in a microVM with its own kernel
    ([Beam's VM overview][beam-vm-overview]),
    so its guest CPU is the virtual CPU the microVM gives it,
    not the host's raw CPU.
-- **A level must be probed inside the Beam machine.**
+- A level must be probed inside the Beam machine.
    The repository already has the probe:
    glibc's loader report,
    `/lib64/ld-linux-x86-64.so.2 --help`,
@@ -203,14 +203,14 @@ The linked line numbers in this section and in the `beam` sections are those of 
    so on Beam it has to read it inside the guest,
    because a level chosen on this workstation's CPU can be too high for a rented CPU,
    as recorded in [a gate image built on this workstation cannot run on a rented machine][gate-image-on-rented-cpu].
-- **The safe choice before a probe is the plain image.**
+- The safe choice before a probe is the plain image.
    `docker.io/cachyos/cachyos` runs on every x86-64 CPU,
    while `-v3` and `-v4` fail on a CPU without AVX2 or AVX-512
    ([the container base distro decision](../../../../doc/decision/container-base-distro.md)).
 
 ## What mvm needs in the container, and where it comes from
 
-- **The shell `mvm` runs every command through comes from the image.**
+- The shell `mvm` runs every command through comes from the image.
    `beamContainerExec` calls `beam container exec <id> -- /bin/sh -c <line>`
    ([`exec.ts:133`](../src/backend/beam-container/exec.ts#L133-L144)),
    and the streaming path does the same
@@ -218,16 +218,16 @@ The linked line numbers in this section and in the `beam` sections are those of 
    On Beam's default image that `/bin/sh` is Ubuntu's;
    a CachyOS Containerfile must provide `/bin/sh` itself,
    which is what only a real try or the image config shows.
-- **`tail` comes from the image.**
+- `tail` comes from the image.
    Beam's `Sandbox` sets the sandbox entrypoint to `["tail", "-f", "/dev/null"]`
    (`beta9/abstractions/sandbox.py:100, 307`,
    installed `beam-client`),
    so the image must provide `tail`,
    from coreutils on Ubuntu or CachyOS.
-- **`mkdir` comes from the image.**
+- `mkdir` comes from the image.
    `beamContainerPush` runs `beam container exec <id> -- mkdir -p <folder>`
    ([`exec.ts:225`](../src/backend/beam-container/exec.ts#L225-L239)).
-- **The `run-commit` checkout runs before the recipe and needs the image's `git`.**
+- The `run-commit` checkout runs before the recipe and needs the image's `git`.
    The guest script runs `mkdir`,
    `flock`,
    `git init`,
@@ -240,7 +240,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    ([what a Beam container run-commit starts from](what-a-beam-container-run-commit-starts-from.md)).
    A CachyOS image must carry `git` and `flock` before `run-commit` starts,
    or `run-commit` must move its recipe before the checkout.
-- **The recipe's own tools come from the image before its package manager runs.**
+- The recipe's own tools come from the image before its package manager runs.
    The recipe script starts with `#!/bin/sh` and `set -eu`,
    uses `head`,
    `mkdir` and `rm`,
@@ -258,7 +258,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    `curl`,
    `git` and `base-devel`
    ([`dev-tools-recipe-pins.ts:196`](../src/dev-tools-recipe-pins.ts#L196-L239)).
-- **The recipe mvm sends today is the Ubuntu one.**
+- The recipe mvm sends today is the Ubuntu one.
    `devToolsRecipeOf` defaults `system` to `'ubuntu'`
    ([`dev-tools-recipe.ts:79-85`](../src/dev-tools-recipe.ts#L79-L85)),
    `run-commit` builds it with no `system`
@@ -272,7 +272,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    Both recipes have their own digest,
    so a CachyOS dev-tools image's marker does not match the Ubuntu recipe either
    ([`dev-tools-recipe.unit.test.ts:248`](../src/dev-tools-recipe.unit.test.ts#L248-L263)).
-- **The user and `/root` come from the image.**
+- The user and `/root` come from the image.
    `run-commit` exports `HOME=/root` and `CARGO_HOME=/root/.cargo`,
    and writes `/root/mvm-dev-tools-recipe.sh`
    ([`run-commit-toolchain.ts:115`](../src/backend/run-commit/run-commit-toolchain.ts#L115-L126)).
@@ -280,7 +280,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    ([what a Beam container run-commit starts from](what-a-beam-container-run-commit-starts-from.md)).
    The CachyOS image's default user and `/root` permissions are properties of that image,
    so a real try shows them.
-- **Beam's sandbox agent is not an Ubuntu package in the image.**
+- Beam's sandbox agent is not an Ubuntu package in the image.
    The client sends the image ID and the entrypoint `tail -f /dev/null`
    (`beta9/abstractions/sandbox.py:287-308`,
    installed `beam-client`),
@@ -301,7 +301,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
 
 ## What `beam-container` would need from mvm, and what it costs
 
-- **Build each image once and keep its image ID.**
+- Build each image once and keep its image ID.
    mvm would build a plain CachyOS Containerfile and a dev-tools CachyOS Containerfile
    with `beam image build --dockerfile ... --format json`,
    read the returned `image_id`
@@ -312,7 +312,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    ([`create.ts:184`](../src/backend/beam-container/create.ts#L184-L202)).
    The build can be done through the CLI's Python injection or the SDK's `Image.from_dockerfile(...).build()`;
    only a try shows which injection state works on CachyOS.
-- **Choose the level inside the sandbox.**
+- Choose the level inside the sandbox.
    mvm would create or probe a plain-image sandbox,
    run the glibc loader report inside it,
    and resolve `docker.io/cachyos/cachyos` for the probe's level,
@@ -321,7 +321,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    Whether one Image build serves levels,
    and which levels Beam's sandboxes show,
    only a probe tells.
-- **Select the CachyOS dev-tools recipe.**
+- Select the CachyOS dev-tools recipe.
    `run-commit` and the container offers would pass `system: 'cachyos'` when the
    selected image is the CachyOS dev-tools image,
    and otherwise install through `pacman` in the guest
@@ -329,7 +329,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    If the image is already baked with the dev-tools digest,
    the recipe exits at its manifest check
    ([`dev-tools-recipe-shell-lines.ts:179`](../src/dev-tools-recipe-shell-lines.ts#L179-L181)).
-- **Cost.**
+- Cost.
    The sandbox's compute is billed at Beam's tier rates:
    the smallest VM or sandbox is 0.06 USD per hour at the Performance rates
    ([Beam's pricing page](https://www.beam.cloud/pricing),
@@ -347,7 +347,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    how long a CachyOS image takes to start,
    and whether the build itself costs anything are not stated in Beam's pages
    or the installed client.
-- **What only a real try shows.**
+- What only a real try shows.
    Whether `beam image build --dockerfile` accepts a `FROM docker.io/cachyos/cachyos`
    Containerfile under its default Python step,
    whether `beam container create --image-id` accepts the ID,
@@ -364,7 +364,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
 
 ## What a `beam` VM boots, and whether that may be another root
 
-- **The machine boots Beam's pinned Ubuntu 24.04 by default.**
+- The machine boots Beam's pinned Ubuntu 24.04 by default.
    `DEFAULT_VM_BASE_IMAGE` is `ubuntu:24.04@sha256:534baea6a22c03a63003dbc8dbe78fe34bc0d7e595d9a9dc9834884ff530eb55`
    (`beta9/abstractions/vm/__init__.py:47-49`,
    installed `beam-client`),
@@ -379,7 +379,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    mvm passes `--template` instead
    ([`create.ts:279`](../src/backend/beam/create.ts#L279),
    [what a baked dev-tools template on Beam is](what-a-baked-dev-tools-template-on-beam-is.md)).
-- **`beam vm new` takes one image source**:
+- `beam vm new` takes one image source:
    `--image`,
    `--image-id`,
    `--dockerfile` or `--template`.
@@ -387,7 +387,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    (`beta9/cli/vm.py:381-382`,
    installed `beam-client`),
    and [Beam's VM CLI reference][beam-vm-cli] says the same under "Create".
-- **The VM is a microVM with its own kernel.**
+- The VM is a microVM with its own kernel.
    [Beam's VM overview][beam-vm-overview] says "Each VM runs in a microVM with its own kernel,
    systemd,
    a durable root filesystem,
@@ -397,7 +397,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    The kernel measured on Beam's stock Ubuntu 24.04.5 image was `6.18.64`
    ([the ZFS guest recipe record][zfs-guest-recipe-record],
    section "Verification").
-- **Another root filesystem may be a registry image or Dockerfile only from Debian or Ubuntu.**
+- Another root filesystem may be a registry image or Dockerfile only from Debian or Ubuntu.
    [Beam's VM configuration page][beam-vm-configuration],
    section "Base images",
    says "VM images require **Debian or Ubuntu**",
@@ -445,7 +445,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    installed `beam-client`).
    So a CachyOS root through `--image` or `--dockerfile` fails during the image build,
    before any machine is made.
-- **`--image-id` must already carry Beam's VM services.**
+- `--image-id` must already carry Beam's VM services.
    The client returns an explicit image ID unchanged from `prepare_image`
    (`beta9/abstractions/vm/__init__.py:148-151`,
    installed `beam-client`),
@@ -458,7 +458,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    (`beta9/cli/vm.py:84-97, 481-495`,
    installed `beam-client`),
    so a Beam-built VM image gets the same apt-only contract.
-- **There is no raw root filesystem option.**
+- There is no raw root filesystem option.
    `--image`,
    `--image-id`,
    `--dockerfile` and `--template` are the four sources
@@ -467,7 +467,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    and `--disk-size` adds writable capacity over the base image
    ([Beam's VM storage page][beam-vm-storage],
    section "Disk capacity").
-- **So mvm's current behaviour cannot boot CachyOS there.**
+- So mvm's current behaviour cannot boot CachyOS there.
    `mvm --backend beam create --image cachyos-plain` passes `--image cachyos-plain`
    as a registry reference
    ([`create-setup.ts:153`](../src/backend/beam/create-setup.ts#L153-L156)),
@@ -478,7 +478,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
 
 ## A stored template made from a replaced root, and the kernel
 
-- **Beam's template API saves the VM root and configuration without inspecting the OS.**
+- Beam's template API saves the VM root and configuration without inspecting the OS.
    `VM.create_template` is documented "Save an immutable root" (`beta9/abstractions/vm/__init__.py:764-778`,
    installed `beam-client`),
    the installed CLI calls the template endpoint and prints the result
@@ -493,7 +493,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    and prebuilt images keep their OS and packages".
    So a root replaced from inside a supported Ubuntu Beam machine with CachyOS would be saved as the template's root,
    because the client checks only that the VM exists.
-- **Replacing the root must also re-create Beam's VM services.**
+- Replacing the root must also re-create Beam's VM services.
    The apt install writes `/opt/beam-vm/boot`,
    the `.service` units and `/etc/ssh/sshd_config.d/beam-vm.conf` into the root
    (`beta9/abstractions/vm/assets/install:75-99`,
@@ -508,7 +508,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    Which parts Beam injects at boot and which must live in the root is not in
    Beam's documentation or the installed client,
    so only a real try shows whether `beam vm exec` and a template made from that root stay reachable.
-- **The kernel stays Beam's microVM kernel.**
+- The kernel stays Beam's microVM kernel.
    [Beam's VM overview][beam-vm-overview] gives each VM "a microVM with its own kernel",
    and [Beam's VM storage page][beam-vm-storage],
    section "What a snapshot includes",
@@ -524,14 +524,14 @@ The linked line numbers in this section and in the `beam` sections are those of 
    A template captures the root including that file if present,
    and Beam does not document whether a non-GPU template boots it;
    only a real try shows that too.
-- **Beam's kernel has no module files and some features unset.**
+- Beam's kernel has no module files and some features unset.
    On the stock Beam machine the running kernel had `CONFIG_BTRFS_FS` unset and no module files for its release
    ([Beam's kernel without btrfs modules](../../../../doc/troubleshooting/beam-kernel-without-btrfs-modules.md)),
    and it exposed no `/sys/kernel/btf` and no matching Ubuntu headers package
    ([the ZFS guest recipe record][zfs-guest-recipe-record]).
    A CachyOS userspace would have to work on that kernel,
    and CachyOS kernel modules would not load on it.
-- **What mvm would have to do for the template route.**
+- What mvm would have to do for the template route.
    Boot a supported Beam machine and replace its root from inside,
    re-create Beam's VM services in the new root,
    choose `system: 'cachyos'` for the recipe instead of the Ubuntu default
@@ -541,7 +541,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    ([`stored-image-bake.ts:399-426`](../src/backend/beam/stored-image-bake.ts#L399-L426)).
    mvm's 24-hour expiry and one-bake lock would apply as they do for the Ubuntu template
    ([what a baked dev-tools template on Beam is](what-a-baked-dev-tools-template-on-beam-is.md)).
-- **Cost of that route.**
+- Cost of that route.
    One small spot bake machine for the minutes the recipe and the root replacement take:
    mvm's existing bake uses a 2 vCPU,
    4 GiB spot machine
@@ -551,7 +551,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    ([Beam's VM storage page][beam-vm-storage]).
    There is also the engineering cost of reproducing Beam's VM services in CachyOS,
    which no Beam page documents.
-- **What only a real try shows for `beam`.**
+- What only a real try shows for `beam`.
    Whether a CachyOS root installed from inside a Beam VM boots under the microVM,
    keeps `beam vm exec` and `beam vm template create` working,
    and produces a template whose new machines boot and answer,
@@ -560,7 +560,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
 
 ## What I would build first for each backend
 
-- **Building `beam-container` first means the image-ID path.**
+- Building `beam-container` first means the image-ID path.
    One Containerfile taking `ARG CACHYOS_IMAGE` and starting `FROM ${CACHYOS_IMAGE}`,
    with coreutils,
    a shell,
@@ -578,7 +578,7 @@ The linked line numbers in this section and in the `beam` sections are those of 
    and one unit test file.
    The count is an estimate of the change's shape,
    not a measurement.
-- **Building `beam` first means the refusal.**
+- Building `beam` first means the refusal.
    Since Beam documents no supported non-Debian VM base,
    the first thing to build is one refusal in [`create-setup.ts`](../src/backend/beam/create-setup.ts)
    or beside the rented-machine refusals,

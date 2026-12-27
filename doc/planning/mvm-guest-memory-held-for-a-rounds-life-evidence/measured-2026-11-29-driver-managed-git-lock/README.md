@@ -650,20 +650,20 @@ every `seconds` is its `end` less its `start`,
 every arm and run in `summary.tsv` has its step lines,
 and every measured arm's pulled log holds the fifteen markers with no `SKIP` line.
 
-**This file,
-by the repository's linter**:
+This file,
+by the repository's linter:
 `~/Monochromatic/.cache/toolchain-bin/monochromatic-lint <this folder>/README.md`,
 run from the worktree's root,
 answered nothing:
 no finding on any line.
 
-**This file,
-rendered**:
+This file,
+rendered:
 `pandoc --from=gfm --to=html5 <this folder>/README.md` exited 0 and wrote 249 block and inline elements,
 with no literal `**` and no stray backtick in the output,
 so every emphasis and code span this file writes is read as one.
 
-**What the branch holds**:
+What the branch holds:
 `git status --short` showed nothing outside this folder,
 and `git diff --name-only origin/main...HEAD` lists this folder's files and nothing else.
 

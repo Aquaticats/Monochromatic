@@ -42,8 +42,7 @@ mod time_growth;
 use std::any::Any;
 /// Import a cell that allows a shared value to change.
 /// What:
-///     `RefCell<T>` moves Rust's "only one writer at a time" check from while the program is built
-///     to while it runs,
+///     `RefCell<T>` moves Rust's "only one writer at a time" check from while the program is built to while it runs,
 ///     like a TS object whose fields any closure may change.
 /// Why:
 ///     The input builder,
@@ -254,8 +253,7 @@ impl Script {
     ///     Answers the next clock reading,
     ///     starting a run on the first call of a pair and ending it on the second.
     /// Why:
-    ///     Each run's length is the larger size's multiplier of `SMALLER_RUN_TIME` when it runs
-    ///     with the larger input,
+    ///     Each run's length is the larger size's multiplier of `SMALLER_RUN_TIME` when it runs with the larger input,
     ///     or `SMALLER_RUN_TIME` itself at the first size.
     ///
     /// In TS you'd write (pseudocode):

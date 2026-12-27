@@ -238,8 +238,8 @@ not about this clearing.
 
 ### Sort
 
-**On `main`,
-in another form.**
+On `main`,
+in another form.
 The goal (clearing a killed Git's lock where both birth stamps are equal,
 by a record the wrapper wrote) is on `main` through `c9502c823f` and `8783f35f11`.
 The inotify watcher and per-lock pin of the chain were not merged;
@@ -354,8 +354,8 @@ Issue 6923 is about record reading cost and is not this state.
 
 ### Sort
 
-**Missing,
-and a real run met the state.**
+Missing,
+and a real run met the state.
 
 ### The smallest part of the branch that would make the state safe
 
@@ -487,8 +487,8 @@ Searches:
 
 #### Sort
 
-**Decided against,
-or overtaken by a later design.**
+Decided against,
+or overtaken by a later design.
 Main kept the record folder as expected bookkeeping and chose a bounded-window sweep;
 it did not adopt the branch's write-only-before-becoming-Git or remove-the-folder design.
 
@@ -623,8 +623,8 @@ is closed.
 
 #### Sort
 
-**Missing,
-and work can be lost.**
+Missing,
+and work can be lost.
 
 #### The smallest part of the branch that would make the state safe
 
@@ -755,13 +755,13 @@ Searches:
 
 - Record-folder plain opens,
   link refusal and write failure:
-  **on `main`,
-  in another form.**
+  on `main`,
+  in another form.
 - Child's own line before exec,
   rereading the record with its length before unlink,
   and reading the records before the lock walk:
-  **missing,
-  and neither.**
+  missing,
+  and neither.
   No main record shows a real run meeting them and no work is lost:
   the lock stays and the command fails until the file is removed.
 
@@ -770,23 +770,23 @@ Searches:
 - Piece one,
   the chain of branches one,
   three and five with last round `f6dce5b9f7`:
-  **on `main`,
-  in another form**
+  on `main`,
+  in another form
   (`c9502c823f`,
   merged by `8783f35f11`;
   the watcher and pin design is not on `main`,
   and `SPEC.md:17248-17261` records it as the priced alternative).
 - Piece two,
   branch two `8fc019140e`:
-  **missing,
-  and a real run met the state**
+  missing,
+  and a real run met the state
   (the `-C` and `--git-dir` probe in `783eaee174`;
   the smallest safe part is `783eaee174`'s resolver and its call site).
 - Piece three A,
   branch four `0746af9337`,
   folder placement and removal with its last record:
-  **decided against,
-  or overtaken by a later design**
+  decided against,
+  or overtaken by a later design
   (`1a1dc33874`;
   `questions-for-the-owner.md:331-334`;
   `clean-up` page lines 260 to 275).
@@ -794,8 +794,8 @@ Searches:
   branch four `0746af9337`,
   proof of a Git directory,
   exact candidates and roots:
-  **missing,
-  and work can be lost**
+  missing,
+  and work can be lost
   (branch records `176843af97` and `cd5df5603c`;
   smallest safe part is `176843af97`'s `prove_git_directory` and `folder_below_proven`).
 - Piece three C,

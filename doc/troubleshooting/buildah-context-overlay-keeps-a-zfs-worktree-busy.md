@@ -91,20 +91,20 @@ Repeating the removal while the mounts stood cost the disposable clone its snaps
 Nothing to file.
 No relevant exemption was found in `.out-of-scope/`.
 
-- **Attribution.**
+- Attribution.
   A retained overlay was observed.
   The build's exit and cleanup path were not captured.
-- **Fixability.**
+- Fixability.
   The missing evidence prevents choosing a change to Buildah's cleanup.
-- **Support.**
+- Support.
   The source explicitly mounts a context overlay on Linux.
-- **Contribution rules.**
+- Contribution rules.
   The [organization's policy][policy] bars verbatim model-generated communications.
-- **Maintainer position.**
+- Maintainer position.
   Searches for context overlays and unmounts found work on mount creation
   including issues `6890` and `6892` and pull request `7180`.
   Those results do not establish a position on retained mounts.
-- **Prototype.**
+- Prototype.
   The local recovery was verified.
   No upstream patch or clean reproduction of the original build exit exists here.
 

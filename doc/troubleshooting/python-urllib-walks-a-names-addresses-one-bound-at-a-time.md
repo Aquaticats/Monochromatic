@@ -250,22 +250,22 @@ and the second is undefined behaviour
 
 ## What does not work
 
-- **A larger bound.**
+- A larger bound.
   An address that answers nothing never answers:
   the kernel's own SYN retries took 133.686 s here,
   so any bound is a guess,
   and the reader's bound is the one the cache has to keep matching
   (`package/browserslist/core-rust/src/fetch.rs`).
-- **A socket timeout.**
+- A socket timeout.
   `urlopen(..., timeout=15)` gives each address 15 s of its own,
   one after another and with or without a bound around the whole call,
   so twelve unanswering addresses cost three minutes:
   on the incident's host that call was still running at 25 s.
   A timeout short enough to fit inside one request bound is a second shipped limit and still serial.
-- **`socket.setdefaulttimeout`:**
+- `socket.setdefaulttimeout`:
   the same per-attempt timeout,
   for every socket of the process.
-- **`AI_ADDRCONFIG` and a family hint.**
+- `AI_ADDRCONFIG` and a family hint.
   A family that is configured but goes nowhere counts as configured,
   so `AI_ADDRCONFIG` keeps the dead addresses.
   `family=AF_INET` throws away IPv6 on every network where it works,
@@ -277,7 +277,7 @@ Nothing is filed.
 The six constraints,
 walked on 2026-11-29:
 
-1. **Is it upstream's fault?**
+1. Is it upstream's fault?
    It is upstream's documented behaviour,
    not a bug in the sense of code disagreeing with its documentation:
    `socket.create_connection` promises to try the addresses it is given,
@@ -285,25 +285,25 @@ walked on 2026-11-29:
    The behaviour is wrong for a caller with one bound on the whole request,
    which is a mismatch of promises,
    not a defect on CPython's side.
-2. **Can upstream fix it?**
+2. Can upstream fix it?
    Yes:
    the scheduler exists in `asyncio`,
    and `socket.create_connection` could take it.
    Whether it should is a semantic question for every caller.
-3. **Are they supporting this use case?**
+3. Are they supporting this use case?
    Yes,
    through `asyncio`:
    `loop.create_connection` takes `happy_eyeballs_delay` and `interleave`,
    and the resolver's documentation points at it.
    The synchronous `socket.create_connection` is not where they offer it.
-4. **Would the repo welcome our contribution?**
+4. Would the repo welcome our contribution?
    Not checked in its contribution policy,
    because the decision this section records does not rest on it.
-5. **Will they likely fix it?**
+5. Will they likely fix it?
    No signal of a change:
    the searches this section records found no report asking for it,
    and CPython's own happy-eyeballs work is in `asyncio`.
-6. **Have we prototyped a minimal fix?**
+6. Have we prototyped a minimal fix?
    Yes,
    in this repository and against this repository's client,
    which is where the mismatch costs something.

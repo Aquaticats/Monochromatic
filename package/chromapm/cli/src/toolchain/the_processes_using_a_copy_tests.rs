@@ -66,8 +66,7 @@ impl AProcessTable {
     /// Makes an empty process table inside `parent` and arms it for this test thread.
     /// Why:
     /// An empty table names no process,
-    /// so an install removal reads a copy as held by nothing unless a control writes
-    /// a process into it.
+    /// so an install removal reads a copy as held by nothing unless a control writes a process into it.
     pub(in crate::toolchain) fn a_process_table_in(parent: &Path) -> AProcessTable {
         let directory: PathBuf = parent.join("a-process-table-the-control-owns");
         fs::create_dir_all(&directory).expect("make the fake process table");

@@ -17,8 +17,7 @@ The issue is open and has no comments.
 I searched `doc/decision/`,
 `doc/handover/questions-for-the-owner.md`
 and `package/**/README.md`
-for the issue numbers
-`6965`,
+for the issue numbers `6965`,
 `1067`,
 `1035`,
 `1278`,
@@ -35,8 +34,7 @@ and for `tsrs`,
 `vue` and `defineComponent`.
 No owner decision or hold on any of those issues was found.
 The only mention of issue 6268 in those places is descriptive:
-`package/pi-shared/subagent-driver/README.md:7967`
-names the issue that tracks the semantic bridge.
+`package/pi-shared/subagent-driver/README.md:7967` names the issue that tracks the semantic bridge.
 The issue tracker was left untouched and nothing was posted upstream.
 
 ## Measurement setup
@@ -48,20 +46,16 @@ the workspace dependencies installed offline,
 and the JavaScript packages built with their own `build` tasks
 before any lint run.
 The one package whose build task was absent
-(`package/test-fixture/oxlint-test-import`)
-is ignored by the root Oxlint config and takes no part in the sweep.
+(`package/test-fixture/oxlint-test-import`) is ignored by the root Oxlint config and takes no part in the sweep.
 
 `tsrs` v7.1.0-rc.5 was downloaded from npm into the scratch area and never
 installed into the worktree or its locked tools;
-its binary reported
-`Version 7.1.1-rc (tsrs 7.1.0-rc.5, microsoft/TypeScript@752806420946)`.
+its binary reported `Version 7.1.1-rc (tsrs 7.1.0-rc.5, microsoft/TypeScript@752806420946)`.
 The baseline used `oxlint` 1.98.0,
 `oxlint-tsgolint` 7.0.2009,
 `typescript` 7.1.0-beta for the JavaScript plugins,
 and Node 26.15.0.
-Every non-trivial run was inside its own
-`systemd-run --user --scope --slice=agent-work.slice`
-with `CPUQuota=400%`,
+Every non-trivial run was inside its own `systemd-run --user --scope --slice=agent-work.slice` with `CPUQuota=400%`,
 `MemoryMax=12G`,
 `TasksMax=1024` and `IOWeight=10`.
 
@@ -109,8 +103,7 @@ column and primary message are the same in each pair.
 on a small `string | undefined` argument fixture both `tsc` and `tsrs --noEmit --pretty false`
 print the second line `Type 'undefined' is not assignable to type 'string'.`,
 while `tsgolint` prints only the primary line.
-The other seventeen differences are the same kind of standard TypeScript related
-information,
+The other seventeen differences are the same kind of standard TypeScript related information,
 for example `The file is in the program because:`,
 `has no call signatures`,
 the property that does not exist,
@@ -162,8 +155,7 @@ that stopped run is retained as a failed measurement.
   CPU 448.9 s,
   peak 8,775,667,712 bytes (8.17 GiB).
 
-The first stopped baseline run reached 1768.95 s CPU and 9,315,098,624 bytes
-peak before the 1800 s timeout,
+The first stopped baseline run reached 1768.95 s CPU and 9,315,098,624 bytes peak before the 1800 s timeout,
 with 50 persistent cache project directories written;
 the completed r2 used that partial cache,
 and the full-cache runs used the completed warm cache.
@@ -172,23 +164,18 @@ not the linter backend,
 explains r2's longer time.
 
 With full warm cache,
-the adjacent `tsgolint` then `tsrs` pair r3 then r2 gave
-ratios 0.750 for wall time,
+the adjacent `tsgolint` then `tsrs` pair r3 then r2 gave ratios 0.750 for wall time,
 0.887 for CPU time and 1.039 for peak memory.
-The reversed adjacency r2 then r4 gave
-0.810,
+The reversed adjacency r2 then r4 gave 0.810,
 0.896 and 0.9996;
-the full-cache `tsrs` run r1 against r3 gave
-0.945,
+the full-cache `tsrs` run r1 against r3 gave 0.945,
 0.955 and 1.038.
-The within-arm control spread was
-1.080 for `tsgolint` wall and 1.009 for its CPU,
+The within-arm control spread was 1.080 for `tsgolint` wall and 1.009 for its CPU,
 1.261 for `tsrs` wall and 1.077 for its CPU.
 Peak memory was essentially the same,
 with 7.86 to 8.17 GiB across the full-cache runs.
 The peak memory is dominated by the two Go TypeScript API servers and Oxlint itself;
-the backend replacement does not show the twice-memory regression of
-oxc-project/oxc#29152 here,
+the backend replacement does not show the twice-memory regression of oxc-project/oxc#29152 here,
 nor a large memory win.
 The CPU ratio favored `tsrs-lint` in every full-cache comparison (0.887 to 0.955),
 with about one tenth saved in the adjacent pair.
@@ -200,8 +187,7 @@ with about one tenth saved in the adjacent pair.
 This repository does not meet it today.
 No package manifest or workspace file depends on `@tanstack`,
 and no source file names `createFormHook` or `useAppForm`;
-the only `TanStack` text in the tree is
-`doc/planning/type-checks-and-type-aware-lint-on-tsrs.md`.
+the only `TanStack` text in the tree is `doc/planning/type-checks-and-type-aware-lint-on-tsrs.md`.
 Neither linter run reported TS2589 or TS5114,
 and neither backend reported any unique `typescript(no-unsafe-*)` finding.
 The trigger file described by the issue does not exist here.
@@ -213,11 +199,8 @@ The whole-repository `tsrs-lint` runs,
 which enable the fast preset by default,
 reported no TS5114 and gave the same findings across both `tsrs` runs.
 The issue's own fixture does reproduce the compiler defect on this release:
-`tsrs --fast` reported
-`error TS5114: Instantiations of type 'Unbox' appear infinitely circular.`
-in five of five runs,
-while `tsrs --fast false` and
-`TSRS_CHECKER_ASSIGNMENT=go tsrs --fast` both exited 0.
+`tsrs --fast` reported `error TS5114: Instantiations of type 'Unbox' appear infinitely circular.` in five of five runs,
+while `tsrs --fast false` and `TSRS_CHECKER_ASSIGNMENT=go tsrs --fast` both exited 0.
 The repository has no finite recursive instantiation of that shape in its linted tree.
 
 ### Issue #1278
@@ -230,8 +213,7 @@ and none under `tsgolint`,
 confirming the regression exists in this release.
 The whole-repository runs reported no `typescript(no-deprecated)` finding from either backend.
 The repository's only `@deprecated` text is two tag-name string literals
-and one JSDoc comment in
-`package/agent-harness-shared/model-selection/src/budget-selection.ts`;
+and one JSDoc comment in `package/agent-harness-shared/model-selection/src/budget-selection.ts`;
 no package source declares a deprecated member that could be reached through generic inference.
 
 ### Issue #1379
@@ -245,8 +227,7 @@ Neither whole-repository run reported `typescript(no-deprecated)`.
 
 ## Plugin suites on tsrs subpaths
 
-The two plugins are
-`package/oxlint-plugin/prefer-readonly-parameter-type`
+The two plugins are `package/oxlint-plugin/prefer-readonly-parameter-type`
 and `package/oxlint-plugin/no-restricted-syntax`.
 In the scratch clone,
 137 source and test files had 278 import specifiers changed:
@@ -254,19 +235,15 @@ In the scratch clone,
 99 from `typescript/ast`,
 70 from `typescript/ast/is`,
 6 from the root `typescript`,
-one from `typescript/ast/scanner` and
-one from `typescript/fs`,
+one from `typescript/ast/scanner` and one from `typescript/fs`,
 all moved to the matching `tsrs` subpaths.
-The clone has `node_modules/tsrs` and `node_modules/.bin/tsrs` pointing at
-the downloaded package.
+The clone has `node_modules/tsrs` and `node_modules/.bin/tsrs` pointing at the downloaded package.
 
 ### Import change alone
 
 Both packages still built with rolldown,
-but `tsrs` was bundled instead of staying external because the package manifests
-still declared only `typescript`.
-The built `prefer-readonly-parameter-type` bundle grew from 370,844 bytes
-to 925,587 bytes,
+but `tsrs` was bundled instead of staying external because the package manifests still declared only `typescript`.
+The built `prefer-readonly-parameter-type` bundle grew from 370,844 bytes to 925,587 bytes,
 and `no-restricted-syntax` from 182,179 to 737,510 bytes,
 because the `tsrs` JavaScript client was inlined.
 At test time the bundled `tsrs` launcher resolved its package manifest relative to
@@ -276,8 +253,7 @@ Both `test:unit` suites failed:
 `no-restricted-syntax` failed across its spread rule,
 bridge start and bridge failure suites,
 and `prefer-readonly-parameter-type` failed its bridge-backed tests,
-with `SemanticBridgeError: TypeScript 7.1.0-rc.5 synchronous API failed to start`
-wrapped around that missing manifest.
+with `SemanticBridgeError: TypeScript 7.1.0-rc.5 synchronous API failed to start` wrapped around that missing manifest.
 The package dependency must move with the imports.
 
 ### After moving the dependency and the external consumer fixture
@@ -295,18 +271,15 @@ That external consumer test has its own staging fixture:
 it wrote a mock catalog with the key `'typescript'`
 and asserted that the installed manifest contains `"typescript"`.
 With the package manifest asking for `tsrs: catalog:`,
-`pnpm pack` in the staging fixture failed with
-`ERR_PNPM_CATALOG_ENTRY_NOT_FOUND_FOR_SPEC`
+`pnpm pack` in the staging fixture failed with `ERR_PNPM_CATALOG_ENTRY_NOT_FOUND_FOR_SPEC`
 and `No catalog entry 'tsrs' was found for catalog 'default'.`
 Changing that fixture's catalog key and manifest assertion to `tsrs`
 made `test:external-consumer-host` and the full `test:unit` suite pass.
 The test suites exercised `tsrs/sync`,
 `tsrs/ast`,
 `tsrs/ast/is`,
-`tsrs/ast/scanner` and `tsrs/fs`
-through the partial checker methods listed by
-`doc/planning/type-checks-and-type-aware-lint-on-tsrs.md`
-without an unsupported-method error or a failed assertion.
+`tsrs/ast/scanner` and `tsrs/fs` through the partial checker methods listed by
+`doc/planning/type-checks-and-type-aware-lint-on-tsrs.md` without an unsupported-method error or a failed assertion.
 Both packages' `lint:types` tasks also passed after the change.
 
 ## Issue 6268 against the tsrs API server
@@ -322,8 +295,7 @@ A clean layout with `{"include":["src"]}` and an opened `./src/a.ts` was the con
 
 With `typescript/sync` both panicking layouts printed the Go panic frames
 (`syncmap.go:128`,
-`addr=0x8`) and failed with
-`Unexpected EOF while reading from child process`,
+`addr=0x8`) and failed with `Unexpected EOF while reading from child process`,
 while the clean layout printed `snapshot created` and exited 0.
 With `tsrs/sync` all three layouts,
 including the composite one,
@@ -369,10 +341,8 @@ unapproved and non-final,
 recorded by the round that switched type-aware lint to `tsrs-lint`.
 The owner's decision of 2026-12-19 started the rest of the move stable first and each step on its own.
 This section records what differs from the measurements on `7.1.0-rc.5` above.
-The installed `tsrs` 7.1.0 reports
-`Version 7.1.2 (tsrs 7.1.0, microsoft/TypeScript@715a8bf8d11b)`,
-while the release candidate reported
-`Version 7.1.1-rc (tsrs 7.1.0-rc.5, microsoft/TypeScript@752806420946)`.
+The installed `tsrs` 7.1.0 reports `Version 7.1.2 (tsrs 7.1.0, microsoft/TypeScript@715a8bf8d11b)`,
+while the release candidate reported `Version 7.1.1-rc (tsrs 7.1.0-rc.5, microsoft/TypeScript@752806420946)`.
 The two plugin packages already run on the tsrs API and the workspace `typescript` pin is 7.1.2,
 so this step only removes `oxlint-tsgolint` from the root manifest,
 catalog and lock,
@@ -395,10 +365,8 @@ The remaining 4 diagnostics were one pre-existing stylistic warning in `package/
 and two pre-existing stylistic warnings in `package/oxlint-plugin/test-import`,
 unchanged by the switch.
 A planted type-aware finding,
-`export const plantedTypeAwareFinding: string = 42;` in
-`package/async-time/core/src/wait.ts`,
-failed `//package/async-time/core:lint.oxlint` with
-`typescript(TS2322)` under `tsrs-lint`,
+`export const plantedTypeAwareFinding: string = 42;` in `package/async-time/core/src/wait.ts`,
+failed `//package/async-time/core:lint.oxlint` with `typescript(TS2322)` under `tsrs-lint`,
 and passed again once removed.
 
 The timing round ran three packages of different size,
@@ -430,8 +398,7 @@ the detector's Rust shape and capture are in
 
 ## What I would do
 
-Nothing observed speaks against moving the type-aware lint backend and the plugin
-API today;
+Nothing observed speaks against moving the type-aware lint backend and the plugin API today;
 the remaining cautions are upstream prerelease status and the narrow whole-tree
 lifetime of the #1035 and #1278 defects that this repository does not trigger.
 I would move it in this order:
@@ -453,8 +420,7 @@ I would move it in this order:
     `watch:lint:types`,
     direct `tsc` tasks,
     the mutation-test container and the IDE language server path
-    as listed in issue 6965 and
-    `doc/planning/type-checks-and-type-aware-lint-on-tsrs.md`,
+    as listed in issue 6965 and `doc/planning/type-checks-and-type-aware-lint-on-tsrs.md`,
     keeping `typescript` only where a peer or a named test still requires it.
 
 What would change this order:

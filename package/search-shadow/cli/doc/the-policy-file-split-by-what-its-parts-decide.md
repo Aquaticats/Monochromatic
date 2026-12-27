@@ -1,6 +1,6 @@
 # The policy file, split by what its parts decide
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 The round that wrote this file did the work and checked it;
 the owner declares it complete.
 What is open is named in the last two sections.
@@ -248,7 +248,7 @@ so a formatted tree is not a gate it can claim.
 
 ## What I did not verify, and why
 
-- **The type-aware closure check (`rust/avoidable-closure`) never ran.**
+- The type-aware closure check (`rust/avoidable-closure`) never ran.
   Both runs of the linter printed a finding for it,
   and each says why it could not run:
 
@@ -261,15 +261,15 @@ so a formatted tree is not a gate it can claim.
   The base commit's own run carries the same failure with the same words,
   so it is not this round's to clear.
   Both logs stand in `keep/mise-and-linter-failures/`.
-- **`rustfmt` compliance**:
+- `rustfmt` compliance:
   no gate runs it,
   and the crate stands 135 hunks away from it,
   so a formatted tree is not something this change can claim.
 
 ## What I chose that the brief did not decide
 
-- **Two flat sibling files,
-  with their names re-exported through `policy`.**
+- Two flat sibling files,
+  with their names re-exported through `policy`.
   Way not taken:
   a `src/policy/` folder module,
   the shape `src/shadow_identity/` uses,
@@ -282,8 +282,8 @@ so a formatted tree is not a gate it can claim.
   and because they leave every caller and every test naming `crate::policy::...` as before.
   Cost:
   two `pub use` blocks of about 12 code lines in the smallest of the three files.
-- **`words_ripgrep_reads` went with the walk reader,
-  not with the refusal.**
+- `words_ripgrep_reads` went with the walk reader,
+  not with the refusal.
   It decides which words are read,
   which is the reader's input,
   and the refusal only consumes it.
@@ -294,8 +294,8 @@ so a formatted tree is not a gate it can claim.
   Way not taken:
   put it in `src/rg_refusal.rs`,
   which would make that file 103 code lines and leave the reader at 250.
-- **Two files,
-  not three.**
+- Two files,
+  not three.
   The six flag-value helpers,
   69 code lines,
   stayed beside `describe_walk` rather than becoming a file of their own,
@@ -305,14 +305,14 @@ so a formatted tree is not a gate it can claim.
   which would leave three files of about 88,
   158 and 69 code lines,
   and add a `use` block to the reader.
-- **The round's record is a file in the crate's `doc/`,**
+- The round's record is a file in the crate's `doc/`,
   copied to the scratch `keep/`.
   Way not taken:
   `keep/` alone,
   which expires a day after the round,
   and would leave the crate's own records silent about why three files replace one.
-- **A per-run `HOME` under the scratch,
-  with the account's XDG folders.**
+- A per-run `HOME` under the scratch,
+  with the account's XDG folders.
   `mise` reads the repository's secret store through the age identity at `$HOME/.config/mise/age.txt`
   and its tool state from `~/.local/share` and `~/.local/state`,
   so an empty home stops every `mise run` at `mise ERROR failed to decrypt sops file`,
@@ -326,7 +326,7 @@ so a formatted tree is not a gate it can claim.
   The reading of a file is not a store a run must not read,
   and every secret is masked in what this run prints.
   The stopped run's own words are `keep/mise-and-linter-failures/mise-with-an-empty-home-and-no-account-config.log`.
-- **The code-line counts come from the linter itself,**
+- The code-line counts come from the linter itself,
   given a copy of the repository configuration with `"max": 1`.
   Way not taken:
   `awk` alone,

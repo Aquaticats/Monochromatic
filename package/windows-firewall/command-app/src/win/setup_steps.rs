@@ -8,8 +8,7 @@
 ///     `std::path::PathBuf` is an owned filesystem path that can grow and change;
 ///     its borrowed sibling is `&Path`.
 /// Why:
-///     The install folder and program paths are built during setup and copied
-///     into several destination paths.
+///     The install folder and program paths are built during setup and copied into several destination paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -32,8 +32,7 @@ use std::collections::HashMap;
 /// Import the shared pointer.
 /// What:
 ///     `Arc` ("atomically reference counted") comes with Rust's standard library.
-/// It owns a value that
-///     several owners share,
+/// It owns a value that several owners share,
 /// also across threads;
 /// its sibling `Rc` is for one thread only.
 /// Why:
@@ -340,8 +339,7 @@ impl Board {
     /// What:
     ///     `MutexGuard<'_, Contents>` is the opened lock.
     ///     `'_` is a lifetime:
-    ///     the guard may not outlive the board
-    ///     it came from.
+    ///     the guard may not outlive the board it came from.
     ///     `&self` lends the board for reading.
     /// Why:
     ///     Every method opens the lock in one way.
@@ -666,8 +664,7 @@ impl Board {
 /// What:
 ///     `#[cfg(test)]` compiles the next item only for tests;
 ///     `#[path]` names the file of the module;
-///     `mod`
-///     declares a module (a file's namespace).
+///     `mod` declares a module (a file's namespace).
 /// Why:
 ///     The tests sit beside the code and see its private names.
 ///

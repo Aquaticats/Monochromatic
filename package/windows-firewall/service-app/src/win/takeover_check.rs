@@ -15,8 +15,7 @@
 ///     it provides `read_to_string`,
 ///     which fills a `String` to the end of the file.
 /// Why:
-///     `read_trusted_file` opens the watch file or record and reads its whole text
-///     with `read_to_string`.
+///     `read_trusted_file` opens the watch file or record and reads its whole text with `read_to_string`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

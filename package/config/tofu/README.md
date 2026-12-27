@@ -89,8 +89,7 @@ pants --no-pantsd export-codegen //:secrets.edit
    machine-specific inputs:
 
 ```bash
-cp package/config/tofu/hetzner.auto.tfvars.json.example \
-  package/config/tofu/hetzner.auto.tfvars.json
+cp package/config/tofu/hetzner.auto.tfvars.json.example package/config/tofu/hetzner.auto.tfvars.json
 ```
 
 3. Install dependencies:
@@ -210,13 +209,7 @@ The server runs a custom Caddy build with plugins via xcaddy.
 Rebuild when upgrading Caddy or changing the plugin set:
 
 ```bash
-xcaddy build v2.11.2 \
-  --with github.com/mholt/caddy-l4 \
-  --with github.com/caddyserver/cache-handler \
-  --with github.com/darkweak/storages/otter/caddy \
-  --with github.com/greenpau/caddy-security \
-  --with github.com/mholt/caddy-ratelimit \
-  --with github.com/mholt/caddy-webdav
+xcaddy build v2.11.2 --with github.com/mholt/caddy-l4 --with github.com/caddyserver/cache-handler --with github.com/darkweak/storages/otter/caddy --with github.com/greenpau/caddy-security --with github.com/mholt/caddy-ratelimit --with github.com/mholt/caddy-webdav
 ```
 
 Provides these Caddy modules:

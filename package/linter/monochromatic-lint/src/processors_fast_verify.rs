@@ -3,8 +3,7 @@
 //! Why:
 //!  Re-extracting the whole host for each finding parsed a 219 KB Rust file once per finding.
 //!  A local proof answers the same question from the edited lines,
-//!  and any edit it cannot prove falls back to
-//!  the full re-extraction,
+//!  and any edit it cannot prove falls back to the full re-extraction,
 //!  so refusals and accepted bytes stay the same.
 //!
 //! In TS you'd write (pseudocode):

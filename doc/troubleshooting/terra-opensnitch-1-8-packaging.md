@@ -428,22 +428,22 @@ but that differs from upstream's default eBPF path.
 
 ## What does not work
 
-- **Reboot alone.**
+- Reboot alone.
   Reboot exposes the staged files,
    but does not fix missing UI imports,
    configuration,
    or the unit's executable path.
-- **Enable the unit alone.**
+- Enable the unit alone.
   `opensnitchd.service` would still execute absent `/usr/local/bin/opensnitchd`.
-- **Start `/usr/bin/opensnitchd` directly.**
+- Start `/usr/bin/opensnitchd` directly.
   It exits because `/etc/opensnitchd/default-config.json` is absent.
-- **Retry the separate upstream UI RPM over Terra's RPM.**
+- Retry the separate upstream UI RPM over Terra's RPM.
   Both packages own `/usr/bin/opensnitch-ui`,
    and the observed checkout abort leaves no separate UI package staged.
-- **Install only PyQt6.**
+- Install only PyQt6.
   This moves the UI past its first import,
   but does not supply other base UI modules and does not repair the daemon.
-- **Treat `systemctl is-enabled` as the packaging defect.**
+- Treat `systemctl is-enabled` as the packaging defect.
   Disabled state can be an expected activation choice.
   The wrong `ExecStart`,
    missing configuration,
@@ -465,31 +465,31 @@ Copying an agent-written draft into the issue would violate that policy.
 
 ### Upstream filing decision
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes,
      where upstream means Terra packaging.
     The OpenSnitch source contains the required data.
     Its own RPM recipe demonstrates both prefix correction and configuration installation.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes.
     The package spec controls runtime requirements,
      installed data,
      and unit rewriting.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     Terra ships the package for Fedora 44,
      and issue 15904 requested an out-of-box working service.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not as agent-authored external text.
     Terra accepts package fixes,
     but its AI policy explicitly prohibits LLM-written issue comments and pull request descriptions.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     There is positive maintenance evidence:
     PR 15995 was merged for the first report,
      and a maintainer backported it to Fedora branches.
     This is evidence of active maintenance,
      not a prediction of timing.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     Partially.
     The linked spec patch covers the measured activation blockers and passes its structural positive-control harness.
     It has not passed a Terra package build or installed-runtime test,

@@ -730,7 +730,7 @@ so the six constraints are walked.
 
 ### The six constraints
 
-1. **Is it really upstream's fault?**
+1. Is it really upstream's fault?
    The creation of a learning profile is not a fault:
    it is documented behaviour of learning mode ([the profile specification][a-spec],
    [aa-logprof.pod 60 to 68][a-logprof-pod],
@@ -741,7 +741,7 @@ so the six constraints are walked.
    where null-XXX profiles are not being garbage collected when no longer in use" in 2013
    ([the mailing-list answer of 2013-08-07][a-2013]).
    Pass.
-2. **Can upstream fix it?**
+2. Can upstream fix it?
    Yes.
    The mechanism existed:
    the 2009 patch series that brought AppArmor into the kernel marked these profiles `PFLAG_NO_LIST_REF`
@@ -755,13 +755,13 @@ so the six constraints are walked.
    Large or structural is not a fail,
    and neither candidate is.
    Pass.
-3. **Are they supporting this use case?**
+3. Are they supporting this use case?
    Yes:
    complain mode,
    `aa-logprof`,
    `aa-remove-unknown` and the `null-` prefix in the profile-name specification are all in-tree support for it.
    Pass.
-4. **Would the repo welcome our contribution?**
+4. Would the repo welcome our contribution?
    Not established.
    The repository has no `CONTRIBUTING.md` and no `.github/` directory at `v4.1.8`;
    its `README.md` points bug reports at the GitLab issue tracker or the AppArmor mailing list,
@@ -772,7 +772,7 @@ so the six constraints are walked.
    Not met as checked:
    nothing bans the report,
    and nothing shows the maintainers want this one.
-5. **Will they likely fix it?**
+5. Will they likely fix it?
    Unknown.
    No issue or merge request about it exists in the GitLab tracker (the queries are in "Duplicate search"),
    the last statement about it found is the 2013 one,
@@ -780,7 +780,7 @@ so the six constraints are walked.
    not about this.
    No maintainer has declined it.
    Not established either way.
-6. **Have we prototyped a minimal fix compatible with their architecture?**
+6. Have we prototyped a minimal fix compatible with their architecture?
    No. A prototype here has to be built and booted as a kernel,
    and this round may not install,
    build or boot one,

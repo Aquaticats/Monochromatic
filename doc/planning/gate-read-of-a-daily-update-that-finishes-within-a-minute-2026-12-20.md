@@ -20,7 +20,7 @@ read-only git,
 `rg`,
 and reading source files.
 
-**Disclosure:**
+Disclosure:
 one of my commands redirected a file list into `~/temp/agent/nonexistent` by mistake.
 I removed it at once with `rm` on that literal path.
 It was a 257-line list of BUILD paths.
@@ -30,32 +30,32 @@ No repository file was touched.
 
 ### 1. Question 1 reopens what the record settles and fails the page's own numbers
 
-- **Record:**
+- Record:
   the chosen option says the run itself would
   "check only what the update moved and take 'already failing' from results recorded earlier" (decision record,
   section "A daily update finishes within a minute").
   The checks are inside the run.
-- **Page,
-  recommendation:**
+- Page,
+  recommendation:
   option 1C moves the checks to another unit.
   That is a request to relax the chosen requirement,
   and the page does not say so.
   It says only "whether a follow-up check unit counts is Question 1" (lines 1303-1306).
-- **Page,
-  reason given:**
+- Page,
+  reason given:
   1C ranks first as "the only option that leaves a daily unit whose timed body can be under a minute" (1004-1006).
-- **Page,
-  own numbers:**
+- Page,
+  own numbers:
   line 1003 says the lock work "still measures 157 s with start-up".
   Line 978 says "No design measured here puts those three parts into one minute".
   So no Question 1 option meets a minute.
-- **Mixed measurement:**
+- Mixed measurement:
   the 157 s adds a start-up measured under the 200% cap to groups measured after the cap was lifted.
-- **Questions 1,
-  4 and 5 are not independent.**
+- Questions 1,
+  4 and 5 are not independent.
   Option 1B is Question 4's 4A plus Question 5's 5A.
   Question 6's recommendation (6A) is only justified if 1C is chosen.
-- **What the page should say:**
+- What the page should say:
   - Quote the record's option text.
   - State plainly that the shortest measured path with no checks at all is about 157 s.
   - Ask the question only the owner can answer:
@@ -66,9 +66,9 @@ No repository file was touched.
 
 ### 2. Numbers that do not match the journal
 
-- **Lines 321,
+- Lines 321,
   331-332,
-  541-543:**
+  541-543:
   the page says the check lines end at 09:23:49 and that publishing and notification took 16 s.
   - The last check line is at 09:24:05.450.
   - The "Daily update needs a look" notice is at 09:24:05.462.
@@ -78,7 +78,7 @@ No repository file was touched.
   - The 2026-12-18 claim of 8 s is right:
     last check 02:26:10,
     notice 02:26:17.8.
-- **Line 394:**
+- Line 394:
   "the dependency group failed in all four runs of 2026-12-20" is false.
   - Run starts and outcomes:
     01:29 failed,
@@ -91,8 +91,8 @@ No repository file was touched.
     The page never mentions this.
   - The cause is recorded in
     `doc/troubleshooting/pants-2-33-opens-its-lmdb-store-twice-in-a-process-and-concurrent-runs-corrupt-a-shard.md`.
-- **Lines 344-350 (2026-12-18,
-  pass before):**
+- Lines 344-350 (2026-12-18,
+  pass before):
   the page says 259 checks,
   256 passed,
   13 over a minute,
@@ -104,12 +104,12 @@ No repository file was touched.
     sum 6184.4 s.
   - The page drops the 346.9 s `package/terminal/app` `lint:types` check.
   - Second-pass figures for that night match.
-- **Line 30:**
+- Line 30:
   the run lock is `.cache/chromapm-daily-update.lock`,
   not `.cache/toolchain-daily-update.lock`.
   - Source:
     `src/cache-folder-paths.ts:42` and `src/daily-update-lock.ts:154`.
-- **Line 417:**
+- Line 417:
   commit `3ca700c4dd4` touched 31 package folders,
   not 32.
   - Verified:
@@ -118,7 +118,7 @@ No repository file was touched.
     `rust-catalog.toml`,
     40 files in total.
   - `pnpm-lock.yaml` did not change in that commit.
-- **Lines 321 and 503 s:**
+- Lines 321 and 503 s:
   the fetch (09:15:42.9 to about 09:15:52) overlaps the second pass.
   - TypeScript checks started at 09:15:42.9,
     while the Rust pool waited for the fetch.
@@ -128,10 +128,10 @@ No repository file was touched.
 
 ### 3. Confounded and unsupported measurements that Questions 4 and 5 and the ranking rest on
 
-- **Different launcher (lines 334-389,
+- Different launcher (lines 334-389,
   534-567,
   860,
-  950):**
+  950):
   the runs of 12-17 to 12-19 ran `mise run ...` and `mise exec -- ...`.
   The 12-20 run ran `pants run //:...` and `launcher exec -- ...` (journal step lines).
   - So "203 s capped versus 27 s unthrottled" for the machine-global group mixes the cap with the end of mise.
@@ -145,8 +145,8 @@ No repository file was touched.
   - Unthrottled,
     the group was "unchanged" and cost 27 s,
     of which 22 s is the lookup.
-- **Start-up varies from 4.6 s to 44 s (lines 524-529,
-  980):**
+- Start-up varies from 4.6 s to 44 s (lines 524-529,
+  980):
   - 12-19:
     4.6 s.
     12-18:
@@ -164,8 +164,8 @@ No repository file was touched.
     so "most of it is the listing" is unmeasured.
   - The four sequential `pants peek` batches (`daily-update-pants-tasks.ts`,
     `PEEK_BATCH_SIZE`) were not timed.
-- **"No throttle" (lines 509,
-  553-557):**
+- "No throttle" (lines 509,
+  553-557):
   the second pass was not unthrottled.
   - `MemoryMax=8G` is in `SERVICE_LIMITS` (`daily-update-timer-install-logic.ts:60`).
   - The Consumed lines show "8G memory peak" on every run,
@@ -176,22 +176,22 @@ No repository file was touched.
     The 503 s is not a clean uncapped figure.
   - The CPU cap was removed.
     The memory cap was not.
-- **Line 955 and 1011 ("pnpm update 5 to 34 s"):**
+- Line 955 and 1011 ("pnpm update 5 to 34 s"):
   the 5 s is the duration of a failure (`ERR_PNPM_UNUSED_PATCH`).
   - Successful pnpm updates measured 34.6 s (12-17) and 20.2 s (12-18).
     Both were capped and under mise.
   - The 84 s dependency group of 12-20 contains no real pnpm work.
     12-17 added a 14.9 s `pnpm install` as well.
   - A normal night's floor is therefore higher than the page states.
-- **Question 5,
-  option 5A (lines 1208-1220):**
+- Question 5,
+  option 5A (lines 1208-1220):
   the Cargo family with its proofs is 60.1 s:
   `cargo-shadow update` 47.6 s,
   `cargo-shadow install` 6.9 s and frozen install 5.6 s.
   That is over a minute before `catalog.tighten`,
   `sync.files` and start-up.
   - "Each measured piece fits alone" is therefore false for this piece.
-- **Line 1086:**
+- Line 1086:
   "reads lock importers and workspace dependents in 79 ms" overstates the measurement.
   - The script on lines 423-446 read only `package.json` files and counted direct edges.
   - It parsed no `pnpm-lock.yaml` (629,560 bytes) and no `Cargo.lock`,
@@ -201,8 +201,8 @@ No repository file was touched.
 
 ### 4. The recorded-red design has holes the page does not cover
 
-- **The state file has no rule for a night where the tooling failed (lines 692-704,
-  238-246).**
+- The state file has no rule for a night where the tooling failed (lines 692-704,
+  238-246).
   - 12-20 01:29 and 08:02:
     Pants's store was corrupt and every check failed in about 2 s.
   - The troubleshooting record says the 08:08 run logged 682 failed-check lines and filed 56 issues,
@@ -213,9 +213,9 @@ No repository file was touched.
   - The page must say what counts as a verdict,
     and that a Pants or tool failure is "unknown",
     never "red".
-- **`package/logger/core.fuzz` (lines 229-246):
+- `package/logger/core.fuzz` (lines 229-246):
   the page says the cause "is not shown",
-  but the journal points at a start-together race.**
+  but the journal points at a start-together race.
   - First pass:
     `core.fuzz` failed (`TS2307`) at 08:43:53.708 after 5 s,
     so it started at about 08:43:48.7.
@@ -233,7 +233,7 @@ No repository file was touched.
   - This is the page's one example of a check that is red before and after.
     If it is a race,
     the proposed rule would record a falsely red check and hide real breaks in it.
-- **Question 3 (lines 1091-1148) misdescribes its precedent.**
+- Question 3 (lines 1091-1148) misdescribes its precedent.
   - The push-check record keeps only the red set (`ci-push-checks-oxlint-record-state.ts`:
     `state=0` or `state=<count>:<folder>,...`).
     Unchanged packages that passed are "not looked at again" (`ci-push-checks-oxlint-package-selection.ts`,
@@ -244,7 +244,7 @@ No repository file was touched.
   - Option 3D contradicts the record's "results recorded earlier".
     Option 3C is manual,
     against the same wording.
-- **Question 6 (1260-1299) is settled by the repository's precedent.**
+- Question 6 (1260-1299) is settled by the repository's precedent.
   The toolchain plan (lines about "Oxlint package check",
   1075-1085) already re-runs recorded-red packages on every push.
   AGENTS.md rule `EPR` says to adopt the repository's own precedent unasked.
@@ -255,9 +255,9 @@ No repository file was touched.
 
 ### 5. The measured example does not show what option C1 selects
 
-- **Lines 705-709,
+- Lines 705-709,
   728-731,
-  1307:**
+  1307:
   the example says `package/git-policy/cli` is "selected as a changed `Cargo.lock`".
   - Commit `6c73d9a463f` also moved the Rust nightly from `nightly-2026-12-19` to `nightly-2026-12-20`,
     and `rust-toolchain.toml`.
@@ -266,7 +266,7 @@ No repository file was touched.
   - The measured second pass had 63 Rust-kind checks (packages that have a `lint:clippy` check) summing to 969.3 s,
     plus the tail of the pass.
   - The page presents a 2-check selection for that night.
-- **C1 is never replayed on past nights.**
+- C1 is never replayed on past nights.
   From `git show` of the dependency and toolchain commits:
   - Changed `Cargo.lock` files per night:
     4,
@@ -306,7 +306,7 @@ No repository file was touched.
   - Option 2A's con "new lock parsing" is overstated.
     What is new is the selection,
     the dependents graph and the tool-to-check mapping.
-- **Lines 822-824 and 773 contradict lines 225-243.**
+- Lines 822-824 and 773 contradict lines 225-243.
   - C7 says `zbus` 6.6.0 to 6.7.0 "would land with no check and no issue;
     that failure was seen only because the second pass ran".
   - The page itself says `git-policy/cli` `lint:clippy` failed before the update too (125.5 s),
@@ -317,7 +317,7 @@ No repository file was touched.
 
 ### 6. Option mechanisms and rankings that do not follow from the measurements
 
-- **Option C5 (lines 777-791) is mis-ranked and its arithmetic is the wrong lever.**
+- Option C5 (lines 777-791) is mis-ranked and its arithmetic is the wrong lever.
   - The pass was bounded by the 2-worker Rust pool:
     969.3 s / 2 = 485 s against 503 s measured.
     The TypeScript pool needed about 692 s / 4 = 173 s.
@@ -331,8 +331,8 @@ No repository file was touched.
   - My Rust-kind classification is approximate (packages with a clippy check);
     it is arithmetic from the journal,
     not a rerun.
-- **Option C4's mechanism (lines 755-757,
-  774-775) is wrong for the stated purpose.**
+- Option C4's mechanism (lines 755-757,
+  774-775) is wrong for the stated purpose.
   - `pi-plugins-refresh.path` uses `PathChanged=` on the reflog of `main`,
     so it fires on every move of `main` by any session,
     not on the update commit.
@@ -340,14 +340,14 @@ No repository file was touched.
   - The page never names a trigger that fires only after the daily unit:
     `OnSuccess=`,
     or a marker file written by the unit.
-- **Live checkout hazard.**
+- Live checkout hazard.
   C1 and C4 would run checks in the live checkout while other sessions edit.
   The page only says another session's commit is "not the update's move" (lines 599-600).
-- **Rankings use "each piece fits a minute" (ranking text,
+- Rankings use "each piece fits a minute" (ranking text,
   lines 826-843,
   947-965,
   1037-1041,
-  1253-1258).**
+  1253-1258).
   That is the "each single check" reading the owner declined,
   applied to units.
   - C7 ("stop checking") ranks above C3 (the present design).
@@ -355,8 +355,8 @@ No repository file was touched.
   - C5 and C2 are ranked against each other,
     but they do different jobs (speed versus selection).
   - U5 ranks below U2 although the page's own numbers give 84 s for both dependency pieces.
-- **Cache claim (lines 454-457,
-  483-506).**
+- Cache claim (lines 454-457,
+  483-506).
   The BUILD counts are right.
   The page's conclusion stands for most checks,
   but the generalisation does not.
@@ -390,39 +390,50 @@ No repository file was touched.
 
 ### 7. Missing options, unmeasured and to be listed as candidates, not wins
 
-- **No before pass at all.**
-  Run only the after pass.
-  For each check that fails,
-  rerun it at the pre-update commit in a throwaway worktree under `.claude/worktrees/`.
-  The cost is the red checks only (two on 12-20).
-  No recorded state and no recorded-red rule would be needed.
-  It has its own limit:
-  `node_modules` and the installed toolchain are not at the old state.
-- **Narrower cache keys.**
-  Generate a per-package slice (importer block,
-  own `Cargo.lock`,
-  the tool rows it uses) as the invalidation source instead of both whole root locks.
-  Pants' own cache could then select.
-  This is bigger work than C1,
-  but the page only considers `--changed-since`.
-- **One Pants invocation for many targets.**
-  The daily update starts 274 separate `pants --no-pantsd` runs.
-  Typical second-pass TypeScript checks took 2.3 to 3.8 s each,
-  mostly process start.
-- **Shorten the long update steps themselves.**
-  `cargo-shadow update` (47.6 s of the 84 s group) and `chromapm.update` (26.6 s) are never examined.
-  Every option here reschedules work;
-  none shortens a step.
-  I did not check whether `cargo-shadow update` is serial.
-- **Remote machines.**
-  C6 and 5D measure only Beam (`doc/planning/any-work-of-this-repository-runs-on-beam.md`,
-  lines 306-308).
-  The owner's record also allows Google Cloud.
-- **Wait for tonight's run.**
-  The fixed cap was installed at 09:41:34 (decision record).
-  Tonight's run is the first complete run under it and gives a clean uncapped measurement of both passes.
-  The page does not say this,
-  and does not offer "measure that first" as an option.
+#### No before pass at all
+
+Run only the after pass.
+For each check that fails,
+rerun it at the pre-update commit in a throwaway worktree under `.claude/worktrees/`.
+The cost is the red checks only (two on 12-20).
+No recorded state and no recorded-red rule would be needed.
+It has its own limit:
+`node_modules` and the installed toolchain are not at the old state.
+
+#### Narrower cache keys
+
+Generate a per-package slice (importer block,
+own `Cargo.lock`,
+the tool rows it uses) as the invalidation source instead of both whole root locks.
+Pants' own cache could then select.
+This is bigger work than C1,
+but the page only considers `--changed-since`.
+
+#### One Pants invocation for many targets
+
+The daily update starts 274 separate `pants --no-pantsd` runs.
+Typical second-pass TypeScript checks took 2.3 to 3.8 s each,
+mostly process start.
+
+#### Shorten the long update steps themselves
+
+`cargo-shadow update` (47.6 s of the 84 s group) and `chromapm.update` (26.6 s) are never examined.
+Every option here reschedules work;
+none shortens a step.
+I did not check whether `cargo-shadow update` is serial.
+
+#### Remote machines
+
+C6 and 5D measure only Beam (`doc/planning/any-work-of-this-repository-runs-on-beam.md`,
+lines 306-308).
+The owner's record also allows Google Cloud.
+
+#### Wait for tonight's run
+
+The fixed cap was installed at 09:41:34 (decision record).
+Tonight's run is the first complete run under it and gives a clean uncapped measurement of both passes.
+The page does not say this,
+and does not offer "measure that first" as an option.
 
 ### 8. What the owner needs before saying yes, and cannot get from the page
 
@@ -463,18 +474,18 @@ No repository file was touched.
 
 ## Checked and found correct
 
-- **BUILD counts (lines 483-490).**
+- BUILD counts (lines 483-490).
   270 package BUILD files.
   257 name both `../../../pnpm-lock.yaml` and `../../../chromapm.lock.json`,
   and the same 257 contain `workspace_invalidation_sources`.
   Four step-style `lint.types` targets carry the list in `_lint.types_step_0`.
-- **Pants.**
+- Pants.
   `pants.toml` has 2.34.0.
   The 2.34.0 venv's `adhoc_process_support.py` has the hash code at lines 758-803,
   including the environment variable `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH`.
   No `_lockfile` targets exist.
-- **Run of 2026-12-20,
-  08:40:19 to 09:24:05.**
+- Run of 2026-12-20,
+  08:40:19 to 09:24:05.
   274 checks in each pass.
   Before:
   271 passed,
@@ -488,7 +499,7 @@ No repository file was touched.
   248 / 22 / 4;
   sum 1661.4 s.
   The slowest checks and the Consumed line match.
-- **Step times (rounded up in the page).**
+- Step times (rounded up in the page).
   Start-up 39.5 s.
   Pass before 1939.0 s.
   Repository group 33.3 s.
@@ -502,14 +513,14 @@ No repository file was touched.
   2696 s;
   260 checks,
   sum 9062.4 s).
-- **Commits.**
+- Commits.
   `6c73d9a463f`,
   `3ca700c4dd4` (`zbus` 6.6.0 to 6.7.0),
   `21c2270dcb4` (09:31:04),
   `781f8752150` (09:34:21) match their times and content.
   `git-policy/cli` check times 125.5 s and 90.0 s,
   `lint:types` 5.2 s.
-- **Code facts.**
+- Code facts.
   `RUST_CHECK_PARALLEL` 2,
   `TYPESCRIPT_CHECK_PARALLEL` 4;
   timeouts 30 min Rust,

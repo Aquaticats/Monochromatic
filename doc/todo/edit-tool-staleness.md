@@ -24,7 +24,7 @@ Re-reading confirmed identical content.
 5.  `mise run lint` runs `task-tsgo --build`,
      writes `tsconfig.tsbuildinfo` in the dist tree
 6.  `Edit` on `manager-defs.ts`:
-     **rejected as stale**
+     rejected as stale
 7.  `Read` on `manager-defs.ts`:
      content is byte-identical to step 1
 

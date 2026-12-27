@@ -308,7 +308,7 @@ that burst is why the 30-day rate of 330.6 commits a week is higher than the fou
 
 ### Way 1: every change of built content raises a patch when it lands
 
-**How it works.**
+How it works.
 A commit-time policy in the Git wrapper detects which publishable packages
 have changes to the tracked inputs of their built and shipped content in the candidate tree,
 raises each one's `version` by patch in the same commit,
@@ -318,7 +318,7 @@ A manual minor or major bump by the author is respected,
 not lowered.
 An author who changes a package without touching built content does not raise it.
 
-**What it writes and where.**
+What it writes and where.
 The policy writes the `version` line in `package/*/*/package.json`
 for each changed package and each dependent,
 in the change's own commit,
@@ -326,7 +326,7 @@ and the wrapper installs the same bytes in the worktree.
 No other repository file changes.
 The registry receives the resulting versions from the existing publisher.
 
-**What a reader of a version learns.**
+What a reader of a version learns.
 A higher patch number means that some content of that package changed.
 It does not say what changed,
 whether it is a fix,
@@ -334,12 +334,12 @@ or whether it breaks an importer;
 `git log -- package/<category>/<name>/package.json` finds the commit that set the number,
 but there is no changelog in the package.
 
-**A change that breaks somebody.**
+A change that breaks somebody.
 It ships as a patch unless the author raises the version by hand before committing.
 Nothing in the new policy distinguishes a break from a fix.
 A consumer whose range admits the next patch can receive a breaking change without a signal.
 
-**Commits and publishes in a week.**
+Commits and publishes in a week.
 The bump adds no commit:
 it rides the 330.6 commits per week that already change built content,
 and the total commits on `main` stay at 6,737.3 per week.
@@ -349,7 +349,7 @@ With every manifest change counted,
 the figures are 351.4 commits carrying a bump,
 459.4 direct publishes and 1,960.9 ripple publishes per week.
 
-**Two changes land at once.**
+Two changes land at once.
 Two branches cut from the same base that both change one package both compute the same next patch version,
 for example both raise `0.0.1` to `0.0.2`.
 After one merges and publishes `0.0.2`,
@@ -362,7 +362,7 @@ the later run publishes only the newest manifest version,
 so the intermediate version never appears;
 the newest content still carries both changes.
 
-**What rules it out or limits it.**
+What rules it out or limits it.
 The policy crate's seam reads tracked paths and their bytes and starts no process
 (`package/dependent-version-bump-check/core-rust/README.md`),
 so a commit-time rule tests changed built inputs,
@@ -379,7 +379,7 @@ and the repository version stays the only record of what is published.
 
 ### Way 2: the publisher raises the version at publish time, and the repository keeps no number
 
-**How it works.**
+How it works.
 `package.json` versions in the repository never change for pnpr packages
 or stay at a baseline.
 The publisher detects which packages have different built content from what the registry already holds,
@@ -390,7 +390,7 @@ It must also widen the workflow trigger from manifest paths to package source pa
 or run on a schedule,
 because a manifest-only push filter never sees an ordinary source change.
 
-**What it writes and where.**
+What it writes and where.
 The repository receives no version commit and no manifest edit.
 The only durable result is the new versions and tarballs in pnpr.
 Detecting change without a version in the repository needs either rebuilding and
@@ -399,19 +399,19 @@ or keeping a separate content fingerprint somewhere outside the repository or in
 that fingerprint is still stored state,
 even though it is not a version number.
 
-**What a reader of a version learns.**
+What a reader of a version learns.
 Only that a newer patch exists on the registry.
 A checkout at a commit carries the same manifest version before and after a publish,
 so the version in a lockfile does not identify a repository commit or a reproducible source state.
 There is no changelog and no semver signal.
 The registry's publish time is the only link back to history.
 
-**A change that breaks somebody.**
+A change that breaks somebody.
 There is no repository declaration to raise a major or minor version,
 so every change is a patch unless the publisher is given another signal.
 A break reaches consumers as a patch.
 
-**Commits and publishes in a week.**
+Commits and publishes in a week.
 The mechanism adds no repository commit;
 the 6,737.3 commits per week on `main` are unchanged.
 If the workflow triggers on each source-changing push,
@@ -423,7 +423,7 @@ If it runs on a batch schedule,
 the publish count falls toward the four-week average of 45.5,
 but the content comparison still has to look at every changed package.
 
-**Two changes land at once.**
+Two changes land at once.
 Two pushes before a run finishes both read the same registry `latest` and can compute
 the same next version for different content;
 published versions are immutable,
@@ -436,7 +436,7 @@ The current workflow serialises one run at a time,
 but it has no lock that makes reading `latest`,
 building and publishing one transaction.
 
-**What rules it out or limits it.**
+What rules it out or limits it.
 It removes the only map from a registry version to a repository state,
 and it moves both content-change detection and the dependent ripple out of the
 crate that owns the ripple rule into the publisher.
@@ -449,7 +449,7 @@ it records no separate stated reason beyond that choice.
 
 ### Way 3: a run once a week raises what changed
 
-**How it works.**
+How it works.
 A weekly task compares each published package's current tracked inputs
 with the tree at the commit that last set its current manifest version.
 Every package with a difference gets a patch bump,
@@ -464,7 +464,7 @@ so a missed week is caught up by the next run.
 The weekly clock can be a scheduled GitHub workflow that commits or opens one pull request,
 or a new group in the daily update gated to a weekday on this machine.
 
-**What it writes and where.**
+What it writes and where.
 One commit writes the `version` lines of the packages whose tracked inputs changed
 and of their dependents in `package/*/*/package.json`.
 No changeset or declaration files are added.
@@ -473,20 +473,20 @@ the daily update's commit machinery writes the commit and reports its checks;
 if it runs in GitHub Actions,
 it must be allowed to commit to `main` or open a pull request that a person merges.
 
-**What a reader of a version learns.**
+What a reader of a version learns.
 A higher version means the package's tracked inputs changed in that weekly batch.
 The number does not say which change,
 whether it was a fix or a feature,
 or whether it breaks an importer;
 the weekly version commit lists the bumped packages and their source history.
 
-**A change that breaks somebody.**
+A change that breaks somebody.
 It is a patch.
 A person who knows a change is breaking can still raise the manifest by hand before the weekly run,
 and the weekly run should keep that higher version,
 but nothing records why the level is higher.
 
-**Commits and publishes in a week.**
+Commits and publishes in a week.
 One version commit per week when anything changed (zero when nothing did;
 every week of the measured window had changes).
 The four complete weeks in the measured window published 26,
@@ -496,7 +496,7 @@ an average of 45.5;
 the two days from 2026-12-15 reached 139.
 That is one publisher workflow run after the weekly commit instead of one after each change.
 
-**Two changes land at once.**
+Two changes land at once.
 Both changes are in the same weekly batch;
 one package receives one patch bump and one published version containing both,
 so no two version bumps race.
@@ -508,7 +508,7 @@ enforced by workflow concurrency or a lock,
 keeps two weekly runs from choosing the same next version.
 The first commit after a manual bump sees the new baseline.
 
-**What rules it out or limits it.**
+What rules it out or limits it.
 The tree comparison is a proxy for built content:
 it counts a change to any tracked file in the package,
 including a README or a test,
@@ -523,7 +523,7 @@ and the publisher needs no change.
 
 ### Way 4: a change names its own effect
 
-**How it works.**
+How it works.
 Every commit that changes a publishable package's built content carries a
 declaration naming each affected package and its level
 (`patch`,
@@ -556,7 +556,7 @@ A separate declaration folder or config for pnpr,
 or clearing those public entries from the npmjs ignore list,
 is part of this way's cost.
 
-**What it writes and where.**
+What it writes and where.
 The declaration file is written in the change's own commit,
 under the declaration directory,
 and the release commit writes the `version` lines,
@@ -567,7 +567,7 @@ The release commit can land on `main` directly from a scheduled job,
 through the daily update,
 or as a pull request the owner merges.
 
-**What a reader of a version learns.**
+What a reader of a version learns.
 The major,
 minor or patch position is the declared effect:
 a major change is one the author called breaking,
@@ -576,7 +576,7 @@ a patch fixes something.
 The changelog names the summaries and commits in that version,
 and the version commit groups the declarations together.
 
-**A change that breaks somebody.**
+A change that breaks somebody.
 The author declares `major` (or the repository's 0.x equivalent),
 and the guard makes the declaration part of the change,
 so a break is visible before a release.
@@ -585,7 +585,7 @@ depending on how the guard is set;
 if the guard defaults to patch,
 the break again ships as a patch.
 
-**Commits and publishes in a week.**
+Commits and publishes in a week.
 The declaration rides the change commit,
 so it adds no commit of its own per change.
 With a weekly release run,
@@ -599,7 +599,7 @@ and publishes return to 1,789.9 per week with the ripple.
 The existing changesets action would also update its pull request branch on each changeset push,
 which adds branch commits but no main commits until merge.
 
-**Two changes land at once.**
+Two changes land at once.
 Each change adds its own declaration file with a unique name,
 so two branches merge without touching the same manifest version line.
 The release run reads both declarations,
@@ -609,7 +609,7 @@ A change that has no declaration is caught by the guard before it lands.
 Two release runs at once need one lock or one workflow concurrency group;
 the second sees the declarations already consumed and does nothing.
 
-**What rules it out or limits it.**
+What rules it out or limits it.
 It requires every author and agent to write a declaration whenever built content changes,
 and a guard that enforces or defaults it;
 a commit-time guard can test tracked paths only,

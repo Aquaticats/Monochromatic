@@ -19,44 +19,48 @@ The studies that found it are the sections "Why the launcher opens the device" a
 Three separate facts,
 all visible when an application hands Slint `WGPUConfiguration::Automatic` and lets Slint pick the GPU:
 
-- **The adapter is whichever one wgpu lists first.**
-  With no power preference wgpu does not sort,
-  so the first adapter of the Vulkan loader's list wins,
-  and that can be the CPU rasterizer llvmpipe while hardware GPUs are present.
-  Slint's own start-up check does not stop this:
-  it only asks that some adapter is not of the CPU kind.
-  On this host,
-  with Mesa told to list llvmpipe first,
-  a Slint window started on it:
+### The adapter is whichever one wgpu lists first
 
-  ```text
-  slint chose llvmpipe (LLVM 22.1.8, 256 bits) (Cpu, driver llvmpipe); max_storage_buffers_per_shader_stage=0
-  ```
+With no power preference wgpu does not sort,
+so the first adapter of the Vulkan loader's list wins,
+and that can be the CPU rasterizer llvmpipe while hardware GPUs are present.
+Slint's own start-up check does not stop this:
+it only asks that some adapter is not of the CPU kind.
+On this host,
+with Mesa told to list llvmpipe first,
+a Slint window started on it:
 
-- **The device has no storage buffers.**
-  `WGPUSettings::default()` requests `Limits::downlevel_webgl2_defaults()`,
-  whose `max_storage_buffers_per_shader_stage` is 0 (the line in section `Symptom` ends with it).
-  Slint's own renderers draw with that,
-  but Vello's compute shaders bind storage buffers,
-  so Vello 0.11 on that device panics in its shader initialisation threads:
+```text
+slint chose llvmpipe (LLVM 22.1.8, 256 bits) (Cpu, driver llvmpipe); max_storage_buffers_per_shader_stage=0
+```
 
-  ```text
-  thread 'Vello shader initialisation worker thread' panicked at .../wgpu-30.0.1/src/backend/wgpu_core.rs:1148:26:
-  wgpu error: Validation Error
+### The device has no storage buffers
 
-  Caused by:
-    In Device::create_bind_group_layout
-      Too many bindings of type StorageBuffers in Stage ShaderStages(COMPUTE), limit is 0, count was 1. Check the limit `max_storage_buffers_per_shader_stage` passed to `Adapter::request_device`
-  ```
+`WGPUSettings::default()` requests `Limits::downlevel_webgl2_defaults()`,
+whose `max_storage_buffers_per_shader_stage` is 0 (the line in section `Symptom` ends with it).
+Slint's own renderers draw with that,
+but Vello's compute shaders bind storage buffers,
+so Vello 0.11 on that device panics in its shader initialisation threads:
 
-  A Slint run with no wgpu configuration at all (`None`) gets `adapter.limits()` instead,
-  so the two Slint paths disagree.
-- **Which hardware GPU wins depends on Mesa and not on Slint.**
-  Mesa's Vulkan device-select layer puts the display server's GPU first unless `DRI_PRIME` or `MESA_VK_DEVICE_SELECT`
-  say otherwise (see the Mesa note).
-  The same Slint binary on the same host drew on the RX 7600 in the real session and on the integrated GPU inside the
-  headless nested compositor,
-  because that compositor renders on the integrated GPU.
+```text
+thread 'Vello shader initialisation worker thread' panicked at .../wgpu-30.0.1/src/backend/wgpu_core.rs:1148:26:
+wgpu error: Validation Error
+
+Caused by:
+  In Device::create_bind_group_layout
+    Too many bindings of type StorageBuffers in Stage ShaderStages(COMPUTE), limit is 0, count was 1. Check the limit `max_storage_buffers_per_shader_stage` passed to `Adapter::request_device`
+```
+
+A Slint run with no wgpu configuration at all (`None`) gets `adapter.limits()` instead,
+so the two Slint paths disagree.
+
+### Which hardware GPU wins depends on Mesa and not on Slint
+
+Mesa's Vulkan device-select layer puts the display server's GPU first unless `DRI_PRIME` or `MESA_VK_DEVICE_SELECT`
+say otherwise (see the Mesa note).
+The same Slint binary on the same host drew on the RX 7600 in the real session and on the integrated GPU inside the
+headless nested compositor,
+because that compositor renders on the integrated GPU.
 
 ## Root cause
 
@@ -618,7 +622,7 @@ because they have different answers.
 
 #### The CPU adapter in the `Automatic` selection
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Not wgpu's:
     `PowerPreference::None` is documented as not sorting,
     and `force_fallback_adapter` as keeping only fallback adapters.
@@ -630,14 +634,14 @@ because they have different answers.
     Soft because the helper's own comment says it decides the software-renderer fallback,
     and because the only way I made Slint take llvmpipe was to tell Mesa to list it first;
     I found no unforced configuration on this host.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes:
     the prototype is one helper and two call sites.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes for `Automatic` (the documented configuration,
     used by Slint's examples),
     and the linuxkms guard shows that CPU exclusion is wanted.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Yes.
     `CONTRIBUTING.md` welcomes issues and pull requests,
     points AI assistants to `AGENTS.md`,
@@ -645,13 +649,13 @@ because they have different answers.
     and asks contributors to make sure they wrote the contribution themselves;
     there are bug-report and feature-request issue templates;
     no AI ban or disclosure rule was found.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Plausibly:
     the same maintainers added the guard for linuxkms on 2026-10-13,
     and nothing in the tracker declines it.
     Trunk's `wgpu_30.rs` selection code is unchanged from 1.18.1 (diffed;
     only a surfaceless descriptor helper and a `poll_once` visibility change differ).
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     Yes,
     see the prototype.
 

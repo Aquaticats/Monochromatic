@@ -304,8 +304,8 @@ Neither direct nor wrapper result establishes a cause or resolution for the sepa
 
 ## Terminal discovery result
 
-- **Registry class:
-   finished.**
+- Registry class:
+   finished.
    Every frozen and expansion query was paginated to provider exhaustion (`next_page=null`) and validated for
    contiguous pages,
    matching totals and duplicate-free crate ids.
@@ -314,8 +314,8 @@ Neither direct nor wrapper result establishes a cause or resolution for the sepa
    Limitation recorded rather than hidden:
    lead extraction used inclusive keyword predicates,
    so a crate whose name and description avoid both term families could have been passed over.
-- **Repository-host class:
-   finished.**
+- Repository-host class:
+   finished.
    The two frozen `gh search repos` queries returned no records.
    The comparable broadening ran three more literal queries,
    each returning fewer than its 100-result limit (provider exhaustion):
@@ -333,13 +333,13 @@ Neither direct nor wrapper result establishes a cause or resolution for the sepa
    `q5n/jsonsh` written in Go),
    and `lossless json editor language:Rust` (0 results).
    No new Rust JSONC parser candidate emerged from the broadening.
-- **Broader-web class:
+- Broader-web class:
    frozen schedule finished,
-   completeness not provable.**
+   completeness not provable.
    The recorded web queries returned source and documentation leads without totals or cursors,
    so that class cannot demonstrate enumeration the way the registry and host classes can.
-- **In-repo class:
-   finished.**
+- In-repo class:
+   finished.
    The maintained TypeScript package,
    `doc/decision/jsonc-edit-parser-foundation.md` and the prior structured-edits research were read.
    Meow's selected editor stays out of scope:

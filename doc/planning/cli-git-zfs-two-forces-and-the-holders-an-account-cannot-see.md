@@ -1161,78 +1161,81 @@ and what the adopted answer leaves open is named beside the record that owns it:
 
 ## What this page does not settle
 
-- **What the task an ending is aimed at actually is.**
-  The scan groups threads by namespace and names the first thread of the group that answers a table,
-  so the task a holder's line names is a thread of the namespace and not the task using the clone
-  (`package/git-policy/cli/src/native/clone_holder_scan/holder_scan.rs:457-500`).
-  The accepted design requires the pinned task's namespace to be read again and compared
-  before a signal,
-  and the built act reads no namespace through the pin
-  (`package/git-policy/cli/src/native/worktree_clone_forced_removal/blocker_end.rs:401-425`),
-  so this is a defect of the act and not something this page settles.
-- **What a locked namespace costs a person.**
-  Where a copy is in a namespace another user namespace owns,
-  decision 3 ends every task of that namespace,
-  which for a rootless container is the container
-  (`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md:446-463`).
-  Whether a person reading a removal's sentence understands that is a question about the sentence.
+### What the task an ending is aimed at actually is
+
+The scan groups threads by namespace and names the first thread of the group that answers a table,
+so the task a holder's line names is a thread of the namespace and not the task using the clone
+(`package/git-policy/cli/src/native/clone_holder_scan/holder_scan.rs:457-500`).
+The accepted design requires the pinned task's namespace to be read again and compared
+before a signal,
+and the built act reads no namespace through the pin
+(`package/git-policy/cli/src/native/worktree_clone_forced_removal/blocker_end.rs:401-425`),
+so this is a defect of the act and not something this page settles.
+
+### What a locked namespace costs a person
+
+Where a copy is in a namespace another user namespace owns,
+decision 3 ends every task of that namespace,
+which for a rootless container is the container
+(`doc/planning/cli-git-zfs-two-forces-holders-own-ancestors-service-manager-and-waits-design.md:446-463`).
+Whether a person reading a removal's sentence understands that is a question about the sentence.
 
 ## What was not verified, and why
 
-- **Any live holder.**
+- Any live holder.
   No clone stands on this machine,
   so no removal here could meet a container's or a service's holder.
-- **The mount-table read against a copy of a clone.**
+- The mount-table read against a copy of a clone.
   Measured only as "this account may open another task's table" and
   "44 rows name one of this account's datasets at a mount number of its own",
   which is a shape and not a holder.
-- **The handler's round trip.**
+- The handler's round trip.
   The handler is not installed,
   and starting a service manager or a unit to test it is forbidden to a run,
   so the request-and-receipt path was read from source and not run.
-- **Root's scan against another account's task.**
+- Root's scan against another account's task.
   Running it needs root,
   which no run may take here.
   The claim rests on the kernel's ptrace rule as the scan's specification states it,
   on the mode's own code,
   and on the committed guest reading of a scan without `CAP_SYS_PTRACE`,
   not on a run here.
-- **The container example end to end.**
+- The container example end to end.
   Standing up a container of another account and a clone for it to hold is not possible here.
 - **The guest readings the design cites**,
   such as `keep/arm-other-account.log`,
   are in a scratch folder that expires.
   This page repeats only what the design states they showed.
-- **`hidepid=1` and `hidepid=2`.**
+- `hidepid=1` and `hidepid=2`.
   The claim about a `/proc` that refuses or hides other accounts' entries is `proc(5)`'s,
   not a reading of this machine.
-- **The AppArmor mediation of `ptrace` and `signal`.**
+- The AppArmor mediation of `ptrace` and `signal`.
   The profile is read as a file.
   Which capability AppArmor mediates at a zedlet's calls was not checked.
-- **`listmount(2)` and `statmount(2)`.**
+- `listmount(2)` and `statmount(2)`.
   Not probed.
   If an unprivileged account can read another namespace's mount list through them,
   the mount-table read gains a cheaper shape and its semantics change with it.
-- **The kernel-thread question.**
+- The kernel-thread question.
   The two records above leave it as "settled by the capability set alone",
   and no `Kthread: 1` thread holds this machine's clone,
   because no clone stands.
-- **The question the owner answered on 2026-11-28.**
+- The question the owner answered on 2026-11-28.
   The repository keeps no text of it,
   so whether the design's line about a blind read stood in front of him is not shown,
   and the section "The strongest case against this adoption,
   weighed in the open" says so.
-- **The decision on the order.**
+- The decision on the order.
   It is read from the record and from the source,
   and no removal was run,
   because the handler is not installed and the crate was not built.
-- **Any ZFS reading.**
+- Any ZFS reading.
   This round ran no `zfs` verb,
   because its brief forbids a command that opens `/dev/zfs`.
 
 ## What this page's writer chose, and the way not taken
 
-- **Adopting the records' decisions with the veto open instead of asking about them.**
+- Adopting the records' decisions with the veto open instead of asking about them.
   Not taken:
   the question the second revision put first,
   about which reading of the guard stands,
@@ -1241,7 +1244,7 @@ and what the adopted answer leaves open is named beside the record that owns it:
   A cost of the way taken:
   an adoption the owner would have refused now stands until the veto,
   which is why each one names what a veto changes.
-- **Asking nothing once the records decide the point.**
+- Asking nothing once the records decide the point.
   Not taken:
   putting the third revision's question anyway,
   which would ask the owner to choose between a decision he made and a design's proposal,
@@ -1253,14 +1256,14 @@ and what the adopted answer leaves open is named beside the record that owns it:
   A cost of the way taken:
   if the owner wanted that refusal,
   it stands unbuilt until he vetoes the adoption.
-- **Filing the mount-table read as an issue rather than offering it as an option.**
+- Filing the mount-table read as an issue rather than offering it as an option.
   Not taken:
   the second revision's option A,
   which asked the owner to pick a read the wrapper can simply make,
   and which the account's own promise in `SPEC.md` already covers.
   The cost is that the read's shape is a designer's and a reviewer's to settle in the issue,
   not the owner's.
-- **Not asking the second question.**
+- Not asking the second question.
   Not taken:
   asking whether root reads another account's working directory and open files,
   which the design the owner accepted on 2026-11-23 specifies,
@@ -1269,7 +1272,7 @@ and what the adopted answer leaves open is named beside the record that owns it:
   not show was about privacy,
   so the veto is the only door,
   and this page says so where the walk is adopted.
-- **Stating the answer rather than ranking two answers.**
+- Stating the answer rather than ranking two answers.
   Not taken:
   ranking the two,
   which would order them by a build state,
@@ -1280,11 +1283,11 @@ and what the adopted answer leaves open is named beside the record that owns it:
   A cost of the way taken:
   the page adopts one answer without ranking it above the other,
   so a reader who wants the comparison has the records' own words and nothing else.
-- **Naming the person's line as the namespace and the mount point and nothing else.**
+- Naming the person's line as the namespace and the mount point and nothing else.
   Not taken:
   promising a task number and an account name in the line,
   which the second revision's question promised and its own open list contradicted.
-- **Leaving `doc/handover/questions-for-the-owner.md` untouched.**
+- Leaving `doc/handover/questions-for-the-owner.md` untouched.
   The gate read of the third revision puts what stays open about a refusal in that file,
   beside the carrier's design.
   Not taken here:
@@ -1343,7 +1346,7 @@ because this round may not read the reflog.
 
 ### B2: the project's earlier answers decide most of the first question
 
-**Held.**
+Held.
 The source:
 `doc/planning/cli-git-zfs-worktree-design-proposal.md:2868-2873`,
 which is the "Destroy anyway" answer,
@@ -1367,7 +1370,7 @@ is stated where destroying anyway is described.
 
 ### B3: options A and B are complements, and A is what the records already promise
 
-**Held.**
+Held.
 The source:
 `package/git-policy/cli/SPEC.md:10666-10669`,
 which promises "a scan that names every holder it can read",
@@ -1384,7 +1387,7 @@ and the option set is one decision and not two.
 
 ### B4: option A stated a stop point that is neither the built one nor the design's
 
-**Held.**
+Held.
 The source:
 the build unmounts,
 writes the plan and only then reads holders and asks the act
@@ -1406,7 +1409,7 @@ and no argument on either answer is built.
 
 ### B5: the question's attribution quoted words the owner's record does not carry
 
-**Held.**
+Held.
 The source:
 the record's option text is the one quoted under the heading on a holder the scan sees,
 and the words "still refuse what they cannot prove" are the design's own,
@@ -1419,7 +1422,7 @@ and the page says the record does not show whether the gloss was in front of the
 
 ### B6: the disagreement omitted records that bear on it
 
-**Held.**
+Held.
 The source:
 the accepted design's blind-spot passage
 (`doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md:1493-1499`),
@@ -1436,7 +1439,7 @@ which is what the one question asks about.
 
 ### B7: "the owner has never been asked" is contradicted by the design the owner accepted
 
-**Held.**
+Held.
 The source:
 `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md:1463-1474`,
 where a holder is one of two things and the second is the handler's own walk,
@@ -1456,7 +1459,7 @@ because the same ptrace-grade access is needed for both.
 
 ### B8: the headline benefit cannot happen under the built order, and "no record has decided" is false
 
-**Held.**
+Held.
 The source:
 the design's order,
 at `doc/planning/cli-git-zfs-forced-removal-holders-ended-and-caller-spared-design.md:1708-1710`,
@@ -1482,7 +1485,7 @@ before the clone is destroyed.
 
 ### B9: the "needs installed or allowed" lines misstated what separates the options
 
-**Held.**
+Held.
 The source:
 `proc_pid_cwd(5)` and `proc_pid_fd(5)`,
 which both name PTRACE_MODE_READ_FSCREDS,
@@ -1499,7 +1502,7 @@ and the page says the AppArmor mediation of `ptrace` and `signal` was not checke
 
 ### F1: "what is built ends no process under any count" is false
 
-**Held.**
+Held.
 The source:
 `removal_completion.rs:185-191`,
 where the act is asked when the count is two,
@@ -1530,7 +1533,7 @@ This page prints no command of its own.
 
 ### F3: the recorded cancellation is missing from the option it came from
 
-**Held.**
+Held.
 The source:
 the authority record's "mount again and report"
 (`doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md:198-206`),
@@ -1570,7 +1573,7 @@ and B second.
 
 ### F6: option A's own-namespace caveat conflated a copy with a reference
 
-**Held.**
+Held.
 The source:
 the scan reports a copy of the clone in the reader's own namespace as its own mounts,
 and names no process there
@@ -1588,7 +1591,7 @@ where it states what the scan can and cannot see.
 
 ### F7: option B as written was the page's narrowing, not the design's wording
 
-**Held.**
+Held.
 The source:
 `package/git-policy/cli/doc/release-pass-findings-2026-11-27.md:4566-4570`,
 which ends with "a `Kthread: 1` line therefore settles nothing about who holds a clone",
@@ -1603,7 +1606,7 @@ measurement and not as a refutation of the record.
 
 ### F8: the counts and moments in the question
 
-**Held.**
+Held.
 The source:
 the earlier output file's four passes,
 which give 44,
@@ -1617,7 +1620,7 @@ at `15:38:19` to `15:38:26`.
 
 ### F9: option B listed a cost under "Gives up"
 
-**Held.**
+Held.
 The source:
 `package/git-policy/cli/src/native/worktree/worktree_process_inside.rs:29-35`,
 which is the 95.5 to 137.7 ms,
@@ -1640,7 +1643,7 @@ because the build's work is a cost to state and not a reason to rank an answer l
 
 ### F11: the measurement the second question cited has no committed source
 
-**Held.**
+Held.
 The source is the earlier output file,
 whose only `cwd` and `ns/user` reads are of this account's own five refused tasks.
 What the page does now:
@@ -1672,7 +1675,7 @@ which is answered under F14.
 
 ### F13: option A was Recommended while its delivery claim was unobserved
 
-**Held.**
+Held.
 The source is the second revision's own line,
 "Not exercised against a real holder",
 at `2e37d4bf2e`,
@@ -1699,7 +1702,7 @@ with the delegation record named as deciding something else.
 
 ### F15: "mount numbers are per namespace" was contradicted by the man page and a probe
 
-**Held.**
+Held.
 The source:
 `proc_pid_mountinfo(5)`,
 which calls a mount's number "a unique ID for the mount (may be reused after umount(2))",
@@ -1715,7 +1718,7 @@ and two other tables may be compared with each other exactly.
 
 ### F16: line citations had moved
 
-**Held.**
+Held.
 The source is the four line ranges the read re-took,
 and every citation on the second revision that had drifted.
 What the page does now:
@@ -1798,7 +1801,7 @@ and no replacement is applied as written.
 
 ### K1: the premise, two project decisions in collision, is not shown
 
-**Held.**
+Held.
 The source,
 each opened at this branch's `main`:
 the chosen option's text
@@ -1824,7 +1827,7 @@ the removal destroys anyway" no longer says that a later record says something e
 
 ### K2: "It can open their mount tables and does" is false
 
-**Held.**
+Held.
 The source:
 `package/git-policy/cli/src/native/clone_holder_scan/holder_scan.rs:397-421`,
 where a refused link is counted and given a line of its own and the loop that reads namespaces
@@ -1839,7 +1842,7 @@ and no sentence of the page says the scan opens a table through a refused link.
 
 ### K3: option B named "a namespace no task holds" as an incomplete read
 
-**Held.**
+Held.
 The source:
 `package/git-policy/cli/src/native/clone_holder_scan/incomplete_reads.rs:24-28`,
 the committed guest line at `package/git-policy/cli/doc/holder-scan-across-mount-namespaces-2026-11-22.md:216`,
@@ -1853,7 +1856,7 @@ and quotes the guest line.
 
 ### K4: option A's "Needs installed or allowed: nothing" was false
 
-**Held.**
+Held.
 The source:
 the page's own front matter,
 which measures the handler and the four other install paths absent,
@@ -1890,7 +1893,7 @@ and that what the kernel's refusal at the head protects is the clone's snapshot 
 
 ### K6: the option set bundled the interim with the finished state
 
-**Held.**
+Held.
 The source:
 the design proposal's requirement of a fresh root all-namespace verification before the first snapshot delete
 (`doc/planning/cli-git-zfs-worktree-design-proposal.md:2030-2031`)
@@ -1947,7 +1950,7 @@ or a term the page defines where it first uses it.
 
 ### F-c: the options' visible results were not quoted
 
-**Held.**
+Held.
 The source is the two sentences that exist:
 `package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_report.rs:200-205`
 and `package/git-policy/cli/src/native/worktree_clone_removal_cancel/the_cancelled_removal.rs:214-239`.
@@ -1958,7 +1961,7 @@ because `plan_the_forced_removal` is called by nothing.
 
 ### F-d: the ranking left out the owner's own words
 
-**Held.**
+Held.
 The source is the same record's words the ranking left out,
 the owner's own
 (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md:286`,
@@ -1988,7 +1991,7 @@ and "What a two-force removal leaves when the head destroy is refused" states th
 
 ### F-f: counts and units in option B
 
-**Held.**
+Held.
 The source is the round's own output file,
 `doc/planning/cli-git-zfs-two-forces-and-the-holders-an-account-cannot-see-evidence/measure-what-the-account-can-read-2026-11-30-15-38.txt`:
 in the four passes the detail lines hold 48,
@@ -2004,7 +2007,7 @@ and what they do not" gives the stable 43 and says which tasks ended first.
 
 ### F-g: "the one thing that can happen to a person" was too strong
 
-**Held.**
+Held.
 The source:
 `package/git-policy/cli/src/native/worktree_clone_removal_proof_and_plan/removal_completion_head_present.rs:203-236`,
 `removal_stop.rs:517-526`,
@@ -2016,7 +2019,7 @@ named one by one with their places.
 
 ### F-h: option B's reading of "did not read every namespace" was the page's
 
-**Held.**
+Held.
 The source:
 `package/git-policy/cli/src/native/worktree_clone_forced_removal/holder_preflight.rs:111-117`,
 which is the refusal's own wording,
@@ -2029,7 +2032,7 @@ with the sentence that which unread reads count is decided nowhere.
 
 ### F-i: unmarked citations were wrong, and the page overstated its checker
 
-**Held.**
+Held.
 The source is each place the read opened:
 the authority record's status sentence,
 which is at `doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md:5` and not at `:3-4`;
@@ -2050,7 +2053,7 @@ and the claim that the checker covers every line number is replaced by what it c
 
 ### F-j: two records the answer said were cited where they bear are not cited
 
-**Held.**
+Held.
 The source is the page's own text:
 the ZED hook record and the polkit planning record are cited in the body,
 and the never-end set and the one-program design are named only in the answer.
@@ -2059,7 +2062,7 @@ the answer to F12 names both with their paths and says the page rests nothing on
 
 ### M-a: the ending stage contradicted the one-force sentence
 
-**Held.**
+Held.
 The source is the page's own two sentences:
 "At one force or at none nothing is ended" and the claim that `SIGTERM` and `SIGKILL` are the ending
 stage's under every force count.
@@ -2068,7 +2071,7 @@ the sentence reads "wherever the count ends anything".
 
 ### M-b: issue 6791 still calls a mount number per namespace
 
-**Held.**
+Held.
 The source is the issue's body,
 which still reads "Deduplication across two tasks of one namespace has to be by mount number,
 which is per namespace",
@@ -2081,7 +2084,7 @@ The cost is that a reader of the issue still meets the clause.
 
 ### M-c: the answer to F9 claimed a measurement stood where it does not
 
-**Held.**
+Held.
 The source is the page:
 the 95.5 to 137.7 ms of
 `package/git-policy/cli/src/native/worktree/worktree_process_inside.rs:29-36` is in that answer and nowhere
@@ -2092,14 +2095,14 @@ the answer says so.
 
 ### M-d: a question was pointed at by its number
 
-**Held.**
+Held.
 The source is the page's own sentence.
 What the page now says:
 the question is named by what it asked.
 
 ### M-e: A's text did not tell a person what they would read
 
-**Held.**
+Held.
 The source is `removal_report.rs:200-205`,
 which prints the sentence that says the destroy-anyway decision accepts the residual.
 What the page now says:

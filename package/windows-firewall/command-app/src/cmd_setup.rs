@@ -13,8 +13,7 @@
 //! ```
 
 /// What:
-///     `crate::environment::{ Environment, SetupOutcome }` are the machine boundary and the result
-///     of running setup:
+///     `crate::environment::{ Environment, SetupOutcome }` are the machine boundary and the result of running setup:
 ///     done,
 ///     permission denied,
 ///     failed,
@@ -90,8 +89,7 @@ use crate::setup_plan::{
 /// ```
 use wfwc_rule_core::WindowsPath;
 /// What:
-///     `wfwc_rule_core::screen::{ OlderTakeover, SetupHolds, SetupPlan, SetupStep }` are the seen
-///     take-over plan,
+///     `wfwc_rule_core::screen::{ OlderTakeover, SetupHolds, SetupPlan, SetupStep }` are the seen take-over plan,
 ///     what holds after setup,
 ///     the planned steps and one step.
 /// Why:

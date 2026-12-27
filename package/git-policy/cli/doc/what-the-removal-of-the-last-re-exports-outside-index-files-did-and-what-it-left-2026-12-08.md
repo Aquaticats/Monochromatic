@@ -204,7 +204,7 @@ What it cannot do:
 
 Two defects the runs found are mended and worth knowing:
 
-- **a statement's end was not cut at its own `;`.**
+- a statement's end was not cut at its own `;`.
   The reader hunts the closing `;` of a `use` statement in the masked text,
   and once a rewrite had put a path in its way it overshot.
   A blanking span that overshoots swallows the rest of the file,
@@ -484,21 +484,24 @@ because the branch merged `main` five times and because `main` moved the tree:
 
 ## What is unverified, and why
 
-- **Another platform's build was never compiled.**
-  Every compile of this round was Linux's.
-  The gates the round's added lines carry are `#[cfg(test)]` ninety-three times,
-  `#[cfg(target_os = "linux")]` twice,
-  `#[cfg(any(test, feature = "measurement-routes"))]` once,
-  and `#[cfg(all(test, target_os = "linux"))]` once,
-  and Linux compiles each of them.
-  What a platform gate hides is therefore a path inside a `#[cfg(windows)]` or `not(unix)` branch of a changed file,
-  and only that platform's build would check it.
-  The two statements gated for another platform are of an inline module of their own file,
-  and they are among the eleven the command still reads.
-- **The published-names list never moved.**
-  The session's static compare found no line added and none removed in the published-names list,
-  and its control `the_list_of_published_names_holds_every_published_name_and_no_other`
-  is PASS by name in the tip's `source_guard` log.
+### Another platform's build was never compiled
+
+Every compile of this round was Linux's.
+The gates the round's added lines carry are `#[cfg(test)]` ninety-three times,
+`#[cfg(target_os = "linux")]` twice,
+`#[cfg(any(test, feature = "measurement-routes"))]` once,
+and `#[cfg(all(test, target_os = "linux"))]` once,
+and Linux compiles each of them.
+What a platform gate hides is therefore a path inside a `#[cfg(windows)]` or `not(unix)` branch of a changed file,
+and only that platform's build would check it.
+The two statements gated for another platform are of an inline module of their own file,
+and they are among the eleven the command still reads.
+
+### The published-names list never moved
+
+The session's static compare found no line added and none removed in the published-names list,
+and its control `the_list_of_published_names_holds_every_published_name_and_no_other`
+is PASS by name in the tip's `source_guard` log.
 
 ## Reds that are not this round's
 
@@ -540,14 +543,14 @@ or of the published-names list is among them.
 
 ## Choices the briefs did not decide
 
-- **The slices are commits over one whole-tree pass,
-  not one tool run each.**
+- The slices are commits over one whole-tree pass,
+  not one tool run each.
   The doubling defect above made each run worsen the tree,
   so the tree was rebuilt and rewritten by one pass over the whole tree,
   and the commits divide that one tree by top folder.
-- **The tool is not committed.**
+- The tool is not committed.
   The cost and the reason are above.
-- **The large blobs of the doubling defect stay in the branch's history.**
+- The large blobs of the doubling defect stay in the branch's history.
   The way not taken is a force push,
   which this repository forbids.
 - **Two stale allow-list lines of another round's use are left**,

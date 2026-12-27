@@ -232,7 +232,7 @@ Repaired artifact:
 SHA-256 `e0f770f8f31e3c0b6425c530c6f13415a284d272d2f48e3f0d8f2ee956d887f6`,
 build identity `983a61d22da2dcab…`.
 
-- **Result panel.**
+- Result panel.
   `labs.mjs` now classifies each lab from its authored sample plus worked comparison;
   a lab whose examples never write `#result` gets a `Page text` panel saying the example reports to the monitor.
   Measured after the rebuild with a 2,000 ms settle:
@@ -246,7 +246,7 @@ build identity `983a61d22da2dcab…`.
   the capstone's fixed panels are `#result` and `#result-b`,
   and its worked comparison writes `Pending sends: 0` and `Cancelled: Delivery cost?` there,
   so `Ready` is a true initial state.
-- **Orientation.**
+- Orientation.
   Profile,
   destination,
   learning path,
@@ -259,7 +259,7 @@ build identity `983a61d22da2dcab…`.
   callout 869,
   shop lab 1209 (was 402),
   first chapter 2515.
-- **Scaffolding.**
+- Scaffolding.
   The kicker is `A browser-programming workshop`;
   `Tell me in Pi`,
   `This revision is for critique`,
@@ -326,7 +326,7 @@ before the new exercise,
 is preserved as `doc/planning/promises-teaching-before-waiting-exercise.local.html`,
 SHA-256 `33914cd23e7ccb0879560ad8b6c734cdf5c8d7255a23b664b2364832c7915c9d`.
 
-- **Paced sittings.**
+- Paced sittings.
   `chapter-orientations.mjs` groups the 14 chapters into six sittings,
   each with a header (chapters,
   capabilities gained,
@@ -334,7 +334,7 @@ SHA-256 `33914cd23e7ccb0879560ad8b6c734cdf5c8d7255a23b664b2364832c7915c9d`.
   Coverage is exact:
   every chapter appears once,
   in document order.
-- **Derived durations.**
+- Derived durations.
   `lesson-pacing.mjs` counts words with `Intl.Segmenter` and hands-on blocks in the rendered DOM at load,
   then prints a five-minute band from 200 words per minute plus 4 minutes per block.
   No duration is authored by hand.
@@ -350,13 +350,13 @@ SHA-256 `33914cd23e7ccb0879560ad8b6c734cdf5c8d7255a23b664b2364832c7915c9d`.
   and 25 to 35 minutes.
   The verifier recomputes the same formula from the page,
   so a hand-edited number fails.
-- **Answer-first takeaways.**
+- Answer-first takeaways.
   Every chapter opens with a `The point:` paragraph written from
   that chapter's own content,
   placed before its first code or experiment;
   the guard requires 14 of them,
   each at least two sentences and 120 characters.
-- **Audience labels.**
+- Audience labels.
   Each sitting states who needs it,
   marking the rate gate,
   backoff,
@@ -365,7 +365,7 @@ SHA-256 `33914cd23e7ccb0879560ad8b6c734cdf5c8d7255a23b664b2364832c7915c9d`.
   and ownership material as interview depth.
   This addresses the two-audience seam inside the single self-contained file rather than splitting it,
   which the confirmed presentation default rules out.
-- **`Waiting…` diagnosis exercise.**
+- `Waiting…` diagnosis exercise.
   The workshop gained `waiting`,
   placed after `await`:
   its starter starts the operation and lets the fixture reply while the page keeps showing `Waiting…`;
@@ -430,7 +430,7 @@ Owned fixtures were stopped and their profiles removed afterwards.
   but the single linear path makes the early chapters feel slow for one reader and the later
   chapters feel steep for the other.
   I have no learner evidence for where the seam hurts.
-  **Partly addressed:**
+  Partly addressed:
   each sitting now states who needs it and marks the policy material as interview depth,
   so a reader can skip forward inside one file.
   Whether labels are enough,
@@ -440,19 +440,19 @@ Owned fixtures were stopped and their profiles removed afterwards.
   yet the first interactive thing a learner touches is a chat whose timing they control.
   I am unsure
   whether that primes "replies arrive when I click" before the lesson says otherwise.
-  **Still open:**
+  Still open:
   no change was made,
   and I have no evidence either way.
 - The `Waiting…` ambiguity I measured in disposable learner code (unresolved Promise versus
   resolved-but-unrendered) is a real novice trap.
   The lesson explains awaiting and rendering separately,
   but I did not find a place where the learner practices telling those two apart in their own code.
-  **Addressed:**
+  Addressed:
   the `waiting` workshop exercise is that practice,
   and the `await` chapter names the ambiguity explicitly.
   Whether one exercise is enough practice is a judgment I cannot settle without a learner.
 - Whether the lesson is the right size for this destination is a value judgment I cannot settle from the artifact.
-  **Partly addressed:**
+  Partly addressed:
   the user chose paced sittings plus answer-first summaries,
   so the load is now stated per sitting (derived:
   145 to 155 minutes across six sittings) instead of being invisible.

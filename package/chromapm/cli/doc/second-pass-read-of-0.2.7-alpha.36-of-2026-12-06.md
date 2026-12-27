@@ -17,13 +17,13 @@ filed or pushed.
 
 ## How I read
 
-- **Tags.**
+- Tags.
   - alpha.35 is commit `7a7acfc32d85e21a0bc5f796560dc2dfb6c3a635`.
   - alpha.36 is commit `a9243d65c975e98ef12e4fbc3cd0abb6ec787a1f`,
     the release bot's commit.
   - Its parent is the merge `ed5e05834eb9e8b0f598e5376c914bb40c7c5d12`.
   - The release commit changes only the `version =` line of `Cargo.toml` and of `Cargo.lock` (`git diff ed5e05834e a9243d65c9`).
-- **Diff size.**
+- Diff size.
   - `git diff <alpha.35> <alpha.36> -- package/mpm-shadow` is 16 files,
     2,790 insertions and 55 deletions.
   - Without `package/mpm-shadow/cli/doc` (the alpha.35 read,
@@ -33,7 +33,7 @@ filed or pushed.
   - `git diff --stat <alpha.36 tag> -- package/mpm-shadow` against the working tree was empty at the start and at the end,
     so every path and line below is the alpha.36 text.
     The diff is kept as `keep/diff-alpha35-to-alpha36-without-the-doc-folder.diff`.
-- **The brief.**
+- The brief.
   - Found at `~/temp/agent/pi-runs/git-policy-cli-mpm-shadow-the-pass-orders-build-numbers-by-their-number-and-keeps-a-version-it-cannot-order-prompt.md`,
     read whole.
   - The bar I used for check 2 is its title ("so it never deletes a newer build for an older one") and its step 3:
@@ -44,7 +44,7 @@ filed or pushed.
   - The brief's step 3 is where the "keep what it cannot order" exception comes from.
     It is an agent's brief,
     not an owner answer.
-- **Source read whole.**
+- Source read whole.
   - `prune_cargo/the_versions_the_pass_keeps.rs` (412 lines).
   - `prune_cargo/the_names_kept_for_want_of_an_order.rs` (105 lines).
   - `prune_cargo/the_prune_itself/the_versions_no_order_places_it_says.rs` (88 lines).
@@ -52,7 +52,7 @@ filed or pushed.
     `the_prune_itself.rs`,
     `the_rule_that_decides_what_goes.rs`,
     `the_version_directories_under_the_toolchain_root.rs` and `README.md`.
-- **Source read in part.**
+- Source read in part.
   - `src/version.rs`:
     `numeric_core`,
     `pre_release`,
@@ -64,17 +64,17 @@ filed or pushed.
     `recorded_version` and `version_names`.
   - `update_github/tag_names.rs`,
     lines 135 to 160.
-- **Call sites.**
+- Call sites.
   `git grep` at the tag finds `the_names_that_stay` called from `the_rule_that_decides_what_goes.rs:154` (`plan_prune`),
   `:206` (the line's planner) and `the_version_directories_under_the_toolchain_root.rs:579` (the walk).
-- **Tests.**
+- Tests.
   - Read,
     not run:
     `prune_cargo_tests/the_order_the_cleanup_uses_for_version_names_tests.rs` lines 55 to 268;
     the non-comment lines of `tests/the_cleanup_keeps_the_names_it_cannot_order.rs`;
     and all of `prune_cargo/the_names_kept_for_want_of_an_order_tests.rs`.
   - Lines 1 to 54 of the first file (imports and helpers) I did not read.
-- **README.**
+- README.
   - Cleanup section,
     lines 3046 to 3112.
   - The new paragraph,
@@ -82,7 +82,7 @@ filed or pushed.
   - "What a release note must hold",
     line 5214 onward.
   - `package/crate-release/cli/README.md` line 505.
-- **Records.**
+- Records.
   - `doc/handover/questions-for-the-owner.md`,
     lines 210 to 245:
     the open question whether `service-install` runs here.
@@ -99,7 +99,7 @@ filed or pushed.
 
 What I ran:
 
-- **Fixtures.**
+- Fixtures.
   - All under `env -i` with `PATH=/usr/bin`,
     a disposable `HOME` and `XDG_*` folders under `cases/` in the scratch folder.
   - The alpha.36 binary's `--version` and `prune --help`,
@@ -114,8 +114,8 @@ What I ran:
   - Stdout,
     stderr and exit status are kept apart per run in `keep/cases/<case>/`;
     `keep/cases-index.txt` has one block per case.
-- **Real account,
-  read-only.**
+- Real account,
+  read-only.
   - Four `prune ... --dry-run` runs:
     the installed `.cache/toolchain-bin/mpm-shadow` and the alpha.35 control,
     each in both scopes.
@@ -127,7 +127,7 @@ What I ran:
   - `systemctl --user --no-ask-password list-unit-files 'mpm-shadow*'` and `list-units --all 'mpm-shadow*'`,
     listing only.
     They list none each time.
-- **GitHub.**
+- GitHub.
   `gh release view`,
   `gh release download` and `gh attestation verify` (both archives).
 
@@ -148,20 +148,20 @@ low 5.
 
 Verdict on M2 of the alpha.35 read:
 
-- **Closed for the state M2 met (ran).**
+- Closed for the state M2 met (ran).
   - `b1391 b1392 b1398 b1399` gives the same answer in three listing orders the file system gave me,
     and it is the version order's:
     the two highest numbers stay.
   - The alpha.35 control on the same stores was wrong in the alpha.35 read's first order (it kept `b1391` and deleted `b1392`) and in a third order (it deleted `b1398`).
-- **Closed on the real listing (ran).**
+- Closed on the real listing (ran).
   - The installed binary has the same bytes as the downloaded one.
     It no longer names `b1398` of `github-lemonade-sdk-llamacpp-rocm`;
     it names `b1392`.
   - The alpha.35 control,
     run in the same minute,
     still names `b1398`.
-- **Not closed for names the version order places wrongly without answering Equal (ran on fixtures,
-  never met on this account).**
+- Not closed for names the version order places wrongly without answering Equal (ran on fixtures,
+  never met on this account).
   `v2.0.0` and `r-b1001` still go while an older name stays,
   in both releases (L1).
 
@@ -177,22 +177,22 @@ What held:
 
 The five lows:
 
-- **L1:**
+- L1:
   the new order covers only names `compare_versions` calls Equal.
   The release note and one README sentence say more.
-- **L2:**
+- L2:
   the one line says "them" and "instead of the two newest" where one name or two names are kept,
   names no store or path,
   and repeats on every pass.
-- **L3:**
+- L3:
   the owner's "newest 2 of any tool" now has an exception for names that cannot be placed.
   The README bullet still says "at most",
   and no owner record carries the exception.
-- **L4:**
+- L4:
   one README sentence,
   copied from the brief,
   is wider than the code.
-- **L5:**
+- L5:
   no named control reaches five branches of the new order.
   I ran each one.
 
@@ -202,14 +202,14 @@ All of this I ran,
 from files downloaded into `downloaded-release-assets-untrusted/` and extracted into `extracted-x86_64-untrusted/`.
 The binary was started by absolute path with another folder as its working directory.
 
-- **Release.**
+- Release.
   `mpm-shadow v0.2.7-alpha.36`,
   published 2026-12-06T12:30:08Z,
   not a draft,
   `targetCommitish` `a9243d65c975e98ef12e4fbc3cd0abb6ec787a1f`,
   three assets:
   the two archives and the sums file (`keep/release-view.json`).
-- **Sums.**
+- Sums.
   - `sha256sum --check --ignore-missing` says `OK` for both archives,
     exit 0.
   - The x86_64 hash is `365c70b589c0a961f2a61c74b4b954cfce8caefa7ad3872ba67c6d89d5261af5`.
@@ -219,7 +219,7 @@ The binary was started by absolute path with another folder as its working direc
     the aarch64 archive's.
   - The lock row was written from the release,
     so it is the same source as the sums file and no second witness.
-- **Attestation.**
+- Attestation.
   - `gh attestation verify <archive> --repo Aquaticats/Monochromatic` exits 0 and prints nothing without `--format json`.
   - Read as JSON (`keep/check1-attestation-verify-json-summary.txt`):
     subject sha256 `365c70b5...`,
@@ -234,15 +234,15 @@ The binary was started by absolute path with another folder as its working direc
   - So the archive is what the repository's publish workflow built from the tagged commit on `main`.
     I did not rebuild the crate,
     so "byte for byte what a local build gives" is not checked.
-- **README.**
+- README.
   The archive's `README.md` is byte-identical to `git show <tag>:package/mpm-shadow/cli/README.md` (`cmp` exit 0,
   sha256 `35ce82c8c0216db76679000a1745f102b34603f13a5c7ac8613b55780ff54dde`,
   5,281 lines).
-- **Binary.**
+- Binary.
   - `mpm-shadow --version` prints `mpm-shadow 0.2.7-alpha.36`.
   - The installed `.cache/toolchain-bin/mpm-shadow` prints the same and has the same sha256 as the extracted binary,
     `a67c9eac008564fe36a14f4e0fe8875b315b49999b0f9351e66e4aa3da5e6a16`.
-- **Help.**
+- Help.
   `prune --help` is byte-identical between alpha.35 and alpha.36 (`keep/run-prune-help-a35.txt`,
   `keep/run-prune-help-a36.txt`).
   So L6 of the alpha.35 read still holds:
@@ -254,10 +254,10 @@ The binary was started by absolute path with another folder as its working direc
 
 The rule is `the_names_that_stay` in `the_versions_the_pass_keeps.rs`.
 
-- **Finished names only.**
+- Finished names only.
   It counts only finished names (`:353` to `:359`).
-- **"Older than" (`the_rule_tells_left_is_older`,
-  `:201` to `:230`).**
+- "Older than" (`the_rule_tells_left_is_older`,
+  `:201` to `:230`).
   - It uses `compare_versions` first.
   - Only when that answers Equal does it look at a build number.
   - Both names must end in digits with something before them (`the_prefix_and_the_number`,
@@ -270,8 +270,8 @@ The rule is `the_names_that_stay` in `the_versions_the_pass_keeps.rs`.
     fewer digits is smaller,
     else text order.
   - Any other pair is "cannot tell".
-- **The count (`the_names_the_rule_keeps`,
-  `:285` to `:316`).**
+- The count (`the_names_the_rule_keeps`,
+  `:285` to `:316`).
   - It removes every name that has at least two names newer in the set,
     repeated until none qualifies.
   - A name therefore goes only when two names that stay are provably newer.
@@ -282,11 +282,11 @@ The rule is `the_names_that_stay` in `the_versions_the_pass_keeps.rs`.
     refined only inside one Equal class and one prefix),
     so a survivor never has a doomed name among its newer names.
     The loop is harmless.
-- **Pins.**
+- Pins.
   - Pinned names are added after the count (`:402` to `:407`) and left out of the set the line names.
   - A pinned name still takes one of the two places,
     as in alpha.35.
-- **Line input.**
+- Line input.
   `cannot_order` is every kept name that cannot be told apart from another kept name (`:384` to `:391`).
   That is what the line names.
 
@@ -340,20 +340,20 @@ The three revision names are the real `slint` revision `85e3eb76...` (REV1) and 
 
 ### The four build names in three listing orders
 
-- **Listed `b1391 b1398 b1392 b1399`,
-  `b1399` pinned (the alpha.35 read's first order).**
+- Listed `b1391 b1398 b1392 b1399`,
+  `b1399` pinned (the alpha.35 read's first order).
   - Control would delete `b1392` and keep `b1391` and `b1398`.
   - Alpha.36 would delete `b1391` and `b1392`,
     and the real pass deleted those two and left `b1398 b1399`.
-- **Listed `b1399 b1398 b1392 b1391`,
-  `b1391` pinned (the alpha.35 read's second order).**
+- Listed `b1399 b1398 b1392 b1391`,
+  `b1391` pinned (the alpha.35 read's second order).
   - Control and alpha.36 both would delete `b1392`;
     the real pass left `b1399 b1398 b1391`.
   - The control is right here by the listing's luck,
     so this fixture alone shows nothing about the fix.
     That is why I made the other two.
-- **Listed `b1399 b1392 b1398 b1391`,
-  `b1399` pinned (a third order).**
+- Listed `b1399 b1392 b1398 b1391`,
+  `b1399` pinned (a third order).
   - Control would delete `b1398` and `b1391`.
   - Alpha.36 would delete `b1392` and `b1391`,
     and the real pass left `b1399 b1398`.
@@ -373,9 +373,9 @@ and prints nothing to stderr.
 
 ### Names the order cannot sort, and the line
 
-- **Two revisions (REV1,
+- Two revisions (REV1,
   REV2),
-  no pin.**
+  no pin.
   - Control and alpha.36 both would delete nothing,
     and the real pass deleted nothing.
   - Alpha.36 prints one line to stderr,
@@ -388,24 +388,24 @@ and prints nothing to stderr.
 
   - The names are in byte order,
     so `0a1b...` comes before `85e3...`.
-- **Two revisions,
-  REV1 pinned.**
+- Two revisions,
+  REV1 pinned.
   Nothing is deleted by either release.
   Alpha.36 prints the same line with one name:
   `kept REV2 of github-example-tool: this cleanup cannot tell which of them is the newer, so it kept them instead ...` (L2).
-- **Three revisions,
+- Three revisions,
   no pin,
-  listed `REV1 REV3 REV2`.**
+  listed `REV1 REV3 REV2`.
   The control would delete `REV2`.
   Alpha.36 deletes nothing and prints the line naming all three.
   This is the fixture that tells the releases apart.
-- **Three revisions,
+- Three revisions,
   REV1 pinned,
-  listed `REV2 REV3 REV1`.**
+  listed `REV2 REV3 REV1`.
   Neither deletes anything;
   alpha.36 names `REV2` and `REV3`.
-- **Cargo route,
-  three names the version order calls Equal.**
+- Cargo route,
+  three names the version order calls Equal.
   - Names `1.0.0+aaa 1.0.0+bbb 1.0.0+ccc`,
     no pin,
     listed `1.0.0+ccc 1.0.0+aaa 1.0.0+bbb`.
@@ -416,11 +416,11 @@ and prints nothing to stderr.
   - The merge message names this as having no store control.
     I ran it,
     and the line prints once.
-- **Names with a space,
+- Names with a space,
   a newline and an escape character (`alpha`,
   `be ta`,
   `ga<newline>mma`,
-  `de<escape>lta`).**
+  `de<escape>lta`).
   - Alpha.36 prints `kept alpha, be ta, de\u{1b}lta, ga\nmma of github-example-tool: ...`,
     so unseen characters are written out.
   - The list is joined with `, `,
@@ -429,9 +429,9 @@ and prints nothing to stderr.
 
 ### Mixed and edge names
 
-- **Four build names and REV1,
+- Four build names and REV1,
   `b1399` pinned,
-  listed `b1399 REV1 b1392 b1398 b1391`.**
+  listed `b1399 REV1 b1392 b1398 b1391`.
   - The control would delete `b1392`,
     `b1398` and `b1391`.
     It keeps REV1 and the pin,
@@ -439,23 +439,23 @@ and prints nothing to stderr.
   - Alpha.36 would delete `b1392` and `b1391` and keep `b1398`.
     Its line names `REV1` and `b1398` and leaves out the pinned `b1399`.
   - `b1391` and `b1392` cannot be placed against REV1 and go because two kept build names are provably newer (L4).
-- **`a1 a2 b5 b6` (two prefixes,
-  each with numbers).**
+- `a1 a2 b5 b6` (two prefixes,
+  each with numbers).
   - The control would delete `a2` and `a1`.
   - Alpha.36 deletes nothing and names all four:
     `a1 < a2` and `b5 < b6` are known,
     and no name has two known-newer names.
-- **Leading zeros and equal numbers `b09 b9 b10 b11`.**
+- Leading zeros and equal numbers `b09 b9 b10 b11`.
   Alpha.36 deletes `b9` and `b09` and keeps `b10 b11`.
   The control deletes `b09` and `b10`.
-- **A number wider than 64 bits beside a one-digit one `b9 b99999999999999999999 b100000000000000000000 b100000000000000000001`.**
+- A number wider than 64 bits beside a one-digit one `b9 b99999999999999999999 b100000000000000000000 b100000000000000000001`.
   - Alpha.36 deletes `b9` and `b99999999999999999999` and keeps the two 21-digit names.
   - The control deletes the two 20- and 21-digit names it listed last.
     "Without parsing" holds.
-- **The tool with no lock row at all (`b1391 b1392 b1398 b1399`).**
+- The tool with no lock row at all (`b1391 b1392 b1398 b1399`).
   Both releases print the existing "no lock this run reads names the tool folder" sentence and delete `b1392` and `b1391`.
   The listing happened to agree.
-- **Two shapes the order does not reach (L1).**
+- Two shapes the order does not reach (L1).
   `v0.9.0 v1.0.0 v1.9.0 v2.0.0` and `r-b999 r-b1000 r-b1001 r-b1002`.
   Both releases answer the same,
   and wrongly.
@@ -498,7 +498,7 @@ with its birth and size (`stat`,
 `du`;
 `keep/real-entries-births-and-sizes.txt`):
 
-- **`toolchain/an-install-finished`.**
+- `toolchain/an-install-finished`.
   - This is the marker an install leaves,
     and a pass removes it first.
   - Its modification time moved 07:37:19,
@@ -507,14 +507,14 @@ with its birth and size (`stat`,
     Another session's installs wrote it,
     which I reasoned and did not trace.
     My runs used fixture folders only.
-- **`toolchain/downloads/android-sdk-24.0-commandlinetools-linux-17093898_latest.zip`:**
+- `toolchain/downloads/android-sdk-24.0-commandlinetools-linux-17093898_latest.zip`:
   172,115,615 bytes,
   born 2026-12-03T02:14:29.
-- **`toolchain-global/cargo/md-viewer/0.3.19`:**
+- `toolchain-global/cargo/md-viewer/0.3.19`:
   28 MiB,
   born 2026-11-30T01:48:44.
   `0.3.21` and `0.3.22` are newer and `0.3.22` is pinned.
-- **`toolchain-global/github-lemonade-sdk-llamacpp-rocm/b1392`:**
+- `toolchain-global/github-lemonade-sdk-llamacpp-rocm/b1392`:
   1,428 MiB,
   born 2026-11-30T01:48:21,
   finished.
@@ -628,7 +628,7 @@ Ran,
 alpha.36 and the control on the same stores,
 both answering the same:
 
-- **`v0.9.0 v1.0.0 v1.9.0 v2.0.0`.**
+- `v0.9.0 v1.0.0 v1.9.0 v2.0.0`.
   - Both would delete `v2.0.0` and `v1.0.0` and keep `v1.9.0` and `v0.9.0`.
   - Read:
     `numeric_core` turns a piece that is not a number into 0 (`piece.parse::<u64>().unwrap_or(0)`),
@@ -636,7 +636,7 @@ both answering the same:
     They are not Equal,
     and the wrong way round.
   - Alpha.36's line even says "cannot tell which of them is the newer" about `v0.9.0` and `v1.9.0` while the newest name is deleted.
-- **`r-b999 r-b1000 r-b1001 r-b1002`.**
+- `r-b999 r-b1000 r-b1001 r-b1002`.
   - Both would delete `r-b1001` and `r-b1000` and keep `r-b1002` and `r-b999`.
   - Read:
     `pre_release` takes the text after the first hyphen (`b999`,
@@ -842,33 +842,33 @@ unapproved and non-final.
 
 ## Summary by severity
 
-- **High:** 0.
-- **Medium:** 0.
-- **Low:**
-  - **L1:**
+- High: 0.
+- Medium: 0.
+- Low:
+  - L1:
     the number order covers only Equal answers.
     `v2.0.0` and `r-b1001` still go while an older name stays,
     in both releases.
     None met on this account.
-  - **L2:**
+  - L2:
     the one line reads wrongly for one or two names,
     names no store or path,
     and repeats every pass.
-  - **L3:**
+  - L3:
     the owner's "newest 2 of any tool" now has an exception that only the brief carries.
     The README bullet still says "at most",
     and revision stores are never trimmed.
-  - **L4:**
+  - L4:
     one README sentence,
     copied from the brief,
     is wider than the code.
-  - **L5:**
+  - L5:
     five branches have no control;
     I ran each and each matched the rule.
-- **M2 verdict:**
+- M2 verdict:
   closed on fixtures and on the real listing.
   The installed binary names `b1392` and no longer `b1398`.
-- **Real stores:**
+- Real stores:
   unchanged except the marker another session wrote.
   The first pass would delete four entries:
   the marker,

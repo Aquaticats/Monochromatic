@@ -92,20 +92,20 @@ env TOOLS=cargo-about RUNNER_PLATFORM=Linux-X64 RUNNER_TEMP=<folder> GITHUB_PATH
 
 Nothing to file.
 
-1.  **Upstream's fault:**
+1.  Upstream's fault:
     no.
     OpenSnitch asked as it is configured to.
-2.  **Can upstream fix it:**
+2.  Can upstream fix it:
     not applicable,
     because nothing is broken.
-3.  **Supported use case:**
+3.  Supported use case:
     not applicable.
-4.  **Contribution welcome:**
+4.  Contribution welcome:
     not checked,
     because there is nothing to contribute.
-5.  **Likely to be fixed:**
+5.  Likely to be fixed:
     not applicable.
-6.  **Prototyped fix:**
+6.  Prototyped fix:
     none is needed.
 
 **Written by Claude** on 2026-12-26.

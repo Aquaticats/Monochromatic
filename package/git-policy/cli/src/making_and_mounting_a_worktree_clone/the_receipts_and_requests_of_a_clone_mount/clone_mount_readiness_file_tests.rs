@@ -429,10 +429,8 @@ fn a_record_no_reader_accepts_is_not_written_and_a_leftover_does_not_block() {
 /// and is absent before any root half writes one.
 #[test]
 fn the_root_folders_record_round_trips_beside_the_readiness_record() {
-    use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::root_folders_record::{
-        RootFoldersFile,
-        RootFoldersRecord,
-    };
+    use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::root_folders_record::RootFoldersFile;
+    use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::root_folders_record_text::RootFoldersRecord;
     let readiness: ReadinessFile = live_file("root-folders-round-trip");
     let folders: RootFoldersFile =
         RootFoldersFile::at(readiness.directory().to_path_buf(), this_uid());

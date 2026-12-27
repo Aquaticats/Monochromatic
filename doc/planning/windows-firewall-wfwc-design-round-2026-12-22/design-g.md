@@ -69,20 +69,20 @@ or a folder.
 - **D forgot a folder's exceptions**,
   so the next check would have undone them.
   They are stored with the folder rule.
-- **"The same signer" was undefined.**
+- "The same signer" was undefined.
   A folder name counts as a version when it is only numbers and dots,
   `app-` before them,
   or the version field of a Store package.
   Every other part of the path must be equal,
   the file name too.
   The signature must be valid and name the same company.
-- **Undo had no owner.**
+- Undo had no owner.
   Only a person's own change can be undone,
   from a command or the pop-up.
   What the service does by itself never replaces it.
   The minute counts until `wfwc undo` is typed.
   Undoing a folder answer takes back everything that rule covers by then.
-- **Reading the list needs an administrator today.**
+- Reading the list needs an administrator today.
   The service gets a second,
   read-only channel for the signed-in person,
   so `wfwc` opens no permission window.
@@ -93,18 +93,17 @@ or a folder.
 
 ## Measured in a throwaway Windows Server 2025, 2026-12-22
 
-- A program started by the system account outside the person's session
-  can open a window on that person's screen,
+- A program started by the system account outside the person's session can open a window on that person's screen,
   although one reviewer called it impossible.
 - The window never became the active one,
   neither when it opened nor when it was clicked.
-- **Its high rights did not protect it.**
+- Its high rights did not protect it.
   Against [Microsoft's description][ms-sendinput],
   an ordinary program of another user pressed Allow with a fake click and with a window message.
   Setting `EnableUIPI` made no difference.
   Why is not known,
   and Windows 11 was not tried.
-- **Asking Windows where a click came from did protect it.**
+- Asking Windows where a click came from did protect it.
   `GetCurrentInputMessageSource` said `INJECTED` for the fake click,
   nothing for the message,
   and `HARDWARE` for a click of the virtual mouse.
@@ -127,7 +126,7 @@ Read from OpenSnitch's source at commit `a1353848ba1b660320e90cefea782c3fba272c0
 `ui/opensnitch/service.py`,
 `ui/opensnitch/config.py` and `daemon/main.go`.
 
-- **One click applies the answer.**
+- One click applies the answer.
   No permission window follows.
 - **Two answers**,
   Allow and Block,
@@ -142,7 +141,7 @@ Read from OpenSnitch's source at commit `a1353848ba1b660320e90cefea782c3fba272c0
   OpenSnitch's settings name the same start,
   though its number now points at 12 hours,
   because an entry was added to the list.
-- **What the answer covers**:
+- What the answer covers:
   this program,
   this program to this port,
   or this program to this address.
@@ -152,7 +151,7 @@ Read from OpenSnitch's source at commit `a1353848ba1b660320e90cefea782c3fba272c0
   and `wfwc` lists it as blocked because nobody answered.
   Closing the window does the same at once.
 - Choosing a time or what is covered stops the countdown.
-- **One question at a time.**
+- One question at a time.
   Another program stopped meanwhile stays stopped,
   and is asked about when it tries again.
 - Answers that end are removed by the service,

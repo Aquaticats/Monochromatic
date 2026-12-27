@@ -11,8 +11,8 @@ There is no approval for a replacement.
 
 ## Initial experiment on 2026-12-20T19:38:44-05:00
 
-**Yes for the decision and prompt loop.
-Executable identity is the unresolved part.**
+Yes for the decision and prompt loop.
+Executable identity is the unresolved part.
 A test service in a disposable `mvm` guest returned independent packet decisions,
 survived a listener restart through systemd and matched a real executable path against a regular expression.
 The same approach could not recover a UDP sender that had already exited.
@@ -107,49 +107,62 @@ The test used queue 42 and only the dedicated loopback ports listed here.
 
 ### Outcomes
 
-- **One outstanding prompt did not block other verdicts.**
-  The receiver on TCP port 18080 accepted the second connection while the first still waited.
-  Dropping the first request left the receiver with no second arrival.
-  For UDP port 18082 the receiver got precisely the allowed second datagram.
-- **One packet is not one question.**
-  An initial TCP deny left a retransmission pending under a new packet ID.
-  The script mistook that stale event for the next request and failed its owner check.
-  The corrected script grouped retries within the lifetime of the same test client and tuple.
-  Allow once delivered a connection.
-  Deny once and an unanswered prompt each covered a retry without a second question.
-  Queue depth ended at zero in every case.
-  A tuple alone is unsafe across port reuse.
-- **A later base chain still has authority.**
-  A userspace accept for TCP port 18081 was followed by one counted drop at priority 0.
-  For UDP,
-  placing a drop after the queue in the same chain counted zero and delivered the datagram.
-  Placing it in the later chain counted one drop and prevented delivery.
-- **Failure modes differ.**
-  With the ordinary queue rule and no listener,
-  a new datagram did not arrive.
-  With `queue flags bypass` and no listener,
-  it arrived.
-  In both cases with a live listener and two held datagrams,
-  the third was lost and the kernel queue drop counter increased by one.
-  The independent queue flag `NFQA_CFG_F_FAIL_OPEN` was not enabled.
-- **Process death and UI loss need separate handling.**
-  Killing the guest listener with a decision outstanding lost the held packet.
-  New traffic during restart did not arrive under the strict rule.
-  The table persisted.
-  A new request succeeded after systemd restarted the service and IDs began again at one.
-  Disconnecting the scripted peer while the listener stayed up left one packet pending at the sample.
-  The service needs its own expiry and an identifier unique to each listener lifetime.
-- **A path match worked for a live TCP client.**
-  A pending socket in `SYN_SENT` matched one inode in `/proc/net/tcp`.
-  Resolving the matching descriptor found the independently launched client's PID and `/usr/bin/python3.12`.
-  The fixture's versioned Python path expression matched.
-  The scan of every descriptor was a diagnostic control only.
-- **A short-lived UDP client did not leave a path to look up.**
-  A client running as `nobody` sent a datagram and closed its socket.
-  The queued message carried UID 65534.
-  There were zero matches for its source port in `/proc/net/udp` after the sender exited.
-  The live TCP positive control makes the distinction observable.
-  No process-specific allow should be inferred from that UID.
+#### One outstanding prompt did not block other verdicts
+
+The receiver on TCP port 18080 accepted the second connection while the first still waited.
+Dropping the first request left the receiver with no second arrival.
+For UDP port 18082 the receiver got precisely the allowed second datagram.
+
+#### One packet is not one question
+
+An initial TCP deny left a retransmission pending under a new packet ID.
+The script mistook that stale event for the next request and failed its owner check.
+The corrected script grouped retries within the lifetime of the same test client and tuple.
+Allow once delivered a connection.
+Deny once and an unanswered prompt each covered a retry without a second question.
+Queue depth ended at zero in every case.
+A tuple alone is unsafe across port reuse.
+
+#### A later base chain still has authority
+
+A userspace accept for TCP port 18081 was followed by one counted drop at priority 0.
+For UDP,
+placing a drop after the queue in the same chain counted zero and delivered the datagram.
+Placing it in the later chain counted one drop and prevented delivery.
+
+#### Failure modes differ
+
+With the ordinary queue rule and no listener,
+a new datagram did not arrive.
+With `queue flags bypass` and no listener,
+it arrived.
+In both cases with a live listener and two held datagrams,
+the third was lost and the kernel queue drop counter increased by one.
+The independent queue flag `NFQA_CFG_F_FAIL_OPEN` was not enabled.
+
+#### Process death and UI loss need separate handling
+
+Killing the guest listener with a decision outstanding lost the held packet.
+New traffic during restart did not arrive under the strict rule.
+The table persisted.
+A new request succeeded after systemd restarted the service and IDs began again at one.
+Disconnecting the scripted peer while the listener stayed up left one packet pending at the sample.
+The service needs its own expiry and an identifier unique to each listener lifetime.
+
+#### A path match worked for a live TCP client
+
+A pending socket in `SYN_SENT` matched one inode in `/proc/net/tcp`.
+Resolving the matching descriptor found the independently launched client's PID and `/usr/bin/python3.12`.
+The fixture's versioned Python path expression matched.
+The scan of every descriptor was a diagnostic control only.
+
+#### A short-lived UDP client did not leave a path to look up
+
+A client running as `nobody` sent a datagram and closed its socket.
+The queued message carried UID 65534.
+There were zero matches for its source port in `/proc/net/udp` after the sender exited.
+The live TCP positive control makes the distinction observable.
+No process-specific allow should be inferred from that UID.
 
 ### A useful systemd capability
 

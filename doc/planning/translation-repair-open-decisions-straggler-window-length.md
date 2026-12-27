@@ -30,9 +30,9 @@ so D is the arm that could show a cheap window.
 ### Options
 
 A.
-**Keep 180000 ms,
+Keep 180000 ms,
 keep the dial,
-read arm D before reopening.**
+read arm D before reopening.
     -   For:
 nothing about the longer window is shown at this scale;
 the decision doc's own derivation still stands;
@@ -41,7 +41,7 @@ the dial lets any later trial run without a build.
 6 to 8 cut voices per four-slice calibration persist,
 all on one model.
 B.
-**Move to 300000 ms on arm C's 2-of-6.**
+Move to 300000 ms on arm C's 2-of-6.
     -   For:
 two voices came back on one run.
     -   Against:
@@ -49,10 +49,10 @@ the band swallows both the cost and the recovery;
 A2 lost 8 voices with no window change,
 so 2 of 6 is not distinguishable from noise on single runs.
 C.
-**Run interleaved repeats (A,
+Run interleaved repeats (A,
 C,
 A,
-C in one sitting) and decide on the normalized pair.**
+C in one sitting) and decide on the normalized pair.
     -   For:
 the only design that resolves a difference smaller than the band.
     -   Against:
@@ -73,8 +73,8 @@ Under overlap,
 the longer window is free and it is the arm with the fewest cut voices of the five.
 
 D.
-**Move the window to 300000 ms together with overlap 4 as the calibration default (question 11,
-A).**
+Move the window to 300000 ms together with overlap 4 as the calibration default (question 11,
+A).
     -   For:
 the one arm that pairs them shows no measurable wall-clock cost and the lowest voice loss of any arm;
 the window's price was always the wait,

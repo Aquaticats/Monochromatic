@@ -1,6 +1,6 @@
 # Performance Optimizations
 
-**Priority**:
+Priority:
 Pending Research
 
 ## 1. Objectives

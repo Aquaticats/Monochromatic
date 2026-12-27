@@ -106,8 +106,7 @@ use block2::RcBlock;
 ///     which needs a `MainThreadMarker`,
 ///     a proof of being on the main thread.
 ///     No marker is needed anywhere in this file:
-///     Apple lets the notification center and this delegate be
-///     used from any thread,
+///     Apple lets the notification center and this delegate be used from any thread,
 ///     and the bindings ask for none.
 /// Why:
 ///     The delegate is made on the app's notifier thread,
@@ -175,8 +174,7 @@ use objc2::sel;
 ///     out of use.
 /// Its siblings:
 /// `&T` borrows an object without a count of its own,
-/// `Option<Retained<T>>`
-///     may be empty (Objective-C's `nil`),
+/// `Option<Retained<T>>` may be empty (Objective-C's `nil`),
 /// and `Weak<T>` holds no count and empties itself when the object goes.
 /// Why:
 ///     Objects made here must stay alive while used and be freed after.
@@ -201,8 +199,7 @@ use objc2::runtime::Bool;
 
 /// What:
 ///     `ProtocolObject<dyn P>` is an object seen only as "something that follows protocol `P`";
-///     a protocol is
-///     Objective-C's interface.
+///     a protocol is Objective-C's interface.
 /// Why:
 ///     The center accepts its delegate in this form.
 ///

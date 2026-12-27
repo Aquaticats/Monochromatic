@@ -5,8 +5,7 @@
 //! each prompt starts and ends its own worker,
 //! a command,
 //! an empty Enter,
-//! Ctrl+C and a
-//! continuation line end it,
+//! Ctrl+C and a continuation line end it,
 //! `$?` and the job state survive,
 //! a plain prompt falls back,
 //! and it works beside `before-enter` in either loading order.
@@ -62,6 +61,18 @@ use std::path::{
 /// ```
 use std::time::Duration;
 
+/// Import the way to start the built program for the start-file test.
+/// What:
+/// `Command` describes a program and collects its answer.
+/// Why:
+/// The test runs `async-prompt init --every-shell` in a home of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnSync } from 'node:child_process';
+/// ```
+use std::process::Command;
+
 /// Import the fixture and observation helpers.
 /// What:
 /// `BashHookScratch` makes disposable folders and a real bash pty session;
@@ -83,6 +94,7 @@ use crate::bash_hook_fixtures::{
     INITIAL_PROMPT,
     InteractiveBash,
     WORK_FOLDER_NAME,
+    async_prompt_binary,
     before_enter_binary,
     group_is_alive,
     liveness_paths,
@@ -1075,4 +1087,46 @@ fn both_hooks_work_in_either_loading_order() {
             || return runtime_is_empty(scratch.runtime()),
         );
     }
+}
+
+/// The line `async-prompt init --every-shell` writes into `~/.bashrc` loads in real bash.
+/// Why:
+/// A start file line only proves itself when the shell that reads the file runs the hook.
+#[test]
+fn the_line_init_every_shell_writes_loads_in_real_bash() {
+    let scratch: BashHookScratch = BashHookScratch::new("init-every-shell-line");
+    let added = Command::new(async_prompt_binary())
+        .args(["init", "--every-shell"])
+        .env_clear()
+        .envs(scratch.environment())
+        .output()
+        .expect("run async-prompt init --every-shell");
+    assert!(
+        added.status.success(),
+        "{}",
+        String::from_utf8_lossy(&added.stderr)
+    );
+    let bashrc: PathBuf = scratch.root().join("home").join(".bashrc");
+    let written: String = fs::read_to_string(&bashrc).expect("read the bashrc init wrote");
+    assert!(written.contains("async-prompt init bash"), "{written}");
+    let mut bash: InteractiveBash = scratch.start_bash(240);
+    bash.wait_for_bytes(
+        "initial bash prompt",
+        INITIAL_PROMPT.as_bytes(),
+        Duration::from_secs(5),
+    );
+    let mark: usize = bash.collected().len();
+    bash.send_line(". \"$HOME/.bashrc\"");
+    bash.wait_for_bytes_after(
+        "hook prompt from the start file",
+        mark,
+        WORK_FOLDER_NAME.as_bytes(),
+        Duration::from_secs(5),
+    );
+    let _output: Vec<u8> = bash.finish();
+    wait_until(
+        "runtime folder empty after shell exit",
+        Duration::from_secs(5),
+        || return runtime_is_empty(scratch.runtime()),
+    );
 }

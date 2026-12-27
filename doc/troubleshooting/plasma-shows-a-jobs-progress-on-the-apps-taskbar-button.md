@@ -1,7 +1,7 @@
 # Plasma 6.8.4 sends the progress of an app's job to its taskbar button, where it alternates with the app's own
 
 Found on 2026-12-26 with Music Player 0.2.1-alpha.2 and mended the same day.
-**Written by Claude.**
+Written by Claude.
 
 ## Symptom
 

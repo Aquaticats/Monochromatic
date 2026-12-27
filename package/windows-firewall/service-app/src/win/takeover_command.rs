@@ -17,8 +17,7 @@
 ///     `BufRead` is the standard library's trait for reading a buffered source line by line;
 ///     its method `read_line` fills a `String` with one line of input.
 /// Why:
-///     The confirmation prompt reads the person's typed answer from locked standard input
-///     with `read_line`.
+///     The confirmation prompt reads the person's typed answer from locked standard input with `read_line`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -105,8 +104,7 @@ use crate::win::takeover_apply::TakeoverOutcome;
 ///     `plan_command` computes and prints the dry-run plan.
 /// Why:
 ///     `takeover-plan` calls `plan_command`,
-///     and a confirmed `takeover` calls `confirm_and_apply`
-///     with the progress reporter and confirmation callback.
+///     and a confirmed `takeover` calls `confirm_and_apply` with the progress reporter and confirmation callback.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -158,8 +156,7 @@ use crate::win::takeover_rules::print_rule_progress;
 ///     `TakeoverEndingDetails` is that name with what else is known,
 ///     and `format_takeover_ending_line` builds the one JSON line of it.
 /// Why:
-///     `ProgressReporter::ending` writes that line for each outcome and the command prints each outcome
-///     in human mode.
+///     `ProgressReporter::ending` writes that line for each outcome and the command prints each outcome in human mode.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

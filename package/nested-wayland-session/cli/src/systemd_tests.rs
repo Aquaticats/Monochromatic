@@ -51,8 +51,7 @@ impl Drop for Scratch {
 ///      The script stands in for `systemd-run`;
 ///      its `case` answers by argument.
 /// Why:
-///      A test can show which probe argument decides availability without asking
-///  this machine's user manager anything.
+///      A test can show which probe argument decides availability without asking this machine's user manager anything.
 fn stand_in_systemd_run(
     directory: &std::path::Path,
     body: &str,
@@ -70,10 +69,8 @@ fn stand_in_systemd_run(
 /// The stand-in is hand-written for this test:
 /// `--version` exits 0,
 /// every other call exits 1.
-/// The real client on systemd 262 behaved that way on 2026-12-16
-/// with no reachable user manager;
-/// no claim about the real client rests on the
-/// stand-in.
+/// The real client on systemd 262 behaved that way on 2026-12-16 with no reachable user manager;
+/// no claim about the real client rests on the stand-in.
 #[test]
 fn an_unreachable_manager_is_unavailable_when_version_succeeds_but_the_scope_fails() {
     let scratch = Scratch::new("unreachable-manager");
@@ -89,8 +86,7 @@ fn an_unreachable_manager_is_unavailable_when_version_succeeds_but_the_scope_fai
 /// A client whose scope call succeeds is available.
 ///
 /// The stand-in is hand-written for this test:
-/// only a call carrying `--scope`
-/// exits 0,
+/// only a call carrying `--scope` exits 0,
 /// so the probe must run a real scope to pass.
 #[test]
 fn a_reachable_manager_is_available_when_the_scope_succeeds() {

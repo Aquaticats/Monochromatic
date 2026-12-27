@@ -1986,6 +1986,7 @@ jobs:
       - name: record fs-id-linux ci-push-checks-fs-id-v3
         if: ${{ !cancelled() && needs.plan.outputs.check-fs-id-linux-record == 'on-success' && needs.plan.outputs.check-fs-id-linux-runs == 'true' && steps.fs-id-linux.outcome == 'success' }}
         run: echo The filesystem identity host evidence passed on linux at this commit
+      # The unit tests of search-fetch's packages run in package-tests, which gives them fish, zsh, pwsh, sops and age.
       - name: run the env-local-json reader tests against real sops and age
         id: env-local-json-host
         if: ${{ !cancelled() && needs.plan.outputs.check-env-local-json-host-runs == 'true' }}
@@ -1997,10 +1998,7 @@ jobs:
             //package/env-local-json/core:build
             //package/env-local-json/core:test:unit
             //package/search-fetch/core:build
-            //package/search-fetch/core:test:unit
-            //package/search-fetch/mcp:buildAndTest
             //package/search-fetch/pi-plugin:verify:extension
-            //package/search-fetch/cli:buildAndTest
         run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
       - name: record env-local-json-host ci-push-checks-env-local-json-host-v1
         if: ${{ !cancelled() && needs.plan.outputs.check-env-local-json-host-record == 'on-success' && needs.plan.outputs.check-env-local-json-host-runs == 'true' && steps.env-local-json-host.outcome == 'success' }}

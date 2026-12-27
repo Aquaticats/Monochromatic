@@ -245,11 +245,10 @@ For example,
 from the repository root:
 
 ```sh
-./package/fy/cli-rust/target/release/rust-cli-fy package/fs-id/core-rust/Cargo.toml \
-  --expr 'resolve_fs_id(std::path::Path::new("/"))'
+./package/fy/cli-rust/target/release/rust-cli-fy package/fs-id/core-rust/Cargo.toml --expr 'resolve_fs_id(std::path::Path::new("/"))'
 ```
 
-**The expression is Rust source the caller chose to run.**
+The expression is Rust source the caller chose to run.
 It is not escaped or sandboxed:
 the generated program compiles it as source and runs whatever it does,
 the same as writing a test or calling the crate directly.

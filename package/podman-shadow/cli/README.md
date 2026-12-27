@@ -18,7 +18,10 @@ Why it exists:
 terminals with stand-ins of `secret-store` need builds to start each step with its stand-in runtime,
 and Podman 6.2.1 has faults that stop containers or copy an address that answers nowhere.
 The design is in `doc/planning/a-podman-of-ours-in-front.md`.
-It is not linked anywhere yet.
+It belongs into the tools of the whole account,
+as `podman` in `~/.local/bin`,
+because the folders of a checkout stand behind `/usr/bin` in a person's terminal
+(see "Install").
 
 ## Modes
 
@@ -34,6 +37,48 @@ It is not linked anywhere yet.
   The artifact is deliberately not named `podman`,
   so a build output or a folder on `PATH` never shadows podman by accident.
 
+## Install
+
+It has to stand in front of the installed `podman` on `PATH`,
+in every terminal and every folder.
+`chromapm` puts it there:
+this entry goes into the tools of the account,
+`~/.config/monochromatic-dev/toolchain/chromapm.plan.jsonc`:
+
+```json
+"cargo:monochromatic-podman-shadow": {
+  "request": "github:Aquaticats/Monochromatic@latest",
+  "route": "archive",
+  "bins": ["podman-shadow"],
+  "os": ["linux"],
+  "options": {
+    "tagPrefix": "monochromatic-podman-shadow-v",
+    "postinstall": {
+      "when": "always",
+      "link": { "sourceBin": "podman-shadow", "linkName": "podman" }
+    }
+  }
+}
+```
+
+Then these two commands fetch it and link it as `podman` in `~/.local/bin`:
+
+```sh
+# in any folder, in fish, bash, zsh or PowerShell
+chromapm update --global cargo:monochromatic-podman-shadow
+chromapm install --global
+```
+
+`~/.local/bin` has to stand before `/usr/bin` on `PATH`.
+Nothing else is installed:
+the cleaning starts with the first call that can leave something behind,
+and takes the units of an older install away.
+
+Pants asks each `podman` on `PATH` for its version without handing it a `PATH`.
+This program looks in `/usr/local/bin`,
+`/usr/bin` and `/bin` then,
+and answers as the installed `podman` does.
+
 ## How it hands over
 
 It replaces itself with the real podman through `execve` in the same process and namespaces,
@@ -42,8 +87,7 @@ No wrapper stays resident to wait for signals or exit status,
 so the terminal recorder sees a replacement,
 and the first start in a session does not leave a pause process in a namespace of the shadow's own.
 
-It finds the real podman as the first runnable `podman` on `PATH` that does not resolve to this
-program,
+It finds the real podman as the first runnable `podman` on `PATH` that does not resolve to this program,
 does not carry the shared shadow identity of an ELF file,
 and does not lead to one through a `.launch` record.
 A loop guard variable (`PODMAN_SHADOW_GUARD`) is bound to the process and stops a chain of starts
@@ -132,8 +176,7 @@ A command whose options it cannot read is left alone.
 
 When one of `http_proxy`,
 `https_proxy`,
-`ftp_proxy` (or its uppercase spelling) names a loopback
-address (`127.0.0.0/8`,
+`ftp_proxy` (or its uppercase spelling) names a loopback address (`127.0.0.0/8`,
 `::1` or `localhost`),
 and no `--http-proxy` option was given,
 and no containers.conf file sets `http_proxy` (a file that cannot be read counts as a choice),
@@ -146,15 +189,13 @@ A word after the image of `podman run` belongs to the container and is never rea
 ### A lost file of a running container
 
 When Podman's pause process is gone (no `pause.pid`,
-or its process is dead) and `ns_handles` is
-not there,
+or its process is dead) and `ns_handles` is not there,
 and a container's `userdata/conmon.pid` is missing,
 it finds the one live process of this account named `conmon` whose command line carries
 `--conmon-pidfile` with that same path,
 and writes its process number into the file with no trailing newline.
 It writes nothing when zero or several processes match,
-or when another writer created the file
-first.
+or when another writer created the file first.
 On an ordinary start with a live pause process this check only reads `pause.pid`.
 A check that fails makes one line on standard error and never stops podman.
 
@@ -171,8 +212,7 @@ with the same global options,
 `ps --quiet` within 120 seconds.
 While a container runs,
 or while podman cannot say,
-it refuses the command with one line on standard
-error and status `78`.
+it refuses the command with one line on standard error and status `78`.
 When no container runs,
 or when a person runs it,
 podman runs unchanged.
@@ -194,8 +234,7 @@ and one that does would only see an empty folder.
 The check is of the working directory only.
 A missing or dead pause process,
 `ns_handles`,
-or an unreadable loopback mount list leaves podman
-running,
+or an unreadable loopback mount list leaves podman running,
 with one warning line on an unreadable file.
 
 ## Exit codes
@@ -285,8 +324,7 @@ A call is not remembered when:
 - `HOME` is not the home folder of the account in the user database;
 - `XDG_DATA_HOME`,
   `XDG_CONFIG_HOME`,
-  `XDG_STATE_HOME` or `XDG_RUNTIME_DIR` differs
-  from what the account's user manager uses
+  `XDG_STATE_HOME` or `XDG_RUNTIME_DIR` differs from what the account's user manager uses
   (asked over the manager's own socket within 200 ms;
   when it cannot be told or does not answer,
   the usual places are used);
@@ -942,8 +980,7 @@ the control against itself ranged 1.006 to 1.041 and is allowed 1.25.
 
 ## Tests and measurements
 
-The package tests start the built binary as `podman` behind a fake real `podman` that records its
-arguments.
+The package tests start the built binary as `podman` behind a fake real `podman` that records its arguments.
 They cover:
 passing through output and status,
 replacing the process,
@@ -982,8 +1019,7 @@ A call from a throwaway home starting no service and writing no state is tested 
 The server of that test's fake `systemd-run` is a stand-in written for the test.
 The storage question is tested for each way of another storage in `src/storage_of_the_person_tests.rs`,
 for the files `CONTAINERS_CONF` and `CONTAINERS_CONF_OVERRIDE` name in
-`src/storage_of_the_person_containers_conf_tests.rs` and
-`src/containers_conf_file_that_moves_storage_tests.rs`,
+`src/storage_of_the_person_containers_conf_tests.rs` and `src/containers_conf_file_that_moves_storage_tests.rs`,
 and for the option words in `src/storage_of_the_person_arguments_tests.rs` and
 `src/arguments_that_move_storage_tests.rs`.
 The main checkout of each Git layout with real git in throwaway folders is tested in
@@ -999,10 +1035,8 @@ the mount point recorded and judged for a gone folder,
 a disk not mounted,
 a disk below another one,
 an empty mount point folder,
-escape sequences in mountinfo and old records in
-`src/remembered_checkout_on_its_mount_tests.rs`,
-the same with a real bind mount in a private namespace in
-`src/remembered_checkout_on_its_real_mount_tests.rs`,
+escape sequences in mountinfo and old records in `src/remembered_checkout_on_its_mount_tests.rs`,
+the same with a real bind mount in a private namespace in `src/remembered_checkout_on_its_real_mount_tests.rs`,
 leftover and malformed records in `src/remembered_checkouts_tests.rs`,
 and a call from a test's own home leaving no trace in `tests/remembered_checkouts.rs`.
 

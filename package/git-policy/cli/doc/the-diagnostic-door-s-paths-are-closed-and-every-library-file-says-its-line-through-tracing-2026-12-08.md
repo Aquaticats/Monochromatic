@@ -3,8 +3,8 @@
 Written by the round
 `refactor/git-policy-cli-a-lifted-library-logs-through-tracing-and-the-program-installs-the-output-layer-keeping-todays-line-and-masking`
 on 2026-12-08.
-**Unapproved and non-final:
-the owner declares completion.**
+Unapproved and non-final:
+the owner declares completion.
 
 ## What it closes
 
@@ -122,7 +122,8 @@ and the service does reach these two lines:
 which reaches `repair_toolchain_awaiting`
 and then the toolchain removal that says them.
 
-**Both routes are kept.**
+### Both routes are kept
+
 The library file may name no file of the program,
 so each of the two lines states the route it wants and the output layer answers it:
 an event that carries `route = "service-log"` is handed to `service_timing_log_entry::log_entry`
@@ -135,7 +136,8 @@ The word is the contract between the two files,
 and the two controls in `repair/package_repair_toolchain_copy_removal_tests.rs` fail by name when either side of it
 moves.
 
-**A process that installs no layer says no library line.**
+### A process that installs no layer says no library line
+
 The layer is installed by the program's start,
 and by its own `debug` and `warn`;
 a process that installs none prints nothing for that line,

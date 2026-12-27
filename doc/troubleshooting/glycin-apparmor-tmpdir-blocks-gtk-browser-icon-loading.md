@@ -2,8 +2,7 @@
 
 ## Symptom
 
-A GTK browser aborts before showing its page when the session inherits a `TMPDIR`
-outside `/tmp`.
+A GTK browser aborts before showing its page when the session inherits a `TMPDIR` outside `/tmp`.
 Firefox prints:
 
 ```text
@@ -52,8 +51,7 @@ nested-wayland-session debug build with `--screen-reader orca`.
 
 Working catalog:
 with `TMPDIR` unset (`env -u TMPDIR`),
-the same Firefox profile and session opened
-`Orca Browser Page` and Orca spoke the title and `Speak Target button`.
+the same Firefox profile and session opened `Orca Browser Page` and Orca spoke the title and `Speak Target button`.
 
 Failing catalog:
 with `TMPDIR=/run/user/1000/nws-probe` (a `0700` directory owned by the test user)
@@ -63,15 +61,13 @@ The extracted message names the `TMPDIR` value in the temporary path.
 
 ## Verified workarounds
 
-Leave `TMPDIR` unset for the hosted browser (the test harness removes it with
-`env_remove("TMPDIR")`),
+Leave `TMPDIR` unset for the hosted browser (the test harness removes it with `env_remove("TMPDIR")`),
 or set it to `/tmp`.
 
 Tradeoff:
 the browser's temporary files land in `/tmp` instead of the caller's chosen temporary directory.
 On a host where the owner widens the AppArmor profile,
-a rule under
-`/etc/apparmor.d/local/glycin.bwrap` could allow a chosen directory instead,
+a rule under `/etc/apparmor.d/local/glycin.bwrap` could allow a chosen directory instead,
 but that is a host policy edit and was not made by this repository test.
 
 ## What does not work
@@ -81,8 +77,7 @@ but that is a host policy edit and was not made by this repository test.
   not by Unix mode.
 - Setting `HOME` to a temporary directory does not change `@{HOME}` in AppArmor.
 - Running Firefox inside an outer `bwrap` to translate paths failed earlier:
-  the icon loader's own nested `bwrap --unshare-all` returned
-  `Operation not permitted` from inside that sandbox.
+  the icon loader's own nested `bwrap --unshare-all` returned `Operation not permitted` from inside that sandbox.
 
 ## Upstream filing decision
 

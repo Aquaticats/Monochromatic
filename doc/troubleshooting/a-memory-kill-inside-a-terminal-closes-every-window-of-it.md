@@ -108,8 +108,7 @@ What ends whole:
 
 One file in each of the three folders systemd reads for an Odytty window,
 `app-io.unfinished_works.odytty@.service.d`,
-`app-io.unfinished_works.odytty-.service.d` and
-`app-io.unfinished_works.odytty-.scope.d`,
+`app-io.unfinished_works.odytty-.service.d` and `app-io.unfinished_works.odytty-.scope.d`,
 below `~/.config/systemd/user`:
 
 ```ini
@@ -135,7 +134,7 @@ Other terminals have systemd's default still.
 
 ## What does not work
 
-- **Letting the kernel take agent runs first:**
+- Letting the kernel take agent runs first:
   asked on 2026-12-25 whether runs started by the Pi launcher should get a higher kill priority,
   the owner chose "Same for all".
   It would not have helped here either:
@@ -145,23 +144,23 @@ Other terminals have systemd's default still.
 
 Nothing to file.
 
-1.  **Is it upstream's fault?**
+1.  Is it upstream's fault?
     No:
     `stop` is the documented default for services,
     and suits one that is a single program.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Not asked,
     since the first constraint fails.
-3.  **Do they support this use?**
+3.  Do they support this use?
     Yes,
     `OOMPolicy=continue` is made for it.
-4.  **Would they welcome a report?**
+4.  Would they welcome a report?
     Not looked up,
     for the same reason.
-5.  **Would they likely fix it?**
+5.  Would they likely fix it?
     Not looked up,
     for the same reason.
-6.  **Is there a prototype?**
+6.  Is there a prototype?
     None is needed.
 
 [default-policy]: https://github.com/systemd/systemd/blob/23650e6f09a1049b7336be2d3ab9675cdba6d3f8/src/core/service.c#L1262

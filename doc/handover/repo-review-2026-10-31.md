@@ -5707,7 +5707,7 @@ all applied and verified:
 ## 2026-10-31 kill investigation (user request: "kill all the failed subagents")
 
 Measured result:
-**killing a failed subagent session is impossible from inside the harness.**
+killing a failed subagent session is impossible from inside the harness.
 
 - The subagent API surface is exactly four functions:
   `agents.list`,
@@ -5743,8 +5743,8 @@ Measured result:
 - The user reports restarts do not clear the failed sessions ("Restarting doesn't work"):
   they survive harness restarts,
   so the only kill that exists in practice does not work.
-- **Resolution:
-  kill is structurally impossible from inside the harness.**
+- Resolution:
+  kill is structurally impossible from inside the harness.
   All twenty-seven failed sessions' work is relayed to live owners (relay board below),
   so they block nothing except the child-slot count.
   New-spawn capacity is exhausted by them;
@@ -5762,8 +5762,8 @@ root-configs three times with payload sizes from one sentence to a full brief,
 docs-core twice,
 pkg-async-iter twice).
 Measured rule:
-**sends to idle or running children succeed;
-sends to failed children always fail and consume the brief.**
+sends to idle or running children succeed;
+sends to failed children always fail and consume the brief.
 
 Relay rules learned the hard way:
 

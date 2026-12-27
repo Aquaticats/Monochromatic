@@ -24,16 +24,14 @@ Do not create either `~/.pi/agent/bin/pi` or `~/.local/bin/pi`.
 The parts about the session and command limits still apply.
 
 Codex checked fresh Fish with `type --all --path pi`.
-It found 24 workspace commands and chose
-`package/agent-harness-shared/truncate/node_modules/.bin/pi`.
+It found 24 workspace commands and chose `package/agent-harness-shared/truncate/node_modules/.bin/pi`.
 The last line of this pnpm command names the Pi bundle as its target.
 On this shell path the checkout's `node_modules/.bin` stood at position 29
 and the directory of the selected Pi command stood at position 32.
 In [the configuration](../../file-enforcer.config.jsonc)
 the `shell-path` rule generates `.cache/path.fish` and `.cache/path.bash`.
 The Fish file puts the root bin ahead of package bins.
-The [path record][workspace-path]
-records who writes and loads the files.
+The [path record][workspace-path] records who writes and loads the files.
 The checkout path has an owner already.
 
 Test a root workspace dependency on the Pi launcher package.
@@ -50,8 +48,7 @@ No approval of the resulting implementation is cited here.
 ## The shell entry on 2026-12-21T17:24:25-05:00
 
 Codex checked the confirmed design against the installed Pi and a report by Pi.
-The [assignment](../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md)
-includes the older issue.
+The [assignment](../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md) includes the older issue.
 The shell entry question was settled on 2026-12-21T19:16:30-05:00.
 
 Pi 1.10.0 prepends its own bin directory for commands it launches.
@@ -72,10 +69,8 @@ It takes precedence over the checkout's shims and must be included in the rollba
 Keeping only the confirmed link leaves ordinary terminal launches outside the session limits.
 Using the full launcher path still opts in.
 Changing shell startup would give each shell its own configuration to maintain.
-The [hand-started plugin refresh](a-pi-session-started-by-hand-loads-the-merged-plugins.md)
-continues to own refresh.
-The [driver](../../package/pi-shared/subagent-driver/README.md)
-continues to size its own runs separately.
+The [hand-started plugin refresh](a-pi-session-started-by-hand-loads-the-merged-plugins.md) continues to own refresh.
+The [driver](../../package/pi-shared/subagent-driver/README.md) continues to size its own runs separately.
 
 The package will use Pants targets and the current package naming convention.
 The historical commands in this plan describe the tooling at the time of the decision.

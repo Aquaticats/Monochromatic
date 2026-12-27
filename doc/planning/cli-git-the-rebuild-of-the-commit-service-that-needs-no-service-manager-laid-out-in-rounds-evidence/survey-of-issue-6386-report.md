@@ -210,7 +210,7 @@ and 1,417 commits under the 121 conflicted paths alone.
 
 ## What the table says for each of the three ways forward
 
-- **Merged as it stands once brought up to `main`.**
+- Merged as it stands once brought up to `main`.
   It is the only place the twelve `ROUND` states exist,
   each with a committed control;
   but the merge is 121 conflicted paths in a service layer `main` rewrote
@@ -218,7 +218,7 @@ and 1,417 commits under the 121 conflicted paths alone.
   54,323 insertions under the branch's paths),
   and `main` already holds seven of the branch's states under other names,
   so a straight merge carries duplicate modules beside `main`'s.
-- **Its states rebuilt on `main` by a fix round from the table.**
+- Its states rebuilt on `main` by a fix round from the table.
   Nine rows need nothing and `main` already holds most of the facts the base needs
   (`bind_path`'s refusal rule,
   `Reached::OtherAccount`,
@@ -230,7 +230,7 @@ and 1,417 commits under the 121 conflicted paths alone.
   or the removal of `main`'s provisioning,
   both unit templates and the D-Bus client
   (the branch's own 32 deleted files).
-- **Left where it is.**
+- Left where it is.
   Nothing on `main` breaks,
   its manager path works on this machine and its refusal is documented and controlled;
   but the recorded decision stays unmet,

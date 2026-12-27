@@ -191,8 +191,7 @@ pub(super) fn install_uv_keeping_the_old_tool(
 /// Why:
 /// uv marks a source distribution incompatible during resolution under `--no-build` even when its wheel is cached
 /// (`crates/uv-resolver/src/version_map.rs` `source_dist_compatibility`),
-/// so a staged source build needs one retry
-/// without that option,
+/// so a staged source build needs one retry without that option,
 /// still under the compiler fence when this run may not compile.
 ///
 /// In TS you'd write (pseudocode):

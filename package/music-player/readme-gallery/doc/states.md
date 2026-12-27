@@ -83,13 +83,13 @@ and `first_run_kind` in `src/ui_overlays_model.rs` decides which:
 No folder open and Reading are excluded,
 for one reason each:
 
-- **No folder open**:
+- No folder open:
   the capture always opens a library,
   and a session with no root would have to hide the folder the task wrote.
   The state's copy is the same pane `empty` shows,
   with the "Choose a folder" action instead of the folder's name,
   so a reader sees its shape in `empty`.
-- **Reading**:
+- Reading:
   it lasts as long as the app takes to read the folder,
   which depends on the scan and the peak cache.
   The owner's exclusion of 2026-12-02 already keeps loading indicators out of the gallery for that reason.

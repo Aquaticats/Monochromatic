@@ -9,8 +9,7 @@
 ///     `UNIDENTIFIED_KEY` and `MAX_UNTRUSTED_CLIENTS`.
 /// Why:
 ///     The controls call `connection_key` and `cap_for_key` with claimed,
-///     process and missing
-///     identities and compare against the three constants.
+///     process and missing identities and compare against the three constants.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

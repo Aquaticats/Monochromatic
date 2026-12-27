@@ -381,28 +381,28 @@ No separate issue should be opened.
 
 The six constraints are:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes for Jiti.
     Its documented `moduleCache: false` contract says changed code can be imported repeatedly,
     but `.mjs` takes the exact native URL path and remains cached.
     Pi exposes the defect but does not create Node's cache behavior.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes.
     The prototype changes one loader decision and preserves cached native ESM when `moduleCache` remains enabled.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     Jiti documents repeated imports after editing as the purpose of disabling `moduleCache`.
-4.  **Would the repository welcome the contribution?**
+4.  Would the repository welcome the contribution?
     Probably.
     The Jiti 2.7.0 clone contains no `CONTRIBUTING.md`,
     issue template,
     pull-request template,
     or AI-contribution ban.
     Issue [#418][] remains open and a maintainer explicitly requested a minimal Jiti reproduction.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Plausibly.
     The issue is labeled `bug` and has no rejection or wont-fix statement.
-6.  **Have we prototyped a minimal compatible fix?**
+6.  Have we prototyped a minimal compatible fix?
     Yes.
     The saved patch adds the `.ts` positive control and `.mjs` regression row,
     fails before the source change,

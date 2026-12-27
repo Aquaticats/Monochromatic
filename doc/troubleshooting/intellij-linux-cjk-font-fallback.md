@@ -554,14 +554,14 @@ Tradeoffs:
 
 ## What does not work
 
-- **Changing the UI custom font to Noto Sans CJK.**
+- Changing the UI custom font to Noto Sans CJK.
   This changes Latin UI text too and is not a fallback-only setting.
-- **Appending the CJK family weakly or with an `accept` alias.**
+- Appending the CJK family weakly or with an `accept` alias.
   The tested sans-serif order still placed `Droid Sans Fallback` before SC.
-- **Strongly prepending only the CJK family.**
+- Strongly prepending only the CJK family.
   The tested order made Noto Sans CJK the first generic family,
   so it also became the Latin font.
-- **Changing `LANG` as a mixed-language fix.**
+- Changing `LANG` as a mixed-language fix.
   It successfully selects Fedora's family for that locale,
   but still supplies one whole-process default.
   It can also affect localization,
@@ -569,9 +569,9 @@ Tradeoffs:
    formatting,
    and child processes.
   `FC_LANG` is narrower when a monolingual launch is useful.
-- **Editing `/usr/share/fontconfig/conf.avail`.**
+- Editing `/usr/share/fontconfig/conf.avail`.
   That path is package-managed and is not a durable Bazzite customization.
-- **Deleting only `$HOME/.java/fonts/25.0.3`.**
+- Deleting only `$HOME/.java/fonts/25.0.3`.
   It forces JBR to regenerate the same order if fontconfig itself is unchanged.
 
 ## Upstream filing artifact
@@ -590,28 +590,28 @@ for this configuration behavior.
 
 The six constraints are:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No.
     Fedora supplies language-gated regional aliases,
     JBR correctly forwards its `en-US` startup locale and consumes fontconfig's ordered result,
     and IntelliJ offers an explicit editor override.
     The undesired result comes from an unspecified regional preference across those supported layers.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Upstream could add more policy or UI controls,
     but there is no correctness defect to fix without choosing a regional preference on the user's behalf.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     Fontconfig documents user aliases,
     JBR consumes fontconfig,
     and IntelliJ exposes editor and terminal fallback controls.
-4.  **Would the repositories welcome a contribution?**
+4.  Would the repositories welcome a contribution?
     JetBrainsRuntime's `CONTRIBUTING.md` points contributors to the OpenJDK guide.
     IntelliJ's `CONTRIBUTING.md` welcomes reproducible bug fixes and requires a YouTrack ticket.
     Neither checked policy contains an AI-assistance ban.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     No upstream change is indicated because constraint 1 fails.
     The supported user configuration already expresses the missing preference.
-6.  **Has a minimal upstream fix been prototyped?**
+6.  Has a minimal upstream fix been prototyped?
     No.
     The auto-prototype gate does not trigger because constraints 1 and 5 fail.
     A consumer-side fontconfig configuration was prototyped and verified instead.

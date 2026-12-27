@@ -33,7 +33,7 @@ Two artifacts define the entire environment:
 
 ## Decisions made
 
-- **Base image**:
+- Base image:
    `ghcr.io/ublue-os/ucore-hci:stable`:
    well-documented,
   has its own GitHub repo,
@@ -42,53 +42,53 @@ Two artifacts define the entire environment:
    ZFS,
    cockpit,
    podman)
-- **Not Bazzite**:
+- Not Bazzite:
    too much gaming bloat for a dev VM
-- **Not Fedora Kinoite**:
+- Not Fedora Kinoite:
    poor documentation,
    no dedicated repo,
    includes unwanted defaults
-- **Not openSUSE Kalpa**:
+- Not openSUSE Kalpa:
    alpha status,
    single maintainer,
    officially unmaintained
-- **Not Alpine**:
+- Not Alpine:
    no transactional package management (`apk add` mutates root directly)
-- **Not mutable distro**:
+- Not mutable distro:
    immutability provides defense-in-depth against config drift,
   even on short-lived VMs
-- **KDE layered on server base**:
+- KDE layered on server base:
    add only what we need rather than subtract what we don't
-- **Custom image (not rpm-ostree layering at boot)**:
+- Custom image (not rpm-ostree layering at boot):
    faster VM startup,
   reproducible,
    KDE is part of the base not a fragile layer
-- **Dotfiles baked into image**:
+- Dotfiles baked into image:
    `package/config/dotfiles/` package with subdirectories
   (OdyTTY preferences,
    its custom theme,
    KDE and XDG terminal defaults).
    COPYed into `~/.config/` at image build time via widened build context.
   Tool versions are provisioned from `chromapm.lock.json` per worktree.
-- **KDE config not portable**:
+- KDE config not portable:
    let KDE regenerate defaults on each VM,
   machine-specific state (display IDs,
    GPU paths,
    monitor geometry) causes more breakage than it prevents
-- **No cloud-init**:
+- No cloud-init:
    everything is baked into the image or handled by the first-login provisioner
-- **Secrets stay manual**:
+- Secrets stay manual:
    `gh auth login` and SSH key setup after provisioning,
   no encrypted vaults or automation for secrets
-- **Provisioner lives in this monorepo**:
+- Provisioner lives in this monorepo:
    versioned alongside the rest of the dev tooling,
   uses file-enforcer primitives (`exec`,
    `overwrite`,
    `cat`)
-- **Provisioner triggered manually**:
+- Provisioner triggered manually:
    run `setup-dev` once after first login,
   no systemd user services or `.bash_profile` hacks
-- **Host-level FDE only**:
+- Host-level FDE only:
    rely on host OS full-disk encryption (BitLocker on Windows,
   LUKS on Linux host) rather than per-image encryption.
   ZFS native encryption is not supported at any layer (osbuild,
@@ -99,19 +99,19 @@ Two artifacts define the entire environment:
   QEMU LUKS-encrypted qcow2 works but VHDX has no format-level encryption equivalent
   (MS-VHDX spec has zero cipher/key fields),
    breaking vmsync cross-platform parity.
-- **plasma-workspace meta-package**:
+- plasma-workspace meta-package:
    full KDE desktop set rather than minimal plasma-desktop,
   since ucore-hci is a server base with no desktop components
-- **Provisioner in vm-builder**:
+- Provisioner in vm-builder:
    no `src/provision.ts` or `:provision` task exists yet.
   Dotfiles are baked into the image by `Containerfile`;
    a future first-login provisioner still needs to be created if flatpak or user-layer setup remains required.
-- **Nvim deprecated by editord**:
+- Nvim deprecated by editord:
    no nvim config clone needed in the provisioner
-- **Skip Ignition/Butane**:
+- Skip Ignition/Butane:
    everything is baked into the image or handled by the provisioner;
   Ignition adds no value beyond what the Containerfile already provides
-- **Cosign key for future use**:
+- Cosign key for future use:
    set up cosign even though builds are local-only,
   in case images need to be pushed to GHCR later
 
@@ -226,7 +226,7 @@ Implementation notes discovered during build:
 
 Research findings (March 2026):
 
-- **ZFS native encryption**:
+- ZFS native encryption:
    not supported at any layer.
   osbuild has zero ZFS stages (`mkfs` stages:
    ext4,
@@ -240,11 +240,11 @@ Research findings (March 2026):
   ucore-hci excludes ZFS from the initramfs;
    ZFS is runtime-only for `/var` mounts.
   Open issue bootc-dev/bootc#1240 documents the failure.
-- **btrfs-on-LUKS2**:
+- btrfs-on-LUKS2:
    osbuild has `org.osbuild.luks2.format` stages internally,
   but the blueprint `config.toml` schema does not expose LUKS as a partition type.
   bootc's `--block-setup tpm2-luks` has a semaphore deadlock bug (bootc-dev/bootc#2089).
-- **QEMU LUKS-encrypted qcow2**:
+- QEMU LUKS-encrypted qcow2:
    works (supported since QEMU 2.10,
    XTS-AES-256),
   but VHDX has no format-level encryption (MS-VHDX spec rev 8.0 has zero cipher fields).

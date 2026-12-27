@@ -1,29 +1,16 @@
 /**
  Reads the deletion commands in one PowerShell script that break the literal-path rule.
 
- PowerShell is not Bash, so the Bash parser is not used here:
- the script's simple commands are read in PowerShell's own quoting and expression words,
- `Remove-Item` and its aliases are recognized case-insensitively with their parameters,
- and each target word is judged by the shared deletion checks.
- A parameter the reader does not know leaves its command alone rather than refused.
+ The script is read with the same PowerShell 7 lexer the Claude Code tool guard uses,
+ so a script file and a tool call are judged by one reader.
 
  @module
  */
 
-import { lineOfOffset, } from './deletion-source-read.ts';
-import { deletionFindingDrafts, } from './deletion-target-findings.ts';
 import type { LiteralRmPathFinding, } from './literal-rm-path-finding.ts';
-import {
-  NO_POWERSHELL_DELETION_PROGRAM,
-  powerShellDeletionProgramOf,
-  powerShellDeletionTargetsOf,
-} from './powershell-deletion-targets.ts';
-import { powerShellScriptCommands, } from './powershell-script-commands.ts';
-import { powerShellWordCarriesExpansion, } from './powershell-word-carries-expansion.ts';
-import {
-  commandLineOfWords,
-  withoutRedirectionWords,
-} from './script-command-words.ts';
+import { findPowerShellDeletionFindings, } from './powershell-deletion-checks.ts';
+import type { PowerShellCommand, } from './powershell-command-events.ts';
+import { readPowerShellCommands, } from './powershell-command-reader.ts';
 
 //region Reads
 
@@ -57,78 +44,21 @@ function powerShellScriptDeletionFindings({
   readonly homeFolder: string;
 },): readonly LiteralRmPathFinding[] {
   /**
-   Findings collected in source order.
+   PowerShell read of the whole script.
    */
-  const findings: LiteralRmPathFinding[] = [];
-  for (const command of powerShellScriptCommands({ source, },)) {
-    /**
-     Command words without redirection operators and their targets.
-     */
-    const commandWords = withoutRedirectionWords(command.words,);
-    if (commandWords.length === 0)
-      continue;
-    /**
-     Program word of the command.
-     */
-    const programWord = commandWords[0]
-      ?.value
-      ?? '';
-    /**
-     Deletion program the program word names, or the sentinel for any other program.
-     */
-    const program = powerShellDeletionProgramOf(programWord,);
-    if (program === NO_POWERSHELL_DELETION_PROGRAM)
-      continue;
-    /**
-     Command line as written, without its redirections.
-     */
-    const commandText = commandLineOfWords(commandWords,);
-    /**
-     Line the command starts on.
-     */
-    const line = lineOfOffset({
-      text: source,
-      offset: commandWords[0]
-        ?.offset
-        ?? command.offset,
+  const read = readPowerShellCommands({ source, },);
+  /**
+   Commands the script read, in walk order.
+   */
+  const commands = read.events
+    .flatMap(function commandOf(event,): readonly PowerShellCommand[] {
+      return event.kind === 'command' ? [event.command,] : [];
     },);
-    if (command.pipedFromPrevious) {
-      findings.push({
-        command: commandText,
-        word: program.programWord,
-        check: 'another-program-supplies-the-paths',
-        file: path,
-        line,
-      },);
-      continue;
-    }
-    /**
-     Targets and option parsing result of this deletion program's words.
-     */
-    const targets = powerShellDeletionTargetsOf({
-      program,
-      words: commandWords.slice(1,),
-    },);
-    if (!targets.known)
-      continue;
-    for (const draft of deletionFindingDrafts({
-      programWord: program.programWord,
-      targets: targets.targets,
-      unwrittenPaths: false,
-      homeFolder,
-      carriesExpansion: powerShellWordCarriesExpansion,
-    },)) {
-      findings.push({
-        command: commandText,
-        word: draft.word,
-        check: draft.check,
-        ...(draft.detail === undefined ? {} : { detail: draft.detail, }),
-        file: path,
-        line,
-      },);
-    }
-  }
-  return findings;
+  return findPowerShellDeletionFindings({
+    commands,
+    homeFolder,
+    file: path,
+  },);
 }
 
 //endregion Reads

@@ -1264,16 +1264,14 @@ while the run on the most common kind of code was still going.
 #### Writing a rule: why only its characters are limited (RLM)
 
 `RLM` held a rule to 50 words and 200 grapheme clusters.
-On 2026-12-24 the owner typed
-"Also remove the 40 words limit."
+On 2026-12-24 the owner typed "Also remove the 40 words limit."
 and,
 when the session began to drop both halves:
 "No,
 do not drop the 200 grapheme clusters limit."
 So a rule has no word limit,
 and its length in grapheme clusters is what counts.
-The owner then asked that the rule
-"also say broken caveman English is fine",
+The owner then asked that the rule "also say broken caveman English is fine",
 so a rule short of room drops grammar before it drops meaning.
 
 #### Every reply: why a made-up word is explained (VHI)
@@ -1596,8 +1594,7 @@ and for finding out that a write failed where nothing else says so:
 a full SD card on Android accepts every write and refuses the `fsync`.
 A cache that can be made again,
 a last position or a notice that was shown needs neither.
-Its price is hidden on this machine's drive (rule `DSK`)
-and paid by everybody with a hard disk,
+Its price is hidden on this machine's drive (rule `DSK`) and paid by everybody with a hard disk,
 a USB stick or a phone.
 
 #### Visual design review: why the cause of a message decides its place (UXM, UXL)
@@ -1659,8 +1656,7 @@ covers nothing and asks for nothing.
 "Most" is meant:
 a state that a row,
 a page or a settings line shows already needs no message at all.
-The sorted list of one app's messages is D148 in
-`package/music-player/design/decisions.md`.
+The sorted list of one app's messages is D148 in `package/music-player/design/decisions.md`.
 
 #### Visual design review: why the ideal first screen is no screen (1SN)
 

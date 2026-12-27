@@ -52,8 +52,7 @@ use crate::making_text_safe_for_a_shell_and_a_terminal::style_sequence_in_prompt
 /// and Readline's own documentation names these two markers.
 /// In GNU Readline's manual,
 /// function `rl_set_prompt` (the section on `rl_expand_prompt` and the prompt),
-/// applications bracket sequences that take no screen space with
-/// `RL_PROMPT_START_IGNORE` and `RL_PROMPT_END_IGNORE`,
+/// applications bracket sequences that take no screen space with `RL_PROMPT_START_IGNORE` and `RL_PROMPT_END_IGNORE`,
 /// "declared in readline.h as '\001' and '\002',
 /// respectively",
 /// and warn that without them redisplay produces screen contents that do not match the line buffer

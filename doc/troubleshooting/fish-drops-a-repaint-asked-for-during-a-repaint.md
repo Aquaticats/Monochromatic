@@ -84,8 +84,8 @@ Fails without the workaround:
 
 ## Verified workarounds
 
-- **Report what was drawn,
-  and ask again until all of it was.**
+- Report what was drawn,
+  and ask again until all of it was.
   async-prompt's hook counts the result files before it renders and writes one byte for each new one after it has drawn.
   The worker sends its signal again until the bytes cover every result,
   after 60 ms and then after pauses that double.
@@ -106,21 +106,21 @@ Fails without the workaround:
 
 Nothing to file or add.
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   The source says why the request is skipped:
   a prompt that asks for a repaint would repaint forever
   ([issue 7324](https://github.com/fish-shell/fish-shell/issues/7324),
   named in `reader.rs`).
-- **Can upstream fix it?**
+- Can upstream fix it?
   It could remember one request and run it afterwards,
   which brings back the loop the check prevents.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   The behavior is deliberate and written in the source.
-- **Would the repo welcome our contribution?**
+- Would the repo welcome our contribution?
   Not checked,
   because the first point already decides.
-- **Have we prototyped a minimal fix?**
+- Have we prototyped a minimal fix?
   No.
   The fix belongs in our hook,
   which has it.

@@ -179,8 +179,7 @@ Read on 2026-12-21:
   and the socket answered by `virtqemud` pid 3604598,
   started from another run's scope,
   whose `/proc/3604598/uid_map` held `1000 1000 1`;
-  its guest's `virtiofsd` then failed with
-  `newuidmap: write to uid_map failed: Operation not permitted`
+  its guest's `virtiofsd` then failed with `newuidmap: write to uid_map failed: Operation not permitted`
   (`doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.finalist-validation/powershell-hook.md`).
 - At 2026-12-21T01:40Z the socket `/run/user/1000/libvirt/virtqemud-sock` belonged to `virtqemud` pid 1450689,
   45 seconds old,

@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-27 09:35 (UTC-05:00).
+State of 2026-12-27 11:10 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -48,6 +48,12 @@ What they changed since 0.2.0 also belongs into the changelog of the next plain 
   FFmpeg and what else [`changelog/0.2.1-alpha.5.md`](../../package/music-player/changelog/0.2.1-alpha.5.md) tells.
 
 ## Before a change lands
+
+A plain version goes through the checks of the running program
+(`package/music-player/desktop-e2e`) before it is published,
+in the job `desktop-e2e` of the release workflow;
+an alpha does not (D185).
+So nobody starts them by hand before a plain version any more.
 
 The session reads the whole difference of a branch before it lands.
 A change to the desktop player runs on Windows and the Mac before it lands:
@@ -112,48 +118,22 @@ and 4 lost their mend in a later change.
   a unit of the coordinating session waits until it is plugged in
   and installs it with its volume read as 0.
   Then the record in the release runbook gets its last sentence.
-- For the next alpha,
-  each on a branch of its own.
-  What is finished is brought together on `feat/music-player-what-follows-0.2.1-alpha.5`,
-  so that one check of each system serves all:
-  - File details for a file only FFmpeg reads,
-    `fix/music-player-desktop-app-file-details-name-what-ffmpeg-plays`;
-    read and found good and brought together;
-    an `ffprobe` that never answers becomes a scenario of `package/music-player/desktop-e2e`.
-  - The divider lines of Settings in tabletop posture,
-    which cut through the text,
-    `fix/music-player-android-app-divider-lines-move-with-the-text-in-tabletop`.
-  - The README pictures of Settings with the slider,
-    `docs/music-player-readme-pictures-of-the-desktop-settings-show-the-volume-slider` and
-    `docs/music-player-readme-pictures-of-the-android-settings-show-the-volume-slider`.
-- Not decided:
-  what Android,
-  and a computer without FFmpeg,
-  do with a 32-bit FLAC file.
-  Today they play it as Symphonia decodes it,
-  which is wrong for some of them
-  ([the proof](../planning/which-files-symphonia-refuses-and-ffmpeg-reads.md)).
+- On `main` for the next alpha since 2026-12-27 10:26,
+  checked on Android,
+  Linux,
+  Windows and the Mac:
+  - File details asks an installed `ffprobe` about a file Symphonia cannot read.
+  - In tabletop posture the divider lines of Settings move with the text and no longer cut through it.
+  - The README pictures of Settings show the volume slider.
+  - The test of a film's stretch decides by state,
+    so a fast machine no longer fails it.
+
+  They are small,
+  so no alpha is made for them alone (**Written by Claude**).
 - An Ogg file joined from several streams plays only its first one.
   Two ways were tried and neither is worth its code,
   so it is not built for now (**Written by Claude**);
   [issue 7331](https://github.com/Aquaticats/Monochromatic/issues/7331) holds what was learned.
-- Being built on `feat/music-player-release-runs-the-desktop-app-through-its-checks`,
-  on the owner's word of 2026-12-27:
-  the release workflow puts the finished Linux program through the checks that drive the running app
-  (`package/music-player/desktop-e2e`) before it publishes a plain version.
-  An alpha leaves it out (D185).
-  Until that is on `main`,
-  the run is started by hand on a rented machine.
-  The code is written and read;
-  its two trial releases at GitHub are missing,
-  one that passes and one that has to fail.
-  The first reached 151 of 152 checks there on 2026-12-27;
-  the check that failed killed the player after its measuring had already ended,
-  and is being made to kill by state.
-  A branch that changes the workflow builds every platform in a dry run whatever `platforms` says,
-  so these two never run at the same time.
-  The CI session adds ARM64 Linux to the job `tests` of the same workflow at the same time;
-  whoever lands second merges.
 - The owner opens issues at Symphonia
   (2026-12-26:
   "I'm still going to open issues on Symphonia,
@@ -212,8 +192,7 @@ before anything plays there.
 and it is what runs on the computer since 2026-12-27 04:06.
 
 - One write of levels opens its file once and comes at most every half minute.
-  What that saves there is measured with `measure-9.sh` in the session's folder
-  the next time songs are measured;
+  What that saves there is measured with `measure-9.sh` in the session's folder the next time songs are measured;
   at the moment every song is.
 
 ## Not before

@@ -44,7 +44,7 @@ whose working folder the kernel hides and whose start is not older than the work
 and a kept worktree hands no removal over,
 so the queue's five folders were empty because nothing was ever going to fill them.
 
-**The log names that process and never whose it is.**
+The log names that process and never whose it is.
 It records a process id and the kernel's name for the program,
 and the words this account cannot read its folder;
 it does not say what started it.
@@ -63,7 +63,7 @@ The control now records the process when it meets this state:
 and printed with the trace.
 The staged control below asserts that record is the child's own command line.
 
-**That was the line of that day.**
+That was the line of that day.
 Since 2026-12-09 the line names every such process.
 A worktree kept for processes of this account whose folders the kernel hides
 is named in a line that carries each of them,
@@ -118,7 +118,7 @@ a commit a reference lock holds keeps it,
 and a process the kernel hides from this account keeps it too,
 with the reason in the line the merge prints.
 
-**That the control accepts that decision is this round's choice and not a settled requirement.**
+That the control accepts that decision is this round's choice and not a settled requirement.
 A whole run shares one table of processes,
 so a control that demanded a removal would be red whenever any process of this account hid its folder while it ran,
 for a state nobody in that run caused.

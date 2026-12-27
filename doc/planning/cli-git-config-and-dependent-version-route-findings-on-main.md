@@ -614,7 +614,7 @@ Branch `feat/git-policy-cli-commit-adds-the-dependents-it-bumps`
 
 ## What I checked and found sound
 
-- **An unusable settings file fails closed and stops only index writers.**
+- An unusable settings file fails closed and stops only index writers.
   Reproduced above with six causes,
   plus the reach test:
   `status`,
@@ -623,7 +623,7 @@ Branch `feat/git-policy-cli-commit-adds-the-dependents-it-bumps`
   The verdict is the same for a mapped `check`/`fix`
   (`management_direct_commands.rs:311-330`),
   where the event goes to standard output as the direct-command contract says.
-- **A rules file that cannot be read fails closed and names it.**
+- A rules file that cannot be read fails closed and names it.
   Reproduced:
   `policy-incomplete` naming the configured path and the system's reason,
   and the same commit landing once `--no-enforce-security/forbidden-strings` is passed.
@@ -633,7 +633,7 @@ Branch `feat/git-policy-cli-commit-adds-the-dependents-it-bumps`
   which matches the owner's decision of 2026-10-05 recorded in that module.
   The refusal message names the file but not the hatch,
   so the way past a broken rules file is documented rather than shown.
-- **A concurrent rewrite of the settings file fails closed.**
+- A concurrent rewrite of the settings file fails closed.
   The two states a truncating editor passes through are refused by name
   (an empty file,
   a comment-only file:
@@ -646,7 +646,7 @@ Branch `feat/git-policy-cli-commit-adds-the-dependents-it-bumps`
   with the syntax error's byte offset as the message.
   Read from the code,
   with the two tear states reproduced.
-- **Git's own configuration never becomes a guessed value.**
+- Git's own configuration never becomes a guessed value.
   A value the snapshot does not model is `Lookup::Unhandled`,
   and the consumer starts Git for that key
   (`config_snapshot.rs:66-110`);
@@ -655,7 +655,7 @@ Branch `feat/git-policy-cli-commit-adds-the-dependents-it-bumps`
   `:662-693`).
   This is the same conclusion the commit-checks audit reached for the snapshot
   and it holds at this revision.
-- **A bump never rewrites a manifest whose worktree copy differs from `HEAD`.**
+- A bump never rewrites a manifest whose worktree copy differs from `HEAD`.
   `policy_dependent_version.rs:355` proposes a correction only on `direct-fix`;
   `correction_of` (`:233-296`) admits an unselected file only when `HEAD`,
   the private index and the worktree agree
@@ -665,60 +665,71 @@ Branch `feat/git-policy-cli-commit-adds-the-dependents-it-bumps`
   The binary controls in `binary/binary_dependent_version_tests.rs:171-222` cover the refusal and the admitted case.
   The remaining loss window (a write between that check and the rename) is the commit-checks audit's first finding,
   not a new one.
-- **A duplicated `version` key cannot be half edited.**
+- A duplicated `version` key cannot be half edited.
   Reproduced:
   the second convergence pass sees the disagreement and the fix refuses the file by name.
-- **The planner reads candidates,
-  never the live worktree.**
+- The planner reads candidates,
+  never the live worktree.
   `dependent_version_lifecycle.rs:364-420` answers every read from the candidate store,
   so an edit made while `fix` runs cannot change what it planned;
   an edit made before the install stops the install
   (`direct_fix_install.rs:273-278`).
-- **The release task's ripple command is correct as spelled.**
+- The release task's ripple command is correct as spelled.
   Reproduced above:
   the doubled word works,
   and the shorter form is forwarded to real Git and fails.
   Nobody should "fix" the task by deleting a word.
-- **No lock,
-  and every wait but a plain file read has a ceiling.**
+- No lock,
+  and every wait but a plain file read has a ceiling.
   Listed under "Waits and their ceilings";
   the only unbounded wait is the settings and rules file read itself.
 
 ## What I could not determine
 
-- **A kill between two renames of one fix.**
-  `direct_fix_install.rs:332-341` renames each prepared file in a loop with no journal and no phase marker,
-  and the throwaway harness has no seam there
-  (`transaction/transaction_phase.rs` arms phases only for an isolated merge and a commit headed for the service).
-  The partial ripple in "What a process killed at each step leaves behind" is therefore read from the code,
-  not observed.
-  What the next `fix --all` does with a half-bumped workspace is also read only.
-- **Whether the settings file can block a command on a hung filesystem.**
-  The read has no ceiling by construction,
-  and this host has no filesystem that stops answering to test it with:
-  a FUSE mount would need a fixture whose daemon I stop mid-read,
-  which is a probe I did not build.
-- **Whether the commit path ever fills a dependent in another shape.**
-  `commit/commit_worktree_records.rs:1-9` and `:139-190` record only
-  final-newline corrections for the post-landing worktree install,
-  and no other corrected-dependent path exists in the commit modules
-  (`rg 'dependent' commit/` finds nothing).
-  That is a reading of the whole commit folder,
-  not a live two-command race.
-- **What the installed release does.**
-  Every probe used the debug binary built from this revision,
-  by path,
-  through a fixture `git` link,
-  with a service started from that binary.
-  The installed wrapper and its running service were not touched,
-  so the shipped release was not exercised.
-- **Whether the generator can emit a second `packages:` list today.**
-  The generator package was not read;
-  finding 1 rests on the reader's rule (first matching line wins) and on the shape of the file it reads now,
-  and the reproduction shows what the reader does when such a list exists.
-- **The reserved-code rule of the local appendix.**
-  `forbidden-strings.append.local.txt` is gitignored and was not read,
-  so whether a word in this page matches a local rule is unknown until a commit is scanned.
+### A kill between two renames of one fix
+
+`direct_fix_install.rs:332-341` renames each prepared file in a loop with no journal and no phase marker,
+and the throwaway harness has no seam there
+(`transaction/transaction_phase.rs` arms phases only for an isolated merge and a commit headed for the service).
+The partial ripple in "What a process killed at each step leaves behind" is therefore read from the code,
+not observed.
+What the next `fix --all` does with a half-bumped workspace is also read only.
+
+### Whether the settings file can block a command on a hung filesystem
+
+The read has no ceiling by construction,
+and this host has no filesystem that stops answering to test it with:
+a FUSE mount would need a fixture whose daemon I stop mid-read,
+which is a probe I did not build.
+
+### Whether the commit path ever fills a dependent in another shape
+
+`commit/commit_worktree_records.rs:1-9` and `:139-190` record only
+final-newline corrections for the post-landing worktree install,
+and no other corrected-dependent path exists in the commit modules
+(`rg 'dependent' commit/` finds nothing).
+That is a reading of the whole commit folder,
+not a live two-command race.
+
+### What the installed release does
+
+Every probe used the debug binary built from this revision,
+by path,
+through a fixture `git` link,
+with a service started from that binary.
+The installed wrapper and its running service were not touched,
+so the shipped release was not exercised.
+
+### Whether the generator can emit a second `packages:` list today
+
+The generator package was not read;
+finding 1 rests on the reader's rule (first matching line wins) and on the shape of the file it reads now,
+and the reproduction shows what the reader does when such a list exists.
+
+### The reserved-code rule of the local appendix
+
+`forbidden-strings.append.local.txt` is gitignored and was not read,
+so whether a word in this page matches a local rule is unknown until a commit is scanned.
 
 ## What to inspect and how to respond
 

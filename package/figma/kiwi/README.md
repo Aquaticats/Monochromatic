@@ -106,19 +106,19 @@ Each node has fields like:
 
 Figma uses the stock Kiwi binary format from evanw/kiwi with these encoding rules:
 
-- **MESSAGE**:
+- MESSAGE:
    Tagged fields with `tag(varuint)` + value,
    terminated by tag 0
-- **STRUCT**:
+- STRUCT:
    All fields in order without tags or terminators
-- **ENUM**:
+- ENUM:
    Single varuint value
-- **float**:
+- float:
    VarFloat encoding (1 byte for 0.0,
    4 bytes otherwise with bit rotation)
-- **string**:
+- string:
    Null-terminated UTF-8
-- **Array**:
+- Array:
    `count(varuint)` followed by count values
 
 See `RESEARCH.md` for the full reverse engineering notes.

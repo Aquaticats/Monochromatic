@@ -139,8 +139,7 @@ pub mod pipe_io;
 /// ```
 pub mod rule_choice_from_other;
 /// What:
-///     `mod stopped_connection` declares the file `src/stopped_connection.rs`
-///     with the parts of a stopped connection.
+///     `mod stopped_connection` declares the file `src/stopped_connection.rs` with the parts of a stopped connection.
 /// Why:
 ///     Two message types carry them,
 ///     and the file with all message types is long already.
@@ -181,8 +180,7 @@ mod values_wfwc_and_its_service_agree_on;
 ///     Commands import `connect_read`,
 ///     `connect_change`,
 ///     `call_read`,
-///     `call_change` and the failure type from the crate root
-///     instead of naming the `client` module.
+///     `call_change` and the failure type from the crate root instead of naming the `client` module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

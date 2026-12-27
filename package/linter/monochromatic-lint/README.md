@@ -2995,8 +2995,7 @@ missing component
 The Pants `test` target runs Cargo through `package/linter/monochromatic-lint-closure/bin/cargo-with-lock-toolchain.ts`,
 which reads the nearest `rust-toolchain.toml` or the lock and starts the rustup proxy with its directory first on
 `PATH`:
-the test fixture's
-`rustc --print sysroot` runs under the home cache outside the repository's toolchain file,
+the test fixture's `rustc --print sysroot` runs under the home cache outside the repository's toolchain file,
 so without the lock's toolchain in `RUSTUP_TOOLCHAIN` it would
 resolve the runner's default minimal toolchain and fail with `core/processing-failure`.
 It does not install toolchains or fetch dependencies,

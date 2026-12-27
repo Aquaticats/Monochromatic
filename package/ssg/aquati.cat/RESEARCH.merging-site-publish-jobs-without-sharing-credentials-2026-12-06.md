@@ -2,7 +2,7 @@
 
 ## Status
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 Written by a Pi run on the project's virtual writer (DeepSeek) on 2026-12-06.
 It changes no workflow,
 action or code:
@@ -526,7 +526,7 @@ and job overhead in the fast one.
 
 ### A job image that already holds the tools
 
-**How it works.**
+How it works.
 `jobs.<job_id>.container` runs every step of a job in a container of a named image ([workflow syntax `jobs.<job_id>.container`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#:~:text=Use%20jobs.%3Cjob_id%3E.container%20to%20create%20a%20container%20to%20run%20any%20steps%20in%20a%20job),
 source [`data/reusables/actions/jobs/section-running-jobs-in-a-container.md`](https://github.com/github/docs/blob/65078419f0c9041fbb2540a2d561b490af7d558c/data/reusables/actions/jobs/section-running-jobs-in-a-container.md)).
 An image carrying Node,
@@ -536,7 +536,7 @@ pnpm,
 `agent-browser` and the browser's system libraries would replace the two install steps in `build`,
 and part of the setup step in each credential job.
 
-**What it would save.**
+What it would save.
 The measured basis is the two steps it removes:
 `Install the tools the build and the sweep run` at 18 and 37 s in the merged shape (17 and 21 s in the older `sweep` jobs,
 plus 1 s in the older `build` job),
@@ -555,7 +555,7 @@ and about 3 s in `verify`,
 the only credential job whose setup is on the critical path,
 since `aws` and `fastly` run beside each other.
 
-**What it gives up.**
+What it gives up.
 - A container pull per job,
   which is unmeasured here;
   the repository has already found the Playwright image insufficient for this workflow (workflow header,
@@ -573,7 +573,7 @@ since `aws` and `fastly` run beside each other.
 - The image becomes the thing every job trusts,
   so a defect in it reaches all five.
 
-**Does it move a credential nearer other code?**
+Does it move a credential nearer other code?
 No,
 because the container is the job's,
 so each credential keeps its own job and its own VM.
@@ -583,7 +583,7 @@ and a step that starts its own `docker run` shares the checkout and the Docker s
 
 ### A cached copy of the tools between runs
 
-**How it works.**
+How it works.
 `actions/cache` restores a directory under a key,
 and the tool install already lands in one:
 `repo-tools-setup` puts archive tools in `$RUNNER_TEMP/repo-tools-bin` (`installRepositoryTools` in `package/monorepo-task/core-exec/src/repo-tools-setup.ts`)
@@ -599,7 +599,7 @@ in place of the two `GITHUB_PATH` entries the step writes today.
 and the policy read on 2026-12-06 allows `actions/*` with SHA pinning:
 `gh api repos/Aquaticats/Monochromatic/actions/permissions/selected-actions` answered `{"github_owned_allowed":true,"patterns_allowed":["docker/*","jdx/*","actions/*","changesets/*"],"verified_allowed":true}`).
 
-**What it would save.**
+What it would save.
 At most the download part of the step:
 about 3 s of Chrome plus about 2 s of packages by the log measurement,
 so roughly 5 s of the 18 to 37 s,
@@ -616,7 +616,7 @@ A search for something to cache inside the 7 s setup step finds the same conclus
 the step is 3.1 s of Node and pnpm plus 3.7 s of dependency install,
 and the pnpm store cache that exists for exactly that install measured a loss.
 
-**What it gives up.**
+What it gives up.
 - The per-run SHA-256 verification of each tool against `toolchain.lock.json`,
   unless the restore is verified after it lands,
   which gives back most of what the restore saved.
@@ -628,7 +628,7 @@ and the pnpm store cache that exists for exactly that install measured a loss.
   source [`dependency-caching.md` line 32](https://github.com/github/docs/blob/65078419f0c9041fbb2540a2d561b490af7d558c/content/actions/concepts/workflows-and-actions/dependency-caching.md#L32)),
   and `zizmor`'s `cache-poisoning` audit calls a release workflow the typical sink for that reason.
 
-**Does it move a credential nearer other code?**
+Does it move a credential nearer other code?
 It puts bytes that a workflow run can write into a step that a credential job runs before its credential is used,
 which is the poisoning path both sources name.
 The other jobs of this workflow would not be writing that key,
@@ -639,7 +639,7 @@ and a cache restored into `release`,
 
 ### Reusable workflows for the shared checkout and setup
 
-**How it works.**
+How it works.
 The four copies of the sparse-checkout list and the setup step move into a `workflow_call` workflow that each job calls.
 A called workflow is a job,
 not a step:
@@ -658,19 +658,19 @@ and the caller can only pass `name`,
 `if`,
 `concurrency` and `permissions` ([the same page, lines 68 to 90](https://github.com/github/docs/blob/65078419f0c9041fbb2540a2d561b490af7d558c/content/actions/reference/workflows-and-actions/reusing-workflow-configurations.md#L68-L90)).
 
-**What it would save.**
+What it would save.
 Nothing in wall time.
 It replaces four copies of a list with one,
 and the list is already held equal by `package/ssg/aquati.cat/publish/site-publish-sparse-checkout.unit.test.ts`.
 
-**What it gives up.**
+What it gives up.
 - A fourth indirection in a workflow whose comments are the record of why each boundary sits where it does.
 - `secrets: inherit` is the shortcut such a refactor tempts a caller into,
   because the secrets that used to sit on a job now have to be named at the call,
   and `zizmor`'s `secrets-inherit` audit names the shortcut as a violation of least authority ("zizmor's audits,
   and what it says about this file").
 
-**Does it move a credential nearer other code?**
+Does it move a credential nearer other code?
 No,
 if each credential keeps a job of its own,
 which is what a called workflow is.
@@ -679,7 +679,7 @@ and a called workflow in this repository's own organization still receives `gith
 
 ### Cut a credential job's own setup
 
-**How it works.**
+How it works.
 Two of the four credential jobs do work they do not need:
 
 - `release` reads nothing from the checkout:
@@ -698,7 +698,7 @@ Two of the four credential jobs do work they do not need:
   the shape the wait step and the release step already use,
   and the job would need no checkout and no dependency install.
 
-**What it would save.**
+What it would save.
 `release`:
 0 to 2 s of `Set up the pinned Node` and 3 to 6 s of checkout,
 so 5 to 6 s,
@@ -712,24 +712,24 @@ in `47653454693` the five-name check could have run about 10 s sooner,
 and in `47658896262` it would have saved nothing,
 because the origin answered 106 s after `aws` had finished.
 
-**What it gives up.**
+What it gives up.
 `release` would run on the runner's own Node instead of the pinned one,
 and `verify`'s check would move from a package task,
 where `publish/site-publish-workflow-task-invocations.unit.test.ts` guards its options,
 into a workflow script.
 
-**Does it move a credential nearer other code?**
+Does it move a credential nearer other code?
 No. Both changes remove work from a job;
 neither adds code to a job that holds a credential.
 
 ### Run a credential's step in a container inside a merged job
 
-**How it works.**
+How it works.
 One job takes over two jobs' work,
 and the credentialed step runs as `docker run` with the secret in `-e`,
 so the other steps do not have it in their own environments.
 
-**What it would save.**
+What it would save.
 Not established,
 because the one merge it makes possible measured both ways:
 `aws` took 25 s in `47653454693` (12 s of it setup,
@@ -752,7 +752,7 @@ a saving of about 20 s.
 Which way it falls depends on how much the bucket upload has to send,
 which `publish:aws` already shortens by skipping the files the bucket records.
 
-**What it gives up.**
+What it gives up.
 The credential's containment,
 which is the whole reason the jobs are apart:
 - `id-token: write` is the job's,
@@ -774,34 +774,34 @@ which is the whole reason the jobs are apart:
   [lines 186 to 198](https://github.com/actions/runner/blob/59540b3eb0fc69115cf94026fb3e68786b49af02/src/Runner.Worker/Handlers/ContainerActionHandler.cs#L186-L198)),
   so the container is a process boundary and not a trust boundary.
 
-**Does it move a credential nearer other code?**
+Does it move a credential nearer other code?
 Yes,
 and this is the one option of the five that does.
 
 ### Start a credential-free job's setup earlier
 
-**How it works.**
+How it works.
 `verify` already does its checkout and setup before its wait,
 which is why the fold of 2026-12-06 cost nothing:
 in `47658896262` the wait ran 166 s while `aws` took 60 s beside it,
 so the 9 s of setup that used to follow the wait now sits inside it.
 
-**What it would save.**
+What it would save.
 Nothing beyond the fold that has happened,
 unless `verify`'s setup moves out of `verify` altogether,
 which is the previous option's second half.
 `build` already starts first,
 and no other credential-free job exists.
 
-**What it gives up.**
+What it gives up.
 Nothing.
 
-**Does it move a credential nearer other code?**
+Does it move a credential nearer other code?
 No.
 
 ### Cut the publish task's own work
 
-**How it works.**
+How it works.
 `publish:aws`'s upload step took 9 s in `47653454693` and 40 s in `47658896262`,
 and `publish:fastly`'s took 7 s and 6 s.
 A task that uploads its files concurrently,
@@ -809,19 +809,19 @@ or in fewer requests,
 would shorten the `aws` job,
 which ends last before `verify` in both runs.
 
-**What it would save.**
+What it would save.
 Unmeasured:
 no record splits either 9 s or 40 s into the upload and the rest of the task,
 so the ceiling is the task's own time and nothing smaller can be claimed for the workflow.
 
-**What it gives up.**
+What it gives up.
 Nothing in the workflow's shape,
 and no credential moves,
 but it is a change to `package/ssg/aquati.cat/publish/`,
 not to a job boundary,
 so it is outside the brief's question and is recorded here only because it is the largest remaining measured line on the path.
 
-**Does it move a credential nearer other code?**
+Does it move a credential nearer other code?
 No.
 
 ## Whether any merge can keep the credentials apart
@@ -997,22 +997,22 @@ and stated as the ceiling each option can have on the critical path of this work
 
 Why each adjacent pair ranks as it does:
 
-- **1 above 2**:
+- 1 above 2:
   the image removes a whole step in the job every run passes through,
   measured at 18 to 37 s plus the 3 s of the setup step;
   the two trims remove 5 to 6 s and 8 to 10 s,
   and the larger of those pays only on a morning when the origin answers within about 25 s of the release.
-- **2 above 3**:
+- 2 above 3:
   the trims remove measured steps outright,
   with no new supply chain and no new bytes to trust;
   the cache can only touch the downloads inside a step whose larger half (`apt-get`) it cannot skip,
   and the project has already measured a cache of exactly that kind as a loss.
-- **3 above 4**:
+- 3 above 4:
   5 s of measured work against none.
   A reusable workflow changes where a list and a setup step live,
   not how many job boundaries a run crosses,
   and a called workflow is still a job.
-- **4 above 5**:
+- 4 above 5:
   neither has an established saving,
   and 5's only merge measured both ways,
   so its place is decided by the constraint instead:

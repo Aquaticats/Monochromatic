@@ -215,8 +215,7 @@ That list is `VALID_EXTENSIONS` (`js`,
 `mts`,
 `cts`,
 `tsx`,
-at [`crates/oxc_span/src/source_type.rs:103`][valid-ext-197])
-plus `vue`,
+at [`crates/oxc_span/src/source_type.rs:103`][valid-ext-197]) plus `vue`,
 `astro` and `svelte`
 ([`crates/oxc_linter/src/loader/partial_loader/mod.rs:18-25`][lintable-ext-197]).
 
@@ -229,8 +228,7 @@ and a directory chain of symlinks is traversed even when it contains no such fil
 
 `follow_links(true)` is set in Oxlint's walker.
 In the same tag,
-Oxfmt's walker sets the opposite with a reason
-at [`apps/oxfmt/src/cli/walk.rs:419-425`][oxfmt-walk-197]:
+Oxfmt's walker sets the opposite with a reason at [`apps/oxfmt/src/cli/walk.rs:419-425`][oxfmt-walk-197]:
 
 ```rust
 // apps/oxfmt/src/cli/walk.rs:419-425 (oxlint 1.97.0 tree)
@@ -314,8 +312,7 @@ gave:
 - the widest folder reached by 442,491,085 of those paths:
   `waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript`.
 
-The ordinary-lint side of the same walker
-is recorded in
+The ordinary-lint side of the same walker is recorded in
 [`oxlint-walks-uses-symlinks-that-config-ignore-patterns-cannot-prune.md`](oxlint-walks-uses-symlinks-that-config-ignore-patterns-cannot-prune.md).
 
 ### Why the config's ignorePatterns cannot stop this walk
@@ -377,8 +374,7 @@ a bare `oxlint --rules` does not pass through that wrapper.
 ## Verification
 
 All checkout runs on 2026-12-15 were bounded at 20 seconds and run through
-`systemd-run --user --scope --slice=agent-work.slice --expand-environment=no`
-with CPU and memory properties.
+`systemd-run --user --scope --slice=agent-work.slice --expand-environment=no` with CPU and memory properties.
 The bound was `timeout --signal=KILL 20s`;
 status 137 means the bound killed the process.
 The trace runs captured `strace`'s process number from `$!`,
@@ -435,8 +431,7 @@ kill -KILL "$trace_pid"
   0.321 s,
   897 lines,
   first line `## Rules (889 total, 111 enabled)`.
-- `oxlint --rules /path/to/an-empty-directory`
-  from the checkout root,
+- `oxlint --rules /path/to/an-empty-directory` from the checkout root,
   Oxlint 1.97.0:
   status 0,
   1.759 s,
@@ -458,8 +453,7 @@ kill -KILL "$trace_pid"
   the same run took 8.533 s,
   recorded 3,721 `openat` calls,
   and zero paths under an `/uses/` folder.
-- `oxlint package/monorepo-task/core-exec/src/oxlint-wrapper.ts`
-  from the checkout root,
+- `oxlint package/monorepo-task/core-exec/src/oxlint-wrapper.ts` from the checkout root,
   Oxlint 1.97.0:
   status 0,
   2.319 s,
@@ -520,8 +514,7 @@ Every result here is status 137 at the 20-second bound with empty stdout and std
   and the JSON-config runs in section `The newest release still does it` reach the same walk with a parseable config.
 - Source at tag `oxlint_v1.98.0` keeps the walk before the `--rules` answer
   ([`lint.rs:216-217`][lint-walk-198],
-  [`lint.rs:345-347`][lint-list-rules-198])
-  and keeps `.follow_links(true)`
+  [`lint.rs:345-347`][lint-list-rules-198]) and keeps `.follow_links(true)`
   ([`walk.rs:112-116`][walk-follow-198]).
 
 ## Verified workarounds
@@ -644,10 +637,8 @@ Tradeoff:
 
 ### `.out-of-scope/` check
 
-`rg -n -i 'oxc|oxlint' .out-of-scope/*.md` on 2026-12-15 returned passing mentions in
-`lightningcss.md`,
-`low-impact-typescript-formatting.md` and
-`typescript-project-references.md`,
+`rg -n -i 'oxc|oxlint' .out-of-scope/*.md` on 2026-12-15 returned passing mentions in `lightningcss.md`,
+`low-impact-typescript-formatting.md` and `typescript-project-references.md`,
 and no entry for Oxc,
 Oxlint,
 walker traversal,
@@ -711,13 +702,11 @@ against `oxc-project/oxc`:
 - Commits touching the code path:
   `apps/oxlint/src/lint.rs` latest at `cba4c31e75` and `c2d4d1641d` (2026-12-11,
   `--no-ignore` kinds),
-  `4ba48f1b75` (2026-12-08) and
-  `9116f9dc00` (2026-12-06,
+  `4ba48f1b75` (2026-12-08) and `9116f9dc00` (2026-12-06,
   non-regular files);
   `apps/oxlint/src/walk.rs` latest at `c2d4d1641d`,
   `9116f9dc00`,
-  `4c9ca72b5f` (2026-05-17) and
-  `5851d2c425` (2025-07-03,
+  `4c9ca72b5f` (2026-05-17) and `5851d2c425` (2025-07-03,
   always follow symlinks).
   The files are live and no issue or open pull request names this symlink walk.
 
@@ -748,8 +737,7 @@ against `oxc-project/oxc`:
 4.  Would the repo welcome our contribution:
     yes,
     with disclosure.
-    `CONTRIBUTING.md` carries an "AI Usage Policy" that says
-    "Please disclose AI usage",
+    `CONTRIBUTING.md` carries an "AI Usage Policy" that says "Please disclose AI usage",
     "You are responsible for all AI-generated issues or PRs you submit",
     "Low-quality or unreviewed AI content will be closed immediately",
     and repeated low-quality ("slop") PRs are banned without prior warning.

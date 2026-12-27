@@ -406,28 +406,36 @@ Tradeoffs:
 
 ## What does not work
 
-- **Retrying the command line read until it is non-empty,
-  and then comparing.**
-  A field can be a prefix of the word (`oox`),
-  which is non-empty and wrong,
-  so this reports the window as a defect.
-- **Waiting on `/proc/<pid>/exe` and reading the command line once.**
-  This is what the control did,
-  and it is the reading that failed:
-  the executable link is the first of the three.
-- **Waiting on `/proc/<pid>/comm`.**
-  The name is set before the argument area,
-  so a settled name is not a settled command line.
-- **Holding the reader off with `exec_update_lock`.**
-  Only `/proc/<pid>/exe` takes it,
-  and the kernel releases it
-  before `setup_arg_pages`,
-  so there is no lock a reader could take around the command line.
-- **Treating an empty command line as the process having ended.**
-  It is the opposite:
-  the process is alive and its new image is half in place.
-  A process that has ended answers `ESRCH` on a held descriptor or `ENOENT` on a
-  fresh open (`doc/troubleshooting/proc-cmdline-vanished-process.md`).
+### Retrying the command line read until it is non-empty, and then comparing
+
+A field can be a prefix of the word (`oox`),
+which is non-empty and wrong,
+so this reports the window as a defect.
+
+### Waiting on `/proc/<pid>/exe` and reading the command line once
+
+This is what the control did,
+and it is the reading that failed:
+the executable link is the first of the three.
+
+### Waiting on `/proc/<pid>/comm`
+
+The name is set before the argument area,
+so a settled name is not a settled command line.
+
+### Holding the reader off with `exec_update_lock`
+
+Only `/proc/<pid>/exe` takes it,
+and the kernel releases it
+before `setup_arg_pages`,
+so there is no lock a reader could take around the command line.
+
+### Treating an empty command line as the process having ended
+
+It is the opposite:
+the process is alive and its new image is half in place.
+A process that has ended answers `ESRCH` on a held descriptor or `ENOENT` on a
+fresh open (`doc/troubleshooting/proc-cmdline-vanished-process.md`).
 
 ## Upstream filing decision
 
@@ -442,20 +450,20 @@ and nothing in the source presents the order as an accident.
 
 Walking the six constraints for the record:
 
-1. **Is it really upstream's fault?**
+1. Is it really upstream's fault?
    No:
    the behaviour is the ordering an `execve` must have,
    not a defect.
-2. **Can upstream fix it?**
+2. Can upstream fix it?
    It could make `cmdline` block on `exec_update_lock`,
    but that lock is released before the argument area exists,
    so the fix would be to hold it longer,
    which would block every reader of a process
    for the length of an `execve` and change a long-standing contract.
-3. **Are they supporting this use case?**
+3. Are they supporting this use case?
    The use case is a reader that takes one reading per entry and needs them to agree;
    nothing in the documentation offers that.
-4. **Would the repo welcome our contribution?**
+4. Would the repo welcome our contribution?
    The manual describes each file on its own and promises nothing about their changing together
    ([`Documentation/filesystems/proc.rst:131-139`][proc-manual-table]):
 
@@ -473,10 +481,10 @@ Walking the six constraints for the record:
 
    A request for a cross-file guarantee is a request for a new contract,
    not a defect report.
-5. **Will they likely fix it?**
+5. Will they likely fix it?
    No signal either way;
    the ordering is a consequence of the code's structure.
-6. **Prototyped minimal fix?**
+6. Prototyped minimal fix?
    None.
    The consumer-side wait above is the prototype,
    and it belongs in the reader.

@@ -47,7 +47,7 @@ so the share is not established.
 
 ## Why the existing protections did not stop it
 
-1.  **The rule did not bind.**
+1.  The rule did not bind.
     `RXI` in `AGENTS.md` already says stress and load runs go in `podman run --memory=2g --cpus=2 --rm`.
     The delegating session's brief misquoted it ("systemd-run with a memory cap") and suggested `stress-ng` or busy loops.
     A rule that depends on the delegating agent quoting it correctly failed at the first mistake.
@@ -61,7 +61,7 @@ so the share is not established.
     `--pids-limit` and `--blkio-weight 10` and fixes no CPU or memory value,
     and left `RXI` with `RXS` describing per-command `systemd-run --user --scope` cgroups;
     rule `NLG` now bans synthetic host load outright.
-2.  **The CPU cap does not cover transient units.**
+2.  The CPU cap does not cover transient units.
     `claude-cpu-watch.service` (`package/claude-cpu-cap/daemon`) writes `cpu.max` into the one `claude-code-bash`
     cgroup only (`doc/runbook/claude-cpu-cap.md`,
 "Known gaps":
@@ -69,12 +69,12 @@ units started with `systemd-run --user` get their own cgroup in `app.slice` and 
     The repo's own preamble told long background runs to use such units,
 so following the advice left the cap.
     Containers (`podman`) are outside it too.
-3.  **The cap is not set below the machine.**
+3.  The cap is not set below the machine.
     `~/.config/claude-cpu-cap/threads` holds 28 and `nproc` reports 28 in an agent shell,
 on a 32 thread host,
     so even commands inside the cap may use 28 threads (the owner's decision of 2026-10-13,
 per the runbook).
-4.  **Nothing reacts to heat or synthetic load.**
+4.  Nothing reacts to heat or synthetic load.
     The watcher logs CPU pressure and thermal alerts (`ALERT`,
 `CLEAR`) and samples Tctl and fan speed,
     but only reports;
@@ -127,8 +127,8 @@ none about load.
   because it looks at processes,
   not at tool calls.
   Misses a load that does not match the denylist (a renamed or inline busy loop).
-- **C:
-  a thermal and night safety net in `claude-cpu-watch`.**
+- C:
+  a thermal and night safety net in `claude-cpu-watch`.
   When Tctl stays at or above a threshold for a few minutes,
   or the CPU fan stays above a speed,
   lower the cap by writing the `threads` file and freeze the `claude-code-bash` cgroup
@@ -140,8 +140,8 @@ none about load.
   Costs:
   a frozen build stalls everything that waits on it,
   and a wrong threshold would stall work for no reason.
-- **D:
-  a lower standing cap.**
+- D:
+  a lower standing cap.
   Write a smaller number into `~/.config/claude-cpu-cap/threads` (the owner's knob;
   the runbook says tone down two threads at a time).
   Cheap and reversible,

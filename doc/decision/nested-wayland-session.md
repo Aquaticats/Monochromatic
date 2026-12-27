@@ -191,55 +191,66 @@ Delivered in 0.5.0 (issue #273,
 closed) as `--headless`,
 with these decisions:
 
-- **Opt-in only.**
-  The nested window is the default in every case,
-  because a person often wants to inspect the running window,
-  which a headless session cannot show.
-  Headless is never selected automatically,
-  and a missing parent display never falls back to it;
-  the start fails with a message that names `--headless`.
-- **Same control surface.**
-  The control protocol,
-  screenshots,
-  recordings,
-  seat input,
-  the private bus,
-  and the accessibility tree are unchanged;
-  only the display and render backend differ.
-- **Render node.**
-  Smithay's `EGLSurfacelessDisplay` opens on a render node chosen by Mesa
-  (on the development host the integrated AMD GPU,
-  `/dev/dri/renderD129`),
-  renders into an offscreen target,
-  and builds the dmabuf version 4 default feedback from the formats and modifiers that render node advertises
-  (325 format and modifier pairs on that host),
-  which removes the risk named below for this host.
-  A Slint client using femtovg and one using skia both had their dmabuf buffers imported.
-- **GPU choice.**
-  A later addition (0.6.0) gives headless a `--gpu auto|software|NODE` option and `--list-gpus`.
-  Smithay's `EGLDevice::enumerate` lists the EGL devices,
-  `EGLDisplay::new` on a device (`EGL_EXT_platform_device`) opens a chosen render node,
-  and the `EGL_MESA_device_software` device is Mesa's `llvmpipe`.
-  Measured on the development host:
-  both render nodes (`renderD128`,
-  PCI `1002:7480`,
-  and `renderD129`,
-  PCI `1002:164e`) rendered offscreen and imported a Slint client's dmabufs,
-  and `llvmpipe` rendered the same client through `wl_shm` buffers,
-  because a software device has no render node to put in the dmabuf version 4 feedback.
-  Mesa's surfaceless platform answers with `llvmpipe` when it can use no render node,
-  so `auto` treats that answer as "no default GPU" and tries the other nodes before accepting software.
-  An explicit choice never falls back,
-  and only `auto` does,
-  so a script that names a GPU never silently renders on another device or on the CPU.
-  Details and the environment the hosted child gets are in the package README
-  (`Choosing the GPU`) and in `doc/troubleshooting/nested-wayland-headless-gpu-choice.md`.
-- **Frame pacing.**
-  With no parent that presents,
-  the compositor's own timer sends frame callbacks at the output refresh rate from the first tick
-  (59.7 to 60.0 ticks per second measured on the client side).
-- **No window reaches a parent.**
-  A decoy parent socket accepted no connection during a headless session.
+#### Opt-in only
+
+The nested window is the default in every case,
+because a person often wants to inspect the running window,
+which a headless session cannot show.
+Headless is never selected automatically,
+and a missing parent display never falls back to it;
+the start fails with a message that names `--headless`.
+
+#### Same control surface
+
+The control protocol,
+screenshots,
+recordings,
+seat input,
+the private bus,
+and the accessibility tree are unchanged;
+only the display and render backend differ.
+
+#### Render node
+
+Smithay's `EGLSurfacelessDisplay` opens on a render node chosen by Mesa
+(on the development host the integrated AMD GPU,
+`/dev/dri/renderD129`),
+renders into an offscreen target,
+and builds the dmabuf version 4 default feedback from the formats and modifiers that render node advertises
+(325 format and modifier pairs on that host),
+which removes the risk named below for this host.
+A Slint client using femtovg and one using skia both had their dmabuf buffers imported.
+
+#### GPU choice
+
+A later addition (0.6.0) gives headless a `--gpu auto|software|NODE` option and `--list-gpus`.
+Smithay's `EGLDevice::enumerate` lists the EGL devices,
+`EGLDisplay::new` on a device (`EGL_EXT_platform_device`) opens a chosen render node,
+and the `EGL_MESA_device_software` device is Mesa's `llvmpipe`.
+Measured on the development host:
+both render nodes (`renderD128`,
+PCI `1002:7480`,
+and `renderD129`,
+PCI `1002:164e`) rendered offscreen and imported a Slint client's dmabufs,
+and `llvmpipe` rendered the same client through `wl_shm` buffers,
+because a software device has no render node to put in the dmabuf version 4 feedback.
+Mesa's surfaceless platform answers with `llvmpipe` when it can use no render node,
+so `auto` treats that answer as "no default GPU" and tries the other nodes before accepting software.
+An explicit choice never falls back,
+and only `auto` does,
+so a script that names a GPU never silently renders on another device or on the CPU.
+Details and the environment the hosted child gets are in the package README
+(`Choosing the GPU`) and in `doc/troubleshooting/nested-wayland-headless-gpu-choice.md`.
+
+#### Frame pacing
+
+With no parent that presents,
+the compositor's own timer sends frame callbacks at the output refresh rate from the first tick
+(59.7 to 60.0 ticks per second measured on the client side).
+
+#### No window reaches a parent
+
+A decoy parent socket accepted no connection during a headless session.
 
 ### ubi distribution
 

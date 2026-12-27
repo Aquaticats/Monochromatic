@@ -273,7 +273,7 @@ Trivial to honor.
 2.  **Dragon 9:
      defer or track?
     ** Pick before v1 implementation.
-3.  **Quoting normalization:**
+3.  Quoting normalization:
     resolved by doing the one-time pass on landing.
     `e72b7076` normalized 62 manifests (248 headers),
     and `manageMiseManifests` keeps them canonical on every `file-enforcer` run.

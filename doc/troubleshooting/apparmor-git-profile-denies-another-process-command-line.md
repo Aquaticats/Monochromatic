@@ -180,18 +180,18 @@ The round that met this refusal took the first workaround for that reason.
 Nothing is filed,
 and this subsection walks the filing constraints because the audit trail is the point.
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   AppArmor denies what a profile does not name as its documented behaviour,
   and the profile that decides here is this workstation's `/etc/apparmor.d/local/git`,
   which the coordinating session maintains.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   The project documents that a confined program reads only what its profile names,
   which is exactly this behaviour.
-- **Would the repo welcome our contribution?**
+- Would the repo welcome our contribution?
   Not reached,
   because nothing of ours belongs in that tracker.
-- **Have we prototyped a minimal fix?**
+- Have we prototyped a minimal fix?
   The minimal fix is the one-line `local/git` rule in section `Upstream filing decision`,
   and it is the host owner's to load,
   not a patch to another project.

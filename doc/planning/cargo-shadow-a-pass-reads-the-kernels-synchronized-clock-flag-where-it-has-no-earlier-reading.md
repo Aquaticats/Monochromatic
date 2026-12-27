@@ -10,7 +10,8 @@ nobody has met these states with a wrong clock.
 The coordinating session took it with the owner's veto open;
 nothing below is corrected further.
 
-**Unapproved and non-final.**
+## Unapproved and non-final
+
 This revision was written on 2026-12-01 by two Pi planning rounds on two branches,
 the first from `main` at `126041bea2`
 and the second,
@@ -48,7 +49,8 @@ as its own head says.
 The seven partly made corrections and its eighteen findings are taken one at a time in this page's section "What the second gate read of 2026-12-01 found,
 and what this revision did with each".
 
-**Where citations resolve.**
+## Where citations resolve
+
 Every `path:line` citation in this page was resolved against the tree of a commit,
 and re-checked on every tree this branch has had since,
 by a script that printed the line each one names.
@@ -74,7 +76,8 @@ and `Cargo.lock` is `package/cargo-shadow/cli/Cargo.lock`.
 Citations into the kernel and into systemd name the lines the measurement page quotes,
 which are read there and not here.
 
-**Where quotations come from.**
+## Where quotations come from
+
 A script of this round took every span this page marks as a quotation,
 found in the page either as a block quote or between a pair of double-quote marks outside a fenced code block,
 and not being one of this page's own headings,

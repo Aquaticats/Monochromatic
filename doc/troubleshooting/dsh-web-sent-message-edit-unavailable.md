@@ -524,7 +524,7 @@ and a content search of `.out-of-scope/` for `dsh` and `deepseek` finds nothing.
 
 ### Upstream filing decision
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No.
     This is a product scope boundary backed by an architectural restriction
     (append-only log,
@@ -532,12 +532,12 @@ and a content search of `.out-of-scope/` for `dsh` and `deepseek` finds nothing.
     not a defect in a shipped control.
     The same-session rewrite is a feature request,
     already filed twice.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes.
     Nothing algebraic blocks it:
     two community implementations reach the behavior from the existing surface-replacement machinery,
     and the read side already folds positional replacements.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Partly.
     Queue edit,
     steer,
@@ -546,7 +546,7 @@ and a content search of `.out-of-scope/` for `dsh` and `deepseek` finds nothing.
     type contract,
     or test of the installed dist,
     so the requested behavior is not a supported use case today.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     A Discussions comment is in scope;
     `CONTRIBUTING.md` asks for issue and bug reports there.
     A patch is not:
@@ -554,13 +554,13 @@ and a content search of `.out-of-scope/` for `dsh` and `deepseek` finds nothing.
     No AI-assisted-filing ban was found in `CONTRIBUTING.md`,
     the repository description,
     or the discussion threads read.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Unknown,
     and not leaning no.
     No maintainer decline appears on either thread,
     no documented won't-fix exists,
     and community activity on discussion 9127 continued through 2026-10-20.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     No,
     and the auto-prototype step is deliberately not run here.
     Constraints 1 and 3 do not hold,

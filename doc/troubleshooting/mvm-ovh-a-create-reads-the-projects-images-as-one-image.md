@@ -53,7 +53,7 @@ the pointers to `instances.ts` and `provisioning.ts` name the code before `76628
 the `instance.image ?? await getImage(...)` expression is gone,
 and `provisioning.ts:304` asks no `instanceLoginUser`.)
 
-**What is not proven here:**
+What is not proven here:
 the round could read no instance body,
 because a read of the provider's API from this workstation is not a run's to make,
 and the instance was deleted before anything else could look.

@@ -5,8 +5,7 @@
 ///     `refusal_line` is the pure rule that turns Windows' refusal code into the one log line.
 /// Why:
 ///     A refusal must leave exactly one line naming the code and keeping the ordinary priority,
-/// which a pure rule shows without
-///     a sound device or Windows.
+/// which a pure rule shows without a sound device or Windows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -50,6 +50,19 @@ in one file for the whole account:
 After `cd` into the project the variable is set,
 and after leaving it is what it was before.
 
+`folder-variables init` shows the shells of this computer in a list,
+and puts the hook into the start file of the shells that are ticked.
+`folder-variables init --every-shell` does it for all of them without a question,
+and `folder-variables init --no-shell` takes every line out.
+A line written by hand counts as there,
+and a line with the old `hook` command is replaced by the new line.
+`folder-variables init fish`,
+`bash`,
+`zsh` or `pwsh` prints the hook itself.
+The hook counts in shells without a prompt too,
+so an agent's program that reads the start file once finds what the hook gives.
+`folder-variables doctor` says when a shell of this computer lacks the line and what to type.
+
 ## How it decides
 
 - An entry is three lists of regexes:
@@ -148,8 +161,7 @@ A file that several people or worktrees share cannot know who uses it and where 
   and `${configDir}` is always the folder that holds the project's file.
   The owner chose that name,
   as it "avoids mistaking it for a PROJECT or some other env var",
-  and TypeScript has
-  [the same one](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-5.html)
+  and TypeScript has [the same one](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-5.html)
   for the folder of a `tsconfig.json`.
   Other variables of the same file are not seen,
   and nothing carries over from one project into the next.
@@ -238,6 +250,7 @@ It changes nothing.
 
 - What is not in order:
   the hook is not loaded in this terminal,
+  a shell of this computer lacks the line in its start file,
   a file cannot be read or has a mistake,
   or a pattern allows more than it seems.
 - What the project of the current folder gets,
@@ -266,8 +279,7 @@ No program was found that decides about the variables of a folder by pairs of pa
 - sudo has the same pair for variables,
   in another place:
   "if the pattern includes an equal sign (=),
-  both the variables name and value must match"
-  (`env_keep` in the manual of `sudoers`).
+  both the variables name and value must match" (`env_keep` in the manual of `sudoers`).
   Its patterns know only `*`.
 - Emacs has the same idea for the settings that a folder brings along
   ([Safety of File Variables](https://www.gnu.org/software/emacs/manual/html_node/emacs/Safe-File-Variables.html)):

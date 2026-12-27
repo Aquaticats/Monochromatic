@@ -1,6 +1,7 @@
 # Filesystem events can be silently dropped, in every ecosystem
 
-**Referenced from:**
+## Referenced from
+
 the `notify` pin in the workspace `Cargo.toml`.
 
 ## The problem
@@ -55,7 +56,7 @@ or an installer copying a few hundred files overflows this trivially.
     Not converted to an explicit rescan signal either.
 
 So:
-**no released library in either ecosystem tells you when it lost events.**
+no released library in either ecosystem tells you when it lost events.
 
 ## Why this is fine here
 

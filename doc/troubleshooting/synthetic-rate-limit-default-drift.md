@@ -122,24 +122,24 @@ No `.out-of-scope/` entry matches Synthetic.
 Public search found provider documentation and third-party integrations,
 but no Synthetic service source repository or matching provider issue tracker.
 
-1.  **Is it upstream's fault?**
+1.  Is it upstream's fault?
     No.
     Provider intentionally changed documented default and aliases.
     Stale constant was consumer responsibility.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Not applicable as defect.
     Provider could expose baseline in API,
     but absence is not documented contract violation.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Partly.
     Rate-limit page documents weight rule,
     but not machine-readable discovery.
-4.  **Would repository welcome contribution?**
+4.  Would repository welcome contribution?
     Unknown.
     No provider source or contribution policy was found.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Unknown and no defect was established.
-6.  **Have we prototyped compatible fix?**
+6.  Have we prototyped compatible fix?
     Yes at consumer boundary:
     update denominator and pin it with package test.
 

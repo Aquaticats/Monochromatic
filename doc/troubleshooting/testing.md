@@ -80,19 +80,19 @@ A future linter rule could detect duplicates but is not in place.
 The runner is in-tree.
 Walking the 5 constraints as if `module-test` were the upstream:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Borderline.
      Deduplication matching bun:
     test's reporter would help but adds complexity.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
      augment the reporter to mark duplicates with a suffix or path.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     The runner accepts any name;
      duplicates are not rejected.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     Not at this priority.
-5.  **Have we prototyped a minimal fix?**
+5.  Have we prototyped a minimal fix?
     No.
 
 Decision:
@@ -161,19 +161,19 @@ reviewing for two top-level `await describe(...)` calls is the simplest catch.
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Borderline.
      The throw-on-fail contract is intentional;
      the wrapper pattern is the documented shape.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Could change top-level behaviour to use `allSettled` implicitly,
      but that hides bugs where the file forgets to declare a parent.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes;
      the wrapper pattern is documented.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     No.
-5.  **Have we prototyped a minimal fix?**
+5.  Have we prototyped a minimal fix?
     N/A.
 
 Decision:
@@ -1025,7 +1025,8 @@ and its numbers are in the probe in section `The arms`.
 Each probe could come out either way,
 and each is named with what it answered.
 
-**The cases at once.**
+#### The cases at once
+
 Probe copies of the file,
 byte-identical except for one `concurrency` line on the top-level suite,
 run beside the neighbour:
@@ -1049,7 +1050,8 @@ read from this cgroup's `cpu.stat`.
 So the cost is not how much work the file has,
 but how much of it is runnable at one moment.
 
-**The payload.**
+#### The payload
+
 Probe copies of the file with its two mirrored chunk sizes changed,
 so the same 23 cases ask for files of different sizes.
 The built `mvm` keeps its own chunk sizes,
@@ -1073,7 +1075,8 @@ The bytes follow the number of commands,
 and one command's argument size changes nothing.
 The bytes are not what a neighbour pays for.
 
-**The child's own work.**
+#### The child's own work
+
 A probe copy of the file that keeps its dispatch at once and replaces the stand-in `virsh`
 with `/bin/sh` running `sleep 0.05` and printing nothing,
 so every case fails fast but holds its children anyway:
@@ -1100,7 +1103,8 @@ the built mvm, --help                                  200, 230, 220 ms CPU
 Both children are node start-ups,
 and both are this repository's stand-ins rather than the host's.
 
-**The process's memory.**
+#### The process's memory
+
 The test file's own resident high-water mark,
 read from `/proc/<pid>/status` every 20 ms:
 
@@ -1114,7 +1118,8 @@ and this cgroup's `memory.pressure` grew by 0 to 90 ms across arms that lasted 6
 and `memory.max` held no cap that was reached.
 Memory is not what the neighbour waits on.
 
-**What the measurements pointed at.**
+#### What the measurements pointed at
+
 `cpu.pressure` grew by 2.0 to 3.1 s in the arms that dispatched every case at once and by
 0.3 to 1.1 s in the arms that dispatched four,
 and this cgroup's `cpu.stat` `throttled_usec` grew by 47 to 68 s in the at-once arms,
@@ -1444,8 +1449,7 @@ and the root `task.ts`,
 the shared prelude,
 `task-dispatch.ts`,
 `task-execution.ts`,
-the root `mise.toml`
-unit runner and package fanout all call it.
+the root `mise.toml` unit runner and package fanout all call it.
 The file-transfer cases still run two at a time (`6a5edaa706e`).
 A case that fails once in a whole run and passes alone is what a reader should keep suspecting other test files of,
 and the shape to look for is one fixture path two cases name.
@@ -1803,10 +1807,8 @@ So a task with a 3-CPU quota could start 32 children.
 
 `package/monorepo-task/cli/src/processor-allowance.ts` is now the single reader:
 it reads the `0::` line of `/proc/self/cgroup`,
-walks `cpu.max` from the process's
-cgroup up to `/sys/fs/cgroup` taking the smallest finite quota,
-reads `max` as
-no limit,
+walks `cpu.max` from the process's cgroup up to `/sys/fs/cgroup` taking the smallest finite quota,
+reads `max` as no limit,
 floors a fractional quota to whole processors with one as the floor,
 caps the result at `availableParallelism()`,
 and returns `availableParallelism()`
@@ -1828,13 +1830,11 @@ and with `availableProcessors()` restored both passed.
 
 ### Measurement
 
-`package/logger/core`'s nine unit test files ran in a fresh scope at
-`CPUQuota=300%`,
+`package/logger/core`'s nine unit test files ran in a fresh scope at `CPUQuota=300%`,
 `MemoryMax=4G`,
 `TasksMax=2048` and `IOWeight=1`,
 old and new arms alternating,
-each arm given the width returned by
-`availableParallelism()` (32) or `availableProcessors()` (3) in that scope.
+each arm given the width returned by `availableParallelism()` (32) or `availableProcessors()` (3) in that scope.
 All runs exited 0 with no failing file.
 
 Measured on the final asynchronous reader:
@@ -1870,15 +1870,12 @@ Measured on the final asynchronous reader:
 
 The new arm's wall time against the old arm beside it was 0.88 and 1.01 times,
 inside the old arm's own 2 percent spread,
-so no wall-time difference is
-claimed;
+so no wall-time difference is claimed;
 the new bound was not slower.
-It throttled for 0.24 to 0.97 s where
-the old arms throttled for 9.1 to 10.2 s,
+It throttled for 0.24 to 0.97 s where the old arms throttled for 9.1 to 10.2 s,
 held 6 processes and 52 to 60 threads
 where the old arms held 10 to 12 processes and 92 to 98 threads,
-and held 236
-to 242 MB where the old arms held 451 to 454 MB.
+and held 236 to 242 MB where the old arms held 451 to 454 MB.
 
 ### What this does not prove
 

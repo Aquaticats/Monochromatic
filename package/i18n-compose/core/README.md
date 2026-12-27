@@ -181,8 +181,7 @@ such as an elided article.
 ## Catalan plural forms
 
 Catalan plural morphology cannot be derived reliably from the noun surface,
-so every Catalan `NounEntry` used in `noun.counted` with a count other than 1
-must declare `plural`.
+so every Catalan `NounEntry` used in `noun.counted` with a count other than 1 must declare `plural`.
 A missing `plural` throws instead of appending an English `s`.
 
 ```ts

@@ -415,7 +415,7 @@ middle per round:
   and `policy final-newline at post-commit` 1,155.0,
   which read them again.
 
-**Cause:**
+Cause:
 the preparation asks Git about the whole pathset four separate times
 and reads every file's bytes twice,
 where real Git's own commit does the same work once.
@@ -452,7 +452,7 @@ middle per round:
 - `candidates prepared` 13,296.0;
 - `policy final-newline at post-commit` 1,148.0.
 
-**Cause:**
+Cause:
 the same four kinds of question over the whole pathset,
 and this shape pays more for two of them:
 an ignore question about 20,000 paths that are in no base tree costs 11.2 seconds,
@@ -495,7 +495,7 @@ middle per round:
   `policy blob write` 1,569.0,
   `policy final-newline at post-commit` 592.0.
 
-**Cause:**
+Cause:
 the correction pass is already the shape `d9d3599ea8` mended from four Git starts a file to two writes,
 and it is no longer the dominant cost;
 what is left is the same four whole-pathset questions the other shapes pay
@@ -524,24 +524,24 @@ One statement covers the three shapes outside the rule:
 stop asking Git about the whole pathset four times,
 and read every candidate's bytes once.
 
-- **one listing.**
+- one listing.
   A `git diff-index --cached --name-only -z` against the base already names every path the commit changes and,
   with `--diff-filter`,
   which are additions and which are deletions.
   The staged-deletion question,
   the additions question and the change list are the same listing read three ways,
   where today they are four starts for `new-files-20000` and one for each of the others.
-- **one write.**
+- one write.
   The selection can be staged from that listing with one `git update-index --index-info`
   or one `git add --pathspec-from-file`,
   instead of `git add` over 20,000 argv words,
   which also removes the argv the operating system has to carry.
-- **one ignore question,
-  about fewer paths.**
+- one ignore question,
+  about fewer paths.
   A path the base tree already holds is tracked and cannot be the ignored file a forced checkout would replace,
   so the `check-ignore` query needs only the additions.
   At 20,000 new paths it costs 11.2 seconds today.
-- **one read of each candidate.**
+- one read of each candidate.
   `candidates prepared` and `policy final-newline at pre-forward` read the same bytes twice;
   one read serving both halves the 13.3 plus 14.4 seconds `new-files-20000` pays inside the process.
 
@@ -560,8 +560,8 @@ The measurement round has no code change to show red first,
 so its control is the measurement itself,
 and it is shown able to see a difference two ways.
 
-**A shape the issue already measured outside the rule,
-measured again.**
+A shape the issue already measured outside the rule,
+measured again.
 `corrections-20000` is the corrections shape at twice the issue's size,
 and the issue's comment records the corrections shape outside the rule in eight of eight rounds at 10,000 paths.
 Measured on the same binary in the same visit,
@@ -569,8 +569,8 @@ it is outside in 4 of 4 rounds:
 34,944.7 to 36,007.4 ms added where 8,886.2 to 9,250.6 ms is allowed,
 a ratio of 8.57 to 9.10 with a spread of 0.19 to 1.16 percent.
 
-**A planted delay,
-which is a control of the arithmetic and never a figure for a shape.**
+A planted delay,
+which is a control of the arithmetic and never a figure for a shape.
 The harness takes `--plant-milliseconds`,
 which sleeps that long inside the wrapped arm's timed commit and does nothing else.
 With 6,000 ms planted in a twenty-file `-a` commit,
@@ -699,8 +699,8 @@ This one built all four,
 each with a control that counts the work it removes and was red before the mend and green after it,
 and two sentences of the earlier sections no longer describe the code:
 
-- **The two passes that read every candidate's bytes are not `candidates prepared` and
-  `policy final-newline at pre-forward`.**
+- The two passes that read every candidate's bytes are not `candidates prepared` and
+  `policy final-newline at pre-forward`.
   `candidates prepared` is `facts.candidates(request)` (`policy_content.rs`),
   which for a commit is the candidate set's listings,
   and it reads no candidate's bytes at all;
@@ -712,7 +712,7 @@ and two sentences of the earlier sections no longer describe the code:
   `PreForward` and `PostCommit`),
   and the fourth mend is built on that pair,
   which is this page's intent rather than its wording.
-- **The four Git starts are not all overhead.**
+- The four Git starts are not all overhead.
   `git add` stages the private index,
   which real Git's own partial commit also does,
   so no arithmetic that subtracts all four starts from the added time is right,

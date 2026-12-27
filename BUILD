@@ -1465,6 +1465,7 @@ files(
         "package/logger/core/**",
         "package/numeric-format/core/**",
         "package/or-throw/core/**",
+        "package/shell-argument/core/**",
         "package/test-harness/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",

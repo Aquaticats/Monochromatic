@@ -273,9 +273,9 @@ None found.
 
 ### Medium
 
-**M1.
+M1.
 A detached removal that finishes drops its report,
-the only trace of what it destroyed.**
+the only trace of what it destroyed.
 Read.
 `worktree_clone_removal_proof_and_plan/removal_completion.rs:244` maps `Ok(_done)` to `TheRestOfTheAct::Done` and discards `TheRemovalDone`;
 `the_childs_act.rs:275-293` files only the act's own endings as lines;
@@ -297,9 +297,9 @@ Red:
 a control that detaches over a removal with a bookmark and a blocked origin cleanup and asserts the lines file holds the report text;
 today it holds only the endings.
 
-**M2.
+M2.
 Three refusals of the act say "nothing else was changed" after the clone was unmounted and the plan written,
-and offer no way forward.**
+and offer no way forward.
 Read.
 `the_weighing_the_act_makes.rs:500-502` (`cannot_end`:
 no task shown to hold it,
@@ -321,8 +321,8 @@ Red:
 a control that drives each refusal through the order and asserts the sentence names the unmounted clone,
 the standing plan and `cancel-worktree-removal`.
 
-**M3.
-The hand-over line gives the wrong reason.**
+M3.
+The hand-over line gives the wrong reason.
 Read.
 See section 3:
 `the_childs_act.rs:186, 99, 145`.
@@ -333,9 +333,9 @@ The second-pass reader's finding is confirmed.
 Red:
 assert that a detach caused by a group-only holder does not say "session leader or one of its ancestors".
 
-**M4.
+M4.
 Refusals the command could make before it forks are made by the child,
-so the person gets the hand-over line and the refusal reaches them only at a later command.**
+so the person gets the hand-over line and the refusal reaches them only at a later command.
 Read.
 `the_act_the_removal_asks_for.rs:198-203` forks if any holder is protected or a route;
 `detach_the_act` (`the_childs_act.rs:86-158`) checks nothing else;
@@ -353,9 +353,9 @@ Red:
 a holder list of one route holder and one manager-group holder through `make_the_act`;
 assert no fork and the refusal printed by the command.
 
-**M5.
+M5.
 The child's refusal of the halves that are never ended has no control,
-and the guard can be loosened without a test going red.**
+and the guard can be loosened without a test going red.
 Read.
 `the_acts_shapes_and_endings.rs:91` is `!(detached && half == SparedBy::RequesterUnit)`.
 Every `end_here` call in the tests passes `false`
@@ -371,9 +371,9 @@ the locked-own-unit refusal (:295-303),
 an unreadable hold read (:274-282),
 a record read blind (:239-251).
 
-**M6.
+M6.
 Guest arm 7c asserts the behaviour the weighing removed,
-and its record is from before the weighing.**
+and its record is from before the weighing.
 Reasoned from the arm's source and the weighing;
 not run.
 `binary/binary_zfs_removal_force_guest_holders_tests.rs:660-671` requires `holder_ended`,
@@ -394,10 +394,10 @@ a private mount-namespace copy that nothing uses cannot be freed by two forces i
 Red:
 the arm in the guest.
 
-**M7.
+M7.
 The records contradict the code on what is never ended,
 on locks,
-and on where the record of endings lives.**
+and on where the record of endings lives.
 Read.
 - "Never ended" vs "ended by the child":
   README:2976-2983 and the module doc `the_never_end_set.rs:1-38` say the unit's tasks are never ended;
@@ -427,9 +427,9 @@ Worst effect:
   a person who reads README believes their own scope's tasks are safe,
   and a sandbox's tasks are only ended if they hold the clone.
 
-**M8.
+M8.
 The child does allocator and file work before the parent is told,
-and the parent waits for that line with no bound.**
+and the parent waits for that line with no bound.
 Reasoned;
 the fork-in-a-threaded-process case is not shown to occur.
 `the_detached_child.rs:390-401` runs `take_claim_over` (reads a folder,
@@ -454,8 +454,8 @@ the command should answer by a deadline.
 
 ### Low
 
-**L1.
-The command's own control-group read fails open.**
+L1.
+The command's own control-group read fails open.
 Read.
 `the_requesters_unit.rs:407-411` returns `None` on a failed or oversized `/proc/self/cgroup`;
 with no unit either,
@@ -465,16 +465,16 @@ by number).
 The design says a set that cannot be named is refused.
 Unlikely on procfs.
 
-**L2.
-The root-hierarchy rule treats a path that climbs out of the root as below it.**
+L2.
+The root-hierarchy rule treats a path that climbs out of the root as below it.
 Reasoned (kernel prints `0::/../..` for a process outside the reader's cgroup namespace).
 `the_never_end_set.rs:453-455` answers yes for every path that starts with "/",
 so a host process visible through a shared pid namespace but outside the container's cgroup namespace is a route (ended by the child) and not "above" (refused).
 Reachable only with a private cgroup namespace and a shared pid namespace.
 
-**L3.
+L3.
 The receipt and the lines are written in place,
-not whole.**
+not whole.
 Read.
 `forced_receipt.rs:301-331` opens with truncate and writes;
 the module doc (:18-21) says staging sibling and rename,
@@ -487,8 +487,8 @@ loses the outcome).
 A second detached act on the same clone overwrites the first act's lines.
 Neither file is ever removed (`rg` over `src/native` finds no deleter of `forced-acts/` entries).
 
-**L4.
-Printed commands in this part name the slot unquoted.**
+L4.
+Printed commands in this part name the slot unquoted.
 Read.
 `the_childs_act.rs:188`,
 `the_acts_shapes_and_endings.rs:417`,
@@ -500,8 +500,8 @@ where the same release shell-quotes the slot in `add_plan_stop.rs`,
 `add_route_run_record.rs`,
 `repair_report.rs`.
 
-**L5.
-Bounds.**
+L5.
+Bounds.
 Read.
 `MAPPINGS_LIMIT` 1 MiB (`the_tasks_a_holder_namespace_has.rs:76`) has no measurement beside it (LQM);
 its comment says a longer table leaves the task "alone",
@@ -517,8 +517,8 @@ holders in total.
 `the_scan_fell_short` (`removal_act_the_order_asks_for.rs:224-243`) leaves out `details-past-the-bound`,
 `mounts-past-the-bound` and `no-task-at-the-namespace-root`.
 
-**L6.
-Silent skips in the weighing.**
+L6.
+Silent skips in the weighing.
 Read.
 A namespace-link error and an unreadable control-group line skip the task (:261-264,
 :292-294),
@@ -526,8 +526,8 @@ so a holder can stay,
 the destroy then fails busy and the sentence says `holder-still-holds`;
 no sentence says a task was skipped.
 
-**L7.
-Stale names and claims.**
+L7.
+Stale names and claims.
 Read.
 SPEC:7013 names `weigh_the_holders` (gone;
 the weighing is `the_weighing_the_act_makes`);
@@ -541,8 +541,8 @@ README:3061 says the reader opens only the receipt and the plan (it also opens t
 the reread returns `()` (`removal_act_the_order_asks_for.rs:152-163`) and the recorded ancestry is bound to `_recorded` and never read;
 `the_refusal_sentences.rs:6-7` repeats a line.
 
-**L8.
-A control whose result depends on where it runs.**
+L8.
+A control whose result depends on where it runs.
 Reasoned.
 `a_holder_in_the_removal_s_own_group_takes_the_detach` (`the_holders_a_force_ends_tests.rs:234-290`) gives the holder the fixture group `/a-fixture-group` (`a_task_of_the_table`,
 :454) but the set reads the runner's real `/proc/self/cgroup` (`the_requesters_unit.rs:407-411`).
@@ -553,16 +553,16 @@ in a bare group such as `claude-code-bash` it ends the holder in place and fails
 `the_child_takes_the_slots_claim_over_before_it_acts` (`the_detached_child_tests.rs`) reads the claim right after `detach` returns,
 so the claim-before-line order is held by timing and not deterministically.
 
-**L9.
-The system-bus guard is one string.**
+L9.
+The system-bus guard is one string.
 Read.
 `service/systemd_dbus_session_address.rs:30-47` compares the path with `/run/dbus/system_bus_socket` only;
 `/var/run/...`,
 a dot-dot spelling or the manager's private socket pass.
 The reachable half (six callers of `session_bus_path`) now refuses that one spelling.
 
-**L10.
-The landed sweep's new "another mount namespace" rule is wider than its reason.**
+L10.
+The landed sweep's new "another mount namespace" rule is wider than its reason.
 Reasoned (kernel:
 a copied namespace takes new mount numbers for every mount).
 `worktree/worktree_process_mount_namespace.rs:59-78` answers "stands in its own namespace" when the tables share no mount number;

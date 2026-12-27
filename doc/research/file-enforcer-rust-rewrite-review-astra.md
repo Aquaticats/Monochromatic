@@ -30,7 +30,7 @@ missing contracts are distinguished from demonstrated contradictions.
 The last passage is a research inference,
 but no subsequent decision explicitly replaces it.
 
-**Failure scenario:**
+Failure scenario:
 Changing a request in the plan leaves the lock carrying the old request.
 A lock-only updater resolves the wrong intent.
 Even if update reads the plan,
@@ -41,7 +41,7 @@ update requires installation,
 installation requires a resolved lock entry,
 and lock generation requires resolution.
 
-**Smallest fix:**
+Smallest fix:
 Specify the authoritative inputs and command sequence:
 
 - Update reads the current plan,
@@ -68,13 +68,13 @@ Specify the authoritative inputs and command sequence:
 
 The same design generates that lock and assigns several transformations of each `Cargo.toml` to different rule kinds.
 
-**Failure scenario:**
+Failure scenario:
 A check computes a new lock in memory but renders the manifests from the old on-disk lock.
 A write publishes the new lock with old manifests and needs another run to converge.
 Independently rendered Cargo transformations can overwrite one another:
 generic TOML enforcement and catalog synchronization both produce versions of the same file.
 
-**Smallest fix:**
+Smallest fix:
 Define evaluation against a staged candidate filesystem:
 downstream rules read proposed upstream content,
 transformations of one destination have an explicit order,
@@ -94,7 +94,7 @@ The catalog’s “failure writes nothing” requirement must apply before any c
 
 > “`--check` after a sync ‘could never fail’”
 
-**Failure scenario:**
+Failure scenario:
 CI retains `prepare:pnpm`,
 which writes generated files,
 then substitutes Rust `check` for `git diff`.
@@ -106,7 +106,7 @@ missing ignored outputs,
 such as the skill mirrors and browser-target cache,
 are not the same as stale committed outputs on a fresh checkout.
 
-**Smallest fix:**
+Smallest fix:
 Specify CI ordering explicitly:
 dependency provisioning may precede checking,
 but managed committed files must be checked before any regeneration.
@@ -127,7 +127,7 @@ Apply the same ordering to pnpr’s new independent check.
 > “Distribution:
 > published to crates.io and installed by `mpm-shadow sync`”
 
-**Failure scenario:**
+Failure scenario:
 The local source builds successfully,
 but a fresh checkout downloads an older published mpm-shadow without `sync`,
 or attempts to install file-enforcer before its library dependencies are published.
@@ -139,7 +139,7 @@ The fallback is also incomplete:
 
 A fresh platform without an archive still needs Cargo and a compatible Rust toolchain before it can run the command whose job includes provisioning Rust.
 
-**Smallest fix:**
+Smallest fix:
 Make cutover conditional on published,
 downloadable versions of all required crates and archives,
 installed in dependency order and recorded in the converted resolution and lock.
@@ -166,7 +166,7 @@ rather than relying on an unspecified registry latest.
 > `mpm.packages.toml`,
 > `mpm.managers.toml`”
 
-**Failure scenario:**
+Failure scenario:
 Only the declaration file is converted.
 No global `toolchain.resolution.json` exists,
 or artifact information remains stranded in `plan.artifacts.data.ts`.
@@ -176,7 +176,7 @@ Later,
 The proposed per-user CLI is described principally for JetBrains rules,
 not as the operational owner of this global rendering workflow.
 
-**Smallest fix:**
+Smallest fix:
 Convert and back up both old data modules,
 seed the global resolution from existing versions and artifacts without updating them,
 and define the global file-enforcer configuration and update/render sequence.
@@ -201,12 +201,12 @@ Include the global-only `cargo-git` and `go-install` routes in migration verific
 > cleared environment,
 > 10 s limit”
 
-**Failure scenario:**
+Failure scenario:
 The switch deletes the script while the IDE still launches it through Node.
 Updating the command name alone is insufficient if the cleared sandbox environment cannot locate the provisioned mpm-shadow binary.
 The inspection fixture also copies and exercises the old entry point.
 
-**Smallest fix:**
+Smallest fix:
 Add the IDE launcher,
 sandbox executable-resolution logic,
 and `package/ide/app/bin/inspect-language-toolchain.ts` fixture to the cutover checklist.
@@ -226,7 +226,7 @@ not merely JSON compatibility.
 > “npm and PyPI tools:
 > `mpm outdated --output-format json`.”
 
-**Failure scenario:**
+Failure scenario:
 An installed version is newer than the version currently named by npm’s `latest` tag.
 If the selected adapter reports only upgrades,
 it omits the required downgrade.
@@ -240,7 +240,7 @@ The supplied research does not establish the relevant adapter behavior through e
 This is an unverified compatibility claim,
 not proof that mpm cannot support the policy.
 
-**Smallest fix:**
+Smallest fix:
 Gate adoption of each adapter on disposable tests for rollback,
 unchanged versions,
 missing installations,
@@ -259,7 +259,7 @@ Retain a native lookup where the adapter cannot express the required semantics.
 
 > “the default `write` and `check` touch only repo files.”
 
-**Failure scenario:**
+Failure scenario:
 `.claude/skills`,
 a parent directory,
 or a destination entry is a symlink into another location.
@@ -269,7 +269,7 @@ Lexically repo-relative paths do not establish the promised filesystem boundary.
 This is unspecified behavior,
 not evidence that an implementation already follows symlinks.
 
-**Smallest fix:**
+Smallest fix:
 Define containment and symlink semantics before implementing deletion.
 Reject destinations escaping the permitted root,
 validate parent components,
@@ -289,7 +289,7 @@ Per-user rules need explicitly permitted destination roots rather than an implic
 > only when content differs;
 > no lock and no cache.”
 
-**Failure scenario:**
+Failure scenario:
 `watch` renders revision A.
 A concurrent `write` renders and publishes revision B.
 The older watch run then renames A over B.
@@ -298,7 +298,7 @@ but not stale replacement or mixed generations across dependent files.
 
 Concurrent edits to partially owned Cargo manifests introduce another lost-update case.
 
-**Smallest fix:**
+Smallest fix:
 Separate the rejected staleness-manifest lock from output-publication coordination.
 Specify short-lived writer exclusion and detection of changed source/target snapshots before publication.
 This need not resurrect a persistent cache or the old lock implementation.
@@ -326,7 +326,7 @@ This default should not be confirmed as written.
 
 The inventory also explicitly leaves root and package licenses among the keep-or-drop questions.
 
-**Failure scenario:**
+Failure scenario:
 The configuration migrates the named built-ins but omits license outputs,
 stale-license removal,
 or creation of the local forbidden-strings seed.
@@ -334,7 +334,7 @@ A normal overwrite rule destroys user additions to the seed.
 Conversely,
 “only when content differs” leaves a byte-correct sensitive file at an incorrect permission mode.
 
-**Smallest fix:**
+Smallest fix:
 Add a concrete output-to-rule coverage list before acceptance,
 including root `LICENSE`,
 package licenses,
@@ -362,13 +362,13 @@ Generic “fan out” and “named built-ins” do not close these requirements.
 > then written,
 > so a failure writes nothing.”
 
-**Failure scenario:**
+Failure scenario:
 A library that only parses the catalog and renders `[workspace.dependencies]` can leave literal dependencies unenforced,
 miss global version conflicts,
 or fail to update the catalog itself.
 A per-crate implementation can publish earlier changes before discovering a conflict in a later crate.
 
-**Smallest fix:**
+Smallest fix:
 Explicitly carry the inventory’s catalog semantics into the rule contract:
 literal adoption,
 conflict handling,
@@ -405,7 +405,7 @@ and lists:
 
 > “static.rust-lang.org”
 
-**Failure scenario:**
+Failure scenario:
 Rust stable/nightly/channel resolution has no stated owner.
 crates.io resolution covers Cargo packages,
 not Rust toolchain distributions.
@@ -419,10 +419,10 @@ but the research identifies:
 > “postinstall commands (`:294`,
 > `search-shadow link .cache/search-shadow-bin`)”
 
-**Failure scenario:**
+Failure scenario:
 Porting only links leaves search-shadow’s command-driven setup unperformed.
 
-**Smallest fix:**
+Smallest fix:
 Add Rust toolchain resolution and postinstall command execution explicitly to mpm-shadow’s responsibilities.
 Preserve their required inputs,
 ordering,
@@ -445,13 +445,13 @@ and discovering existing nonempty `.bin` directories.
 
 > “warns when a generated file is edited.”
 
-**Failure scenario:**
+Failure scenario:
 A newly created package is absent from the current input set.
 An empty `.bin` becomes nonempty without an already watched input file changing.
 Someone adds an unwanted mirror destination entry or edits an output-only file.
 An input-file-only watcher misses these changes.
 
-**Smallest fix:**
+Smallest fix:
 Replace the literal static-path claim with a contract for declared selectors expanded against filesystem state.
 Watch membership changes,
 missing-path parents,
@@ -478,11 +478,11 @@ Verify that ignored directories required by these rules are not excluded by the 
 
 > “`toml_edit`”
 
-**Failure scenario:**
+Failure scenario:
 Implementers treat the crate’s general preservation claim as sufficient and use operations corresponding to the previously failing conformance cases.
 A first-run reformat does not authorize deleting comments or unowned configuration.
 
-**Smallest fix:**
+Smallest fix:
 Make the existing wrapper requirements and conformance cases explicit acceptance gates for the new TOML editor layer.
 Likewise,
 require the XML implementation to preserve comments and embedded JSON correctly and to reject malformed managed XML.
@@ -505,11 +505,11 @@ require the XML implementation to preserve comments and embedded JSON correctly 
 The plan addresses vm-builder and task switching,
 but does not schedule the fixture replacement or explicit performance-fixture retirement.
 
-**Failure scenario:**
+Failure scenario:
 A lint/test fixture continues reading a file in the deleted package,
 or the old performance fixture remains registered with an unsatisfied dependency.
 
-**Smallest fix:**
+Smallest fix:
 Add both fixture actions to the switch commit.
 The accepted decision already supplies the required behavior;
 this does not need another owner choice.
@@ -530,14 +530,14 @@ this does not need another owner choice.
 > “Default features:
 > `std color help usage error-context suggestions`.”
 
-**Failure scenario:**
+Failure scenario:
 An ordinary clap help,
 version,
 missing-command,
 or unknown-flag path prints human-readable text rather than the event envelope.
 Wrapping only rule execution diagnostics does not satisfy the chosen protocol.
 
-**Smallest fix:**
+Smallest fix:
 Specify that clap’s display and error outcomes are captured and serialized by the CLI’s event layer.
 Define stream and exit behavior for help/version separately from errors.
 Verify both stdout and stderr for every parser exit path.
@@ -553,7 +553,7 @@ Verify both stdout and stderr for every parser exit path.
 > “`file-enforcer.schema.json` is committed and kept current by a file-enforcer rule,
 > so `check` fails when it is stale”
 
-**Failure scenario:**
+Failure scenario:
 The handwritten decoder and derived schema disagree about field names,
 tagged values,
 defaults,
@@ -562,7 +562,7 @@ or `$schema` itself.
 Separately,
 an installed older binary generates its older schema and cannot detect that repository source types now require a different schema.
 
-**Smallest fix:**
+Smallest fix:
 Require runtime/schema agreement fixtures and explicitly support the instance’s `$schema` metadata.
 Define schema checking against the binary built from the relevant source revision,
 not merely whichever published binary sync installed.
@@ -586,7 +586,7 @@ ship or document that mapping rather than assuming `$schema` suffices.
 
 > “config and stats discovery off”
 
-**Failure scenario:**
+Failure scenario:
 The chosen crate handles environment selection,
 query syntax,
 discovery,
@@ -594,7 +594,7 @@ or emitted browser identifiers differently from the assumed contract.
 An array can remain valid JSON while becoming unacceptable to the actual rolldown consumer.
 The accepted browser-data-version difference does not authorize those differences.
 
-**Smallest fix:**
+Smallest fix:
 Make the vet execute the repository’s real production queries with discovery disabled,
 then feed the emitted array through the actual rolldown consumer.
 Test unknown queries and unsupported target identifiers as failures.
@@ -608,13 +608,13 @@ Record data-version differences separately from syntax and consumer compatibilit
 
 The attached inventory and research explicitly report source-only investigation.
 
-**Failure scenario:**
+Failure scenario:
 Missing-cache compilation works,
 but an existing cache is not invalidated by the relevant rules-file change.
 After removing the explicit compile step,
 scanner behavior stays stale even though file-enforcer generated the correct text.
 
-**Smallest fix:**
+Smallest fix:
 Before removing the step,
 exercise the real scanner with an absent cache,
 an existing cache followed by a rule change,
@@ -625,34 +625,34 @@ fix that contract in forbidden-strings rather than silently restoring scanner ex
 
 ## Coverage by requested section
 
-- **Contradictions between decisions or research:**
+- Contradictions between decisions or research:
   findings 7,
   13,
   and 14;
   finding 1 identifies an unreconciled research assumption.
-- **Uncovered outputs or consumers:**
+- Uncovered outputs or consumers:
   findings 5,
   6,
   10,
   11,
   12,
   and 15.
-- **Problematic adopted defaults:**
+- Problematic adopted defaults:
   findings 8,
   9,
   13,
   and 16.
-- **Ordering and bootstrap:**
+- Ordering and bootstrap:
   findings 1 through 6,
   plus 17.
-- **Behavior insufficient to achieve its stated effect:**
+- Behavior insufficient to achieve its stated effect:
   findings 2,
   3,
   9,
   13,
   16,
   and 17.
-- **Unverified load-bearing claims:**
+- Unverified load-bearing claims:
   findings 7,
   14,
   and 16 through 19.

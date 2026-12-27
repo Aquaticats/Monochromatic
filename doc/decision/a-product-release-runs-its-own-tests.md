@@ -10,8 +10,7 @@ Until that day this page was `doc/decision/a-product-release-takes-a-commit-the-
 That a release publishes only after its suites passed is the owner's:
 
 - For the music player,
-  "The required checks must stop publication in that run"
-  ([the player's release decision](music-player-releases.md)).
+  "The required checks must stop publication in that run" ([the player's release decision](music-player-releases.md)).
 - For the IDE,
   the answer of 2026-12-25 at about 04:12
   ([tests before publishing](ide-releases.md#tests-before-publishing)).
@@ -87,8 +86,7 @@ the ARM64 leg tried to build the x86-64-only CachyOS container image
 2026-12-27:
 `Cannot build "ide" on a "arm64" host`).
 
-`package/monorepo-task/core-exec/src/product-release-products.data.ts`
-names each product's crate folders,
+`package/monorepo-task/core-exec/src/product-release-products.data.ts` names each product's crate folders,
 and `src/product-release-tested-crates.ts` holds the selection and its refusals:
 a crate whose tests another check has refuses the release,
 and so does a product for which the Rust tests check tests no crate.
@@ -205,16 +203,16 @@ So it would have refused most releases of the player for no fault of theirs.
 
 The design options weighed then were:
 
-- **A.**
+- A.
   A push that raises a product's version gets a concurrency group of its own.
   Its run is never replaced.
   It goes against the owner's answer of 2026-12-18 that `main` has one whole run at a time and one waiting
   ([push runs on main finish](../planning/push-runs-on-main-finish.md)).
-- **B.**
+- B.
   The release runs the suites itself in jobs of its own.
   Push checks stay as they are,
   and each release workflow carries copies of the runner setup of two checks.
-- **C.**
+- C.
   A release takes the newest commit a push run passed.
   Cheapest in machine time,
   and it can ship what the changelog of the version does not name,
@@ -256,8 +254,7 @@ as history:
   took 20 minutes of tests and released 8 minutes later than its builds alone would have allowed;
   music player
   ([run 51800341627](https://github.com/Aquaticats/Monochromatic/actions/runs/51800341627),
-  with planted failures in a Rust crate and the Android app)
-  refused after 21 minutes,
+  with planted failures in a Rust crate and the Android app) refused after 21 minutes,
   naming the crate and its test.
 
 A second Claude,
@@ -306,8 +303,7 @@ so a release waits for the slower of its builds and its tests.
   The old proof job took 29 minutes at worst,
   5 minutes longer than its builds alone.
   With all three on Namespace machines,
-  in dry run
-  [52005098646](https://github.com/Aquaticats/Monochromatic/actions/runs/52005098646) (2026-12-26),
+  in dry run [52005098646](https://github.com/Aquaticats/Monochromatic/actions/runs/52005098646) (2026-12-26),
   the `tests` job took 11 min 23 s,
   the x64 build 7 min 44 s and the arm64 build 19 min 40 s;
   the whole run took 21 min 42 s against 38 min 34 s in trial run 51938422124,
@@ -360,8 +356,7 @@ Both tests legs ended before the longest build:
 the arm64 tests ended 4 min 41 s before build (arm64),
 so the tests added no delay past the builds.
 Dry run [52092514942](https://github.com/Aquaticats/Monochromatic/actions/runs/52092514942) of the same workflow
-before the prerequisite fix failed its arm64 tests leg after 12 min 54 s with
-`Cannot build "ide" on a "arm64" host`,
+before the prerequisite fix failed its arm64 tests leg after 12 min 54 s with `Cannot build "ide" on a "arm64" host`,
 while the x64 tests leg,
 8 min 9 s,
 passed.
@@ -377,15 +372,14 @@ The longest build of the last real release took 31 min 54 s (run 52069580652),
 so neither leg makes a release later.
 The x64 leg passed every crate.
 The arm64 leg passed 2,616 of the 2,617 desktop tests and every other crate.
-Red there is `picture_room_tests::a_film_stops_at_its_stretch`,
-"a film is not kept whole".
-The test is at fault,
-as the player's session found:
-a held file starts with its full room,
-and on that machine the whole fixture was read before its header lowered the room to the film's stretch.
-`fix/music-player-the-film-stretch-test-decides-by-state` mends it.
-Until that is on `main` a release that is no alpha ends red before it publishes,
-and an alpha does not run these legs.
+Red there was `picture_room_tests::a_film_stops_at_its_stretch`,
+and the test was at fault:
+the whole fixture was read before its header lowered the room to the film's stretch.
+It decides by state since f58f99bf0e2 (2026-12-27T10:26-05:00).
+With it both legs passed whole in dry run [52131326378](https://github.com/Aquaticats/Monochromatic/actions/runs/52131326378):
+2,620 desktop tests on ARM64 in 22 min 24 s,
+and x64 in 22 min 36 s.
+An alpha does not run these legs.
 
 ## What the push checks pass, and what nobody runs
 

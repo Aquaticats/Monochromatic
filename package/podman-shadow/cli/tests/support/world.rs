@@ -151,14 +151,12 @@ pub fn env_paths(folders: &[&Path]) -> OsString {
 }
 
 /// What:
-/// `pub fn shadow_command` builds the command that runs the built shadow as `podman`
-/// in the world's workspace,
+/// `pub fn shadow_command` builds the command that runs the built shadow as `podman` in the world's workspace,
 /// with a cleared environment and the world's own folders.
 /// Why:
 /// `env_clear` keeps a variable of the test process (`PI_CODING_AGENT`,
 /// `SECRET_SHELL`,
-/// a proxy)
-/// from reaching the shadow and changing what the test measures.
+/// a proxy) from reaching the shadow and changing what the test measures.
 pub fn shadow_command(
     world: &World,
     arguments: &[&str],

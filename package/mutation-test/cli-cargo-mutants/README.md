@@ -42,7 +42,7 @@ The launcher makes the two unit image tags from the gate image,
 starts one unit per listed file and returns once `systemd-run` accepted both;
 the units keep running.
 
-**Known issue**:
+Known issue:
 the command in the `wait with:` line does not wait;
 it says at once whether one of the units still runs
 ([issue 7246](https://github.com/Aquaticats/Monochromatic/issues/7246)).
@@ -87,10 +87,7 @@ which asks the labelled `systemd-run` stand-in to refuse the unit for `sub.rs` s
 
 ```bash
 # Pants target: any Rust product, with its own campaign task
-pants --no-pantsd run //package/mutation-test/cli-cargo-mutants:campaign.parallel -- \
-  --task //package/some/cli:mutation.scoped --tag-env SOME_IMAGE_TAG \
-  --image-repository localhost/some-test --from-tag development \
-  --scope-prefix src/ <label> <file.rs>...
+pants --no-pantsd run //package/mutation-test/cli-cargo-mutants:campaign.parallel -- --task //package/some/cli:mutation.scoped --tag-env SOME_IMAGE_TAG --image-repository localhost/some-test --from-tag development --scope-prefix src/ '<label>' '<file.rs>...'
 ```
 
 The launcher starts one capped `systemd-run --user` unit per file and returns at once.
@@ -310,8 +307,7 @@ Two files that collapse to one unit name make the launch fail before anything st
 ## Slot limiter
 
 ```bash
-pants --no-pantsd run //package/mutation-test/cli-cargo-mutants:campaign.gate-slot -- \
-  pants --no-pantsd export-codegen //package/some/cli:test.container
+pants --no-pantsd run //package/mutation-test/cli-cargo-mutants:campaign.gate-slot -- pants --no-pantsd export-codegen //package/some/cli:test.container
 ```
 
 The limiter holds no lock.
@@ -869,8 +865,7 @@ limits,
 baseline run and skip,
 proof,
 failures,
-one-pass and two-pass
-runs,
+one-pass and two-pass runs,
 scope listing and coverage,
 image build bounds,
 and task command and inline-source runs.
@@ -935,7 +930,6 @@ for example `native:mutation:parallel` in the git-policy package.
 
 The [Git wrapper port](../../../doc/decision/git-wrapper-typescript-port-and-current-scope.md)
 adds an independent Rust crate here.
-Run its Rust tests with
-`pants --no-pantsd export-codegen //package/mutation-test/cli-cargo-mutants:rust.test`.
+Run its Rust tests with `pants --no-pantsd export-codegen //package/mutation-test/cli-cargo-mutants:rust.test`.
 These tests do not start a campaign.
 Existing TypeScript consumers remain on their current implementation.

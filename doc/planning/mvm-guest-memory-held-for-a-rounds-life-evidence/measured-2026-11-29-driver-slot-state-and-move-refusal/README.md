@@ -607,7 +607,8 @@ so the ratio says what these two routes did in these hours and not what a job co
 
 ## What each route would keep and give up, run every day as the driver stands
 
-**Inside on the size rounds name (`inside-standing`).**
+### Inside on the size rounds name (`inside-standing`)
+
 Kept:
 nothing.
 It is the driver as it stands:
@@ -619,7 +620,8 @@ the machine bills through the build,
 which is the longest step after the preparation,
 and a driver whose build outgrows its guest has to change its own job count or take a bigger size.
 
-**Outside (`outside-standing`).**
+### Outside (`outside-standing`)
+
 Kept:
 a container image
 (`localhost/guest-build-measurement-cachyos-zigbuild:2026-11-29` here),
@@ -640,7 +642,8 @@ and the route puts a compile on this machine,
 which competes with whatever else this machine is doing
 (each outside round's `container-facts.txt` records the load and free memory when its build ran).
 
-**Inside on a bigger size (`inside-b3-16-flex`).**
+### Inside on a bigger size (`inside-b3-16-flex`)
+
 Kept:
 nothing but the size named in the environment — unless the job count is to change,
 in which case it keeps a per-driver script or a change to the driver's file,

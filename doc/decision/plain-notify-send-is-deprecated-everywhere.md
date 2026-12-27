@@ -26,8 +26,7 @@ In TypeScript:
 - `package/pi-shared/subagent-driver`
 - `package/claude-cpu-cap/daemon`
 - `package/claude-code-plugin/source` (`src/handler/stop-reminder/missing-key-notice.ts`)
-- `package/mvm/cli` (`src/backend/local-beam-gcloud/notify-owner.ts`)
-  (the branch that names this provider `auto`,
+- `package/mvm/cli` (`src/backend/local-beam-gcloud/notify-owner.ts`) (the branch that names this provider `auto`,
   2026-12-25,
   renames the folder to `asks-each-place-in-turn`)
 - `package/monorepo-task/core-exec` (`src/daily-update-effects.ts`)
@@ -78,7 +77,7 @@ with System Settings driven for real and a control that popped up beside each "d
 - A `.notifyrc` file with a `Global` and an `Event` group gives the name its entry in System Settings,
   under "System Services".
   Plasma takes a file written while it runs at the next notification.
-- **The `Event` group decides whether the history keeps a notification.**
+- The `Event` group decides whether the history keeps a notification.
   A name with no file,
   a file with only `Global`,
   and a notification without a channel or a desktop entry all count as "Other Applications",
@@ -90,7 +89,7 @@ with System Settings driven for real and a control that popped up beside each "d
   `kwriteconfig6 --notify` sends that signal and lost it in 16 of 120 tries
   ([why](../troubleshooting/kwriteconfig6-notify-sometimes-loses-its-change-signal.md)),
   so a program of ours sends it on its own connection.
-- **That switch hides a critical notification too.**
+- That switch hides a critical notification too.
   So hardware errors and program crashes need a channel each.
 - A critical notification that does not expire stays until it is dismissed,
   also in do not disturb.
@@ -292,8 +291,7 @@ Found on 2026-12-25.
 It is the owner's own unit and runs as root.
 The owner chose the same day that it tells about failures only,
 through this repository's package,
-on a channel named "860 drive"
-([the answer](owner-answers-of-2026-12-25-on-the-questions-backlog.md#the-860-drive)).
+on a channel named "860 drive" ([the answer](owner-answers-of-2026-12-25-on-the-questions-backlog.md#the-860-drive)).
 
 The changed unit is `package/config/mount-860/mount-860.service`.
 It posts through a command of the notification package,

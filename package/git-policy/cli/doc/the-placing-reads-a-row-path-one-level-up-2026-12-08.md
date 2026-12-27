@@ -106,7 +106,7 @@ and the branch's base `9934f07a8d` read beside it:
 
 Two counts differ from the base for a reason that is the level's own and not a defect:
 
-- **a file that stands at the whole path its placement names.**
+- a file that stands at the whole path its placement names.
   66 release files stand exactly where the data sends them,
   because the folder they stand in already stands at its whole target path:
   a group folder the tree already holds,
@@ -117,7 +117,7 @@ Two counts differ from the base for a reason that is the level's own and not a d
   Every file on the base stands under `native/`,
   which no placement's path holds,
   so none of them can read as standing in place there.
-- **a sidecar whose subject's placement names its own folder.**
+- a sidecar whose subject's placement names its own folder.
   1545 sidecars stand at another folder than their subject's placement,
   where the base's line reads 1591,
   and the 46 that leave that count stand in the folder their subject's placement names for the same reason.

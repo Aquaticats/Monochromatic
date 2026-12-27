@@ -392,8 +392,7 @@ pub fn scan_workspace(root: &Path) -> ScanReport {
 /// `storeDir:` value of a `pnpm-workspace.yaml` text.
 /// Why:
 /// The shadow supplies the canonical store directory to pnpm from this one setting,
-/// so it reads
-/// no other YAML key and leaves a missing or commented-out setting alone.
+/// so it reads no other YAML key and leaves a missing or commented-out setting alone.
 /// Quoted scalars lose their matching quotes,
 /// and an unquoted trailing comment is dropped.
 ///

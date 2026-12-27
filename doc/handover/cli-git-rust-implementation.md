@@ -33,7 +33,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 
 ## Current state at 2026-12-27
 
-- **Git wrapper.**
+- Git wrapper.
   Release `0.6.1-alpha.149` is installed for the account since 2026-12-27 04:40
   and as the root handler since 05:04.
   `MINIMUM_GIT_VERSION` is 2.56.0;
@@ -44,7 +44,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   `README.md` and `SPEC.md` move to it in one commit (issue 7252).
   No TypeScript is left in `package/git-policy` on `main` since `cae6a8f3166`.
   The [current Rust port][rust-port] stands there.
-- **Wrapper gate.**
+- Wrapper gate.
   It runs on Google Cloud with eight processors and 32 GiB,
   has the Btrfs controls,
   and deletes its machine after a time the gate names.
@@ -52,12 +52,12 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   before publishing,
   the session compares the merge on `main` with the tested commit
   and checks again what `main` brought into the wrapper's own crates.
-- **State folders.**
+- State folders.
   The service removes the state folders of worktrees that are gone and owe nothing:
   18,056 of 19,323 on a copy.
   The first cleaning of the real folder starts a minute after the release's service
   and takes about 39 minutes.
-- **New wrapper behaviour to watch.**
+- New wrapper behaviour to watch.
   A push whose commits change a large ordinary file starts no `git-lfs`:
   typed pushes of `SPEC.md` took 4.6 to 5.6 seconds with it and 15.6 to 32.3 without
   ([the runs][writer-runs]).
@@ -89,7 +89,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   and the next red names it.
   All of this is in `0.1.5-alpha.69`,
   and words with a dollar sign arrived unchanged in a real run after the install.
-- **`mvm`.**
+- `mvm`.
   `auto` is the combined provider of this computer,
   Beam,
   Google Cloud and Amazon.
@@ -97,12 +97,12 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   The dev-tools images are on `main` ([the plan][dev-tools-plan]).
   Google Cloud holds its first image since 2026-12-23;
   no Beam template has reached 24 hours yet.
-- **Pi.**
+- Pi.
   The stale-context crash fix is live;
   Vercel Token Pass is installed,
   and the owner adds its key with `/login vercel-token-pass`.
   [DeepSeek writes and Sonnet reviews][writing-models].
-- **Open checks of installed repairs.**
+- Open checks of installed repairs.
   7019,
   7155,
   7191,
@@ -110,7 +110,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   6556 and 7213 have not been met since their repair;
   6996 was met again on 2026-12-24.
   The owner's four answers of 2026-12-24 stand in [their record][owner-answers-2026-12-24].
-- **Machine state.**
+- Machine state.
   The clean of `~/temp` works since 2026-12-23T15:27:12-05:00
   ([why it did not][tmpfiles-clean]).
   The home drive filled on 2026-12-23;
@@ -118,11 +118,11 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   Dependabot alerts 109 and 110 (`tokio` 0.2 in
   `package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml`) were dismissed as tolerable risk:
   that crate only prefetches a test fixture's `tokio` 0.2 for offline tests.
-- **Filings ready for review:**
+- Filings ready for review:
   `ivpn/desktop-app#719` with pull request `#720`,
   and `evilsocket/opensnitch#1727` with pull request `#1728`.
   A maintainer's reply is the owner's to answer.
-- **Unchanged earlier:**
+- Unchanged earlier:
   branch `fix/a-value-under-the-empty-key-can-be-read-and-deleted` stands unmerged on `origin`;
   `@monochromatic-dev/type-guard-core` is not on npm;
   the unit `github-refusal-watch-20261218` stands in [what to check after the owner's next reboot][next-reboot].
@@ -135,7 +135,7 @@ the others that of 2026-12-25 13:20.
 
 ### Git wrapper and its gate
 
-- **alpha.149 in real use since 2026-12-27 05:04**:
+- alpha.149 in real use since 2026-12-27 05:04:
   one add took 178 s and its removal 80 s on a disk that was 99% busy,
   and AppArmor refused the root helper nothing.
   Its gate was green in every check and the ZFS suite 145 of 145.
@@ -169,7 +169,7 @@ the others that of 2026-12-25 13:20.
   look into the audit log for refusals of the profile `zed`,
   and make one real add:
   that would have shown the fault of alpha.148 at once.
-- **Repairs in the installed release that close with one real use each**:
+- Repairs in the installed release that close with one real use each:
   - an untouched copied file holds no landed worktree (task 244);
   - a typed push asks the remote again when the service moved it meanwhile (task 258);
   - a landed worktree stays only when another unfinished branch was built on its tip,
@@ -181,7 +181,7 @@ the others that of 2026-12-25 13:20.
   - an add typed again after a kill takes its claim from the commit service (task 282),
     and a killed add that went back runs again (task 287);
   - two commands that meet one saved merge finish it (task 298);
-- **To measure with the installed release**:
+- To measure with the installed release:
   - how long build folders wait to be filled (task 121):
     before,
     348 fillings waited 367 s at the median;
@@ -190,7 +190,7 @@ the others that of 2026-12-25 13:20.
     from the new fields of the timing record (tasks 114 and 265):
     before,
     the search for the leave-outs took 18.3 s at the median of 834 adds.
-- **alpha.148 is installed for the account since 2026-12-26 18:59 and as the root handler since 19:01.**
+- alpha.148 is installed for the account since 2026-12-26 18:59 and as the root handler since 19:01.
   ZFS suite 135 of 135;
   two second readers found no order of events that loses work.
   A control of the delegated account fails on every machine at Beam,
@@ -204,7 +204,7 @@ the others that of 2026-12-25 13:20.
   An add at 19:47 took 16 seconds,
   with `node_modules` in 256 packages;
   removing one took 3 seconds.
-- **Real use of alpha.148 until 2026-12-26 23:44**
+- Real use of alpha.148 until 2026-12-26 23:44
   ([the page](../../package/git-policy/cli/doc/which-repairs-real-use-of-0.6.1-alpha.148-has-shown-2026-12-26.md)):
   a build folder is filled in 23 s at the median after a wait of 9 s
   (before:
@@ -251,8 +251,7 @@ the others that of 2026-12-25 13:20.
   or the leftover group is red.
   One test that starts a TypeScript counter was red in two of three whole runs on a rented machine
   and nobody knows why.
-  The Pi starter read every finished run again at each start (108 MB)
-  and one run's whole feed three times a second;
+  The Pi starter read every finished run again at each start (108 MB) and one run's whole feed three times a second;
   since 03:26 the finished runs are remembered one by one (`f7f0d45b43c` on `main`).
   It landed before its tests had run,
   by a fault of the landing script:
@@ -278,12 +277,12 @@ the others that of 2026-12-25 13:20.
   no living Git stands behind it,
   and its bytes are no whole index),
   read and joined for the release after `0.6.1-alpha.149`.
-- **Where an add spends its time**:
+- Where an add spends its time:
   walking the folders 16%,
   the Cargo part 14 to 17%,
   `git ls-files` 13%
   (`keep/add-shares.ts` in this work's scratch folder prints it from the timing records).
-- **What the first adds of alpha.148 showed.**
+- What the first adds of alpha.148 showed.
   Three changes close what that showed,
   for the next release:
   - the plain way brings the ignored files too (task 305,
@@ -363,8 +362,7 @@ the others that of 2026-12-25 13:20.
 - **The release after `0.6.1-alpha.149`** grows on `chore/git-policy-cli-the-accepted-parts-after-149`:
   the leave-out list gone (task 254),
   the bound on open files (task 317),
-  the stale untracked cache (task 320)
-  and the half-written index lock (task 322),
+  the stale untracked cache (task 320) and the half-written index lock (task 322),
   whose whole run goes since 03:36 (unit `accepted-parts-1-6360`).
   Still to join:
   the held commits (tasks 310 and 268),
@@ -392,10 +390,10 @@ the others that of 2026-12-25 13:20.
   that session gets the result.
   The branch that takes `package/environment/launcher` out of the rented machines comes from there too,
   and goes through the same run.
-- **ZFS suites starve each other at Google**:
+- ZFS suites starve each other at Google:
   one suite runs for a whole join,
   never one for each branch of it.
-- **A version with a guard taken out is made only inside a rented machine.**
+- A version with a guard taken out is made only inside a rented machine.
   On 2026-12-26 from 22:27 to 22:37 a worktree of task 312 held one for a red proof
   and used that `mvm` for real:
   it ended at least seven machines of live runs at Beam.
@@ -519,10 +517,10 @@ the others that of 2026-12-25 13:20.
   an early `git ls-tree` size read (about 10 s).
   Not taken up:
   the package repair after the add has returned.
-- **Two small leftovers of issue 7138:**
+- Two small leftovers of issue 7138:
   an add whose restore made or removed a folder is always kept,
   and the wait for a slot record takes 30 seconds when the root store cannot be read.
-- **The push check of `main`.**
+- The push check of `main`.
   Only its job "one status for this commit" names what failed;
   a full check of `3909b2ee04a` started by hand passed on 2026-12-23.
   A cancelled macOS check got no machine from GitHub:
@@ -543,7 +541,7 @@ the others that of 2026-12-25 13:20.
 - **After a landing** check `git worktree list` for leftover `landing-checks-` worktrees;
   a busy clone can be held by a [Buildah overlay][buildah].
 - **Keep reducing the [repeat-build cost](https://github.com/Aquaticats/Monochromatic/issues/7129)**.
-- **IDE inspections:**
+- IDE inspections:
   no tool row provides `rust-analyzer`.
 
 ### Pi driver and Pi
@@ -551,10 +549,10 @@ the others that of 2026-12-25 13:20.
 - **Make the Pi driver tests pass on GitHub** (task 129).
   The last known red case was mended on `main` since 2026-12-25 08:49:28.
   Closes when a GitHub run after that commit names no case of `package/pi-shared/subagent-driver`.
-- **`advisor` tool issue 7293:**
+- `advisor` tool issue 7293:
   a subagent that asks from a script gets a review of its own work since 2026-12-26 01:20.
   Closes after one real use in a session started since.
-- **Beam test results (issue 7132).**
+- Beam test results (issue 7132).
   Leave the issue open until a subsequent Beam run gives a result for each package.
 - **Check the next Beam name refusal** without renting a machine just for the check.
 - **A fresh run for verification** after driver changes,
@@ -581,7 +579,7 @@ the others that of 2026-12-25 13:20.
   A real Podman image build with a look for compilers runs here;
   then the libvirt templates in the same way,
   and the log of the daily update of 2026-12-26 00:37:39.
-- **Daily update failures (issues 7118 and 7119).**
+- Daily update failures (issues 7118 and 7119).
   Both repairs are on `main` since 2026-12-20.
   Issue 7118 closes after a night shows a failed step as an issue with a failing status.
   Issue 7119's cause is open;
@@ -675,8 +673,7 @@ the others that of 2026-12-25 13:20.
   The shared SSH connection to a host outlives the command that opened it (task 324):
   tried for real on the Mac,
   and it lands since 03:41 (unit `land-kept-host-connection-6360`).
-  Then
-  a kept template for the second run,
+  Then a kept template for the second run,
   in the order of [the plan][windows-mac-plan] ([evidence][windows-mac-evidence]).
   `auto` knows both computers on `main` since 2026-12-26 18:01 (`7d14c473234`),
   tried for real on both.

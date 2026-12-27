@@ -130,8 +130,7 @@ and whether it missed anything.
 What it showed:
 
 - The run exited with status zero after 13.5 s and answered as `claude-opus-5-5`.
-- Its reply opened
-  "I'm the Advisor,
+- Its reply opened "I'm the Advisor,
   an independent reviewer for the primary agent.
   I don't do its task."
 - It named the agent's last action correctly and listed what the agent did against its instructions.
@@ -180,8 +179,7 @@ with `CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1` in the calling session's environment a
 - The session's first record was a call to `mcp__advisor__advisor` with a `question`,
   with no `ToolSearch` before it.
 - The reviewer exited with status zero after 37 s and answered as `claude-fable-5-2`.
-- Its reply opened
-  "**Verdict:**
+- Its reply opened "**Verdict:**
   commit to the single `find … -delete`;
   your plan is sound,
   with three fixes to make first."
@@ -553,8 +551,7 @@ it ran out of memory on a 4 GB heap after 24 seconds and found nothing.
   records of the conversation itself
   (`assistant`,
   `user` and `attachment` records,
-  whose first key is `parentUuid`)
-  were about two thirds of the bytes and numbered about 760,000;
+  whose first key is `parentUuid`) were about two thirds of the bytes and numbered about 760,000;
   `api-request-blob` records were a tenth of the bytes,
   `data-flow-records` nine in a hundred and `api-request` four in a hundred.
 
@@ -641,8 +638,7 @@ Before the mend the same run ended out of memory after 24 seconds.
 
 Read again on 2026-12-20 after the owner rejected forking:
 
-- Probe one's fork closed with
-  "I have no tool results to report for the probe,
+- Probe one's fork closed with "I have no tool results to report for the probe,
   so I can't give you its output."
 - Probe two's safe-mode fork closed with
   "That means I couldn't repeat the probe result word for word as the original task asked."

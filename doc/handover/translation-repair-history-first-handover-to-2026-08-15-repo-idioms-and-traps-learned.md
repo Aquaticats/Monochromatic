@@ -71,8 +71,8 @@ and the stop condition in the index applies.
   So an interactive sol review in a visible window is something to launch while the user is AWAKE;
   overnight,
   run `pi --print` into a file and read the file.
-- **A background command's exit code reports its LAST stage,
-  not the task's.**
+- A background command's exit code reports its LAST stage,
+  not the task's.
   A verification pipeline ending in `... | rg 'FAIL' || echo 'no failures'`
   exits 0 whether the suite passed or the lint failed,
   because `rg` finding nothing and `echo` succeeding are what the shell reports.
@@ -83,8 +83,8 @@ and the stop condition in the index applies.
   found the next morning by opening the captured output instead of the notification.
   Read the captured file for the `Found N warnings and N errors` line and the suite's own FAIL count;
   never accept the wrapper's exit code as the verdict.
-- **`test:unit` alone tests the PREVIOUS BUILD,
-  and `lint:types` reads it too.**
+- `test:unit` alone tests the PREVIOUS BUILD,
+  and `lint:types` reads it too.
   Every `*.unit.test.ts` here imports `../dist/final/node/index.mjs`,
   the built bundle,
   not the source beside it.

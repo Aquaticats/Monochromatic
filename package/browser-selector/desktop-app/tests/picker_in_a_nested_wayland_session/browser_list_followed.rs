@@ -250,8 +250,7 @@ fn show_and_close(
 }
 
 /// What:
-///     `folder` with one `profiles.ini` profile whose folder has a `compatibility.ini`
-///     naming `installation`.
+///     `folder` with one `profiles.ini` profile whose folder has a `compatibility.ini` naming `installation`.
 /// Why:
 ///     Firefox profiles are read from `profiles.ini` and their platform from `compatibility.ini`.
 fn write_a_profile(
@@ -646,8 +645,7 @@ fn firefox_profile_changes_in_both_folders_and_a_group_reach_the_next_window() {
 
 /// What:
 ///     A Helium profile added,
-///     renamed and removed in `Local State`
-///     shows in the next window.
+///     renamed and removed in `Local State` shows in the next window.
 /// Why:
 ///     Helium's profile list is one source of the picker's rows.
 ///
@@ -713,8 +711,7 @@ fn helium_profile_changes_reach_the_next_window() {
 }
 
 /// What:
-///     Firefox's own database files and files made and renamed in the home and configuration folders
-///     cause no reading,
+///     Firefox's own database files and files made and renamed in the home and configuration folders cause no reading,
 ///     and a change to `compatibility.ini` after them does.
 /// Why:
 ///     A running Firefox writes its databases all day and a desktop writes its configuration folder;
@@ -806,8 +803,7 @@ fn running_firefox_and_desktop_files_cause_no_reading() {
 /// What:
 ///     A burst of changes to `compatibility.ini`,
 ///     to a profile group's database,
-///     to `profiles.ini` and to Helium's `Local State`
-///     each causes exactly one reading.
+///     to `profiles.ini` and to Helium's `Local State` each causes exactly one reading.
 /// Why:
 ///     Every named source must still be recognized after the path filter was narrowed to exact names.
 ///

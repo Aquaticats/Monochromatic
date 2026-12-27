@@ -95,20 +95,20 @@ Nothing was filed,
 and this record makes no recommendation to file.
 A search of `roddhjav/apparmor.d` for "hid udev security key" found no report.
 
-1.  **Upstream's fault:**
+1.  Upstream's fault:
     yes,
     the abstraction is meant to allow security keys.
-2.  **Can upstream fix it:**
+2.  Can upstream fix it:
     yes,
     with one line in `devices-u2f`.
-3.  **Supported use:**
+3.  Supported use:
     yes,
     the abstraction says it allows access to U2F devices.
-4.  **Contributions welcome:**
+4.  Contributions welcome:
     not checked.
-5.  **Likely to be fixed:**
+5.  Likely to be fixed:
     not checked.
-6.  **Prototype:**
+6.  Prototype:
     the same line works in the local file.
     It was not tried in the abstraction,
     nor with a profile that ships upstream:

@@ -69,8 +69,7 @@ Times below are the emulator's UTC times.
   sha256 `6b90ad0a686075315a034e118e2718fbc094d427f0336111a9ca88d9d7334a5c`.
   Its package is `dev.monochromatic.musicplayer`.
 - The library was scanned with `content call --uri content://media --method scan_volume --arg external_primary`.
-  MediaStore held four film rows in `external/video/media` (video/webm and video/x-matroska) and
-  14 audio rows,
+  MediaStore held four film rows in `external/video/media` (video/webm and video/x-matroska) and 14 audio rows,
   the two `.mka` songs among them,
   in `external/audio/media`.
 
@@ -115,8 +114,7 @@ without choosing a folder.
 
 What I saw:
 the library showed 14 tracks in the two folders,
-and in `Melodic Reels` only
-01 Amber Lane,
+and in `Melodic Reels` only 01 Amber Lane,
 02 Cinder Waltz,
 04 Quiet Harbor,
 08 Glass Meadow and 09 Evening Train.
@@ -192,8 +190,7 @@ tap row `05 Silent Reel` (H.264 video only,
 no audio track) while another track played.
 
 What I saw:
-the in-app message said
-`Could not play 05 Silent Reel.mkv.` / `Its file could not be opened.`
+the in-app message said `Could not play 05 Silent Reel.mkv.` / `Its file could not be opened.`
 and the previous track went on.
 The log said `native load failed (code -2)` and `could not open a file to measure it ... cause=unsupported: no audio track`.
 After the notification permission was granted,
@@ -289,7 +286,7 @@ not new to films.
 
 ## Memory and processor time beside ordinary songs
 
-**Written by Claude**:
+Written by Claude:
 single runs on a debug build on an emulator,
 not interleaved,
 with no synthetic load;

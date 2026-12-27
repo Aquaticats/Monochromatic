@@ -40,26 +40,54 @@ pub mod showing_characters_nobody_can_see;
 
 /// What:
 /// Runs the command line and returns its exit status.
+/// `typed` is what was written after the program name.
 /// Why:
 /// `main` only calls this,
 /// and tests can call it without starting a process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runCli(cli: Cli): number
+/// function runCli(cli: Cli, typed: string[]): number
 /// ```
-pub fn run_cli(cli: Cli) -> Result<i32, String> {
+pub fn run_cli(
+    cli: Cli,
+    typed: &[std::ffi::OsString],
+) -> Result<i32, String> {
+    if let Err(problem) =
+        doing_what_is_asked::offering_to_every_shell::offer_when_a_person_uses_a_command(typed)
+    {
+        eprintln!("folder-variables: {problem}");
+    }
     return match cli.command {
-        Command::Hook {
-            shell: shell_name,
+        Command::Init {
+            shell: None,
+            every_shell: true,
+            ..
+        } => doing_what_is_asked::offering_to_every_shell::every_shell(),
+        Command::Init {
+            shell: None,
+            no_shell: true,
+            ..
+        } => doing_what_is_asked::offering_to_every_shell::no_shell(),
+        Command::Init {
+            shell: None,
+            ..
+        } => doing_what_is_asked::offering_to_every_shell::offer_to_every_shell(),
+        Command::Init {
+            shell: Some(shell_name),
+            ..
         } => {
             let Some(shell) = shells::shell_from_name(&shell_name) else {
                 return Err(format!(
-                    "there is no hook for shell \"{shell_name}\"; use bash, zsh, fish or pwsh"
+                    "there is no shell named \"{shell_name}\"; use bash, zsh, fish or pwsh"
                 ));
             };
-            print!("{}", shells::hook_text(shell));
-            Ok(0)
+            if std::io::stdout().is_terminal() {
+                doing_what_is_asked::offering_to_every_shell::explain_the_line(shell)
+            } else {
+                print!("{}", shells::hook_text(shell));
+                Ok(0)
+            }
         }
         Command::Doctor => doing_what_is_asked::doctor::doctor(),
         Command::Apply {
@@ -75,6 +103,19 @@ pub fn run_cli(cli: Cli) -> Result<i32, String> {
         }
     };
 }
+
+/// Import whether standard output is a terminal.
+/// What:
+/// `IsTerminal::is_terminal` tells whether a person reads what is printed.
+/// Why:
+/// `init SHELL` prints the hook itself when a start file calls it,
+/// and explains the line when a person types it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `process.stdout.isTTY`.
+/// ```
+use std::io::IsTerminal;
 
 /// Import the command-line type.
 /// What:

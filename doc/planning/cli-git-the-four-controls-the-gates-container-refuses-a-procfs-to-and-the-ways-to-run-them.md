@@ -118,8 +118,8 @@ its bounds,
 or where the gate runs,
 each stated as the project's own:
 
-**The gate's containers are built from CachyOS `latest`,
-by CPU level.**
+The gate's containers are built from CachyOS `latest`,
+by CPU level.
 `doc/decision/container-base-distro.md`,
 section "Decision":
 containers this repo builds start from the newest CachyOS image the building host's CPU can run,
@@ -132,8 +132,8 @@ What follows for the four controls:
 the gate's suite image is a CachyOS one,
 so the `podman` the machine runs is not from the distribution and the image's own programs are Arch ones.
 
-**The gate's suite and Clippy containers run under four bounds,
-and the bound values are measured.**
+The gate's suite and Clippy containers run under four bounds,
+and the bound values are measured.
 `doc/planning/git-policy-cli-cachyos-test-containers.md`,
 section "The bound on each check" and the two measured-bound sections before "What is left":
 the gate's checks get one hour each,
@@ -151,8 +151,8 @@ so the suite's container is started with
 (`package/container-limit/core/src/index.ts`,
 `containerLimitArguments`).
 
-**The gate's whole suite runs on a rented machine,
-one command per run.**
+The gate's whole suite runs on a rented machine,
+one command per run.
 `doc/decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md`,
 section "No unit,
 no review,
@@ -170,8 +170,8 @@ the gate's container is on a machine a round made and destroys,
 never on this workstation's engine,
 and never on a GitHub runner.
 
-**The four everyday rented actions and the gate both rent their machines through `mvm`,
-on OVHcloud.**
+The four everyday rented actions and the gate both rent their machines through `mvm`,
+on OVHcloud.
 `doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
 section "The decision":
 a machine is billed by the second and found by `mvm`'s name prefix inside one Public Cloud project.
@@ -187,7 +187,7 @@ What follows:
 a way that needs another machine has one provider to rent it from,
 and a way that needs another image has the catalogue that provider publishes.
 
-**A destroyed machine's label may stay in evidence.**
+A destroyed machine's label may stay in evidence.
 `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
 section "A destroyed machine's label may stay in evidence":
 a machine that no longer exists may be named,
@@ -196,7 +196,7 @@ What follows for this page:
 every machine this page measured was destroyed before the page was committed,
 and the evidence folder names none of them by label.
 
-**A control that needs a facility fails unless the run acknowledges its absence.**
+A control that needs a facility fails unless the run acknowledges its absence.
 `doc/decision/cli-git-strace-controls-fail-unless-the-absence-is-acknowledged.md`,
 section "Answer":
 on a run without `strace` the control fails,
@@ -208,8 +208,8 @@ the way the record calls "state the absence" is the shape this project has alrea
 and its cost is the same both times:
 the control stops proving anything on that machine.
 
-**The gate's images are CachyOS ones and the gate is a local task,
-not a CI job.**
+The gate's images are CachyOS ones and the gate is a local task,
+not a CI job.
 `doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md`,
 section "Read from the owner's later words on 2026-11-29:
 the hold no longer binds work outside the ZFS route (veto open)":
@@ -481,7 +481,8 @@ each designed until a disqualifying problem surfaced or none did.
 
 ### The programs and services the repository already runs
 
-**The gate on this workstation's engine.**
+#### The gate on this workstation's engine
+
 The gate has a local task,
 `native:test:container`,
 and this workstation's engine is rootless,
@@ -498,7 +499,8 @@ and it is the state the project left behind when it moved the gate to a rented m
 section "Demanding work goes to rented machines"),
 so taking it back would undo a decision and put a 963-second suite on the machine every round shares.
 
-**The gate on a GitHub-hosted runner.**
+#### The gate on a GitHub-hosted runner
+
 `doc/decision/ci-provider.md` and `doc/decision/releases-run-in-ci.md` decide that releases run in CI,
 and `.github/workflows` holds no gate job.
 A runner's kernel is a 6.x Azure kernel
@@ -510,7 +512,8 @@ Status:
 it falls for the same reason as way R3 without the exemption,
 and it is a bigger change than any way above.
 
-**The gate on a machine of the provider's own bare-metal range.**
+#### The gate on a machine of the provider's own bare-metal range
+
 The provider's catalogue prices bare-metal servers beside the instances `mvm` rents,
 and a bare-metal server boots whatever the project installs,
 including a kernel with the exemption.
@@ -519,16 +522,16 @@ it stands,
 and its cost is a monthly bill where the gate now costs 0.307985 CAD an hour for the one whole gate this record measured,
 and a preparation the project has never run.
 
-**The ZFS guest recipe's arm runner.**
+#### The ZFS guest recipe's arm runner
+
 `package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts` runs a suite inside a guest,
 with `--guest-image` for a catalogue image and `--image` for a template.
 Status:
 it is the runner that already runs a suite on a rented machine of a chosen image,
 so it is a precedent for the way below and not a way of its own.
 
-**`podman` machine,
-`krun`,
-`qemu` inside the gate's machine.**
+#### `podman` machine, `krun`, `qemu` inside the gate's machine
+
 A container cannot create a user namespace whose uid map it may write in the gate's arrangement,
 but a virtual machine's kernel is that machine's own,
 and a nested VM would boot a kernel the project chose.
@@ -600,8 +603,8 @@ which is why `mvm push` and `mvm exec` reach a Fedora guest at all.
 
 ### The four further ways, designed until one problem ended each or none did
 
-**Way W1:
-a bare-metal machine of the provider's own range.**
+Way W1:
+a bare-metal machine of the provider's own range.
 How it works:
 the gate's machine is a bare-metal server the provider rents by the month;
 the round installs the distribution and a kernel with the exemption,
@@ -616,9 +619,9 @@ plus a preparation the project has never run.
 It stands,
 and it is not ranked because it delivers nothing the ranked ways do not deliver for a gate.
 
-**Way W2:
+Way W2:
 an image of the project's own,
-made the way `mvm` makes its templates.**
+made the way `mvm` makes its templates.
 How it works:
 a round bakes a qcow2 image with a kernel that carries the exemption and the guest agent a template needs,
 and uploads it to the provider's project as a private image;
@@ -641,9 +644,9 @@ the gate prints its own line naming the image and the kernel it booted,
 and the four print their own lines inside a container of the gate's bounds.
 This is the way the record's own third way names as its second half.
 
-**Way W3:
+Way W3:
 the four on the rented machine itself,
-outside any container.**
+outside any container.
 How it works:
 one step of the gate runs the four by name in the tree the call already pushed,
 with the machine's own `/proc`,
@@ -656,9 +659,9 @@ and the step needs the crate's test binary built on the machine.
 It stands,
 and it is ranked.
 
-**Way W4:
+Way W4:
 the four where the exemption exists,
-beside a gate that states their absence.**
+beside a gate that states their absence.
 How it works:
 a local task runs exactly the four on this workstation,
 whose `7.3.6-3-cachyos` carries the exemption,
@@ -863,13 +866,13 @@ So the archive a machine of that image can reach offers newer 7.0.x builds than 
 A reason below is one of three things,
 and the grade is written beside it:
 
-- **measured**:
+- measured:
   by a command whose output is in this page's evidence folder,
   or by a record this page names;
-- **read**:
+- read:
   from a named source at a named version,
   which for this repository means a path and a line;
-- **inferred**:
+- inferred:
   from the shape of the code or of the provider's offering,
   with no measurement of it.
 
@@ -882,8 +885,8 @@ are stated and never decide a place.
 
 ### The ranking, with every reason
 
-1. **A container that runs the four controls with the gate's bounds plus `--security-opt unmask=ALL`,
-   with no capability added.**
+1. A container that runs the four controls with the gate's bounds plus `--security-opt unmask=ALL`,
+   with no capability added.
    It delivers a container whose `/proc` carries no overmount,
    so the restricted mount the four make succeeds,
    on the gate's own image and on both kernels this page measured
@@ -905,9 +908,9 @@ are stated and never decide a place.
    measured:
    the knob read `0` after a `native:rented:test` call,
    `machine-ubuntu-26-04-knob-and-package-log.out`).
-2. **The four run on the rented machine itself,
+2. The four run on the rented machine itself,
    outside the container,
-   as a step of the gate.**
+   as a step of the gate.
    It delivers the four running today,
    on the kernel the gate's machine boots,
    with no start option changed
@@ -928,9 +931,9 @@ are stated and never decide a place.
    measured:
    the fixture root is a `--tmpfs` the gate's start makes,
    `bin/native-gate-fixture-root.ts`).
-3. **A kernel that carries the exemption,
+3. A kernel that carries the exemption,
    taken from the catalogue or from the image's own archive,
-   with the gate stating the absence until one is found.**
+   with the gate stating the absence until one is found.
    It delivers the four running with the container's reach unchanged,
    which no other way here does.
    It delivers nothing today:
@@ -943,9 +946,9 @@ are stated and never decide a place.
    and it ranks above way 4 because the wait costs one constant and no new pipeline (read:
    `bin/native-rented-gate-machine-image.ts`,
    `RENTED_GATE_GUEST_IMAGE`).
-4. **An image of the project's own,
+4. An image of the project's own,
    with a newer kernel,
-   uploaded to the provider's catalogue.**
+   uploaded to the provider's catalogue.
    It delivers the four running with the container's reach unchanged,
    on a kernel the project chooses and can name.
    It gives up the catalogue's own userland,
@@ -959,9 +962,9 @@ are stated and never decide a place.
    *It ranks below way 3 because way 3 asks one constant of the code the gate has,
    where way 4 asks a pipeline the project would have to build and keep,*
    and above way 5 because it keeps the four in the gate's container at all.
-5. **The four run here,
+5. The four run here,
    on this workstation's kernel,
-   beside a gate that states their absence.**
+   beside a gate that states their absence.
    It delivers the four running today,
    on the one kernel in this account that was measured to carry the exemption
    (`7.3.6-3-cachyos`,
@@ -983,7 +986,7 @@ are stated and never decide a place.
    no measurement of which kernels the project's users run exists).
    *It ranks below way 4 because way 4 keeps the proof inside the release's own machine,
    and above way 6 because it proves the four somewhere.*
-6. **State the absence and prove the four nowhere.**
+6. State the absence and prove the four nowhere.
    It delivers a green gate.
    It gives up the four entirely,
    which the printed line only makes visible
@@ -993,7 +996,7 @@ are stated and never decide a place.
 
 ### The ways that fall, and the measurement that ends each
 
-- **The engine's own AppArmor profile left on.**
+- The engine's own AppArmor profile left on.
   The user namespace is made and the profile refuses the first mount of the control's own,
   `unshare: cannot change root filesystem propagation: Permission denied`,
   which is the refusal 68 controls of the crate already answer
@@ -1003,7 +1006,7 @@ are stated and never decide a place.
   read:
   `bin/native-rented-gate-images.ts`,
   `containerBoundsOf`).
-- **Rootless engine on the gate machine (the record's way 4):**
+- Rootless engine on the gate machine (the record's way 4):
   the refusal is the kernel's and the engine's,
   and a rootless engine's mode changes neither of them
   (measured:
@@ -1014,7 +1017,7 @@ are stated and never decide a place.
   read:
   the troubleshooting record's section "The kernel restricts a procfs mount in a user namespace").
   It also costs three preparations the record names.
-- **A looser start option or a procfs at another path (the record's way 5):**
+- A looser start option or a procfs at another path (the record's way 5):
   each variant was measured by the troubleshooting record's round,
   and this page adds one:
   `--cap-add=SYS_ADMIN` alone reaches the mount and is refused there
@@ -1022,8 +1025,8 @@ are stated and never decide a place.
   `machine-ubuntu-26-04-arms-of-the-container-options.out`,
   arm K2,
   `mount: /proc: fsmount() failed: VFS: Mount too revealing.`).
-- **`--security-opt unmask=ALL` alone,
-  on a machine whose preparation has not run:**
+- `--security-opt unmask=ALL` alone,
+  on a machine whose preparation has not run:
   it does not make the four run,
   because the container's user namespace is refused before any mount
   (measured:
@@ -1032,8 +1035,8 @@ are stated and never decide a place.
   `unshare: write failed /proc/self/uid_map: Operation not permitted`).
   On the machine the gate prepares the same option does make them run,
   which is why it is the first way of the ranking and not one that falls.
-- **Unmasking only `/proc/sys` and `/proc/sysrq-trigger`,
-  which would give up less:**
+- Unmasking only `/proc/sys` and `/proc/sysrq-trigger`,
+  which would give up less:
   the restricted mount is still refused
   (measured:
   `machine-ubuntu-26-04-what-unmasking-two-paths-reaches.out`,
@@ -1044,7 +1047,7 @@ are stated and never decide a place.
   `/proc/acpi`,
   `/proc/scsi`,
   `/proc/interrupts` and `/proc/latency_stats` are what the kernel counts.
-- **A rewrite of three of the four so they read the container's own `/proc` rather than mounting one:**
+- A rewrite of three of the four so they read the container's own `/proc` rather than mounting one:
   it stands for the pin control and the writer control,
   whose numbers the container's own table carries in each process's `NSpid` line,
   and it falls for the commit control,
@@ -1104,9 +1107,9 @@ and no release is gated on a green suite.
 The options,
 best first:
 
-**Option A (Recommended):
+Option A (Recommended):
 a container that runs only those four controls,
-started with the gate's own bounds plus `--security-opt unmask=ALL`.**
+started with the gate's own bounds plus `--security-opt unmask=ALL`.
 How it works:
 the gate's suite container starts as it does today;
 a second container,
@@ -1154,10 +1157,10 @@ with `unmask=ALL` the restricted mount and a full procfs both succeed,
 with the gate's options as they stand today neither does,
 and without the preparation's sysctl the user namespace itself is refused.
 
-**Option B:
+Option B:
 run the four on the rented machine itself,
 outside the container,
-as a step of the gate before the suite.**
+as a step of the gate before the suite.
 How it works:
 the gate's program gains one step that runs those four by name in the tree it already pushed to the machine,
 with the machine's own `/proc`,
@@ -1176,9 +1179,9 @@ Measured on 2026-12-02:
 each of the four passes on a machine of the gate's image,
 run outside any container.
 
-**Option C:
+Option C:
 take a kernel that carries the exemption,
-and let the gate print the four as not run until one exists.**
+and let the gate print the four as not run until one exists.
 How it works:
 the gate's machine keeps its image;
 when the provider's catalogue publishes an image whose kernel carries the exemption,
@@ -1202,8 +1205,8 @@ the image's own archive offers `7.0.0-44.44`,
 still the 7.0 series,
 and no catalogue image measured carries the exemption.
 
-**Option D:
-build the project's own image with a newer kernel and boot it from the provider's catalogue.**
+Option D:
+build the project's own image with a newer kernel and boot it from the provider's catalogue.
 How it works:
 a round bakes a disk image with a kernel that carries the exemption,
 uploads it to the provider as a private image,
@@ -1222,9 +1225,9 @@ and the four print their own lines inside the container.
 Not measured:
 no such image was built or booted.
 
-**Option E:
+Option E:
 run the four here on this workstation,
-and let the gate print them as not run.**
+and let the gate print them as not run.
 How it works:
 a local step runs exactly those four on this workstation's kernel,
 which carries the exemption,
@@ -1238,8 +1241,8 @@ and a proof on a rolling desktop kernel rather than on a release kernel.
 One example:
 the local step prints the four controls' own lines and the gate's log prints four lines naming their absence.
 
-**Option F:
-state their absence and prove them nowhere.**
+Option F:
+state their absence and prove them nowhere.
 How it works:
 the four print one line each and pass under an acknowledgement the gate sets.
 What it stores for good:
@@ -1283,10 +1286,10 @@ whose claim is that a client reads a procfs holding no `/proc/sys`.
 
 This is separable from Question 1 and can be answered in either order.
 
-**Option 2A (Recommended):
+Option 2A (Recommended):
 the four print one line each and pass,
 under a variable the gate sets,
-and the line is removed when the chosen way lands.**
+and the line is removed when the chosen way lands.
 How it works:
 each of the four asks whether its mount succeeded,
 prints `CONTROL NOT RUN` naming the refusal when it did not,
@@ -1301,8 +1304,8 @@ which a person reads from the four lines.
 One example:
 today's gate log holds four `CONTROL NOT RUN` lines and one summary line saying the suite passed.
 
-**Option 2B:
-`main` keeps reading red on those four until the chosen way lands.**
+Option 2B:
+`main` keeps reading red on those four until the chosen way lands.
 How it works:
 nothing changes;
 every gate on `main` fails those four.
@@ -1322,23 +1325,23 @@ and taking 2B does not either.
 
 ### What nobody measured
 
-- **Whether the four controls pass in a gate container that has `unmask=ALL`.**
+- Whether the four controls pass in a gate container that has `unmask=ALL`.
   This page measured the restricted mount and a full procfs succeeding in such a container,
   on three kernels,
   not the four controls running in it.
   Bears on the pair A above B:
   the mount is the four's first act,
   and the four's own run is one step past it.
-- **Whether `7.0.0-44.44`,
+- Whether `7.0.0-44.44`,
   the newest kernel the image's own archive offers,
-  carries the exemption.**
+  carries the exemption.
   This page installed that build and ran the arms on it,
   and the mounting was refused there exactly as on `7.0.0-28-generic`
   (`machine-ubuntu-26-04-upgraded-kernel-arms.out`),
   so the exemption is in neither 7.0 build the image's archive offers.
   Bears on the pair B above C.
-- **Whether a Ubuntu point release beyond `7.0.0-44.44` carries it,
-  and whether any other catalogue image does.**
+- Whether a Ubuntu point release beyond `7.0.0-44.44` carries it,
+  and whether any other catalogue image does.
   Debian 12 and 13,
   Rocky 9 and 10,
   and Alma 9 and 10 were not measured;
@@ -1347,11 +1350,11 @@ and taking 2B does not either.
   so the only newer kernel measured is Fedora 43's `7.1.5`,
   which refuses.
   Bears on the pair B above C.
-- **Whether an image the project built could be booted by the provider.**
+- Whether an image the project built could be booted by the provider.
   No such image was built,
   uploaded or booted.
   Bears on the pair C above D.
-- **What a gate costs with a second container.**
+- What a gate costs with a second container.
   One whole gate was measured at 1,494 seconds on a machine a `checks` call had prepared
   (read:
   the record,
@@ -1360,7 +1363,7 @@ and taking 2B does not either.
   and the second container's own start was not measured inside a gate.
   Bears on nothing in the ranking,
   and a person choosing A wants it.
-- **Whether the four controls pass in a gate container that has `unmask=ALL`.**
+- Whether the four controls pass in a gate container that has `unmask=ALL`.
   This page measured the restricted mount and a full procfs succeeding in such a container,
   on three kernels,
   not the four controls running in it.

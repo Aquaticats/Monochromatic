@@ -1075,8 +1075,7 @@ so the fixture test in the runbook repeats these):
 - Before the 860 is mounted:
   a dangling link answers "No such file or directory",
   but a command that creates parents
-  through it (`mkdir --parents ~/Monochromatic/x`) creates `/var/mnt/encrypted/Monochromatic/x` on the
-  NVMe,
+  through it (`mkdir --parents ~/Monochromatic/x`) creates `/var/mnt/encrypted/Monochromatic/x` on the NVMe,
   hidden by the mount later.
 - Canonical path changes for every program that resolves links:
   the wrapper (`canonicalize`),

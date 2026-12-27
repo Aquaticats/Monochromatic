@@ -406,7 +406,7 @@ From lines 8336 to 8377 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **Release `0.6.1-alpha.41`**
+- Release `0.6.1-alpha.41`
   (pass 52):
   published 07:57:03,
   installed 07:58:14
@@ -416,7 +416,7 @@ moved verbatim on 2026-11-23:
   (log `~/temp/agent/gate/gpc-gate-wrapper-next-alpha-on-d28b29240c-20261115T075908-0500.log`;
   its verdict is waited for in the background).
   The fuzz sidecar's type check on `main` exited 0 at 07:59:48.
-- **The sample commit took 5,612 ms**
+- The sample commit took 5,612 ms
   (5,577 ms in its timing line,
   4,706 of them waiting for the service's answer),
   where the five installs before took 1,366 to 2,452 ms.
@@ -429,7 +429,7 @@ moved verbatim on 2026-11-23:
   3,628 ms later;
   the batch was formed at 14.428.
   The same span in the two starts before was 106 ms (47 records) and 40 ms (13 records).
-- **Read on `main`**
+- Read on `main`
   (`service/service_server.rs`,
   the lines before that log line):
   on the landing thread,

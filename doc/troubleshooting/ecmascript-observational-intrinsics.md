@@ -375,17 +375,17 @@ Its contract must name `JSON.stringify` and every parameter whose reachable hook
 
 ### Upstream filing decision
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No. The observed behavior is required ECMAScript semantics.
-- **Can upstream fix it?**
+- Can upstream fix it?
   No applicable defect exists;
    removing hook dispatch would change JavaScript behavior.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   The specification supports the runtime operations,
    not static effect analysis.
-- **Will they likely fix it?**
+- Will they likely fix it?
   Not applicable because the algorithms are behaving as specified.
-- **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
   No upstream fix is appropriate.
    The consumer-side exact intrinsic catalog is the verified remedy.
 

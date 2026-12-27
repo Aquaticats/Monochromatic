@@ -43,7 +43,7 @@ which were left as historical style comparisons.
 
 ## Support files (not designs)
 
-- **artists.js**:
+- artists.js:
   1,250 generated folder names plus helpers (`bucketOf`,
    `LETTERS`,
   `scriptOf`,
@@ -54,21 +54,19 @@ which were left as historical style comparisons.
    Greek,
    Hangul),
   real libraries are not Latin-only.
-   **Use this in every folder demo.**
+   Use this in every folder demo.
    Forgetting the scale rule has caused six rejections.
-- **buckets.js**:
+- buckets.js:
   `railFor(names)` builds the adaptive rail (D28):
    only writing systems present get a section;
    cells are single letters / kana rows.
    It deliberately does **no** sub-letter splitting,
   that was killed (D17).
-- **support.js**:
+- support.js:
   generated Design Component runtime.
-   Never edit it to change what a candidate
-  renders;
+   Never edit it to change what a candidate renders;
    it was edited once so its React,
-   ReactDOM and Babel builds load from
-  `vendor/` instead of a content delivery network,
+   ReactDOM and Babel builds load from `vendor/` instead of a content delivery network,
    which `vendor/README.md` describes.
 
 ---
@@ -233,32 +231,32 @@ Current and ordinary titles share x=1107 at native resolution,
 proving equal text width.
 Each row then combines cues without relying solely on color or shape:
 
-- **T1,
-  explicit label:**
+- T1,
+  explicit label:
    bold title plus bold `Playing` text in the existing supporting line.
-- **T2,
-  accent:**
+- T2,
+  accent:
    primary-colored bold title.
-- **T3,
-  soft container:**
+- T3,
+  soft container:
    neutral `surfaceContainerLow` row plus bold title.
-- **T4,
-  outlined row:**
+- T4,
+  outlined row:
    primary rounded boundary plus bold title.
 
 The separate Open-action columns retain the folder icon and explicit `Open` label while adding a button container:
 
-- **O1,
-  filled:**
+- O1,
+  filled:
    primary fill with contrasting icon and label.
-- **O2,
-  tonal:**
+- O2,
+  tonal:
    secondary-container fill with contrasting icon and label.
-- **O3,
-  elevated:**
+- O3,
+  elevated:
    elevated surface container with primary icon and label.
-- **O4,
-  outlined:**
+- O4,
+  outlined:
    outline boundary with neutral icon and label.
 
 Prototype commits `e4f9d9484` and `4cae242a7` implement the corrected four-by-four matrix.
@@ -288,7 +286,7 @@ tonal is calmer;
 elevation is subtle on the flat app bar;
 the outlined boundary is weakest.
 
-**Selected:**
+Selected:
 3B.
 T3 uses the soft neutral row container plus bold current title;
 O2 uses the tonal folder `Open` button.
@@ -299,19 +297,19 @@ This supersedes the recommendation for 1A without changing the settled transport
 Three native full-device captures keep the chosen `1c` tonal structure and `3a` neutral metadata treatment.
 They differ only in the two plausible separator colors:
 
-- **divider-a:**
+- divider-a:
    white 1dp line between the letter rail and folder names;
    tonal-gray 24dp center spacer.
    This is the unaccepted first interpretation.
-- **divider-b:**
+- divider-b:
    `outlineVariant` rail line;
    white center spacer.
    Recommended because it changes the prominent vertical separator while retaining a visible rail boundary.
-- **divider-c:**
+- divider-c:
    rail line and center spacer both white.
    This covers both readings but leaves neither boundary visibly drawn.
 
-**Verdict:**
+Verdict:
 D2,
 plus the 16dp horizontal picker/transport divider marked in the annotated screenshot
 the user supplied outside the repository at `~/Pictures/Screenshots/Screenshot_20260904_191909.png`
@@ -812,28 +810,28 @@ see open-questions.md #3).
 ## Superseded: keep for reference, do not build on
 
 ### Wrong-aspect fold layouts (all drawn in a landscape frame; the inner display is square)
-- **fold-a**:
+- fold-a:
   single-column folder sidebar;
    contradicted the wrapped-target decision.
-- **fold-b**:
+- fold-b:
   one column,
    just bigger:
    same code path as the phone,
    with the deck given more room and the picker staying an overlay.
-- **fold-c**:
+- fold-c:
   hinge-aligned halves:
    the deck sits in the left half and the track list in the right half,
    with a 24px seam strip between them.
-- **fold-d**:
+- fold-d:
   static list-detail layout demo with a 400dp folder pane and the jump strip inside the pane.
-- **fold-e**:
+- fold-e:
   static stacked layout demo with folders above tracks.
   Both load folder names from `artists.js` and expose no fold-state control or prop beyond `$preview`.
-- **fold-f**:
+- fold-f:
   seam gutter introduced,
    controls left / tracks right,
    quiet left half.
-- **fold-g**:
+- fold-g:
   folder grid fills the left half,
    deck moved bottom-right.
   fold-f and fold-g were the real O2 comparison and that comparison is void at the wrong aspect;
@@ -847,33 +845,33 @@ see open-questions.md #3).
    cover-a/cover-b are their resized descendants.
 
 ### Moot: the question was already answered elsewhere
-- **o6-a**:
+- o6-a:
   end of folder:
    playback stops,
    Play again / Pick another folder.
-- **o6-b**:
+- o6-b:
   end of folder:
    rolls into the next folder with a next chip.
   Both moot:
    the mode control (Repeat / In order / Shuffle folder / Shuffle all) already determines end-of-folder behaviour.
 
 ### Mode control explorations
-- **mode-a**:
+- mode-a:
   detached pills,
    wrapping.
-- **mode-b**:
+- mode-b:
   alternative detached treatment.
-- **mode-d**:
+- mode-d:
   connected button group in one row and wrapped to a grid,
    with the outlined segmented button shown beneath for comparison.
    **Superseded by D1 (revised 2026-09-08)**.
 
 ### Historical folder picker explorations, superseded by D17 and D31
-- **picker-a**:
+- picker-a:
   letter section rows.
-- **picker-b**:
+- picker-b:
   the jump strip (the direction that won).
-- **picker-c**:
+- picker-c:
   persistent sidebar.
 - **picker-d**,
    **picker-e**,
@@ -884,7 +882,7 @@ see open-questions.md #3).
   read them before rebuilding unf-a.
 
 ### Row treatments (two-line won)
-- **rows-a**:
+- rows-a:
   single line.
    **rows-b**:
   columnar.
@@ -892,42 +890,41 @@ see open-questions.md #3).
   two line (won).
 
 ### Design-generation comparison (MD3 baseline won)
-- **md1**:
+- md1:
   Material 1 era.
    **md2**:
   Material 2.
    **md3**:
   MD3 baseline (won).
-- **md3-expressive**:
+- md3-expressive:
   MD3 Expressive:
    asymmetric radii,
    heavier type,
    larger controls.
    Rejected for spending vertical space on personality.
-- **md3-hybrid**:
+- md3-hybrid:
   MD3 baseline with selected Expressive touches.
 
 ### Identity explorations (MD3 won)
 Each page here keeps the typeface character it was explored with,
-using a face the design
-system ships,
+using a face the design system ships,
 because no page asks a font host any more.
 id-own takes `Google Sans Text`,
 id-fluent `Google Sans`,
 id-protool `Roboto Flex` with the system monospace for its labels,
 since no monospace face is shipped.
 Their weights above 500 are synthesised by the browser.
-- **id-fluent**:
+- id-fluent:
   Fluent-flavoured.
    **id-protool**:
   pro-audio tool aesthetic.
-- **id-own**:
+- id-own:
   a bespoke in-house identity.
    Rejected on the user’s own argument:
    an in-house system means designing and maintaining every state by hand.
 
 ### Scan indicator explorations
-- **scan-a**:
+- scan-a:
   known defect:
    the Pause button appears and disappears,
    so it is not reflow-free.
@@ -935,14 +932,14 @@ Their weights above 500 are synthesised by the browser.
   alternative treatment.
 
 ### Tabletop explorations
-- **tabletop-a**:
+- tabletop-a:
   split at the hinge,
    list above / controls below.
-- **tabletop-b**:
+- tabletop-b:
   posture-agnostic.
 
 ### Error handling
-- **err-a**:
+- err-a:
   errors in place:
    the dead row keeps its position,
    turns error-coloured
@@ -951,19 +948,19 @@ Their weights above 500 are synthesised by the browser.
    Rejected in favour of err-b’s cleaner list.
 
 ### Other paired alternatives and revised choices
-- **o1-a**:
+- o1-a:
   originally chosen with Open beside a folder chip;
    superseded by D4's removal of that chip and placement of Open on the `Folders` app-bar line.
-- **o1-b**:
+- o1-b:
   Open in the overflow menu.
-- **sub-b**:
+- sub-b:
   drill-in navigation with breadcrumb and Up.
-- **ctx-a**:
+- ctx-a:
   four-item minimal context menu.
-- **empty-b**:
+- empty-b:
   bare empty state,
    scan line in the bottom bar behind "Why?".
-- **settings-b**:
+- settings-b:
   grouped cards with headers,
    plus the analysis-status row and Re-analyse.
    D84 (2026-10-05) removes its analysis switch,
@@ -975,19 +972,19 @@ Their weights above 500 are synthesised by the browser.
 
 ## Reading order if you are new
 
-1. **picker-f**:
+1. picker-f:
    how ~1,000 folders and the jump strip actually behave.
-2. **mode-c**:
+2. mode-c:
    the adaptive outlined segmented button the whole UI hinges on.
 3. **sub-a**,
     **ctx-b**,
     **err-b**,
     **empty-a**:
    the settled surfaces.
-4. **unf-a**:
+4. unf-a:
    the rejected unfolded layout,
     to see the structure being kept.
-5. **uploads/music-player-mockup.html**:
+5. uploads/music-player-mockup.html:
    the user’s original proposal,
     which is the baseline this all started from.
 
@@ -1001,23 +998,23 @@ menus,
 sheets,
 and text-field specs.
 
-- **P1**:
+- P1:
   outlined MD3 text-field trigger (56dp,
   floating Folder label,
   4dp corners) plus an inset floating menu container (4dp corners,
   fixed high step in dark) over the list,
   ending above the deck.
   Not selected for the provisional baseline.
-- **P2**:
+- P2:
   same field trigger;
   the picker replaces the list slot in place while the deck stays visible;
   caret flips to close.
   The comparison recommended P2,
   but the user chose P4 for the provisional baseline.
-- **P3**:
+- P3:
   app-bar title plus caret trigger with the P1 floating menu container.
   Not selected for the provisional baseline.
-- **P4**:
+- P4:
   app-bar title trigger with the P2 in-slot container.
   Selected by D46 as a **temporary pre-1.x decision**;
   the user believes a better solution exists.

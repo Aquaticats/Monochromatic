@@ -1,4 +1,4 @@
-# What `chromapm hook zsh` prints.
+# What `chromapm init zsh` prints.
 # It puts the folders a checkout's list names on PATH while the shell is inside that checkout,
 # behind the person's own folders,
 # and takes exactly those folders away on leaving.

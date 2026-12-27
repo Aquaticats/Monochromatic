@@ -19,7 +19,7 @@
 
 #### PlantUML Integration
 
-**Status**:
+Status:
 Normal Priority (content creation enhancement)
 
 Add support for PlantUML diagrams in documentation.
@@ -35,7 +35,7 @@ Add support for PlantUML diagrams in documentation.
 
 #### API Documentation Automation
 
-**Status**:
+Status:
 High Priority (developer experience)
 
 - [ ] Implement automated API documentation generation from TSDoc comments
@@ -45,12 +45,12 @@ High Priority (developer experience)
 - [ ] Create API documentation search and navigation
 - [ ] Add API documentation performance optimization
 
-**Cross-Reference**:
+Cross-Reference:
 See [Automation Todo](automation.md#documentation-automation) for comprehensive automation.
 
 #### Optimize SVG
 
-**Status**:
+Status:
 Normal Priority (performance improvement)
 
 Reduce redundant attributes in PlantUML-generated SVGs:
@@ -68,14 +68,14 @@ Reduce redundant attributes in PlantUML-generated SVGs:
 - [ ] Add SVG performance monitoring
 - [ ] Implement SVG best practices enforcement
 
-**Cross-Reference**:
+Cross-Reference:
 See [Performance Todo](performance.bundle.md#asset-optimization) for comprehensive asset optimization.
 
 ### Medium Priority
 
 #### Pre-generate Search Results Pages
 
-**Status**:
+Status:
 Done.
 `ssg/aquati.cat` runs `pagefind --site dist` in `build:postprocess` (parallel with the fingerprinting phases).
 The client consumes the runtime `pagefind.search()` API via `src/client/search.ts`,
@@ -94,7 +94,7 @@ See the ssg-test README for the full pipeline.
 
 #### Set Default Modified Date by Git Log
 
-**Status**:
+Status:
 Done in `package/ssg/aquati.cat`.
 
 The SSG derives publication and modification dates from git history,
@@ -115,7 +115,7 @@ See `package/ssg/aquati.cat/README.md`.
 
 #### Format MDX Files
 
-**Status**:
+Status:
 Low Priority (developer experience)
 
 Find a way to format MDX files properly.
@@ -129,14 +129,14 @@ Find a way to format MDX files properly.
 - [ ] Implement MDX accessibility compliance checking
 - [ ] Add MDX best practices enforcement
 
-**Cross-Reference**:
+Cross-Reference:
 See [Build System Todo](build-system.md#framework-updates) for MDX tooling integration.
 
 ## Localization and Internationalization
 
 ### Multiple Localized 404 Pages
 
-**Status**:
+Status:
 Normal Priority (user experience)
 
 Create localized 404 pages for different languages and regions.
@@ -152,7 +152,7 @@ Create localized 404 pages for different languages and regions.
 
 ### Automatic Translation Integration
 
-**Status**:
+Status:
 Low Priority (future enhancement)
 
 Consider using [deepl-node](https://github.com/DeepLcom/deepl-node) for automatic translation.
@@ -172,7 +172,7 @@ Consider using [deepl-node](https://github.com/DeepLcom/deepl-node) for automati
 
 #### Dim Sidebar on Hover
 
-**Status**:
+Status:
 On Hold (potentially annoying)
 
 Dim sidebar (.
@@ -189,28 +189,28 @@ could be annoying for users.
 - [ ] Implement responsive design testing and optimization
 - [ ] Add performance impact analysis for UI changes
 
-**Cross-Reference**:
+Cross-Reference:
 See [Packages Todo](packages.md#style-packages) for design system development.
 
 ### Comment System Implementation
 
 #### Webmention Support
 
-**Status**:
+Status:
 Medium Priority (decentralized web)
 
 Implement decentralized web mention protocol for comments.
 
 #### Giscus Integration
 
-**Status**:
+Status:
 Medium Priority (GitHub integration)
 
 Add GitHub Discussions-based commenting system.
 
 #### Pluggable Comment System
 
-**Status**:
+Status:
 Medium Priority (flexibility)
 
 Allow defining 3rd party comment system.
@@ -253,12 +253,14 @@ architecture docs):
 - [ ] Implement documentation accessibility compliance checking
 - [ ] Add documentation performance optimization guidelines
 
-**Cross-Reference**:
+Cross-Reference:
 See [Code Quality Todo](code-quality.md#testing-requirements-and-standards) for documentation quality standards.
 
 #### Markdown Conventions
 
-**Text Formatting**:
+##### Text Formatting
+
+
 
 - One sentence per line for better diffs and readability
 - Use **bold** for emphasis,
@@ -268,7 +270,9 @@ See [Code Quality Todo](code-quality.md#testing-requirements-and-standards) for 
    function names,
    or short code
 
-**Lists**:
+##### Lists
+
+
 
 - Use `-` for unordered lists with one space after
 - Numbered lists:
@@ -278,14 +282,18 @@ See [Code Quality Todo](code-quality.md#testing-requirements-and-standards) for 
 - Maintain consistent indentation (2 spaces for nested items)
 - Add blank lines before and after lists
 
-**Code Blocks**:
+##### Code Blocks
+
+
 
 - Always specify language for syntax highlighting
 - Use `bash` for shell commands,
    `ts` for TypeScript
 - Include file paths as comments when showing file contents
 
-**Structure**:
+##### Structure
+
+
 
 - Use ATX-style headers (`#` not underlines)
 - Maximum header depth:
@@ -341,7 +349,7 @@ See [Code Quality Todo](code-quality.md#testing-requirements-and-standards) for 
 - [ ] Implement asset security scanning and validation
 - [ ] Add asset usage analytics and optimization
 
-**Cross-Reference**:
+Cross-Reference:
 See [Performance Todo](performance.bundle.md#asset-optimization) for comprehensive asset optimization.
 
 ## User Experience Research
@@ -362,7 +370,7 @@ See [Performance Todo](performance.bundle.md#asset-optimization) for comprehensi
 - [ ] Create accessibility training and awareness programs
 - [ ] Add accessibility user testing and feedback collection
 
-**Cross-Reference**:
+Cross-Reference:
 See [Security Todo](security.md#application-security) for accessibility security considerations.
 
 ### Performance
@@ -381,7 +389,7 @@ See [Security Todo](security.md#application-security) for accessibility security
 - [ ] Implement performance analytics and reporting
 - [ ] Add performance user experience testing
 
-**Cross-Reference**:
+Cross-Reference:
 See [Performance Todo](performance.md#monitoring--metrics) for comprehensive performance monitoring.
 
 ## Future Enhancements

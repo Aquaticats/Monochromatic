@@ -687,7 +687,7 @@ so a rejection is a choice already made.
 
 ## What I checked and found sound
 
-- **The origin side of the not-found decision is achievable.**
+- The origin side of the not-found decision is achievable.
   `handle_errors { rewrite * /404.html; file_server }` answers `404 Not Found` with the page's body,
   measured on the same Caddy [R,
   `keep/caddy-headers-and-404-probe.txt`].
@@ -695,14 +695,14 @@ so a rejection is a choice already made.
   `ls` finds none],
   and the decision assigns the build to gain it,
   so that part is owned.
-- **`precompressed` and the `.zst` companions fit together on the server.**
+- `precompressed` and the `.zst` companions fit together on the server.
   A bare `precompressed` inside a `file_server` block adapts,
   and defaults to `br`,
   `zstd` and `gzip` [R];
   only the inline form fails ("wrong argument count").
   So the block as recorded in decisions line 131 is coherent,
   and `zstd` is in it by default.
-- **The release-asset host is inside the ranges `hetzner.tf` already applies.**
+- The release-asset host is inside the ranges `hetzner.tf` already applies.
   `release-assets.githubusercontent.com` resolved into `185.199.108.0/22`,
   which is in the `hooks`,
   `web`,
@@ -712,28 +712,28 @@ so a rejection is a choice already made.
   588].
   The proposal's "not obviously inside `api.github.com/meta`" is therefore answerable today,
   and it is the one assumption in its list that a read settles without a host.
-- **Inbound access is as the proposal says.**
+- Inbound access is as the proposal says.
   `ssh_in_rules` opens port 22 only to the home-ISP and Coolify ranges (`hetzner.tf` lines 687 and 834),
   so no option that needs GitHub to reach the host is available without a firewall change,
   and the chosen pull route needs none.
-- **The artifact's size is not a constraint.**
+- The artifact's size is not a constraint.
   GitHub's release asset limit is 2 GiB and the measured build is 9,349,719 bytes compressed [S,
   proposal line 4 and its references].
-- **No other workflow fires on a site release or tag.**
+- No other workflow fires on a site release or tag.
   `grep` over `.github/workflows/` finds no `release:` trigger and no `push: tags:` trigger;
   the `release:` hits are job names [R].
-- **The proposal's full-history checkout covers the git-date trap.**
+- The proposal's full-history checkout covers the git-date trap.
   `package/ssg/aquati.cat/README.md` says shallow clones fall back to `gh api` for `published`,
   and the proposal's runner "checks out with full history (the post dates come from `git log`)" [S],
   so the build's most fragile dependency is named and handled there.
-- **The decisions' git-date fact matches git.**
+- The decisions' git-date fact matches git.
   For `en/todo.mdx`,
   `ca/todo.mdx`,
   `en/about.mdx`,
   `ca/about.mdx` and `en/magicbread.mdx` the oldest and newest author dates are both `2026-07-15T18:55:38-04:00` [R,
   `git log --follow`].
   See L1 for the survey observation this does not explain.
-- **The fix list covers the survey's big items.**
+- The fix list covers the survey's big items.
   D1 (search at 320px),
   D2 (fallback sentence),
   D3 (quiz colour),

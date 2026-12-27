@@ -62,7 +62,7 @@ and the round that made the change named the page as left alone.
 ## 6733 git-policy-cli: the guest driver's arm step cannot start a binary built outside the guest, and refuses every step on the rented backend
 
 Not for a brief of mine:
-**it needs a rented machine.**
+it needs a rented machine.
 The two halves are a route that starts an outside-built binary in a guest
 (`package/git-policy/cli/bin/mvm-guest-step-command.ts`,
 whose steps start `cargo nextest run` in the guest)
@@ -78,7 +78,7 @@ so the coordinating session writes this brief.
 ## 6732 git-policy-cli: the forced act's guest arm stops at phase 11 system-unit-task-ended on rented guests
 
 Not for a brief of mine:
-**it needs a rented machine.**
+it needs a rented machine.
 Every sighting in the issue is on a rented guest,
 on two of the provider's sizes,
 and one more in a round's own run;
@@ -93,7 +93,7 @@ which the coordinating session briefs as well.
 ## 6731 git-policy-cli: the forced-act guest driver's expected markers name neither the locked-unit fallback nor the other-account and system-unit phases
 
 Not for a brief of mine:
-**it reaches the forced removal's act.**
+it reaches the forced removal's act.
 The list at `package/git-policy/cli/e2e/forced-act-guest.ts:128` to `:141` holds ten markers,
 and the arm it must agree with runs the forced act inside a guest:
 it ends holder processes and destroys a clone on a file-backed pool.
@@ -229,7 +229,7 @@ and the guest run it names is a local one.
 ## 6678 git-policy-cli: a finished ZFS removal leaves its staging folder in the account's cache
 
 Not for a brief of mine:
-**it changes the ZFS removal's own order.**
+it changes the ZFS removal's own order.
 The staging folder's life is one of the removal's steps,
 and a cleanup after a finished removal is not a call at the end:
 `clean_up_staging_folder` refuses while the claim's owner is still alive

@@ -62,8 +62,7 @@ const ALWAYS_INCLUDED_PREFIXES: &[&[u8]] =
 ///  Root build files a manifest's built output reads.
 /// Why:
 ///  Changing the build task,
-///  compiler settings or bundler settings changes `dist` or `bundle`
-///  even though the file is not inside `src`.
+///  compiler settings or bundler settings changes `dist` or `bundle` even though the file is not inside `src`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

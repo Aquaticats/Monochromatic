@@ -117,8 +117,7 @@ so pi-ai attaches `x-opencode-session`.
 At incident time,
 the request set `maxTokens: options.config.maxAdvisorOutputTokens`,
 32,000 in the live config.
-The 2026-10-29 resolution now clamps it as `requestMaxTokens` in
-`package/advisor/core/src/advisor-client.ts:285-292`,
+The 2026-10-29 resolution now clamps it as `requestMaxTokens` in `package/advisor/core/src/advisor-client.ts:285-292`,
 and the request carries that value as `maxTokens` at line 386.
 pi-ai folds reasoning tokens into output usage,
 and the endpoint counts thinking and answer in one pool.

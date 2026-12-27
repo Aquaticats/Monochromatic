@@ -5,8 +5,7 @@
 //! and limited to a size bound.
 //! Why:
 //! Starship reads rustup's `settings.toml`,
-//! toolchain files and installed toolchain manual pages
-//! through its bounded `read_file` (`src/utils/mod.rs:48-104`),
+//! toolchain files and installed toolchain manual pages through its bounded `read_file` (`src/utils/mod.rs:48-104`),
 //! and a prompt must not hang on a named pipe or a huge file where it reads files.
 //!
 //! In TS you'd write (pseudocode):

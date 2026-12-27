@@ -145,25 +145,25 @@ and the control of that list is red by name between the two.
 
 ## The ways not taken, and what each costs
 
-- **A closure passed in by the caller:**
+- A closure passed in by the caller:
   the clearing would take the push runner as a parameter.
   No name changes module and no ledger line moves,
   but the published `run_clearing_locks*` signatures gain a parameter the caller must supply,
   and a function pointer stands where a plain call says the same thing.
   It costs a harder API for a file-loop rule,
   and a published-signature change where this round makes none.
-- **Deleting `run_bounded_push_naming`:**
+- Deleting `run_bounded_push_naming`:
   its caller would call `run_clearing_locks_naming` with `Judge::here()` itself.
   One published name is removed rather than moved,
   so the published surface shrinks,
   and the judge's construction leaks to the upload.
-- **Moving the resting half instead:**
+- Moving the resting half instead:
   `run_clearing_locks` and `run_clearing_locks_naming` into the push file,
   deleting `push_lock_clearing.rs`.
   That deletes a file,
   its placement row and its test module's home,
   and merges two files' jobs to satisfy a rule about files.
-- **The brief's own cut.**
+- The brief's own cut.
   Measured above:
   it leaves the loop.
 

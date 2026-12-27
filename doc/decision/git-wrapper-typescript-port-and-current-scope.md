@@ -6,12 +6,10 @@ Codex checked the saved Claude exchange and `git show 2272421751d`.
 The question asked,
 "Move the wrapper package's TypeScript to Rust,
 and when?"
-It described [the reviewed plan][plan] and said
-"It has eleven choices,
+It described [the reviewed plan][plan] and said "It has eleven choices,
 and "accept the recommendations" answers them all."
 The owner chose "After the layout move (Recommended)".
-That option explicitly said
-"Lift the pause once the layout move's steps 2 to 6 land (after tokio T10 to T13),
+That option explicitly said "Lift the pause once the layout move's steps 2 to 6 land (after tokio T10 to T13),
 and accept the plan's recommendations."
 
 The approval is recorded in the November handover commit.
@@ -58,8 +56,7 @@ This entry records no acceptance of any new implementation.
 
 ## Fixed concurrent suite inputs at 2026-12-21T21:03:03-05:00
 
-The owner chose
-"A.
+The owner chose "A.
 Use three seeds,
 0,
 1 and the largest unsigned 32-bit value.

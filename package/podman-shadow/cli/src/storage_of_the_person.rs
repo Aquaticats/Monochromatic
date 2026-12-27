@@ -135,8 +135,7 @@ fn environment_moves_storage(facts: &StorageFacts) -> bool {
 }
 
 /// What:
-/// `fn in_the_first_user_namespace() -> bool` reads the kernel's user namespace mapping and inode of this
-/// process.
+/// `fn in_the_first_user_namespace() -> bool` reads the kernel's user namespace mapping and inode of this process.
 /// Why:
 /// A nested user namespace maps a limited range,
 /// and a Podman call there must not be remembered;

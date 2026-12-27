@@ -439,8 +439,8 @@ never a file's stem.
 The same runs on the trees of the earlier merges gave the same answers,
 and those logs are named where they differ by nothing but their counts.
 
-- **The crate's check and the sidecar's compile,
-  by the one rented check call a round runs every time**
+- The crate's check and the sidecar's compile,
+  by the one rented check call a round runs every time
   (`keep/logs/91-the-rented-check-on-the-ninth-merge.log`,
   and the same call's logs on the trees of the merges before it):
   exit 0.
@@ -527,7 +527,7 @@ and those logs are named where they differ by nothing but their counts.
   and a `check` or `clippy` line carrying no fail mode) and this round's `[the words the machine runs]`,
   `[the check action's script]`,
   `[the rented machine's snapshot]` and `[the sidecar's manifest]`.
-- **The crate's Clippy**
+- The crate's Clippy
   (`keep/logs/93-the-crates-clippy-on-the-ninth-merge.log`):
   no line with the word warning or error stands in that log,
   nor in the one of the eighth merge (`keep/logs/86-the-crates-clippy-on-the-second-runs-merge.log`),
@@ -636,7 +636,7 @@ and those logs are named where they differ by nothing but their counts.
 
 ## Choices the brief did not decide
 
-- **Publishing the parameter type.**
+- Publishing the parameter type.
   The brief says to change nothing of the crate to make the sidecar compile.
   The crate's newest question cannot be implemented without it:
   `MarksTheFormWritesOver` sat in a `pub(crate)` module,
@@ -649,7 +649,7 @@ and those logs are named where they differ by nothing but their counts.
   the sidecar stays uncompilable,
   and a check wired to it would turn every round's check red on the crate's account,
   which is worse than the silence this round ended.
-- **Where the compile lives.**
+- Where the compile lives.
   The way taken is the rented check action,
   which every wrapper round runs.
   The way not taken is the gate's checks (`bin/native-rented-gate-script.ts:125`),
@@ -657,19 +657,19 @@ and those logs are named where they differ by nothing but their counts.
   or the crate's own `lint`,
   which no round runs:
   either leaves the rot unseen by the rounds that cause it.
-- **The check and not the Clippy of the sidecar on the machine.**
+- The check and not the Clippy of the sidecar on the machine.
   A missing trait item or field is a compile error and no Clippy finding,
   so the check is what a round needs;
   the sidecar's Clippy stays its own task and the GitHub workflow.
   The way not taken costs a second cold compile on every machine.
-- **Two empty answers rather than two more mode bits.**
+- Two empty answers rather than two more mode bits.
   The frontier's two questions behind the index listing answer an empty list and take no mode bit,
   because the listing is asked first and no mode reaches them;
   the way not taken would add two bits the fuzzer can never select.
   The cost is that two refusals the crate gained are unreachable from
   these fixed facts until a provider outside the crate can say "nothing is hidden".
-- **The sidecar's sources in the snapshot,
-  six names and not the whole folder.**
+- The sidecar's sources in the snapshot,
+  six names and not the whole folder.
   `bin`,
   `dictionary`,
   `mise.toml` and the TS task file are not read by a compile or a generator control,

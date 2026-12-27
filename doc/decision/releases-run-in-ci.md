@@ -86,8 +86,7 @@ Nothing is compiled on the developer machine.
   then `push-release.ts`,
   which puts the bump on the release branch.
   Its `publish` job dispatches `cargo-publish.yml` on that branch.
-- The `merge-release` job of the publish run merges the bump into `main`
-  once the version is out,
+- The `merge-release` job of the publish run merges the bump into `main` once the version is out,
   and deletes the release branch.
 - The arguments of each crate live in the registry file only.
   Reading them out of each package's former task file was rejected because the local task no longer carries them,
@@ -140,8 +139,7 @@ and started `cargo-publish.yml` on `main`.
 `main` moves every few minutes and a release takes long,
 so three comparisons of watched paths
 (before the dispatch,
-at the push of the bump and at the publish)
-made up for the movement,
+at the push of the bump and at the publish) made up for the movement,
 and each refused when a path of the crate had changed.
 The real run `41303293802` lost that race at its push.
 A release was also refused for source nobody had a quarrel with,
@@ -278,8 +276,7 @@ except `workflow_dispatch` and `repository_dispatch`
 ([GitHub documentation][token-trigger-rule],
 text fragment confirmed in a browser on 2026-11-01).
 The commit from the push step therefore starts nothing,
-and the `publish` job starts the publish with
-`gh workflow run cargo-publish.yml --ref release/<crate>-<version>`
+and the `publish` job starts the publish with `gh workflow run cargo-publish.yml --ref release/<crate>-<version>`
 and `actions: write`,
 passing the bump as `release-commit`.
 `cargo-publish.yml` reads the crate's version from the commit it runs on,
@@ -341,8 +338,7 @@ because the repository rule is to use `GITHUB_TOKEN` and the existing secrets on
   the repository's activity log shows `github-actions[bot]` creating and deleting).
   The runs before the merge call was replaced
   (`51725406124`,
-  `51727223636`)
-  also released a commit behind the head of the dispatched branch.
+  `51727223636`) also released a commit behind the head of the dispatched branch.
 - Seen in a real release on 2026-12-25:
   `monochromatic-git-policy-cli` 0.6.1-alpha.143 was published by run `51730315635` from
   `release/git-policy-cli-0.6.1-alpha.143`,

@@ -333,13 +333,13 @@ and passes with it.
 Checked `.out-of-scope/`:
 no entry covers Rust std or its thread API.
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   Both behaviors are documented and deliberate:
   `library/std/src/thread/functions.rs:633` to `:635` explains why the count is recomputed every call,
   and `library/std/src/thread/mod.rs:128` to `:138` documents the 2 MiB spawn default and both override paths.
   The regression was ours for adopting threads without reading them.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Yes,
   through `Builder::stack_size` and caller-side caching,
   which is what the workarounds use.

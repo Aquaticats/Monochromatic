@@ -54,33 +54,27 @@ The guest had eight DejaVu font files from `fonts-dejavu-core`.
 `RLIMIT_MEMLOCK` was 8,388,608 bytes soft and hard,
 and `ulimit -l` printed `8192` (KiB).
 
-`/sys/fs/cgroup` was mounted as cgroup2 with options
-`rw,nosuid,nodev,noexec,relatime,nsdelegate`:
+`/sys/fs/cgroup` was mounted as cgroup2 with options `rw,nosuid,nodev,noexec,relatime,nsdelegate`:
 it has no `memory_recursiveprot`.
-The memory controller was enabled in the root and in the
-`/sys/fs/cgroup/wq-picker-parent` group.
+The memory controller was enabled in the root and in the `/sys/fs/cgroup/wq-picker-parent` group.
 The parent's `memory.low` was `0`.
 
-The runner built both release binaries with
-`cargo build --release --locked`:
+The runner built both release binaries with `cargo build --release --locked`:
 the server and client from `package/browser-selector/desktop-app`,
 and the compositor from `package/nested-wayland-session/cli`.
-It started the real server inside the compositor with
-`--headless --gpu software --color-scheme light --accessibility`,
+It started the real server inside the compositor with `--headless --gpu software --color-scheme light --accessibility`,
 as the Wayland tests do,
 with a disposable home holding the same fixture browsers,
 a private runtime folder,
 and an empty `XDG_DATA_DIRS`.
-A wrapper script wrote the server's own process number into
-`cgroup.procs` before `exec`,
+A wrapper script wrote the server's own process number into `cgroup.procs` before `exec`,
 so only the server belonged to the trial's cgroup,
 not the compositor,
 the client or the measuring script.
 The real client `monochromatic-browser-selector` opened each window.
 The script closed a window by sending `key esc` to the compositor's control socket.
 
-Before each trial the script ran `sync` and wrote `3` to
-`/proc/sys/vm/drop_caches`,
+Before each trial the script ran `sync` and wrote `3` to `/proc/sys/vm/drop_caches`,
 so the first window loaded and charged the server's file pages to the trial's cgroup.
 Without that,
 later trials found the binary and libraries in another cgroup's page cache,
@@ -98,8 +92,7 @@ Each trial did this:
 3. For the control arm,
    take no memory.
    For the reclaim arm,
-   write `memory.current` to `memory.reclaim` until two writes
-   changed it by less than 32 kB.
+   write `memory.current` to `memory.reclaim` until two writes changed it by less than 32 kB.
    The kernel answered `EAGAIN` after each partial reclaim,
    so the loop counted that write as progress and repeated it;
    every reclaim trial took three writes.
@@ -137,11 +130,9 @@ the sizes below are the `Referenced` sizes in `smaps` read while the window was 
   This is the window's shared memory buffer,
   newly created for the second window.
   It was zero-filled and needed no disk read:
-  the control arm's
-  `read_bytes` was 0 and its major faults were 0.
+  the control arm's `read_bytes` was 0 and its major faults were 0.
   The buffer is allocated when a window opens,
-  so it is not memory the idle server
-  must hold between links.
+  so it is not memory the idle server must hold between links.
 - `program_file`:
   4,528 kB (4,528 to 4,588).
 - `libraries`:
@@ -247,11 +238,9 @@ almost all the new 7,200 kB shared buffer.
 Major faults count fault events,
 not pages fetched:
 one fault can map a readahead cluster,
-so 383 major faults went with 14.39 MB of `read_bytes` and about 10.3 MB of restored
-file-backed and swapped pages.
+so 383 major faults went with 14.39 MB of `read_bytes` and about 10.3 MB of restored file-backed and swapped pages.
 The cold second window also referenced 22,116 kB rather than the warm 16,944 kB:
-page faults mapped readahead pages into the program file and fonts that the warm window
-did not reference.
+page faults mapped readahead pages into the program file and fonts that the warm window did not reference.
 
 The methods arms,
 each three trials,
@@ -278,8 +267,7 @@ changed the result as follows:
 - `touch_reclaim`,
   after touching every present page through `/proc/<pid>/mem`:
   - touched 5,618,
-    5,505 and 5,550 present pages (22.5 to 23.0 MB)
-    in 4.2,
+    5,505 and 5,550 present pages (22.5 to 23.0 MB) in 4.2,
     3.9 and 3.8 ms;
   - restored 18,284 kB (18,256 to 18,344),
     swapped in 1,276 kB (1,272 to 1,276);
@@ -324,8 +312,7 @@ locking more would need a higher limit or a privileged process.
 ### Choosing single pages inside the server was tried
 
 A run through Pi built this on the branch
-`perf/browser-selector-desktop-app-the-waiting-server-holds-what-a-window-needs`
-on 2026-12-25,
+`perf/browser-selector-desktop-app-the-waiting-server-holds-what-a-window-needs` on 2026-12-25,
 and the branch is not merged.
 The server marked its pages as unreferenced,
 let a window open and close,
@@ -427,8 +414,7 @@ but it covered nothing in the measured setting and is ruled out here.
 
 ### Touching the needed pages at long intervals
 
-Tried by touching every present page of the server through `/proc/<pid>/mem`
-just before reclaim,
+Tried by touching every present page of the server through `/proc/<pid>/mem` just before reclaim,
 which is a superset of the pages the next window needs.
 The touch pass took 3.8 to 4.2 ms for 5,505 to 5,618 pages (22.5 to 23.0 MB),
 and the following reclaim still read 14,389,248 bytes and restored 18,284 kB,
@@ -474,33 +460,33 @@ not as the holding way itself.
 
 ## Ranking and recommendation
 
-1. **mlock of the needed pages,
-   with `memory.swap.max` set to 0 for the private remainder.**
+1. mlock of the needed pages,
+   with `memory.swap.max` set to 0 for the private remainder.
    It reaches the file-backed pages that dominate the 14.39 MB disk read,
    holds 8 MiB without processor wakeups,
    and its companion keeps the 940 kB private page from swap.
    Together they cover about 9,140 of the 9,744 kB old working set,
    leaving around 604 kB of library pages to read back.
-2. **`memory.swap.max` of 0 alone.**
+2. `memory.swap.max` of 0 alone.
    It is simpler and keeps all private pages,
    but it saves only about 1.3 MB of the 14.39 MB read,
    leaving about 12.69 MB on disk.
    So it ranks below mlock for the job of avoiding the disk wait.
-3. **Giving memory up after the first window.**
+3. Giving memory up after the first window.
    It can shrink what must be held from 22.3 MB to 9.5 MB without wakeups,
    but on its own it holds nothing and pays the full reclaim cost on the next link.
    It ranks below `memory.swap.max` 0 because that way actually keeps memory across the wait.
-4. **Touching the needed pages at long intervals.**
+4. Touching the needed pages at long intervals.
    It costs little for each pass,
    but whether it keeps the pages is unknown,
    because the run could only show that it does not survive a forced reclaim.
    It ranks below giving pages up because that way has a measured gain.
-5. **Drawing a window's content without showing it.**
+5. Drawing a window's content without showing it.
    It could at best hold the window buffer and renderer path,
    not the 9.5 MB old working set,
    and it needs new code and either a held window or redraw wakeups.
    It ranks below touching because touching at least tries to protect the real pages.
-6. **`memory.low` on the server's own scope.**
+6. `memory.low` on the server's own scope.
    It had no measurable effect here,
    with `0` on every group above and no `memory_recursiveprot`,
    and it costs nothing while waiting.
@@ -560,8 +546,7 @@ leaving only the small library remainder and the new per-window shared buffer.
 
 ## Measuring scripts
 
-The runner and the Python program below were committed temporarily to run on the
-rented machine,
+The runner and the Python program below were committed temporarily to run on the rented machine,
 then removed from the tree and their text kept here,
 because they are longer than a short script a test can reuse.
 

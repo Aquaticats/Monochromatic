@@ -4,8 +4,7 @@
 
 Being built since 2026-12-27.
 The owner first chose "Only the fix for now,
-but I suspect there are better ways"
-([what was fixed](../decision/secret-store-first-version.md),
+but I suspect there are better ways" ([what was fixed](../decision/secret-store-first-version.md),
 section "Containers started from a terminal with stand-ins").
 The best way then found needed a program of ours in front of `podman`.
 On 2026-12-27 the owner wrote about that:
@@ -26,15 +25,15 @@ A container that gets no stand-in is not touched at all.
 
 ## How it works
 
-1.  **Podman asks us before it starts a container.**
+1.  Podman asks us before it starts a container.
     A folder of hooks,
     which the file in `CONTAINERS_CONF_OVERRIDE` names,
     holds one for the stage `precreate`.
     It gets everything the container will be started with and may change it.
-2.  **We look for a stand-in in the variables of the container.**
+2.  We look for a stand-in in the variables of the container.
     There is none:
     everything goes back unchanged.
-3.  **Otherwise the container gets three things.**
+3.  Otherwise the container gets three things.
     The variables that a terminal with stand-ins has,
     where it does not set them itself.
     A folder with two lists of certificates at `/dev/secret-store`,
@@ -57,7 +56,7 @@ and is told when a site is not in them.
 
 ## What must never happen
 
-- **A container must not reach more than without us.**
+- A container must not reach more than without us.
   The service connects to any address it is asked for,
   also to other programs on `127.0.0.1` of this computer.
   So the door never asks it for a site that is not in the rules.
@@ -69,50 +68,49 @@ and is told when a site is not in them.
 - With `--network=host` the service is in reach already,
   so there is no door,
   only the variables and the certificates.
-- **An image is a stranger.**
+- An image is a stranger.
   Its list of certificates is read up to a limit.
   In images of Arch and Fedora that list is a link,
   so links are followed,
   and the kernel keeps every one of them inside of the image.
   What is no ordinary file or too large is passed over for the next usual place,
   and without any the list of this computer counts.
-- **Nothing stays in an image:**
+- Nothing stays in an image:
   no variable,
   no file,
   no empty folder.
-- **A mistake of ours must not stop a container.**
+- A mistake of ours must not stop a container.
   On any problem the settings go back unchanged,
   and the journal says why.
 
-- **Only a stand-in of an open terminal counts.**
+- Only a stand-in of an open terminal counts.
   An image can carry a made-up one,
   and that changes nothing.
-- **The door writes its request to the service anew**
-  from a name that it took apart strictly.
-- **The service says that it understood the condition.**
+- **The door writes its request to the service anew** from a name that it took apart strictly.
+- The service says that it understood the condition.
   An older one would connect to any address,
   so without that answer the door refuses.
-- **The certificates lie in memory,**
+- The certificates lie in memory,
   in a folder of their own for each container,
   and that folder goes when the container ends.
   One folder for all containers with the same certificates was built first,
   and it was still there after the last container and after `secret uninstall`.
   A container that never starts must not leave its folder either.
-- **A container in the network of this computer has no door,**
+- A container in the network of this computer has no door,
   so nothing could remove a folder for it.
   It gets the certificates of this computer,
   and not those of its image with ours added.
-- **Podman without root asks us as somebody else.**
+- Podman without root asks us as somebody else.
   Its hooks run where the person has the number 0.
   Places on this computer go by the number outside of there,
   and the owner of a running program by the one inside,
   because that is how the kernel shows each.
-- **Every connection at the door stands for itself.**
+- Every connection at the door stands for itself.
   None gets the answer of another one,
   and none waits for a slow one.
   When there are too many,
   they wait instead of failing.
-- **A container without files for names,**
+- A container without files for names,
   as with `--no-hosts`,
   gets a stand-in all the same,
   and the door works with empty ones.

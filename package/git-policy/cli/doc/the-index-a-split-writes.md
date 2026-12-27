@@ -87,18 +87,18 @@ as the section "Index files hold only the index" of `package/linter/monochromati
 Each finding carries one of exactly three reasons,
 and never a fourth:
 
-- **code in the index**:
+- code in the index:
   an item the linter does not allow there,
   such as a function,
   an `enum`,
   an `impl`,
   a constant,
   or a `use` that is not public.
-- **names no placed module**:
+- names no placed module:
   a `mod` line,
   a `use` item or a list entry whose module or file the placement does not name.
   Such a line is refused by name and never dropped.
-- **cannot be read**:
+- cannot be read:
   a line the reading cannot parse,
   such as a `use` item whose braces never close,
   a `mod` line with no name,

@@ -2,7 +2,7 @@
 
 # Review: the consolidated design of the aquati.cat site update
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 Nothing here is complete,
 approved or final.
 Reviewed:
@@ -62,7 +62,7 @@ so the site stays seven months old.
 Fix:
 add `systemctl --no-ask-password enable --now aquati.cat-sysupdate.timer` with a `list-timers` check,
 after the seed exists.
-**Basis:**
+Basis:
 source,
 the design's own text plus systemd's timer semantics.
 
@@ -84,7 +84,7 @@ Fix:
 compute the version once,
 pass it as a job output,
 and have `publish:manifest` take it as an argument.
-**Basis:**
+Basis:
 source,
 `:398`,
 `:420-425`,
@@ -113,7 +113,7 @@ Fix:
 create it with an initial commit,
 or drop `--target main`;
 and check `.default_branch` in step 1.
-**Basis:**
+Basis:
 source for `--target`;
 the empty-repository consequence is inference,
 not a run.
@@ -131,7 +131,7 @@ no origin update,
 no mirrors.
 Fix:
 add the notes step `:676` already promises.
-**Basis:**
+Basis:
 source,
 plus `gh release create --help`.
 
@@ -147,7 +147,7 @@ and runbook step 7 creates a bucket without naming it.
 Fix:
 name the bucket and set `vars.AWS_SITE_BUCKET`.
 Also `--metadata-directive REPLACE` (`:687`) is a copy-time option that is inert on a local upload.
-**Basis:**
+Basis:
 source.
 
 ### M3. The aws job's prune deletes the rollback archive the same bullet just wrote
@@ -161,7 +161,7 @@ destroying its own rollback material.
 Fix:
 exclude the `builds/` prefix by name,
 and assert a `builds/<version>/` key still answers.
-**Basis:**
+Basis:
 source.
 
 ### M4. The stub `tls13.caddy` does not make `caddy adapt` resolve `import tls13`
@@ -183,7 +183,7 @@ Fix:
 a file named exactly `tls13` holding only `tls { protocols tls1.3 }`,
 or keep the snippet in the test's own outer Caddyfile (adapts cleanly:
 `keep/caddy-adapt-self-contained-snippet-Caddyfile.txt`).
-**Basis:**
+Basis:
 real invocation.
 
 ### M5. Triage, one of the two behind-the-scenes work items, is not carried at all
@@ -199,7 +199,7 @@ and no step says the other issues stay open,
 so a builder may close issues or write `Closes #N` for them.
 Fix:
 one paragraph stating the rule and that no other issue gets a `Closes` line.
-**Basis:**
+Basis:
 source (zero matches for "triage").
 
 ### M6. The 480-load sweep has no owning step, and the only copy of its driver expires
@@ -212,7 +212,7 @@ The publish-time control for D1 to D9 therefore has no artifact,
 no task and no owner.
 Fix:
 add it to step 10's code list with its own `mise` task and a red-then-green control.
-**Basis:**
+Basis:
 source.
 
 ### M7. `test:caddy-block` is said to run in "the repository's build container", which this package has none of
@@ -223,7 +223,7 @@ Caddy reaches it as a toolchain tool (`toolchain.lock.json:347`,
 v2.11.9) and the build runs `node` under `mise`.
 Fix:
 say it runs `caddy` from the toolchain lock as `dev:serve` does (`mise.toml:57-60`).
-**Basis:**
+Basis:
 source.
 
 ### M8. "A person approves the publish once" is not how required reviewers behave
@@ -241,7 +241,7 @@ Fix:
 gate on `release` alone or state the real cost and drop the environment from `verify`.
 Part 5 item 8 is also answerable from the docs:
 self-approval is allowed unless "Prevent self-review" is set.
-**Basis:**
+Basis:
 source,
 both GitHub pages quoted;
 the five-prompt count is inference from the `needs:` chain.
@@ -258,7 +258,7 @@ state the new format (`%H %aI`),
 the parse,
 the filter order,
 and make the control's newest commit a listed one.
-**Basis:**
+Basis:
 source;
 also measured that `--follow --diff-filter=AM` on `about.mdx` gives exactly the six commits the design claims at `:313-316`.
 
@@ -275,7 +275,7 @@ and every download fails signature verification with no build installing.
 Fix:
 write `.pgp`,
 and print both paths in the check.
-**Basis:**
+Basis:
 source.
 
 ### M11. The zstd assertion in `verify` names a content type Caddy does not send
@@ -288,48 +288,48 @@ with a `.zst` companion present:
 The assertion fails on a correct build and reddens the publish.
 Fix:
 assert `Content-Encoding: zstd` and a smaller transferred length.
-**Basis:**
+Basis:
 real invocation.
 
 ## Low
 
-- **L1.**
+- L1.
   `publish:verify --only-content` (`:509`) is used once and absent from the task's own option list (`:430-433`).
-- **L2.**
+- L2.
   `publish:rollback` (`:434`) is defined and never used;
   Part 3 (`:965-990`) rolls back by hand,
   `publish:aws` and `publish:fastly`.
   The Fastly rollback also never says where the older files come from.
-- **L3.**
+- L3.
   `:547`'s "the 42 external links of the changed pages" re-scopes the survey's site-wide 42 (`SURVEY...:249`) without recounting;
   a fresh count of distinct off-site `href`s in `dist/` is 40 (`keep/external-links-in-dist-2026-12-03.txt`).
-- **L4.**
+- L4.
   `:846-849` calls `gh release create` "one operation",
   which the help text it quotes denies ("do not form a single atomic operation").
   The real safety is that a draft is not what `/releases/latest` names.
-- **L5.**
+- L5.
   The CloudFront function hard-codes `DIRECTORY_INDEXES = ['/en','/ca','/zh','/']` (`:913`) where the build derives `validLangs` (`src/build.ts:333`);
   `AGENTS.md` rule `MGN`.
-- **L6.**
+- L6.
   The `sweep` job serves "the release tar" (`:634-636`) that `release` creates later (`:642-645`);
   it serves the artifact's `dist/`.
-- **L7.**
+- L7.
   Runbook step 14 says "Needs:
   nothing" (`:1140`) then asks for two commands on the server.
-- **L8.**
+- L8.
   Step 16 is titled "retire the seed and the old list" (`:1170`) and removes only `/srv/ssg-test`;
   the seed keeps an `InstancesMax` slot.
-- **L9.**
+- L9.
   The decisions file's three exclusions (translation repair,
   generalizing the generator,
   issue 675) appear nowhere in the design.
-- **L10.**
+- L10.
   Part 5 item 8 (`:1052-1056`) is answered by the environment docs the design already cites.
 
 ## What I found sound
 
-**The new Caddy block behaves as Part 1 promises,
-so the design's own "not checked" item can be closed.**
+The new Caddy block behaves as Part 1 promises,
+so the design's own "not checked" item can be closed.
 Caddy 2.11.9 on loopback (`keep/loopback-caddyfile-the-new-block-as-tested.txt`,
 results in `keep/caddy-response-probe-new-block.txt`):
 `/`,
@@ -344,7 +344,7 @@ a zstd request carries `Content-Encoding: zstd`;
 `zstd`,
 `gzip`.
 
-**The `route` reasoning is right and load bearing.**
+The `route` reasoning is right and load bearing.
 Without `route`,
 `caddy adapt` prints the matcher-bearing `@hashed` header route first and a probe shows a fingerprinted asset demoted to `no-cache` (`keep/caddy-response-probe-without-route.txt`).
 The claim at `:466-470` holds.
@@ -372,11 +372,11 @@ The version charset is allowed (`version_is_valid` accepts `ALPHANUMERICAL ".-~^
 so `2026.12.03.041500-4f3a1b2c9d0e` and `0.0.0-seed` both pass.
 `strverscmp_improved` in `src/sysupdate/sysupdate-resource.c:1067` is verified in systemd's source.
 
-**GitHub's redirect is followed.**
+GitHub's redirect is followed.
 systemd's pull code sets `CURLOPT_FOLLOWLOCATION, 0L` and follows redirects itself (`src/import/pull-job.c:1357-1361`),
 so the origin's `/releases/latest/download/...` route is not a library-behaviour gamble.
 
-**`systemd-sysupdate`'s verb and suffix are right**:
+`systemd-sysupdate`'s verb and suffix are right:
 `update [--offline] [VERSION]` is documented,
 and `sysupdate.c:530-541` reads `.transfer` first and only falls back to `.conf` with a warning.
 
@@ -389,7 +389,7 @@ including the release job's `contents: read` here for a release created elsewher
 **The publish order is right and its reason is stated** (`:854-865`),
 and it closes the cross-vendor finding it names.
 
-**The self-audit is honest**:
+The self-audit is honest:
 eleven Part 5 items each with who answers,
 a check and an exit,
 and "What this design could not check" overclaims nothing.
@@ -397,7 +397,7 @@ Two items are answerable from sources at hand (M8,
 L10);
 the rest are real.
 
-**Citations spot-check true.**
+Citations spot-check true.
 These sixteen `path:line` claims were opened and hold:
 `postprocess-excludes.ts:15-25`,
 `pages.ts:100-170`,
@@ -440,7 +440,7 @@ Every command ran in the foreground under `timeout 60` or less.
 Each Caddy probe started one `caddy run` on loopback and stopped it by the process number its own command got back,
 before the probe's script ended.
 `ps` shows no `caddy` process and `systemctl --user list-units` shows no unit this run started:
-**no process and no unit I started is left.**
+no process and no unit I started is left.
 The worktree is clean and no commit was made.
 
 ## State of the work

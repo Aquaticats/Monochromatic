@@ -1,7 +1,7 @@
 # Guest measurements: the live binding against OpenZFS 2.4.4
 
-**Non-final,
-unapproved.**
+Non-final,
+unapproved.
 This records what an agent ran and what the kernel answered;
 it is not the project's acceptance of step 2,
 and the owner alone decides that.

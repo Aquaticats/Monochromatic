@@ -9,8 +9,7 @@
 //! ```
 
 /// What:
-/// The standard library's files,
-/// and the part that reads permissions as a number.
+/// The standard library's files.
 /// Why:
 /// The tests look at the files from outside.
 ///
@@ -18,10 +17,19 @@
 /// ```ts
 /// import { readFile, stat } from 'node:fs/promises';
 /// ```
-use std::{
-    fs,
-    os::unix::fs::PermissionsExt,
-};
+use std::fs;
+
+/// What:
+/// The part that reads permissions as a number on Unix.
+/// Why:
+/// The tests check who may use the replaced file on Unix.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `statSync(path).mode`.
+/// ```
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
 
 /// What:
 /// A function that makes a folder for one test,
@@ -34,7 +42,7 @@ use std::{
 /// ```ts
 /// import { mkdtempDisposable } from 'node:fs/promises';
 /// ```
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use crate::a_folder_for_one_test::fixture;
 
 /// What:
 /// The function under test.
@@ -50,11 +58,33 @@ use super::{
     write_in_one_step,
 };
 
-/// Who may use the files of these tests.
+/// What:
+/// Who may use the files of these tests on Unix.
+/// Why:
+/// The mode is checked after the file is replaced.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ASKED_FOR = { mode: 0o640 };
+/// ```
+#[cfg(unix)]
 const ASKED_FOR: Access = Access {
     mode: 0o640,
     group: None,
 };
+
+/// What:
+/// The Windows value that names no mode and no group.
+/// Why:
+/// The same tests run on Windows,
+/// where the access list is kept by the write itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ASKED_FOR = {};
+/// ```
+#[cfg(not(unix))]
+const ASKED_FOR: Access = Access {};
 
 /// The new contents and the asked-for permissions are there afterwards,
 /// and the temporary file is gone.
@@ -66,6 +96,7 @@ fn a_file_is_replaced_whole() {
     fs::write(&path, "a much longer old text").expect("writes");
     write_in_one_step(&path, &temporary, b"new", ASKED_FOR).expect("replaces");
     assert_eq!(fs::read(&path).expect("reads"), b"new");
+    #[cfg(unix)]
     assert_eq!(
         fs::metadata(&path).expect("is there").permissions().mode() & 0o777,
         0o640

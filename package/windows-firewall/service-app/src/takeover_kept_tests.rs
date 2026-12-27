@@ -79,11 +79,9 @@ use wfwc_rule_core::left_alone::LeftAloneReason;
 use wfwc_windows_access::FirewallRule;
 
 /// What:
-///     `other_rule_from_firewall` turns a plain Windows firewall rule into the
-///     screen-facing other-rule description.
+///     `other_rule_from_firewall` turns a plain Windows firewall rule into the screen-facing other-rule description.
 /// Why:
-///     The control compares the read-channel rule with the description built from the same
-///     `FirewallRule` sample.
+///     The control compares the read-channel rule with the description built from the same `FirewallRule` sample.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -91,8 +89,7 @@ use wfwc_windows_access::FirewallRule;
 /// ```
 use crate::other_rule::other_rule_from_firewall;
 /// What:
-///     The `RULE_*_REASON` constants are the notice texts coverage reports for an older rule
-///     left untouched (differs,
+///     The `RULE_*_REASON` constants are the notice texts coverage reports for an older rule left untouched (differs,
 ///     disabled,
 ///     incoming only,
 ///     networks scoped,
@@ -159,8 +156,7 @@ use crate::takeover_origin::{
     RULE_UNREADABLE_NAME_REASON,
 };
 /// What:
-///     The `FOLDER_*_REASON` constants are the notice texts for an older folder watch left
-///     unchanged:
+///     The `FOLDER_*_REASON` constants are the notice texts for an older folder watch left unchanged:
 ///     depth,
 ///     duplicate,
 ///     exceptions,
@@ -171,8 +167,7 @@ use crate::takeover_origin::{
 ///     no directions,
 ///     no id and switched off.
 /// Why:
-///     The controls map a report carrying each of those folder reason texts
-///     to its `LeftAloneReason` kind.
+///     The controls map a report carrying each of those folder reason texts to its `LeftAloneReason` kind.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -194,11 +189,9 @@ use crate::takeover_plan_folders::{
     FOLDER_OFF_REASON,
 };
 /// What:
-///     `PROGRAM_MULTIPLE_REASON` is the notice for a program whose older rules held
-///     conflicting decisions.
+///     `PROGRAM_MULTIPLE_REASON` is the notice for a program whose older rules held conflicting decisions.
 /// Why:
-///     The controls check that this wording maps to the `LeftAloneReason::ConflictingDecisions`
-///     kind.
+///     The controls check that this wording maps to the `LeftAloneReason::ConflictingDecisions` kind.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -220,8 +213,7 @@ use crate::takeover_stored_rule::StoredFirewallRule;
 ///     `WatchFileTrust` is the collected trust facts of a data folder and report file.
 /// Why:
 ///     `trusted` builds a passing `WatchFileTrust`,
-///     and the controls pass faulty and linked ones
-///     to `trusted_takeover_kept` to check it gives no reasons.
+///     and the controls pass faulty and linked ones to `trusted_takeover_kept` to check it gives no reasons.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -344,16 +344,14 @@ for that phone and is withdrawn.
 Android 8.0 to 12 put a thread into the background scheduling policy at `pri >= ANDROID_PRIORITY_BACKGROUND`,
 which is 10 (`android.os.Process.THREAD_PRIORITY_BACKGROUND`,
 10,
-beside `THREAD_PRIORITY_DEFAULT` 0 and
-`THREAD_PRIORITY_LOWEST` 19,
+beside `THREAD_PRIORITY_DEFAULT` 0 and `THREAD_PRIORITY_LOWEST` 19,
 [`Process.java` lines 346 to 371](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-12.0.0_r1/core/java/android/os/Process.java#346)):
 
 - [Android 8.0.0 r1 `libutils/Threads.cpp` lines 304 to 307](https://android.googlesource.com/platform/system/core/+/refs/tags/android-8.0.0_r1/libutils/Threads.cpp#304):
   `if (pri >= ANDROID_PRIORITY_BACKGROUND)` calls `set_sched_policy(tid, SP_BACKGROUND)`;
   the `else if (getpriority(PRIO_PROCESS, tid) >= ANDROID_PRIORITY_BACKGROUND)` branch calls
   `set_sched_policy(tid, SP_FOREGROUND)`,
-  so a thread going back up from 10 or above is taken out of the
-  background policy again.
+  so a thread going back up from 10 or above is taken out of the background policy again.
   `libutils/Threads.cpp` lines 81 to 86 do the same for a newly created thread.
 - [Android 10.0.0 r1 `libutils/Threads.cpp` lines 299 to 308](https://android.googlesource.com/platform/system/core/+/refs/tags/android-10.0.0_r1/libutils/Threads.cpp#299):
   the same test and both branches;
@@ -374,8 +372,7 @@ beside `THREAD_PRIORITY_DEFAULT` 0 and
   [main lines 313 to 322](https://android.googlesource.com/platform/system/core/+/refs/heads/main/libutils/Threads.cpp#313):
   `androidSetThreadPriority` only calls `setpriority(PRIO_PROCESS, tid, pri)`;
   it no longer switches policy or cpuset,
-  so a thread keeps the group it had and 10 is no longer a border
-  in that call.
+  so a thread keeps the group it had and 10 is no longer a border in that call.
   Android 16's `android_util_Process.cpp` lines 565 to 583 only checks the guarded-thread rule
   and calls it.
 

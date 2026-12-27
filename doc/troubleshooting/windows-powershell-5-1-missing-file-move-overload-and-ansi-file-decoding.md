@@ -3,8 +3,7 @@
 ## Symptom
 
 On Windows PowerShell 5.1.26100.10248,
-a host script that rewrites a note with
-`[IO.File]::Move($temp, $path, $true)` fails with
+a host script that rewrites a note with `[IO.File]::Move($temp, $path, $true)` fails with
 `Exception calling "Move" with "3" argument(s): "Cannot find an overload for "Move" and the argument count: "3"."`,
 and `mvm create` reports `writing C:\ProgramData\mvm\notes\<attempt>.json on host <alias> failed with status 1`.
 
@@ -55,8 +54,7 @@ Remove-Item -LiteralPath 'C:\ProgramData\mvm\notes\note-probe.tmp.bak' -Force
 # The target held the new text when followed by [IO.File]::ReadAllText.
 ```
 
-Reading a file as base64 of its bytes with
-`[Convert]::ToBase64String([IO.File]::ReadAllBytes($path))`
+Reading a file as base64 of its bytes with `[Convert]::ToBase64String([IO.File]::ReadAllBytes($path))`
 and decoding in Node returned the exact bytes for `é ü € 漢` as UTF-8,
 a byte `0xFF`,
 output without a final newline and an empty file.
@@ -65,8 +63,7 @@ The checked repair is at `package/mvm/cli/src/backend/hosts/host-note-files.ts:1
 
 ## Verified workarounds
 
-- Rewrite an existing note with
-  `[IO.File]::Replace($temp, $path, "$temp.bak")`
+- Rewrite an existing note with `[IO.File]::Replace($temp, $path, "$temp.bak")`
   and remove the backup,
   and move a new note with the two-argument `[IO.File]::Move($temp, $path)`.
   Tradeoff:

@@ -27,8 +27,7 @@ The caller saw these lines before losing the machine:
 ✗ sandbox process manager address unavailable
 ```
 
-The machine's `beam vm get --json` then reported
-`"crash_reason": "runtime exited unexpectedly with code 1"`,
+The machine's `beam vm get --json` then reported `"crash_reason": "runtime exited unexpectedly with code 1"`,
 and its journal recorded the services ending with `status=9/KILL`.
 
 The trigger is any negative process-group operand whose first digit starts an option:
@@ -49,13 +48,11 @@ Adding `--` before the negative operand avoids the failure:
 
 The inspected source is `procps-ng` tag `v4.0.4`,
 commit `4ddcef2fd843170c8e2d59a83042978f41037a2b`.
-The manual documents negative PID values as process groups in
-[`man/kill.1:29-31`][kill-man].
+The manual documents negative PID values as process groups in [`man/kill.1:29-31`][kill-man].
 
 `getopt_long` in [`src/kill.c:96-97`][kill-getopt] reads `-16698` as an option cluster,
 not as a PID operand.
-The option error branch at [`src/kill.c:134-145`][kill-case-question]
-treats the first digit as the whole negative PID:
+The option error branch at [`src/kill.c:134-145`][kill-case-question] treats the first digit as the whole negative PID:
 
 ```c
 /* procps-ng v4.0.4 src/kill.c:134-145 */
@@ -76,8 +73,7 @@ treats the first digit as the whole negative PID:
 For `-16698`,
 `optopt` is `'1'`,
 so `'0' - optopt` is `-1`.
-`execute_kill` at [`src/kill.c:55-61`][kill-execute] then calls
-`kill(-1, signo)`.
+`execute_kill` at [`src/kill.c:55-61`][kill-execute] then calls `kill(-1, signo)`.
 The same branch exits 1 when that call succeeds,
 because `!execute_kill(...)` is true for a zero return,
 so a broadcast that worked still reports failure.
@@ -89,8 +85,7 @@ and `execute_kill` calls `kill(-16698, signo)`.
 
 ## Verification
 
-The machine under test was the Beam guest
-with `/usr/bin/kill` from `procps-ng 4.0.4` (`/usr/bin/kill --version`).
+The machine under test was the Beam guest with `/usr/bin/kill` from `procps-ng 4.0.4` (`/usr/bin/kill --version`).
 The source clone was `procps-ng` tag `v4.0.4`,
 commit `4ddcef2fd843170c8e2d59a83042978f41037a2b`.
 
@@ -124,8 +119,7 @@ LD_PRELOAD=/root/kill-argv.so /usr/bin/kill -0 -- -16698
 
 The clean catalog is the form with `--`:
 
-- `LD_PRELOAD=/root/kill-argv.so /usr/bin/kill -0 -- -16698`
-  printed `kill(-16698, 0)` and then
+- `LD_PRELOAD=/root/kill-argv.so /usr/bin/kill -0 -- -16698` printed `kill(-16698, 0)` and then
   `/usr/bin/kill: (-16698): No such process` on stderr,
   with exit status 1.
 - `kill -KILL -- -<group>` in the cargo-shadow tests sends `SIGKILL` to that process group
@@ -133,27 +127,22 @@ The clean catalog is the form with `--`:
 
 The failing catalog is the form without `--`:
 
-- `LD_PRELOAD=/root/kill-argv.so /usr/bin/kill -0 -16698`
-  printed `kill(-1, 0)` and exited 1.
+- `LD_PRELOAD=/root/kill-argv.so /usr/bin/kill -0 -16698` printed `kill(-1, 0)` and exited 1.
 - A full cargo-shadow nextest run under a `kill(3)` logging preload recorded:
 
 ```text
 KILL pid=-1 sig=9 path=- by=16711(kill) cmd=kill -KILL -16698  ppid=16692(cargo_shadow-fd) ...
 ```
 
-The Beam guest journal from that run recorded
-`dbus.service`,
+The Beam guest journal from that run recorded `dbus.service`,
 `systemd-logind.service`,
 `beam-terminal.service`,
-`beam-guest.service` and `systemd-journald.service`
-all exiting with `code=killed, status=9/KILL`.
+`beam-guest.service` and `systemd-journald.service` all exiting with `code=killed, status=9/KILL`.
 
 ## Verified workarounds
 
 Add `--` before every negative process-group operand passed to `/usr/bin/kill`.
-This repository uses it in
-[`tests/shim.rs`](../../package/cargo-shadow/cli/tests/shim.rs)
-and
+This repository uses it in [`tests/shim.rs`](../../package/cargo-shadow/cli/tests/shim.rs) and
 [`tests/private_cargo_namespace.rs`](../../package/cargo-shadow/cli/tests/private_cargo_namespace.rs).
 
 ```rust
@@ -192,11 +181,8 @@ and the code no longer exercises the same external utility path the tests used.
 
 Nothing was filed or posted.
 The `.out-of-scope/` directory was checked and has no `procps-ng` entry.
-Duplicate searches on 2026-12-20 with
-`gh search issues --repo procps-ng/procps 'negative PID kill'`
-and
-`gh search issues --repo procps-ng/procps 'kill -1'`
-returned no matching issue.
+Duplicate searches on 2026-12-20 with `gh search issues --repo procps-ng/procps 'negative PID kill'`
+and `gh search issues --repo procps-ng/procps 'kill -1'` returned no matching issue.
 
 The six constraints are:
 

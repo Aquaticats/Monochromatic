@@ -2263,7 +2263,7 @@ copy that folder over the plugin's `dist`.
   That was so before the rebuild and is not routed yet.
 
 ## The old VM image is moved out of the checkout into the builder's cache folder: the session's pick, veto open
-**Written by an agent.**
+Written by an agent.
 Recorded 2026-11-30T02:57:14-05:00.
 Unapproved and non-final;
 the session wrote it.
@@ -4365,7 +4365,7 @@ so what decides each is restated here.
 
 Taken with the veto open:
 
-- **A two-force removal run as root is not refused by its act.**
+- A two-force removal run as root is not refused by its act.
   The round merged as `ea0a741cd1` asked whether the forced act should refuse an effective user of 0.
   The owner's words decide it:
   "Two force does everything",
@@ -4387,7 +4387,7 @@ Taken with the veto open:
   and the wrapper's refusal after it says what stands.
   The owner's words of 2026-11-03T04:50:41-05:00:
   "never append --quiet ... letting native git emit whatever it wants to is expected".
-- **A refusal of a built commit names the `git update-ref` remedy.**
+- A refusal of a built commit names the `git update-ref` remedy.
   The other remedy that was offered,
   naming the kept reference by its number,
   cannot be built as posed:
@@ -4395,8 +4395,8 @@ Taken with the veto open:
   and three of the refusals come before any batch exists.
   Naming the kept reference would be a decision about a protocol field,
   with a question of its own.
-- **`mvm create` and `mvm run` keep the networked default,
-  and `--network none` stays a switch the caller sets.**
+- `mvm create` and `mvm run` keep the networked default,
+  and `--network none` stays a switch the caller sets.
   The owner asked on 2026-11-18 for a built-in way to disable the network,
   not for networking to be off;
   a flipped default would stop the guest recipes that download packages inside the guest.
@@ -4410,7 +4410,7 @@ The driver README's sentence that this "waits for the owner" is stale.
 Not asked,
 and why:
 
-- **Whether Windows templates are built with networking and run without.**
+- Whether Windows templates are built with networking and run without.
   Its premise is false:
   `--network none` exists only on `create` and `run`,
   and a template bake always takes the user-mode device,
@@ -4420,7 +4420,7 @@ and why:
   What is unknown is a measurement,
   and the owner's "Ignore Win and mac until I say so."
   holds it.
-- **What a landing writes for a path the commit staged.**
+- What a landing writes for a path the commit staged.
   The recommended option rests on whether the staging index's stat data equals the files',
   which the page calls open and which can be measured;
   the page also contradicts itself on whether real Git's routes carry.
@@ -5692,7 +5692,7 @@ that bullet called it decided that an incomplete scan is reported and does not r
 and a refusal for four kinds of unfinished read reached `main` an hour after it was written (`ea0a741cd1`).
 
 ### Four Low findings of the forced removal: what the session takes after a gate read, with the owner's veto open
-**Written by an agent.**
+Written by an agent.
 Unapproved and non-final.
 Written at 2026-12-01T11:43:52-05:00 by the coordinating session.
 None of this is an answer of the owner's.
@@ -6857,7 +6857,7 @@ of the same shape as the exception of 2026-11-10,
 "Stop with a named reason (Recommended)".
 
 ### Three issues the session settled on 2026-12-02 without a question
-**Written by an agent.**
+Written by an agent.
 These are the coordinating session's own choices and not answers of the owner.
 The session made them under the owner's standing word for this session,
 "Please make any non-destructive options (when they are the ones I would likely have picked) yourself

@@ -74,8 +74,7 @@ pub const MAX_CONTENT_BYTES: usize = 4096;
 
 /// The trailing flag run after the closing slash of a `/body/flags` regex line.
 ///
-/// The strict loader accepts an empty run and `m`/`x` (both engine no-ops) and fails
-/// closed on any other letter.
+/// The strict loader accepts an empty run and `m`/`x` (both engine no-ops) and fails closed on any other letter.
 ///  `Bad` carries one such letter so a target can exercise the hard-error path;
 ///  the letter stays an ASCII letter so the line still
 /// classifies as a regex (a non-letter trailing run would reclassify as a literal).

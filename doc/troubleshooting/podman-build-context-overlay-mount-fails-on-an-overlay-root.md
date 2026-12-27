@@ -68,13 +68,10 @@ The tiny build context held a `Containerfile` with `FROM docker.io/cachyos/cachy
 ## Verified workarounds
 
 Set `TMPDIR=/dev/shm` for `podman build` only.
-The gate's two image builds now add `TMPDIR=/dev/shm` from
-`PODMAN_BUILD_TEMP_DIRECTORY` in
+The gate's two image builds now add `TMPDIR=/dev/shm` from `PODMAN_BUILD_TEMP_DIRECTORY` in
 `package/git-policy/cli.container-tests/src/container_image_base_image_constants.rs`,
-in `build_derived_image` in
-`package/git-policy/cli.container-tests/src/remote_prepare_gate_images_derived.rs` and
-`build_the_test_image_with` in
-`package/git-policy/cli.container-tests/src/remote_prepare_gate_images.rs`.
+in `build_derived_image` in `package/git-policy/cli.container-tests/src/remote_prepare_gate_images_derived.rs` and
+`build_the_test_image_with` in `package/git-policy/cli.container-tests/src/remote_prepare_gate_images.rs`.
 `package/nested-wayland-session/cli` sets it on its two `podman build` calls as well.
 
 Tradeoff:

@@ -187,8 +187,8 @@ All three campaign crashes are triaged.
 Two were product defects present in **both** maintained implementations,
 one was an over-strict harness expectation.
 
-1.  **Product defect,
-    fixed in both implementations.**
+1.  Product defect,
+    fixed in both implementations.
     A `//` comment ends at CR,
     LF or CRLF,
     but both emitters decided trailing form from LF alone (`isSingleLineComment` in
@@ -206,8 +206,8 @@ one was an over-strict harness expectation.
     `package/rust-module/jsonc-edit/src/parse_tests.rs`,
     and two round-trip cases in `package/module/jsonc-edit/src/stringify.unit.test.ts`.
     Both were shown failing before the fix.
-2.  **Product defect,
-    fixed in both implementations.**
+2.  Product defect,
+    fixed in both implementations.
     Setting the document root to a scalar was accepted,
     producing a state whose canonical emission (`null`) its own parser rejects.
     The empty-input edit crash was this,
@@ -216,8 +216,8 @@ one was an over-strict harness expectation.
     `jsonc_set` in `package/rust-module/jsonc-edit/src/edit_apply.rs` and `jsoncSet` in
     `package/module/jsonc-edit/src/edit-set.ts` now refuse a non-container root replacement.
     Guard test `root_set_to_a_scalar_is_refused` was shown failing with the guard removed and passing with it restored.
-3.  **Harness defect,
-    fixed twice over.**
+3.  Harness defect,
+    fixed twice over.
     `assert_comments_preserved` compared a whole merged body against the emission,
     and `fuzz_parse_emit_roundtrip` repeated that comparison for generator-recorded bodies.
     Canonical emission renders a merged multi-line body as one indented `//` line per body line,
@@ -263,9 +263,9 @@ Same bounds,
    `artifacts/campaign-2026-09-26-c/crash-bb249c5e1ec5e56c724e817a135cc35ad203c5f0`,
    panicking on `deleted address still resolves`.
 
-**Finding 4,
+Finding 4,
 harness defect,
-fixed.**
+fixed.
 Deleting an array element shifts every later element down,
 so the same index legitimately resolves afterwards to a different element.
 The assertion was written as if deletion always vacated the address,

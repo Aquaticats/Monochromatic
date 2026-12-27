@@ -35,8 +35,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 /// What:
-///     `fn side_arguments(args: &[String]) -> Vec<&String>` returns the non-flag
-///     arguments after the corpus path,
+///     `fn side_arguments(args: &[String]) -> Vec<&String>` returns the non-flag arguments after the corpus path,
 ///     in order.
 /// Why:
 ///     The report reads the tag sweep and the optional profile file from these
@@ -95,8 +94,7 @@ fn side_arguments(args: &[String]) -> Vec<&String> {
 ///     counts the evaluated long-track rows belonging to one bucket.
 /// Why:
 ///     The report prints one line per bucket;
-///     a plain loop replaces the closure
-///     the closure rule reports.
+///     a plain loop replaces the closure the closure rule reports.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

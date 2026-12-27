@@ -89,7 +89,7 @@ Version formatting uses `version_format` and `${raw}`
 
 ## bun
 
-- **Shows when.**
+- Shows when.
   Default config has `disabled = false`,
   `detect_extensions = []`,
   `detect_files = ["bun.lock", "bun.lockb", "bunfig.toml"]`,
@@ -97,7 +97,7 @@ Version formatting uses `version_format` and `${raw}`
   (`src/configs/bun.rs:21-33`).
   The module runs only `try_begin_scan` with those lists
   (`src/modules/bun.rs:13-22`).
-- **Prints by default.**
+- Prints by default.
   The format is `via [$symbol($version )]($style)`,
   `version_format = "v${raw}"`,
   `symbol = "🥟 "`,
@@ -116,19 +116,19 @@ Version formatting uses `version_format` and `${raw}`
   The version group is optional in the format
   (`src/configs/bun.rs:24`),
   so a missing or failing command leaves the symbol.
-- **One command and one regular expression.**
+- One command and one regular expression.
   Yes.
   `bun --version` and a pattern capturing the version give the same text;
   no file,
   environment variable or second command is needed.
-- **Run.**
+- Run.
   In the repository root,
   where `bunfig.toml` is present,
   `starship module bun` printed `via 🥟 v1.5.0 `.
 
 ## nodejs
 
-- **Shows when.**
+- Shows when.
   Default config has `disabled = false`,
   `detect_extensions = ["js", "mjs", "cjs", "ts", "mts", "cts"]`,
   `detect_files = ["package.json", ".node-version", ".nvmrc", "!bunfig.toml", "!bun.lock", "!bun.lockb", "!deno.json", "!deno.jsonc", "!deno.lock"]`,
@@ -136,7 +136,7 @@ Version formatting uses `version_format` and `${raw}`
   (`src/configs/nodejs.rs:22-45`).
   The module also hides itself when a folder named `esy.lock` exists
   (`src/modules/nodejs.rs:24-31`).
-- **Prints by default.**
+- Prints by default.
   The format is `via [$symbol($version )]($style)`,
   `version_format = "v${raw}"`,
   `symbol = " "`,
@@ -162,18 +162,18 @@ Version formatting uses `version_format` and `${raw}`
   a format with `$engines_version` prints the range on a mismatch
   (`src/modules/nodejs.rs:76-84`).
   No environment variable is read beyond `PATH`.
-- **One command and one regular expression.**
+- One command and one regular expression.
   Yes for the text.
   `node --version` and a pattern give the same text;
   the `package.json` `engines.node` read is needed only for the style under the default format.
-- **Run.**
+- Run.
   In `package/linter/monochromatic-lint`,
   where `package.json` is present,
   `starship module nodejs` printed `via  v26.15.1 `.
 
 ## rust
 
-- **Shows when.**
+- Shows when.
   Default config has `disabled = false`,
   `detect_extensions = ["rs"]`,
   `detect_files = ["Cargo.toml"]`,
@@ -181,7 +181,7 @@ Version formatting uses `version_format` and `${raw}`
   (`src/configs/rust.rs:21-33`).
   The module runs only `try_begin_scan` with those lists
   (`src/modules/rust.rs:163-172`).
-- **Prints by default.**
+- Prints by default.
   The format is `via [$symbol($version )]($style)`,
   `version_format = "v${raw}"`,
   `symbol = "🦀 "`,
@@ -287,7 +287,7 @@ Version formatting uses `version_format` and `${raw}`
   The environment variables read are `PATH`,
   `RUSTUP_TOOLCHAIN`,
   `RUSTUP_HOME` and `HOME`.
-- **One command and one regular expression.**
+- One command and one regular expression.
   No.
   A single command misses the toolchain selection from `RUSTUP_TOOLCHAIN`,
   the settings file and the toolchain file,
@@ -296,14 +296,14 @@ Version formatting uses `version_format` and `${raw}`
   `rustc -Vv`,
   `rustc --version` and `rustup run` commands,
   and the uninstalled-toolchain stderr case.
-- **Run.**
+- Run.
   In `package/before-enter/cli`,
   where `Cargo.toml` is present,
   `starship module rust` printed `via 🦀 v1.103.0-nightly `.
 
 ## python
 
-- **Shows when.**
+- Shows when.
   Default config has `disabled = false`,
   `detect_extensions = ["py", "ipynb"]`,
   `detect_files = ["requirements.txt", ".python-version", "pyproject.toml", "Pipfile", "tox.ini", "setup.py", "__init__.py"]`,
@@ -318,7 +318,7 @@ Version formatting uses `version_format` and `${raw}`
   The environment check accepts `VIRTUAL_ENV` when set,
   unless a negated variable of the same list is set
   (`src/context/mod.rs:262-288`).
-- **Prints by default.**
+- Prints by default.
   The format is `via [${symbol}${pyenv_prefix}(${version} )(\\($virtualenv\\) )]($style)`,
   `version_format = "v${raw}"`,
   `symbol = "🐍 "`,
@@ -362,7 +362,7 @@ Version formatting uses `version_format` and `${raw}`
   `VIRTUAL_ENV` and,
   when enabled,
   `PYENV_VERSION`.
-- **One command and one regular expression.**
+- One command and one regular expression.
   No.
   It needs the `python --version`,
   `python3 --version`,
@@ -372,14 +372,14 @@ Version formatting uses `version_format` and `${raw}`
   and,
   only when enabled,
   `PYENV_VERSION` or `pyenv version-name`.
-- **Run.**
+- Run.
   In `package/linter/monochromatic-lint/doc/a-semantic-line-break-at-no-boundary-reported-over-the-tree`,
   where `measure.py` is present,
   `starship module python` printed `via 🐍 v3.14.10 `.
 
 ## kotlin
 
-- **Shows when.**
+- Shows when.
   Default config has `disabled = false`,
   `detect_extensions = ["kt", "kts"]`,
   `detect_files = []`,
@@ -387,7 +387,7 @@ Version formatting uses `version_format` and `${raw}`
   (`src/configs/kotlin.rs:22-35`).
   The module runs only `try_begin_scan` with those lists
   (`src/modules/kotlin.rs:16-25`).
-- **Prints by default.**
+- Prints by default.
   The format is `via [$symbol($version )]($style)`,
   `version_format = "v${raw}"`,
   `symbol = "🅺 "`,
@@ -407,19 +407,19 @@ Version formatting uses `version_format` and `${raw}`
   The version group is optional,
   so a missing command or non-matching output leaves the symbol
   (`src/configs/kotlin.rs:25`).
-- **One command and one regular expression.**
+- One command and one regular expression.
   Yes,
   for the default `kotlin` command or a configured `kotlin_binary`.
   One `-version` command and one pattern give the same version text when it matches;
   a missing or failing command leaves the symbol alone.
-- **Run.**
+- Run.
   In `package/linter/kotlin/src/test/kotlin/dev/monochromatic/detekt`,
   where `.kt` files are present,
   `starship module kotlin` printed `via 🅺 `.
 
 ## c
 
-- **Shows when.**
+- Shows when.
   Default config has `disabled = false`,
   `detect_extensions = ["c", "h"]`,
   `detect_files = []`,
@@ -429,7 +429,7 @@ Version formatting uses `version_format` and `${raw}`
   (`src/modules/c.rs:4-7`,
   `src/modules/cc.rs:22-31`,
   `src/modules/cc.rs:84-100`).
-- **Prints by default.**
+- Prints by default.
   The format is `via [$symbol($version(-$name) )]($style)`,
   `version_format = "v${raw}"`,
   `style = "149 bold"`,
@@ -459,19 +459,19 @@ Version formatting uses `version_format` and `${raw}`
   so no successful compiler command leaves the symbol
   (`src/configs/c.rs:19`).
   No file or environment variable is read beyond `PATH`.
-- **One command and one regular expression.**
+- One command and one regular expression.
   No.
   It needs the `cc --version` then `gcc --version` then `clang --version` fallback
   when `cc --version` or `gcc --version` fails,
   and the compiler name suffix from the output.
-- **Run.**
+- Run.
   In `package/search-shadow/cli/doc/start-names/probes`,
   where `.c` files are present,
   `starship module c` printed `via C v16.2.1-gcc `.
 
 ## java
 
-- **Shows when.**
+- Shows when.
   Default config has `disabled = false`,
   `detect_extensions = ["java", "class", "jar", "gradle", "clj", "cljc"]`,
   `detect_files = ["pom.xml", "build.gradle.kts", "build.sbt", ".java-version", "deps.edn", "project.clj", "build.boot", ".sdkmanrc"]`,
@@ -479,7 +479,7 @@ Version formatting uses `version_format` and `${raw}`
   (`src/configs/java.rs:21-42`).
   The module runs only `try_begin_scan` with those lists
   (`src/modules/java.rs:12-21`).
-- **Prints by default.**
+- Prints by default.
   The format is `via [$symbol($version )]($style)`,
   `version_format = "v${raw}"`,
   `style = "red dimmed"`,
@@ -501,21 +501,21 @@ Version formatting uses `version_format` and `${raw}`
   so missing output leaves the symbol
   (`src/configs/java.rs:24`).
   The environment variables read are `JAVA_HOME` and `PATH`.
-- **One command and one regular expression.**
+- One command and one regular expression.
   No in general.
   `JAVA_HOME` selects `$JAVA_HOME/bin/java` instead of `java`,
   which can change the text.
   With `JAVA_HOME` unset,
   one `java -version` command and one multiline pattern matching either
   `java version "..."` or `openjdk version "..."` give the same text.
-- **Run.**
+- Run.
   In `doc/audit/measurements-of-icu4x-icu-collator-against-what-ships-2026-12-20-evidence/measuring-program/java`,
   where `IcuHarness.java` is present,
   `starship module java` printed `via ☕ v21.0.13.1 `.
 
 ## gradle
 
-- **Shows when.**
+- Shows when.
   Default config has `disabled = false`,
   `recursive = false`,
   `detect_extensions = ["gradle", "gradle.kts"]`,
@@ -524,7 +524,7 @@ Version formatting uses `version_format` and `${raw}`
   (`src/configs/gradle.rs:22-35`).
   The module runs only `try_begin_scan` with those lists
   (`src/modules/gradle.rs:15-24`).
-- **Prints by default.**
+- Prints by default.
   The format is `via [$symbol($version )]($style)`,
   `version_format = "v${raw}"`,
   `symbol = "🅶 "`,
@@ -548,20 +548,20 @@ Version formatting uses `version_format` and `${raw}`
   so a missing file or failed parse leaves the symbol
   (`src/configs/gradle.rs:25`).
   No environment variable is read.
-- **One command and one regular expression.**
+- One command and one regular expression.
   No.
   It needs a read of `gradle/wrapper/gradle-wrapper.properties`,
   and ancestor reads of that path when `recursive = true`;
   no version command runs.
   A pattern over the `distributionUrl` line gives the version.
-- **Run.**
+- Run.
   In `package/linter/kotlin`,
   where a `gradle` folder and `build.gradle.kts` are present,
   `starship module gradle` printed `via 🅶 v9.8.1 `.
 
 ## deno
 
-- **Shows when.**
+- Shows when.
   Default config has `disabled = false`,
   `detect_extensions = []`,
   `detect_files = ["deno.json", "deno.jsonc", "deno.lock", "mod.ts", "deps.ts", "mod.js", "deps.js"]`,
@@ -569,7 +569,7 @@ Version formatting uses `version_format` and `${raw}`
   (`src/configs/deno.rs:21-42`).
   The module runs only `try_begin_scan` with those lists
   (`src/modules/deno.rs:11-20`).
-- **Prints by default.**
+- Prints by default.
   The format is `via [$symbol($version )]($style)`,
   `version_format = "v${raw}"`,
   `symbol = "🦕 "`,
@@ -586,17 +586,17 @@ Version formatting uses `version_format` and `${raw}`
   The version group is optional,
   so missing output leaves the symbol
   (`src/configs/deno.rs:24`).
-- **One command and one regular expression.**
+- One command and one regular expression.
   Yes.
   `deno -V` and a pattern capturing the second token give the same version text.
-- **Run.**
+- Run.
   In `package-paused/desktop-daemon/editord/src/client/keybinding`,
   where `deps.ts` is present,
   `starship module deno` printed `via 🦕 v2.9.9 `.
 
 ## terraform
 
-- **Shows when.**
+- Shows when.
   Default config has `disabled = false`,
   `detect_extensions = ["tf", "tofu", "tfplan", "tfstate"]`,
   `detect_files = []`,
@@ -604,7 +604,7 @@ Version formatting uses `version_format` and `${raw}`
   (`src/configs/terraform.rs:22-40`).
   The module runs only `try_begin_scan` with those lists
   (`src/modules/terraform.rs:16-25`).
-- **Prints by default.**
+- Prints by default.
   The default format is `via [$symbol$workspace]($style) `,
   with `version_format = "v${raw}"`,
   `symbol = "💠 "`,
@@ -639,7 +639,7 @@ Version formatting uses `version_format` and `${raw}`
   then formats it with `v${raw}`.
   The environment variables read are `TF_WORKSPACE` and `TF_DATA_DIR`;
   `PATH` is used when a command runs for `$version`.
-- **One command and one regular expression.**
+- One command and one regular expression.
   No.
   The default text needs `TF_WORKSPACE`,
   `TF_DATA_DIR`,
@@ -647,7 +647,7 @@ Version formatting uses `version_format` and `${raw}`
   and the `default` fallback on a missing file;
   no command is involved for the default format.
   A configured version text needs the `terraform` then `tofu` command fallback.
-- **Run.**
+- Run.
   In `package/config/tofu`,
   where `hetzner.tf` and a `.terraform` folder are present,
   with no `.terraform/environment` file,
@@ -655,7 +655,7 @@ Version formatting uses `version_format` and `${raw}`
 
 ## typst
 
-- **Shows when.**
+- Shows when.
   Default config has `disabled = false`,
   `detect_extensions = ["typ"]`,
   `detect_files = ["template.typ"]`,
@@ -663,7 +663,7 @@ Version formatting uses `version_format` and `${raw}`
   (`src/configs/typst.rs:21-33`).
   The module runs only `try_begin_scan` with those lists
   (`src/modules/typst.rs:11-20`).
-- **Prints by default.**
+- Prints by default.
   The format is `via [$symbol($version )]($style)`,
   `version_format = "v${raw}"`,
   `symbol = "t "`,
@@ -681,16 +681,16 @@ Version formatting uses `version_format` and `${raw}`
   The version group is optional,
   so missing output leaves the symbol
   (`src/configs/typst.rs:24`).
-- **One command and one regular expression.**
+- One command and one regular expression.
   Yes.
   `typst --version` and a pattern capturing the version give the same version text.
-- **Run.**
+- Run.
   In a throwaway folder under `~` holding an empty `test.typ`,
   `starship module typst` printed `via t v0.15.1 `.
 
 ## package
 
-- **Shows when.**
+- Shows when.
   `starship print-config --default package` prints no `detect_extensions`,
   `detect_files` or `detect_folders` key
   (`src/configs/package.rs:19-29`).
@@ -700,7 +700,7 @@ Version formatting uses `version_format` and `${raw}`
   The default `display_private` is `false`
   and `disabled` is `false`
   (`src/configs/package.rs:25-26`).
-- **Prints by default.**
+- Prints by default.
   The format is `is [$symbol$version]($style) `,
   with `symbol = "📦 "`,
   `style = "208 bold"`,
@@ -803,13 +803,13 @@ Version formatting uses `version_format` and `${raw}`
   and applies `version_format`.
   The only command run is `nimble dump --json` in the nimble getter;
   the only environment variable is `PATH` for that command.
-- **One command and one regular expression.**
+- One command and one regular expression.
   No.
   It needs the ordered manifest reads and their parsers,
   the ancestor `Cargo.toml` read,
   the hatchling path file read,
   and the `nimble dump --json` command when a `.nimble` file exists.
-- **Run.**
+- Run.
   In `package/config/rolldown`,
   where `package.json` has version `0.0.12` and `private` is false,
   `starship module package` printed `is 📦 v0.0.12 `.

@@ -349,13 +349,11 @@ or takes `--yes` for a non-interactive run.
 including phases such as `{"what":"prepared","count":1,"of":8}` and rule progress such as
 `{"what":"added","count":100,"of":1906}`;
 without it the human lines stay as before.
-Every run ends with a line of its own carrying `what: "ending"` and `ending` one of
-`done`,
+Every run ends with a line of its own carrying `what: "ending"` and `ending` one of `done`,
 `declined`,
 `rolled_back`,
 `plan_changed`,
-`failed` or
-`rollback_failed`,
+`failed` or `rollback_failed`,
 including failed runs that still exit with an error;
 the names come from `TakeoverEnding` in rule-core-rust.
 After confirmation the plan is measured once more and counts of folders,

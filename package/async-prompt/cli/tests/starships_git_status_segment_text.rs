@@ -9,8 +9,7 @@
 //! and in a repository with three stashes and one untracked file the prompt showed
 //! `[main origin/main ahead 0 behind 0 stash 3 untracked 1]` where Starship draws `[$?]`.
 //! Every expected symbol below is Starship 1.28.0's default value from
-//! `src/configs/git_status.rs:43-56` and the order is `ALL_STATUS_FORMAT` in
-//! `src/modules/git_status.rs:14-15`,
+//! `src/configs/git_status.rs:43-56` and the order is `ALL_STATUS_FORMAT` in `src/modules/git_status.rs:14-15`,
 //! both read at tag `v1.28.0`.
 //!
 //! In TS you'd write (pseudocode):

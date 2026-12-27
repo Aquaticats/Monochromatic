@@ -61,16 +61,16 @@ and external-consumer probe to pass on that host.
 
 ### Upstream filing decision
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   The workflow used a runner-image branch name instead of a documented runner label.
-- **Can upstream fix it?**
+- Can upstream fix it?
   No product defect was established.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   GitHub supports macOS arm64 through `macos-15` and the other documented labels.
-- **Would the repo welcome our contribution?**
+- Would the repo welcome our contribution?
   Not applicable because the deciding documentation is correct.
-- **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
   The workflow label replacement is the minimal fix and started a standard runner job.
 
 Nothing should be filed upstream.

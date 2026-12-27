@@ -148,9 +148,9 @@ From lines 44596 to 44599 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **Held until a worktree in use frees,
+- Held until a worktree in use frees,
   by the owner's "We shouldn't use worktrees heavily before we implement the zfs parts for the git wrapper."
-  (2026-11-18):**
+  (2026-11-18):
   four worktrees are in use now (the fold-in's,
   kept until its gate review;
   the short review's;

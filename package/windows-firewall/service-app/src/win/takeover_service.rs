@@ -31,13 +31,11 @@ use std::path::{
 /// What:
 ///     `OpenServiceW`,
 ///     `QueryServiceStatus`,
-///     `StartServiceW` and `CloseServiceHandle` are the Win32
-///     service-control calls;
+///     `StartServiceW` and `CloseServiceHandle` are the Win32 service-control calls;
 ///     `SC_HANDLE` is a manager or service handle,
 ///     `SERVICE_STATUS` is the status record,
 ///     `SC_MANAGER_CONNECT`,
-///     `SERVICE_QUERY_STATUS` and
-///     `SERVICE_START` are the access rights they take,
+///     `SERVICE_QUERY_STATUS` and `SERVICE_START` are the access rights they take,
 ///     and `SERVICE_RUNNING` is the running state.
 /// Why:
 ///     `service_is_running` and the two start helpers open the manager and the wfwc service,

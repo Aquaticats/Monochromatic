@@ -254,8 +254,7 @@ fn the_client_and_the_picker_on_its_own_print_the_same_usage() {
 }
 
 /// What:
-///     What a browser started by the open mode writes on its standard error goes to the open mode's standard
-///     output,
+///     What a browser started by the open mode writes on its standard error goes to the open mode's standard output,
 ///     and the open mode's standard error stays empty.
 /// Why:
 ///     The client reads the open mode's standard error as the words of a failure,
@@ -340,8 +339,7 @@ pub fn libraries_named_in(text: &str) -> Vec<String> {
 ///     The libraries of `loaded` that are not the C library's own:
 ///     the C library,
 ///     its loader,
-///     the kernel's shared
-///     page and the compiler's runtime library,
+///     the kernel's shared page and the compiler's runtime library,
 ///     which the C library's own build and Rust's standard library use.
 /// Why:
 ///     The client must load nothing else:

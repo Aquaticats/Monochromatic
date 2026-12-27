@@ -38,8 +38,7 @@ use wfwc_rule_core::screen::{
     RuleChoice,
 };
 /// What:
-///     `wfwc_rule_core::{ Action, Direction, Limit, Networks, Protocol, Rule, Target }`
-///     are the allow or block action,
+///     `wfwc_rule_core::{ Action, Direction, Limit, Networks, Protocol, Rule, Target }` are the allow or block action,
 ///     traffic direction,
 ///     an optional program limit,
 ///     network profiles,
@@ -62,8 +61,7 @@ use wfwc_rule_core::{
     Target,
 };
 /// What:
-///     `wfwc_service_messages::OtherRule` is the serializable shape of one rule of Windows or
-///     another program:
+///     `wfwc_service_messages::OtherRule` is the serializable shape of one rule of Windows or another program:
 ///     its name,
 ///     action,
 ///     direction,

@@ -314,7 +314,7 @@ From lines 45749 to 45750 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **Old scratch:**
+- Old scratch:
   "A:
   Text only (Recommended)":
   the queue,
@@ -330,7 +330,7 @@ From lines 45753 to 45753 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **Snapshots:**
+- Snapshots:
   "A:
   ~/.cargo/build only (Recommended)":
   `~/.cargo/build` gets a snapshot-free dataset;
@@ -346,7 +346,7 @@ moved verbatim on 2026-11-23:
 Three things the owner said after the machine was made ready for the reboot;
 the first two through the question tool.
 
-- **Where the new SSD goes:**
+- Where the new SSD goes:
   "It's added as a 3rd drive,
   and I'm going to install CachyOS on it with ZFS.
   And after I boot into CachyOS and you helped with the migration,
@@ -367,7 +367,7 @@ From lines 45795 to 45798 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **How the work starts again:**
+- How the work starts again:
   "A:
   Probe,
   then resume (Recommended)":
@@ -385,7 +385,7 @@ Answers through the question tool and words typed in the session,
 after the owner wrote "I'm back.
 On the new system."
 
-- **Old worktrees:**
+- Old worktrees:
   "A,
   and this implies we really should be doing proper fast route first."
 
@@ -393,5 +393,5 @@ From lines 45799 to 45799 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **The wrapper on ZFS:**
+- The wrapper on ZFS:
   "Oh and the wrapper has to support ZFS properly as well."

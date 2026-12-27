@@ -1226,9 +1226,9 @@ async fn killing_the_host_stops_the_root_and_descendant_without_rust_cleanup() {
   That is a larger shell and process change than the design's stated prompt worker,
   and it is not a minimal job-object provider.
 
-**Outcome:
+Outcome:
 exit before finalist validation on hard-constraint failures H1 and H2,
-with H5 fit also unmet.**
+with H5 fit also unmet.
 The category and library-availability gate pass,
 and this is not a product-category mismatch;
 it is a hard-constraint failure under the governing skill.

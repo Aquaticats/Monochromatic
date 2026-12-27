@@ -39,8 +39,6 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 /// Diagnostics for the log.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-/// Reading an environment value.
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 /// The directory a merge would replace with a file,
 /// and the sentence that stops the merge instead.
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_a_directory_the_merge_replaces::{
@@ -57,13 +55,7 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_apply_at_the_worktree_top::rooted;
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::KeptStalePath;
 /// The questions an isolated merge asks Git.
-use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::{
-    GitAnswerFailure,
-    Session,
-    lines_of,
-    read_config,
-    read_fetch_head,
-};
+use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::Session;
 /// The paths a merge changes whose edit Git's status does not show.
 use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_marks_the_status_hides::paths_the_status_hides;
 /// The merge tree of an isolated merge,
@@ -86,6 +78,9 @@ use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_
 /// Recovery of the merges a dead process left,
 /// Making a saved merge again on a target that moved.
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::saved_merges_made_again_on_a_moved_target::recover_dead_merges_after_making_saved_ones_again;
+/// The two commits,
+/// the settings and the editor choice of one round.
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_round_the_two_commits_and_the_editor::read_the_two_commits;
 /// The wait for another merge that is installing in this worktree.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard_waiting::wait_for_an_install_before_the_round;
 /// What one round writes of its merge once its paths are judged.
@@ -114,11 +109,6 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
     MergeShape,
     ParsedMerge,
     parse_merge_shape,
-};
-/// The two questions a finish asks about the terminal before it ends an operation Git left stopped.
-use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_finish::{
-    editor_would_open,
-    stdin_and_stdout_are_one_terminal,
 };
 /// The word-level second pass over the conflicts of the merge tree,
 /// and the files it merged.
@@ -266,50 +256,14 @@ pub(crate) fn attempt_round(
         Some(0) => false,
         _ => return Err(Bail::Forward(None)),
     };
-    // The value as text, with bytes that are not text replaced; `.map` takes the two steps by path.
-    let auto_edit: Option<String> = environment_value(input.environment, "GIT_MERGE_AUTOEDIT")
-        .as_deref()
-        .map(std::ffi::OsStr::to_string_lossy)
-        .map(std::borrow::Cow::into_owned);
-    // `-m` gives the message and `--no-edit` declines the editor; without either a terminal opens one. The decision is
-    //  only taken here: a merge whose paths hold the person's own work is this command's, whether an editor opens or not.
-    let opens_editor: bool = shape.message.is_none()
-        && !shape.no_edit
-        && editor_would_open(auto_edit.as_deref(), stdin_and_stdout_are_one_terminal())
-            .unwrap_or(true);
-    let config: MergeConfig = read_config(&session).map_err(GitAnswerFailure::into_message)?;
-    if config.deferred {
-        return Err(Bail::Forward(None));
-    }
-    // `FETCH_HEAD` is the merge of a pull: the one head the file lists for merging, and the file's lines name it in the message.
-    let fetched: Option<(String, String)> = if reference == "FETCH_HEAD" {
-        Some(read_fetch_head(git_dir)?)
-    } else {
-        None
-    };
-    let target_spec: String = match &fetched {
-        Some((oid, _)) => format!("{oid}^{{commit}}"),
-        None => format!("{reference}^{{commit}}"),
-    };
-    let both = session.run(&["rev-parse", "HEAD^{commit}", target_spec.as_str()])?;
-    let ids: Vec<String> = lines_of(&both);
-    if both.code != Some(0) || ids.len() != 2 {
-        return Err(Bail::Forward(None));
-    }
+    let start = read_the_two_commits(&session, git_dir, reference.as_str(), &shape, input.environment)?;
+    let opens_editor: bool = start.opens_editor;
+    let config: MergeConfig = start.config;
+    let fetched: Option<(String, String)> = start.fetched;
+    let ids: Vec<String> = start.ids;
     let (head, target): (&str, &str) = (ids[0].as_str(), ids[1].as_str());
-    let bases: Vec<String> = lines_of(&session.run(&["merge-base", "--all", head, target])?);
-    let fast_forwardable: bool = bases.len() == 1 && bases[0] == head;
-    if bases.len() == 1 && bases[0] == target {
-        return Err(Bail::Forward(None));
-    }
-    if bases.is_empty() && !shape.allow_unrelated_histories {
-        return Err(Bail::Forward(None));
-    }
-    let merge_commit_wanted: bool = match shape.fast_forward {
-        FastForwardChoice::Never => true,
-        FastForwardChoice::Allowed => false,
-        FastForwardChoice::Default => config.fast_forward == Some(false),
-    };
+    let fast_forwardable: bool = start.fast_forwardable;
+    let merge_commit_wanted: bool = start.merge_commit_wanted;
     // A path either side changed is a path a merge of the two writes, so these are the merge's own paths before its tree exists.
     let touched: Vec<Vec<u8>> = diff_paths(
         session

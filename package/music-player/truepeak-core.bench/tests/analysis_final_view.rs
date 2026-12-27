@@ -3,8 +3,7 @@
 //!  and its policy numbers match `truepeak_core::default_policy`.
 //! Why:
 //!  a hardcoded target from one corpus and hand-copied policy constants let the
-//!  definitive comparison use another corpus's budget or an outdated policy
-//!  without saying so.
+//!  definitive comparison use another corpus's budget or an outdated policy without saying so.
 
 use std::fs;
 use std::path::{
@@ -129,8 +128,7 @@ fn final_derives_its_budget_from_the_corpus() {
 /// What:
 ///  `final.ts`'s policy constants equal the shipped policy's fields.
 /// Why:
-///  hand-copied constants let the offline comparison diverge silently after a
-///  policy change.
+///  hand-copied constants let the offline comparison diverge silently after a policy change.
 #[test]
 fn final_policy_constants_equal_the_shipped_policy() {
     let source = fs::read_to_string(

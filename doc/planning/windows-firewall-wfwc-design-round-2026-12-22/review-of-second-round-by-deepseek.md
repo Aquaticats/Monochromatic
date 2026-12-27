@@ -20,53 +20,57 @@ Line numbers are from the files as read on 2026-12-22.
 
 ### First screen, permission and the refusal log
 
-- **The first screen needs an administrator in every design.**
-  D1 shows `Refused today. Nothing here was allowed to use the internet:` (design-d.md:25);
-  D2 shows `4 programs were refused today.` (design-d.md:179);
-  E1 shows `Refused in the last 7 days:` (design-e.md:271);
-  E2 shows `Windows refused these programs in the last 7 days:` (design-e.md:952);
-  F1 shows `Refused lately:` (design-f.md:182);
-  F2 shows `Firewall is on. Service running. Refusals recorded.` (design-f.md:573).
-  The refusal list reads event ID 5157 from the Security log:
-  `blocked.rs:170` calls `crate::event_log::newest("Security", &query, limit)?`.
-  `cli/src/cmd_status.rs:379` reads it only `if is_elevated()`,
-  and `:466` otherwise prints `refused connections: wfwc blocked (asks for administrator)`.
-  The service is not a way around that:
-  `core-rust/src/ipc.rs:11` says
-  > The pipe's DACL grants access only to `LocalSystem` and `BUILTIN\Administrators`.
-  and `windows-service/src/pipe.rs:286` is
-  `const PIPE_SDDL: &str = "D:P(A;;GA;;;SY)(A;;GA;;;BA)";`.
-  So bare `wfwc` needs a UAC prompt or a new unprivileged read channel;
-  none of the designs says which,
-  > and none shows the UAC step on the first screen.
+#### The first screen needs an administrator in every design
 
-- **The elevation sequence is also missing.**
-  D1 says `Windows asks for your permission in its own window.` after the plan (design-d.md:44);
-  F1 says `Windows will ask permission, then wfwc checks the stored rules.` (design-f.md:201).
-  Current `cli/src/main.rs:356` elevates before running the command,
-  and `cli/src/args.rs:432` marks `Blocked` as `Some("reading refused connections")`.
-  If `wfwc` elevates to read refusals,
-  the change inside that process needs no second window;
-  if it does not elevate,
-  it cannot show the list.
-  A plan-then-elevate sequence needs a child process or a service call,
-  and no design describes it.
+D1 shows `Refused today. Nothing here was allowed to use the internet:` (design-d.md:25);
+D2 shows `4 programs were refused today.` (design-d.md:179);
+E1 shows `Refused in the last 7 days:` (design-e.md:271);
+E2 shows `Windows refused these programs in the last 7 days:` (design-e.md:952);
+F1 shows `Refused lately:` (design-f.md:182);
+F2 shows `Firewall is on. Service running. Refusals recorded.` (design-f.md:573).
+The refusal list reads event ID 5157 from the Security log:
+`blocked.rs:170` calls `crate::event_log::newest("Security", &query, limit)?`.
+`cli/src/cmd_status.rs:379` reads it only `if is_elevated()`,
+and `:466` otherwise prints `refused connections: wfwc blocked (asks for administrator)`.
+The service is not a way around that:
+`core-rust/src/ipc.rs:11` says
 
-- **The refusal log is not watched continuously by anything today.**
-  `core-rust/src/event_log.rs` uses `EvtQuery`;
-  there is no `EvtSubscribe`.
-  Every pop-up section assumes new refusals are noticed as they happen;
-  only F admits the choice is open:
-  > Service detection of new refusals,
-  > by subscription or by polling the log,
-  > needs a measured choice
-  (design-f.md:956).
-  E and D do not say how the service starts a notification for a new event.
+> The pipe's DACL grants access only to `LocalSystem` and `BUILTIN\Administrators`.
+and `windows-service/src/pipe.rs:286` is `const PIPE_SDDL: &str = "D:P(A;;GA;;;SY)(A;;GA;;;BA)";`.
+So bare `wfwc` needs a UAC prompt or a new unprivileged read channel;
+none of the designs says which,
+> and none shows the UAC step on the first screen.
+
+#### The elevation sequence is also missing
+
+D1 says `Windows asks for your permission in its own window.` after the plan (design-d.md:44);
+F1 says `Windows will ask permission, then wfwc checks the stored rules.` (design-f.md:201).
+Current `cli/src/main.rs:356` elevates before running the command,
+and `cli/src/args.rs:432` marks `Blocked` as `Some("reading refused connections")`.
+If `wfwc` elevates to read refusals,
+the change inside that process needs no second window;
+if it does not elevate,
+it cannot show the list.
+A plan-then-elevate sequence needs a child process or a service call,
+and no design describes it.
+
+#### The refusal log is not watched continuously by anything today
+
+`core-rust/src/event_log.rs` uses `EvtQuery`;
+there is no `EvtSubscribe`.
+Every pop-up section assumes new refusals are noticed as they happen;
+only F admits the choice is open:
+
+> Service detection of new refusals,
+> by subscription or by polling the log,
+> needs a measured choice
+(design-f.md:956).
+E and D do not say how the service starts a notification for a new event.
 
 ### The pop-up
 
-- **D and E say the service draws the window itself,
-  which Session 0 forbids.**
+- D and E say the service draws the window itself,
+  which Session 0 forbids.
   D says `The service starts the window with administrator rights and applies the answer itself` (design-d.md:230).
   E1 says `The notification is created by the background service as a non-activating window` (design-e.md:206);
   E2 repeats it (design-e.md:886).
@@ -81,7 +85,7 @@ Line numbers are from the files as read on 2026-12-22.
   As written,
   > the window never appears on the desktop.
 
-- **E cannot both be a window and sit in the notification area.**
+- E cannot both be a window and sit in the notification area.
   E1 says:
   > The notification stays in the Windows notification area without a countdown or a keyboard grab.
   (design-e.md:221);
@@ -102,8 +106,8 @@ Line numbers are from the files as read on 2026-12-22.
   The toast also carries the Do Not Disturb silence recorded in `how-other-firewalls-do-it.md`.
   The privacy of the answer channel does not fix either problem.
 
-- **F is right about Session 0,
-  but its pipe and focus claims need work.**
+- F is right about Session 0,
+  but its pipe and focus claims need work.
   F says:
   > The service cannot draw a window in the user's session.
   > It starts a small helper in that session,
@@ -128,8 +132,8 @@ Line numbers are from the files as read on 2026-12-22.
   The helper must call an activation function on click,
   > or the keyboard path never works.
 
-- **Who may press Allow is decided by none of them,
-  and D does not describe the channel.**
+- Who may press Allow is decided by none of them,
+  and D does not describe the channel.
   D says `Only a click answers it.` (design-d.md:221) and
   > This is a security choice for the owner:
   > whoever sits at an administrator's desk can allow a program in one click.
@@ -154,7 +158,7 @@ Line numbers are from the files as read on 2026-12-22.
   E and F do describe a private pipe with a token;
   > D does not.
 
-- **`svchost.exe` is unhandled in E's pop-up.**
+- `svchost.exe` is unhandled in E's pop-up.
   E's list says `many Windows services share this file; the refusal did not name one` (design-e.md:277),
   and E's pop-up rule starts `When Windows refuses a program that no wfwc rule covers,` (design-e.md:174)
   and continues `the background service shows one notification.`
@@ -165,7 +169,7 @@ Line numbers are from the files as read on 2026-12-22.
 
 ### Same-name rules and InstanceID
 
-- **E's screens are built on a WMI key the package deliberately rejected.**
+- E's screens are built on a WMI key the package deliberately rejected.
   E's source list says:
   > with each rule's unique `InstanceID` read from the firewall's management provider,
   > WMI class `MSFT_NetFirewallRule`.
@@ -200,22 +204,20 @@ Line numbers are from the files as read on 2026-12-22.
   > but the mechanism exists.
   E's
   > Telling truly identical same-named Windows rules apart depends on the firewall management provider's `InstanceID`.
-  (design-e.md:1516)
-  does not block deletion:
+  (design-e.md:1516) does not block deletion:
   > if two rules have no differing field,
   removing either leaves the same state.
 
 ### Folders, watching and stored state
 
-- **E1 and D do not say where folder membership lives,
-  and E1 contradicts the existing storage.**
+- E1 and D do not say where folder membership lives,
+  and E1 contradicts the existing storage.
   E1 says:
   > wfwc keeps no list of choices.
   > Its only state is the single undo snapshot,
   > the follow condition stored inside each rule it creates,
   > and the service installation.
-  (design-e.md:120)
-  and
+  (design-e.md:120) and
   > A rule that covers a folder is represented by the Windows rules it creates,
   > each carrying the folder path in its metadata
   (design-e.md:124).
@@ -247,7 +249,7 @@ Line numbers are from the files as read on 2026-12-22.
   (design-f.md:497),
   but it too needs a schema bump for the new folder and exclusion fields and does not mention `META_VERSION`.
 
-- **F's two-second coverage promise is only the event-fast path.**
+- F's two-second coverage promise is only the event-fast path.
   F says
   > debounces the burst of change events,
   > and adds the exact rule within about two seconds.
@@ -264,8 +266,8 @@ Line numbers are from the files as read on 2026-12-22.
   D is the only one that states the race:
   `In a blocked folder it could connect before that, if programs are allowed by default.` (design-d.md:164).
 
-- **D has no setup,
-  service or recording state anywhere.**
+- D has no setup,
+  service or recording state anywhere.
   D's commands are only the list (design-d.md:11) through `wfwc undo`;
   no `wfwc setup`,
   and no screen says the service is missing or refusals are not being recorded.
@@ -277,7 +279,7 @@ Line numbers are from the files as read on 2026-12-22.
 
 ### Updates, signer and version
 
-- **E's stated follow condition cannot follow Junie.**
+- E's stated follow condition cannot follow Junie.
   E1 says the follow condition means `the same parent folder and the same signer.` (design-e.md:571);
   E2 says the same (design-e.md:1252).
   E's own screen says `Only the version folder 4231.2 changed to 4327.10.` (design-e.md:553),
@@ -287,8 +289,8 @@ Line numbers are from the files as read on 2026-12-22.
   The rule must be a template with the version segment masked,
   as `how-other-firewalls-do-it.md` describes simplewall doing.
 
-- **F masks a version segment without saying how it finds one,
-  and compares subjects.**
+- F masks a version segment without saying how it finds one,
+  and compares subjects.
   F says:
   > An update template records the path with one version segment masked,
   > plus the signer subject.
@@ -308,21 +310,20 @@ Line numbers are from the files as read on 2026-12-22.
   > "the same signer" cannot be implemented safely,
   and the silent let-through on a wrong comparison is a security defect.
 
-- **F2 says the person was asked about following updates,
-  but no screen asks.**
+- F2 says the person was asked about following updates,
+  but no screen asks.
   F2 reports `At allow time the person was asked about following updates, and answered no.` (design-f.md:640),
   and F2's own weakness section says:
   > Its follow-up question at allow time is one pressed key
   > with consequences at the next update.
   (design-f.md:905).
-  The allow screen in situation 2 shows only `Allow this exact file?` (design-f.md:628)
-  with no follow-up question.
+  The allow screen in situation 2 shows only `Allow this exact file?` (design-f.md:628) with no follow-up question.
   The brief asks for the exact screen for every situation.
 
 ### Undo
 
-- **Named-adapter rules have no answer in D and E,
-  and F's refusal breaks a fixed decision.**
+- Named-adapter rules have no answer in D and E,
+  and F's refusal breaks a fixed decision.
   The shortlist says:
   > The current build cannot undo removing a rule limited to named network adapters (`cli/src/cmd_change.rs`),
   > and it points to `disable` there,
@@ -352,9 +353,8 @@ Line numbers are from the files as read on 2026-12-22.
   The answer should delete the rule with an explicit warning that this one cannot be undone,
   or ask the person to accept that loss.
 
-- **The single undo slot has no owner when the service and the CLI both change rules.**
-  E1 says the slot is
-  `the single snapshot file in %ProgramData%\wfwc written by a changing command.` (design-e.md:68),
+- The single undo slot has no owner when the service and the CLI both change rules.
+  E1 says the slot is `the single snapshot file in %ProgramData%\wfwc written by a changing command.` (design-e.md:68),
   and its command list says `wfwc undo takes back the last change made by a wfwc command` (design-e.md:156),
   but its notification says `or takes it back with wfwc undo within one minute of the click.` (design-e.md:215).
   A notification answer is applied by the service,
@@ -371,14 +371,12 @@ Line numbers are from the files as read on 2026-12-22.
   or what happens if one lands between a CLI change and its undo.
   None answers what undo of a folder add does when the service has added another program in the meantime.
 
-- **F's too-late undo screen tells a blocked user to add an allow.**
+- F's too-late undo screen tells a blocked user to add an allow.
   F1 situation 5,
   after blocking Acrobat,
-  ends `Change it back yourself, for example:` with
-  `wfwc allow acrobat.exe` (design-f.md:285-286).
+  ends `Change it back yourself, for example:` with `wfwc allow acrobat.exe` (design-f.md:285-286).
   F2 does the same:
-  `Make a fresh change, for example:` with
-  `wfwc allow acrobat.exe` (design-f.md:715-716).
+  `Make a fresh change, for example:` with `wfwc allow acrobat.exe` (design-f.md:715-716).
   F's own shared ground says
   > A block beats an allow,
   > so allowing one file inside a blocked folder does nothing
@@ -390,7 +388,7 @@ Line numbers are from the files as read on 2026-12-22.
   (design-d.md:82,
   > design-e.md:467).
 
-- **D2 both says nothing pops up and shares D1's pop-up.**
+- D2 both says nothing pops up and shares D1's pop-up.
   D2's opening says `but only when the person starts it. Nothing pops up.` (design-d.md:172),
   and the next section is `## The pop-up, the same in D1 and D2` (design-d.md:205).
   If D2 has no pop-up,
@@ -401,10 +399,10 @@ Line numbers are from the files as read on 2026-12-22.
 
 ## 2. The owner's decisions
 
-- **Names,
+- Names,
   lockdown,
   enable and disable,
-  history:**
+  history:
   none of the designs ships a name-to-folder list,
   none offers `lockdown`,
   `enable` or `disable`,
@@ -412,7 +410,7 @@ Line numbers are from the files as read on 2026-12-22.
   The only history-shaped state is E1/E2's single previous-path field,
   which each design says is `not a history list` (design-e.md:565).
   D2's pop-up sentence above is the one decision contradiction outside rule editing and folder answers.
-- **Any rule can be edited or deleted:**
+- Any rule can be edited or deleted:
   F refuses deletion of named-adapter rules (quoted in section 1),
   and no design shows what "edit" can change.
   D1's command says `pick one to edit or delete` (design-d.md:15),
@@ -427,7 +425,7 @@ Line numbers are from the files as read on 2026-12-22.
   (design-f.md:153) but no edit screen exists.
   F2 lists `wfwc edit rule "<name>" <words that pick one rule>` (design-f.md:537) with no screen either.
   The owner's fixed list requires any rule to be editable and the brief asks for the exact screen for every situation.
-- **Changing one of Windows' own rules asks first:**
+- Changing one of Windows' own rules asks first:
   E1/E2 label the rule `Windows' own rule` and ask before the change;
   F1 labels it `Made by Windows` and asks.
   D's `wfwc open 25565` screen says only `A rule named "Java" turns them away.` (design-d.md:51)
@@ -436,7 +434,7 @@ Line numbers are from the files as read on 2026-12-22.
   although the brief says Windows made it.
   It does ask before deleting,
   but the person does not see the origin that D's File sharing screen does show.
-- **Folder main feature:**
+- Folder main feature:
   all designs put folder rules in the one list and keep new programs covered without a pop-up.
   F's `Programs added later are blocked without asking.` (design-f.md:383)
   is not always true before the five-minute sweep,
@@ -459,8 +457,7 @@ Line numbers are from the files as read on 2026-12-22.
   it says `To act on one, type what you want, for example:` (design-e.md:285) followed by
   `wfwc allow cargo internet` (design-e.md:286).
   A person must compose a command from an example and choose the words `internet` or `visitors`;
-  the example `wfwc allow ShareX visitors` (design-e.md:287)
-  invites the question why a program would have visitors.
+  the example `wfwc allow ShareX visitors` (design-e.md:287) invites the question why a program would have visitors.
   The `why` screen has `Incoming connections are blocked unless a rule allows them` (design-e.md:353)
   and `block, incoming, TCP port 25565, all networks` (design-e.md:356),
   which is a lot to read before answering.
@@ -482,8 +479,8 @@ Line numbers are from the files as read on 2026-12-22.
 
 ### The worst screens, rewritten
 
-1.  **F2 situation 2,
-    finding a file and copying its path.**
+1.  F2 situation 2,
+    finding a file and copying its path.
    Original deciding line:
     `Copy one full path into: wfwc allow "<path>"` (design-f.md:619).
    Rewritten:
@@ -506,8 +503,8 @@ Line numbers are from the files as read on 2026-12-22.
    Press Enter to do it, or n to stop:
    ```
 
-2.  **F2 situation 6,
-    removing one of the File sharing rules.**
+2.  F2 situation 6,
+    removing one of the File sharing rules.
    Original lines:
     `Pick one in full, for example:` and
    `wfwc remove rule "File sharing" share.exe port 445 outgoing` (design-f.md:732-733).
@@ -532,8 +529,8 @@ Line numbers are from the files as read on 2026-12-22.
    Press Enter to do it, or n to stop:
    ```
 
-3.  **F1 situation 6,
-    choosing a rule by a number that belongs to this list only.**
+3.  F1 situation 6,
+    choosing a rule by a number that belongs to this list only.
    Original lines:
     `Numbers are for this list only.` and `Type a number for the one you mean.` (design-f.md:293).
    Rewritten:
@@ -560,42 +557,51 @@ Line numbers are from the files as read on 2026-12-22.
 
 ## 4. Ranking
 
-1.  **F1**
-2.  **E2**
-3.  **D1**
-4.  **E1**
-5.  **F2**
-6.  **D2**
+1.  F1
+2.  E2
+3.  D1
+4.  E1
+5.  F2
+6.  D2
 
 Reasons for each adjacent pair:
 
-- **F1 above E2:**
-  F1 keeps Windows' rules as the rule truth and adds one-minute undo state,
-  reuses the package's folder watches and rule model,
-  and has the shortest screens;
-  E2 keeps a second saved-rules file whose disagreements every screen must explain,
-  and relies on WMI `InstanceID` for exact edits.
-- **E2 above D1:**
-  E2 states where folder membership lives,
-  how the service and recording failures appear,
-  and how the service keeps new files covered without a folder walk;
-  D1 leaves folder storage,
-  the undo slot,
-  updates and service failure states unspecified,
-  and its pop-up is the service drawing a window.
-- **D1 above E1:**
-  D1 answers by number and shows one confirmation card per change;
-  E1 makes the person compose a command with a direction word and reads firewall fields in the `why` screen,
-  while its metadata-only folder model cannot notice a rule deleted by another tool without a walk.
-- **E1 above F2:**
-  F2 makes a frustrated person copy a path or type a rule selector word by word,
-  and hides the allow-time follow-up question it later reports;
-  E1's screens are longer but every change is a single confirmation,
-  and its folder and same-name rules are worked through.
-- **F2 above D2:**
-  F2 at least implements its shared pop-up and has a complete read-only `find` path;
-  D2 contradicts the owner's pop-up decision with `Nothing pops up.` while sharing a pop-up section,
-  and its per-program letter quiz plus the Enter change of meaning gives a first-time user more to hold in mind.
+### F1 above E2
+
+F1 keeps Windows' rules as the rule truth and adds one-minute undo state,
+reuses the package's folder watches and rule model,
+and has the shortest screens;
+E2 keeps a second saved-rules file whose disagreements every screen must explain,
+and relies on WMI `InstanceID` for exact edits.
+
+### E2 above D1
+
+E2 states where folder membership lives,
+how the service and recording failures appear,
+and how the service keeps new files covered without a folder walk;
+D1 leaves folder storage,
+the undo slot,
+updates and service failure states unspecified,
+and its pop-up is the service drawing a window.
+
+### D1 above E1
+
+D1 answers by number and shows one confirmation card per change;
+E1 makes the person compose a command with a direction word and reads firewall fields in the `why` screen,
+while its metadata-only folder model cannot notice a rule deleted by another tool without a walk.
+
+### E1 above F2
+
+F2 makes a frustrated person copy a path or type a rule selector word by word,
+and hides the allow-time follow-up question it later reports;
+E1's screens are longer but every change is a single confirmation,
+and its folder and same-name rules are worked through.
+
+### F2 above D2
+
+F2 at least implements its shared pop-up and has a complete read-only `find` path;
+D2 contradicts the owner's pop-up decision with `Nothing pops up.` while sharing a pop-up section,
+and its per-program letter quiz plus the Enter change of meaning gives a first-time user more to hold in mind.
 
 ## 5. The design to show the owner, and the alternative
 
@@ -606,8 +612,7 @@ Take from the others:
 - From D1:
   the numbered refusal list and `wfwc allow 1` / `wfwc block 1` as the entry action,
   the plain `wfwc open <port>` verb,
-  and the closing line
-  `Changed your mind? wfwc undo works for one minute.` after each change.
+  and the closing line `Changed your mind? wfwc undo works for one minute.` after each change.
 - From D2:
   `Enter decide later` that changes nothing,
   and the one-program-at-a-time sentence for the inbox.
@@ -636,31 +641,31 @@ because that is the property F1 gives up.
 
 ## 6. What all designs miss
 
-- **No screen for the one-time setup,
+- No screen for the one-time setup,
   the missing service,
-  or refusals not recorded.**
+  or refusals not recorded.
   E and F promise a first line or say setup stays as today;
   D has no setup or service state.
   None shows what the person sees on first run or when `wfwc setup` has not been run,
   although `how-other-firewalls-do-it.md` requires saying when the service is not running or refusals are not recorded.
-- **No way to make the folder check run now.**
+- No way to make the folder check run now.
   The existing package has `wfwc sync`;
   every new command list drops it.
   With the watcher able to lose a burst and the sweep five minutes away,
   a person who installs or copies a program into a covered folder has no command to cover it immediately.
-- **No screen for editing a rule's fields.**
+- No screen for editing a rule's fields.
   Every design has `edit` or edit choices,
   but only E shows an edit and it only changes allow to block;
   no design changes a port,
   profile,
   program,
   direction or address.
-- **No packaged or Store-app answer.**
+- No packaged or Store-app answer.
   All designs identify a program by its executable path,
   and the only shared-file case discussed is `svchost.exe`.
   The shortlist already notes Store apps and services sharing one program file were not shown;
   a path that belongs to a host process can make Allow cover more than the app the person saw.
-- **No migration of the existing folder rules and no session choice for the pop-up.**
+- No migration of the existing folder rules and no session choice for the pop-up.
   The owner has 49 watched folders and 1,970 rules made under the old `Meta` version;
   only F mentions migration in one line,
   and none gives the schema or what happens to existing rules.

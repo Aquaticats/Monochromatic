@@ -5,12 +5,10 @@
 //! failure quiet and the pending permission path.
 
 /// What:
-///     `super::*` brings the pop-up flow methods and types of `popup_flow.rs`
-///     into this test file,
+///     `super::*` brings the pop-up flow methods and types of `popup_flow.rs` into this test file,
 ///     private names included.
 /// Why:
-///     The controls apply pop-up answers and confirm permission answers
-///     through the core's pop-up flow methods.
+///     The controls apply pop-up answers and confirm permission answers through the core's pop-up flow methods.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,11 +87,9 @@ use wfwc_rule_core::{
 };
 /// What:
 ///     `DecidedBy` says whether a person or the countdown decided an answer,
-///     `Reply` is a read or
-///     change reply,
+///     `Reply` is a read or change reply,
 ///     `Request` a read or change message,
-///     `SeenTarget` the observed state a change
-///     was made against,
+///     `SeenTarget` the observed state a change was made against,
 ///     and `UndecidedEvent` one refused connection waiting for a question.
 /// Why:
 ///     The controls read `Reply::Changed` and the answers list,

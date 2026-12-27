@@ -21,8 +21,7 @@ they are not copies of product packages.
   valid `--file` scopes,
   test and build timeouts,
   `--examine`,
-  container limits and the found
-  feature tail in the campaign command,
+  container limits and the found feature tail in the campaign command,
   Containerfile,
   calls and manifest.
 - `campaign-project-config`:
@@ -30,8 +29,7 @@ they are not copies of product packages.
 - `campaign-baseline-skip`:
   `baselineSkipArguments` turns a valid environment test path into the trailing skip pairs.
 - `campaign-baseline-proof`:
-  `runCampaign` skips the baseline and records the proof when the adapter's proof answer names
-  one.
+  `runCampaign` skips the baseline and records the proof when the adapter's proof answer names one.
 - `campaign-reject-baseline-skip`:
   `baselineSkipArguments` refuses an invalid environment test path.
 - `campaign-fail-inspect-image`,
@@ -46,8 +44,7 @@ they are not copies of product packages.
   cleanup and kept evidence.
 - `campaign-two-pass`:
   `runCampaign` and `runTwoPasses` run a filtered pass 1,
-  score pass 2 with the whole suite only on
-  survivors,
+  score pass 2 with the whole suite only on survivors,
   seed and compose the report,
   and record both passes in the manifest.
 - `campaign-two-pass-without-proof`:
@@ -64,8 +61,7 @@ they are not copies of product packages.
   `campaign-reject-cpus`,
   `campaign-reject-pids`,
   `campaign-reject-passes-value`:
-  the parser refusal messages of
-  `parseTimeoutAndExamine`,
+  the parser refusal messages of `parseTimeoutAndExamine`,
   `examinePatternOf`,
   `parseFileScopes`,
   `parseContainerLimitOptions` and `passesOf`.
@@ -74,19 +70,16 @@ they are not copies of product packages.
 
 - `scope-campaign`:
   an adapter-supplied made-up scope with its own select options,
-  test filter and timeout becomes the
-  campaign command,
+  test filter and timeout becomes the campaign command,
   calls and manifest.
 - `scope-shard`,
   `scope-reject-shard`:
   `takeShard` puts a valid `--shard k/n` into the command and refuses `k >= n`.
 - `scope-mutant-regex`,
   `scope-reject-mutant-regex`:
-  `takeMutantRegex` puts a valid `--re` into the command and refuses
-  an empty one.
+  `takeMutantRegex` puts a valid `--re` into the command and refuses an empty one.
 - `scope-list`:
-  `listMutants` runs `cargo mutants --list` with the repository-wide exclusions and a made-up scope's
-  selection.
+  `listMutants` runs `cargo mutants --list` with the repository-wide exclusions and a made-up scope's selection.
 - `scope-coverage`:
   `checkScopeCoverage` lists the unscoped and each made-up scope,
   writes its evidence files,
@@ -128,8 +121,7 @@ These groups went:
   `git-policy-reject-passes-glob`,
   `git-policy-reject-passes-without-file`
   and `git-policy-reject-passes-unknown-module` tested native adapter checks around pass 1;
-  the package's two-pass
-  behavior is kept in `campaign-two-pass` and `campaign-two-pass-without-proof`.
+  the package's two-pass behavior is kept in `campaign-two-pass` and `campaign-two-pass-without-proof`.
 - `git-policy-reject-passes-without-gate-proof` is `campaign-two-pass-without-proof`;
   the old
   `git-policy-reject-build-timeout-large` and `-zero` tested the same timeout parser as `campaign-reject-timeout`;
@@ -141,11 +133,9 @@ These groups went:
   `git-policy-reject-examine-semicolon`,
   `-unknown-option`,
   `-baseline-skip` and `-passes-value` are the matching kept refusal scenarios.
-- The old `git-policy-one-pass-by-passes-1` and `git-policy-two-pass` are `campaign-one-pass` and
-  `campaign-two-pass`;
+- The old `git-policy-one-pass-by-passes-1` and `git-policy-two-pass` are `campaign-one-pass` and `campaign-two-pass`;
   the old failure scenarios are the kept `campaign-fail-*` ones,
-  including the two image-ID
-  failures that were green before.
+  including the two image-ID failures that were green before.
 - All linter scope campaign scenarios (`rust-style`,
   `markdown`,
   `markdown-parent`,
@@ -156,8 +146,7 @@ These groups went:
   `layout`,
   `workflow-shell`,
   `syntax-only` and `semantic`,
-  plus
-  `linter-default`,
+  plus `linter-default`,
   `linter-container-limits` and `linter-reject-memory`) differed only in the product's scope table
   and limits;
   `scope-campaign` keeps the package's scope-to-command behavior.
@@ -175,8 +164,7 @@ These groups went:
 - `linter-inline-processors-campaign` and `linter-list-processors-task` are `task-after-report` and
   `task-inline-list` with made-up task text.
 - `core-campaign-*` scenarios repeated the campaign behaviors above;
-  their `useProjectConfig` difference is kept in
-  `campaign-project-config`.
+  their `useProjectConfig` difference is kept in `campaign-project-config`.
 - `core-image-default` and `core-image-container-limits` are covered by `image-build` and the default build call in
   `campaign-default`;
   `core-image-reject-pids-limit` is `image-reject-pids`;

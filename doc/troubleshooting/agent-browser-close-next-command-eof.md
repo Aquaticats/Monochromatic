@@ -315,16 +315,16 @@ that a launch-option `config.json` turns the failure into one for read-only comm
 is a consequence of the same race and does not change the fix.
 Post no comment and file no new issue.
 
-1.  **Upstream fault?**
+1.  Upstream fault?
     Yes.
     The daemon acknowledges `close` while still accepting connections.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes,
     and PR 2138 does it.
-3.  **Supported use case?**
+3.  Supported use case?
     Yes.
     `close` followed by another command in the same session is ordinary use.
-4.  **Contribution welcome?**
+4.  Contribution welcome?
     No `CONTRIBUTING.md`,
     issue template or pull request template exists in the clone
     (`.github/` holds only `workflows/`);
@@ -332,10 +332,10 @@ Post no comment and file no new issue.
     with no filing policy;
     a collaborator approved a community PR for this very bug.
     No AI-assistance ban was found.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Yes.
     A collaborator approved PR 2138 four days before this investigation.
-6.  **Minimal fix prototyped?**
+6.  Minimal fix prototyped?
     Not by us:
     upstream's own PR 2138 carries the fix and a test.
     No new-issue draft exists,

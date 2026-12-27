@@ -174,8 +174,8 @@ from one control's two plants.
 
 ## A third reading: the second control again, in another round's run
 
-**This reading was replaced,
-and it stays as its round wrote it.**
+This reading was replaced,
+and it stays as its round wrote it.
 Issue 6804's next round read the same capture from its own source line,
 and from four runs of the control's standard error.
 The page that holds its answer is

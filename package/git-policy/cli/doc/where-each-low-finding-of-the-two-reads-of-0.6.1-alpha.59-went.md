@@ -52,26 +52,26 @@ which is how the count was taken.
 
 ## How each state was established
 
-- **Done already**:
+- Done already:
   a commit found with `git log --oneline monochromatic-git-policy-cli-v0.6.1-alpha.59..origin/main -- <the finding's path>`,
   then the file read at `main` to see what the commit left standing.
-- **A round that runs holds it**:
+- A round that runs holds it:
   the plan's round sections were searched for the finding's file
   (`rg -n '<file name>' doc/planning/cli-git-zfs-the-build-of-the-read-before-the-first-unmount-laid-out-in-rounds.md`),
   and each hit read to see what that round builds.
   Where a round changes a finding's file and its section does not say the finding's point,
   that is stated in the finding's own section.
-- **An open issue covers it**:
+- An open issue covers it:
   `gh issue list --state open --search <terms>` with terms from the finding's symptom and from its file names,
   two searches or more for every finding,
   and the terms are named in the finding's section.
   A hit was read with `gh issue view` before it was taken for covering.
-- **A new issue**:
+- A new issue:
   filed with `gh issue create`,
   one defect or one piece of work each,
   the labels `needs-triage` from `doc/agent/triage-labels.md`,
   its facts read against `main` at `74171c4454` for each issue.
-- **The owner's to decide**:
+- The owner's to decide:
   a finding that is a choice and not a defect,
   quoted whole under its own heading.
 
@@ -926,42 +926,50 @@ and what each costs:
 
 ## What this page chose that the brief did not decide
 
-- **One issue for two findings.**
-  The two reads report the same system-bus defect (the first page's L10,
-  the second page's L9),
-  and one issue (6813) holds both,
-  with both findings' text quoted in it.
-  The way not taken is two issues for one defect,
-  which would put the same work in the tracker twice.
-- **Two issues for one finding.**
-  The second page's L5 bundles limits whose provenance is missing with a sentinel that lets an incomplete scan through,
-  and those need different work,
-  so 6819 holds the bounds and 6820 holds the sentinel.
-  The same was done for the first page's L5,
-  where one clause is a name that misreads rather than a value with no measurement (6828).
-  The way not taken is one issue per finding,
-  which would put a code change and a naming change under one title.
-- **An issue where the read asked for a documentation point.**
-  The first page's L2 is called a documentation point by its own reader.
-  It was filed as an issue rather than left to the owner,
-  because the doc's claim is false about a case the code does not read,
-  and a false claim is a defect of the doc whatever the retry does.
-  The way not taken is to put it to the owner with the decision it follows;
-  the issue says the decision decides the retry half and leaves the doc half to whoever writes it.
-- **The reread's unused answer,
-  recorded rather than filed alone.**
-  The second page's L7 contains a code fact (the plan the child reread and the recorded ancestry are bound to unused names)
-  beside eight documentation facts.
-  It went into the documentation issue rather than an issue of its own,
-  because one round would change that file for the report anyway (round B5).
-  The way not taken is a separate issue for the unused binding,
-  which would wait on a round that already opens the file.
-- **The wrong title on 6822.**
-  Issue 6822 was created with the title that belongs to the controls finding (6823),
-  and the round may not edit an existing issue,
-  so a comment on 6822 states the title its body belongs to.
-  The way not taken is asking for the issue to be edited by whoever holds that authority,
-  which the round's own rules forbid it to do.
+### One issue for two findings
+
+The two reads report the same system-bus defect (the first page's L10,
+the second page's L9),
+and one issue (6813) holds both,
+with both findings' text quoted in it.
+The way not taken is two issues for one defect,
+which would put the same work in the tracker twice.
+
+### Two issues for one finding
+
+The second page's L5 bundles limits whose provenance is missing with a sentinel that lets an incomplete scan through,
+and those need different work,
+so 6819 holds the bounds and 6820 holds the sentinel.
+The same was done for the first page's L5,
+where one clause is a name that misreads rather than a value with no measurement (6828).
+The way not taken is one issue per finding,
+which would put a code change and a naming change under one title.
+
+### An issue where the read asked for a documentation point
+
+The first page's L2 is called a documentation point by its own reader.
+It was filed as an issue rather than left to the owner,
+because the doc's claim is false about a case the code does not read,
+and a false claim is a defect of the doc whatever the retry does.
+The way not taken is to put it to the owner with the decision it follows;
+the issue says the decision decides the retry half and leaves the doc half to whoever writes it.
+
+### The reread's unused answer, recorded rather than filed alone
+
+The second page's L7 contains a code fact (the plan the child reread and the recorded ancestry are bound to unused names)
+beside eight documentation facts.
+It went into the documentation issue rather than an issue of its own,
+because one round would change that file for the report anyway (round B5).
+The way not taken is a separate issue for the unused binding,
+which would wait on a round that already opens the file.
+
+### The wrong title on 6822
+
+Issue 6822 was created with the title that belongs to the controls finding (6823),
+and the round may not edit an existing issue,
+so a comment on 6822 states the title its body belongs to.
+The way not taken is asking for the issue to be edited by whoever holds that authority,
+which the round's own rules forbid it to do.
 
 ## What this page did not run
 

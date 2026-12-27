@@ -12,7 +12,7 @@
  */
 
 import { holdsHereDocument, } from './here-document-in-command.ts';
-import { holdsPowerShellHereString, } from './powershell-here-string.ts';
+import { holdsPowerShellHereString, } from './powershell-here-string-presence.ts';
 import {
   NO_SHELL_SCRIPT_LANGUAGE,
   shellScriptLanguageOf,

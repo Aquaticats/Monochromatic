@@ -31,17 +31,17 @@ and each is stated there without leaning on another.
 
 The numbers are the decisions' own numbers.
 
-1.  **Does a bare number mean at least or exactly?**
+1.  Does a bare number mean at least or exactly?
     The record's chosen text says a bare number is a floor,
     and the same record restates that pick as open to the owner's veto and not answered.
     So the floor stands,
     as built,
     and the veto stays open.
-2.  **Refuse when nothing fits or take the nearest?**
+2.  Refuse when nothing fits or take the nearest?
     Open.
     Under a floor this bites only above the largest size in stock,
     which the price page puts at 160 vCPUs and 1,024 GB.
-3.  **How is the size and its price seen before money is spent?**
+3.  How is the size and its price seen before money is spent?
     Half answered.
     The owner chose that the create prints the size and its price before anything is created,
     and the CLI does that on OVHcloud for a sized create only;
@@ -52,14 +52,14 @@ The numbers are the decisions' own numbers.
     whether the printed price is the whole hour (issue 6666),
     a list command,
     and a preview flag.
-4.  **Which size among those that fit?**
+4.  Which size among those that fit?
     The record's chosen text says the cheapest by OVHcloud's public hourly prices,
     and that is built;
     the same record restates the pick as open to the owner's veto.
     The price the build reads and orders by is the instance row,
     and the whole-hour figures in this file add the public IPv4 line and the Gen 3 local storage line
     that a machine also bills (issue 6666).
-5.  **May the cheapest size be a Discovery (`d2`) size?**
+5.  May the cheapest size be a Discovery (`d2`) size?
     Open,
     and not put as a call on risk.
     No build has run on a shared-vCPU size,
@@ -67,7 +67,7 @@ The numbers are the decisions' own numbers.
     a round is timing one build on a `d2-8` and one on a `b3-8`.
     What the owner answers is the money:
     CA$0.06392 against CA$0.09799 an hour on the same ask.
-6.  **Which unit does a typed `--memory 8` carry?**
+6.  Which unit does a typed `--memory 8` carry?
     Taken here as a strict floor in gibibytes,
     and open to the owner's veto.
     It is a spend decision rather than a typing convention.
@@ -81,7 +81,7 @@ The numbers are the decisions' own numbers.
     at CA$0.19135.
     The build compares the number straight,
     which is the other option.
-7.  **What does a create without the numbers get?**
+7.  What does a create without the numbers get?
     Open,
     and today it gets the backend's own default,
     which on OVHcloud is a 1-vCPU,
@@ -396,14 +396,14 @@ and OVHcloud the cheapest size that fits,
 or its smallest numbers when no hourly price can be read.
 Issue 6664 recorded the older wording and is closed.
 
-- **libvirt**:
+- libvirt:
   the guest gets exactly the numbers asked,
   as a domain of `N` vCPUs and `M` × 1024 MiB (`package/mvm/cli/src/create.ts`,
   `package/mvm/cli/src/domain-xml.ts`).
   A memory ask above the three quarters cap on `mvm-libvirt-session.service` is **not** refused:
   the domain is accepted and the guest starts,
   and the README says so where a person meets it.
-- **OVHcloud**:
+- OVHcloud:
   among in-stock flavours of a kept family,
   the ones whose `vcpus` and `ram` are both at least the ask,
   priced by the public order catalogue,
@@ -426,7 +426,7 @@ Issue 6664 recorded the older wording and is closed.
   The typed number is compared with `ram` as it stands (`flavor.ram >= request.memoryGiB`),
   with no conversion,
   which is Decision 6's second option.
-- **Hetzner**:
+- Hetzner:
   among non-deprecated types offered in a requested location and sold with `cpu_type` `shared`,
   the ones whose `cores` and `memory` are both at least the ask,
   and the **smallest** wins,
@@ -556,7 +556,7 @@ so this command answers a different question than a create does.
 
 ### The departures from this file's own choices, and what happens to each
 
-1.  **The family rule reads the name and leaves `i1` out.**
+1.  The family rule reads the name and leaves `i1` out.
     The build keeps a flavour whose family token,
     the part of its name before the first hyphen,
     is one of `b2`,
@@ -573,25 +573,25 @@ so this command answers a different question than a create does.
     with the measurement that keeping it changes no pick,
     and the list guards the sized walk only,
     so a numberless create or a clone can still take a family it excludes.
-2.  **A clone refuses either number.**
+2.  A clone refuses either number.
     Taken into "What each command does",
     with the reason the refusal states,
     which is a claim about the clone that has to become true or change.
-3.  **`--memory` is compared with the catalogue's number directly.**
+3.  `--memory` is compared with the catalogue's number directly.
     Built at `flavors.ts` (`flavor.ram >= request.memoryGiB`) and at `server-types.ts` (`type.memory >= request.memoryGiB`).
     That is Decision 6's second option,
     which the build keeps on both cloud backends;
     the first option converts once on a cloud,
     and libvirt already multiplies by 1,024.
     So a yes to the first option changes the cloud comparison and a yes to the second changes nothing.
-4.  **A flavour named in the environment is refused beside either number.**
+4.  A flavour named in the environment is refused beside either number.
     Built at `package/mvm/cli/src/backend/size-request.ts`:
     the two sources are refused rather than resolved,
     so `MVM_OVH_FLAVOR` beside `--vcpus` ends a create that naming the flavour alone would have run.
     Taken into "What is built today",
     and marked open to the owner's veto here:
     the alternative is that the command line wins and the create logs the variable it ignored.
-5.  **One price read for each create.**
+5.  One price read for each create.
     Taken into Decision 4 and into "What an hour of a machine costs",
     with what the read does not include,
     which is filed as issue 6666.
@@ -736,7 +736,7 @@ What that gets wrong:
   `d2-8` CA$0.06392 against CA$0.0596;
   `b2-7` CA$0.11782 against CA$0.1135.
   The line the owner agreed to see before anything is created is therefore low on every create.
-- **The order among sizes can be wrong**
+- The order among sizes can be wrong
   though no ask in the measured grid is.
   Over 2048 asks,
   1 to 16 vCPUs by 1 to 128 GB,
@@ -1150,7 +1150,7 @@ and check the price page's `Cloud GPU` group against the kept families in the re
 
 Why not the alternatives:
 
-- **The families an image reserves.**
+- The families an image reserves.
   `flavorType` is an image's list of families it may boot on (`package/mvm/cli/src/backend/ovh/images.ts`),
   and the one live string names `g1,g2,g3,t1,t2,i1,a100,l4,rtx5000,l40s`,
   which omits `h100`,
@@ -1163,7 +1163,7 @@ Why not the alternatives:
   beside the GPU families,
   and this file does not know why OVHcloud files it there.
   A region selling those would offer them as candidates.
-- **A list of names in the source.**
+- A list of names in the source.
   It drops exactly the names written into it,
   and a family added the next day is admitted until someone edits the code,
   which is the fail-open direction the owner's sentence rules out.
@@ -1291,7 +1291,7 @@ Under the record's own figure,
 the same ask is CA$0.0596 an hour;
 the line the create prints would say CA$0.0596 today and the machine bills CA$0.06392.
 
-**Its family**
+Its family
 and what cores of its own would cost.
 The built order picks `d2-8`,
 whose family OVHcloud calls Discovery.
@@ -1463,7 +1463,7 @@ so the command is refused when none has them?
 The owner answered this on 2026-11-28 with "the numbers mean at least",
 marked open to veto.
 
-- **At least**
+- At least
   (recommended,
   and the owner's answer).
   Mechanism:
@@ -1481,7 +1481,7 @@ marked open to veto.
   the guest can be larger than the ask and the bill with it,
   which on this ask is 2 extra vCPUs and 2,000 extra MiB;
   and a person who wants one exact size must name it with `--server-type`.
-- **Exactly.**
+- Exactly.
   Mechanism:
   a flavour is a candidate only when its vCPUs are the asked count and its memory number is the asked number,
   so the fallback is what answers a miss (Decision 2),
@@ -1553,7 +1553,7 @@ because its second clause is one of two alternatives the constructor picks betwe
 So a yes here changes a message the build already prints,
 and adds prices to it.
 
-- **Refuse**
+- Refuse
   and name the nearest (recommended).
   Mechanism:
   the flavour list is read,
@@ -1576,7 +1576,7 @@ and adds prices to it.
   Gives up:
   a second command,
   and an agent's unattended `run` fails where a larger region or a smaller ask would have run.
-- **Take the nearest.**
+- Take the nearest.
   Mechanism:
   the same ordering picks the closest size in either direction,
   ties by whole hourly price and then by identifier,
@@ -1780,7 +1780,7 @@ The owner answered this on 2026-11-28 with "Cheapest that fits",
 marked open to veto,
 and it is built on OVHcloud.
 
-- **The cheapest by the published hourly price**
+- The cheapest by the published hourly price
   (recommended,
   the owner's answer,
   and built).
@@ -1831,7 +1831,7 @@ and,
 until issue 6666 lands,
 a printed figure that is the instance row rather than the whole hour,
 which the measured grid shows changes no pick over 2048 asks but does not prove for every ask.
-- **The fewest numbers.**
+- The fewest numbers.
   Mechanism:
   the fewest vCPUs that fit,
   then the least memory,
@@ -1860,7 +1860,7 @@ which the measured grid shows changes no pick over 2048 asks but does not prove 
   and those numbers do not order by money:
   every one of the three examples costs more than the cheapest fit,
   while the guest is never larger than the ask.
-- **Refuse**
+- Refuse
   and list what fits.
   Mechanism:
   every fitting size is printed with its numbers and its whole price and the command exits nonzero without creating.
@@ -1942,7 +1942,7 @@ does not depend on Decision 6:
 the owner's ask is 6,
 which both rules read as needing the 8,000 MiB size.
 
-- **Keep Discovery as a candidate**
+- Keep Discovery as a candidate
   (recommended,
   and what the build does).
   Mechanism:
@@ -1965,7 +1965,7 @@ which both rules read as needing the 8,000 MiB size.
   so what a shared vCPU costs this repository's build in minutes is unmeasured.
   What is known is the money:
   it is the cheapest answer by 53.3 percent on the owner's ask.
-- **Leave Discovery out.**
+- Leave Discovery out.
   Mechanism:
   `d2` comes off the kept list,
   which is the same list the build already applies in `flavor-families.ts`,
@@ -2031,7 +2031,7 @@ and on libvirt it becomes `M × 1,024` MiB
 `memoryGiB * MEBIBYTES_PER_GIBIBYTE`).
 So the two kinds of backend already disagree by 2.34 percent about what a typed 8 means.
 
-- **A strict floor in gibibytes**
+- A strict floor in gibibytes
   (recommended).
   Mechanism:
   the typed number is gibibytes;
@@ -2070,7 +2070,7 @@ So the two kinds of backend already disagree by 2.34 percent about what a typed 
   on every power of two the machine is the next size up,
   so typing 8 buys 16,000 MiB for 2.99 times what the size called 8 costs,
   and the printed line still calls the machine's own number "GiB".
-- **The floor means the size the provider calls by that number**
+- The floor means the size the provider calls by that number
   (built on a cloud backend).
   Mechanism:
   the typed number is compared straight with the catalogue's number,
@@ -2182,7 +2182,7 @@ The one place in the repository that names a size for a round is the guest drive
 `MVM_OVH_FLAVOR=b3-16` in `package/git-policy/cli/e2e/README.md`,
 which is how the record's first OVHcloud arm ran on four cores and 16,000 MiB.
 
-- **Today's per-backend defaults**
+- Today's per-backend defaults
   (what is built).
   Mechanism:
   a create with neither number follows the path that existed before the options:
@@ -2204,7 +2204,7 @@ which is how the record's first OVHcloud arm ran on four cores and 16,000 MiB.
   A round's whole life in the record is 1,238 seconds,
   or about 20.6 minutes,
   which at `d2-2` costs CA$0.00723 and at `d2-8` CA$0.02198.
-- **One default everywhere at 4 vCPUs and 8 GiB**
+- One default everywhere at 4 vCPUs and 8 GiB
   (recommended).
   Mechanism:
   a create with neither number is given those two floors and the backend's own order picks among the sizes that fit.
@@ -2218,7 +2218,7 @@ which is how the record's first OVHcloud arm ran on four cores and 16,000 MiB.
   Gives up:
   every numberless create pays 3.04 to 9.10 times the smallest size,
   including a one-shot `run` of a command that needs none of it.
-- **No default on a cloud.**
+- No default on a cloud.
   Mechanism:
   a cloud create with neither number is refused,
   naming the two options and the smallest size each would take.
@@ -2373,7 +2373,7 @@ the create's own line is what answers "what would this create take".
 True impossibilities,
 whatever the owner answers:
 
-- **The cheapest order on libvirt.**
+- The cheapest order on libvirt.
   libvirt has no price and allocates exactly,
   so there is nothing to compare and the order can never apply.
 - **One default under exact numbers** on a cloud.
@@ -2385,7 +2385,7 @@ whatever the owner answers:
   so a numberless cloud create would refuse every time.
   Which of the two an exact default means is Decision 6's question,
   and only the second cannot be built.
-- **A suffix in the other unit.**
+- A suffix in the other unit.
   One grammar,
   one unit:
   under gibibytes,
@@ -2397,42 +2397,51 @@ Choices,
 not impossibilities,
 each refused or excluded today:
 
-- **`--vcpus` or `--memory` beside `--server-type`.**
-  Refused today,
-  because two names for one size can disagree.
-  It is not impossible:
-  a named type could win,
-  or the numbers could check that it fits,
-  and a yes to either would need a new answer for what the create does when they disagree.
-- **`--vcpus` or `--memory` beside `--from`.**
-  Refused today,
-  with a reason that is not yet true (see "What each command does").
-  It is not impossible:
-  a clone could take the numbers where the backend can make a new machine the asked size from the source's snapshot or image,
-  and "clone then enlarge" is a combination the owner might want.
-- **A refusal in Decision 7 with `run` and `run_in_vm` unchanged.**
-  Not impossible:
-  both take the numbers already and hand them on since merge `95f65ed945`,
-  so the refusal can be taken with them as they stand.
-- **The cheapest order with a `-flex` twin.**
-  Not impossible,
-  and not only a question of price:
-  no `-flex` name appears in the Canadian price page's product data,
-  so the built rule never sees one,
-  and the euro table of the blog the file quotes does price the twins,
-  lower than the plain size by 4.9 to 10.2 percent on the Gen 3 sizes with more than 50 GB of disk.
-  Whether the Canadian catalogue prices them is not yet known;
-  a round is reading that catalogue for issue 6666.
-  If it does,
-  the twins become candidates,
-  and the numbers-only fallback already sorts by disk first,
-  so a twin with a 50 GB disk sorts ahead of a plain size with a larger one.
-- **A guest arm on OVHcloud.**
-  Built and run:
-  the drivers' switch landed on `main` in merge `832b3e25c2`,
-  and the driver `e2e:doctor-zfs-route` ran on one OVHcloud machine of four cores and 16,000 MiB,
-  taking 2 minutes 3 seconds and passing two of its three guest tests,
-  the third failing on a difference both sides of `main` carry.
+### `--vcpus` or `--memory` beside `--server-type`
+
+Refused today,
+because two names for one size can disagree.
+It is not impossible:
+a named type could win,
+or the numbers could check that it fits,
+and a yes to either would need a new answer for what the create does when they disagree.
+
+### `--vcpus` or `--memory` beside `--from`
+
+Refused today,
+with a reason that is not yet true (see "What each command does").
+It is not impossible:
+a clone could take the numbers where the backend can make a new machine the asked size from the source's snapshot or image,
+and "clone then enlarge" is a combination the owner might want.
+
+### A refusal in Decision 7 with `run` and `run_in_vm` unchanged
+
+Not impossible:
+both take the numbers already and hand them on since merge `95f65ed945`,
+so the refusal can be taken with them as they stand.
+
+### The cheapest order with a `-flex` twin
+
+Not impossible,
+and not only a question of price:
+no `-flex` name appears in the Canadian price page's product data,
+so the built rule never sees one,
+and the euro table of the blog the file quotes does price the twins,
+lower than the plain size by 4.9 to 10.2 percent on the Gen 3 sizes with more than 50 GB of disk.
+Whether the Canadian catalogue prices them is not yet known;
+a round is reading that catalogue for issue 6666.
+If it does,
+the twins become candidates,
+and the numbers-only fallback already sorts by disk first,
+so a twin with a 50 GB disk sorts ahead of a plain size with a larger one.
+
+### A guest arm on OVHcloud
+
+Built and run:
+the drivers' switch landed on `main` in merge `832b3e25c2`,
+and the driver `e2e:doctor-zfs-route` ran on one OVHcloud machine of four cores and 16,000 MiB,
+taking 2 minutes 3 seconds and passing two of its three guest tests,
+the third failing on a difference both sides of `main` carry.
 
 ## What is not known
 

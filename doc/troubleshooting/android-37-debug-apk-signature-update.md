@@ -16,8 +16,7 @@ The previous `mise run prototype:build` completed successfully.
 
 ## Root cause
 
-The installed SDK source at
-`~/Android/Sdk/sources/android-37.0/android/content/pm/PackageManager.java:2225-2233`
+The installed SDK source at `~/Android/Sdk/sources/android-37.0/android/content/pm/PackageManager.java:2225-2233`
 defines the reported code for a same-name package whose old and new signatures differ while the old app data remains:
 
 ```java

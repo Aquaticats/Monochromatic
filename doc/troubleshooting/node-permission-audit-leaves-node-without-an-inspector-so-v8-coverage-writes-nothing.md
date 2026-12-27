@@ -10,8 +10,7 @@ and both workarounds,
 each run once on the Node named in section `Node.js 26.14.0 with NODE_OPTIONS=--permission-audit creates no V8 inspector, so NODE_V8_COVERAGE writes no file`.
 Open:
 no upstream filing.
-The shared helper's grant is pinned by
-`package/test-harness/core/src/node-v8-coverage-child-environment.unit.test.ts`,
+The shared helper's grant is pinned by `package/test-harness/core/src/node-v8-coverage-child-environment.unit.test.ts`,
 which also runs a real Node child under audit mode and expects a coverage file.
 
 ## Symptom
@@ -333,27 +332,23 @@ and the workarounds in section `Upstream filing decision` clear it.
 Checked on Node.js 26.15.1:
 `task-run //package/toml-edit/core.fuzz:fuzz:coverage` with the session's
 `NODE_OPTIONS=--permission-audit` printed the driver summary,
-then failed with
-`No target coverage found under ...; did the driver run with NODE_V8_COVERAGE set?`
+then failed with `No target coverage found under ...; did the driver run with NODE_V8_COVERAGE set?`
 and exited 1.
 After the mend,
 the same command wrote its coverage files,
 printed the per-file table,
 and exited 0.
 
-Every task that sets `NODE_V8_COVERAGE` now hands its child the environment from
-`nodeV8CoverageChildEnvironment` in
+Every task that sets `NODE_V8_COVERAGE` now hands its child the environment from `nodeV8CoverageChildEnvironment` in
 `@monochromatic-dev/test-harness-core/ts/node-v8-coverage-child-environment.ts`.
 The helper appends `--allow-inspector` to the child's own `NODE_OPTIONS` only
 when `--permission` or `--permission-audit` is present and the grant is missing,
 keeps the audit and every other session flag,
 and leaves the parent environment unchanged.
-Its tradeoff is one `[PERM0004]` security warning per Node process on that
-child's stderr.
+Its tradeoff is one `[PERM0004]` security warning per Node process on that child's stderr.
 Granting the inspector was chosen over clearing `NODE_OPTIONS` because the
 owner's standing words are "we should figure out how to work with it,
-not disable it"
-(`doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md`).
+not disable it" (`doc/decision/heavy-worktree-use-waits-for-the-zfs-route.md`).
 
 Tasks now carrying the mend:
 

@@ -87,24 +87,24 @@ doing so would re-introduce the npm install path consumers would have to depend 
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Partly.
      The Node wrapper exists
     so dprint can be installed via npm;
      it is by design.
      The slowness is a consequence of the design,
      not a defect.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Not without removing npm installation,
     which is a major distribution change.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes;
      the wrapper is documented and works correctly,
      just slowly.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     No movement in that direction in recent dprint releases.
      The shape is stable.
-5.  **Have we prototyped a minimal fix?**
+5.  Have we prototyped a minimal fix?
     Our fix is to bypass the wrapper entirely (use the native binary through mise).
      That is a downstream choice,
      not a fix dprint can ship.
@@ -210,21 +210,21 @@ Prefer the workspace-relative setting unless multiple projects on the same machi
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Borderline.
      The extension has a `dprint.path` setting precisely because PATH-resolution can fail in workspace-managed setups;
      that is upstream acknowledgement that the failure mode is expected.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     They could auto-detect `node_modules/.bin/dprint` when present.
      Probably worth a feature request,
      not a bug report.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Documented escape hatch exists;
      the use case is supported.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     Unknown;
      not a critical defect.
-5.  **Have we prototyped a minimal fix?**
+5.  Have we prototyped a minimal fix?
     No.
 
 Decision:
@@ -282,9 +282,9 @@ The warning correctly identifies a TypeScript configuration ambiguity.
 Suppressing it would silently mask real misconfigurations;
 dprint's diagnostic is appropriate.
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Yes;
    the warning explicitly names the missing setting.
 
@@ -606,21 +606,21 @@ including issues [g-plane/markup_fmt#16](https://github.com/g-plane/markup_fmt/i
 [g-plane/markup_fmt#242](https://github.com/g-plane/markup_fmt/issues/242),
 but no existing preserve-authored-text-lines request.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No established defect exists.
     The formatter performs width-based wrapping as designed.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Upstream could accept an opt-in preservation feature,
     but cannot choose this package's policy.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     They support canonical formatting and ignore controls,
     not grammatical prose wrapping.
-4.  **Would the repository welcome our contribution?**
+4.  Would the repository welcome our contribution?
     Unknown until a proposal is discussed.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Unknown;
     no issue has been filed.
-6.  **Have we prototyped a compatible minimal fix?**
+6.  Have we prototyped a compatible minimal fix?
     Yes.
     The default-off patch passed the library tests and dprint integration probe.
 
@@ -844,15 +844,15 @@ Nothing filed and nothing drafted.
 and no other file in `.out-of-scope/` matches dprint,
 `markup_fmt` or `malva`.
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No for the two HTML groups and the fixture:
   the templates carry the defect and the fixture records the incumbent's output.
   Possibly for `dprint-plugin-json` rejecting a valid surrogate pair,
   unverified against its source.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Not assessed;
   no source trace was made of the plugin parsers.
-- **Have we prototyped a compatible minimal fix?**
+- Have we prototyped a compatible minimal fix?
   No.
 
 Constraints 1 and 6 do not hold,

@@ -53,7 +53,7 @@ and running it spends quota this task was not authorized to spend.
 ### Options
 
 A.
-**Leave `STRAGGLER_GRACE_MS` at 180000.**
+Leave `STRAGGLER_GRACE_MS` at 180000.
     -   For:
 it already measured a roughly three-and-a-half-times drop in voice loss over the window it replaced,
 costs nothing to keep,
@@ -68,8 +68,8 @@ and 84 percent of cuts landing on one model is the shape the audit specifically
 flagged as worth deciding on rather than absorbing quietly.
 
 B.
-**Widen `STRAGGLER_GRACE_MS` further,
-pending a fresh per-model latency bench.**
+Widen `STRAGGLER_GRACE_MS` further,
+pending a fresh per-model latency bench.
     -   For:
 directly targets the harm the audit's full-speed example shows,
 a call still delivering real content when the grace ends it,
@@ -85,8 +85,8 @@ unbanded wall-time cost (+21 percent aggregate,
 +28.6 percent on one entry) that widening again would compound before it is even priced.
 
 C.
-**Give `hf:zai-org/GLM-5.2` (or any model crossing a cut-rate threshold) a longer grace than the roster default,
-rather than moving the shared window.**
+Give `hf:zai-org/GLM-5.2` (or any model crossing a cut-rate threshold) a longer grace than the roster default,
+rather than moving the shared window.
     -   For:
 targets exactly what was found,
 one model's concentration,
@@ -98,7 +98,7 @@ and it privileges one vendor's model by name in code,
 which stays meaningful only while the roster does not change.
 
 D.
-**Switch from a fixed-duration grace to a production-rate cutoff.**
+Switch from a fixed-duration grace to a production-rate cutoff.
     -   For:
 the audit's two examples show the fixed window conflates "still producing" with "crawling",
 and a rate test would keep the first kind of call and cut the second,
@@ -110,7 +110,7 @@ so a specific threshold chosen now fits n=2;
 it is also a larger implementation than a constant edit.
 
 E.
-**Drop `hf:zai-org/GLM-5.2` from the roster.**
+Drop `hf:zai-org/GLM-5.2` from the roster.
     -   For:
 removes the tax at its source,
 and the model's cut rate under the CURRENT roster
@@ -126,8 +126,8 @@ or seat a replacement",
 and the straggler-grace decision already answered against replacement once.
 
 F.
-**Re-ask a straggler once the grace cuts it,
-instead of leaving the round at whatever quorum already heard.**
+Re-ask a straggler once the grace cuts it,
+instead of leaving the round at whatever quorum already heard.
     -   For:
 recovers the lost answer even when the round itself could not wait for it,
 so a working-but-slow reply is not simply discarded.

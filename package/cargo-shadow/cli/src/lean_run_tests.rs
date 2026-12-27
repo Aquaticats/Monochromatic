@@ -830,8 +830,7 @@ fn pins_and_blocked_folders_stops_at_a_deadline_and_keeps_every_pin_incomplete()
 //region Controls of what the build-folder step prints and lists, restored against the whole-folder step
 
 /// What:
-/// `fn a_pass_over(base: &Path, dry_run: bool) -> Vec<String>` runs the build-folder step over a fixture base
-/// Why:
+/// `fn a_pass_over(base: &Path, dry_run: bool) -> Vec<String>` runs the build-folder step over a fixture base Why:
 /// Every control here reads what a person would read:
 /// the early lines and the final lines of the joined job.
 ///

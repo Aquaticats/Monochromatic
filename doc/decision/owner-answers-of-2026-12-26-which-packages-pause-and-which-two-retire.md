@@ -12,8 +12,7 @@ which packages can we pause?"
 
 - Pause now (2026-12-26T22:59:43-05:00):
   "File manager and Electron (Recommended)",
-  "pi-plugin/auto-mode (Recommended)"
-  and "done/variant-postcss (Recommended)",
+  "pi-plugin/auto-mode (Recommended)" and "done/variant-postcss (Recommended)",
   all three.
 - `ide/app` and `terminal/app` (the same time):
   "Keep ide active but pause terminal.
@@ -137,8 +136,7 @@ of 2026-12-26 between 23:15 and 23:21 (UTC-05:00):
   "And should deprecations really be treated as permanent?
   Don't just agree,
   tell me why and prior art and feel free to disagree.",
-  and after the reasons
-  "Not expected back,
+  and after the reasons "Not expected back,
   but reversible (Recommended)".
 - `file-manager/app`,
   `terminal/app` and `pi-plugin/auto-mode`:

@@ -4,7 +4,7 @@
 
 ### Branch Strategy
 
-**Branch Structure**:
+Branch Structure:
 
 - `main`:
    Protected production-ready branch
@@ -21,7 +21,7 @@
 
 #### Working on Dev Branch
 
-**Standard workflow**:
+Standard workflow:
 
 ```bash
 # Switch to dev branch
@@ -40,7 +40,7 @@ git push origin dev
 
 #### Creating Pull Requests to Main
 
-**When ready to release changes to main**:
+When ready to release changes to main:
 
 ```bash
 # Ensure dev is up to date
@@ -91,7 +91,7 @@ gh pr create --base dev --head feature/my-feature --title "feat: my feature" --b
     - Require conversation resolution
     - Require branches to be up to date
 
-**Current configuration**:
+Current configuration:
 Prevent direct pushes only
 
 ### Initial Setup Commands
@@ -156,7 +156,7 @@ git push origin dev
 
 ### Troubleshooting
 
-**Cannot push to main**:
+Cannot push to main:
 
 ```bash
 remote: error: GH006: Protected branch update failed
@@ -165,11 +165,11 @@ remote: error: GH006: Protected branch update failed
 This is expected.
 Create a PR instead of pushing directly.
 
-**PR shows too many commits**:
+PR shows too many commits:
 Ensure you're comparing the right branches (dev → main,
 not feature → main).
 
-**Merge conflicts**:
+Merge conflicts:
 
 ```bash
 # Pull latest from both branches
@@ -187,7 +187,7 @@ git push origin dev
 
 ### IDE Integration Improvements
 
-1.  **Set up IDE integration**:
+1.  Set up IDE integration:
     - Configure format-on-save for all developers
     - Ensure TypeScript language server is properly configured
     - Document recommended VS Code extensions in the project
@@ -212,9 +212,9 @@ git push origin dev
 
 #### Setup Validation Scripts
 
-- **validateSetup task**:
+- validateSetup task:
    Successfully implemented to help diagnose environment issues
-- **Validation scripts**:
+- Validation scripts:
    checkTools,
    checkDependencies,
    checkBuild,
@@ -224,7 +224,7 @@ git push origin dev
 
 Ensure that fresh clones of the repository work correctly when users follow the setup instructions in `README.md`.
 
-**Current Setup Instructions Being Tested**:
+Current Setup Instructions Being Tested:
 
 ```bash
 # Run project setup and build

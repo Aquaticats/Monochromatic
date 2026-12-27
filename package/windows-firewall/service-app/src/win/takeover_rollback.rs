@@ -111,8 +111,7 @@ use crate::win::takeover_acl::apply_old_data_acl;
 /// ```
 use crate::win::takeover_files_windows::mark_rollback_in_progress;
 /// What:
-///     `rollback_takeover_rules` adds back the older rules the take-over removed and removes
-///     the new rules it added,
+///     `rollback_takeover_rules` adds back the older rules the take-over removed and removes the new rules it added,
 ///     reporting progress.
 /// Why:
 ///     `rollback_journal` calls it first so the older version's rules exist before files return.

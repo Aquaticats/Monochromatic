@@ -545,14 +545,20 @@ fun trackMenuPopup(
                     )
                 }
                 for ((index, action) in actions.withIndex()) {
+                    /** Child index of this action's row among the menu's own lines (E3). */
+                    val rowChild: Int = MENU_HEADING_CHILD + 1 + index
                     if (dividers[index]) {
+                        // What:     The group divider moves with the action row it precedes (E3).
+                        // Why:      The row's box, text and divider must stay together past the hinge band.
                         HorizontalDivider(
-                            modifier = Modifier.padding(
-                                start = DIVIDER_HORIZONTAL_INSET + startInset,
-                                end = DIVIDER_HORIZONTAL_INSET,
-                                top = DIVIDER_VERTICAL_INSET,
-                                bottom = DIVIDER_VERTICAL_INSET,
-                            ),
+                            modifier = Modifier
+                                .tabletopRowOffset(child = rowChild, hop = hop)
+                                .padding(
+                                    start = DIVIDER_HORIZONTAL_INSET + startInset,
+                                    end = DIVIDER_HORIZONTAL_INSET,
+                                    top = DIVIDER_VERTICAL_INSET,
+                                    bottom = DIVIDER_VERTICAL_INSET,
+                                ),
                         )
                     }
                     // What:     `val foreground` selects the text and icon role for one row.
@@ -589,8 +595,6 @@ fun trackMenuPopup(
                             }
                         }
                     }
-                    /** Child index of this action's row among the menu's own lines (E3). */
-                    val rowChild: Int = MENU_HEADING_CHILD + 1 + index
                     DropdownMenuItem(
                         text = {
                             Text(
@@ -612,7 +616,7 @@ fun trackMenuPopup(
                             bottom = ROW_VERTICAL_PADDING,
                         ),
                         modifier = Modifier
-                            .tabletopRowOffset(child = MENU_HEADING_CHILD + 1 + index, hop = hop)
+                            .tabletopRowOffset(child = rowChild, hop = hop)
                             .padding(horizontal = FOCUS_RING_OUTSET)
                             .widthIn(min = ITEM_MIN_TARGET)
                             .heightIn(min = ITEM_MIN_TARGET)

@@ -9,7 +9,7 @@ so a module tested through its source proves nothing about what consumers actual
 
 ## Rules
 
-- **require-eventual-artifact**:
+- require-eventual-artifact:
    bans a test file from importing its own package's source instead of the built artifact that package ships
 
 ## Why this cannot be configuration

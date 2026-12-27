@@ -1,6 +1,6 @@
 # `mvm --backend gcloud run-commit --needs-vm kvm` gives a machine without `/dev/kvm`
 
-**Repaired on 2026-12-25**:
+Repaired on 2026-12-25:
 `--needs-vm kvm` asks Google Cloud for nested virtualization on a machine series that has it
 ([which ones](../../package/mvm/cli/doc/which-google-machines-can-run-virtual-machines-inside.md)).
 The rest of this page is what was found before.
@@ -31,7 +31,7 @@ it changes nothing about the machine.
 
 ```sh
 # the root of a worktree whose commit is pushed
-./node_modules/.bin/launcher exec -- mvm --backend gcloud run-commit \
+mvm --backend gcloud run-commit \
   --needs-vm kvm --vcpus 8 --memory 32 -- 'ls -l /dev/kvm'
 ```
 

@@ -27,6 +27,7 @@ export type Shape = {
  */
 export const SHAPE_NAMES = [
   'two-pane',
+  'two-pane-tall',
   'narrow',
   'short',
   'ultrawide',
@@ -43,6 +44,12 @@ export const SHAPES: Readonly<Record<ShapeName, Shape>> = {
     heightCss: 800,
     why: 'the standard two-pane window of the first gallery, widened from 1000 to the README column so the '
       + 'compositor\'s ceiling scale 3 reaches the 3036 pixels the column needs',
+  },
+  'two-pane-tall': {
+    widthCss: README_COLUMN_PX,
+    heightCss: 916,
+    why: 'the two-pane window 116 px taller, because the Volume row of D194 made the Settings list 116 px longer '
+      + 'and the Permissions row the Settings pictures name otherwise leaves the window',
   },
   narrow: {
     widthCss: 443,

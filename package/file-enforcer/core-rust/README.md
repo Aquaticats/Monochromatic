@@ -304,19 +304,6 @@ and the warning says the rule's outputs are neither written nor checked.
   a manifest without a `./ts` export,
   and one that already carries the wanted value are left untouched;
   a `publishConfig` that is not an object is a `manifest-shape` finding.
-- `directory-path-list`:
-  a JSON array listing the existing non-empty directories matching the globs,
-  one path per line in sorted order.
-  Each path is quoted as a JSON string,
-  with quotes,
-  backslashes and control characters escaped.
-- `shell-path`:
-  writes two files an interactive shell loads to place the checkout's tool directories on `PATH`;
-  [the `shell-path` kind](../cli/README.md#the-shell-path-kind) documents its configuration,
-  entry order and shell behaviour.
-  `declaration` names the launcher's `repository-declaration.json`,
-  read through the view so the declaration has one owner and watch follows it;
-  a missing or malformed declaration fails with `input-missing` or `declaration-invalid`.
 - `split-lines`:
   splits one UTF-8 text file on line boundaries (preferring blank-line breaks outside fenced code blocks)
   into byte-bounded files `<directory>/<prefix><number><suffix>` whose total size including an optional `header`
@@ -435,14 +422,12 @@ not the `file-enforcer serve` child it starts;
 the whole cgroup's measurement is in `package/file-enforcer/cli/README.md`,
 section "Running watch at login".
 The trial reported 1.41 s of user and 0.79 s of system processor time over the night.
-The owner chose on 2026-12-19 to start `file-enforcer watch` over the main checkout as a systemd user
-service at login,
+The owner chose on 2026-12-19 to start `file-enforcer watch` over the main checkout as a systemd user service at login,
 with the session-start hook and the push checks' file check as backstops
 (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
 section "file-enforcer's watch at login").
 The command line installs it and records its limits,
-stop and removal in
-`package/file-enforcer/cli/README.md`,
+stop and removal in `package/file-enforcer/cli/README.md`,
 section "Running watch at login".
 
 ### Whole sources and waiting
@@ -575,8 +560,7 @@ A path named by a watch event also drops its cached copy,
 its own listing and its parent directory listing,
 because a same-size write inside the filesystem's timestamp tick can keep the same stamp.
 The notify queue overflow flag (`Flag::Rescan`,
-`Event::need_rescan`)
-clears the whole cache and forgets every watch registration,
+`Event::need_rescan`) clears the whole cache and forgets every watch registration,
 because a lost event may have hidden a folder replacement;
 the next sync re-registers the watches.
 A watched directory that is removed,
@@ -647,9 +631,6 @@ never `$XDG_RUNTIME_DIR`.
   instead of skipping the entry.
 - Columns count Unicode scalar values and only LF ends a line,
   the rule `monochromatic-jsonc-edit` documents for its spans.
-- `check` of `directory-path-list` depends on installed `node_modules`,
-  as the accepted design says;
-  `shell-path` derives its package bin folders from committed `package.json` manifests instead.
 - The `JsonSchema` derive and `serde_json::json!` trip the repository's `disallowed_methods` lint;
   see
   [`doc/troubleshooting/schemars-derive-trips-disallowed-methods.md`](../../../doc/troubleshooting/schemars-derive-trips-disallowed-methods.md).

@@ -94,7 +94,7 @@ Cross-cutting facts that change several answers:
 2. Status:
    tracked.
 3. Replacements
-   - **R1 hand-written `CLAUDE.md` = preamble + `@AGENTS.md`.**
+   - R1 hand-written `CLAUDE.md` = preamble + `@AGENTS.md`.
      **F** Claude Code memory docs:
      "CLAUDE.md files can import additional files using `@path/to/import` syntax"
      ([memory#import-additional-files](https://code.claude.com/docs/en/memory#import-additional-files));
@@ -111,7 +111,7 @@ Cross-cutting facts that change several answers:
      nothing known;
      Pi/Codex/Droid still read `AGENTS.md`;
      the preamble stays Claude-only.
-   - **R2 `CLAUDE.md` is a symlink to `AGENTS.md`.**
+   - R2 `CLAUDE.md` is a symlink to `AGENTS.md`.
      **F** Docs:
      "If you don't need Claude-specific content,
      a symlink also works:
@@ -129,7 +129,7 @@ Cross-cutting facts that change several answers:
      some preamble lines name Claude-only features,
      `spawn-claude`,
      `claude-code-bash` cgroup).
-   - **R3 delete `CLAUDE.md`.**
+   - R3 delete `CLAUDE.md`.
      **F** Docs table:
      with an `AGENTS.md` and no `CLAUDE.md`/`CLAUDE.local.md` in the working directory or above,
      Claude reads `AGENTS.md`;
@@ -167,22 +167,22 @@ Cross-cutting facts that change several answers:
    gitignored (`.gitignore:125` `/.claude/`,
    `:126` `/.factory/skills/`).
 3. Replacements
-   - **Factory Droid:
-     drop the mirror.**
+   - Factory Droid:
+     drop the mirror.
      **F** Droid's skill locations include "Compatibility:
      `<repo>/.agents/skills/**/SKILL.md`"
      ([Factory skills](https://docs.factory.ai/cli/configuration/skills#:~:text=Compatibility)).
      Not executed (no Droid API session);
      docs only.
-   - **Pi,
+   - Pi,
      Codex:
-     nothing needed.**
+     nothing needed.
      **F** Pi:
      "Pi also supports the Agent Skills locations `~/.agents/skills/` and `.agents/skills/`" (Pi 1.4.0 `docs/skills.md`).
      Codex scans `.agents/skills` up to the repo root and "supports symlinked skill folders" ([Codex skills](https://developers.openai.com/codex/skills#:~:text=Codex%20supports%20symlinked%20skill%20folders)).
-   - **Claude Code:
+   - Claude Code:
      symlinks,
-     not copies.**
+     not copies.
      **F** "a `<skill-name>` entry in the enterprise,
      personal,
      or project location can be a symlink to a directory elsewhere on disk"
@@ -251,8 +251,8 @@ Cross-cutting facts that change several answers:
    tracked (LICENSE,
    457 package copies).
 3. Replacements
-   - **Symlinks for npm/pnpm packages:
-     do not work.**
+   - Symlinks for npm/pnpm packages:
+     do not work.
      **F** Fixture `fx-license`:
      `npm pack --dry-run` and `pnpm pack` omit symlinked files and a symlinked `LICENSES` directory
      (also a symlinked root `LICENSE`);
@@ -260,14 +260,14 @@ Cross-cutting facts that change several answers:
      pkg `d`).
      The npm-packlist README does not document this;
      the measurement is the evidence.
-   - **Symlinks for crates:
-     work.**
+   - Symlinks for crates:
+     work.
      **F** `cargo package --list` and the built `.crate` contained the symlink target's content for both a linked file and a linked `LICENSES` directory;
      cargo docs:
      "Symlinks are flattened to their target files" (`doc/book/src/commands/cargo-package.md:30` in the clone).
      So the ~26 Cargo packages can use committed links;
      **I** `cargo publish` uses the same packaging.
-   - **Pack-time injection (build-time step in the consumer).**
+   - Pack-time injection (build-time step in the consumer).
      **I** The npm publish path packs through one place (`publish-steps.ts:140`,
      plus `task.ts:379`);
      a step that adds the texts to the tarball removes all 200+ copies.
@@ -275,18 +275,18 @@ Cross-cutting facts that change several answers:
      two packers to patch,
      and `pnpm pack` has no documented hook for outside files.
      Not tried.
-   - **Drop copies for private packages.**
+   - Drop copies for private packages.
      **F** (152 private).
      Whether LGPL distribution duty applies to non-published packages is a legal call for the owner,
      not tested.
-   - **REUSE/SPDX.**
+   - REUSE/SPDX.
      **F** REUSE 3.3:
      "A Project MUST include a License File for every license ... placed in the LICENSES/ directory in the root of the Project";
      `LICENSE`/`COPYING` "SHOULD be in the root"
      ([spec 3.3](https://reuse.software/spec-3.3/#:~:text=Each%20License%20File%20MUST%20be%20placed%20in%20the%20LICENSES%2F%20directory%20in%20the%20root%20of%20the%20Project)).
      Per-package copies are not required by the spec for this repo as one Project;
      the repo does not run `reuse`.
-   - **GitHub detection of root `LICENSE`.**
+   - GitHub detection of root `LICENSE`.
      **F** licensee issues #155 and #227 report symlinked license files undetected (both closed stale,
      no fix);
      #737 (scan `LICENSES/`) closed COMPLETED 2026-01-29,
@@ -327,7 +327,7 @@ Cross-cutting facts that change several answers:
    tracked.
 3. Replacements (mise 2026.10.20 docs in the clone,
    and probes in `fx-mise`)
-   - **Merge by hierarchy instead of generation.**
+   - Merge by hierarchy instead of generation.
      **F** Several files per directory are loaded and combined:
      `mise.toml`,
      `mise.local.toml`,
@@ -339,19 +339,19 @@ Cross-cutting facts that change several answers:
      `.config/mise/conf.d/env.toml` `[env]` value was visible next to `mise.toml` tasks.
      So the static `[env]` text can be a committed `.config/mise/conf.d/env.toml` and `mise.no-env.toml` simply becomes `mise.toml`;
      nothing is generated.
-   - **No general include key for `[env]`.**
+   - No general include key for `[env]`.
      **F** `rg` of `docs/configuration.md` and `docs/tasks/` finds only task-level includes,
      no top-level include.
      **I** conf.d replaces the need.
-   - **Glob in `_.path`:
-     not expanded.**
+   - Glob in `_.path`:
+     not expanded.
      **F** Docs:
      `_.file` ("The path can be a glob pattern",
      `docs/environments/index.md:262`) and `_.source` (same sentence in its section) accept globs,
      `_.path` does not say so;
      probe:
      `_.path = ["package/*/*/node_modules/.bin"]` put the literal `*` string into PATH.
-   - **Dynamic bin dirs via `_.source`.**
+   - Dynamic bin dirs via `_.source`.
      **F** Probe:
      `_.source = "scripts/path.sh"` (a bash loop prepending existing `package/*/*/node_modules/.bin`) added the dirs;
      the `_.path` entry stayed first.
@@ -368,7 +368,7 @@ Cross-cutting facts that change several answers:
      That is generation moved into the consumer,
      not elimination,
      but it removes the machine-dependent part from the committed file (answers issue #335).
-   - **Drop the dynamic part.**
+   - Drop the dynamic part.
      **I** The 60 workspace bin dirs are only needed for tools that pnpm already puts on PATH for `pnpm run`;
      issue #335 already proposes deriving it from workspace metadata.
      Not tested.
@@ -418,7 +418,7 @@ Cross-cutting facts that change several answers:
    seed gitignored (`:11`);
    `append.txt` tracked.
 3. Replacements
-   - **Scanner reads several files.**
+   - Scanner reads several files.
      **F** needs a code change (accept repeated `--rules`,
      a path list in the env var,
      or an automatic sibling `*.local` lookup) in both the CLI and the git-policy `rulesFile` option
@@ -429,12 +429,12 @@ Cross-cutting facts that change several answers:
      Breaks:
      both consumers must learn the new input;
      the `0600` rule applies to the local file only.
-   - **Drop the seed.**
+   - Drop the seed.
      **I** Nothing reads the seed's text;
      its comment is documentation,
      so move it into `forbidden-strings.append.txt`'s header or the scanner README,
      and let the scanner treat the local file as optional.
-   - **Keep the concatenation as a build-time step in the consumer.**
+   - Keep the concatenation as a build-time step in the consumer.
      **I** `forbidden-strings compile-rules` already exists;
      give it multiple inputs instead of making file-enforcer concatenate.
 4. Recommendation:
@@ -473,7 +473,7 @@ Cross-cutting facts that change several answers:
 3. Replacements,
    each checked against the Cargo book in the clone (`doc/book/src/reference/config.md`,
    `manifest.md`) and by fixture `fx-cargo`
-   - **`.cargo/config.toml` `[profile]`.**
+   - `.cargo/config.toml` `[profile]`.
      **F** Config profiles overlay the manifest key by key:
      `merge_config_profiles` "Takes the manifest profiles,
      and overlays the config profiles on-top" (`src/workspace/profiles.rs:1322-1345`);
@@ -495,7 +495,7 @@ Cross-cutting facts that change several answers:
      `.out-of-scope/cargo-workspace.md`) would silently differ by invocation directory and IDE launch directory.
      The repo root `.cargo/config.toml` already exists (tracked,
      `[env]` only).
-   - **Config `include`.**
+   - Config `include`.
      **F** Stable since 1.93 ("Support for including extra configuration files via the `include` config key has been stabilized in 1.93.0",
      `doc/book/src/reference/unstable.md:2327-2331`);
      paths are relative to the including file,
@@ -506,7 +506,7 @@ Cross-cutting facts that change several answers:
      This lets a shared preset file be pulled in per crate without generation;
      it still needs one `.cargo/config.toml` per crate and has the cwd caveat.
      No `-Zconfig-include` is needed on this toolchain.
-   - **`[lints.clippy]` via `build.rustflags`.**
+   - `[lints.clippy]` via `build.rustflags`.
      **F** No `[lints]` key exists in config (`rg` of `config.md`:
      none).
      **F** Probe:
@@ -516,7 +516,7 @@ Cross-cutting facts that change several answers:
      and the fuzz crates' tasks run under cargo-fuzz's injected `RUSTFLAGS` (`package/*.fuzz/mise.toml`),
      so lints would silently turn off there.
      Not recommended.
-   - **Workspace inheritance across roots.**
+   - Workspace inheritance across roots.
      **F** Not available:
      nested workspaces issue rust-lang/cargo#5042 is still OPEN (updated 2026-08-04),
      remote version definitions #15435 OPEN.
@@ -525,7 +525,7 @@ Cross-cutting facts that change several answers:
      `[workspace.dependencies]` needs one root;
      `.out-of-scope/cargo-workspace.md` rejects that for profile ownership,
      Gradle and Podman reasons.
-   - **Check instead of write.**
+   - Check instead of write.
      **I** `edition`,
      `license`,
      `repository`,
@@ -537,7 +537,7 @@ Cross-cutting facts that change several answers:
      a read-only policy (like `mono/*` in `cli-git.config.jsonc`) can fail on drift without a splice engine.
      For 2 Dylint crates,
      hand-write `[lints.rust.unexpected_cfgs]`.
-   - **`[workspace.dependencies]`.**
+   - `[workspace.dependencies]`.
      **F** The `>=` floors mean the table only centralizes version text;
      the pins live in each `Cargo.lock` (`rust-catalog.toml:1-12`,
      `doc/decision/rust-dependency-catalog.md`).
@@ -578,8 +578,8 @@ Cross-cutting facts that change several answers:
 2. Status:
    gitignored (`.gitignore:11`).
 3. Replacements
-   - **Delete the file and the file branch;
-     always resolve live.**
+   - Delete the file and the file branch;
+     always resolve live.
      **F** Measured:
      `browserslist(undefined, {path: "package/config/rolldown"})` returned an array identical to the generated file (18 entries,
      same order).
@@ -627,12 +627,12 @@ Cross-cutting facts that change several answers:
 2. Status:
    all tracked.
 3. Replacements
-   - **Lock written by the updater,
-     no plan-to-lock render (Option A in the split doc).**
+   - Lock written by the updater,
+     no plan-to-lock render (Option A in the split doc).
      **I** `ToolchainLockTool` already equals the plan entry minus `id`;
      the lock holds every field.
      Keeps jq readers working (JSONC would break jq).
-   - **Drop `mpm.packages.toml`.**
+   - Drop `mpm.packages.toml`.
      **I** Its only reader has a rustup fallback;
      or have the installer pass the channel directly.
    - **Hand-write `mpm.managers.toml` with the single entry actually used** (`cargo-binstall-monochromatic-mpm-shadow`) **I**,
@@ -665,8 +665,8 @@ Cross-cutting facts that change several answers:
    not in the repo (home directory).
 3. Replacements,
    from LSP4IJ source (clone `lsp4ij-2026-10-29`)
-   - **Project-level committed config:
-     not for this.**
+   - Project-level committed config:
+     not for this.
      **F** `ProjectLanguageServerSettings` is a project-scope `@State` (`settings/ProjectLanguageServerSettings.java:30-33`),
      but the class is documented for debug port,
      suspend and trace only,
@@ -675,7 +675,7 @@ Cross-cutting facts that change several answers:
      for the launched server is read from `GlobalLanguageServerSettings` (`LanguageServersRegistry.java:232-245`,
      `UserDefinedStreamConnectionProvider.java:50-57`).
      So the committed `.idea/` cannot carry the rule toggles or the scoped server.
-   - **Harper's own file-level controls.**
+   - Harper's own file-level controls.
      **F** Harper config is passed by the LSP client as JSON under `harper-ls`;
      the docs list `excludePatterns` and comment ignores (`harper:ignore`,
      `spellcheck:ignore`) inside comment blocks of code files
@@ -685,7 +685,7 @@ Cross-cutting facts that change several answers:
      none).
      Markdown comment-ignore support is **unverified**.
      The repo already uses `# harper:ignore` at `mise.no-env.toml:1`.
-   - **Template import.**
+   - Template import.
      **F** LSP4IJ can export/import a server as a template directory (`template.json`,
      `settings.json`) via the UI ([UserDefinedLanguageServer.md#exporting-templates](https://github.com/redhat-developer/lsp4ij/blob/main/docs/UserDefinedLanguageServer.md)).
      A template committed in the repo is a manual import,
@@ -715,16 +715,16 @@ Cross-cutting facts that change several answers:
    new,
    planned committed.
 3. Replacements
-   - **Subcommand prints the schema;
-     no committed file.**
+   - Subcommand prints the schema;
+     no committed file.
      **I** `file-enforcer schema > path` on demand;
      the IDE mapping needs a real path,
      so this only helps CLI/editor-agnostic use.
-   - **Golden test in the tool's own crate.**
+   - Golden test in the tool's own crate.
      **I** The Rust test asserts the committed schema equals `schemars::schema_for!` output;
      cargo test is the generator-consumer check,
      no file-enforcer rule needed.
-   - **Drop the schema.**
+   - Drop the schema.
      **I** Both sibling JSONC configs run without one;
      error messages from the decoder can carry the same guidance.
      Risk:

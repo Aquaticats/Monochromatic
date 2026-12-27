@@ -73,17 +73,17 @@ it actively surfaces the right task at the right time and place.
 
 ## Tech stack
 
-- **Runtime**:
+- Runtime:
    Node (server) and tsdown (bundler)
-- **Framework**:
+- Framework:
    h3 server with vanilla TypeScript client bundles and h-css runtime-generated styles.
    The server owns page routes and REST API routes under `/api/...`;
    client pages read server-embedded JSON and build DOM imperatively.
-- **Database**:
+- Database:
    libsql (SQLite-compatible,
    single file,
    local)
-- **AI**:
+- AI:
    Self-hosted llama.
   cpp (OpenAI-compatible API,
    full model control,
@@ -96,7 +96,7 @@ it actively surfaces the right task at the right time and place.
    Fallback:
    LFM2.5-1.2B-Instruct (under 1GB,
    239 tok/s on CPU).
-- **Auth + reverse proxy**:
+- Auth + reverse proxy:
    Orchestrator (Node):
    handles registration,
    login,
@@ -105,7 +105,7 @@ it actively surfaces the right task at the right time and place.
    and HTTP reverse proxy to user processes.
    No Caddy or AuthCrunch;
    Coolify's reverse proxy terminates HTTPS upstream.
-- **Email**:
+- Email:
    `@upyo/smtp` (JSR):
    generic SMTP transport;
    works with Resend,
@@ -114,7 +114,7 @@ it actively surfaces the right task at the right time and place.
    If the transport fails,
    that's the provider's problem,
    not ours.
-- **Deployment**:
+- Deployment:
    Docker Compose on Coolify;
    two containers (orchestrator+user processes,
    llama.
@@ -131,11 +131,11 @@ Two collapsible sections:
 **Suggested** (top):
 AI-curated task recommendations filtered by two axes:
 
-- **My location**:
+- My location:
    Autodetect or user-pinned places (e.g.,
    "Walmart").
    Tasks with matching `where` values surface here.
-- **My focus**:
+- My focus:
    Free-text directive to the AI (e.g.,
    "Adulting tasks first").
    Guides suggestion ranking.
@@ -161,11 +161,11 @@ Search always returns blocked tasks (with a "blocked" badge) so nothing is truly
 Opened from any task card.
 Contains:
 
-- **Title**:
+- Title:
    Editable text field
-- **Description**:
+- Description:
    Multi-line text area
-- **Attachments**:
+- Attachments:
    "Attach file" and "Take photo" buttons
 - **Metadata chips** (all tappable to edit):
   - `#tag1,tag2`:
@@ -199,7 +199,7 @@ recent/popular) and filtered (results matching query).
 
 - **AI model selection** (from models available on the llama.
   cpp instance)
-- **Connected apps**:
+- Connected apps:
    System calendar,
    GitHub,
    Linear,
@@ -280,8 +280,7 @@ An update request clears an optional scalar field
 (`description`,
 `dueDate`,
 `priority`,
-or `complexity`)
-by sending `null`;
+or `complexity`) by sending `null`;
 omitting the field leaves it unchanged.
 
 ### State transitions
@@ -323,12 +322,12 @@ the AI infers and pre-fills metadata:
 
 The `/suggested` section in Inbox uses the AI to rank tasks based on:
 
-1. **Location context**:
+1. Location context:
     User's current or pinned location vs task `where` values
-2. **Focus directive**:
+2. Focus directive:
     User's free-text instruction (e.g.,
     "Adulting tasks first")
-3. **Task metadata**:
+3. Task metadata:
     Priority,
     due date,
     complexity,
@@ -360,31 +359,36 @@ Scan TODO/FIXME/HACK comments from configured repos and import them as tasks.
 Outbound writes (modifying source files) are deferred post-competition:
 too risky to auto-edit a user's codebase in week 1.
 
-- **Inbound**:
-   Parse `TODO`,
-   `FIXME`,
-   `HACK` comments from configured repos/directories.
-   Create tasks with file path,
-   line number,
-   and surrounding context in description.
-   `source: "codebase"`,
-   `sourceId` encodes `repo:file:line`.
-- **Re-scan**:
-   Periodic or webhook-triggered re-scan detects new TODOs,
-   resolved TODOs (comment removed externally -> task marked done),
-   and moved TODOs (file/line changed -> `sourceId` updated).
-- **Outbound (post-competition)**:
-   When a task sourced from a TODO is completed,
-   the sync engine removes or updates the comment in the codebase.
-   Deferred because auto-modifying source files is high-risk.
+#### Inbound
+
+Parse `TODO`,
+ `FIXME`,
+ `HACK` comments from configured repos/directories.
+ Create tasks with file path,
+ line number,
+ and surrounding context in description.
+ `source: "codebase"`,
+ `sourceId` encodes `repo:file:line`.
+
+#### Re-scan
+
+Periodic or webhook-triggered re-scan detects new TODOs,
+ resolved TODOs (comment removed externally -> task marked done),
+ and moved TODOs (file/line changed -> `sourceId` updated).
+
+#### Outbound (post-competition)
+
+When a task sourced from a TODO is completed,
+ the sync engine removes or updates the comment in the codebase.
+ Deferred because auto-modifying source files is high-risk.
 
 ### Planned sync targets
 
-- **Linear**:
+- Linear:
    Issues,
    status,
    dependencies
-- **System calendar**:
+- System calendar:
    Events become time-bound tasks
 
 ## Timer architecture
@@ -399,9 +403,8 @@ the client handles smooth display:
    server computes elapsed delta,
    adds to `trackedTime`,
    nulls `timerStartedAt`
-- Starting an already running timer or stopping a timer that is not running
-   leaves the task unchanged.
-- **Client-side display**:
+- Starting an already running timer or stopping a timer that is not running leaves the task unchanged.
+- Client-side display:
    `setInterval(1000)` computes `trackedTime + (Date.now() - Date.parse(timerStartedAt)) / 1000`:
    purely local math,
    no network per tick
@@ -449,7 +452,7 @@ Coolify's own reverse proxy handles HTTPS termination:
 the orchestrator only listens on HTTP.
 Two services:
 
-1. **orchestrator**:
+1. orchestrator:
     Node image with the h3 Done app and orchestrator code.
     Listens on port 3000 (HTTP).
     Handles registration,
@@ -458,7 +461,7 @@ Two services:
     path ACL enforcement,
     and HTTP reverse proxy to user processes.
     Spawns per-user Node processes as child processes within the same container.
-2. **llama-cpp**:
+2. llama-cpp:
     CPU-only `ghcr.io/ggml-org/llama.cpp:server` image.
     Shared AI inference for all users.
 

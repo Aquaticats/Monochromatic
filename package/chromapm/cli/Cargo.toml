@@ -1,6 +1,6 @@
 [package]
 name = "monochromatic-chromapm"
-version = "0.3.0-alpha.17"
+version = "0.3.0-alpha.18"
 categories = ["command-line-utilities", "development-tools"]
 edition = "2024"
 homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/chromapm/cli"
@@ -88,6 +88,9 @@ rustls = { workspace = true, default-features = false, features = ["aws_lc_rs", 
 hyper-util = { workspace = true, features = ["client-legacy", "http1", "tokio"] }
 # Reads `chromapm.plan.jsonc`: comments and trailing commas are data to this parser, not errors.
 monochromatic-jsonc-edit = { version = "=0.2.1", path = "../../jsonc-edit/core-rust" }
+
+# Puts this tool's hook into the start file of every shell, and takes it out.
+monochromatic-putting-a-hook-into-every-shell = { path = "../../putting-a-hook-into-every-shell/core-rust", version = "=0.1.0-alpha.1" }
 
 # Match literal tool and file names with only * as a wildcard.
 regex = { workspace = true }

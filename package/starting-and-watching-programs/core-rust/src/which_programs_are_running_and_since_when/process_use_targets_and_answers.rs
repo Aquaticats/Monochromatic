@@ -44,8 +44,7 @@ pub const PROCESS_SCAN_CEILING: std::time::Duration = std::time::Duration::from_
 ///  a copy aside,
 ///  a worktree,
 ///  a build folder,
-///  a dataset)
-///  every open descriptor counts,
+///  a dataset) every open descriptor counts,
 ///  read or write.
 ///   There is no default,
 ///  so every caller decides.

@@ -195,7 +195,7 @@ Nothing to file,
 and nothing was filed or commented.
 The 6-constraint check stops at the first constraint:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No.
      `pmset -g thermlog` is documented as a log rather than a query,
      the manual pairs it with `-g assertionslog`,

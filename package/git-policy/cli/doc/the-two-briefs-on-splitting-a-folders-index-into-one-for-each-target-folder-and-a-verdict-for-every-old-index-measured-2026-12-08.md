@@ -267,7 +267,7 @@ are in
 
 ## Work that got no brief, and why
 
-- **The 22 indexes refused as "the data gives ... no target"**:
+- The 22 indexes refused as "the data gives ... no target":
   a different sentence,
   and not the split of an index.
   Four of them have planning rows that name exactly one target folder
@@ -289,16 +289,16 @@ are in
   `machine_route_facts` and four `worktree_clone_*` folders) and wait for the rows round of task 996;
   no brief of mine,
   and one line here.
-- **The 294 sidecars with no placement**:
+- The 294 sidecars with no placement:
   another task's (996),
   whose round the coordinating session is briefing separately;
   my first brief only says what the module does with such a line.
-- **`main` already meets the rest of task 995**:
+- `main` already meets the rest of task 995:
   nothing else of it stands undone.
   The refusal's two copies and the control that asserts them are the second brief's to change,
   and the module is the first brief.
-- **One stated sentence,
-  and no brief**:
+- One stated sentence,
+  and no brief:
   none.
   Nothing this task meets is a state nobody has met that loses nothing.
 
@@ -309,8 +309,8 @@ both carried in the first brief for the module to report and neither decided by 
 They are in the brief,
 so the round's report carries them whether or not the session answers first.
 
-**Question 1:
-what does the top doc of a new index hold for the 13 target folders the records give no sentence for?**
+Question 1:
+what does the top doc of a new index hold for the 13 target folders the records give no sentence for?
 The 13:
 `finishing_what_an_earlier_commit_service_left_open`,
 `folders_child_processes_and_sinks_a_test_throws_away`,
@@ -366,8 +366,8 @@ and the gap is the thing `MKY` names.
 D preserves the rule at A's cost plus a refusal that stops work.
 C writes 24 false paragraphs.
 
-**Question 2:
-is the old index's `What:`/`Why:` paragraph and its `In TS you'd write (pseudocode)` fence carried?**
+Question 2:
+is the old index's `What:`/`Why:` paragraph and its `In TS you'd write (pseudocode)` fence carried?
 All 24 of the several-target indexes end their top doc with that fence,
 as in `native/config/mod.rs:42`,
 `//! // config/index.ts: one `export * from './file'` per module below.`

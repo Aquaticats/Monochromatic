@@ -125,7 +125,7 @@ Audit finding `calibrate-1` in `doc/audit/translation-repair-package-audit.md`.
 That is the defect to fix,
 and it has two halves that should not be conflated:
 
-1.  **The routing half.**
+1.  The routing half.
     A model that only one provider serves must never be offered to the other one.
     CAUSE LOCATED 2026-08-26,
     and it is NOT `src/budget-routing.ts`.
@@ -150,7 +150,7 @@ and it has two halves that should not be conflated:
     The earlier pointer at `budget-routing.ts` was written after reading sixty lines of it,
     and was wrong.
 
-2.  **The silence half.**
+2.  The silence half.
     Losing five of ten voices for an entire run should be loud.
     Right now it is a `warn` per call,
     a `5/10 heard` per round,
@@ -185,20 +185,20 @@ silently halves the roster and the run still reports success.
 
 Recorded because each one cost real time in this session.
 
-1.  **The run log stamps are UTC,
-    and the machine is on EDT.**
+1.  The run log stamps are UTC,
+    and the machine is on EDT.
     A line reading `02:11:48` was written at `22:11:48` local.
     Reading them as local time makes a live run look like it died twenty hours ago.
     Compare against `date -u`,
     never against `date`.
 
-2.  **Node's `comm` on this machine is `node-MainThread`,
-    not `node`.**
+2.  Node's `comm` on this machine is `node-MainThread`,
+    not `node`.
     Scanning `/proc/*/comm` for exactly `node` finds nothing and looks like proof of death.
     Match on a `node*` prefix,
     or match the `cmdline` instead.
 
-3.  **`pgrep -f PATTERN` matches the shell that is running it.**
+3.  `pgrep -f PATTERN` matches the shell that is running it.
     A waiting loop whose own command line contains the pattern never exits.
     This has now cost three separate incidents,
     including one where a kill loop killed its own shell and returned exit 144.

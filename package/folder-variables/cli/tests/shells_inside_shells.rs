@@ -65,11 +65,11 @@ fn write_inner_script(
             Shell::Pwsh => format!(". {}", pwsh_quote(&path.display().to_string())),
         },
         None => match shell {
-            Shell::Bash => String::from("eval \"$(folder-variables hook bash)\""),
-            Shell::Zsh => String::from("eval \"$(folder-variables hook zsh)\""),
-            Shell::Fish => String::from("folder-variables hook fish | source"),
+            Shell::Bash => String::from("eval \"$(folder-variables init bash)\""),
+            Shell::Zsh => String::from("eval \"$(folder-variables init zsh)\""),
+            Shell::Fish => String::from("folder-variables init fish | source"),
             Shell::Pwsh => String::from(
-                "Invoke-Expression ((& folder-variables hook pwsh) -join [Environment]::NewLine)",
+                "Invoke-Expression ((& folder-variables init pwsh) -join [Environment]::NewLine)",
             ),
         },
     };

@@ -21,17 +21,13 @@ and "A pulled-out output" and "A lost output" in
   ports 5684 and 5685,
   adb server port 5084,
   `HOME` `/home/ubuntu/vanish/home`.
-  `adb -P 5084 -s emulator-5684 emu avd path` answered
-  `/home/ubuntu/vanish/home/.android/avd/vanish_out.avd`.
+  `adb -P 5084 -s emulator-5684 emu avd path` answered `/home/ubuntu/vanish/home/.android/avd/vanish_out.avd`.
   It ran with `-memory 3072 -cores 4 -no-snapshot -no-boot-anim`
   and `-audio pa` (no `-no-window` and no `-no-audio`).
-- Private PulseAudio 16.1 daemon on
-  `unix:/home/ubuntu/vanish/run/pulse/native`
-  with one null sink `emulator_out`;
+- Private PulseAudio 16.1 daemon on `unix:/home/ubuntu/vanish/run/pulse/native` with one null sink `emulator_out`;
   QEMU's stream appeared as its sink input.
   A `parec` recorder on `emulator_out.monitor` measured silence and sound.
-- Release APK built from commit
-  `d4166d6384bac7a52379592c0daf2c7bcbcbf252`
+- Release APK built from commit `d4166d6384bac7a52379592c0daf2c7bcbcbf252`
   (`applicationId` `dev.monochromatic.musicplayer`,
   sha256 `8a2f1a8c3de523a0f24ed894de5218e2141f8e3a6d218835b7d3f74d6c7b8632`)
   by a separate `mvm --backend gcloud run-commit` machine,
@@ -67,8 +63,7 @@ rebooted,
 added `Wired Headset` and `Wired Headphone` device ports and routes to
 `/vendor/etc/primary_audio_policy_configuration.xml`,
 and restarted `audioserver`.
-Then the same root helper (`VanishAudio connect 3` and `disconnect 3`) drove
-AudioService's own wired connection path:
+Then the same root helper (`VanishAudio connect 3` and `disconnect 3`) drove AudioService's own wired connection path:
 `cmd audio get-connected-output-devices` listed `WIRED_HEADSET`
 and `cmd audio get-current-output-device` returned it.
 
@@ -88,8 +83,7 @@ and `cmd audio get-current-output-device` returned it.
   around `AudioSvc.DevInventory: device 0x4 now available` at 01:16:29.974.
   The AAudio stream stayed open and no `the output was disconnected` was logged.
 - **Wired headset pulled while playing** (01:18:35 UTC).
-  `AudioSvc.DevInventory: NOISY: adding 0x4` and
-  `broadcast ACTION_AUDIO_BECOMING_NOISY` at 01:18:35.548;
+  `AudioSvc.DevInventory: NOISY: adding 0x4` and `broadcast ACTION_AUDIO_BECOMING_NOISY` at 01:18:35.548;
   the app's MediaSession became `PAUSED(2)` at 01:18:35.678,
   0.130 s after the broadcast,
   at position 35471 ms;
@@ -114,8 +108,7 @@ and `cmd audio get-current-output-device` returned it.
   the stream restored itself once the new audioserver was ready.
 - **Audio server kept away 20 s while playing** (48 kHz tone,
   `setprop ctl.stop audioserver` at 01:20:30.709 and `start` at 01:20:50.247).
-  `AudioTrack` logged `restoreTrack_l(18): failed status -32, retries 10, 9, 8, 7`
-  about every 5.15 s;
+  `AudioTrack` logged `restoreTrack_l(18): failed status -32, retries 10, 9, 8, 7` about every 5.15 s;
   the app logged no `the output was disconnected`,
   no attempt,
   no pause and no notification.
@@ -145,8 +138,7 @@ and `cmd audio get-current-output-device` returned it.
 - **Output changes while a track loads** (48 kHz tone,
   audioserver stopped at 01:27:12.592,
   track B tapped at 01:27:12.945/946).
-  `RustEngine.load 21 play=true keepsCurrent=true` and `track start from=memory, read ahead`
-  at 01:27:12.946;
+  `RustEngine.load 21 play=true keepsCurrent=true` and `track start from=memory, read ahead` at 01:27:12.946;
   `AAudioStreamBuilder_openStream()` was only called at 01:27:19.034 and returned s#13 at 01:27:19.055,
   after audioserver was started at 01:27:18.512;
   the load waited 6.10 s;
@@ -233,13 +225,12 @@ emulator-5684,
 release APK sha256 `9191a88cecc4f0a06cceed8184c203ded762d2269fa5c67e1e1870a6ebb15795`)
 both outages were run again with the round 1 script.
 
-- **Audio server away 20 s while playing.**
+- **Audio server away 20 s while playing**.
   `setprop ctl.stop audioserver` at 02:35:05.057;
   sound stopped at 02:35:05.181.
   `AAudioStream_close(s#5) called` at 02:35:06.532 (1.016 s after the stop:
   the mend noticed the lost output);
-  the close blocked until the server returned at 02:35:24.810 and
-  `AAudioStream_close(s#5) returned 0` at 02:35:29.743.
+  the close blocked until the server returned at 02:35:24.810 and `AAudioStream_close(s#5) returned 0` at 02:35:29.743.
   The app then logged `the output was disconnected` and `AAudioStreamBuilder_openStream()` returned s#6 at 02:35:29.752;
   sound was back at 02:35:29.865,
   0.574 s after the server returned.
@@ -248,7 +239,7 @@ both outages were run again with the round 1 script.
   notifications were empty,
   and the position moved on after the return (6056 ms at 02:35:36).
   The sound came back by itself.
-- **Audio server away 65 s while playing.**
+- **Audio server away 65 s while playing**.
   `setprop ctl.stop audioserver` at 02:32:22.127;
   sound stopped at 02:32:22.262.
   `AAudioStream_close(s#2) called` at 02:32:23.167 (1.040 s after the stop);
@@ -261,7 +252,7 @@ both outages were run again with the round 1 script.
   at 02:32:31.673 UI showed `Pause` with position 1642 ms and no notification;
   the position moved on after the return (6468 ms in the next snapshot).
   The sound came back by itself.
-- **Audio server away 20 s and 65 s while paused.**
+- **Audio server away 20 s and 65 s while paused**.
   MediaSession stayed `PAUSED(2)` (860 ms and 872 ms before and after),
   UI showed `Play`,
   no notification appeared and no lost-output line was logged;
@@ -283,7 +274,7 @@ and the sound returned by itself after the server came back.
 The 1 s `SETTLE_AFTER_LOSS` was long enough in every measured wired pull:
 the becoming-noisy pause arrived 0.130 s after the system broadcast.
 The mend's one second is a choice of the coordinating session.
-**Written by Claude.**
+This is **written by Claude**.
 
 ## What this run did not show
 

@@ -13,8 +13,7 @@ once the first example had a visible number in front of it.
 
 The test assumed the software renderer and the window would paint the same missing glyph.
 For the Slint 1.19.1 sources in the desktop lockfile,
-Codex checked the two renderer crates against their source commit
-`5d235f5fbf237c74d18c1c6af4dd1821fe46acd0`.
+Codex checked the two renderer crates against their source commit `5d235f5fbf237c74d18c1c6af4dd1821fe46acd0`.
 [The software glyph loop][software] skips a zero identifier.
 
 ```rust

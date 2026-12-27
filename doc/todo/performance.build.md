@@ -6,7 +6,7 @@
 
 #### Mise task system optimization
 
-**Status**:
+Status:
 High priority,
 developer experience
 
@@ -18,7 +18,7 @@ developer experience
 
 #### TypeScript Compilation Performance
 
-**Status**:
+Status:
 Normal priority,
 daily development impact
 
@@ -36,7 +36,7 @@ daily development impact
 
 #### tsdown Build Optimization
 
-**Status**:
+Status:
 Normal priority,
 build tools
 
