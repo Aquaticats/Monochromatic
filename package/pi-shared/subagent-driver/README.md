@@ -167,7 +167,7 @@ Each has a Pants target of its own name under `//package/pi-shared/subagent-driv
 run as `pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:<name>`.
 
 A start that runs for the whole life of a run is started with `node <entry>` directly,
-with the `PATH` the environment launcher computed,
+with the checkout's `PATH`,
 rather than through a task runner:
 a task runner that waits for its child stays as a parent for the whole life of the command it started (issue 6991),
 while a program run directly leaves nothing behind.
@@ -6940,7 +6940,7 @@ inside an enclosed run that needs the host profile widened
 Git's configured `gh auth git-credential` helper answers `git credential fill` with a password
 under the stripped environment,
 commit signing here signs with the key file (a throwaway commit signed with and without `SSH_AUTH_SOCK`),
-and the environment launcher runs.
+and a checkout command runs.
 
 The filter limits what a child inherits through the environment.
 It leaves the files and keyrings in place,
@@ -9108,15 +9108,14 @@ and shows that a killed waiter's ticket is cleared so the next waiter takes the 
 ## Running the driver's commands without Mise
 
 From `package/pi-shared/subagent-driver`,
-run a command through the launcher with:
+run a command directly with `node`:
 
 ```sh
 # package/pi-shared/subagent-driver
-../../../node_modules/.bin/launcher exec -- node src/<command>.ts <arguments>
+node src/<command>.ts <arguments>
 ```
 
-The launcher picks `node` and `pi`;
-notes were delivered through it and the ZFS recovery branch landed.
+`node` and `pi` are on the checkout's `PATH`.
 
 ## Running this package's tests
 

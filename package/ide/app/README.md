@@ -1193,7 +1193,7 @@ and a private `/tmp`.
 No credential,
 no `NODE_OPTIONS`,
 and no setting of the application beyond those place names can reach the run.
-The application never installs a tool or runs the environment launcher.
+The application never installs a tool or runs one.
 
 #### What the servers get
 

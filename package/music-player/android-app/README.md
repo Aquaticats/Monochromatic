@@ -671,7 +671,8 @@ platform tools,
 and the `aarch64-linux-android` and `x86_64-linux-android` Rust targets.
 The root `prepare` task also runs `prepare:android`,
 but includes unrelated workspace preparation.
-The environment launcher exports `ANDROID_HOME` and `ANDROID_SDK_ROOT`,
+The settings of the account name `ANDROID_HOME` and `ANDROID_SDK_ROOT`,
+at `<data home>/monochromatic-dev/toolchain/android-sdk/current` that `chromapm install` makes,
 so no machine-local `local.properties` is required.
 The Gradle wrapper reads the locked JDK path from `chromapm.lock.json` when `JAVA_HOME` is unset or invalid,
 so Gradle finds the JDK `chromapm` installed without a runner exporting it.

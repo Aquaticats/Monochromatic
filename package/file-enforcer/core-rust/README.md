@@ -305,8 +305,7 @@ and the warning says the rule's outputs are neither written nor checked.
   backslashes and control characters escaped.
 - `shell-path`:
   writes two files an interactive shell loads to place the checkout's tool directories on `PATH`.
-  `declaration` names the launcher's `repository-declaration.json`,
-  whose `pathEntries` are the fixed folders,
+  `declaration` names a JSON file whose `pathEntries` are the fixed folders,
   read through the view so the declaration has one owner and watch follows it.
   `directories` names package bin globs such as `package/*/*/node_modules/.bin`,
   and `bashOutput` and `fishOutput` name the two repo-relative output files.

@@ -58,7 +58,7 @@ it refuses to start while another run of this suite is active.
   installed by `pants --no-pantsd run //:chromapm.install` (`cargo:monochromatic-nested-wayland-session` in `chromapm.lock.json`),
   or any executable named by `E2E_COMPOSITOR`.
   The run starts the first `monochromatic-nested-wayland-session` on `PATH`,
-  which the environment launcher gives `.cache/chromapm-bin`,
+  which the checkout's `PATH` finds in `.cache/chromapm-bin`,
   whatever its version:
   the runner pins no version,
   and the path it uses is absolute,

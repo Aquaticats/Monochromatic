@@ -1695,9 +1695,8 @@ A tool's `env` block names environment variables the tool needs in every process
 `RUSTUP_TOOLCHAIN` for the Rust toolchain,
 `JAVA_HOME` for the JDK,
 `ANDROID_HOME` and `ANDROID_SDK_ROOT` for the Android SDK.
-Nothing exports them by itself:
-`install` writes them into a generated JSON declaration,
-and the environment launcher reads that declaration for every child it starts.
+Nothing exports them into a terminal by itself:
+`install` writes them into a generated JSON declaration for the programs that read it.
 
 - The repository scope writes `.cache/chromapm.env.json` in the worktree.
   The `.cache` folder is gitignored,
@@ -1710,7 +1709,7 @@ and the environment launcher reads that declaration for every child it starts.
   The hand-written global `config.toml` is never edited.
 - The file is a JSON object mapping each variable name to its resolved string value,
   with members in name order and a trailing newline.
-  A process that does not run through the environment launcher does not read it.
+  A process that does not read this file does not see them from it.
 - A value with a `/` is relative to the repository scope's toolchain root
   (`<data home>/monochromatic-dev/toolchain`) and is written as an absolute path:
   `android-sdk/23.0` becomes `<toolchain root>/android-sdk/23.0`.
@@ -1744,8 +1743,14 @@ and the environment launcher reads that declaration for every child it starts.
   the variable and the remedy,
   and leaves the declaration of the last good run as it was.
   JSON string escaping carries quotes and backslashes back unchanged.
-- The variables reach a process only when the environment launcher computes its environment;
-  the launcher itself is the subject of `package/environment/launcher`.
+- A terminal gets them from the settings of the account,
+  not from this file:
+  `JAVA_HOME` names
+  `<data home>/monochromatic-dev/toolchain/java/current`,
+  `ANDROID_HOME` and `ANDROID_SDK_ROOT` name
+  `<data home>/monochromatic-dev/toolchain/android-sdk/current`,
+  links that `install` makes,
+  and rustup's default toolchain names Rust's.
 
 ### Updating named tools
 
@@ -3626,10 +3631,10 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   because a start that ends with another status needs a sentence of its own.
 - The launcher never reads `PATH` or the working directory,
   so which tree's launcher runs depends only on the path it was started by.
-  The environment launcher puts the tree's own `.cache/*-bin` directories first on `PATH` for `launcher exec`,
-  `launcher shell` and every program it starts,
-  so a task started that way runs the tree's own launchers,
-  and a process started from another checkout's shell without the environment launcher (an agent session begun in the main checkout,
+  chromapm's shell hook puts the tree's own `.cache/*-bin` directories first on `PATH` in agent shells,
+  and puts them behind the person's own folders in a person's shell,
+  so a task started in that tree runs the tree's own launchers.
+  A process started from another checkout's shell (an agent session begun in the main checkout,
   for one) finds that checkout's `.cache/*-bin` first.
   Both run the same newest copy;
   they differ only in which lock the older-lock warning compares,

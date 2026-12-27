@@ -931,7 +931,7 @@ usually the night before's.
   so build it again after its sources change.
 
 When this update committed a `Cargo.lock`,
-`src/daily-update-fetch-changed-cargo-locks.ts` runs the direct Node fetch entry through the environment launcher
+`src/daily-update-fetch-changed-cargo-locks.ts` runs the direct Node fetch entry with `node`
 once for every committed lock,
 so that a later build here needs no network for the new crates.
 A fetch compiles nothing.
@@ -939,7 +939,7 @@ No committed lock skips the task.
 If it fails or times out,
 the notification names the command and the packages.
 To retry for one package,
-run `launcher exec -- node package/monorepo-task/core-exec/src/fetch-rust-dependencies-that-are-missing.ts package/git-policy/cli`
+run `node package/monorepo-task/core-exec/src/fetch-rust-dependencies-that-are-missing.ts package/git-policy/cli`
 with its own directory.
 
 #### The plugin bundles GitHub built
@@ -1663,9 +1663,7 @@ on Node 22.18 or later.
 `src/on-search-path-before-the-locked-pants/` holds one link,
 `pants`,
 to the program.
-`package/environment/launcher/repository-declaration.json`,
-the environment launcher's declaration,
-lists that folder before the locked tools,
+The checkout's `PATH` lists that folder before the locked tools,
 and the `pants` step of `.github/actions/pants-setup` puts it before the downloaded Pants.
 The folder holds nothing else,
 so it hides no other program.
@@ -1673,7 +1671,7 @@ The package declares no `pants` bin:
 publishing it must not install a `pants` command.
 
 Which shells find it differs on a development computer.
-The environment launcher composes `PATH` with the folders in the declared order.
+chromapm's shell hook composes `PATH` with the folders in the declared order after `cd`.
 The shell activation files that `file-enforcer` writes (`.cache/path.bash`,
 `.cache/path.fish`) append a folder only when it is absent,
 so a shell whose `PATH` already holds `.cache/chromapm-bin` gets this folder behind it and keeps running Pants directly.
@@ -5657,7 +5655,7 @@ range selection and report lines live in the `src/ci-push-checks-plugin-bundles-
 The subjects come from `git ls-files`,
 not from a list:
 every tracked file under a package's `bundle/node/` or `dist/` folder marks that package as a committed build.
-Today that finds the Claude Code plugin bundle folders and the environment launcher's committed bundle,
+Today that finds the Claude Code plugin bundle folders,
 and a package added later is found the same way.
 For each package the program runs its own `build` task through Pants,
 then asks `git status --porcelain=v1 -z` what the build changed under that built folder.

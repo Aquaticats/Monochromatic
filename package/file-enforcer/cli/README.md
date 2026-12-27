@@ -254,7 +254,7 @@ What a `check` run says about one manifest:
 `shell-path` is built into the engine and writes the two files an interactive shell loads
 to place the checkout's tool directories on `PATH`:
 
-- `declaration` is the repo-relative path of the launcher's `repository-declaration.json`.
+- `declaration` is the repo-relative path of a JSON file whose `pathEntries` are the fixed folders.
   Its `pathEntries` are the fixed folders such as `.cache/chromapm-bin`,
   read from that declaration and never copied into the file-enforcer config.
   Its optional `shellPathPrepend` array names entries from `pathEntries` that must stand
@@ -272,7 +272,7 @@ Example config (the project's `file-enforcer.config.jsonc` gains the rule after 
 {
   "kind": "shell-path",
   "id": "shell-path",
-  "declaration": "package/environment/launcher/repository-declaration.json",
+  "declaration": "path/to/repository-declaration.json",
   "directories": ["package/*/*/node_modules/.bin"],
   "bashOutput": ".cache/path.bash",
   "fishOutput": ".cache/path.fish"
