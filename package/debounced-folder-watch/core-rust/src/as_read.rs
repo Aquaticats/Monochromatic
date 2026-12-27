@@ -263,6 +263,9 @@ pub(crate) struct Watched {
     logged_refusal: bool,
     /// Set when a watch of this walk was refused.
     refused: Arc<AtomicBool>,
+    /// Whether the root's own watch was accepted;
+    /// a refused root watches nothing.
+    root_watched: bool,
 }
 
 /// The registration thread's side.
@@ -273,6 +276,7 @@ impl Watched {
         root: PathBuf,
         appeared: AppearedFolders,
         refused: Arc<AtomicBool>,
+        root_watched: bool,
     ) -> Watched {
         return Watched {
             opening,
@@ -282,6 +286,7 @@ impl Watched {
             appeared,
             logged_refusal: false,
             refused,
+            root_watched,
         };
     }
 
@@ -291,6 +296,9 @@ impl Watched {
         &self,
         folder: &Path,
     ) -> bool {
+        if !self.root_watched {
+            return false;
+        }
         // `.ancestors()` gives the path and every folder above it.
         for above in folder.ancestors() {
             if self.trees.contains(above) {
@@ -299,10 +307,7 @@ impl Watched {
         }
         // Windows (`ReadDirectoryChangesW`) and the Mac (FSEvents) take the whole tree in one registration,
         // so the root's watch covers every folder below it while its registration stands.
-        if !ONE_FOLDER_AT_A_TIME
-            && !self.refused.load(Ordering::Acquire)
-            && folder.starts_with(&self.root)
-        {
+        if !ONE_FOLDER_AT_A_TIME && folder.starts_with(&self.root) {
             return true;
         }
         return folder == self.root || self.folders.contains(folder);
