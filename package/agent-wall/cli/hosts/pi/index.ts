@@ -8,7 +8,7 @@ import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-a
 //region Wall protocol
 
 const run = promisify(execFile);
-const customType: number = 'agent-wall';
+const customType = 'agent-wall';
 class WallError extends Error {}
 
 async function wall(...args: string[]) {
