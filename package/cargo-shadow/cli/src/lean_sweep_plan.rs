@@ -78,11 +78,24 @@ impl Planner for OlderCompilerSweep {
             return removals;
         }
         let grace_start: i64 = now - self.grace_seconds;
+        let mut next_due: Option<i64> = None;
         for unit in &found.units {
-            if unit.compiler != newest.compiler && unit.invoked < grace_start {
-                removals.units.push(unit.clone());
+            if unit.compiler != newest.compiler {
+                if unit.invoked < grace_start {
+                    removals.units.push(unit.clone());
+                } else {
+                    let due: i64 = unit
+                        .invoked
+                        .saturating_add(self.grace_seconds)
+                        .saturating_add(1);
+                    next_due = Some(match next_due {
+                        Some(earliest) => earliest.min(due),
+                        None => due,
+                    });
+                }
             }
         }
+        removals.next_due = next_due;
         let incremental_before: i64 = first_of_newest.min(grace_start);
         for directory in &found.incremental {
             if directory.modified < incremental_before {

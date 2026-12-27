@@ -12,10 +12,6 @@
 //!
 //! - `configuration_mistakes.rs`:
 //!   what is wrong and in which file and segment.
-//! - `filling_matched_text_into_a_rewrite.rs`:
-//!   the `$1`,
-//!   `${name}`,
-//!   `${len:name}` and `$$` of a rewrite's `with` text.
 //! - `configuration_as_written.rs`:
 //!   the shape of a configuration file before anything is merged.
 //! - `merging_configuration_files.rs`:
@@ -25,7 +21,7 @@
 //! - `shipped_default.rs`:
 //!   the shipped default configuration.
 //! - `compiling_a_rewrite.rs`:
-//!   compiles one segment's rewrite and says whether it changes anything.
+//!   compiles a segment's rewrite with `monochromatic-rewrite-template` and checks its effect.
 //! - `preparing_the_configuration.rs`:
 //!   compiles patterns and settles the account masking.
 //! - `reading_the_configuration_folder.rs`:
@@ -35,7 +31,6 @@
 //! ```ts
 //! // reading_the_configuration/index.ts
 //! export * from './configuration_mistakes';
-//! export * from './filling_matched_text_into_a_rewrite';
 //! export * from './configuration_as_written';
 //! export * from './merging_configuration_files';
 //! export * from './configuration_ready_to_use';
@@ -47,9 +42,6 @@
 
 /// Says what is wrong in a configuration file and which segment it is in.
 pub mod configuration_mistakes;
-
-/// Parses and expands the `with` text of a rewrite.
-pub mod filling_matched_text_into_a_rewrite;
 
 /// What a configuration file may hold.
 pub mod configuration_as_written;

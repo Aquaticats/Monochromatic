@@ -91,8 +91,10 @@ use super::{
     NotRead,
     Tree,
     TreeKind,
+    WalkUnknown,
     directories_read,
     not_a_build_tree,
+    profile_dirs_of,
 };
 
 /// What:
@@ -111,6 +113,10 @@ use super::{
 pub struct TreeListing {
     /// Every tree of the base that was found.
     pub trees: Vec<Tree>,
+    /// Every tree's profile directories,
+    /// from the same walk that decided it is a tree,
+    /// so the units pass does not walk every tree a second time.
+    pub tree_profiles: Vec<(PathBuf, Vec<PathBuf>)>,
     /// Every folder of the base that could not be listed,
     /// with why,
     /// in the order the listing reached them.
@@ -173,6 +179,7 @@ pub fn list_trees_with_the_folders_not_listed(
     deadline: &Deadline,
 ) -> Option<TreeListing> {
     let mut trees: Vec<Tree> = Vec::new();
+    let mut tree_profiles: Vec<(PathBuf, Vec<PathBuf>)> = Vec::new();
     let mut folders_not_listed: Vec<NotRead> = Vec::new();
     let mut directories_left_alone: Vec<NotABuildTree> = Vec::new();
     // What: `listed(base, &mut folders_not_listed, deadline)` is the base's own children, and every level below reads through it the
@@ -194,6 +201,7 @@ pub fn list_trees_with_the_folders_not_listed(
                             candidate,
                             TreeKind::Keyed(toolchain_name.clone()),
                             &mut trees,
+                            &mut tree_profiles,
                             &mut directories_left_alone,
                             deadline,
                         )?;
@@ -206,6 +214,7 @@ pub fn list_trees_with_the_folders_not_listed(
                     candidate,
                     TreeKind::Legacy,
                     &mut trees,
+                    &mut tree_profiles,
                     &mut directories_left_alone,
                     deadline,
                 )?;
@@ -214,6 +223,7 @@ pub fn list_trees_with_the_folders_not_listed(
     }
     return Some(TreeListing {
         trees,
+        tree_profiles,
         folders_not_listed,
         directories_left_alone,
     });
@@ -237,34 +247,63 @@ fn tree_or_a_directory_left_alone(
     path: PathBuf,
     kind: TreeKind,
     trees: &mut Vec<Tree>,
+    tree_profiles: &mut Vec<(PathBuf, Vec<PathBuf>)>,
     directories_left_alone: &mut Vec<NotABuildTree>,
     deadline: &Deadline,
 ) -> Option<()> {
-    // What: `not_a_build_tree(&path, deadline)` is the directory as one this pass leaves alone, or nothing when it holds anything
-    // Cargo writes.
-    // Why: the question is asked once for both layouts, and it never answers a directory a build wrote into.
+    // What: `profile_dirs_of(&path, deadline)` is every profile directory of the tree, asked once so both the tree question and the
+    // units pass share the walk.
+    // Why: walking every tree twice opened and listed every tree directory twice on every pass.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const left = notABuildTree(path, deadline);
+    // const found = profileDirsOf(path, deadline);
     // ```
-    match not_a_build_tree(&path, deadline) {
-        // What: `Some(left)` keeps the directory in the list the pass names, and adds no tree.
-        // Why: such a directory is never judged and never removed, and the list is what the pass says about it.
+    match profile_dirs_of(&path, deadline) {
+        // What: `Ok(found) if !found.is_empty()` answers the tree and keeps its profile directories for the units pass.
+        // Why: one walk decides that the directory is a build tree and names the directories it holds.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (left !== undefined) { directoriesLeftAlone.push(left); return; }
+        // if (found.length > 0) { trees.push({ path, kind }); treeProfiles.push([path, found]); }
         // ```
-        Some(left) => directories_left_alone.push(left),
-        // What: `None` answers the tree, as the listing answered every directory below a shard before this question existed.
-        // Why: the pass judges and may remove it exactly as it did.
+        Ok(found) if !found.is_empty() => {
+            trees.push(Tree {
+                path: path.clone(),
+                kind,
+            });
+            tree_profiles.push((path, found));
+        }
+        // What: `Ok(_)` asks the marks of a directory that holds no profile directory.
+        // Why: a directory holding only Cargo's top files or a ledger is a tree and one holding nothing of Cargo's is left alone.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // trees.push({ path, kind });
+        // else { const left = notABuildTreeByMarks(path); if (left) directoriesLeftAlone.push(left); else trees.push({ path, kind }); }
         // ```
-        None => trees.push(Tree {
+        Ok(_) => match not_a_build_tree(&path, deadline) {
+            Some(left) => directories_left_alone.push(left),
+            None => trees.push(Tree {
+                path,
+                kind,
+            }),
+        },
+        // What: `Err(DeadlinePassed)` answers no listing at all.
+        // Why: a cut leaves the whole listing for the next pass.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (error.kind === 'deadline-passed') return undefined;
+        // ```
+        Err(WalkUnknown::DeadlinePassed) => return None,
+        // What: `Err(FolderNotRead(_))` keeps the tree, as before; the units pass skips a tree whose walk did not finish.
+        // Why: the folder step still judges it by its fixed paths while the units pass leaves it uncounted.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // else trees.push({ path, kind });
+        // ```
+        Err(WalkUnknown::FolderNotRead(_)) => trees.push(Tree {
             path,
             kind,
         }),

@@ -1,8 +1,8 @@
 //! What:
-//! Rewrite templates that use `${len:name}`:
+//! Rewrite templates that use `${name.length}`:
 //! group lengths by name and number,
 //! an unmatched group,
-//! multi-byte text and hostile group names.
+//! UTF-16 counts and invalid capture names.
 //! Why:
 //! The token must write the same count in every program that shares the template syntax,
 //! and a wrong group name must turn the rule off before a line is typed.
@@ -49,37 +49,45 @@ fn bash(
 
 /// Named and numbered groups both write their matched length as decimal digits.
 #[test]
-fn length_token_counts_named_and_numbered_groups() {
-    let named = r#"{"rules":[{"name":"count","when":"^echo","rewrite":{"replace":"^echo (?<word>.*)$","with":"echo ${len:word}"}}]}"#;
-    assert_eq!(bash("echo hello world", named), "echo 11");
-    let numbered = r#"{"rules":[{"name":"count","when":"^echo","rewrite":{"replace":"^echo (.*)$","with":"echo [${len:1}]"}}]}"#;
-    assert_eq!(bash("echo hello", numbered), "echo [5]");
+fn length_counts_the_whole_match_and_named_and_numbered_groups() {
+    let rules = r#"{"rules":[{"name":"count","rewrite":{
+        "replace":"^echo (?<word>.*)$",
+        "with":"${match[0]} ${match[0].length} ${word.length} ${match[1].length}"
+    }}]}"#;
+    let word = "hello world";
+    let line = format!("echo {word}");
+    let total = line.encode_utf16().count();
+    let part = word.encode_utf16().count();
+    assert_eq!(bash(&line, rules), format!("{line} {total} {part} {part}"));
 }
 
 /// An optional group that took no part still writes a decimal count,
 /// which is zero.
 #[test]
-fn length_token_writes_zero_for_a_group_that_did_not_take_part() {
-    let rules = r#"{"rules":[{"name":"count","when":"^echo","rewrite":{"replace":"^echo (?<maybe>a)?(?<rest>.*)$","with":"echo ${len:maybe}:${len:rest}"}}]}"#;
+fn length_is_zero_for_a_group_that_did_not_take_part() {
+    let rules = r#"{"rules":[{"name":"count","when":"^echo","rewrite":{"replace":"^echo (?<maybe>a)?(?<rest>.*)$","with":"echo ${maybe.length}:${rest.length}"}}]}"#;
     assert_eq!(bash("echo b", rules), "echo 0:1");
     assert_eq!(bash("echo ab", rules), "echo 1:1");
 }
 
-/// The count is Unicode scalar values,
-/// as the pattern's `.` counts them,
-/// not bytes.
+/// Supplementary characters take two UTF-16 code units in JavaScript.
 #[test]
-fn length_token_counts_unicode_scalar_values_not_bytes() {
-    let rules = r#"{"rules":[{"name":"count","when":"^echo","rewrite":{"replace":"^echo (?<word>.*)$","with":"echo ${len:word}"}}]}"#;
-    assert_eq!(bash("echo héllo😀", rules), "echo 6");
-    assert_eq!(bash("echo e\u{301}", rules), "echo 2");
+fn length_counts_utf16_code_units_like_javascript() {
+    let rules = r#"{"rules":[{"name":"count","rewrite":{"replace":"^echo (?<word>.*)$","with":"echo ${word.length}"}}]}"#;
+    for word in ["héllo😀", "e\u{301}", "👩‍💻"] {
+        let expected = word.encode_utf16().count();
+        assert_eq!(
+            bash(&format!("echo {word}"), rules),
+            format!("echo {expected}")
+        );
+    }
 }
 
 /// It would fail on every match,
 /// so it is found before any line is typed.
 #[test]
 fn a_length_token_naming_a_missing_group_turns_the_rule_off() {
-    let rules = r#"{"rules":[{"name":"bad-length","when":"^echo","rewrite":{"replace":"(a)","with":"${len:missing}"}}]}"#;
+    let rules = r#"{"rules":[{"name":"bad-length","when":"^echo","rewrite":{"replace":"(a)","with":"${missing.length}"}}]}"#;
     let (home, folder) = common::home_with_rules(&[("bad.jsonc", rules)]);
     let program: CompiledProgram = common::compile_rules(&folder);
     let joined: String = program
@@ -94,35 +102,56 @@ fn a_length_token_naming_a_missing_group_turns_the_rule_off() {
     drop(home);
 }
 
-/// A hostile group name is refused like any other missing group,
-/// never accepted or fatal.
+/// A migration mistake must be visible before a rewrite can affect a command.
 #[test]
-fn length_token_refuses_hostile_group_names() {
-    let hostile: [&str; 6] = [
-        "${len:}",
-        "${len:1x}",
-        "${len:a:b}",
-        "${len:a b}",
-        "${len:missing}",
-        "${len:999999999999999999999999}",
-    ];
-    for template in hostile {
+fn old_spellings_and_unsupported_expressions_turn_the_rule_off() {
+    for template in [
+        "$1",
+        "$a",
+        "${1}",
+        "${len:a}",
+        "${[...a].length}",
+        "${[...new Intl.Segmenter().segment(a)].length}",
+        "${match[1 + 1]}",
+        "${a.length;echo injected}",
+    ] {
         let rules: String = format!(
             r#"{{"rules":[{{"name":"bad-length","when":"^echo","rewrite":{{"replace":"(?<a>a)","with":"{template}"}}}}]}}"#
         );
-        let (home, folder) = common::home_with_rules(&[("bad.jsonc", &rules)]);
+        let (_home, folder) = common::home_with_rules(&[("bad.jsonc", &rules)]);
         let program: CompiledProgram = common::compile_rules(&folder);
-        let joined: String = program
-            .mistakes
-            .iter()
-            .map(|mistake| return mistake.message.clone())
-            .collect::<Vec<String>>()
-            .join("\n");
         assert!(
-            joined.contains("does not exist"),
-            "template {template}: {joined}"
+            program
+                .mistakes
+                .iter()
+                .any(|mistake| return mistake.message.contains("rewrite.with")),
+            "template {template}: {:?}",
+            program.mistakes
         );
         assert_eq!(bash("echo aa", &rules), "echo aa", "template {template}");
-        drop(home);
     }
+}
+
+/// A pattern can have an invalid name even when a template never reads it.
+#[test]
+fn capture_names_must_be_javascript_identifiers_in_every_pattern() {
+    let rules = r#"{"rules":[
+        {"name":"bad-pattern","when":"(?<a.length>echo)","warn":"bad"},
+        {"name":"bad-env","when":{"env":"A","matches":"(?<class>.)"},"warn":"bad"},
+        {"name":"bad-replace","rewrite":{"replace":"(?<match[1]>echo)","with":"bad"}},
+        {"name":"works","rewrite":{"replace":"(?<mot>echo)","with":"say ${mot}"}}
+    ]}"#;
+    let (_home, folder) = common::home_with_rules(&[("bad.jsonc", rules)]);
+    let program = common::compile_rules(&folder);
+    for name in ["a.length", "class", "match[1]"] {
+        assert!(
+            program.mistakes.iter().any(|mistake| {
+                return mistake.message.contains("JavaScript identifier")
+                    && mistake.message.contains(name);
+            }),
+            "capture {name}: {:?}",
+            program.mistakes
+        );
+    }
+    assert_eq!(bash("echo hi", rules), "say echo hi");
 }

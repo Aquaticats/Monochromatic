@@ -112,14 +112,22 @@ impl Planner for SizeCap {
             sized.push((directory.modified, bytes, Entry::Incremental(index)));
         }
         let mut removals: Removals = Removals::default();
-        if total <= self.cap_bytes || self.deadline.passed() {
+        if self.deadline.passed() {
+            removals.next_due = Some(now);
+            return removals;
+        }
+        if total <= self.cap_bytes {
             return removals;
         }
         sized.sort_by(older_first);
         let grace_start: i64 = now - self.grace_seconds;
         let over: u64 = total;
         for (time, bytes, entry) in sized {
-            if total <= self.cap_bytes || time >= grace_start {
+            if total <= self.cap_bytes {
+                break;
+            }
+            if time >= grace_start {
+                removals.next_due = Some(time.saturating_add(self.grace_seconds).saturating_add(1));
                 break;
             }
             match entry {
