@@ -1,0 +1,28 @@
+# Build with the package allow-list in .containerignore. Only installation has network access.
+# Test runs use --network=none and disposable homes with no host configuration.
+ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest
+FROM ${CACHYOS_IMAGE}
+# Rootless builds cannot create nested network namespaces in pacman hooks.
+# See doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md.
+RUN sed --in-place '/^\[options\]/a DisableSandboxNetwork' /etc/pacman.conf \
+    && pacman --sync --refresh --sysupgrade --noconfirm --needed \
+    rust cargo-nextest gcc make pkgconf git openssl nodejs npm antigravity-cli bubblewrap
+WORKDIR /opt/wall
+RUN npm install --no-audit --no-fund --no-save \
+    @anthropic-ai/claude-code @openai/codex @earendil-works/pi-coding-agent \
+    ws typescript @types/node @types/ws \
+    && mkdir --parents /work /build /home/wall \
+    && chown nobody /work /build /home/wall
+ENV PATH="/build/debug:/opt/wall/node_modules/.bin:${PATH}" \
+    HOME=/home/wall CARGO_HOME=/build/cargo CARGO_TARGET_DIR=/build
+RUN node /opt/wall/node_modules/@anthropic-ai/claude-code/install.cjs
+WORKDIR /work
+USER nobody
+RUN ln --symbolic /opt/wall/node_modules /work/node_modules
+COPY Cargo.toml Cargo.lock /work/
+RUN cargo fetch --locked
+COPY src /work/src
+COPY tests /work/tests
+COPY hosts /work/hosts
+ENV CARGO_NET_OFFLINE=true AW_INTEGRATION_TEST=1 AW_CODEX_WAKE=/work/hosts/codex/wake.ts
+CMD ["node","tests/isolated.ts"]

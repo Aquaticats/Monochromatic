@@ -431,12 +431,10 @@ with a trailing `/.claude/worktrees/<id>` dropped.
 
 ### Why these rules win over an auto-saved reject
 
-OpenSnitch 1.8.0 selects a rule in `daemon/rule/loader.go`:
-`sortRules` sorts enabled rule names with a bytewise string sort,
-and `FindFirstMatch` walks that order,
-returns at once on a matching reject,
-deny or `precedence` rule,
-and otherwise returns the last matching rule.
+OpenSnitch 1.8.0 walks rules in bytewise name order and ends at the first matching `reject`,
+`deny` or `precedence` rule:
+[Rule walk and conditions](#rule-walk-and-conditions) gives the `sortRules` and `FindFirstMatch` order
+and the source lines.
 An allow rule without `precedence` therefore never beats a matching reject,
 whatever its name,
 and a precedence allow named after the reject loses to it.
@@ -1627,13 +1625,12 @@ naming the tunnel link's interface index and the flags `DNS`,
 so only unicast DNS on that link can answer and the name is asked exactly as written.
 No search domain is appended:
 the `lan` search domain of the network cannot turn `github.com` into `github.com.lan` and make the router's answer a rule.
-Node's own resolver is not used.
-Its source (`src/cares_wrap.h` of v26.13.0) calls `ares_query_dnsrec`,
-which does not expand search domains either,
-but it would send plain DNS to the stub on `127.0.0.53`,
+Node's own resolver is not used:
+it would send plain DNS to the stub on `127.0.0.53`,
 and the stub would choose the upstream by its own routing domains and not by the tunnel link.
 The varlink call names the link,
 so the choice is not left to routing domains.
+[The record of the varlink query][varlink-bad] has the source trace of Node's resolver and its search-domain behaviour.
 A call ends at a total deadline of ten seconds from its start,
 not after ten seconds of silence,
 because a peer that sends one byte now and then is never silent,
@@ -1641,14 +1638,10 @@ and a reply longer than 1 MiB is refused,
 because the reply for one record is a few hundred bytes.
 
 The link keeps its own DNS-over-TLS setting,
-so the query path keeps DNS-over-TLS.
-On 2026-10-31 `resolvectl status fr-par-fr1` showed `+DNSOverTLS` and `resolvectl dnsovertls fr-par-fr1` printed `yes`,
-the strict mode without a cleartext fallback.
-The reply of every measured lookup for all 21 hosts also carried the confidential flag of `systemd-resolved`,
-which its source documents as "only sent via encrypted channels,
-or never left this system";
-the flag alone therefore does not prove a TLS hop,
-and the strict link setting is what does.
+so the query path keeps DNS-over-TLS;
+every measured lookup for all 21 hosts also carried the confidential flag of `systemd-resolved`.
+[The record of the varlink query][varlink-verified] has the `resolvectl` readings,
+what the flag means and why the strict link setting is what proves the hop.
 The servers of `fr-par-fr1` are `2606:4700:4700::1111`,
 `1.1.1.1`,
 `9.9.9.9`,
@@ -2054,3 +2047,6 @@ Do not use the real `mx-que-mx1` interface for verification.
   I think that's a UX issue you need to fix.
   The user shouldn't have to do that."
   So new exemptions apply themselves while a tunnel runs.
+
+[varlink-bad]: ../../../doc/troubleshooting/systemd-resolved-varlink-record-ttl-and-flags.md#what-does-not-work
+[varlink-verified]: ../../../doc/troubleshooting/systemd-resolved-varlink-record-ttl-and-flags.md#verification

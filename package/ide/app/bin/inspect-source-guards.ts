@@ -1,12 +1,11 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- Each case changes one shared fixture or records into one results list in order, so the cases run one after another. */
 // Observe committed source-view reading regressions failing after guard removal in a disposable package copy.
+// A red case does not stop the script; each selected case gets one JSON verdict line and changed files are restored.
 import { spawnProcess } from './async-child-process.ts';
 import {
   cp,
   mkdir,
   mkdtemp,
-  readFile,
   realpath,
   stat,
   writeFile
@@ -26,12 +25,18 @@ import {
   hostHasGraphicsCard,
   resolveGuardCache
 } from './guard-inspection-container.ts';
-import { ranOneTest } from './nextest-run-summary.ts';
+import {
+  cargoTestObservation,
+  nextestObservation,
+  runGuardCases,
+  type GuardCaseRunRecord,
+  type GuardTestObservation,
+  type GuardTestRunRequest
+} from './run-guard-cases.ts';
 import {
   cases,
   type Guard
 } from './inspect-source-guards.cases.data.ts';
-import { replaceOne } from './inspect-source-guards.replace-one.ts';
 
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.
@@ -166,42 +171,61 @@ const only = ((process.env
  The selected value.
  */
 const selected = only ? cases.filter(function filterItem(item) {
-  return only.has(item.name); 
+  return only.has(item.name);
 }) : cases;
 if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${
    process.env
      .usage_only}`);
+
 /**
  The results value.
  */
 const results: RunResult[] = [];
-/**
- The baselined value.
- */
-const baselined = new Set<string>();
 
 /**
- Runs one guard test in the disposable copy, records the result, and stops the script when it is not the expected one.
-
-
-
- @throws when the guard names no test kind or the run is not the expected result
+ Records one run and writes the aggregate result list.
  
- @param item - guard whose test runs
- 
- @param phase - baseline (unmodified), removed (guard removed, must fail), or restored (must pass again)
+ @param record - run record to append
  */
-async function run({
+async function recordRun(record: GuardCaseRunRecord<Guard>): Promise< void > {
+  results.push({
+    name: record.runName,
+    phase: record.phase,
+    test: record.test,
+    status: record.observation
+      .status,
+    accepted: record.accepted
+  });
+  (await writeFile(
+    join(
+      artifact,
+      'results.json'
+    ),
+    JSON.stringify(
+      results,
+      null,
+      2
+    )
+  ));
+  console.log(
+    JSON.stringify(results.at(-1)),
+  );
+}
+
+/**
+ Runs one test in the disposable copy and reports what came out.
+ 
+ @returns what the test run reported
+ */
+async function executeGuardTest({
   item,
-  phase
-}: {
-  readonly item: Guard;
-  readonly phase: string;
-}): Promise< void > {
+  phase,
+  runName
+}: GuardTestRunRequest<Guard>): Promise<GuardTestObservation> {
   if ((item.native !== true) && (item.lib !== true)
     && (item.integration === undefined)) throw new Error(`Guard ${item.name} names no native, library, or integration test`);
-/**
-   A case names a native test, a unit test of the library (`lib`), or an integration test file.
+  /**
+   The command value.
    */
   const command = item.native === true ? [
     'cargo',
@@ -261,133 +285,34 @@ async function run({
   (await writeFile(
     join(
       artifact,
-      `${item.name  }-${
-         phase
-         }.log`
+      `${runName}-${phase}.log`
     ),
     output
   ));
   if (result.error) throw result.error;
-  /**
-   The failed as expected value.
-   */
-  const failedAsExpected = (result.status !== 0)
-    && output.includes(item.test)
-    && [item.failure].flat()
-      .some(function someExpected(expected) { return output.includes(expected); });
-  /**
-   The passed as expected value.
-   */
-  const passedAsExpected = (result.status === 0) && output.includes(item.test)
-    && ranOneTest(output);
-  /**
-   The accepted value.
-   */
-  const accepted = phase === 'removed' ? failedAsExpected : passedAsExpected;
-  results.push({
-    name: item.name,
-    phase,
-    test: item.test,
-    status: result.status,
-    accepted
-  });
-  (await writeFile(
-    join(
-      artifact,
-      'results.json'
-    ),
-    JSON.stringify(
-      results,
-      null,
-      2
-    )
-  ));
-  if (!accepted) throw new Error(`Unexpected ${  phase  } result for ${  item.name  }; inspect ${  artifact}`);
-  console.log(
-    JSON.stringify(results.at(-1)),
-  );
+  return item.native === true
+    ? nextestObservation({
+      status: result.status,
+      output,
+      test: item.test
+    })
+    : cargoTestObservation({
+      status: result.status,
+      output,
+      test: item.test
+    });
 }
-for (const item of selected) {
-  // A restored run of an earlier case is already this test's unmodified baseline.
-  if (!baselined.has(item.test)) {
-    (await run({
-      item,
-      phase: 'baseline'
-    }));
-    baselined.add(item.test);
-  }
-/**
-   A guard whose rule is enforced at two places names the second place in `also`, and both are removed together.
-   */
-  const edits = await Promise.all([
-    item,
-    ...(item.also ?? [])
-  ].map(async function mapEdit(edit) { return ({
-    path: join(
-      source,
-      edit.file
-    ),
-    original: (await readFile(
-      join(
-        source,
-        edit.file
-      ),
-      'utf8'
-    )),
-    edit
-  }); }));
-  {
-    /**
-     The  finally cleanup value.
-     */
-    await using _finallyCleanup = {
-      async [Symbol.asyncDispose](): Promise<void> {
-        for (const {
-          path,
-          original
-        } of edits) (await writeFile(
-          path,
-          original
-        )); 
-      }
-    };
 
-    for (const {
-      path,
-      edit
-    } of edits) {
-      /**
-       The current value.
-       */
-      const current = (await readFile(
-        path,
-        'utf8'
-      ));
-      /**
-       The changed value.
-       */
-      const changed = replaceOne({
-        text: current,
-        before: edit.before,
-        after: edit.after,
-        ...(edit.occurrence === undefined ? {} : { occurrence: edit.occurrence })
-      });
-      if (changed === current) throw new Error(`Mutation did not change ${  edit.file}`);
-      (await writeFile(
-        path,
-        changed
-      ));
-    }
-    (await run({
-      item,
-      phase: 'removed'
-    }));
-  
+/**
+ The result value.
+ */
+const result = await runGuardCases({
+  cases: selected,
+  source,
+  runTest: executeGuardTest,
+  onRun: recordRun,
+  summary: function guardControlsSummary(): string {
+    return `Source guard controls passed: ${artifact} (${selected.length} of ${cases.length} guards)`;
   }
-  (await run({
-    item,
-    phase: 'restored'
-  }));
-}
-console.log(`Source guard controls passed: ${  artifact  } (${  selected.length  } of ${  cases.length  } guards)`);
-/* oxlint-enable eslint/no-await-in-loop */
+});
+process.exitCode = result.exitStatus;

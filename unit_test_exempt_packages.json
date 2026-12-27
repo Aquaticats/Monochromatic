@@ -38,6 +38,10 @@
   "package/pnpm-shadow/cli": {
     "rust-windows-clippy": "Unix only by design: src/lib.rs stops a Windows build with compile_error!"
   },
+  "package/podman-shadow/cli": {
+    "rust-windows-clippy": "Linux only by design: src/lib.rs stops a build for any other system with compile_error!",
+    "rust-macos-clippy": "Linux only by design: src/lib.rs stops a build for any other system with compile_error!"
+  },
   "package/starting-and-watching-programs/core-rust": {
     "rust-windows-clippy": "another session is changing the crate; its tests and its test-only switches need disposable-test-folders, which does not compile for Windows",
     "rust-macos-clippy": "another session is changing the crate; its own macOS code does not compile, and its tests need disposable-test-folders, which does not either"

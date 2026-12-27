@@ -40,6 +40,23 @@ use crate::page::Page;
 /// import { type PageSize } from './placing.ts';
 /// ```
 use crate::placing::PageSize;
+/// What is kept.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Settings } from './settings.ts';
+/// ```
+use crate::settings::Settings;
+/// What a person changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Changes, type GraphChanges } from './what_was_changed.ts';
+/// ```
+use crate::what_was_changed::{
+    Changes,
+    GraphChanges,
+};
 /// The description of a line.
 ///
 /// In TS you'd write (pseudocode):
@@ -110,8 +127,12 @@ pub fn graph(
     id: i32,
     lines: &[&str],
 ) -> Graph {
+    // The key of a line begins with the name of its graph.
+    let first: &str = lines.first().copied().unwrap_or_default();
+    let (name, _line): (&str, &str) = first.rsplit_once('/').unwrap_or((first, ""));
     return Graph {
         id,
+        name: name.to_string(),
         lines: lines.iter().map(|key| return key.to_string()).collect(),
         merged: Vec::new(),
         is_total: false,
@@ -129,6 +150,7 @@ pub fn merged(
     parts: Vec<Graph>,
 ) -> Graph {
     return Graph {
+        name: format!("merged/{id}"),
         merged: parts,
         ..graph(id, &[])
     };
@@ -219,4 +241,95 @@ pub fn change(
     let old: Arrangement = page.arrangement.clone();
     how(&mut page.arrangement);
     page.remember(old);
+}
+
+/// What was changed about single graphs,
+/// with nothing else.
+pub fn about_graphs(graphs: &[(&str, GraphChanges)]) -> Changes {
+    let mut changes: Changes = Changes::default();
+    for (name, about) in graphs {
+        changes.graphs.push((name.to_string(), about.clone()));
+    }
+    return changes;
+}
+
+/// These texts as a list that owns them.
+pub fn names(all: &[&str]) -> Vec<String> {
+    return all.iter().map(|name| return name.to_string()).collect();
+}
+
+/// What:
+///     The graphs without the numbers they have while the program runs,
+///     also inside of merged ones.
+/// Why:
+///     Two programs give their graphs different numbers.
+pub fn without_numbers(graphs: &[Graph]) -> Vec<Graph> {
+    let mut all: Vec<Graph> = graphs.to_vec();
+    let mut open: Vec<&mut Graph> = all.iter_mut().collect();
+    while let Some(one) = open.pop() {
+        one.id = 0;
+        open.extend(&mut one.merged);
+    }
+    return all;
+}
+
+/// The settings file the owner agreed to on 2026-12-27.
+pub const AGREED_FILE: &str = r##"{
+  // Anything left out is as it was at the first start.
+  "span_seconds": 600,
+  "used_space": "amount",
+  // These come first, all other graphs follow in their usual order.
+  "order": ["space", "merged/1", "processor"],
+  "hidden": ["pressure/cpu"],
+  "graphs": {
+    "processor": { "width_twelfths": 4, "height_twelfths": 2, "stacked": false },
+    "processor#2": { "span_seconds": 3600 },
+    "merged/1": { "made_of": ["thread/0", "thread/1"], "total": true },
+    "load": { "split": true }
+  }
+}
+"##;
+
+/// What that file says.
+pub fn agreed_settings() -> Settings {
+    let mut changes: Changes = about_graphs(&[
+        (
+            "processor",
+            GraphChanges {
+                width: Some(4),
+                height: Some(2),
+                is_stacked: Some(false),
+                ..GraphChanges::default()
+            },
+        ),
+        (
+            "processor#2",
+            GraphChanges {
+                span: Some(3_600),
+                ..GraphChanges::default()
+            },
+        ),
+        (
+            "merged/1",
+            GraphChanges {
+                made_of: names(&["thread/0", "thread/1"]),
+                is_total: Some(true),
+                ..GraphChanges::default()
+            },
+        ),
+        (
+            "load",
+            GraphChanges {
+                is_split: true,
+                ..GraphChanges::default()
+            },
+        ),
+    ]);
+    changes.order = names(&["space", "merged/1", "processor"]);
+    changes.hidden = names(&["pressure/cpu"]);
+    return Settings {
+        span: 600,
+        is_space_in_percent: false,
+        changes,
+    };
 }

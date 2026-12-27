@@ -43,6 +43,13 @@ on:
         required: false
         type: string
         default: ''
+      cases:
+        description: >-
+          Cases of guard-inspections, separated by spaces: a case name unique across scripts, script#case, or a full
+          token such as //package/ide/app:inspect.language-guards#fence-file. Empty runs every case.
+        required: false
+        type: string
+        default: ''
       no-enforce-download-speed:
         description: >-
           Lets the download of the repository take as long as it needs, for a connection that is always slow. Without it a
@@ -290,6 +297,14 @@ jobs:
       check-fuzz-carry: ${{ steps.plan.outputs.check-fuzz-carry }}
       check-fuzz-fail: ${{ steps.plan.outputs.check-fuzz-fail }}
       check-fuzz-reason: ${{ steps.plan.outputs.check-fuzz-reason }}
+      check-guard-inspections-runs: ${{ steps.plan.outputs.check-guard-inspections-runs }}
+      check-guard-inspections-since: ${{ steps.plan.outputs.check-guard-inspections-since }}
+      check-guard-inspections-packages: ${{ steps.plan.outputs.check-guard-inspections-packages }}
+      check-guard-inspections-matrix: ${{ steps.plan.outputs.check-guard-inspections-matrix }}
+      check-guard-inspections-record: ${{ steps.plan.outputs.check-guard-inspections-record }}
+      check-guard-inspections-carry: ${{ steps.plan.outputs.check-guard-inspections-carry }}
+      check-guard-inspections-fail: ${{ steps.plan.outputs.check-guard-inspections-fail }}
+      check-guard-inspections-reason: ${{ steps.plan.outputs.check-guard-inspections-reason }}
       check-closure-rust-runs: ${{ steps.plan.outputs.check-closure-rust-runs }}
       check-closure-rust-since: ${{ steps.plan.outputs.check-closure-rust-since }}
       check-closure-rust-packages: ${{ steps.plan.outputs.check-closure-rust-packages }}
@@ -455,6 +470,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CI_PUSH_CHECKS_ONLY: ${{ inputs.checks }}
           CI_PUSH_CHECKS_PACKAGES: ${{ inputs.packages }}
+          CI_PUSH_CHECKS_CASES: ${{ inputs.cases }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks.ts
 # A check with a known pass writes what the plan knows on into this run before any other work runs: an
 # unchanged check is carried as a pass at this head, and a check that runs is carried at its last observed pass so a
@@ -573,6 +589,9 @@ jobs:
       - name: record fuzz ci-push-checks-fuzz-v1 ${{ steps.plan.outputs.check-fuzz-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-fuzz-carry != '' }}
         run: echo fuzz carried forward its last pass at this commit
+      - name: record guard-inspections ci-push-checks-guard-inspections-v1 ${{ steps.plan.outputs.check-guard-inspections-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-guard-inspections-carry != '' }}
+        run: echo guard-inspections carried forward its last pass at this commit
       - name: record semantic-bridge-linux ci-push-checks-semantic-bridge-v3 ${{ steps.plan.outputs.check-semantic-bridge-linux-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-semantic-bridge-linux-carry != '' }}
         run: echo semantic-bridge-linux carried forward its last pass at this commit
@@ -1462,6 +1481,55 @@ jobs:
           CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  guard-inspections:
+    name: guard inspections (${{ matrix.shard }}/${{ matrix.shards }})
+    needs: plan
+# The guard inspections of the source navigator, at night and in a manual run that names them. The plan sizes
+# the legs from the measured time until the first case and the time of one case, so that few legs build for long.
+# Each script builds the package for itself, 11 minutes in run 52076219147, so a leg with six scripts takes about 165.
+    if: ${{ !cancelled() && needs.plan.outputs.check-guard-inspections-runs == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+# The night is not in a hurry, and the other workflows of the account wait for the same runners.
+      max-parallel: 4
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.check-guard-inspections-matrix) }}
+    outputs:
+      guard-inspections-outcome: ${{ steps.guard-inspections.outcome }}
+    env:
+# A hosted runner gives the job's account no io controller, so a container started with a disk weight is refused.
+      CONTAINER_LIMIT_DISK_WEIGHT: 'off'
+# GitHub's hosted VM has no usable hardware renderer, so the guard scripts render on Mesa's CPU Vulkan adapter.
+      MONOCHROMATIC_GUARD_RENDER_MODE: cpu-vulkan-for-tests
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: Install the pinned Rust toolchain
+        uses: ./.github/actions/rust-toolchain-setup
+      - name: Run the guard inspections this run selected
+        id: guard-inspections
+        if: ${{ !cancelled() && needs.plan.outputs.check-guard-inspections-runs == 'true' }}
+        continue-on-error: true
+        env:
+          PACKAGES: ${{ needs.plan.outputs.check-guard-inspections-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-guard-inspections-run.ts
+      - name: record guard-inspections ci-push-checks-guard-inspections-v1 ${{ steps.guard-inspections.outputs.record-state }}
+        if: ${{ !cancelled() && needs.plan.outputs.check-guard-inspections-record != 'never' && needs.plan.outputs.check-guard-inspections-runs == 'true' && steps.guard-inspections.outputs.record-state != '' }}
+        run: echo The guard inspections check recorded its state at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   heavy-linux:
     name: heavy Linux checks
     needs: plan
@@ -2335,6 +2403,7 @@ jobs:
       - rust-tests
       - container-tests
       - fuzz
+      - guard-inspections
       - fs-id-macos
       - fs-id-windows
       - build-monochromatic-lint
@@ -2401,6 +2470,8 @@ jobs:
           CONTAINER_TESTS_OUTPUTS: ${{ toJSON(needs.container-tests.outputs) }}
           FUZZ_RESULT: ${{ needs.fuzz.result }}
           FUZZ_OUTPUTS: ${{ toJSON(needs.fuzz.outputs) }}
+          GUARD_INSPECTIONS_RESULT: ${{ needs.guard-inspections.result }}
+          GUARD_INSPECTIONS_OUTPUTS: ${{ toJSON(needs.guard-inspections.outputs) }}
           FS_ID_MACOS_RESULT: ${{ needs.fs-id-macos.result }}
           FS_ID_MACOS_OUTPUTS: ${{ toJSON(needs.fs-id-macos.outputs) }}
           FS_ID_WINDOWS_RESULT: ${{ needs.fs-id-windows.result }}

@@ -86,6 +86,15 @@ monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_
     <file>::<item>
 ```
 
+## Self-starting tests
+
+`child_test_process::finished` and `passed` require the child's output to show that one test ran and passed,
+because a name that matches no test ends successfully and runs nothing.
+Fifteen language tests of `package/ide/app` ran nothing from 2026-11-26 until their names were fixed on 2026-12-27;
+every other place that starts itself was looked at then and runs a test,
+except that the names `async-prompt` takes from a variable were not compared,
+and the Git wrapper's remaining places still use helpers of their own.
+
 ## Licence
 
 LGPL-3.0-or-later.

@@ -213,7 +213,7 @@ Together they form one sequence.
     {
       "name": "force-with-lease",
       "when": "^git\\s+push(?:\\s|$)",
-      "rewrite": { "replace": "\\s(?:-f|--force)(\\s|$)", "with": " --force-with-lease$1" },
+      "rewrite": { "replace": "\\s(?:-f|--force)(\\s|$)", "with": " --force-with-lease${match[1]}" },
       "warn": "Rewrote --force to --force-with-lease.",
     },
     {
@@ -447,14 +447,17 @@ so name the groups a rewrite uses.
   text to print.
 - `rewrite`:
   `replace` is a pattern and `with` is its replacement,
-  with `$1` and `${name}` for captured text.
+  with `${name}` or `${match[1]}` for a capture and `${match[0]}` for the whole match.
+  [The shared syntax](../decision/javascript-style-rewrite-templates.md) uses `${name.length}` or `${match[1].length}`
+  to count UTF-16 code units.
+  Capture names must also be legal JavaScript module variable names.
+  A group that did not take part gives empty text and length `0`.
   Every match of `replace` in the text the rule sees is replaced.
   A rule whose `replace` matches nothing changes nothing,
   prints no warning,
   and holds nothing.
-  `${1}` is needed before a letter,
-  digit or underscore,
-  and `$$` is a plain dollar sign.
+  `$$` writes a dollar sign,
+  so `$${HOME}` passes `${HOME}` through to the shell.
   Naming a group that does not exist is an error in the rule.
 - `hold`:
   `true` asks before the line runs,
@@ -802,3 +805,25 @@ a missing program and a failing program all let the line run,
 and the skip variable.
 The owner's hand-written `codex` functions were removed on 2026-12-17,
 after the owner had tried the rule ("I just tested it and it's good").
+
+## Installed rules and the migration, 2026-12-27T03:41:51-05:00
+
+[The decision](../decision/javascript-style-rewrite-templates.md) supersedes the proposal in `8ab1df206a8`.
+In the folder reported by `before-enter info`,
+13 of 14 `rewrite.with` values used captures and all 13 used braced names.
+The new binary read all 17 rules in 12 files,
+and `before-enter explain --shell=bash` changed `sudo hx notes.txt` to `sudo helix notes.txt`.
+
+There is a reason to keep [named strings](#a-string) separate.
+With a saved string `word` containing `fixed` and a capture `word` matching `data`,
+`{ "concat": ["echo ", { "string": "word" }, " ${word} $${word}"] }` in `rewrite.with`
+gave `echo fixed data ${word}` in `before-enter explain --shell=bash`.
+The program joins the pieces when it reads the rule,
+fills captures for each match and leaves the escaped reference for the shell.
+Using `${word}` for both the saved string and the capture would lose that distinction.
+
+## Held-command tests, 2026-12-27T04:54:34-05:00
+
+The [test report](../../package/before-enter/cli/doc/when-the-shell-tests-time-out-after-a-question.md)
+covers the adopted change and its regression tests.
+Only the test driver waits for a new prompt before checking the command's effects.

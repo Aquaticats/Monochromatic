@@ -87,22 +87,12 @@ ten seconds) was the pause the person saw.
 ## Fix
 
 The recorded branch's fate is asked of the remote,
-never read from the aggregated status:
-`package/git-policy/cli/src/native/push/matching_push_delivered_the_recorded_branch.rs`
-reads the URLs the push went to with `git remote get-url --push --all <remote>`,
-asks each of them `git ls-remote --refs <url> refs/heads/<name>`,
-and reports the push as published only when every one of them names the commit it sent,
+never read from the aggregated status,
+and the push counts as published only when every push URL names the commit it sent,
 so no retry is planned.
-The service journal now names each refused ref from Git's own line for it.
-
-A push URL that cannot be asked,
-or that names another object,
-proves nothing and leaves the push the failure it was.
-A push remote that is a URL rather than a name the repository holds
-(`branch.<name>.pushRemote` or `remote.pushDefault`) is asked as that URL:
-`git remote get-url` answers nothing for one,
-so the setting that named it is where the URL is read
-(`a_matching_push_to_a_push_remote_that_is_a_url_still_publishes_the_branch`).
+[Destination](../../package/git-policy/cli/SPEC.md#destination) in `SPEC.md` gives the remote questions,
+the URL-named remote,
+and what an unanswerable push URL leaves.
 
 ## Why neither the remote-tracking ref nor the fetch URL is the proof
 

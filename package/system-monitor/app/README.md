@@ -7,8 +7,8 @@ It exists because KDE's System Monitor cannot show the used space of a ZFS pool
 [The numbers](../core-rust/README.md) come from a package of their own.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://monochromatic-lfs.aquaticat.workers.dev/d350caeb7b17da02f72992335e5607ebdd1a370577dd60e9ebd5463962acb32f/package/system-monitor/app/asset/readme/page-dark.avif">
-  <img src="https://monochromatic-lfs.aquaticat.workers.dev/393edaceadb4a6c8e54ad2d10e60edb94144eb1438609deadde5ad3c65e9581f/package/system-monitor/app/asset/readme/page-light.avif" alt="The window at the first start, with a graph for everything the computer reports">
+  <source media="(prefers-color-scheme: dark)" srcset="https://monochromatic-lfs.aquaticat.workers.dev/71d2b8059f901a3320095b26435538994bb8efe7a4f762f5b1480bbce7273f10/package/system-monitor/app/asset/readme/page-dark.avif">
+  <img src="https://monochromatic-lfs.aquaticat.workers.dev/121ce2ee11fc93700bcb1e80689d1e6c9fe9e485c53ebd77b4141d47527c9184/package/system-monitor/app/asset/readme/page-light.avif" alt="The window at the first start, with a graph for everything the computer reports">
 </picture>
 
 Graphs can be moved,
@@ -267,54 +267,55 @@ and Alt+Shift with an arrow key resizes.
 ## Settings
 
 Ctrl+Alt+S or Ctrl+Shift+comma opens them.
-They are kept in `~/.config/monochromatic-dev/system-monitor/settings.toml`
+They are kept in `~/.config/monochromatic-dev/system-monitor/settings.jsonc`
 (or below `$XDG_CONFIG_HOME`),
-which can be edited too:
+which can be edited too.
+It is JSON with remarks,
+and it only says what was changed:
 
-```toml
-span_seconds = 300
-used_space = "percent" # or "amount"
-
-[[graph]]
-lines = ["memory/programs", "memory/zfs-cache", "memory/file-cache", "memory/buffers"]
-width_twelfths = 4
-height_twelfths = 2
-stacked = true
-hidden = false
-span_seconds = 3600
-
-# Two threads that were merged, one line for each.
-[[graph]]
-width_twelfths = 2
-height_twelfths = 1
-
-[[graph.merged]]
-lines = ["thread/0/user", "thread/0/system"]
-width_twelfths = 2
-height_twelfths = 1
-total = true
-
-[[graph.merged]]
-lines = ["thread/1/user", "thread/1/system"]
-width_twelfths = 2
-height_twelfths = 1
-total = true
+```jsonc
+// ~/.config/monochromatic-dev/system-monitor/settings.jsonc
+{
+  "span_seconds": 600,
+  "used_space": "amount", // or "percent"
+  // These come first, all other graphs follow in their usual order.
+  "order": ["space", "merged/1", "processor"],
+  "hidden": ["pressure/cpu"],
+  // Graphs that start hidden and were brought back.
+  "shown": ["memory-clock/amdgpu-0000:03:00.0"],
+  "graphs": {
+    "processor": { "width_twelfths": 4, "height_twelfths": 2, "stacked": false },
+    // A copy that shows an hour.
+    "processor#2": { "span_seconds": 3600 },
+    // Two threads in one graph, one line for each.
+    "merged/1": { "made_of": ["thread/0", "thread/1"] },
+    "thread/0": { "total": true },
+    "thread/1": { "total": true },
+    // A graph for each of its lines, like memory/programs.
+    "memory": { "split": true },
+  },
+}
 ```
 
 - The window follows the file within a second.
-- The window writes only what a person changed,
-  and leaves remarks in the file where they are.
+- Anything left out is as it was at the first start.
+  Taking a change back in the window takes it out of the file too.
+- "Copy name for the settings file" in the menu of a graph copies its name,
+  like `"processor"`.
+  With several graphs selected it copies all their names,
+  ready for a list like `order`.
+- What is said about a disk that is not plugged in stays,
+  and holds again when it is.
+- A remark stays beside what it is about,
+  and goes when that goes,
+  also when the change is undone later.
+- Blank lines do not stay:
+  the window writes one value in each line.
 - A file with a mistake is never written over.
   The window says in which line the mistake is.
-- Without any `[[graph]]`,
-  the page is arranged as at the first start.
-- Several graphs can name the same line.
-- A line that no graph names gets its first graph,
-  so a new disk always shows up.
 - Sizes are twelfths of the window.
-  A file of version 0.1.0 has them in percent:
-  its graphs are left out,
-  and everything else in it stays.
+- Versions before 0.3.0-alpha.3 kept their settings in `settings.toml`.
+  That file is not read any more.
 
 The size of the window and whether it was maximized are kept in
 `~/.local/state/monochromatic-dev/system-monitor/window.toml`
@@ -360,6 +361,7 @@ When far more other work went on,
 
 The program brings its fonts along:
 [Roboto Flex](font/roboto-flex-license.txt) for text and [Roboto Mono](font/roboto-mono-license.txt) for scales.
+The check marks in its menu come from [one of its own](font/how-the-check-mark-font-was-made.md).
 So it never has to look through the fonts of a computer before its first picture,
 and the page looks the same everywhere.
 Only a name with letters of another script,

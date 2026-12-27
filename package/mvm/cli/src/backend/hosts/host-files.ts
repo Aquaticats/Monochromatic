@@ -10,6 +10,10 @@
 import { randomUUID, } from 'node:crypto';
 
 import type { HostOs, } from './config.ts';
+import {
+  hostCommandFailureDetail,
+  hostFileReadFailureDetail,
+} from './host-command-failure-detail.ts';
 import { runOnHost, } from './ssh-command-run.ts';
 
 //region Paths
@@ -308,7 +312,7 @@ export async function readHostBytes({
     },),
   },);
   if (answer.status !== 0) {
-    throw new Error(`reading ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
+    throw new Error(`reading ${path} on host ${alias} failed with status ${String(answer.status,)}${hostFileReadFailureDetail(answer,)}`,);
   }
   return Buffer.from(
     answer.stdout,
@@ -400,7 +404,7 @@ export async function writeHostText({
     },),
   },);
   if (answer.status !== 0) {
-    throw new Error(`writing ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
+    throw new Error(`writing ${path} on host ${alias} failed with status ${String(answer.status,)}${hostCommandFailureDetail(answer,)}`,);
   }
 }
 
@@ -461,7 +465,7 @@ export async function createHostFileExclusively({
     },),
   },);
   if (answer.status !== 0) {
-    throw new Error(`creating ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
+    throw new Error(`creating ${path} on host ${alias} failed with status ${String(answer.status,)}${hostCommandFailureDetail(answer,)}`,);
   }
   return answer.stdout
     .trim()
@@ -518,7 +522,7 @@ export async function removeHostFileIfMatches({
     },),
   },);
   if (answer.status !== 0) {
-    throw new Error(`removing ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
+    throw new Error(`removing ${path} on host ${alias} failed with status ${String(answer.status,)}${hostCommandFailureDetail(answer,)}`,);
   }
   return answer.stdout
     .trim()
@@ -560,7 +564,7 @@ export async function removeHostFile({
     },),
   },);
   if (answer.status !== 0) {
-    throw new Error(`removing ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
+    throw new Error(`removing ${path} on host ${alias} failed with status ${String(answer.status,)}${hostCommandFailureDetail(answer,)}`,);
   }
 }
 
@@ -602,7 +606,7 @@ export async function listHostFolder({
     },),
   },);
   if (answer.status !== 0) {
-    throw new Error(`listing ${path} on host ${alias} failed with status ${String(answer.status,)}`,);
+    throw new Error(`listing ${path} on host ${alias} failed with status ${String(answer.status,)}${hostCommandFailureDetail(answer,)}`,);
   }
   return answer.stdout
     .split('\n',)

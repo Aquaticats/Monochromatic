@@ -218,12 +218,12 @@ Three endings are told apart
   and the session runs,
   however long that took.
   The wait for one answer is three minutes
-  (`GIT_WRAPPER_PREFLIGHT_ANSWER_MILLISECONDS`),
-  which is 155 times the slowest real answer measured on this machine:
-  1163.3 ms on 2026-11-29 at a load average of 46 to 68 with the disk busy two thirds of the time.
-  Plain Git's own `--help` took 3.2 ms in the same rounds,
-  and the wrapper's answer paid a walk over the repository's Git directories the answer does not need,
-  which the wrapper now skips for this question alone.
+  (`GIT_WRAPPER_PREFLIGHT_ANSWER_MILLISECONDS`);
+  the measurement behind that bound,
+  Plain Git's own `--help` time,
+  and the walk over the repository's Git directories the wrapper now skips for this question alone
+  are under
+  [A start refused because the wrapper answered slowly](../../../doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md#a-start-refused-because-the-wrapper-answered-slowly).
 - It answered something else,
   or could not be run at all,
   and it is not this wrapper,
@@ -313,14 +313,23 @@ because a merge can land while the worktree is made.
   A walk stops at a folder that holds a `package.json`,
   because what lies below a package is its sources.
 - The question is the main checkout's commit,
-  `git rev-parse HEAD`,
-  against the commit recorded in `.cache/pi-plugin-built-files.json` of that checkout,
-  and against the hash the record keeps of every built file.
-  A record naming another commit is stale;
+  read from its own `.git/HEAD` and ref files first,
+  without starting a Git process,
+  and the metadata stamps the record keeps of every built file
+  (`<path>\t<size>\t<mtimeNs>\t<ino>`).
+  When the record names that commit and every stamp still matches its built file by stat alone,
+  the refresh answers current at once:
+  no walk of `package/`,
+  no hashing and no Git child.
+  Only when that cheap question cannot prove it current does the refresh ask `git rev-parse HEAD`,
+  walk `package/`,
+  hash each built file,
+  and compare the commit against `.cache/pi-plugin-built-files.json`,
+  where a record naming another commit is stale,
   a file whose hash is not the record's was replaced,
   deleted or built by hand since,
-  and is rebuilt whatever the commit says;
-  a record that is there and cannot be read makes every file be built again.
+  and is rebuilt whatever the commit says,
+  and a record that is there and cannot be read makes every file be built again.
 - A stale record asks `git diff --name-only <recorded> <head> -- package
   pnpm-lock.yaml pnpm-workspace.yaml` which paths moved,
   and rebuilds only the plugins whose inputs those paths touch
@@ -427,11 +436,40 @@ because a merge can land while the worktree is made.
   because the refresh reads the checkout's manifests and never the account's settings,
   so it does not learn such a plugin exists;
   and a session started before a merge keeps the code it loaded.
-- A start pays one walk of `package/` (40 to 58 ms),
-  one `git rev-parse` (40 to 44 ms) and one hash of each built file (1 to 10 ms) when every file is current,
-  measured interleaved in one scope on 2026-11-30;
-  the working-tree and install questions (98 to 231 ms for the first) are asked only when a build is due,
+- What the full way reads when every file is current was found on 2026-12-27:
+  the walk of `package/` openat-ed 7,439 directories and manifests under it,
+  including 2,580 under `package/zfs/request-to-openzfs-kernel-device/target`,
+  1,566 under `package/git-policy/cli.container-tests` and 1,560 under `package/ide/app`,
+  because it enters build and test-fixture trees of packages that hold no `package.json`,
+  and then it hashed the eighteen built files.
+  On the main checkout that took 7,947 openat calls,
+  5.65 MB of characters in 1,894 read calls
+  and 0.857 s in the earlier measurement of 9.38 MB disk read in 1,787 read calls.
+  With the cheap question the same start made 101 openat calls,
+  read 0.38 MB of characters in 251 read calls and took 0.168 s
+  (measured on 2026-12-27 in a fixture checkout whose record and stamps matched).
+  The working-tree and install questions (98 to 231 ms for the first) are asked only when a build is due,
   and so is the task listing a package's steps are read from.
+
+#### What a Pi start reads from the disk
+
+- The refresh in "The built files Pi loads":
+  one cheap answer of `.git/HEAD`,
+  the ref file and one stat
+  for each recorded built file when nothing changed.
+- The finished runs' evidence,
+  read once per run that is new or changed since the memory file was written,
+  described under "What names a run with no watch running".
+- The run's feed while the driver waits for work it left running,
+  kept while the file's metadata is unchanged,
+  described under "How a run ends".
+- `package/pi-plugin/refresh-before-load` runs `file-enforcer write --outputs local` once at every Pi session start.
+  On 2026-12-27 a fresh worktree server of `file-enforcer` read 31.28 MB from the disk,
+  46.11 MB of characters in 6,309 read calls and took 2.95 s for that request even when nothing had drifted,
+  because the program plans every rule against the checkout before it keeps only local outputs.
+  That read belongs to `package/file-enforcer`,
+  another program's,
+  and is written here and left unchanged.
 
 ### The driver's own built files, rebuilt before a batch starts
 
@@ -651,11 +689,13 @@ A reload of a unit file is a reload of the whole manager,
 and on this workstation that has a recorded failure:
 on 2026-11-12 a reload took 139,770 ms,
 the manager's own reload operation timed out,
-and the graphical session ended with every application in it (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
-So the steps ask for none,
-and the measurements,
+and the graphical session ended with every application in it
+([the reload record](../../../doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md)).
+So the steps ask for none;
+[the record of a user manager's read of unit files](../../../doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md#a-user-manager-reads-a-unit-file-when-it-first-loads-that-unit-and-only-a-reload-makes-it-read-one-it-already-holds)
+holds the measurements,
 the passages of systemd's own documents they rest on,
-and their limits are in `doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`.
+and their limits.
 
 What each step asks instead:
 
@@ -667,8 +707,8 @@ What each step asks instead:
   `systemctl show` loads the file it finds and answers about the copy it just made.
   A manager that holds neither is then given `enable --no-reload --now pi-plugins-refresh.path`,
   which writes the enablement symlink a manager starting at a login or at a boot reads and starts the watch,
-  and the start is where the manager reads the file it has just been given (systemd.unit(5),
-  "UNIT GARBAGE COLLECTION").
+  and the start is where the manager reads the file it has just been given
+  ([measured for a file written after the manager started](../../../doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md#a-file-written-after-the-manager-started-is-read-when-the-unit-is-first-loaded)).
 - A manager that holds either unit is holding the words it read before,
   and runs those whatever the file now says.
   So the install clears the service's last run (`reset-failed`),
@@ -677,22 +717,12 @@ What each step asks instead:
   bounded at five seconds,
   until the manager lists neither,
   and then enables and starts the path unit,
-  which reads both files again.
-  Measured in a container whose user manager was its own,
-  systemd 262.2-1-arch on 2026-11-30:
-  the manager listed neither unit 68 to 152 ms after the stop,
-  and the next start ran the file's own words 10.9 to 17.9 ms after a real commit moved `main`.
+  which reads both files again
+  ([the reload-free route and its timings](../../../doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md#the-reload-free-route-stop-it-wait-until-the-manager-lists-neither-then-enable)).
 - A manager that will not let go is one whose copy another loaded unit references:
   a rebuild that is going keeps its unit loaded,
   and so does a manager that started with the path unit enabled,
   whose `paths.target` references the copy for as long as that manager lives.
-  Measured in a container whose user manager was its own on 2026-12-08:
-  the manager that started without the unit let go at the first question,
-  5 ms after the stop,
-  and the one that started with it enabled listed both units at 48 questions over five seconds,
-  twice,
-  and ran the older words at the next move after a `disable --no-reload --now` and an
-  `enable --no-reload --now` as well.
   No step of the task makes that manager read a file it already holds.
   So the install starts the path unit again,
   which runs the words the manager holds,
@@ -702,12 +732,9 @@ What each step asks instead:
   which is the next boot,
   or a reload a person runs with `systemctl --user daemon-reload`,
   on an account that lingers,
-  and on an account that does not linger the next login after every session of it has ended too
-  (a lingering account's manager is spawned at boot,
-  as `loginctl(1)` says,
-  and kept around after logouts,
-  so a login reads no unit file again),
-  with the record of what a reload did here beside it.
+  and on an account that does not linger the next login after every session of it has ended too,
+  with [the record of what a reload did here](../../../doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md) beside that sentence
+  ([the manager that started with the unit enabled](../../../doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md#a-manager-that-started-with-the-unit-enabled-keeps-it-and-no-reload-free-step-makes-it-read-the-new-file)).
   The reload is never a step the task runs,
   and the watch is never left stopped where the install found it running.
 - `--remove` asks `is-enabled` (a unit file that is not there is never disabled),
@@ -735,10 +762,9 @@ What each step asks instead:
   it runs with the words on disk,
   naming the settings it compared;
   it runs with older words than the file on disk,
-  naming each setting that differs and saying that only the manager's next read of its files,
-  the next boot or a reload a person runs on an account that lingers and the next login after every session of it has ended on one
-  that does not,
-  changes which words those are;
+  naming each setting that differs and saying that only the manager's next read of its files changes which words those are,
+  which is the next boot or a reload a person runs on an account that lingers and the next login after every session of it has ended on one that does not
+  ([a lingering account reads no unit file at a login](../../../doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md#a-lingering-account-reads-no-unit-file-at-a-login));
   or it does not run,
   and there the mend it names is the install command.
   `Description` alone would not do,
@@ -1524,10 +1550,8 @@ A start happens inside the environment of the run that made it,
 so the `PATH` a new run is handed has the arming run's guard first,
 and the search for a real tool leaves out every path that names a guard's folder,
 as it stands or as its link resolves.
-Without that it took the arming run's `systemctl` link for the real tool,
-and the two guards passed each call between them until the caller's deadline ended it,
-each reading the other's link from the real-tool variable:
-the two `cargo-shadow` tests of 2026-11-30 saw `systemctl did not answer within 10s` from a host that answers in 69 ms.
+What the search met before it left every guard's folder out is in
+[A start inside another run's environment](../../../doc/troubleshooting/a-merge-changed-the-guard-of-the-rounds-it-was-starting.md#a-start-inside-another-runs-environment).
 
 A run that resumes another's session is armed afresh:
 a resumed run gets a run folder of its own (`nextRunNumber` in `src/start-pi-run-in-a-worktree.ts`)
@@ -2125,7 +2149,8 @@ It takes these options:
   the note the launcher itself writes there before it starts the driver,
   and `bin/`,
   the folder holding the run's own `podman`,
-  which the launcher makes there just before it asks for the unit,
+  which the launcher makes there just before it asks for the unit
+  and the driver makes there when it starts a run whose launcher did not,
   and no run writes over one.
   The refusal names the folder and what it found there,
   and offers three ways out:
@@ -2371,18 +2396,12 @@ the files the branch has checked out,
 and the checkout's ignored files copied in,
 `node_modules`,
 the build folders and the toolchain launchers among them
-(`package/git-policy/cli/README.md`,
-"Package-manager state in a new worktree").
+([Repairing package-manager state in a new worktree](../../git-policy/cli/README.md#repairing-package-manager-state-in-a-new-worktree)).
 That copy keeps the checkout's own links,
-which name the folder they were made in:
-pnpm's links climb out of the tree by a fixed number of levels,
-Cargo's build state records the paths it was built at,
-and the toolchain launchers name the source's `chromapm.lock.json`.
-So the wrapper's add repairs those links in the new worktree:
-where a commit service answers,
-it hands `pnpm install --offline --frozen-lockfile` and `chromapm install --frozen-lockfile` over
-in a record the service runs after the add returns,
-and where none answers it runs them itself.
+which name the folder they were made in.
+So the wrapper's add repairs those links in the new worktree,
+through the commit service where one answers and itself otherwise
+([what the repair runs](../../git-policy/cli/README.md#repairing-package-manager-state-in-a-new-worktree)).
 pnpm's relink runs where `pnpm-lock.yaml` and `node_modules` are both there;
 a worktree whose copy ended before it reached them is filled by the next command run in it;
 and a checkout that held no `node_modules` at all has none to copy,
@@ -2634,6 +2653,8 @@ and it reads the manager's environment rather than the run's.
 The launcher resolves the account's own `podman` once from the session's path when it makes the run's `bin/` folder,
 and writes that path in `bin/account-podman.json` beside its `podman` link
 (`src/the-account-podman-of-a-run.ts`).
+The driver also makes that folder and puts it first on Pi's `PATH` (`src/environment-of-a-run.ts`),
+so a run started by `drive-pi-subagent` directly reaches the run's own podman too.
 The hand-over reads that record before it falls back to the `PATH` it was started with,
 so a hand-over started with no `PATH`,
 as Pants fingerprints a `system_binary` candidate,
@@ -6700,15 +6721,15 @@ No test reaches GitHub and no test waits longer than the options make it wait.
   a link named `podman` to the package's `hand-a-podman-command-to-the-manager` entry
   (`src/podman-for-a-run.ts`),
   and `account-podman.json`,
-  which names the account's own `podman` the launcher resolved from the session's path,
-  with the `bin` folder put first on the `PATH` of every unit of the run;
+  which names the account's own `podman` the launcher or driver resolved from the session's path,
+  with the `bin` folder put first on the `PATH` of every unit of the run and on Pi's `PATH`;
   that entry hands the command to the account's manager and refuses one that would reach a container another run owns
   (the section "The unit is started with the checkout read-only" states what it refuses and the status a refusal ends
   with).
   The link's mode is left alone,
   because `chmod` on its path would change the entry file's mode in the checkout,
   and a symbolic link's own permission bits do not decide whether it runs.
-  The launcher makes it just before it asks for the unit,
+  The launcher makes it just before it asks for the unit and the driver makes it too when a run starts without one,
   so the driver's check for an earlier attempt's records leaves it out
   (`isARecordOfAnEarlierAttempt` in `src/write-summary.ts`).
 - `session.json`:
@@ -7573,6 +7594,12 @@ each summary naming the position the cut landed at (issue 6299).
 The feed is read as it is written,
 so a line its writer has not finished is no record yet and is left alone:
 that is what `src/whole-lines-of-a-feed.ts` does for every reader of a feed.
+A driver waiting for the work a run left running asks the feed on every watch tick,
+so `src/feed-text-kept-while-the-file-is-unchanged.ts` keeps the text it last read
+and answers it again while the feed's metadata is unchanged;
+a tick that re-read a 90,068 byte feed 20 times read 1,801,652 characters in 43 read calls,
+and the same wait with the kept text read 90,363 characters in 24 read calls
+(measured on 2026-12-27 in alternating runs).
 
 A read that fails after the agent ended its turn does not end the run at once.
 The driver asks again on every look while that failure stands,
@@ -8330,10 +8357,29 @@ so the run's unit journal holds it,
 and a session that reads a journal meets a stuck run there,
 without opening a folder or starting a watch.
 The finished runs are read when the first call opens and then only when an open call passes the limit already held,
-which costs this machine's runs folder 2,882 ms a reading
-(3,128 finished runs and 191,119 finished calls,
-read with `evidenceFromRunsFolder` on 2026-11-30),
-and a folder that gives no limit yet is read once per `LOOK_INTERVAL_MILLISECONDS`,
+and what the evidence takes from each run is kept per run beside the runs folder,
+  in `.<runs folder name>-finished-evidence.json`.
+Its first line is `{"format":1}` and each line after holds one run folder's name,
+the metadata stamp of its `summary.json` (`size:mtimeNs:ino`),
+its `totalMilliseconds`,
+whether that length counts as work,
+and the durations of its ended calls from its feed.
+A start stats each finished summary,
+reads only the feeds of runs that are new or changed since the file was written,
+drops the records of runs that are gone,
+computes the evidence with `evidenceOfFinishedRunNumbers` as `evidenceFromRunsFolder` does,
+and rewrites the file by atomic rename only when something changed;
+a file of another format,
+a damaged line or an unreadable file counts as nothing remembered.
+Measured on 2026-12-27 on the real runs folder with one more finished run in each round,
+old `evidenceFromRunsFolder` against the memory in turns:
+- old read 110,044,179 / 110,044,310 / 110,044,441 characters in 2,691 / 2,694 / 2,697 read calls,
+  made 957 / 959 / 961 openat calls and took 1,792 / 2,119 / 1,563 ms;
+- the memory read 392,967 / 393,147 / 393,337 characters in 7 / 6 / 7 read calls,
+  made 99 / 98 / 99 openat calls and took 513 / 584 / 683 ms;
+- both answered the same evidence in every round (419,
+  420 and 421 finished runs).
+A folder that gives no limit yet is read once per `LOOK_INTERVAL_MILLISECONDS`,
 the five minutes the watch leaves between two of its looks,
 rather than on every look.
 

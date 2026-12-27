@@ -523,16 +523,16 @@ and `music-player` takes any number of songs and folders there.
   the deck's folder line and the system media controls name the list "Opened songs".
 - A rescan and a change told by the drive ask each remembered song once whether it is there,
   off the window's thread and on one thread for each drive,
-  grouped like the named paths so a silent drive holds up no other.
+  grouped like the named paths (`named_paths.rs`) so a silent drive holds up no other.
   A drive still answering is not asked again until its thread ends,
   and a refresh asked for meanwhile runs once when that drive ends.
   A song is gone only when the folder it lay in still answers as a folder,
   so a pulled-out drive keeps its songs and the playing song goes on;
-  a folder deleted with its songs keeps its rows until they are played.
+  a folder deleted with its songs keeps its rows until they are played (the lesser wrong).
   One without an answer stays,
   and a song put back comes back at its place in the list.
 - "Move to trash" with Undo is offered for a song of the list only where its folder may be written:
-  the drive's own thread asks each folder when the list arrives and at each refresh,
+  the drive's own thread asks each folder once when the list arrives and at each refresh,
   and the menu reads that answer without touching the disk,
   offering the entry until an answer says no.
   A move that fails still says why,
@@ -1673,10 +1673,7 @@ but one setup file carries one architecture's program:
 the x64,
 x64 GNU and arm64 jobs each build their own setup from the same script.
 
-It stores the program under `%LOCALAPPDATA%\Programs\Music Player`,
-an uninstaller beside it,
-a Start menu shortcut,
-and registry entries under `HKCU\Software\Classes\Monochromatic.MusicPlayer.Song`,
+Its registry entries are under `HKCU\Software\Classes\Monochromatic.MusicPlayer.Song`,
 `HKCU\Software\Classes\.<audio type>\OpenWithProgids`,
 `HKCU\Software\Monochromatic\MusicPlayer` and `HKCU\Software\RegisteredApplications`.
 Windows' own records of the person's chosen default are not removed by the uninstaller.
@@ -3675,9 +3672,9 @@ and is `Not measured yet` before that decision exists.
 
 The click starts the read on its own thread and the window keeps running.
 The dialog opens when the facts arrive or after 120 ms,
-whichever is first:
-in a library of 4,428 files 99.8 of 100 were read within 66 ms,
-so nearly every dialog opens with its facts.
+whichever is first
+([D188](../design/decisions.md#d188-file-details-shows-everything-there-is-about-a-song-2026-12-26t194800-0500)
+records the measurement behind 120 ms).
 When the facts arrive first the dialog opens with every row already there.
 When the wait ends first it opens as tall as the window allows and says the file is being read,
 then fills the rows without moving the card.

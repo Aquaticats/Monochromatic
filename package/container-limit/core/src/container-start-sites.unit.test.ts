@@ -133,7 +133,7 @@ const SAMPLE_COMMAND_LINES: readonly {
   readonly reason: string;
 }[] = [
   {
-    path: 'package/podman/lean/src/podman_cleanup_tests.rs',
+    path: 'package/podman-shadow/cli/src/lean/podman_cleanup_tests.rs',
     argvText: ', "build", "--file", "Containerfile"',
     reason: 'the command line of a made-up process, which the test writes under a scratch folder that stands for /proc',
   },
@@ -483,24 +483,25 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     // The generic cell command runner takes the program and arguments from its caller, which bounds them.
     'package/test-harness/core-matrix/src/running-one-cell-command.ts',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
-  // The Rust sources that name the tool. `podman-lean`'s real Podman is the one place a Rust program runs it: it runs
-  // `info`, `images`, `ps`, `rmi`, `volume ls`, `volume rm` and the `rm` and `inspect` of one thing through a command
-  // whose arguments its callers build, and starts no container. The tests of the reader and of a whole pass write a
-  // stand-in program named `podman` in a scratch folder under the build directory, so they start nothing either. The
-  // cleanup's tests drive a fake Podman, hold a sample source line whose `podman build` is text and write a made-up
-  // `podman build` process (`SAMPLE_COMMAND_LINES`), and the run's mechanism labels of `cargo-shadow` name no start.
-  // The bounded runs under the real Podman wait for a command their callers build, `systemctl` and `loginctl` of
+  // The Rust sources that name the tool. `podman-shadow lean`'s real Podman is the one place a Rust program runs it:
+  // it runs `info`, `images`, `ps`, `rmi`, `volume ls`, `volume rm` and the `rm` and `inspect` of one thing through a
+  // command whose arguments its callers build, and starts no container. The tests of the reader and of a whole pass
+  // write a stand-in program named `podman` in a scratch folder under the build directory, so they start nothing
+  // either. The cleanup's tests drive a fake Podman, hold a sample source line whose `podman build` is text and write a
+  // made-up `podman build` process (`SAMPLE_COMMAND_LINES`), and the run's mechanism labels of `cargo-shadow` name no
+  // start. The bounded runs under the real Podman wait for a command their callers build, `systemctl` and `loginctl` of
   // `service-install` among them.
   ...[
-    'package/podman/lean/src/podman_cleanup_tests.rs',
-    'package/podman/lean/src/podman_real.rs',
-    'package/podman/lean/src/podman_real_tests.rs',
-    'package/podman/lean/src/podman_real/stopped_containers.rs',
-    'package/podman/lean/src/podman_nameless_tests.rs',
-    'package/podman/lean/src/podman_stopped_tests.rs',
+    'package/podman-shadow/cli/src/lean/podman_cleanup_tests.rs',
+    'package/podman-shadow/cli/src/lean/podman_real.rs',
+    'package/podman-shadow/cli/src/lean/podman_real_tests.rs',
+    'package/podman-shadow/cli/src/lean/podman_real/stopped_containers.rs',
+    'package/podman-shadow/cli/src/lean/podman_nameless_tests.rs',
+    'package/podman-shadow/cli/src/lean/podman_stopped_tests.rs',
     // `podman-shadow` is started as `podman` and becomes the real one with the words of whoever called it, who bounds
     // what they start. Its own only call is `podman ps --quiet`; its tests write a stand-in `podman`.
     'package/podman-shadow/cli/Cargo.toml',
+    'package/podman-shadow/cli/src/arguments_that_move_storage.rs',
     'package/podman-shadow/cli/src/cli.rs',
     'package/podman-shadow/cli/src/constants.rs',
     'package/podman-shadow/cli/src/execute.rs',
@@ -511,22 +512,30 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/podman-shadow/cli/src/lookup.rs',
     'package/podman-shadow/cli/src/main.rs',
     'package/podman-shadow/cli/src/options.rs',
+    'package/podman-shadow/cli/src/podman_calls_that_leave_things.rs',
+    'package/podman-shadow/cli/src/podman_calls_that_leave_things_tests.rs',
     'package/podman-shadow/cli/src/podman_option_scans.rs',
     'package/podman-shadow/cli/src/podman_words.rs',
+    'package/podman-shadow/cli/src/remembered_call_on_the_persons_storage.rs',
+    'package/podman-shadow/cli/src/remembered_checkouts.rs',
     'package/podman-shadow/cli/src/shim.rs',
+    'package/podman-shadow/cli/src/storage_of_the_person.rs',
     'package/podman-shadow/cli/src/system_commands.rs',
     // The program and its step over pause processes name the tool; the step reads `/proc` and runs no program.
-    'package/podman/lean/Cargo.toml',
-    'package/podman/lean/src/main.rs',
-    'package/podman/lean/src/pause_processes.rs',
-    'package/podman/lean/src/pause_processes/identity.rs',
-    'package/podman/lean/src/pause_processes_tests.rs',
-    'package/podman/lean/src/pass_tests.rs',
+    'package/podman-shadow/cli/src/lean/command.rs',
+    'package/podman-shadow/cli/src/lean/pause_processes.rs',
+    'package/podman-shadow/cli/src/lean/pause_processes/identity.rs',
+    'package/podman-shadow/cli/src/lean/pause_processes_tests.rs',
+    'package/podman-shadow/cli/src/lean/pass_tests.rs',
+    // Reads `/proc` and the words of a call to tell whether Podman's pause note is out of reach; it runs no program
+    // and starts no container.
+    'package/podman-shadow/cli/src/pause_process_out_of_reach/reaching_the_pause_process.rs',
+    'package/podman-shadow/cli/src/pause_process_out_of_reach/which_calls_need_the_pause_process.rs',
     // Runs the Podman commands its callers name, each within a time limit: it asks, lists and removes, and no
     // caller runs, creates or builds.
-    'package/podman/lean/src/podman_real/bounded_calls.rs',
+    'package/podman-shadow/cli/src/lean/podman_real/bounded_calls.rs',
     // Reads `/proc` to find builds that are running, `podman build` among them; it runs no program.
-    'package/podman/lean/src/podman_cleanup/running_builds.rs',
+    'package/podman-shadow/cli/src/lean/podman_cleanup/running_builds.rs',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
   // The container tools that moved from TypeScript to Rust, `cargo-shadow`'s container test run and mvm's Podman route.
   // These build a `run` or `create` line and take the shared limits themselves.

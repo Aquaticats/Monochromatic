@@ -199,7 +199,7 @@ fn is_directory_entry(kind: fs::FileType) -> bool {
 /// ```ts
 /// function toolHome(directory: string, firstBin: string): string
 /// ```
-fn tool_home(
+pub(crate) fn tool_home(
     directory: &Path,
     first_bin: &str,
 ) -> PathBuf {

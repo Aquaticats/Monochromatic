@@ -32,6 +32,7 @@ import {
   keepTheStamp,
   stampIn,
 } from './the-record-and-the-claim-of-a-pi-plugins-refresh.ts';
+import { builtFileStampsOf, } from './the-record-of-the-last-refresh-of-the-pi-plugins.ts';
 import type { PiPluginsRefresh, } from './bringing-the-built-files-of-the-pi-plugins-up-to-date.ts';
 import { runTheStepsDeclaredBeforeTheBundle, } from './steps-a-plugin-declares-before-its-bundle.ts';
 import { complaintOf, } from './the-complaint-of-a-failed-command.ts';
@@ -498,12 +499,20 @@ export async function refreshWithTheClaimHeld({
       .name] = answer.after;
   }
   /**
+   The metadata stamps of the built files now, which the record carries for a start's cheap question.
+   */
+  const stamps = await builtFileStampsOf({
+    mainCheckout,
+    plugins,
+  },);
+  /**
    The record of this refresh, which a start at the same commit reads instead of building.
    */
   const stamp: BuiltFilesStamp = {
     head,
     refreshedAt: new Date().toISOString(),
     files,
+    stamps,
   };
   // A refresh that could not rebuild every plugin records nothing: a record naming this commit would tell the next start that the
   // files are the ones this commit would produce, and the plugin whose build failed would never be tried again.

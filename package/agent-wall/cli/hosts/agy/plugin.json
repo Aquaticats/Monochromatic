@@ -1,0 +1,7 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "agent-wall",
+  "displayName": "Agent wall",
+  "version": "0.1.0",
+  "description": "Join the local agent wall and check for mentions when Antigravity runs."
+}

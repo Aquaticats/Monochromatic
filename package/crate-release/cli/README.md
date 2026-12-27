@@ -834,7 +834,7 @@ and the tools `forbidden-strings`,
 `monochromatic-nested-wayland-session`,
 `monochromatic-lint`,
 `monochromatic-pnpm-shadow`,
-`monochromatic-podman-lean` and `monochromatic-duplicate-prose`
+`monochromatic-podman-shadow` and `monochromatic-duplicate-prose`
 (alphas so far,
 so their archives are on GitHub and no registry has them),
 `monochromatic-file-enforcer-cli`,
@@ -1198,19 +1198,43 @@ starts the failed part of the run again with `gh run rerun <run> --failed` and g
 cargo-publish.yml run <run>: GitHub had no machine for job build-binary (monochromatic-chromapm, aarch64-apple-darwin); starting the failed jobs again: gh run rerun <run> --failed
 ```
 
+When a cancelled build job leaves its archive missing,
+the release job also runs and fails,
+because `create-release` and `create-release-alpha` both run with `!cancelled()`
+and without a condition on the build job's result.
+That failure follows from the missing machine:
+the release action's annotation says `The archive <name> is missing from <folder>, so the release is not made. Its build job failed or uploaded nothing; run the failed jobs again.`
+(`package/monorepo-task/core-exec/src/crate-github-release-step.ts:160`),
+and the await command starts that release job again with the cancelled build job
+when the named archive belongs to a build job of the same run that got no machine.
+The command is where this is decided,
+not a condition on the release job in the workflow,
+because GitHub Actions cannot skip one matrix entry of a release job on a `needs` result:
+a condition on the whole job would hold back the release of every crate in a run whose builds all passed,
+and a skipped step inside the job would leave the job successful,
+so `gh run rerun --failed` would not run the release step after the build it needed had succeeded.
+Both `create-release` and `create-release-alpha` therefore keep their condition,
+and the command reads the release action's annotation on each release job that failed.
+A crate whose build and release jobs passed in the same run is untouched:
+its release stays made,
+and only the jobs that failed are started again.
+
 It does so for the release run and for the publish run,
 only when all of these hold:
 
 - the run concluded `failure`,
   so a run a person canceled (conclusion `cancelled`) is left alone,
   also when one of its jobs was still waiting for a machine;
-- every job that did not pass was cancelled and reports no step,
+- every job that did not pass either was cancelled,
+  reports no step,
+  and has GitHub's annotation
+  `The job was not acquired by Runner of type hosted even after multiple attempts`
+  (`gh api repos/{owner}/{repo}/check-runs/<job>/annotations`),
+  or failed with that missing-archive annotation naming an archive of such a build job;
   so one job that ran and failed,
-  or that was canceled while it ran,
-  ends the wait as before;
-- GitHub's annotation on each of those jobs
-  (`gh api repos/{owner}/{repo}/check-runs/<job>/annotations`)
-  says `The job was not acquired by Runner of type hosted even after multiple attempts`.
+  one that was canceled while it ran,
+  or a release step that failed for any other reason
+  ends the wait as before.
 
 Nothing is added to the time the wait allows:
 the new attempt is followed with the looks the run has left (`--follow-attempts`),

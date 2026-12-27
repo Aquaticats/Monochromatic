@@ -212,6 +212,17 @@ unapproved and non-final.
 The measurements and commands behind it stand in
 [the evidence](mvm-on-the-windows-computer-and-the-mac-evidence.md#run-commit-in-a-windows-machine-2026-12-27).
 
+**State 2026-12-27:**
+steps 1 and 2 are done,
+so output now comes live and several words arrive unchanged through the native argument text of the Windows `exec` path.
+Step 3 has landed on branch `feat/mvm-cli-a-commit-runs-in-a-windows-machine-under-hyper-v`:
+`run-commit --image windows` makes a fresh Windows child of the dev-tools base,
+refuses a base without the recipe before making anything,
+runs its PowerShell checkout and command scripts,
+pulls named files by Windows paths and ends the machine on every path.
+Its stand-in tests are in `package/mvm/cli/src/backend/hyper-v/windows-run-commit.unit.test.ts`.
+A real run on `x13-win` stays open until that computer's dev-tools bake has finished.
+
 A run with `--image windows` makes a fresh Windows child of the kept Hyper-V base,
 checks out one pushed commit there,
 runs one command line,
@@ -357,6 +368,7 @@ and the one-list abstraction costs more than the duplication it prevents.
 Today the Windows `exec` path runs Windows PowerShell 5.1 through `powershell.exe`
 with a script encoded as base64,
 or `cmd.exe /c` when the line names `cmd`.
+Both streams arrive while the command runs.
 `pwsh` is absent,
 and Git's `sh` appears only when Git is installed.
 
@@ -375,10 +387,11 @@ and Git's `sh` appears only when Git is installed.
   and the exit status of a native program came back as its status,
   7 from `node`,
   from `sh -c 'exit 7'` and from `cmd /c ... & exit /b 7`.
-- A double quote inside a word did not survive Windows PowerShell 5.1 calling a native program:
-  `a"b` lost its quote and merged with the next word in the child's argument list.
-  This is PowerShell 5.1's native argument passing,
-  not a quoting rule of `mvm`.
+- A double quote inside a word now reaches a native program unchanged:
+  several words go through the native argument text built for PowerShell 5.1
+  (`windowsNativeArgumentText` in `windows-machine-scripts.ts`),
+  so double quotes,
+  trailing backslashes and empty words arrive as given.
 - Git's `sh` with a script file received `two words`,
   `50%` and `$HOME` unchanged,
   and lost the apostrophe in `it's`.
@@ -386,10 +399,10 @@ and Git's `sh` appears only when Git is installed.
   before `sh` saw the format string,
   so the printed line broke.
 
-A first version should pass several words through a Windows-escaped command line or an argv array,
-not through PowerShell's native invocation,
-and keep one word as the whole PowerShell line.
-Baking `pwsh` (PowerShell 7) is the cleaner long-term answer to the double-quote loss,
+Several words now pass through a Windows-escaped command line of the native argument text,
+not through PowerShell's plain native invocation,
+while one word stays the whole PowerShell line.
+Baking `pwsh` (PowerShell 7) is the cleaner long-term answer to double-quote handling,
 but it is absent today and remains to be tried.
 
 #### What has to be in the base
@@ -448,8 +461,8 @@ mvm --backend hyper-v --host x13-win run-commit --image windows --vcpus 2 --memo
 - It raises the host command bound above 15 s for setup and the command,
   because today's Windows `exec` path passes no deadline
   and the 15 s default cut off a long guest command before it finished.
-- It captures both streams and returns them when the command ends,
-  because the Windows `exec` path does not stream output live.
+- It streams both streams while the command runs and returns them as they are,
+  using the live streaming the Windows `exec` path gained in step 1.
 
 The shared guest script must not be sent to Windows with `sh -c`.
 A short Windows PowerShell setup script and command script behind the same port keep the port contract,
@@ -481,16 +494,19 @@ Nothing here waits for the owner:
 
 #### Order of the work
 
-1.  A command in a Windows machine runs to its end:
-    today `exec` gives the host call no deadline of its own,
-    so the general 15 seconds of `backend/hosts/ssh-command.ts` cut it off.
-    Its output comes while it runs,
+1.  A command in a Windows machine runs to its end,
+    its output comes while it runs,
     and its words arrive unchanged,
     double quotes included.
+    Done.
 2.  The dev tools in the Hyper-V Windows base,
     beside step 1.
+    Done.
 3.  `run-commit --image windows` on both,
     as described here.
+    On Hyper-V,
+    done on the branch;
+    a real-computer run stays open.
 4.  A kept prepared checkout for the second run.
 
 #### Controls that would show it
@@ -571,6 +587,15 @@ UTM takes commands over SSH
   the program opens a window of its own when somebody is signed in.
   That is also the way to a picture of a macOS screen,
   which does not exist without a window.
+- **Picture of the screen:**
+  a macOS machine's helper opens an off-screen borderless `VZVirtualMachineView` window only when a picture is asked for,
+  captures that view into a PNG without any host screen recording permission and closes the window afterwards;
+  with no console session signed in it runs without any AppKit window and refuses the picture in one sentence naming that nobody is signed in;
+  a Linux machine's bundle gets one display device only when the create asks for `--screen on` (UTM opens an on-screen window for such a machine,
+  and neither the bundle nor `utmctl start --hide` kept it closed),
+  and its guest reads `/dev/fb0` into a PNG over SSH,
+  while a machine without a framebuffer is refused in one clear sentence naming its serial console (`mvm exec`) instead of writing an empty picture;
+  a Windows for Arm machine's screen comes from QEMU's monitor socket.
 - **Linux:**
   a cloud image and SSH.
   A machine answers nine seconds after its start,

@@ -68,6 +68,9 @@ pub fn build_command() -> Command {
         .subcommand(outdated_command())
         .subcommand(list_command())
         .subcommand(bin_command())
+        .subcommand(hook_command())
+        .subcommand(allow_command())
+        .subcommand(forbid_command())
         .subcommand(setup_command())
         .subcommand(prune_command("Remove tools installed by package managers that no known lockfile needs"))
         .subcommand(
@@ -215,6 +218,75 @@ fn bin_command() -> Command {
 }
 
 /// What:
+/// The `hook` verb:
+/// prints the shell text that puts a checkout's folders on `PATH` after `cd`.
+/// Why:
+/// A start file loads the printed text with the shell's own eval or source command,
+/// and the parser refuses a shell it has no text for before the verb runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hookCommand(): Command {
+///   return new Command('hook').about('...').argument('<shell>', (arg) => arg.choices(['bash', 'fish', 'zsh']))
+/// }
+/// ```
+fn hook_command() -> Command {
+    return Command::new("hook")
+        .about("Print the shell text that puts a checkout's folders on PATH after cd")
+        .arg(
+            Arg::new("shell")
+                .required(true)
+                .value_parser(["bash", "fish", "zsh"])
+                .help("The shell whose hook text to print: bash, fish or zsh"),
+        );
+}
+
+/// What:
+/// The `allow` verb:
+/// shows a checkout's folders and asks before recording that this computer allows the list,
+/// with `--yes` for scripts.
+/// Why:
+/// A list that came with a downloaded project is never allowed by itself,
+/// and pnpm has no verb for this question,
+/// so the command is named in the README beside the two files it writes and reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function allowCommand(): Command {
+///   return new Command('allow').about('...').option('--yes').option('--global')
+/// }
+/// ```
+fn allow_command() -> Command {
+    return Command::new("allow")
+        .about("Show the folders a checkout's list adds to PATH, ask, and record that this computer allows the list")
+        .arg(
+            Arg::new("yes")
+                .long("yes")
+                .action(ArgAction::SetTrue)
+                .help("Record the allowance without asking, for a script"),
+        )
+        .arg(global_flag());
+}
+
+/// What:
+/// The `forbid` verb:
+/// takes back the allowance recorded for this checkout.
+/// Why:
+/// A person who no longer wants a checkout's folders on PATH asks this command,
+/// and the machine-global scope has no checkout list to take back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function forbidCommand(): Command {
+///   return new Command('forbid').about('...').option('--global')
+/// }
+/// ```
+fn forbid_command() -> Command {
+    return Command::new("forbid")
+        .about("Take back the allowance recorded for this checkout's folders list on this computer")
+        .arg(global_flag());
+}
+
 /// The `setup` verb:
 /// write the two user units that start one store's cleanup pass,
 /// and enable the path unit that watches that store's marker.

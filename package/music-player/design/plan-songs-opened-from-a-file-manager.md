@@ -85,25 +85,13 @@ for every desktop system alike.
   (**Written by Claude**).
 - On the list of opened songs,
   a rescan and a change told by the drive ask each remembered song once whether it is there,
-  on one asking thread for each drive,
-  grouped by the shared drive rule of `named_paths.rs`,
-  which lets a silent drive hold up no other;
-  a drive still answering one asking is not asked again until its thread ends,
-  and a refresh wanted meanwhile runs once when that drive ends;
-  a song is gone only when the folder it lay in still answers as a folder,
-  so a pulled-out drive keeps its songs and the playing song goes on,
-  while a folder deleted with its songs keeps its rows until they are played (the lesser wrong);
-  one without an answer stays,
-  and a song that comes back returns at its place in the list
+  and Trash with Undo is offered only where its folder may be written
   (**Written by Claude**).
-- Trash with Undo is offered for a song of the list only where its folder may be written;
-  the drive's own thread asks each folder once when the list arrives and at each refresh,
-  the menu reads that answer without touching the disk,
-  offers the entry until an answer says no,
-  and a move that fails still says why;
-  in an ordinary folder nothing changes;
-  a move or its Undo asks the list to refresh
-  (**Written by Claude**).
+  [The desktop app's README](../desktop-app/README.md#songs-and-folders-opened-from-outside),
+  under "Songs and folders opened from outside",
+  says what a gone song is,
+  what a drive that is still answering does,
+  and how the menu reads the stored answer without touching the disk.
 - Two songs shown under one name are told apart by their folder in the supporting line,
   only for those names,
   counted once when the list arrives rather than when the screen is drawn,

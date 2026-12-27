@@ -58,6 +58,16 @@ fn this_computer_tells_its_load_and_its_memory() {
     keys.sort_unstable();
     keys.dedup();
     assert_eq!(keys.len(), count);
+    // The settings file calls graphs and lines by these names, so a graph with several lines needs one of its own.
+    for line in sheet.lines() {
+        let mut lines_of_its_graph: usize = 0;
+        for other in sheet.lines() {
+            if other.first_graph.key == line.key {
+                lines_of_its_graph += 1;
+            }
+        }
+        assert!(lines_of_its_graph < 2, "{}", line.key);
+    }
 }
 
 /// Every graph can take its place at the first look,

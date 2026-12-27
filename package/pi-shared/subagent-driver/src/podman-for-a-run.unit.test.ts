@@ -15,6 +15,7 @@ import {
   mkdtempDisposable,
   readlink,
   stat,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -83,6 +84,29 @@ await describe({
             expect((await lstat(link,)).isSymbolicLink(),).toBe(true,);
             expect(await readlink(link,),).toBe(entry,);
             expect((await stat(entry,)).mode & PERMISSION_BITS,).toBe(EXECUTABLE_FILE_MODE,);
+          },
+        },),
+        it({
+          name: 'keeps a link a launcher already made and adds no second one',
+          fn: async () => {
+            await using made = await mkdtempDisposable(join(scratchRoot(), 'podman-for-a-run-',),);
+            const packageFolder = join(made.path, 'package', 'src',);
+            const runFolder = join(made.path, 'run',);
+            await mkdir(packageFolder, { recursive: true, },);
+            const entry = join(packageFolder, ENTRY_FILE_NAME,);
+            await writeFile(entry, '#!/usr/bin/env node\n',);
+            await chmod(entry, EXECUTABLE_FILE_MODE,);
+            const binFolder = join(runFolder, BIN_FOLDER_NAME,);
+            await mkdir(binFolder, { recursive: true, },);
+            const link = join(binFolder, PODMAN_NAME,);
+            await symlink(entry, link,);
+            const path = await pathOfARunThatCanStartContainers({
+              runFolder,
+              packageFolder,
+              path: PATH_OF_THE_RUN,
+            },);
+            expect(path,).toBe(`${binFolder}:${PATH_OF_THE_RUN}`,);
+            expect(await readlink(link,),).toBe(entry,);
           },
         },),
       ],
