@@ -443,6 +443,7 @@ fn selecting_by_keyboard_changes_only_the_selection_and_shifts_nothing() {
         "Text size",
         "Memory for track levels",
         "Invert theme",
+        "Volume",
         "Auto-play on select",
     ] {
         press(&app, Key::UpArrow);
@@ -786,7 +787,7 @@ fn the_icon_paths_are_explicit_absolute_commands_that_slint_draws_whole() {
     // The embedded data holds only absolute M, L, Q and Z with every number separated by a space, on the 24 grid, and no
     // closing line back to a contour's start before its Z (femtovg draws a rectangle that has one as a wrong shape).
     let source = include_str!("../ui/settings.slint");
-    for name in ["queue-music-path", "play-circle-path"] {
+    for name in ["queue-music-path", "play-circle-path", "volume-up-path", "volume-off-path"] {
         let prefix = format!("property <string> {name}: \"");
         let start = source
             .find(&prefix)

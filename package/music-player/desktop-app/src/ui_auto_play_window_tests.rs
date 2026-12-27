@@ -505,6 +505,7 @@ fn the_arrow_keys_reach_the_switch_row_and_space_and_enter_toggle_it() {
         "Enter on the switch opens no editor"
     );
     for _ in [
+        "Volume",
         "Invert theme",
         "Text size",
         "Memory for track levels",
@@ -555,6 +556,7 @@ fn space_on_the_switch_row_sends_no_engine_command() {
         "Text size",
         "Memory for track levels",
         "Invert theme",
+        "Volume",
         "Auto-play on select",
     ] {
         tap(&app, "Up");
@@ -851,7 +853,7 @@ fn the_keyboard_ring_hugs_the_switch_row_with_the_group_corners() {
     tap(&rendered.app, "Down");
     tap(&rendered.app, "Down");
     let row = Case {
-        radii: [14.0; 4],
+        radii: [14.0, 14.0, 2.0, 2.0],
         ..case("settings-list", "SettingsPage::switch-row", (0.0, 0.0), 0.0)
     };
     check_focused(&rendered, &row);

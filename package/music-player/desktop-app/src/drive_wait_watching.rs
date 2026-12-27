@@ -210,6 +210,7 @@ pub(crate) fn what_a_command_ends(command: &Command) -> CommandEnds {
         | Command::Quit => CommandEnds::Opening,
         Command::Seek(_) => CommandEnds::Seek,
         Command::Play
+        | Command::SetAppVolume(_)
         | Command::SetPlaybackMode(_)
         | Command::SelectPage(_)
         | Command::SetPageScope(_)

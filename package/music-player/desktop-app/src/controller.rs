@@ -625,6 +625,10 @@ impl Controller {
     ) -> Controller {
         let (delivery, callback) = crate::drive_wait::callback_and_delivery(on_update);
         let drive_wait = Arc::new(crate::drive_wait::DriveWait::new(Some(delivery)));
+        let mut audio = monochromatic_sound_engine::RingProducer::new();
+        // What:     The kept app volume is loaded before the first sound.
+        // Why:      The first sample after a start already has the kept volume.
+        audio.set_app_volume_percent(crate::session::Session::load_app_volume_percent());
         // What:     `Controller { ... }`. Struct literal. `Queue::new()` empty queue;
         //           gain starts at 1.0; `peaks` is the injected cache handle (field
         //           shorthand). Tail -> return.
@@ -651,7 +655,7 @@ impl Controller {
             watcher: None,
             known_folders: None,
             source: None,
-            audio: monochromatic_sound_engine::RingProducer::new(),
+            audio,
             no_sound_output: false,
             visible_paths: Vec::new(),
             watched_details: None,

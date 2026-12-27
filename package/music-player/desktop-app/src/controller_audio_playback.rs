@@ -749,3 +749,9 @@ impl Controller {
         };
     }
 }
+
+/// Tests of the app's own volume on the samples that leave the controller,
+/// in the sidecar file `app_volume_audio_tests.rs`.
+#[cfg(test)]
+#[path = "app_volume_audio_tests.rs"]
+mod app_volume_audio_tests;

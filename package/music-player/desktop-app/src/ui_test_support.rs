@@ -96,6 +96,7 @@ impl RecordingHost {
             Command::Play => "play".to_owned(),
             Command::Pause => "pause".to_owned(),
             Command::Seek(seconds) => format!("seek {seconds}"),
+            Command::SetAppVolume(percent) => format!("volume {percent}"),
             Command::SetPlaybackMode(mode) => format!("mode {mode:?}"),
             Command::SetPageScope(indices) => format!("scope {}", indices.len()),
             Command::SelectIndex(index) => format!("select {index}"),
@@ -287,6 +288,8 @@ pub(crate) fn fresh_window_at(
     crate::ui_settings::replace_saver(|_track_rows, _playing| return Ok(()));
     crate::ui_settings::replace_auto_play_saver(|_enabled| return Ok(()));
     crate::ui_text_size::replace_saver(|_sizes| return Ok(()));
+    crate::ui_app_volume::replace_saver(|_percent| return Ok(()));
+    crate::ui_app_volume::set_applier(|_percent| {});
     let app = AppWindow::new().expect("the window should build on the testing backend");
     crate::keystore_notices::attach_window(&app);
     app.window()

@@ -134,6 +134,10 @@ mod bones;
 /// Probe inputs (provenance and bones) derived from the file itself.
 mod inputs;
 
+/// The volume of the app itself,
+/// from the slider in Settings.
+pub mod app_volume;
+
 /// The gain decision types the resolver produces.
 mod decision;
 
@@ -546,3 +550,9 @@ pub use crate::gains_of_tracks_held_in_memory::{
 /// placed in the build directory instead of `/tmp`.
 #[cfg(test)]
 mod test_scratch;
+
+/// Unit tests of the app-volume gain rule,
+/// in the sidecar file `app_volume_tests.rs`.
+#[cfg(test)]
+#[path = "app_volume_tests.rs"]
+mod app_volume_tests;

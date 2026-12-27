@@ -88,6 +88,22 @@ impl super::Engine {
         crate::read_ahead::note_memory_setting(chosen);
         self.cache.set_memory_limit(chosen);
     }
+
+    /// What:
+    /// `set_app_volume` sends the Settings slider's whole percentage to the engine worker.
+    /// Why:
+    /// the slider is heard while it moves and the sound path applies it without waiting for a reply.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setAppVolume(percent: number): void { this.send({ kind: "setAppVolume", percent }); }
+    /// ```
+    pub fn set_app_volume(
+        &self,
+        percent: u8,
+    ) {
+        self.send(Command::SetAppVolume(percent));
+    }
 }
 
 /// Test access to the wait the engine thread is in.
