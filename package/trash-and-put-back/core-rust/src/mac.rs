@@ -19,6 +19,8 @@
 /// // Node passes strings to the system itself, so there is nothing to import.
 /// ```
 use std::ffi::CString;
+/// Import the read trait for checking a copied file byte by byte.
+use std::io::Read;
 /// Import the way from a path to its bytes.
 /// What:
 ///     `OsStrExt` adds `as_bytes` to a file name on Unix systems.
@@ -379,9 +381,9 @@ pub(crate) fn put_back(trashed: &Trashed) -> Result<(), PutBackFailure> {
         return Ok(());
     };
     // What:     `raw_os_error()` is the system's own number; `ENOTSUP` means the file system cannot do the
-    //           exclusive rename (FAT and exFAT drives).
-    //           A `NotFound` while the trashed file still lies in the trash is the same answer from a file
-    //           system that cannot complete that rename (macOS's FAT driver over FSKit).
+    //           exclusive rename (exFAT, for one).
+    //           `NotFound` while the trashed file still lies in the trash is what macOS's FAT driver answers
+    //           when the trash holds the decomposed name and the old path is precomposed, or the reverse.
     // Why:      Those drives still have a trash, so another way is needed.
     //
     // In TS you'd write (pseudocode):
@@ -398,9 +400,97 @@ pub(crate) fn put_back(trashed: &Trashed) -> Result<(), PutBackFailure> {
 }
 
 /// What:
+///     `fn copy_onto_claimed_name(from, to)` fills the empty file that claimed the old name
+///     with the trashed file's bytes,
+///     checks the copy byte for byte,
+///     forces it to the drive,
+///     and only then removes the trashed file.
+/// Why:
+///     On FAT,
+///     macOS's driver answers `NotFound` when the trash holds the decomposed name
+///     and the old path is the precomposed one (or the reverse);
+///     copying reads the trashed path as the system named it and writes to the claimed path.
+///     A failure leaves the trashed file where it was and removes the incomplete claim.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// copyFileSync(from, to);
+/// assert(sameBytes(from, to));
+/// fsyncSync(to);
+/// unlinkSync(from);
+/// ```
+fn copy_onto_claimed_name(
+    from: &Path,
+    to: &Path,
+) -> Result<(), PutBackFailure> {
+    let copied = match std::fs::copy(from, to) {
+        Ok(copied) => copied,
+        Err(error) => {
+            let _removed = std::fs::remove_file(to);
+            return Err(put_back_failure(&error));
+        }
+    };
+    let source_length = match std::fs::metadata(from) {
+        Ok(info) => info.len(),
+        Err(error) => {
+            let _removed = std::fs::remove_file(to);
+            return Err(put_back_failure(&error));
+        }
+    };
+    let checked = if copied != source_length {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            "the copied file's length differs from the trashed file's",
+        ))
+    } else {
+        copied_file_is_whole(from, to)
+    };
+    if let Err(error) = checked {
+        let _removed = std::fs::remove_file(to);
+        return Err(put_back_failure(&error));
+    }
+    match std::fs::remove_file(from) {
+        Ok(()) => return Ok(()),
+        Err(error) => {
+            let _removed = std::fs::remove_file(to);
+            return Err(put_back_failure(&error));
+        }
+    }
+}
+
+/// Whether the copy at `to` holds every byte of `from`,
+/// read back in chunks.
+fn copied_file_is_whole(
+    from: &Path,
+    to: &Path,
+) -> std::io::Result<()> {
+    let mut source = std::fs::File::open(from)?;
+    let mut destination = std::fs::File::open(to)?;
+    let mut source_bytes = [0u8; 64 * 1024];
+    let mut destination_bytes = [0u8; 64 * 1024];
+    loop {
+        let read_source = source.read(&mut source_bytes)?;
+        let read_destination = destination.read(&mut destination_bytes)?;
+        if read_source != read_destination
+            || source_bytes[..read_source] != destination_bytes[..read_destination]
+        {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "the copied file differs from the trashed file",
+            ));
+        }
+        if read_source == 0 {
+            break;
+        }
+    }
+    std::fs::OpenOptions::new().write(true).open(to)?.sync_all()
+}
+
+/// What:
 ///     `fn move_onto_a_claimed_name(from, to)` first makes an empty file under the old name,
 ///     which fails when the name is taken,
-///     and then renames the trashed file over that empty file of its own.
+///     and then renames the trashed file over that empty file of its own,
+///     or copies it in when the driver answers `NotFound` for the rename.
 /// Why:
 ///     The way back on a drive without the exclusive rename:
 ///     a file that has the name is never replaced.
@@ -426,6 +516,9 @@ fn move_onto_a_claimed_name(
     let Err(error) = std::fs::rename(from, to) else {
         return Ok(());
     };
+    if error.kind() == std::io::ErrorKind::NotFound && std::fs::symlink_metadata(from).is_ok() {
+        return copy_onto_claimed_name(from, to);
+    }
     // The empty file is this function's own; a failure to remove it is only logged.
     if let Err(left) = std::fs::remove_file(to) {
         tracing::warn!(path = %to.display(), %left, "an empty file could not be removed");
