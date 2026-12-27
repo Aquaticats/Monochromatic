@@ -202,7 +202,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'failed-job-freed',
-    file: 'src/native/tile.rs',
+    file: 'src/native/tile/applied.rs',
     before: '                current.tile_job = None;\n                #[cfg(debug_assertions)]\n                current.worker_failures.push(message.clone());',
     after: '                #[cfg(debug_assertions)]\n                current.worker_failures.push(message.clone());',
     native: true,
@@ -582,7 +582,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'pass-again-after-new-width',
-    file: 'src/native/tile.rs',
+    file: 'src/native/tile/applied.rs',
     before: '    if current.shown.width != bounds.width {\n        current.pass_posted = None;\n    }',
     after: '    if false {\n        current.pass_posted = None;\n    }',
     native: true,
@@ -591,7 +591,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'tile-heights-merged',
-    file: 'src/native/tile.rs',
+    file: 'src/native/tile/applied.rs',
     before: 'rows::absorb(&mut current, built.measured.iter().copied())',
     after: 'false',
     native: true,
@@ -1922,8 +1922,8 @@ export const cases: Guard[] = [
   {
     name: 'tile-slices-applied',
     file: 'src/native/gpu_tile.rs',
-    before: '        outcome.apply(window);',
-    after: '        let _ = (outcome, window);',
+    before: '        inner.pending_tile = Some(stack);\n        drop(inner);\n        outcome.apply(window);',
+    after: '        inner.pending_tile = Some(stack);\n        drop(inner);\n        let _ = (outcome, window);',
     native: true,
     test: 'a_tile_of_another_size_gives_the_window_its_slices_before_any_frame',
     failure: 'the start drew no tile'
@@ -1931,8 +1931,8 @@ export const cases: Guard[] = [
   {
     name: 'tile-slices-applied-skipped',
     file: 'src/native/gpu_tile.rs',
-    before: '        outcome.apply(window);',
-    after: '        let _ = (outcome, window);',
+    before: '        inner.pending_tile = Some(stack);\n        drop(inner);\n        outcome.apply(window);',
+    after: '        inner.pending_tile = Some(stack);\n        drop(inner);\n        let _ = (outcome, window);',
     native: true,
     test: 'a_press_whose_request_is_skipped_gives_the_window_the_slices_of_its_tile',
     failure: 'the window still holds the slices of the tile before the press'
@@ -1952,8 +1952,8 @@ export const cases: Guard[] = [
   {
     name: 'tile-slices-applied-drawn',
     file: 'src/native/gpu_tile.rs',
-    before: '        outcome.apply(window);',
-    after: '        let _ = (outcome, window);',
+    before: '        inner.pending_tile = Some(stack);\n        drop(inner);\n        outcome.apply(window);',
+    after: '        inner.pending_tile = Some(stack);\n        drop(inner);\n        let _ = (outcome, window);',
     native: true,
     test: 'the_frame_that_follows_a_hand_over_shows_the_tile_whatever_the_number_of_textures',
     failure: 'so the test counts nothing'
@@ -1963,7 +1963,7 @@ export const cases: Guard[] = [
   // the slices and asks for the next frame.
   {
     name: 'first-tile-slices-applied',
-    file: 'src/native/gpu_tile.rs',
+    file: 'src/native/gpu_tile/notifier.rs',
     before: '            outcome.apply(&active);',
     after: '            let _ = (&outcome, &active);',
     native: true,
@@ -1972,25 +1972,25 @@ export const cases: Guard[] = [
   },
   {
     name: 'first-tile-frame-asked',
-    file: 'src/native/gpu_tile.rs',
-    before: '                active.window().request_redraw();',
-    after: '                let _ = &active;',
+    file: 'src/native/gpu_tile/notifier.rs',
+    before: '            if replaced {\n                tracing::debug!(\n                    "replaced the slices of the source tile inside a frame, so asking for the next"\n                );\n                active.window().request_redraw();\n            }',
+    after: '            if false {\n                tracing::debug!(\n                    "replaced the slices of the source tile inside a frame, so asking for the next"\n                );\n                active.window().request_redraw();\n            }',
     native: true,
     test: 'the_first_tile_of_a_window_gets_its_slices_in_the_first_frame_and_asks_for_the_next',
     failure: 'asked for no frame to show them'
   },
   {
     name: 'first-tile-frame-asked-control',
-    file: 'src/native/gpu_tile.rs',
-    before: '                active.window().request_redraw();',
-    after: '                let _ = &active;',
+    file: 'src/native/gpu_tile/notifier.rs',
+    before: '            if replaced {\n                tracing::debug!(\n                    "replaced the slices of the source tile inside a frame, so asking for the next"\n                );\n                active.window().request_redraw();\n            }',
+    after: '            if false {\n                tracing::debug!(\n                    "replaced the slices of the source tile inside a frame, so asking for the next"\n                );\n                active.window().request_redraw();\n            }',
     native: true,
     test: 'a_frame_that_makes_no_slices_in_it_asks_for_no_frame',
     failure: 'the first frame asked for no frame, so the test cannot tell'
   },
   {
     name: 'first-tile-replaced-noted',
-    file: 'src/native/gpu_tile.rs',
+    file: 'src/native/gpu_tile/notifier.rs',
     before: '            let replaced = outcome.tile.is_some();',
     after: '            let replaced = false;',
     native: true,
@@ -2171,7 +2171,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'wheel-end-tile-accepted',
-    file: 'src/native/tile.rs',
+    file: 'src/native/tile/applied.rs',
     before: '            || wheel::holds_end(current, built.bounds, height))',
     after: '            || false)',
     native: true,
@@ -2524,7 +2524,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'pointer-shown-offset-unset',
-    file: 'src/native/gpu_tile.rs',
+    file: 'src/native/gpu_tile/notifier.rs',
     before: '                shown.set(Some(active.get_drawn_offset()));',
     after: '                shown.set(None);',
     native: true,
