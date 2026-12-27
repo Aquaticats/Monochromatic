@@ -619,6 +619,29 @@ The order of its steps,
 the failure rules,
 the measured caps and the check bounds are in
 `doc/planning/toolchain-always-latest.md` ("The daily update" and "Checking every package after the update").
+The unit starts `node` with `src/daily-update.ts` itself.
+Before any step the update puts the checkout's own folders in front of the `PATH` it inherited,
+in the order the
+repository declaration listed them:
+the shadow folders (`.cache/search-shadow-bin`,
+`.cache/pnpm-shadow-bin`,
+`.cache/cargo-shadow-bin`),
+the pants guard
+(`package/monorepo-task/core-exec/src/on-search-path-before-the-locked-pants`),
+`.cache/chromapm-bin`,
+`.cache/monochromatic-git-policy-cli-bin` and `node_modules/.bin`.
+A folder the checkout does not hold is left out (`src/daily-update-checkout-folders-on-search-path.ts`).
+It adds no other variable.
+`RUSTUP_TOOLCHAIN` comes from rustup's default,
+and `JAVA_HOME`,
+`ANDROID_HOME` and `ANDROID_SDK_ROOT` come from the account through the user manager.
+The Gradle checksum write runs on a rented machine,
+where `mvm run-commit` exports those variables from the lock;
+its local `write-library-checksums --list-moved` reads none of them,
+so a computer whose account does not set them yet still runs the daily update.
+An installed unit from before this change still starts `package/environment/launcher`,
+so keep that package until `pants --no-pantsd run //:chromapm.timer.install` from the main checkout writes the new unit
+again.
 The run lock `.cache/chromapm-daily-update.lock` is kept only so two updates never run at once and no run waits for another;
 the Git wrapper does not read it,
 and a merge lands on the branch while an update runs.
@@ -931,7 +954,7 @@ usually the night before's.
   so build it again after its sources change.
 
 When this update committed a `Cargo.lock`,
-`src/daily-update-fetch-changed-cargo-locks.ts` runs the direct Node fetch entry through the environment launcher
+`src/daily-update-fetch-changed-cargo-locks.ts` runs the direct Node fetch entry
 once for every committed lock,
 so that a later build here needs no network for the new crates.
 A fetch compiles nothing.
@@ -939,7 +962,7 @@ No committed lock skips the task.
 If it fails or times out,
 the notification names the command and the packages.
 To retry for one package,
-run `launcher exec -- node package/monorepo-task/core-exec/src/fetch-rust-dependencies-that-are-missing.ts package/git-policy/cli`
+run `node package/monorepo-task/core-exec/src/fetch-rust-dependencies-that-are-missing.ts package/git-policy/cli`
 with its own directory.
 
 #### The plugin bundles GitHub built
@@ -1663,9 +1686,8 @@ on Node 22.18 or later.
 `src/on-search-path-before-the-locked-pants/` holds one link,
 `pants`,
 to the program.
-`package/environment/launcher/repository-declaration.json`,
-the environment launcher's declaration,
-lists that folder before the locked tools,
+The daily update puts that folder before the locked tools on its steps' `PATH`
+(`src/daily-update-checkout-folders-on-search-path.ts`),
 and the `pants` step of `.github/actions/pants-setup` puts it before the downloaded Pants.
 The folder holds nothing else,
 so it hides no other program.
@@ -1673,7 +1695,6 @@ The package declares no `pants` bin:
 publishing it must not install a `pants` command.
 
 Which shells find it differs on a development computer.
-The environment launcher composes `PATH` with the folders in the declared order.
 The shell activation files that `file-enforcer` writes (`.cache/path.bash`,
 `.cache/path.fish`) append a folder only when it is absent,
 so a shell whose `PATH` already holds `.cache/chromapm-bin` gets this folder behind it and keeps running Pants directly.
