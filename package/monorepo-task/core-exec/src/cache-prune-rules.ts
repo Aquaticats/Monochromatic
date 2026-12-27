@@ -33,9 +33,9 @@ export const FAMILIES: readonly RegExp[] = [
   /^(?<family>music-player-gradle-v[12]-[A-Za-z0-9]+-[A-Za-z0-9]+)-[0-9a-f]{64}$/u,
   // The Android app's Gradle build cache: the runner is the family, and the digest of its entry names follows it.
   /^(?<family>music-player-gradle-build-v1-[A-Za-z0-9]+-[A-Za-z0-9]+)-[0-9a-f]{64}$/u,
-  // The Android app's Rust part caches: the role, the runner's operating system and architecture are the family, and
-  // the digest hashFiles makes of the crates and configuration follows it.
-  /^(?<family>music-player-android-rust-v1-[A-Za-z0-9]+-[A-Za-z0-9]+-[A-Za-z0-9]+)-[0-9a-f]{64}$/u,
+  // The Android app's Rust part caches: the role, the runner's operating system and architecture are the family, and the
+  // digest of the lock rows the tasks use and the digest hashFiles makes of the other inputs follow it.
+  /^(?<family>music-player-android-rust-v1-[A-Za-z0-9]+-[A-Za-z0-9]+-[A-Za-z0-9]+)-[0-9a-f]{64}(?:-[0-9a-f]{64})?$/u,
   // The MSYS2 package cache of the Windows GNU jobs: operating system, architecture and MSYS2 environment are the
   // family; the month is the superseded tail.
   /^(?<family>msys2-pkg-v1-[A-Za-z0-9]+-[A-Za-z0-9]+-[A-Za-z0-9]+)-[0-9]{4}-[0-9]{2}$/u,
