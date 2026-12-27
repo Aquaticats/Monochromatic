@@ -1,6 +1,6 @@
 /**
- The seven Amazon reads of these steps, asked directly over HTTPS and answered
- in the shape the AWS CLI prints for each, all pages followed.
+ The Amazon reads mvm asks directly over HTTPS, answered in the shape the AWS
+ CLI prints for each, all pages followed.
 
  Callers ask them through `read-aws.ts`, which decides how each read goes.
 
@@ -15,8 +15,14 @@ export type {
   AwsPriceFilter,
 } from './aws-direct-read-types.ts';
 export {
-  describeAwsInstanceTypes,
+  describeAwsImages,
+  describeAwsLaunchTemplates,
+  describeAwsSecurityGroups,
+  describeAwsVpcs,
+} from './aws-direct-ec2-network-image-template-reads.ts';
+export {
   describeAwsInstances,
+  describeAwsInstanceTypes,
   describeAwsRegions,
   describeAwsSpotPriceHistory,
 } from './aws-direct-ec2-reads.ts';
@@ -25,5 +31,12 @@ export {
   getAwsProducts,
   listAwsServiceQuotas,
 } from './aws-direct-json-reads.ts';
+export { listAwsSchedules, } from './aws-direct-scheduler.ts';
+export {
+  getAwsCallerIdentity,
+  getAwsInstanceProfile,
+  getAwsRole,
+  getAwsRolePolicy,
+} from './aws-direct-iam-sts.ts';
 
 //endregion Public API

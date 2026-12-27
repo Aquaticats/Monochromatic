@@ -7,7 +7,10 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
-import type { AwsDirectReadOptions, } from './aws-direct-read-types.ts';
+import type {
+  AwsDirectReadOptions,
+  AwsInstanceFilter,
+} from './aws-direct-read-types.ts';
 import {
   sendAwsRequest,
   type AwsAnswerProtocol,
@@ -18,6 +21,10 @@ import {
   type Ec2AnswerOperation,
 } from './ec2-answer.ts';
 import { AwsCallError, } from './failure.ts';
+import {
+  parseQueryAnswer,
+  type QueryAnswerService,
+} from './query-answer.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -53,11 +60,56 @@ function isUnknownArray(value: unknown,): value is readonly unknown[] {
 //region Helpers
 
 /**
- Builds an EC2 Query form body.
+ Query parameters of a list of EC2 filters, numbered from one as Amazon reads them.
+
+ @param filters - filters asked
+
+ @returns flattened query parameters
+
+ @example
+ ```ts
+ filterParams([{ name: 'group-name', values: ['mvm-no-inbound'] }]); // Filter.1.Name and Filter.1.Value.1
+ ```
+ */
+export function filterParams(filters: readonly AwsInstanceFilter[],): readonly (readonly [
+  string,
+  string,
+])[] {
+  return filters.flatMap(function oneFilter(
+    filter,
+    index,
+  ) {
+    /**
+     One-based number of this filter.
+     */
+    const filterNumber = String(index + 1,);
+    return [
+      [
+        `Filter.${filterNumber}.Name`,
+        filter.name,
+      ] as const,
+      ...filter.values
+        .map(function oneValue(
+          value,
+          valueIndex,
+        ) {
+          return [
+            `Filter.${filterNumber}.Value.${String(valueIndex + 1,)}`,
+            value,
+          ] as const;
+        },),
+    ];
+  },);
+}
+
+/**
+ Builds a Query form body.
 
  @param action - operation name
 
  @param params - parameters in order
+
+ @param version - API version of the service, EC2's when omitted
 
  @returns the URL-encoded body
 
@@ -69,12 +121,14 @@ function isUnknownArray(value: unknown,): value is readonly unknown[] {
 export function queryBody({
   action,
   params,
+  version = EC2_API_VERSION,
 }: {
   readonly action: string;
   readonly params: readonly (readonly [
     string,
     string
   ])[];
+  readonly version?: string;
 },): string {
   /**
    Form body with its first fields.
@@ -86,7 +140,7 @@ export function queryBody({
     ],
     [
       'Version',
-      EC2_API_VERSION,
+      version,
     ],
   ],);
   for (const [name, value] of params) {
@@ -311,6 +365,82 @@ export async function askEc2(
   return parsed;
 }
 
+/**
+ Sends one Query XML read of any service and parses its answer.
+
+ @param options - service call details
+
+ @returns the CLI-shaped parsed answer
+
+ @throws {@link AwsCallError} when Amazon refuses or the answer is unusable
+
+ @throws {@link AwsSignInError} when nobody is signed in or the sign-in has ended
+
+ @example
+ ```ts
+ await askQuery({ action: 'GetCallerIdentity', operation: 'GetCallerIdentity', options: {}, params: [], region: 'us-east-1', service: 'sts', version: '2011-06-15', what: 'sts get-caller-identity' });
+ ```
+ */
+export async function askQuery(
+  options: {
+    readonly action: string;
+    readonly operation: string;
+    readonly options: AwsDirectReadOptions;
+    readonly params: readonly (readonly [
+      string,
+      string
+    ])[];
+    readonly region: string;
+    readonly service: QueryAnswerService;
+    readonly version: string;
+    readonly what: string;
+  },
+): Promise<unknown> {
+  /**
+   Optional bounds handed to the request layer.
+   */
+  const {
+    credentials,
+    pause,
+    signal,
+  } = options.options;
+  /**
+   Signed 2xx answer.
+   */
+  const answer = await sendAwsRequest({
+    body: queryBody({
+      action: options.action,
+      params: options.params,
+      version: options.version,
+    },),
+    ...((credentials === undefined) ? {} : { credentials, }),
+    operation: options.operation,
+    ...((pause === undefined) ? {} : { pause, }),
+    protocol: 'query',
+    read: true,
+    region: options.region,
+    service: options.service,
+    ...((signal === undefined) ? {} : { signal, }),
+    what: options.what,
+  },);
+  /**
+   Moment parsing starts.
+   */
+  const parseStarted = performance.now();
+  /**
+   Parsed answer.
+   */
+  const parsed = parseQueryAnswer({
+    operation: options.operation,
+    service: options.service,
+    text: answer.text,
+    what: options.what,
+  },);
+  l.debug(`aws timing ${options.what}: parseMs=${(performance.now() - parseStarted).toFixed(1,)} bytes=${String(answer.text
+    .length,)}`,);
+  return parsed;
+}
+
 //endregion Helpers
 
 /**
@@ -331,13 +461,16 @@ export async function askEc2(
  */
 export async function askJson(
   options: {
-    readonly bodyObject: unknown;
+    readonly bodyObject?: unknown;
+    readonly method?: 'DELETE' | 'GET' | 'POST';
     readonly operation: string;
     readonly options: AwsDirectReadOptions;
+    readonly path?: string;
     readonly protocol: AwsAnswerProtocol;
+    readonly query?: string;
     readonly region: string;
     readonly service: AwsDirectService;
-    readonly target: string;
+    readonly target?: string;
     readonly what: string;
   },
 ): Promise<unknown> {
@@ -353,16 +486,19 @@ export async function askJson(
    Signed 2xx answer.
    */
   const answer = await sendAwsRequest({
-    body: JSON.stringify(options.bodyObject,),
+    body: (options.bodyObject === undefined) ? '' : JSON.stringify(options.bodyObject,),
     ...((credentials === undefined) ? {} : { credentials, }),
+    ...((options.method === undefined) ? {} : { method: options.method, }),
     operation: options.operation,
     ...((pause === undefined) ? {} : { pause, }),
+    ...((options.path === undefined) ? {} : { path: options.path, }),
     protocol: options.protocol,
+    ...((options.query === undefined) ? {} : { query: options.query, }),
     read: true,
     region: options.region,
     service: options.service,
     ...((signal === undefined) ? {} : { signal, }),
-    target: options.target,
+    ...((options.target === undefined) ? {} : { target: options.target, }),
     what: options.what,
   },);
   /**

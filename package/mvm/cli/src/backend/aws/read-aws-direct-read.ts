@@ -8,10 +8,12 @@
 import {
   getAwsDefaultServiceQuota,
   getAwsProducts,
+  listAwsSchedules,
   listAwsServiceQuotas,
 } from './aws-direct-reads.ts';
 import type { AwsPriceFilter, } from './aws-direct-read-types.ts';
 import { ec2ReadOf, } from './read-aws-ec2-read.ts';
+import { iamStsReadOf, } from './read-aws-iam-sts-read.ts';
 import {
   NO_OPTION_WORDS,
   NO_PRICE_FILTER,
@@ -244,6 +246,12 @@ export function directReadOf({
       region,
       ...((signal === undefined) ? {} : { signal, }),
     },);
+  if ((service === 'iam') || (service === 'sts'))
+    return iamStsReadOf({
+      args: operationArgs,
+      service,
+      ...((signal === undefined) ? {} : { signal, }),
+    },);
   if (service === 'service-quotas')
     return serviceQuotasReadOf({
       args: operationArgs,
@@ -256,6 +264,42 @@ export function directReadOf({
       region,
       ...((signal === undefined) ? {} : { signal, }),
     },);
+  if (service === 'scheduler') {
+    if (operation !== 'list-schedules')
+      return { kind: 'not-known', };
+    if (!onlyOptions({
+      args: rest,
+      options: [{
+        max: 1,
+        min: 1,
+        name: '--name-prefix',
+      },],
+    },))
+      return { kind: 'not-understood', };
+    /**
+     Name prefix asked.
+     */
+    const prefixWords = wordsAfterOption({
+      args: rest,
+      option: '--name-prefix',
+    },);
+    if (prefixWords === NO_OPTION_WORDS)
+      return { kind: 'not-understood', };
+    /**
+     Name prefix.
+     */
+    const namePrefix = prefixWords[0] ?? '';
+    return {
+      kind: 'run',
+      run: async function run(): Promise<unknown> {
+        return await listAwsSchedules({
+          namePrefix,
+          region,
+          ...((signal === undefined) ? {} : { signal, }),
+        },);
+      },
+    };
+  }
   return { kind: 'not-known', };
 }
 

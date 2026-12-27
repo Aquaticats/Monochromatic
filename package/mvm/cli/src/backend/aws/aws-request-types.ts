@@ -12,12 +12,26 @@ import type { AwsCredentialsProvider, } from './aws-credentials.ts';
 /**
  Amazon services these requests go to.
  */
-export type AwsDirectService = 'ec2' | 'pricing' | 'servicequotas';
+export type AwsDirectService =
+  | 'ec2'
+    | 'iam'
+    | 'pricing'
+    | 'scheduler'
+    | 'servicequotas'
+    | 'sts';
 
 /**
- The answer protocol of the service: EC2 Query XML or JSON.
+ The answer protocol of the service: EC2 Query XML, JSON or REST-JSON.
  */
-export type AwsAnswerProtocol = 'json' | 'query';
+export type AwsAnswerProtocol = 'json' | 'query' | 'rest-json';
+
+/**
+ Whether any attempt of one change has called `fetch`, shared by every call
+ that sends the same body or token.
+ */
+export type AwsChangeSendState = {
+  sent: boolean;
+};
 
 /**
  What one signed request needs.
@@ -30,17 +44,32 @@ export type AwsAnswerProtocol = 'json' | 'query';
 export type AwsRequestOptions = {
   readonly body: string;
   readonly credentials?: AwsCredentialsProvider;
+  readonly method?: 'DELETE' | 'GET' | 'POST';
   readonly operation: string;
   /**
    Function that waits the given milliseconds; tests record its calls.
    */
   readonly pause?: (milliseconds: number,) => Promise<void>;
+  /**
+   Path under the service's regional root, `/` when omitted.
+   */
+  readonly path?: string;
   readonly protocol: AwsAnswerProtocol;
+  /**
+   Query string of the request, without its leading `?`.
+   */
+  readonly query?: string;
   /**
    Whether the request only reads, which alone may be asked again.
    */
   readonly read: boolean;
   readonly region: string;
+  /**
+   Whether a change may be asked again as it stands: it carries one client
+   token across every attempt, or repeating it can change nothing else.
+   */
+  readonly retryWrite?: boolean;
+  readonly sendState?: AwsChangeSendState;
   readonly service: AwsDirectService;
   readonly signal?: AbortSignal;
   /**

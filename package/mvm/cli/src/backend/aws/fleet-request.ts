@@ -7,7 +7,10 @@
  */
 
 import { VM_PREFIX, } from '../../config.ts';
-import { AwsCallError, } from './failure.ts';
+import {
+  AwsCallError,
+  AwsUncertainError,
+} from './failure.ts';
 import { noteAwsFleetRefusals, } from './forget-aws-kept-offers.ts';
 import {
   fleetOutcomeOf,
@@ -25,9 +28,9 @@ import {
 } from './machine-settings.ts';
 import { amazonCodeOf, } from './refusal-kinds.ts';
 import {
-  runAws,
-  tellAws,
-} from './runner.ts';
+  tellWriteAws,
+  writeAws,
+} from './write-aws.ts';
 import { readAws, } from './read-aws.ts';
 import type { AwsMarket, } from './sizes-candidates.ts';
 
@@ -130,7 +133,7 @@ export async function createLaunchTemplate({
       'LaunchTemplate',
       'LaunchTemplateId',
     ],
-    value: await runAws({
+    value: await writeAws({
       args: [
         'ec2',
         'create-launch-template',
@@ -204,7 +207,7 @@ export async function deleteLaunchTemplate({
   readonly region: string;
   readonly templateId: string;
 },): Promise<void> {
-  await tellAws({
+  await tellWriteAws({
     args: [
       'ec2',
       'delete-launch-template',
@@ -302,7 +305,7 @@ async function askedFleetOutcome({
     /**
      What Amazon answered for the whole call.
      */
-    const outcome = fleetOutcomeOf(await runAws({
+    const outcome = fleetOutcomeOf(await writeAws({
       args: [
         'ec2',
         'create-fleet',
@@ -342,7 +345,7 @@ async function askedFleetOutcome({
     return outcome;
   }
   catch (error: unknown) {
-    if (error instanceof AwsCallError) {
+    if ((error instanceof AwsCallError) && (!(error instanceof AwsUncertainError))) {
       /**
        Amazon's code, when it refused the whole call.
        */

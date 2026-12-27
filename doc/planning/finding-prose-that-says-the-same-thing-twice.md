@@ -3,8 +3,8 @@
 **Written by Claude**,
 2026-12-26.
 Status:
-built and in use from `main`,
-not released.
+built and in use,
+released as an alpha on GitHub since 2026-12-26.
 
 ## What the owner decided
 
@@ -359,6 +359,133 @@ It found 85 pairs,
 took 10.6 seconds and cost 0.017 US dollars.
 A second run took 3.7 seconds and cost nothing.
 The most memory seen was 190 MB.
+
+### How often the report is right, and how much it misses
+
+The owner asked on 2026-12-26 for at most 5 percent wrong and at most 5 percent missed,
+and said "Voyage provides enough".
+That goal is not reached.
+
+Claude Sonnet read 500 items without seeing a score:
+300 random groups of the report and 200 pairs from below its cut-off.
+Asked twice about the same 100 items,
+it gave the same yes or no each time.
+
+- In 38 of the 300 reported groups the whole paragraphs say the same,
+  and in 204 more they share one full statement and add others.
+- Of the 200 pairs from below the cut-off one says wholly the same,
+  but 66 of the 120 between 0.55 and 0.72 have a full statement in common.
+  So the report misses most of those.
+
+A paragraph is therefore too coarse,
+and single sentences were tried:
+296 pairs of sentences,
+judged by Claude Sonnet and by DeepSeek,
+each alone
+([the pairs with both answers](finding-prose-that-says-the-same-thing-twice-evidence/judged-sentence-pairs-2026-12-26.jsonl)).
+
+- The two judges agree on 239 of the 296.
+  Most of the rest is one kind:
+  the same sentence about two different things,
+  such as "No issue was filed" in the notes on two defects.
+- Six questions were put to both `rerank-2.5` and `rerank-3`,
+  with and without the surrounding paragraph,
+  beside two embeddings.
+  `rerank-3` follows such a question although Voyage documents that for `rerank-2.5` only,
+  and does best when asked whether the two are paraphrases.
+- On the 239 clear pairs that single score is 75 percent right while it finds 75 percent.
+  Held to 95 percent right it finds 34 percent;
+  held to 95 percent found it is 52 percent right.
+- All Voyage scores together,
+  weighed by a small model that was tested on pairs it had not seen,
+  are no better.
+
+The owner then decided three things on 2026-12-26:
+
+- The same sentence about two different things is a repeat,
+  "but we shouldn't really count sentence by sentence?
+  This question reveals a bigger problem."
+- "Voyage only,
+  Voyage offers a lot of stuff."
+- "Minimum:
+  At least 40 words."
+  Of the reported groups with a paragraph of 12 to 15 words 60 percent were right,
+  and 93 percent of those with 40 words or more.
+
+So whole places were compared:
+the text below one heading,
+at least 40 words,
+cut near 400.
+`rerank-3` was asked whether a person who looks after both would write them only once,
+in both directions,
+and the higher score counts.
+The judges chose between "mostly" the same,
+one whole "point" in common,
+and "no".
+On 281 pairs of a first sample they never said "mostly" and "no" about the same pair
+([all judged pairs](finding-prose-that-says-the-same-thing-twice-evidence/judged-places-2026-12-26.jsonl)).
+
+- The cut-off 0.69 came from the first sample,
+  where it was 95 percent right and found 83 percent.
+  That sample held only pairs already matched,
+  so it flattered the result.
+- On 300 of 5000 random candidates,
+  judged afterwards,
+  0.69 was 66 percent right and found 73 percent.
+  Held to 95 percent right,
+  the score finds 60 percent by Sonnet's answers,
+  and 68 percent of the pairs where both judges agree.
+- On those agreed pairs a cut-off of 0.75 shows 32 of the 38 repeats and none of the 111 others,
+  and 0.60 shows all 38 repeats with 27 of the others.
+  Weighed by how common such pairs are,
+  that is 68 percent found,
+  and 36 percent right.
+- Combining all scores finds 64 to 68 percent at 95 percent right,
+  which is no clear gain.
+- Pairs with only one point in common count as neither right nor wrong here.
+- `rerank-3-lite` with the same question picks nearly the same pairs for less than half the price.
+
+The owner was then asked whether to build a strict report with a cut-off of 0.75,
+and chose "B:
+Keep researching first".
+
+What helped most is measuring the overlap itself.
+Each statement of the shorter place is put to `rerank-3` and `rerank-2.5` with the whole other place,
+and the question is whether that place says it.
+The average,
+weighed by words,
+is the share of the shorter place that the other one says.
+A small rule weighs it together with the scores for the whole places,
+the overlap the other way round,
+the lengths and the share of common words.
+
+- Frozen with its cut-off before a third sample was drawn,
+  it showed 112 of 1200 new candidates.
+  Sonnet called 75 of them mostly the same,
+  35 one whole point in common,
+  and 2 no repeat.
+  It found 59 percent of the places that are mostly the same.
+- Trained on all three samples,
+  848 judged pairs,
+  and always tested on files it had not seen,
+  it does better at a lower cut-off.
+  "Wrong" is the share of shown pairs that say nothing twice,
+  and "found" the share of the places that are mostly the same.
+  - By Sonnet's answers on the third sample:
+    80 percent found with 6.2 percent wrong,
+    95 percent found with 13.0 percent wrong.
+  - Where both judges agree on the third sample:
+    95 percent found with 5.6 percent wrong.
+  - Where both agree on the second and third sample:
+    85 percent found with 4.3 percent wrong,
+    95 percent found with 8.9 percent wrong.
+
+So the two limits are nearly reached on the clear cases and not on the doubtful ones.
+[The rule and its cut-off](finding-prose-that-says-the-same-thing-twice-evidence/rule-frozen-before-the-fourth-sample.json)
+are frozen for a fourth sample,
+which decides whether that holds.
+Nothing of this is in the tool yet;
+only the minimum of 40 words is.
 
 ### Whether another Voyage model finds more
 

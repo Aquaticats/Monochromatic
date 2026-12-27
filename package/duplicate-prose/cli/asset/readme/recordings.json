@@ -1,0 +1,17 @@
+{
+  "command": "duplicate-prose",
+  "entry": "target/release/duplicate-prose",
+  "build": [
+    {
+      "program": "node",
+      "arguments": [
+        "package/linter/monochromatic-lint-closure/bin/cargo-with-lock-toolchain.ts",
+        "build",
+        "--locked",
+        "--release",
+        "--manifest-path",
+        "package/duplicate-prose/cli/Cargo.toml"
+      ]
+    }
+  ]
+}

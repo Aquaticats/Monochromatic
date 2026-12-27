@@ -112,15 +112,28 @@ Being worked on:
     and took 9.5 minutes
     (runs 52023140444 and 52019543841),
     where a run with a full cache had taken 17.
-    What it still builds each time is `yeslogic-fontconfig-sys` and the window apps' Slint on top of it,
-    because a package install writes small caches below the system folder that crate watches;
-    `perf/monorepo-task-core-exec-the-window-apps-are-not-built-again-for-a-fresh-package-install` mends that.
-    Namespace gives a machine an empty volume now and then,
-    whatever a job wrote:
-    of four volumes written two and a half minutes earlier two came back
-    (run 52020350294).
+    Since 2026-12-26T19:02:22-05:00 the window apps' Slint is not built again either:
+    their tests took 163 seconds at most where they had taken 387 with an empty volume
+    (runs 52027759717 and 52026220416).
+    A volume lies on one of Namespace's computers and spreads to the others with each job,
+    so a machine on one that has none yet starts with an empty volume.
+    The rename of these volumes at 2026-12-26T18:37:51-05:00 began that anew:
+    10 of the 14 Rust jobs until 20:44 found an empty one,
+    where 3 of 18 had under the old names,
+    and the Rust tests of push run 52037593476 took 19 minutes for it.
+    Count them again on 2026-12-28;
+    if more than one in five is still empty,
+    try a compiler cache that lies on no single computer (`nsc cache sccache`).
   - Tests that only fail beside others on a busy machine show up now,
-    and each is mended where it goes wrong:
+    and each is mended where it goes wrong.
+    The player's session took elapsed time out of the tests of the desktop app,
+    the Android crate and eleven packages
+    (a84bb32c485),
+    so such a red there is a finding from now on;
+    `cargo-shadow/cli` is under way with the Git tool's session,
+    and `starting-and-watching-programs` waits for a run that meets it
+    (issue 7329).
+    Mended before that:
     a speed comparison that one misread turn decided
     (run 51993448963 has the mended one),
     a Ctrl-C between the start of a step and its record in the Git wrapper's guest runner,
@@ -219,20 +232,17 @@ Being worked on:
   Since 2026-12-26T17:24:27-05:00 a package's lint tasks that need only Node run with its tests,
   and since 2026-12-26T17:25:58-05:00 five of the root's run in the quick checks:
   and since 2026-12-26T18:30:26-05:00 the lint tasks with a tool of their own and eight inspections of the nested session run too:
-  jobs run 1,241 of the 1,483 test,
+  jobs run 1,244 of the 1,483 test,
   lint and inspection tasks.
   What is left stands in `ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts`:
-  - Three inspections of `ide/app` that need a tool
-    (`ci/ide-app-its-inspections-with-a-tool-run-in-the-push-checks`),
-    and 21 that use a container or a window,
-    of which nobody has looked which need the graphics card they name
-    (`docs/planning-which-inspections-of-the-source-navigator-can-run-in-the-push-checks`).
-  - No job lints the three TypeScript files of the root
-    (`ci/monorepo-task-core-exec-oxlint-reads-the-roots-own-typescript`).
-- **A crate's release mostly waits for GitHub's machines**
-  (9 of 33 minutes were work in run 51943652747);
-  the Rust tests no longer hold up to twelve of the twenty,
-  so the next releases show whether that is enough.
+  - 21 inspections of `ide/app` that use a container or a window.
+    Each of those was tried once on a machine with no graphics card,
+    and none can go into a job as it is
+    ([what each did, and what to try next](../planning/which-inspections-of-the-source-navigator-can-run-in-the-push-checks.md)).
+    The guard inspections cannot build their copy on any computer since the crate names others by path
+    (`fix/ide-app-the-guard-inspections-start-again-with-and-without-a-graphics-card`),
+    and `inspect.idle-cost` ends green without measuring
+    (`fix/ide-app-the-idle-cost-inspection-never-passes-without-a-measurement`).
 - **A whole run over every package took 36 minutes**
   (run 51981811494),
   up to 13 of them waiting for one of GitHub's 20 machines.
@@ -252,7 +262,18 @@ Being worked on:
   681 and 426 with a full one
   (runs 52017248542 and 52018980984);
   whether the split by task still fits is the next question.
-  After them come the TypeScript tests,
+  A usual run of a few packages ends with the TypeScript tests.
+  Since 2026-12-26 it takes up to six shorter legs,
+  which changed nothing by itself:
+  the longest leg took 636 seconds where it had taken 640
+  (runs 52035899599 and 52022474361),
+  because core-exec alone takes 547,
+  214 of them compiling two Rust programs
+  (`perf/monorepo-task-core-exec-its-own-tests-compile-no-rust-program`),
+  and `music-player/design` 197 for 95 seconds of work,
+  because Pants starts once for each small task
+  (`perf/monorepo-task-core-exec-a-packages-small-tasks-run-in-one-pants-call`).
+  In a run over everything come after the Android checks the TypeScript tests,
   whose legs took 9 to 12 minutes in run 52014726012 with the times renewed that day,
   where they had taken 7 to 14 in run 52008228071.
 
