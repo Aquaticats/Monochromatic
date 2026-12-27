@@ -7395,7 +7395,7 @@ pub(super) fn assert_last_line_says_what_the_worktree_has(said: &str) {
         .to_string();
     assert!(
         last.contains("ignored files")
-            && last.contains("node_modules at the root and in every package"),
+            && last.contains("`node_modules` at the root and in every package"),
         "the last line says what the worktree has: {last}"
     );
     assert!(
