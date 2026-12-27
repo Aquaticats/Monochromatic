@@ -423,8 +423,7 @@ pub fn read_remembered_checkouts(state: &Path) -> Result<Vec<RememberedCheckout>
 }
 
 /// What:
-/// `pub fn forget_checkout(record: &Path) -> Result<(), String>` removes one record file whose checkout is
-/// gone.
+/// `pub fn forget_checkout(record: &Path) -> Result<(), String>` removes one record file whose checkout is gone.
 /// Why:
 /// A removed checkout stops making a pass read or forget it again.
 ///

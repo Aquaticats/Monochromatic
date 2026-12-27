@@ -775,20 +775,20 @@ whose guest logs read 5m 28s and 4m 41s.
 
 ## What this round chose that the brief left open
 
-- **An arm runs through a script of this round's own,
-  which calls the driver's modules.**
+- An arm runs through a script of this round's own,
+  which calls the driver's modules.
   The driver's `all` step was not taken,
   because it prints no per-step clock and the brief asks for every step's time.
   What that costs:
   the figures come from a harness of this round,
   whose guest words,
   markers and checks are the driver's own.
-- **Guest scripts are pushed and run by path.**
+- Guest scripts are pushed and run by path.
   `mvm exec` hands its words to the remote shell joined by spaces,
   so a `sh -c` one-liner reached the guest split into words;
   every guest step of this round is therefore a file pushed into `/mnt/shared` and named on the command line,
   which is the driver's own detached-script route.
-- **The direct start runs at one test thread.**
+- The direct start runs at one test thread.
   Two threads broke two of the twelve arms in one attempt,
   both on the 30 s receipt bound their own scene waits for.
   The way not taken is `cargo nextest run --archive-file`,
@@ -797,17 +797,17 @@ whose guest logs read 5m 28s and 4m 41s.
   What the choice costs:
   the twelve arms share one process,
   and a test that leaves global state behind takes the others with it.
-- **One artifacts tarball served both outside runs.**
+- One artifacts tarball served both outside runs.
   The page's design says a later arm of the same commit reuses an artifact set rather than building again,
   and a second build would have cost another 241 s of this machine and another wait for a slot.
   What that costs:
   the second outside run's `container-build` line is the first run's.
-- **A guest step the provider answered with a 500 was run again,
-  up to three times.**
+- A guest step the provider answered with a 500 was run again,
+  up to three times.
   The page records such an answer as no defect of a round (`fm-o3`).
   Every attempt is in the log list below,
   with the machine it cost.
-- **The regions were tried in this order:
+- The regions were tried in this order:
   `EU-SOUTH-MIL`,
   `EU-WEST-PAR`,
   `DE1`,
@@ -815,7 +815,7 @@ whose guest logs read 5m 28s and 4m 41s.
   `RBX-A`,
   `SBG5`,
   `UK1`,
-  `WAW1`.**
+  `WAW1`.
   The brief asks for the other regions in the order `update` printed them,
   which starts at `DE1`;
   this round put the two three-zone regions first because they are the ones whose rooms hold a `b3-16-flex` machine.

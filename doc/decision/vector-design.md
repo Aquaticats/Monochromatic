@@ -551,21 +551,21 @@ invalidation,
 or zoom transitions.
 The intended design:
 
-- **Build at load**:
+- Build at load:
    lazy.
    The viewport's current-zoom tiles render first
   (one to ~30 tiles for a 4K viewport at the current zoom level).
   Adjacent zoom levels (one in,
    one out) build in the background after the initial paint to absorb pinch-zoom transitions.
   Deeper levels build on demand as the user zooms.
-- **Build worker**:
+- Build worker:
    dedicated Rayon-pooled worker,
    off the render thread.
   Per-tile budget:
    aim for 100 ms target,
    hard cap 500 ms;
   tiles that exceed the cap split or downgrade to a coarser-LOD substitute rather than block the worker.
-- **Cache**:
+- Cache:
    in-memory LRU keyed by (document hash,
    zoom level,
    tile x,
@@ -579,7 +579,7 @@ The intended design:
   Worker repaints in priority order (in-viewport first,
    then nearest,
    then prefetch ring around the viewport).
-- **Zoom transitions**:
+- Zoom transitions:
    when the user zooms across an LOD boundary,
   the tile being shown is whatever is in cache;
   if a higher-resolution tile is not yet ready,
@@ -910,16 +910,16 @@ Split into criteria that test what each layer is responsible for:
 1. **Bevy entity scale** (tested in phase 0b regardless of Vello adoption):
    1M Bevy ECS entities at 60 fps p99 on the target hardware,
    with a system that updates 10k randomly per frame.
-2. **Vello path rendering**:
+2. Vello path rendering:
    render a realistic-shape vector benchmark
    (e.g. paris-30k or a synthetic stress scene with comparable path complexity)
    through bevy_vello at 60 fps p99 on the target hardware.
    This validates Vello's compute-shader path pipeline,
    which is what adopting Vello buys us.
-3. **Vello text rendering at our scale**:
+3. Vello text rendering at our scale:
    render the visible-glyph count expected after the 48 px LOD threshold
    (or whatever threshold phase 0 settles on) at 60 fps p99 with Vello's current glyph caching.
-4. **Feature gap acceptable**:
+4. Feature gap acceptable:
    Vello's "alpha" caveats
    (blur and filter effects unimplemented,
     glyph-caching optimization in progress,

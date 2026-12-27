@@ -1,8 +1,8 @@
 # A worktree place the wrapper reads: a refusal and the setting behind it
 
-**Non-final draft,
+Non-final draft,
 written by an agent,
-unapproved.**
+unapproved.
 Nothing here is a decision.
 This page states what the project has recorded,
 what the code does today,
@@ -168,7 +168,7 @@ and not a fact an agent may declare,
 as `AGENTS.md` rule `SGO` says:
 only the owner declares work complete.
 The stated gate is therefore:
-**the refusal is built only when the owner says the route has landed.**
+the refusal is built only when the owner says the route has landed.
 What the page may say is narrower,
 and it is what the sentences above say:
 the route's add path is on `main`,
@@ -621,7 +621,7 @@ and the revision settles which one on the issue's own premise and on the records
 - refuse none:
   a repository that names no place keeps every destination,
   as today.
-  **Adopted.**
+  Adopted.
 - refuse every add:
   a repository that names no place has every add refused until someone names one.
   Not offered:

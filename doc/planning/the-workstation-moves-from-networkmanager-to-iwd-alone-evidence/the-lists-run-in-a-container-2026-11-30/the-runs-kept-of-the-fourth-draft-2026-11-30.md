@@ -55,28 +55,33 @@ installed by `pacman --sync` inside the container.
 Three things in it are fixtures,
 and no claim rests on them:
 
-- **the wireless device.**
-   The container has no radio.
-  These cells do not need one:
-  what they read is unit state,
-  a network file and a package database.
-  The two states are built the way the design's own units describe them,
-  and the device is absent,
-  so `way-back`'s own "no wireless device" path is what a guard would take here,
-  which none of these cells runs.
-- **the passphrase and the network's name.**
-  `/var/lib/iwd/EXAMPLE.psk` is written by the cell with a made-up passphrase,
-  because a container has no Wi-Fi connection for the mover to read.
-  The mover itself never runs in these cells:
-  in the state iwd carries,
-  the real `nmcli` answers `Error: NetworkManager is not running.` with status 8,
-  which is the point of the two "before" cells.
-- **the mirror.**
-  The image's `cachyos-v4` mirror list starts with a mirror that answers 404 for the files its own database
-  names (`lib32-glibc` and `lib32-gcc-libs`,
-  read at 2026-11-30T15:43-05:00),
-  so `the-cells/c3-container-setup.sh` points that entry at one that answers 200.
-  It is a property of the mirror and not of the design.
+### The wireless device
+
+The container has no radio.
+These cells do not need one:
+what they read is unit state,
+a network file and a package database.
+The two states are built the way the design's own units describe them,
+and the device is absent,
+so `way-back`'s own "no wireless device" path is what a guard would take here,
+which none of these cells runs.
+
+### The passphrase and the network's name
+
+`/var/lib/iwd/EXAMPLE.psk` is written by the cell with a made-up passphrase,
+because a container has no Wi-Fi connection for the mover to read.
+The mover itself never runs in these cells:
+in the state iwd carries,
+the real `nmcli` answers `Error: NetworkManager is not running.` with status 8,
+which is the point of the two "before" cells.
+
+### The mirror
+
+The image's `cachyos-v4` mirror list starts with a mirror that answers 404 for the files its own database
+names (`lib32-glibc` and `lib32-gcc-libs`,
+read at 2026-11-30T15:43-05:00),
+so `the-cells/c3-container-setup.sh` points that entry at one that answers 200.
+It is a property of the mirror and not of the design.
 
 ## The two states
 
@@ -172,7 +177,7 @@ Two arms,
 in one container,
 with the design's own script unchanged:
 
-- **the control**:
+- the control:
   `pacman --remove --nodeps --nodeps libnm lib32-libnm`,
   then `pacman --deptest libnm lib32-libnm` (both names unsatisfied),
   then `pacman --sync libnma-common`,
@@ -181,7 +186,7 @@ with the design's own script unchanged:
   `proton-cachyos-slr` depend on `lib32-libnm`;
   Steam's own 48 dependencies are not what this question is about.
   This is the shape the session measured at 2026-11-30T15:24:20-05:00 with `jq` and `oniguruma`.
-- **the design's arm**:
+- the design's arm:
   the same removal,
   then `/root/iwd-alone/the-libnm-stand-in`,
   then the same `pacman --sync libnma-common`,
@@ -223,24 +228,24 @@ under `c3-<the cell>.txt`.
 
 ## What these runs do not show
 
-- **iwd running.**
+- iwd running.
    The container has no radio,
   so no cell's ending rests on a wireless daemon starting;
   what they show is which daemon the next boot would start.
-- **a boot.**
+- a boot.
    None of these cells reboots the container.
   What a boot does with the state each cell leaves is the third draft's walk
   (`c1-*` and `c2-*`),
   whose output was not kept.
-- **the mover's own steps.**
+- the mover's own steps.
    No cell reaches them:
   the mover needs a running NetworkManager with one Wi-Fi connection,
   and a container has neither.
-- **the second moment's own list.**
+- the second moment's own list.
    No cell runs `the-second-moment`.
   What cell `c3-switch-i-fails` builds is its result,
   by hand.
-- **the guard's reinstall under its own unit limits.**
+- the guard's reinstall under its own unit limits.
    No cell starts `iwd-alone-way-back.service`;
   every reinstall the third draft ran,
   ran from a shell.

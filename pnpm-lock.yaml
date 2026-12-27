@@ -1979,6 +1979,9 @@ importers:
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
+      '@monochromatic-dev/shell-argument-core':
+        specifier: workspace:*
+        version: link:../../shell-argument/core
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -5632,6 +5635,9 @@ importers:
       '@monochromatic-dev/scratch-parent':
         specifier: workspace:*
         version: link:../../scratch/parent
+      '@monochromatic-dev/shell-argument-core':
+        specifier: workspace:*
+        version: link:../../shell-argument/core
       '@monochromatic-dev/type-guard-core':
         specifier: workspace:*
         version: link:../../type-guard/core

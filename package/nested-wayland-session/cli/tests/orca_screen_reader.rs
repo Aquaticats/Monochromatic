@@ -1,8 +1,7 @@
 //! End-to-end test of `--screen-reader orca` with a real Orca and a GTK 4 dialog.
 //!
 //! The session is started headless with the GTK 4 dialog fixture as its hosted client.
-//! The test waits for the dialog's accessibility tree and reads Orca's speech over the
-//!  control socket,
+//! The test waits for the dialog's accessibility tree and reads Orca's speech over the control socket,
 //! asserts the title and focused button were spoken and that the dialog has a focused widget,
 //!  then checks that Orca's debug log is kept and that a `SIGKILL` of the session leaves no
 //!  helper or Orca process behind.

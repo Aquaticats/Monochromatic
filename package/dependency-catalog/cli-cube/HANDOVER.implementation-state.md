@@ -40,9 +40,9 @@ gl WebGL rendering and a custom HTML control panel for dim swapping,
  Stdout:
  exactly `Saved to <abs-path>`.
 
-**Status (2026-05-12,
+Status (2026-05-12,
 ninth handover;
-visual-fix iteration)**:
+visual-fix iteration):
 tasks 1 through 12 done;
 task 13 still partial (headless verification done;
 manual Firefox interaction checks pending).
@@ -118,9 +118,9 @@ The CLI runs end-to-end and produces a fresh `dist/deps-cube-*.html` (~826KB;
 slight uptick from the previous 803KB driven by the mesh-layers + luma.
 gl/engine additions in the inlined controller bundle).
 
-**Status (2026-05-12,
+Status (2026-05-12,
 tenth handover;
-coordinate-system backdrop iteration 2)**:
+coordinate-system backdrop iteration 2):
 when the user opened the iteration-1 HTML in Firefox they could see only ONE green coordinate plane (back wall):
 the floor and side wall were missing entirely.
 Diagnosis via reading deck.
@@ -192,9 +192,9 @@ axes + capitals + origin in light gray on dark mode (or dark gray on light mode)
 subtitles in 10px at axis midpoints;
 no white-rectangle label backgrounds.
 
-**Status (2026-05-12,
+Status (2026-05-12,
 eleventh handover;
-glyph-scale + per-glyph name labels)**:
+glyph-scale + per-glyph name labels):
 with iteration-2's coordinate-system backdrop reading correctly,
 the user asked for two further tweaks:
 shrink the spheres / octahedra by 0.5× so they no longer obscure each other in dense regions,
@@ -229,9 +229,9 @@ and tests all clean (0 errors;
 Fresh HTML at `dist/deps-cube-2026-05-13T02-28-46Z.html` (~822KB;
 no size delta from iteration-2 since the bundle contents are unchanged).
 
-**Status (2026-05-12,
+Status (2026-05-12,
 fifteenth handover;
-both orientations per texture)**:
+both orientations per texture):
 iteration-6 added a single canvas-Y flip on the assumption that luma.
 gl would upload with `flipY: false`.
 luma.
@@ -266,10 +266,10 @@ and tests all clean (0 errors;
 8 PASS / 0 FAIL / 1 SKIP).
 Fresh HTML at `dist/deps-cube-2026-05-13T03-02-47Z.html`.
 
-**Status (2026-05-12,
+Status (2026-05-12,
 fourteenth handover;
 texture fixes:
-vertical flip + auto-shrink + 2-repeat)**:
+vertical flip + auto-shrink + 2-repeat):
 iteration-6 added a single canvas-Y flip on the assumption that luma.
 gl would upload with `flipY: false`.
 luma.
@@ -279,10 +279,10 @@ likely because the equirectangular UV mapping combines with the orientation of t
 didn't undo.
 The previous attempt's contents follow.
 
-**Status (2026-05-12,
+Status (2026-05-12,
 fourteenth handover;
 texture fixes:
-vertical flip + auto-shrink + 2-repeat)**:
+vertical flip + auto-shrink + 2-repeat):
 iteration-5 baked the names but two artefacts showed up:
 text rendered upside-down on the camera-facing side of every sphere,
 and at 4 repetitions on a 512 px texture long names like `happy-rusty` overflowed their 128 px slot and overlapped.
@@ -320,9 +320,9 @@ and tests all clean (0 errors;
 8 PASS / 0 FAIL / 1 SKIP).
 Fresh HTML at `dist/deps-cube-2026-05-13T02-54-15Z.html`.
 
-**Status (2026-05-12,
+Status (2026-05-12,
 thirteenth handover;
-names baked into the mesh textures)**:
+names baked into the mesh textures):
 iteration-4's painted labels still used a billboard `TextLayer` with `depthCompare: 'always'`,
 so back-glyph labels rendered on top of nearer glyphs (clearly visible in a Firefox screenshot where a
 back-octahedron's name appeared larger than the front octahedron occluding it).
@@ -384,9 +384,9 @@ and tests all clean (0 errors;
 8 PASS / 0 FAIL / 1 SKIP).
 Fresh HTML at `dist/deps-cube-2026-05-13T02-48-13Z.html` (~824KB).
 
-**Status (2026-05-12,
+Status (2026-05-12,
 twelfth handover;
-names painted on the balls)**:
+names painted on the balls):
 iteration-3 floated the names just above each glyph as a HUD label;
 the user asked for them to feel painted onto the balls themselves (basketball-with-team-logo metaphor).
 Implemented in a single file:
@@ -582,11 +582,11 @@ Done:
      exposed as `pinTooltip` / `unpinTooltip`.
      Used by the deck.
     gl `getTooltip` hover callback (transient) and the `onClick` handler (pinned).
-  - **`src/script/state.ts` change**:
+  - `src/script/state.ts` change:
      `ViewState.target` is now mutable `[number, number, number]` instead of `readonly`,
      because deck.
     gl's `OrbitViewState.target` requires mutable.
-  - **Bundle smoke test**:
+  - Bundle smoke test:
      `rolldown src/script/controller.ts --format=iife --minify` produces a 754KB bundle (513 modules,
      including `@luma.gl/core` transitives).
      About 2× the audit estimate (~400KB);
@@ -689,7 +689,7 @@ Done:
   - `src/css.d.ts`:
      ambient `declare module '*.css'` shim so TypeScript types the text import as `string` (mirrors the existing
      `svg.d.ts` shim in `inference-canary-viewer`).
-  - **Layout**:
+  - Layout:
      HTML body is `display: flex` with `<main id="canvas-host">`
      (`flex-grow: 1; position: relative; min-block-size: 100vh`) and `<aside id="controls">` (`inline-size: 22rem`)
      side-by-side.
@@ -764,7 +764,7 @@ Done (continued):
    1 SKIP.
    Coverage per file:
 
-  - **cache**:
+  - cache:
      read miss;
      round-trip;
      TTL semantics (null = never expire,
@@ -773,7 +773,7 @@ Done (continued):
      rootDir exposure;
      parent-directory auto-creation for scoped names (`@scope/pkg`);
      malformed JSON treated as miss.
-  - **catalog**:
+  - catalog:
      `decodeAlias` for plain ranges,
      `npm:` aliases (scoped/unscoped,
      with/without `@range`);
@@ -782,7 +782,7 @@ Done (continued):
      throw paths for missing yaml and empty catalog blocks.
      Uses an upward search constrained to a temp dir so the test doesn't accidentally pick up the real
      `pnpm-workspace.yaml` higher in the tree.
-  - **filter**:
+  - filter:
      `extractDim` log scaling + null pass-through;
      binary/categorical numeric mapping;
      `derivedBool` for every toggle key including unknown-input branches;
@@ -794,7 +794,7 @@ Done (continued):
      composed audit-target pattern (non-TS + leaf + stale + permissive),
      name search,
      narrow range.
-  - **state**:
+  - state:
      `defaultState` produces the plan dim mapping,
      "any" toggles,
      and ranges matching `Math.min/max(...extractDim values)` per channel (this indirectly covers the same extent logic
@@ -802,7 +802,7 @@ Done (continued):
      `encodeState`/`decodeState` round-trip;
      malformed-JSON / missing-keys fallback paths;
      `readStateFromHash` empty / corrupt / round-trip.
-  - **render-controls**:
+  - render-controls:
      structural counts (6 dim rows,
      7 toggle rows × 3 radios,
      6 range rows × 2 sliders);
@@ -817,7 +817,7 @@ Done (continued):
      `shape` dropdown disables continuous options (`tsRatio`,
      `logSourceBytes`) while leaving `isLeafNumeric` selectable;
      search-input value is HTML-attribute escaped (`"><script>` doesn't survive).
-  - **render-html**:
+  - render-html:
      stubs rolldown bundling with a fake bundle result returning a fake bundle.
      Asserts the composed document starts with `<!doctype html>`,
      has `<meta charset>`/`<meta viewport>`/`<title>`,
@@ -830,7 +830,7 @@ Done (continued):
      **`concurrency: 1`** on this describe block;
      the bundler stub is process-global,
      so concurrent stubs can trip sinon's "already wrapped" guard.
-  - **probe**:
+  - probe:
      pure helpers (`parseRepository` for plain URL / `git+https` / `github:` shorthand / object with `directory` /
      non-GH / undefined / empty;
      `classifyLicense` for every class;
@@ -842,7 +842,7 @@ Done (continued):
      `private-or-404`).
      The `private-or-404` case uses `sinon.stub(globalThis, 'fetch').rejects(...)` so the field probe's manifest fetch
      fails and the orchestrator emits a `failedProbe` stub via the catch in `probeAll`.
-  - **deck-config (accessors)**:
+  - deck-config (accessors):
      covers the importable `src/deck-accessors.ts` helpers:
      `probePosition` (known + null spatial);
      `unknownClusterPosition` (offsets beyond bounds,
@@ -856,7 +856,7 @@ Done (continued):
      `probeIsFilled` (true for leaves,
      false for non-leaves under the default shape mapping,
      hollow for unknown shape dim).
-  - **oklch**:
+  - oklch:
      covers OKLCH conversion,
      endpoint interpolation,
      midpoint amber colour,
@@ -984,7 +984,7 @@ mise run //package/dev-script/deps-cube:test:unit
 mise run //package/dev-script/deps-cube:run
 ```
 
-**Never invoke `bun test` directly**:
+Never invoke `bun test` directly:
 the project rule "Never invoke raw tools (`bun test`,
 `oxlint`,
 etc.) directly;
@@ -1023,27 +1023,27 @@ The blocking errors caught across sessions were:
 
 ## Notable design constraints already enforced
 
-- **No `let` at function-body root or module root**:
+- No `let` at function-body root or module root:
    `probeAll` uses `p-limit` instead of a counter;
    `unknownReason` is a named helper instead of an IIFE.
    Mutating-set patterns (`partitionProbes` push into three arrays) are fine;
    they don't trigger the rule since the lets aren't at the function root.
-- **No arrow functions**:
+- No arrow functions:
    every callback is a named `function` expression.
    Array-prototype callbacks (`(value, index)`) are exempt from the destructured-object-param rule but still must be
    named functions.
-- **No try-finally**:
+- No try-finally:
    `fetchJson` uses `AbortSignal.timeout(30000)`.
    `decodeState` uses try-catch (allowed).
-- **exactOptionalPropertyTypes**:
+- exactOptionalPropertyTypes:
    all optional fields are `field?: T | undefined`.
-- **`JSON.parse` / `response.json()` / `Object.fromEntries` casts**:
+- `JSON.parse` / `response.json()` / `Object.fromEntries` casts:
    surrounded by `// oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion -- <reason>` per `AGENTS.md`.
    The disable must be on the line directly before the cast;
    if `Object.fromEntries(...) as T` spans multiple lines,
    extract to a `const record` first.
-- **deck.
-  gl type quirks**:
+- deck.
+  gl type quirks:
    `PathGeometry`,
    `PolygonGeometry`,
    and `Position` are mutable in deck.
@@ -1054,20 +1054,20 @@ The blocking errors caught across sessions were:
 
 ## Notes for the next session
 
-- **deck.
-  gl bundling**:
+- deck.
+  gl bundling:
    deck.
   gl is installed at `node_modules/@deck.gl/core` and `node_modules/@deck.gl/layers`.
    Don't try to inline the dist as raw text;
    `render-html.ts` uses rolldown with `format: 'iife'` and `minify: true` so rolldown resolves and bundles deck.
   gl transitively from the controller's imports.
    Output goes into a `<script>` block inside the generated HTML.
-- **Rolldown log type**:
+- Rolldown log type:
    `result.logs` is `Array<BuildMessage | ResolveMessage>`.
    Both classes carry a `message: string` field;
    use `log.message` rather than `String(log,)` (the latter triggers `typescript-eslint/no-base-to-string` because the
    type does not declare a custom `toString`).
-- **`canvas: string` not `parent`**:
+- `canvas: string` not `parent`:
    deck.
   gl's `Deck` accepts either `parent?: HTMLDivElement | null` (creates its own canvas inside the supplied div) or
   `canvas?: HTMLCanvasElement | string | null` (uses the supplied element).
@@ -1076,12 +1076,12 @@ The blocking errors caught across sessions were:
    no `as` cast needed.
    `controller.ts` passes `canvas: 'deck-canvas'`;
    `render-html.ts` emits `<canvas id="deck-canvas">` inside `<main id="canvas-host">`.
-- **CSS asset via `with { type: 'text' }`**:
+- CSS asset via `with { type: 'text' }`:
    `styles.css` is imported as a `string` from `render-html.ts`.
    Requires the ambient shim in `css.d.ts` (`declare module '*.css'`) so TypeScript types the import.
    Sibling-package precedent:
    `inference-canary-viewer/src/svg.d.ts` does the same for `.svg`.
-- **CSS border rule**:
+- CSS border rule:
    `AGENTS.md` bans `border` / `padding` / `margin` shorthands (multi-axis + multi-sub-property).
    Single-axis (`padding-block`,
    `padding-inline`,
@@ -1092,7 +1092,7 @@ The blocking errors caught across sessions were:
    `border-inline-*`).
    `outline` is similar;
    write `outline-width: 2px; outline-style: solid; outline-color: var(...); outline-offset: 2px;`.
-- **Plan deviation worth recording in `doc/decision/deps-cube.md`**:
+- Plan deviation worth recording in `doc/decision/deps-cube.md`:
    the chosen visual distinction for the "shape" channel is filled vs stroked (not circle vs diamond).
    Reason:
    ScatterplotLayer renders circles only;
@@ -1101,7 +1101,7 @@ The blocking errors caught across sessions were:
    overkill at 120 points).
    Filled/stroked is the simplest binary distinction that doesn't require auxiliary assets.
    Document under "implementation notes".
-- **Display-name source**:
+- Display-name source:
    `src/dim-meta.ts` owns `DIM_DISPLAY_NAMES`,
    `DIM_KINDS`,
    `CHANNEL_ACCEPTED_KINDS`,
@@ -1110,27 +1110,26 @@ The blocking errors caught across sessions were:
    Both `deck-labels.ts` (axis labels) and `render-controls.ts` (dim dropdowns + toggle legends) import from here.
    Add new dim-meta there,
    not in either consumer.
-- **Top-N name labels**:
+- Top-N name labels:
    currently ranks by `daysSinceLastCommitOrNull` descending (oldest first).
    Subject to refinement once the audit-target scoring is formalised;
    could be a weighted score across staleness + small size + non-TS + low downloads.
-- **Failed probes**:
+- Failed probes:
    `failedProbe` leaves resolvedVersion,
    isLeaf,
    weeklyDownloads,
    installSizeBytes,
    packageAgeDays,
-   runtimeDepCount and transitiveDepCount absent and sets
-   `unknownReason: 'fetch-failed'`,
+   runtimeDepCount and transitiveDepCount absent and sets `unknownReason: 'fetch-failed'`,
    so the verdict names the failure and the tooltip shows no measured zeros;
    `partitionProbes` routes probes with any `unknownReason` to the unknown bucket.
-- **Linguist `bytes(TypeScript) / sum(bytes)` is whole-repo**:
+- Linguist `bytes(TypeScript) / sum(bytes)` is whole-repo:
    monorepo-housed packages (`repository.directory` set) intentionally return `null` for `tsRatioOrNull` and
    `sourceBytesOrNull`:
    the viz must place these in the Unknown cluster region,
    not silently coerce to 0.
    This is already the case.
-- **`oxlint-disable-next-line` placement**:
+- `oxlint-disable-next-line` placement:
    must be on the line directly before the violation.
    If the violation spans multiple lines (e.g. a multi-line cast),
    extract the expression to a single-line `const` first and put the disable comment on the line directly above that.

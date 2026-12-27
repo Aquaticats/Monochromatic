@@ -227,17 +227,17 @@ taskset --cpu-list 0 cargo test --locked --offline --features test-only-switches
 
 ## What does not work, and why it is not the mend
 
-- **A longer ceiling,
-  or more tries of the whole commit.**
+- A longer ceiling,
+  or more tries of the whole commit.
   The refusal comes before anything was decided,
   so a longer wait cannot change it,
   and the project's rule is that a commit never fails,
   which a retry does not by itself deliver.
-- **Answering a folder that cannot be made as if it had been made.**
+- Answering a folder that cannot be made as if it had been made.
   That would land a commit whose landing record could not be written,
   and a withdrawal would then find no decision to respect.
-- **Removing the record's folder on a timer,
-  or making it on every request.**
+- Removing the record's folder on a timer,
+  or making it on every request.
   Every request that made it would hide a real removal,
   and the cheapest repair is the one write that met the absence.
 

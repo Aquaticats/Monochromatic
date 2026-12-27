@@ -4,8 +4,7 @@ A record of 2026-12-24,
 kept as the investigating agent wrote it.
 Written by a Pi run on the writer pool,
 asked for by the Claude Code session "CI setup coverage and rule enforcement".
-What is done about it stands in
-[the CI defect register](../handover/ci-defects-and-the-work-that-fixes-them.md).
+What is done about it stands in [the CI defect register](../handover/ci-defects-and-the-work-that-fixes-them.md).
 Scratch files it names are gone.
 A correction by the session:
 the first attempt lost its runner after 15 minutes,

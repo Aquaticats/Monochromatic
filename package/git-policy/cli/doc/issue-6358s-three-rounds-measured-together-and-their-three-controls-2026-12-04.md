@@ -127,7 +127,7 @@ The old folder is untouched.
 Two changes are made to the copy,
 and nothing else:
 
-- **A second wrapper arm.**
+- A second wrapper arm.
   One paired round now takes three arms of the same change set:
   real Git,
   the wrapper built from main's tip (`--binary`),
@@ -137,7 +137,7 @@ and nothing else:
   The two binaries were the old harness's one argument and one loop;
   the old harness measured one wrapper,
   so a before-and-after of two trees in one round could not be run there.
-- **A rotating order.**
+- A rotating order.
   `paired_order` takes each of the three arms once and moves which one goes first by the round number,
   so each arm leads one round in three.
   The old harness ran real Git first in every round,
@@ -195,20 +195,20 @@ and it is reported as rounds inside of rounds run.
 
 ### `edits-20000`
 
-- **main over real Git:
+- main over real Git:
   2.3506,
-  2.2542 to 2.3769.**
+  2.2542 to 2.3769.
 - **main over the tree before:
   0.5755,
   0.5666 to 0.5848**,
   which is the three merges taking 42.4 to 43.3 percent of the commit's time away,
   far outside every band below.
-- **the tree before over real Git:
+- the tree before over real Git:
   4.0625,
-  3.9730 to 4.1094.**
-- **the spread of one arm against itself:
+  3.9730 to 4.1094.
+- the spread of one arm against itself:
   0.9970,
-  0.9827 to 1.0103.**
+  0.9827 to 1.0103.
 - **the rule:
   6 of 6 rounds inside it**,
   where the same shape on the tree before is 0 of 6.
@@ -220,19 +220,19 @@ and it is reported as rounds inside of rounds run.
 
 ### `new-files-20000`
 
-- **main over real Git:
+- main over real Git:
   2.3998,
-  2.3611 to 2.4812.**
+  2.3611 to 2.4812.
 - **main over the tree before:
   0.5125,
   0.5115 to 0.5307**,
   so the three merges took 46.9 to 48.9 percent of the time away.
-- **the tree before over real Git:
+- the tree before over real Git:
   4.6658,
-  4.6154 to 4.7154.**
-- **the spread of one arm against itself:
+  4.6154 to 4.7154.
+- the spread of one arm against itself:
   0.9971,
-  0.9920 to 1.0021.**
+  0.9920 to 1.0021.
 - **the rule:
   6 of 6 rounds inside it**,
   where the tree before is 0 of 6.
@@ -243,19 +243,19 @@ and it is reported as rounds inside of rounds run.
 
 ### `corrections-10000`
 
-- **main over real Git:
+- main over real Git:
   5.1183,
-  5.0284 to 5.2971.**
+  5.0284 to 5.2971.
 - **main over the tree before:
   0.7330,
   0.7235 to 0.7399**,
   so the three merges took 26.0 to 27.7 percent of the time away and left the shape outside the rule.
-- **the tree before over real Git:
+- the tree before over real Git:
   7.0157,
-  6.8673 to 7.1589.**
-- **the spread of one arm against itself:
+  6.8673 to 7.1589.
+- the spread of one arm against itself:
   1.0018,
-  0.9895 to 1.0125.**
+  0.9895 to 1.0125.
 - **the rule:
   0 of 6 rounds inside it**,
   and 0 of 6 on the tree before.
@@ -270,16 +270,16 @@ and it is reported as rounds inside of rounds run.
 
 ### `commit-a-4096`
 
-- **main over real Git:
+- main over real Git:
   1.7075,
-  1.2870 to 1.8069.**
+  1.2870 to 1.8069.
 - **main over the tree before:
   0.4917,
   0.4772 to 0.5187**,
   so the three merges took 48.1 to 52.3 percent away.
-- **the tree before over real Git:
+- the tree before over real Git:
   3.4492,
-  2.6774 to 3.5944.**
+  2.6774 to 3.5944.
 - **the spread of one arm against itself:
   1.0238,
   0.9979 to 1.1705**,
@@ -297,18 +297,18 @@ and it is reported as rounds inside of rounds run.
 
 ### `corrections-20000`, the positive control
 
-- **main over real Git:
+- main over real Git:
   5.5220,
-  5.4249 to 5.7078.**
-- **main over the tree before:
+  5.4249 to 5.7078.
+- main over the tree before:
   0.7310,
-  0.7100 to 0.7443.**
-- **the tree before over real Git:
+  0.7100 to 0.7443.
+- the tree before over real Git:
   7.6204,
-  7.4891 to 7.6738.**
-- **the spread of one arm against itself:
+  7.4891 to 7.6738.
+- the spread of one arm against itself:
   0.9981,
-  0.9903 to 1.0034.**
+  0.9903 to 1.0034.
 - **the rule:
   0 of 6 rounds inside it**,
   0 of 6 before.
@@ -381,8 +381,8 @@ Every other Git start is small:
 `git diff-index` 34.5,
 `git commit` 71.5.
 
-**The largest step is the `git add` that stages the 10,000 named paths into the private index,
-at 2,993.0 ms,**
+The largest step is the `git add` that stages the 10,000 named paths into the private index,
+at 2,993.0 ms,
 run by `stage_named_files` in `src/native/commit/commit_selection_staging.rs:327`,
 whose words are set at `:334`,
 `["add", "--pathspec-from-file=-", "--pathspec-file-nul"]`.
@@ -396,7 +396,7 @@ That reading of the record is mine;
 the record names the two starts and their figures,
 and no round has yet measured the mended shape.
 
-**What would have to be true for the shape to come inside the rule:**
+What would have to be true for the shape to come inside the rule:
 the added time must fall below 5,000.0 ms,
 which is 2,504.5 to 2,673.8 ms of the 7,543.0 gone.
 The staging start alone is 2,993.0 ms,
@@ -437,13 +437,13 @@ The preparation's parts:
   `stagedDeletions` 63.5,
   `changes` 27.0.
 
-**The largest step is again the `git add` of the named paths,
-at 5,627.5 ms,**
+The largest step is again the `git add` of the named paths,
+at 5,627.5 ms,
 at `src/native/commit/commit_selection_staging.rs:334`,
 and the second is `git hash-object` at 2,667.5 ms,
 at `src/native/commit/private_index_stage.rs:243`.
 
-**What would have to be true for it to come inside the rule:**
+What would have to be true for it to come inside the rule:
 8,418.0 to 9,321.4 ms must go.
 The two Git starts together are 8,295.0 ms,
 which is short of the smallest shortfall,
@@ -504,14 +504,14 @@ a copy edited after the record and before the install is kept as the person wrot
 `WorktreeFileState::Conflict => {` at `src/native/worktree/worktree_completion.rs:238`,
 with `result.conflicted.push(record.path.clone());` at `:249`.
 
-**The fault,
-as an uncommitted edit on the rented machine:**
+The fault,
+as an uncommitted edit on the rented machine:
 that one push is deleted,
 so the sentence is still said and the list of changed copies stays empty.
 The smallest change that compiles:
 the arm keeps its `warn` and drops the three words that report the path.
 
-**Red:**
+Red:
 
 ```text
 FAIL [   0.028s] (1/1) monochromatic-git-policy-cli worktree::worktree_completion::tests::the_guard_keeps_a_copy_edited_between_the_record_and_the_install
@@ -529,7 +529,7 @@ The file was restored after the run and the log names both digests:
 Kept log:
 `control-2026-12-04-the-guard-with-its-conflict-arm-gone.red.txt`.
 
-**Green without the fault:**
+Green without the fault:
 `PASS [   0.033s] ( 8/11) monochromatic-git-policy-cli worktree::worktree_completion::tests::the_guard_keeps_a_copy_edited_between_the_record_and_the_install`,
 in the whole module's run,
 `Summary [   0.164s] 11 tests run: 11 passed, 12574 skipped`.
@@ -555,13 +555,13 @@ not a recovery failure:
 `Err(error) if is_conflict_error(&error) => return Ok(WorktreeFileState::Conflict),`
 at `src/native/worktree/worktree_completion_file_inspection.rs:300`.
 
-**The fault,
-as an uncommitted edit on the rented machine:**
+The fault,
+as an uncommitted edit on the rented machine:
 that one line is deleted,
 so a missing,
 linked or wrong-kind copy raises an error out of the inspection instead of being one of its answers.
 
-**Red:**
+Red:
 
 ```text
 FAIL [   0.056s] (1/1) monochromatic-git-policy-cli worktree::worktree_completion::tests::each_state_a_corrected_copy_can_be_in_is_judged_and_reported
@@ -574,7 +574,7 @@ The file was restored and the log names both digests.
 Kept log:
 `control-2026-12-04-the-states-with-the-conflict-mapping-gone.red.txt`.
 
-**Green without the fault:**
+Green without the fault:
 `PASS [   0.065s] (10/11) monochromatic-git-policy-cli worktree::worktree_completion::tests::each_state_a_corrected_copy_can_be_in_is_judged_and_reported`,
 in the same module run,
 `11 tests run: 11 passed`.
@@ -609,7 +609,7 @@ The first is the one the brief asks for:
 
 The second is added because the first cannot be shown red,
 and the reason is measured:
-**Git 2.56.1 does not refuse an index whose trailer is the wrong digest.**
+Git 2.56.1 does not refuse an index whose trailer is the wrong digest.
 On the rented machine’s own Git:
 
 - a SHA-256 index whose last 32 bytes are zero bytes was listed by `git ls-files --stage` with status 0;

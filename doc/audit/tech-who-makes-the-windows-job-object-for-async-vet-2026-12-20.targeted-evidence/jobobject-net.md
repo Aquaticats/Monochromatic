@@ -14,8 +14,7 @@ Only the project declares work complete (rule `SGO`).
   default branch `master`,
   commit `2463738a0dc16a378389f8d7040945eedb1eb3dc`,
   commit date 2015-05-01T11:44:33+02:00,
-  assembly version `1.0.0.0` from
-  `JobObject.Net/Properties/AssemblyInfo.cs:35-36`.
+  assembly version `1.0.0.0` from `JobObject.Net/Properties/AssemblyInfo.cs:35-36`.
   The repository has no tags,
   no GitHub releases and no published NuGet package.
 - Governing skill:
@@ -26,8 +25,7 @@ Only the project declares work complete (rule `SGO`).
 - Required design:
   [`async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md`](../planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md),
   sections `When a prompt starts and ends` and `How it is built`;
-  hard constraints H1 to H5 come from the vet report section
-  `Context and hard constraints`.
+  hard constraints H1 to H5 come from the vet report section `Context and hard constraints`.
 - Base category:
   inspectable open-source local technology.
 - Overlays:
@@ -69,8 +67,7 @@ Only the project declares work complete (rule `SGO`).
   comments,
   reviews and forks;
   queried NuGet flat-container and search endpoints for a published package;
-  read Microsoft Learn pages on
-  `.NET Framework compatibility mode`,
+  read Microsoft Learn pages on `.NET Framework compatibility mode`,
   `.NET Framework technologies unavailable on .NET`,
   PowerShell 7.x differences from Windows PowerShell
   and `Add-Type`;
@@ -94,8 +91,7 @@ Only the project declares work complete (rule `SGO`).
   adding processes to them and managing their limits,
   used by Stormancer for resource limits
   (`README.md:3-5`).
-- Repository metadata from
-  `GET https://api.github.com/repos/jmderuty/JobObject.Net` on 2026-12-20:
+- Repository metadata from `GET https://api.github.com/repos/jmderuty/JobObject.Net` on 2026-12-20:
   created 2015-04-24T09:42:41Z,
   not archived,
   disabled false,
@@ -108,8 +104,7 @@ Only the project declares work complete (rule `SGO`).
   only `master` at commit `2463738a0dc16a378389f8d7040945eedb1eb3dc`.
   Tags and releases APIs returned no entries.
 - Commit history:
-  `GET https://api.github.com/repos/jmderuty/JobObject.Net/commits` lists commits
-  from `d728a9f22840` on 2015-04-24 to
+  `GET https://api.github.com/repos/jmderuty/JobObject.Net/commits` lists commits from `d728a9f22840` on 2015-04-24 to
   `2463738a0dc1` on 2015-05-01T09:44:33Z,
   all authored by Jean-Michel Deruty.
   The default-branch head is the commit recorded in the vet report.
@@ -119,26 +114,18 @@ Only the project declares work complete (rule `SGO`).
   No `NOTICE` file and no copyright header in the C# source files was found;
   `AssemblyInfo.cs:13` carries `Copyright © 2015`.
 - Source checksums read from the clone:
-  - `JobObject.Net/Job.cs` SHA-256
-    `dc35c2f91545e6fa7ef93e45b61684935236580c28c494281dd8232cd1cdd861`;
-  - `JobObject.Net/Process.cs` SHA-256
-    `0cda4491759a09d56947c100b0707a79da56e57a3cc12e83f5f31de971ee11cc`;
-  - `JobObject.Net/Interop.cs` SHA-256
-    `a9da4520c67d9adaf8ef6bc0c4b87b6bd04d09957e75f9619c0f4123104d3786`;
-  - `JobObject.Net/JobObject.Net.csproj` SHA-256
-    `c95a9407a54b423eecebac19636155b1b71ee58e835918c23df53ecd303402ad`;
+  - `JobObject.Net/Job.cs` SHA-256 `dc35c2f91545e6fa7ef93e45b61684935236580c28c494281dd8232cd1cdd861`;
+  - `JobObject.Net/Process.cs` SHA-256 `0cda4491759a09d56947c100b0707a79da56e57a3cc12e83f5f31de971ee11cc`;
+  - `JobObject.Net/Interop.cs` SHA-256 `a9da4520c67d9adaf8ef6bc0c4b87b6bd04d09957e75f9619c0f4123104d3786`;
+  - `JobObject.Net/JobObject.Net.csproj` SHA-256 `c95a9407a54b423eecebac19636155b1b71ee58e835918c23df53ecd303402ad`;
   - `JobObject.Net/Properties/AssemblyInfo.cs` SHA-256
     `55f231e27704c421c787870796551167de82644348a728c7915b47f061f4f3b6`;
-  - `README.md` SHA-256
-    `e282086554d7bed7549cd8f62618d23750a1fd015042ffb1266a57f322be9f58`.
+  - `README.md` SHA-256 `e282086554d7bed7549cd8f62618d23750a1fd015042ffb1266a57f322be9f58`.
 - Published package:
-  NuGet flat-container endpoints for
-  `jobobject.net`,
+  NuGet flat-container endpoints for `jobobject.net`,
   `jobobject-net`,
-  `stormancer.jobobject.net` and `stormancer.jobmanagement`
-  returned HTTP 404 on 2026-12-20;
-  a NuGet search for `JobObject.Net` returned other packages and no package
-  from `jmderuty`.
+  `stormancer.jobobject.net` and `stormancer.jobmanagement` returned HTTP 404 on 2026-12-20;
+  a NuGet search for `JobObject.Net` returned other packages and no package from `jmderuty`.
   The source repository is the only distribution found,
   and it commits no prebuilt binary.
 - Provenance assessment:
@@ -149,16 +136,13 @@ Only the project declares work complete (rule `SGO`).
 
 - Licence:
   Apache-2.0 by the repository `LICENSE` file and GitHub licence detection.
-  Apache-2.0 is compatible with the repository's `LGPL-3.0-or-later`
-  licence for hard constraint H4.
+  Apache-2.0 is compatible with the repository's `LGPL-3.0-or-later` licence for hard constraint H4.
 - Project format:
   `JobObject.Net/JobObject.Net.csproj` is an old-style non-SDK MSBuild project;
-  it declares `ToolsVersion="14.0"` and imports
-  `Microsoft.CSharp.targets`
+  it declares `ToolsVersion="14.0"` and imports `Microsoft.CSharp.targets`
   (`JobObject.Net/JobObject.Net.csproj:2,47`).
 - Framework references:
-  `JobObject.Net/JobObject.Net.csproj:32-40` references only framework assemblies
-  `System`,
+  `JobObject.Net/JobObject.Net.csproj:32-40` references only framework assemblies `System`,
   `System.Core`,
   `System.Xml.Linq`,
   `System.Data.DataSetExtensions`,
@@ -182,8 +166,7 @@ Only the project declares work complete (rule `SGO`).
 - Build scripts and artifacts:
   no `build.rs`,
   no MSBuild custom target in effect
-  (the `<Target Name="BeforeBuild">` and `AfterBuild` blocks are commented out
-  in the project files),
+  (the `<Target Name="BeforeBuild">` and `AfterBuild` blocks are commented out in the project files),
   no `packages.config`,
   no `.nupkg` or binary in the repository.
 - Same-author packages:
@@ -196,16 +179,14 @@ Only the project declares work complete (rule `SGO`).
   `https://github.com/jmderuty/JobObject.Net/tree/2463738a0dc16a378389f8d7040945eedb1eb3dc`;
   sources read at commit `2463738a0dc16a378389f8d7040945eedb1eb3dc`.
 - Job creation:
-  `Job()` calls `CreateJobObject(IntPtr.Zero, null)` and then
-  `UpdateMemoryLimit(null, null, null)`
+  `Job()` calls `CreateJobObject(IntPtr.Zero, null)` and then `UpdateMemoryLimit(null, null, null)`
   (`JobObject.Net/Job.cs:36-42`).
   `CreateJobObject` is declared with `CharSet = CharSet.Unicode`
   and no `ExactSpelling`,
   so the default name mangling resolves `CreateJobObjectW`
   (`JobObject.Net/Job.cs:24-25`).
 - Kill-on-close intent and the value-type copy defect:
-  `UpdateMemoryLimit` creates a local `flags` value starting with
-  `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`,
+  `UpdateMemoryLimit` creates a local `flags` value starting with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`,
   creates `basicLimits` as a struct,
   copies it into `extendedInfo.BasicLimitInformation` in an object initializer,
   and only later sets `basicLimits.LimitFlags`.
@@ -280,14 +261,12 @@ Only the project declares work complete (rule `SGO`).
 - Because `JOBOBJECT_BASIC_LIMIT_INFORMATION` is a struct,
   `BasicLimitInformation = basicLimits` at `Job.cs:50` copies the zeroed struct
   before `basicLimits.LimitFlags` is assigned at `Job.cs:68`.
-  The `extendedInfo` passed to `SetInformationJobObject` at `Job.cs:74`
-  therefore carries `LimitFlags == 0`,
+  The `extendedInfo` passed to `SetInformationJobObject` at `Job.cs:74` therefore carries `LimitFlags == 0`,
   and the working-set fields set after the copy are also not copied back.
   `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` is named at `Job.cs:46` and `Job.cs:163`
   but is never set in the structure sent to Win32 by the recorded commit.
 - Assignment:
-  `AddProcess(IntPtr processHandle)` returns the raw result of
-  `AssignProcessToJobObject(handle, processHandle)`.
+  `AddProcess(IntPtr processHandle)` returns the raw result of `AssignProcessToJobObject(handle, processHandle)`.
   Overloads accept a PID or a `System.Diagnostics.Process`
   and pass its handle:
 
@@ -319,12 +298,10 @@ Only the project declares work complete (rule `SGO`).
   `Dispose` and `Close` call `Interop.CloseHandle(handle)`
   and set the handle to zero (`Job.cs:106-127`).
   No `TerminateJobObject` call exists anywhere in the repository;
-  a search for
-  `TerminateJobObject`,
+  a search for `TerminateJobObject`,
   `GetCurrentProcess`,
   `PROC_THREAD_ATTRIBUTE_JOB_LIST`,
-  `STARTUPINFOEX` and `JOB_OBJECT_LIMIT_BREAKAWAY`
-  found no match.
+  `STARTUPINFOEX` and `JOB_OBJECT_LIMIT_BREAKAWAY` found no match.
   There is also no `GetLastError` check on `CreateJobObject`,
   no `SetLastError = true` on `CreateJobObject` or `SetInformationJobObject`,
   and no check that the created handle is non-zero
@@ -337,8 +314,7 @@ Only the project declares work complete (rule `SGO`).
   the library exposes no dedicated current-process helper
   and `Interop.cs` declares only `CloseHandle`.
   `ProcessFactory.CreateProcess` does not assign anything itself;
-  it starts a child with
-  `CREATE_BREAKAWAY_FROM_JOB | CREATE_NO_WINDOW`,
+  it starts a child with `CREATE_BREAKAWAY_FROM_JOB | CREATE_NO_WINDOW`,
   returns a `Process` by PID and leaves assignment to the caller:
 
 ```csharp
@@ -375,18 +351,14 @@ Only the project declares work complete (rule `SGO`).
 ```
 
 - The child is created without `CREATE_SUSPENDED`
-  (`CREATE_SUSPENDED` at `Job.cs:10` is declared but unused)
-  and runs before the caller calls `AddProcess`,
+  (`CREATE_SUSPENDED` at `Job.cs:10` is declared but unused) and runs before the caller calls `AddProcess`,
   so a descendant created in that window is outside the job.
-  The factory is aimed at children that must break away from a job the
-  caller already runs in (`README.md:5`,
+  The factory is aimed at children that must break away from a job the caller already runs in (`README.md:5`,
   `Process.cs:11-13`),
   not at assigning the caller.
 - Effect at prompt end and host exit:
-  because the recorded source never applies
-  `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`,
-  closing the job handle at `Job.cs:125` does not terminate processes
-  associated with the job,
+  because the recorded source never applies `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`,
+  closing the job handle at `Job.cs:125` does not terminate processes associated with the job,
   and the library has no `TerminateJobObject` path.
   The tree-ending behaviour needed by H2 and H1 is absent from the source.
 - Independent corroboration:
@@ -400,8 +372,7 @@ Only the project declares work complete (rule `SGO`).
 In UpdateMemoryLimit, extendedInfo.BasicLimitInformation was getting set before the fields were assigned, so none of the BasicLimitInformation fields had any effect.
 ```
 
-- The pull request files API shows the patch moves
-  `extendedInfo.BasicLimitInformation = basicLimits;` after
+- The pull request files API shows the patch moves `extendedInfo.BasicLimitInformation = basicLimits;` after
   `basicLimits.LimitFlags = (uint)flags;`
   and also changes the structs to classes.
   Pull request `#1` is still open and unmerged,
@@ -423,13 +394,10 @@ Clearly, this pull request is relevant in my experience: https://github.com/jmde
 ## .NET target and PowerShell 7.7 loadability
 
 - Target framework from the project files:
-  all three project files use
-  `<TargetFrameworkVersion>v4.5</TargetFrameworkVersion>`:
+  all three project files use `<TargetFrameworkVersion>v4.5</TargetFrameworkVersion>`:
   `JobObject.Net/JobObject.Net.csproj:12`,
-  `JobObject.Test/JobObject.Test.csproj:12` and
-  `JobObject.Test.ChildProcess/JobObject.Test.ChildProcess.csproj:12`.
-  The library project declares `<OutputType>Library</OutputType>`
-  at `JobObject.Net/JobObject.Net.csproj:8`.
+  `JobObject.Test/JobObject.Test.csproj:12` and `JobObject.Test.ChildProcess/JobObject.Test.ChildProcess.csproj:12`.
+  The library project declares `<OutputType>Library</OutputType>` at `JobObject.Net/JobObject.Net.csproj:8`.
 - Project excerpt:
 
 ```xml
@@ -451,8 +419,7 @@ Clearly, this pull request is relevant in my experience: https://github.com/jmde
 ```
 
 - The test and child-process projects also target `v4.5`,
-  and both `App.config` files declare
-  `<supportedRuntime version="v4.0" sku=".NETFramework,Version=v4.5" />`.
+  and both `App.config` files declare `<supportedRuntime version="v4.0" sku=".NETFramework,Version=v4.5" />`.
 - The own project files therefore target only .NET Framework 4.5,
   an old-style non-SDK library assembly,
   and declare no `netstandard`,
@@ -460,27 +427,20 @@ Clearly, this pull request is relevant in my experience: https://github.com/jmde
   no `TargetFrameworks` multi-targeting,
   no SDK attribute and no `Directory.Build.props`.
 - PowerShell 7.7 runtime:
-  Microsoft Learn
-  `Differences between Windows PowerShell 5.1 and PowerShell 7.x`
+  Microsoft Learn `Differences between Windows PowerShell 5.1 and PowerShell 7.x`
   states "PowerShell 7.7 - Built on .NET 11.0.100-preview.4"
   (<https://learn.microsoft.com/en-us/powershell/scripting/whats-new/differences-from-windows-powershell>).
 - .NET Framework compatibility:
-  Microsoft Learn
-  `Analyze your dependencies to port code from .NET Framework to .NET`
-  states that starting with .NET Standard 2.0 the .NET Framework compatibility
-  mode was introduced,
-  that it "allows .NET Standard and .NET Core projects to reference .NET
-  Framework libraries",
-  and that "Referencing .NET Framework libraries doesn't work for all
-  projects,
+  Microsoft Learn `Analyze your dependencies to port code from .NET Framework to .NET`
+  states that starting with .NET Standard 2.0 the .NET Framework compatibility mode was introduced,
+  that it "allows .NET Standard and .NET Core projects to reference .NET Framework libraries",
+  and that "Referencing .NET Framework libraries doesn't work for all projects,
   such as if the library uses Windows Presentation Foundation (WPF) APIs"
   (<https://learn.microsoft.com/en-us/dotnet/core/porting/third-party-deps>).
   The same PowerShell article says that with .NET Standard 2.0 PowerShell can
   load many traditional Windows PowerShell modules without modification.
 - Unavailable technology check:
-  Microsoft Learn
-  `.NET Framework technologies unavailable on .NET`
-  lists AppDomains,
+  Microsoft Learn `.NET Framework technologies unavailable on .NET` lists AppDomains,
   remoting,
   code access security,
   security transparency,
@@ -494,8 +454,7 @@ Clearly, this pull request is relevant in my experience: https://github.com/jmde
   `Marshal`,
   basic BCL types and `kernel32.dll` P/Invoke calls.
 - Loadability assessment:
-  PowerShell 7.7 runs on .NET 11 and its `Add-Type -Path` can load an assembly
-  from a path;
+  PowerShell 7.7 runs on .NET 11 and its `Add-Type -Path` can load an assembly from a path;
   under .NET Framework compatibility mode the .NET Framework 4.5 class library
   has an API surface available on .NET 11 and no listed unavailable technology,
   so it is loadable in principle by PowerShell 7.7 on Windows x64.
@@ -503,66 +462,56 @@ Clearly, this pull request is relevant in my experience: https://github.com/jmde
   not an executed load;
   the project itself provides no modern target and no compatibility evidence,
   and `Add-Type` and Windows runtime loading were not run by this record.
-  The hard-gate outcome does not turn on loadability because H1 and H2 fail in
-  the source regardless.
+  The hard-gate outcome does not turn on loadability because H1 and H2 fail in the source regardless.
 
 ## Tests and CI
 
 - Test project:
   `JobObject.Test/JobObject.Test.csproj` is a console executable
   (`<OutputType>Exe</OutputType>`,
-  `TargetFrameworkVersion v4.5`)
-  referencing `JobObject.Net`.
+  `TargetFrameworkVersion v4.5`) referencing `JobObject.Net`.
 - `JobObject.Test/Program.cs:12-22` creates a `Job`,
   starts `JobObject.Test.ChildProcess.exe` through `ProcessFactory.CreateProcess`,
   calls `job.AddProcess(prc)` and then blocks on `Console.Read()`.
   It has no assertions,
   no pass or fail condition,
   no test framework package and no automated runner.
-- `JobObject.Test.ChildProcess/Program.cs:11-14` only calls
-  `System.Diagnostics.Debugger.Launch()`.
+- `JobObject.Test.ChildProcess/Program.cs:11-14` only calls `System.Diagnostics.Debugger.Launch()`.
 - `JobObject.Net/Properties/AssemblyInfo.cs:37-38` carries
-  `InternalsVisibleTo` for assemblies named `JobObject.Net.Tests` and
-  `JobObject.Net.Explorables`,
+  `InternalsVisibleTo` for assemblies named `JobObject.Net.Tests` and `JobObject.Net.Explorables`,
   but no such project exists in the repository tree.
 - CI:
   the clone has no `.github` directory or workflow file;
-  `GET https://api.github.com/repos/jmderuty/JobObject.Net/contents/.github`
-  returned HTTP 404 on 2026-12-20.
+  `GET https://api.github.com/repos/jmderuty/JobObject.Net/contents/.github` returned HTTP 404 on 2026-12-20.
   No CI configuration of another hosting system was found in the tree.
 - Fuzzing,
   mutation and coverage:
   none found in the repository.
 - Read outcome:
-  the repository contains a manual console demonstration and a debugger-launch
-  child,
+  the repository contains a manual console demonstration and a debugger-launch child,
   not an automated test suite,
   and no Windows CI gate.
 
 ## Maintenance audit
 
 - Tracker sample:
-  `GET /repos/jmderuty/JobObject.Net/issues?state=all&per_page=100` returned
-  issue records `#1` and `#2`.
+  `GET /repos/jmderuty/JobObject.Net/issues?state=all&per_page=100` returned issue records `#1` and `#2`.
   `#1` is the pull request `#1` mirrored as an issue;
   `#2` is the only non-pull-request issue.
   Both are open.
 - Last 12 months:
-  `GET /repos/jmderuty/JobObject.Net/issues?state=all&since=2025-12-20T00:00:00Z`
-  returned no entries;
+  `GET /repos/jmderuty/JobObject.Net/issues?state=all&since=2025-12-20T00:00:00Z` returned no entries;
   there are no issues or pull requests created or updated in the last 12 months.
 - Issue sample and maintainer actions:
   issue `#2` (`Current master fails, gcnagel's master works`,
-  opened 2018-10-25
-  by `fidergo-stephane-gourichon`) has no comments,
+  opened 2018-10-25 by `fidergo-stephane-gourichon`) has no comments,
   no labels,
   no assignees,
   no milestone and no maintainer action.
 - Pull-request sample:
   pull request `#1` (`Fix pass by value issue`,
   opened 2015-12-10 by `gcnagel`,
-  head commit `ec54170ce5065ea5f9be14211ba5f729a9ec2010`)
-  has no comments,
+  head commit `ec54170ce5065ea5f9be14211ba5f729a9ec2010`) has no comments,
   no review comments,
   no reviews,
   no labels,
@@ -585,8 +534,7 @@ Clearly, this pull request is relevant in my experience: https://github.com/jmde
   There is no maintenance merge that reached a release.
 - Abandonment evidence:
   the default-branch head is the 2015-05-01 commit,
-  the recorded `pushed_at` is 2015-12-10T02:19:16Z while the only branch head
-  remains the 2015-05-01 commit,
+  the recorded `pushed_at` is 2015-12-10T02:19:16Z while the only branch head remains the 2015-05-01 commit,
   the unmerged fix pull request has remained open since 2015-12-10,
   and the bug report has remained unanswered since 2018-10-25.
 - Classification:
@@ -610,26 +558,20 @@ Clearly, this pull request is relevant in my experience: https://github.com/jmde
   The constructor creates a job object (`JobObject.Net/Job.cs:38`),
   and the class names `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`
   (`JobObject.Net/Job.cs:46,163`),
-  but `UpdateMemoryLimit` copies the zeroed value-type
-  `JOBOBJECT_BASIC_LIMIT_INFORMATION` into `extendedInfo` at
-  `JobObject.Net/Job.cs:50` before setting `LimitFlags` at
-  `JobObject.Net/Job.cs:68`,
-  and passes `extendedInfo` to `SetInformationJobObject` at
-  `JobObject.Net/Job.cs:74`.
+  but `UpdateMemoryLimit` copies the zeroed value-type `JOBOBJECT_BASIC_LIMIT_INFORMATION` into `extendedInfo` at
+  `JobObject.Net/Job.cs:50` before setting `LimitFlags` at `JobObject.Net/Job.cs:68`,
+  and passes `extendedInfo` to `SetInformationJobObject` at `JobObject.Net/Job.cs:74`.
   The limit flags sent to Win32 are therefore zero,
-  so closing the job handle at `JobObject.Net/Job.cs:125` does not terminate
-  processes associated with the job.
+  so closing the job handle at `JobObject.Net/Job.cs:125` does not terminate processes associated with the job.
   The library has no `TerminateJobObject` call,
   so H2 (one job object that ends its processes when closed) is not met,
-  and H1 (worker and descendants end when the prompt ends and when the
-  PowerShell host exits or is killed) is not met.
+  and H1 (worker and descendants end when the prompt ends and when the PowerShell host exits or is killed) is not met.
   An unmerged 2015 pull request fixes the pass-by-value defect,
   and an open issue reports the master failure and the fix,
   corroborating the source defect.
 - Category fit:
   pass.
-  The candidate is an inspectable C# .NET class library a PowerShell 7 hook
-  could load in principle,
+  The candidate is an inspectable C# .NET class library a PowerShell 7 hook could load in principle,
   not a Rust crate for the worker.
 - Licence and provenance at H4:
   pass.
@@ -637,16 +579,14 @@ Clearly, this pull request is relevant in my experience: https://github.com/jmde
   the source is inspectable,
   and no prebuilt artifact exists.
 - Required platform:
-  the API surface is Windows-only by P/Invoke and .NET Framework 4.5 by project
-  file;
+  the API surface is Windows-only by P/Invoke and .NET Framework 4.5 by project file;
   PowerShell 7.7 loadability under .NET 11 compatibility mode is expected from
   the source and Microsoft documentation but was not executed.
 - Constraints H3 and H5:
   not reached as deciding gates because H1 and H2 fail.
   The library provides no pipe watcher,
   no prompt lifecycle and no worker or result output handling,
-  and its `ProcessFactory` starts an unsuspended breakaway child before the
-  caller assigns it.
+  and its `ProcessFactory` starts an unsuspended breakaway child before the caller assigns it.
 - Score:
   not applicable;
   no finalist validation or scoring ran.
@@ -662,22 +602,18 @@ Clearly, this pull request is relevant in my experience: https://github.com/jmde
   The external execution gate is not passed;
   no execution manifest was needed for read-only source and API reads.
 - No Windows guest was started by this run.
-  Claims about job object close behaviour rest on the Win32 semantics cited in
-  the vet report and on the source defect,
+  Claims about job object close behaviour rest on the Win32 semantics cited in the vet report and on the source defect,
   and the GitHub issues are independent user reports,
   not runs by this record.
 - PowerShell 7.7 loading of the .NET Framework 4.5 assembly was not executed.
   The loadability statement rests on the project files,
-  the Microsoft Learn pages cited in section
-  `.NET target and PowerShell 7.7 loadability`,
+  the Microsoft Learn pages cited in section `.NET target and PowerShell 7.7 loadability`,
   and the source API surface.
 - The clone is shallow and lives under the run scratch folder and expires;
-  every citation names the upstream repository path and commit instead of a
-  scratch path.
+  every citation names the upstream repository path and commit instead of a scratch path.
 - Source file hashes cover the files cited in this record;
   the rest of the tree was read without recording separate hashes.
 - The GitHub API does not expose a NuGet publish record;
-  the NuGet flat-container and search reads on 2026-12-20 found no package
-  from this repository.
+  the NuGet flat-container and search reads on 2026-12-20 found no package from this repository.
 - No second-vendor or second-agent reviewer checked this record.
   It is unapproved and non-final.

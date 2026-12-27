@@ -10,20 +10,20 @@ The Windows firewall pop-up runs on Windows only and is not covered.
 
 ## What to use when
 
-- **See or drive a built app:**
+- See or drive a built app:
   the repository's nested Wayland session,
   the first and normal way.
-- **Keep a check of what a window does:**
+- Keep a check of what a window does:
   a test on Slint's testing backend,
   run by the package's `test` task,
   for callbacks,
   models and layout.
-- **Keep a check of the built app as a user meets it:**
+- Keep a check of the built app as a user meets it:
   a test that starts a nested session itself.
-- **Check or draw markup:**
+- Check or draw markup:
   `slint-viewer`,
   with a component's default values.
-- **Reach an element itself:**
+- Reach an element itself:
   Slint's MCP server,
   inside the nested session,
   for an element's id or value and for actions on it.
@@ -200,17 +200,17 @@ typing its path:
 Build the app,
 then put its binary after `--` in the command that starts the session.
 
-- **Browser selector:**
+- Browser selector:
   binary `package/browser-selector/desktop-app/target/debug/monochromatic-browser-selector`,
   followed by a link such as `https://example.test/page`.
   Choosing a browser in it starts the real browser,
   which goes to the network,
   so only look.
-- **Terminal:**
+- Terminal:
   binary `package/terminal/app/target/debug/monochromatic-terminal`,
   with `SHELL=/bin/sh` added to the `env` command so that your own shell is not started.
   Its second task puts `libghostty-vt` where the binary looks for it.
-- **IDE:**
+- IDE:
   its checks host it in the session themselves (`package/ide/app/bin/nested-compositor.ts`);
   see [its README](../../package/ide/app/README.md).
 

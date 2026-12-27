@@ -269,7 +269,7 @@ on the IDE snapshot of the 67 closures,
 with the full dependency graph (a copy of the `ide-cargo` volume as `CARGO_HOME`).
 These figures supersede "14 of 67" and "63 of 67" above.
 
-- **Test sidecars:**
+- Test sidecars:
   the 11 unanalysable sites are 10 `*_tests.rs` files plus `src/native/inspect.rs`,
   which is `#[cfg(debug_assertions)]`,
   not a test file.
@@ -279,20 +279,20 @@ These figures supersede "14 of 67" and "63 of 67" above.
   near the spread).
   A package with `cfg(not(test))` items would lose coverage under that cfg;
   not measured.
-- **Dependency graph:**
+- Dependency graph:
   without the full graph the loader falls back to a no-dependencies graph (88 crates against 612),
   and `Timer::start` and the two `tree_house` calls do not resolve.
   A no-dependencies graph also gives silent wrong verdicts:
   closures that do capture report zero captures,
   so allowed sites flip to reported (the conservative direction).
   On this machine the graph needs `CARGO_HOME` pointed at a copy of the volume.
-- **`tree_house` 0.4.0:**
+- `tree_house` 0.4.0:
   `read_query` and `configure` take `impl FnMut`,
   with no `'static`,
   `Send` or `Sync`;
   their callbacks borrow caller locals,
   so they are correctly reported and need a directive or a restructure.
-- **Generated Slint setters:**
+- Generated Slint setters:
   under `SourceOnly` the 37 `on_*` sites (30 in sources,
   7 in tests) do not resolve.
   `WorkspacePreparation::BuildGenerated` resolves them on a probe crate (5 of 5 runs) but it runs
@@ -308,7 +308,7 @@ These figures supersede "14 of 67" and "63 of 67" above.
   62 allow and 5 reports (the 2 `catch_unwind`,
   the 2 `tree_house`,
   one let-bound closure at `src/native/language/actions.rs:134`).
-- **Wrappers:**
+- Wrappers:
   `Arc::new(closure)`,
   `Some(closure)`,
   struct fields,
@@ -318,8 +318,8 @@ These figures supersede "14 of 67" and "63 of 67" above.
   so they do not affect the 67;
   the repository elsewhere has `Arc::new(closure)` 8 times
   (`package/music-player`) and `Box::new(closure)` 37 times.
-- **Cost,
-  closure rule alone on the IDE package:**
+- Cost,
+  closure rule alone on the IDE package:
   syntax only 0.063 s;
   semantic `SourceOnly` on the full graph 22 to 24 s (lazy hir initialisation 8.8 s,
   classification 12.4 s,
@@ -331,12 +331,12 @@ These figures supersede "14 of 67" and "63 of 67" above.
   and adding the closure rule to it costs about 4.4 s more,
   since inference is shared.
   Round one's 5.9 s came from the fallback graph and was not reproduced (3.9 s now).
-- **Loader hazard:**
+- Loader hazard:
   a failed workspace load is not cached,
   so every file retries it (411 loads,
   485 s,
   one error repeated) in both modes.
-- **Environment trap:**
+- Environment trap:
   inside `systemd-run` units `rustc` resolves to toolchain 1.98.1 without `rust-src`,
   so the semantic load fails for every file unless `RUSTUP_TOOLCHAIN` names the nightly.
 

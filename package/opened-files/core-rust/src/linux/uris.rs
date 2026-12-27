@@ -1,7 +1,6 @@
 //! `file:` addresses on the bus and the paths behind them.
 //!
-//! A path is sent as a `file:` address with every byte that is not an unreserved URI character
-//! written as `%XX`.
+//! A path is sent as a `file:` address with every byte that is not an unreserved URI character written as `%XX`.
 //! The addresses a caller sends are read back into the path's own bytes,
 //! so a name that is not UTF-8 survives the round trip.
 //!

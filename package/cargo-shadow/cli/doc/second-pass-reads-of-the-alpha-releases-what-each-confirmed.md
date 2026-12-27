@@ -1290,8 +1290,8 @@ and recorded in `doc/how-rustup-reads-a-pin-file.md`:
 Which of those ways a pass can know of,
 and what it does with each:
 
-- **Read,
-  because a pass can know of it:**
+- Read,
+  because a pass can know of it:
   a pin in the root of a registered checkout,
   and in every folder above one;
   a pin in the workspace every keyed folder of the base records,
@@ -1303,20 +1303,20 @@ and what it does with each:
   and the fallback settings file.
   The pin set is one for both mechanisms,
   read once before any mechanism runs.
-- **Not knowable,
-  and said so:**
+- Not knowable,
+  and said so:
   a `+toolchain` argument or a `RUSTUP_TOOLCHAIN` a future build names by hand.
   The only trace of one is the process table,
   which the toolchains pass reads and the trees pass does not,
   and the owner's page for the tree rule already states the cost:
   a build that names a retired nightly explicitly starts cold.
-- **Not knowable either:**
+- Not knowable either:
   a pin in a folder no tree of this base belongs to.
   No ledger names it and it is no registered checkout,
   so the nightly it names may be retired;
   the cost is that the first build there is cold.
-- **Read,
-  and unreadable:**
+- Read,
+  and unreadable:
   every dated nightly is kept for it,
   and the line names the file.
 
@@ -2982,7 +2982,7 @@ on a dry run and then a real pass:
   the same checkout with the pin in a folder its manifest does not name,
   is still removed,
   which is the reading following the manifest rather than the tree.
-- **`exclude`**:
+- `exclude`:
   the release reads the excluded directory anyway,
   and so does this round.
   That reads more than cargo builds,
@@ -3244,9 +3244,9 @@ The read's other findings are other rounds' work.
 What each finding became,
 and what holds it here.
 
-- **Medium 2,
+- Medium 2,
   a path on a file system that is not mounted read as confirmed gone:
-  held and fixed.**
+  held and fixed.
   `src/lean_mounts.rs` reads `/proc/self/mountinfo` and `/etc/fstab` once per process and answers one of three states for a path:
   `Present`,
   `Gone`,
@@ -3289,9 +3289,9 @@ and what holds it here.
   and this round did not change it.
   The build folder itself not being mounted was built too (`summary-r7-*`):
   see the paragraph below.
-- **Low 1,
+- Low 1,
   a C compiler's doubled backslash before a space:
-  held and fixed.**
+  held and fixed.
   GCC's `munge` writes every backslash that stands directly before a space or a tab twice and then escapes the space
   (`libcpp/mkdeps.cc:131-186` at `d2ad1dba8cb9d4f2a6a585bf3abca6502300c393`,
   the run counted in `slashes` and flushed at `:159-179`),
@@ -3306,9 +3306,9 @@ and what holds it here.
   green:
   both are kept,
   and the rustc form is the same answer as before.
-- **Low 4,
+- Low 4,
   three sentences of the README:
-  each is now true of the code.**
+  each is now true of the code.
   The token a rule broke into is a lead where something is there at it,
   which the test `!confirmed_gone` makes a file,
   a folder,
@@ -3324,9 +3324,9 @@ and what holds it here.
   which still goes
   (`keep/evidence/summary-r6-*.txt`,
   both binaries).
-- **Low 5,
+- Low 5,
   the count under a freeze:
-  held and fixed.**
+  held and fixed.
   A tree kept only because a pin file or a ledger could not be read switched retirement off is counted under
   `retirement-frozen`,
   `its toolchain would be retired, and a pin file or a ledger this pass could not read may name it`,
@@ -3898,8 +3898,8 @@ The owner declares completion.
 
 ## The alpha.29 read's H-2: a link to a folder below a recorded mount point
 
-**What stands today is not what this section says about the match's cost,
-and the section stays as the round wrote it.**
+What stands today is not what this section says about the match's cost,
+and the section stays as the round wrote it.
 The round of `0.1.5-alpha.30` that answered M-4 of the read of `0.1.5-alpha.29` prepares each reading once,
 when it is read (`src/lean_mounts/a_reading_prepared_for_the_match.rs`),
 and a folder is answered by a hash of its bytes rather than by a comparison with every line

@@ -9,8 +9,7 @@
 //! and that the other `du` commands keep their old output.
 //! The mount-based nested-root case and the small-file-system measurement run in a container
 //! (`pants --no-pantsd export-codegen //package/search-shadow/cli:test.container`),
-//! because a test on this host cannot mount its own file
-//! system without privilege.
+//! because a test on this host cannot mount its own file system without privilege.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -73,8 +72,7 @@ struct World {
 
 /// What:
 /// `fn make_world() -> World` makes the scratch folders,
-/// the `du` shadow link and a stand-in real `du` that prints
-/// `WALKED` and exits 99 if the shadow ever starts it.
+/// the `du` shadow link and a stand-in real `du` that prints `WALKED` and exits 99 if the shadow ever starts it.
 /// Why:
 /// A marker on standard output proves at a glance whether the real tool ran,
 /// and its quick exit means a bug finds the failure instead of walking this machine's root.

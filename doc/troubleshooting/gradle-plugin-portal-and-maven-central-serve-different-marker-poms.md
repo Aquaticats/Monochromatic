@@ -106,8 +106,7 @@ Nothing to file.
 
 `.out-of-scope/` names no exemption for this.
 `gh search issues` in `gradle/gradle` on 2026-12-25,
-for "plugin marker pom differs maven central checksum
-verification",
+for "plugin marker pom differs maven central checksum verification",
 "marker pom plugin portal maven central different checksum" and "dependency verification plugin marker
 different checksum",
 returned no issue.

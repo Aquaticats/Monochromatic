@@ -70,15 +70,15 @@ openvscode-server).
 
 ### Why we do not file this upstream
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No. The branding gate is a licensing requirement.
-- **Can upstream fix it?**
+- Can upstream fix it?
   They could relax the licensing,
    but doing so would undermine the commercial model around the Marketplace and proprietary extensions.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   No;
    non-MS clients are explicitly out of scope.
-- **Will they likely fix it?**
+- Will they likely fix it?
   No.
 
 Decision:
@@ -178,19 +178,19 @@ Useful when needing unreleased fixes from `master`.
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No. The PPA system is by design Ubuntu-specific.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Helix could publish Debian packages,
      but
     that is a packaging request,
      not a bug.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     The published install docs already list Homebrew and binary releases as alternatives.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     A Debian repository would be a sizeable maintenance commitment;
      unlikely without a packager volunteering.
-5.  **Have we prototyped a minimal fix?**
+5.  Have we prototyped a minimal fix?
     No.
 
 Decision:
@@ -268,14 +268,14 @@ Append (`PATH=$PATH:...`) only when system binaries should win.
 
 ### Why we do not file this upstream
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No. PATH is a shell variable;
   the bug is a user-side `export` mistake.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Homebrew's install script already prints the correct form.
    The wrong form comes from outdated guides,
    not Homebrew.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Yes.
 
 Decision:
@@ -349,15 +349,15 @@ less so for a container image trying to minimise size.
 
 ### Why we do not file this upstream
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No. Homebrew is correctly compiling against the available toolchain.
-- **Can upstream fix it?**
+- Can upstream fix it?
   They could prompt for system-gcc installation,
    but the current "warn-and-proceed" behaviour is reasonable.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Yes;
    Homebrew-on-Linux is supported.
-- **Will they likely fix it?**
+- Will they likely fix it?
   No.
 
 Decision:

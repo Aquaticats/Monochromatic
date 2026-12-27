@@ -144,8 +144,7 @@ fn record(
 /// What:
 ///     The number of a process's parent,
 ///     from the fourth field of `/proc/<number>/stat`,
-///     or nothing when there is no
-///     such process or it is only a record of an ended one (state `Z`).
+///     or nothing when there is no such process or it is only a record of an ended one (state `Z`).
 /// Why:
 ///     A browser that runs on has a parent that is not the server.
 ///
@@ -174,8 +173,7 @@ fn parent_of_a_running_process(process: i32) -> Option<i32> {
 /// What:
 ///     With no server running,
 ///     the client starts one and its window appears;
-///     a second client is served by the same
-///     server process,
+///     a second client is served by the same server process,
 ///     and both end with success when their windows are cancelled.
 /// Why:
 ///     The server is started once and kept.
@@ -247,8 +245,7 @@ fn two_links_at_once_with_no_server_get_one_server_and_two_windows() {
 ///     The plain row records exactly the address,
 ///     for a link with quotes,
 ///     spaces,
-///     a number sign and a non-Latin
-///     character,
+///     a number sign and a non-Latin character,
 ///     and for a relative path read against the client's folder.
 ///     For a file,
 ///     GIO hands a `%u` application the local path in place of the `file:` address it was given,
@@ -291,8 +288,7 @@ fn the_plain_row_gets_the_exact_link_and_a_relative_path_of_the_client_s_folder(
 
 /// What:
 ///     A profile row's browser gets the exact arguments,
-///     the client's current folder and environment (not the
-///     server's,
+///     the client's current folder and environment (not the server's,
 ///     which the first client started),
 ///     is started by the client,
 ///     and runs on after the server ended.
@@ -389,8 +385,7 @@ fn a_profile_row_gives_the_browser_the_client_s_surroundings_and_it_outlives_the
 
 /// What:
 ///     A browser removed while its window is open is reported in that window with its path,
-///     and another row still
-///     works.
+///     and another row still works.
 /// Why:
 ///     The client reports what it could not start,
 ///     and the server's window stays.
@@ -429,8 +424,7 @@ fn a_browser_that_cannot_be_started_shows_why_and_another_row_still_works() {
 
 /// What:
 ///     A plain row whose application is gone shows the words of the program that opens it,
-///     captured by the
-///     client,
+///     captured by the client,
 ///     and another row still works.
 /// Why:
 ///     The words of a waited-for program reach the window.

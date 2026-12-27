@@ -14,8 +14,7 @@ Pi's dependency hygiene and code quality have not been cleared for high trust.
 
 The pi extension `@monochromatic-dev/search-fetch-pi-plugin` serves pi hosts.
 This server serves every other MCP host with the identical behavior of the [shared core](../core/README.md):
-the same [provider routing](../core/README.md#provider-routing)
-(DeepSeek first,
+the same [provider routing](../core/README.md#provider-routing) (DeepSeek first,
 then Exa and Linkup,
 and `gh` for mapped GitHub URLs),
 the global host blocklist,
@@ -29,8 +28,7 @@ a host that loads this server should not also load the pi extension.
 
 ## Tools
 
-- `web_search` searches with DeepSeek first (up to 50 results with page content)
-  and falls back to Exa and then Linkup.
+- `web_search` searches with DeepSeek first (up to 50 results with page content) and falls back to Exa and then Linkup.
 - `web_fetch` fetches one page:
   a mapped GitHub URL through the local `gh` CLI,
   any other through DeepSeek,

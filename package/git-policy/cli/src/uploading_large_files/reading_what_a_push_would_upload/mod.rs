@@ -39,6 +39,9 @@
 //!   what an upload sends,
 //!   and the argument lists one run of it takes,
 //!   beside the arguments that decide it and the two faces that build it.
+//! - `exact_large_files_a_push_introduces_unix_readers.rs`:
+//!   the readers' side of narrowing an upload plan to the LFS objects a push introduces,
+//!   on Unix.
 //! - `exact_large_files_a_push_introduces.rs`:
 //!   the upload plan narrowed to the objects the push introduces,
 //!   or to nothing.
@@ -88,6 +91,11 @@ pub mod lfs_pointer_scan_object_reads;
 /// found in process from the commits to be pushed.
 #[cfg(unix)]
 pub mod large_files_found_in_the_commits_to_push;
+
+/// The readers' side of narrowing an upload plan to the LFS objects a push introduces,
+/// on Unix.
+#[cfg(unix)]
+pub mod exact_large_files_a_push_introduces_unix_readers;
 
 /// The upload plan narrowed to the objects the push introduces,
 /// or to nothing.

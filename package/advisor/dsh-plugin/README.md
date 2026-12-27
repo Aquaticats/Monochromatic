@@ -8,8 +8,7 @@
 
 In-process Cordis plugin that brings the pi Advisor,
 an independent reviewer for the primary coding agent,
-to the DeepSeek Harness through the shared Advisor
-core in `package/advisor/core` and the DSH host services.
+to the DeepSeek Harness through the shared Advisor core in `package/advisor/core` and the DSH host services.
 
 The package is `private: true` and installs as a Harness bundle patch
 (`dsh.bundle.patch` points at `./cordis.patch.yml`).

@@ -133,26 +133,26 @@ each for a fact the set alone cannot give:
 What the instrument cannot see,
 and therefore what this page does not claim:
 
-- **the bytes of a directory entry are in no `rchar`.**
+- the bytes of a directory entry are in no `rchar`.
   Listed in one process on this checkout's record folder,
   115,261,880 bytes of `getdents64` moved `rchar` by 103 bytes,
   and the same listing of 104 bytes in `.git/info` moved it by the same 103.
   So the `/proc/<pid>/io` sample of 2026-11-30 counts none of the wrapper's directory reads,
   which is the share this page finds largest.
-- **a file mapped into memory is in no call and in no `rchar`.**
+- a file mapped into memory is in no call and in no `rchar`.
   Real Git maps this worktree's index,
   5,390,181 bytes,
   so the rows for real Git below are what its calls carried and not what its mapping touched.
-- **one process's figures cannot be divided between the wrapper and real Git.**
+- one process's figures cannot be divided between the wrapper and real Git.
   The wrapper keeps its number across the replacement,
   so only the traced calls,
   cut at the `execve`,
   can say which of the two made a read.
-- **the measuring process has a cost of its own.**
+- the measuring process has a cost of its own.
   Its own `rchar` was 344,406 bytes to 363,197 bytes over a `--version` start
   and 7,118,293 bytes to 7,132,962 bytes over a `status --short` start,
   which is the reading of `/proc` itself and is in none of the figures below.
-- **`strace` makes a start slower.**
+- `strace` makes a start slower.
   The wall times below are the untraced ones;
   the traced starts' own spans carry the tracer's cost and are not quoted as the answer's cost.
 

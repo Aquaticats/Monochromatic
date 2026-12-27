@@ -26,8 +26,7 @@ against files that are not the build of its sources.
 
 Pants 2.34.0 offers four `adhoc_tool` cache scopes.
 `pants/backend/adhoc/target_types.py:364-401`
-([source][adt-cache-scope])
-documents `from_environment`,
+([source][adt-cache-scope]) documents `from_environment`,
 `success`,
 `success_per_pantsd_restart` and `session`,
 and maps them to `ProcessCacheScope`:
@@ -43,8 +42,7 @@ class AdhocToolCacheScopeField(StringField):
     valid_choices = ("from_environment", "success", "success_per_pantsd_restart", "session")
 ```
 
-A workspace environment defaults to `session` at
-`pants/core/environments/target_types.py:409-414`
+A workspace environment defaults to `session` at `pants/core/environments/target_types.py:409-414`
 ([source][workspace-default-scope]):
 
 ```python
@@ -57,10 +55,8 @@ A workspace environment defaults to `session` at
             return ProcessCacheScope.SUCCESSFUL
 ```
 
-`ProcessCacheScope.PER_SESSION` is described at
-`pants/engine/process.py:33-50`
-([source][process-cache-scope])
-as "neither memoized in memory nor cached to disk",
+`ProcessCacheScope.PER_SESSION` is described at `pants/engine/process.py:33-50`
+([source][process-cache-scope]) as "neither memoized in memory nor cached to disk",
 while `SUCCESSFUL` is "Cached in all locations,
 but only if the process exits successfully".
 Setting `cache_scope="success"` on a workspace target overrides the workspace default.
@@ -79,27 +75,22 @@ executable bit,
 mode,
 created time,
 modified time and symlink target),
-and is injected as the environment variable
-`__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH` at `:799-803`.
+and is injected as the environment variable `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH` at `:799-803`.
 It hashes source paths only;
 it does not hash the process's output files.
-`prepare_adhoc_process` passes `output_directories` and `output_files` into `Process`
-at `:815-827`,
+`prepare_adhoc_process` passes `output_directories` and `output_files` into `Process` at `:815-827`,
 but a cached process result returns its stored digest to the caller,
 not to the workspace checkout.
-The workspace environment also sets
-`use_working_directory_as_base_for_output_captures` to false at
+The workspace environment also sets `use_working_directory_as_base_for_output_captures` to false at
 `pants/core/environments/target_types.py:416-420`
 ([source][workspace-output-base]),
 so declared outputs are captured relative to the build root and still do not restore the workspace.
 In our fixture a workspace target with `output_directories=["dist"]` and success scope
 wrote `dist/out.txt` on its first run and wrote nothing in the second checkout on a cache hit.
 
-The earlier reading that `workspace_invalidation_sources` could include the output folder
-was wrong:
+The earlier reading that `workspace_invalidation_sources` could include the output folder was wrong:
 adding `dist/**` made Pants hash the output while the process wrote it,
-so the first run retried many times after "Filesystem changed during run"
-and the unchanged repeat still missed.
+so the first run retried many times after "Filesystem changed during run" and the unchanged repeat still missed.
 
 ## Verification
 
@@ -147,8 +138,7 @@ the same run exited 0 and left the older file unchanged.
 Working pattern:
 change only `cache_scope` to `session`;
 checkout B ran `Running the adhoc_tool at package/demo:build` and wrote `built:hello`.
-The repository's guard is
-`package/monorepo-task/pants-build/src/build-cache-scope.unit.test.ts`,
+The repository's guard is `package/monorepo-task/pants-build/src/build-cache-scope.unit.test.ts`,
 which failed against the old committed `cache_scope="success"` setting
 and passed after the change.
 
@@ -156,8 +146,7 @@ The published check catalog in the repository's `BUILD` files was also reproduce
 `//package/mvm/cli:build` with a stale `dist/final/node/index.mjs` exited 0 and left the stale file
 under the earlier success scope;
 under session scope it replaced the file.
-The interleaved measurements are in
-[`doc/planning/task-slice-pants-pilot.md`](../planning/task-slice-pants-pilot.md),
+The interleaved measurements are in [`doc/planning/task-slice-pants-pilot.md`](../planning/task-slice-pants-pilot.md),
 section "Checkout-writing targets after the cache-scope change".
 
 ## Verified workarounds
@@ -167,12 +156,10 @@ section "Checkout-writing targets after the cache-scope change".
   Tradeoff:
   an unchanged repeat runs the build again;
   measured paired ratios were 2.78 for `package/mvm/cli:build`,
-  4.21 for `package/ssg/aquati.cat:build` and 0.98 for
-  `package/parallel-work-within-a-budget/core-rust:build`,
+  4.21 for `package/ssg/aquati.cat:build` and 0.98 for `package/parallel-work-within-a-budget/core-rust:build`,
   where Cargo's own record keeps the repeat cheap.
 - Keep `cache_scope="success"` only for read-only workspace targets,
-  and put their built inputs (`:build_outputs` and
-  `//:workspace_sources_<package>`) in `execution_dependencies`.
+  and put their built inputs (`:build_outputs` and `//:workspace_sources_<package>`) in `execution_dependencies`.
   Tradeoff:
   a built file change invalidates the cached check,
   which is the wanted behavior,
@@ -203,8 +190,7 @@ section "Checkout-writing targets after the cache-scope change".
 ## Upstream filing decision
 
 Searches run on 2026-12-20 against `pantsbuild/pants`
-(`gh search issues 'workspace cache_scope side effect'` and adjacent terms)
-found no matching report;
+(`gh search issues 'workspace cache_scope side effect'` and adjacent terms) found no matching report;
 the installed 2.34.0 source and help describe workspace execution as placing
 reproducibility on the user and do not restore workspace outputs on a cache hit.
 

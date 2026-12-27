@@ -134,7 +134,7 @@ or a control of the crate.
 
 ### W-A: hand the removal the folders its reason rests on, and ask the kernel again as the last act
 
-**How.**
+How.
 The rule is the only place that knows which folders its reason stands on.
 For a `Gone` answer those folders are exactly the mount points the rule passed over because the kernel said a file system is
 mounted at them now,
@@ -151,25 +151,25 @@ a folder whose file system is not mounted there now answers `Refusal::AFileSyste
 the entry stays where it is,
 and the skip's line names the folder a person mounts.
 
-**What it changes for good.**
+What it changes for good.
 A qualified removal carries owned paths,
 `claim_into_trash` keeps its own signature for callers whose reason rests on no mount point,
 and a refusal of its own is part of a skip.
 
-**What it leaves.**
+What it leaves.
 The instant between that last `statx` and the rename.
 Measured on the rented machine:
 after a lazy unmount the path answers `ENOENT`,
 so any unmount that happens *before* the look is seen;
 an unmount that happens *after* it is not.
 
-**Cost.**
+Cost.
 Step 5:
 nothing this machine can measure.
 
 ### W-B: hold the mount from the question to the rename, so an ordinary unmount is refused
 
-**How.**
+How.
 One open descriptor on the file system keeps `umount(2)` from detaching it:
 measured with `keep/what-holds-a-mount.c` on the rented machine,
 in `keep/step-2-what-holds-a-mount-third-run-with-O_PATH.log`,
@@ -198,13 +198,13 @@ and the kernel refuses an ordinary detach while the mount is in use
 `may_umount_tree` and `propagate_mount_busy`:
 a mount with an open reference is busy).
 
-**What it changes for good.**
+What it changes for good.
 The removal holds one `O_PATH` descriptor on each mount point its reason rests on.
 The hold starts before the locks and ends after the claim's rename
 (`hold_the_mounts_at`,
 dropped beside the locks).
 
-**What it leaves.**
+What it leaves.
 A lazy unmount,
 in every case above.
 Held alone,
@@ -213,7 +213,7 @@ so it is not a way of its own:
 it covers exactly the instant W-A leaves,
 and nothing W-A covers.
 
-**Cost.**
+Cost.
 One `open` and one `close` per mount point per removal,
 and a file system held busy for as long as one removal's protocol runs,
 which is from the hold to the claim's rename
@@ -254,7 +254,7 @@ Measured on the rented machine,
 
 ### W-D: the rename's own flags, and what a rename across a stale mount point answers
 
-**How.**
+How.
 The claim is `renameat_with(CWD, item, CWD, target, RenameFlags::NOREPLACE)`
 (`src/lean_removal/claim_into_trash.rs`).
 The flags `renameat2` offers are `RENAME_NOREPLACE`,
@@ -272,7 +272,7 @@ and measured,
 `<world>/data` after a lazy unmount answers `ENOENT` to any lookup by path,
 so a stale mount point is not renamed at all.
 
-**Disqualified.**
+Disqualified.
 No flag of the rename can see a change to another file system's mounting,
 so the ways above are the ways.
 Whether a rename of the build base's own file system could be part of a way is not this issue:
@@ -281,12 +281,12 @@ which the claim already reports as a refusal or a skip.
 
 ### W-E: rename first, then look, then put it back
 
-**How.**
+How.
 The claim renames the tree into the trash first and asks the kernel afterwards;
 a folder whose file system left answers a skip and the claim is renamed back with `RENAME_NOREPLACE`.
 
-**Disqualified,
-by reading.**
+Disqualified,
+by reading.
 It moves the instant from before the rename to before the first unlink of the deletion walk,
 which is the same length of window one call later,
 and it buys that by making the removal's own count say "removed" and then be undone,
@@ -388,9 +388,9 @@ quoted here in milliseconds of wall time):
   after 44,104,
   ratio 0.9624
 
-**Paired ratio:
+Paired ratio:
 median 0.9576,
-range 0.9335 to 0.9840.**
+range 0.9335 to 0.9840.
 Both arms removed 2,000 of 2,000 trees in every run
 (`idle trees: 2000 of 2000 trees judged; removed 2000 ...; kept 0; skipped 0`),
 so the two arms did the same work.
@@ -410,7 +410,7 @@ median 0.959,
 range 0.953 to 0.968
 (`keep/step-5-the-cost-measured.log`).
 
-**The positive control of this harness.**
+The positive control of this harness.
 A third arm was built from the same tree with one stand-in added where the look is,
 a read of the whole `/proc/self/mountinfo` at every removal instead of one `statx` of one folder
 (the stand-in lives in that arm alone and is committed nowhere),
@@ -468,7 +468,8 @@ The heading below is the question this round does not decide.
 
 ### An instant between the last look and the rename that only a lazy unmount reaches
 
-**The state.**
+#### The state
+
 A removal holds one descriptor on every mount point its reason rests on and asks the kernel about each of them as the last act
 before its rename,
 and between that answer and the rename there is one system call's worth of time.
@@ -477,7 +478,8 @@ A person who runs `umount -l` (or `umount --lazy`,
 whatever is held,
 and the rename is then made for a tree whose workspace is away.
 
-**What it costs a person.**
+#### What it costs a person
+
 The tree is a build cache and not the workspace:
 the workspace's files are on the file system that was detached and are not touched by the removal,
 and the next build makes the tree again.
@@ -485,7 +487,8 @@ What is lost is the cache,
 plus the pass's own line saying the workspace is gone,
 which reads as a fact about a file system that left.
 
-**What accepting it would mean for the bar.**
+#### What accepting it would mean for the bar
+
 The bar counts a removal that should not happen in any state.
 This one state would remain,
 its length is one system call rather than the four steps the page measured,
@@ -588,7 +591,7 @@ and on the merged tree:
 - the repository's linter on the three Markdown files this round changed,
   `mise run lint:monochromatic-lint -- <paths>`
   (`keep/the-linter-after-the-merge-2026-12-02T01-40-00-05-00.log`):
-  **no finding on either page this round wrote nor on the README passage it rewrote.**
+  no finding on either page this round wrote nor on the README passage it rewrote.
   The 71 findings in that run are all `markdown/semantic-line-breaks-at-no-boundary`,
   a rule with no fix,
   on README lines this round did not write,

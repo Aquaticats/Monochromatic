@@ -215,25 +215,25 @@ The `.out-of-scope/` directory has no entry for UniFFI or binding generators.
 
 Walking the six constraints:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes;
     the generated scaffolding emits unsafe operations inside `unsafe fn` bodies and its own
     allow list does not include `unsafe_op_in_unsafe_fn`.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
     the scaffolding templates can emit `unsafe {}` blocks around the operations.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     The JNI generator's Rust top-level crate is compiled by users,
     and edition 2024 is the current Rust edition;
     the generator README describes the scaffolding `include!` pattern.
-4.  **Would the repository welcome our contribution?**
+4.  Would the repository welcome our contribution?
     Not assessed for a new filing;
     the project has not asked to contribute this change.
     No contribution policy was found in the checked materials.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     No signal was found in the tracker or source;
     the template files still have the same bodies at `main`.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     No;
     the project's settled answer is the approved module allow,
     which solves this repository's build without an upstream change.

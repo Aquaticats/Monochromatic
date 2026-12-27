@@ -131,7 +131,12 @@ fn the_line_fits_the_shell() {
             "/usr/bin/fish",
             "fish_add_path --path --prepend --move /usr/local/bin",
         ),
-        ("/bin/bash", "PATH=\"/usr/local/bin:$PATH\""),
+        ("/bin/bash", "~/.bashrc: PATH=\"/usr/local/bin:$PATH\""),
+        ("/usr/bin/zsh", "~/.zshrc: PATH=\"/usr/local/bin:$PATH\""),
+        (
+            "/opt/microsoft/powershell/7/pwsh",
+            "$PROFILE: $env:PATH = \"/usr/local/bin:$env:PATH\"",
+        ),
         ("", "PATH=\"/usr/local/bin:$PATH\""),
     ] {
         let words: String =

@@ -161,8 +161,7 @@ A file that several people or worktrees share cannot know who uses it and where 
   and `${configDir}` is always the folder that holds the project's file.
   The owner chose that name,
   as it "avoids mistaking it for a PROJECT or some other env var",
-  and TypeScript has
-  [the same one](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-5.html)
+  and TypeScript has [the same one](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-5.html)
   for the folder of a `tsconfig.json`.
   Other variables of the same file are not seen,
   and nothing carries over from one project into the next.
@@ -280,8 +279,7 @@ No program was found that decides about the variables of a folder by pairs of pa
 - sudo has the same pair for variables,
   in another place:
   "if the pattern includes an equal sign (=),
-  both the variables name and value must match"
-  (`env_keep` in the manual of `sudoers`).
+  both the variables name and value must match" (`env_keep` in the manual of `sudoers`).
   Its patterns know only `*`.
 - Emacs has the same idea for the settings that a folder brings along
   ([Safety of File Variables](https://www.gnu.org/software/emacs/manual/html_node/emacs/Safe-File-Variables.html)):

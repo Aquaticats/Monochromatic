@@ -105,8 +105,7 @@ The shim never waits by itself and never guesses:
 an unjudgeable lock stays until a person removes it with the command the message names,
 which is the recovery `doc/decision/proper-lockfile-removal.md` records for what the shim cannot settle.
 
-The takeover record `<lock path>.takeover` arbitrates between callers that find the same dead lock in the same
-instant:
+The takeover record `<lock path>.takeover` arbitrates between callers that find the same dead lock in the same instant:
 creating it is atomic,
 so exactly one caller replaces the dead lock and the others are refused with `ELOCKED`.
 It is removed when the lock is settled,

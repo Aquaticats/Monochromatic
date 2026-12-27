@@ -725,8 +725,8 @@ and this section names what was corrected and what was checked.
 No code changed in this resume,
 and no machine was rented or guest started:
 
-- **The holder scan did not run on the rented backend,
-  and the measurement arm ended 1.**
+- The holder scan did not run on the rented backend,
+  and the measurement arm ended 1.
   Section 5 said the arm and the holder scan both ran through the driver's arm modules,
   and that no step was refused.
   `step-6-arms-through-the-drivers-own-modules.txt` prints `the pools ended`,
@@ -739,8 +739,8 @@ and no machine was rented or guest started:
   Section 5 now says the arm ran and ended 1 at the test runner's 300-second slow-timeout,
   and that the holder scan did not run.
 
-- **Which steps of the driver have run with the final code,
-  as a list.**
+- Which steps of the driver have run with the final code,
+  as a list.
   Section 5's subsection titled "Which steps of the driver have run on the rented backend with the final code" holds it:
   `create`,
   `prepare`,
@@ -752,7 +752,7 @@ and no machine was rented or guest started:
   the two arms' own changed `pull` lines inside one `run`,
   and one whole `run` from end to end with the final code were not run.
 
-- **The second `run` is reported as a retry of a refused step.**
+- The second `run` is reported as a retry of a refused step.
   Section 5 says plainly that it repeated the build after the first call ended on the same error,
   that this happened before the cause was found (the discard ran twice,
   so the pool script's log was unlinked),
@@ -766,8 +766,8 @@ and no machine was rented or guest started:
   a launcher's exit saying nothing about whether its step file started;
   and a bare `node` not reaching the provider.
 
-- **Three logs the page cited are gone,
-  and the page says so.**
+- Three logs the page cited are gone,
+  and the page says so.
   `step-1-state-confirmed.txt` and the `ls -ld /mnt/shared` answer stood outside `keep/`,
   which the launcher clears when a run ends,
   so section 1 and section 3 say the logs were not kept and carry the lines themselves.

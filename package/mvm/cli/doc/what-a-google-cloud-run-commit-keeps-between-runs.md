@@ -30,8 +30,7 @@ and the package's build,
 What is open:
 the live `run-commit` took the default amd64 image,
 no live run has checked an arm64 image or a named `provision.expensive` size,
-and no full live `run-commit` has yet used Beam's container sandbox through the
-virtual provider.
+and no full live `run-commit` has yet used Beam's container sandbox through the virtual provider.
 
 ## The template
 
@@ -59,11 +58,9 @@ the run boots the kept disk itself,
 because copying it (snapshot plus new disk) measured over ten seconds
 and a publish of the snapshot alone took 61 s on 2026-12-25.
 The next run makes a new template when one was thrown away.
-Google Cloud keeps the machine's own boot disk as the template after a clean
-end and labels it in place;
+Google Cloud keeps the machine's own boot disk as the template after a clean end and labels it in place;
 no snapshot is made,
-and a run without a clean end
-deletes the disk with its machine.
+and a run without a clean end deletes the disk with its machine.
 What a run changes outside the checkout is still kept in the template saved
 after the command;
 keeping those changes out is a separate task that stays open.
@@ -73,21 +70,15 @@ without asking other zones for it.
 The kept disk is chosen after the leftover machine takeover,
 from the disks
 that stand after a gone run's machine and disks are removed,
-and no extra disk
-listing is made for it.
-A kept disk that goes away after that choice and before the instance create is
-reported in one line as gone,
-and the run goes on with the stored dev-tools
-image;
+and no extra disk listing is made for it.
+A kept disk that goes away after that choice and before the instance create is reported in one line as gone,
+and the run goes on with the stored dev-tools image;
 only that refusal for that disk falls back,
-and every other refusal still
-ends the run.
-The guest command also gets its own empty global Git configuration file under
-`/root/.mvm/gitconfig`,
+and every other refusal still ends the run.
+The guest command also gets its own empty global Git configuration file under `/root/.mvm/gitconfig`,
 created by setup for each run,
 instead of `/dev/null`,
-so `git config --global` writes that file and leaves
-`/dev/null` a character device.
+so `git config --global` writes that file and leaves `/dev/null` a character device.
 The kept disk's zone is tried first,
 for every machine type there that meets the ask,
 cheapest first and spot before standard,
@@ -100,8 +91,7 @@ On a later run the older zone's template disk is removed once the new one is sav
 so one kept disk remains.
 A failed command saves the template disk;
 a run that failed before its command started,
-while fetching or preparing the
-checkout,
+while fetching or preparing the checkout,
 exits 125 and keeps no template,
 and removes the unclaimed candidate disk it made;
 a create failure,
@@ -111,8 +101,7 @@ What an interrupted or killed run leaves,
 and what the next run does with it,
 is in the package's `README.md`,
 beside `mvm --backend gcloud remove-template`;
-the controls are in
-`package/mvm/cli/src/backend/gcloud/a-run-commit-ended-early-leaves-no-disk.unit.test.ts`,
+the controls are in `package/mvm/cli/src/backend/gcloud/a-run-commit-ended-early-leaves-no-disk.unit.test.ts`,
 which run against the `gcloud` stand-in only.
 A second machine attaching the same disk is refused by Compute Engine's
 single-writer attachment and reported as a busy template without deleting the disk.
@@ -123,31 +112,24 @@ A kept template disk expires 24 hours after it was made,
 the owner's decision of 2026-12-23
 ("We make every such image expire in 24h - this is also to ensure the image never gets too stale.")
 that stored dev-tools images also follow.
-Any `mvm --backend gcloud` command that lists disks ends expired kept disks it
-sees,
+Any `mvm --backend gcloud` command that lists disks ends expired kept disks it sees,
 also those of other names,
 in the background of its own work;
 nobody waits for that removal and a refused removal never fails the command.
 A disk attached to a machine,
 one without both `mvm=true` and a non-empty `mvm-template` label,
-or one whose template name a live local `run-commit` holds the lock for is never
-touched by the background sweep;
-a run holding its own template's lock still replaces its own disk older than a
-day.
+or one whose template name a live local `run-commit` holds the lock for is never touched by the background sweep;
+a run holding its own template's lock still replaces its own disk older than a day.
 A failed background removal appears once on standard error of the next disk-listing command,
-and the next
-command that lists disks says once how many failed and the last reason.
+and the next command that lists disks says once how many failed and the last reason.
 From another computer a run whose kept disk was deleted just before it attaches
 it meets a template whose disk is gone and prepares a new one.
 When a region's disk limit is near
-(less than one disk's room left under the quota `gcloud compute regions describe`
-reports),
+(less than one disk's room left under the quota `gcloud compute regions describe` reports),
 a run goes on without keeping its new template disk,
-removes it with
-its machine and says so in one line;
+removes it with its machine and says so in one line;
 when a region's disk limit refuses the new boot disk,
-the run removes the oldest
-unused kept disk in that region and keeps the new one in its place.
+the run removes the oldest unused kept disk in that region and keeps the new one in its place.
 `mvm --backend gcloud leftovers` names kept template disks with their zone,
 label
 and age,

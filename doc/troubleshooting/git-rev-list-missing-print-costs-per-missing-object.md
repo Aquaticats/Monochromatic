@@ -11,7 +11,7 @@ then 2026-12-09 in `b5e650de3c`.
 moved 2026-12-08 in `0438c730a8`,
 then 2026-12-10 in `3bfda14f60`.
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 This note records what Git 2.56.1 does with a list of object names that are gone,
 measured on 2026-11-28 in the wrapper gate's own image,
 and what a caller that only needs one gone object can do instead.

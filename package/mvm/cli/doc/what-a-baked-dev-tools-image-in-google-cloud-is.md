@@ -16,10 +16,8 @@ starts a detached `systemd-run --user` unit baking a fresh one
 once the create has made its machine and none was usable,
 and `mvm --backend gcloud remove-image` removes one named stored image.
 What is checked:
-the unit tests in
-`package/mvm/cli/src/backend/stored-cloud-images/stored-image-rules.unit.test.ts`
-and
-`package/mvm/cli/src/backend/gcloud/gcloud-stored-image.unit.test.ts`,
+the unit tests in `package/mvm/cli/src/backend/stored-cloud-images/stored-image-rules.unit.test.ts`
+and `package/mvm/cli/src/backend/gcloud/gcloud-stored-image.unit.test.ts`,
 the package's build and `lint.types`,
 and the Google Cloud pages cited under "What Google's pages say",
 read on 2026-12-23 through the web fetch tool.
@@ -34,14 +32,11 @@ and the login account's authorized keys.
 
 ## The rules, and where they live
 
-`package/mvm/cli/src/backend/stored-cloud-images/stored-image-lifetime.ts`
-holds `STORED_IMAGE_LIFETIME_MS` (24 hours,
-the owner's decision of 2026-12-23 in
-`doc/planning/mvm-default-images-carry-the-repositorys-dev-tools.md`,
+`package/mvm/cli/src/backend/stored-cloud-images/stored-image-lifetime.ts` holds `STORED_IMAGE_LIFETIME_MS` (24 hours,
+the owner's decision of 2026-12-23 in `doc/planning/mvm-default-images-carry-the-repositorys-dev-tools.md`,
 section "In a cloud,
 an image lives for 24 hours"),
-`storedImagesAt({ images, nowMs })` and
-`storedImageAgeWords({ image, nowMs })`.
+`storedImagesAt({ images, nowMs })` and `storedImageAgeWords({ image, nowMs })`.
 An image made by mvm is usable while it is under 24 hours old;
 at exactly 24 hours it counts as expired and no create uses it.
 Of two fresh images the newest is chosen.
@@ -56,12 +51,10 @@ claimed by an exclusive create (`O_EXCL`),
 and reclaimed only when the process that took it is gone.
 
 `stored-image-bake-cleanup.ts` holds `storedImageBakeRemovals`:
-a completed bake keeps its image and removes only the temporary machine and its
-disk;
+a completed bake keeps its image and removes only the temporary machine and its disk;
 a failed or interrupted bake also removes the image it may have made.
 
-The Beam writer uses the same three modules from
-`package/mvm/cli/src/backend/stored-cloud-images/index.ts`.
+The Beam writer uses the same three modules from `package/mvm/cli/src/backend/stored-cloud-images/index.ts`.
 
 ## The labels and the name
 
@@ -80,8 +73,7 @@ digits,
 underscores and hyphens only
 (`gcloud compute images create --help`,
 read 2026-12-23),
-which is why the made-at time in the label is milliseconds and not an ISO
-timestamp.
+which is why the made-at time in the label is milliseconds and not an ISO timestamp.
 
 ## The life of an image, step by step
 
@@ -101,12 +93,10 @@ timestamp.
    where no pair was,
    could download nothing,
    and the bake failed.
-2. The bake is started with
-   `systemd-run --user --unit=mvm-gcloud-stored-image-bake --collect --expand-environment=no`
+2. The bake is started with `systemd-run --user --unit=mvm-gcloud-stored-image-bake --collect --expand-environment=no`
    followed by this Node executable and `mvm --backend gcloud bake-stored-image`,
    with the create's environment keys,
-   the repository root and the machine's zone
-   passed by `--setenv=`.
+   the repository root and the machine's zone passed by `--setenv=`.
    The start is spawned detached,
    so it outlives a create that runs inside a guarded `systemd-run --scope`.
    The create waits at most 300 ms to hear whether the unit started
@@ -142,10 +132,8 @@ timestamp.
    the IAP route and the host's public key in metadata).
 6. It waits until the machine answers SSH through IAP
    (`waitForGcloudRunCommitSsh`).
-7. It runs the recipe as root inside the guest through
-   `gcloud compute ssh`,
-   under the same `sudo -- systemd-run --scope
-   --slice=workload.slice --property=IOWeight=10 -- sh -c <script>` wrapper
+7. It runs the recipe as root inside the guest through `gcloud compute ssh`,
+   under the same `sudo -- systemd-run --scope --slice=workload.slice --property=IOWeight=10 -- sh -c <script>` wrapper
    `run-commit` uses (`gcloudGuestCommandWords` in `run-commit-disk-weight.ts`).
 8. It clears what belongs to one machine:
    it runs the recipe's `machineTracesRemovalScript()`
@@ -172,11 +160,9 @@ timestamp.
    The machine is not stopped;
    see "The machine's end".
 10. It makes the image from the boot disk:
-    `gcloud compute images create <image name>
-    --source-disk=<machine name> --source-disk-zone=<zone> --force
+    `gcloud compute images create <image name> --source-disk=<machine name> --source-disk-zone=<zone> --force
     --labels=mvm=true,mvm-image-made-at=<ms>,mvm-image-digest=<digest>`.
-11. It deletes the temporary machine and confirms both machine and boot disk
-    left the listings,
+11. It deletes the temporary machine and confirms both machine and boot disk left the listings,
     then releases the lock.
 12. A failure at any step,
     or an interrupt signal,
@@ -221,8 +207,7 @@ the boot disk goes with its machine through auto-delete,
 which "is enabled on the boot disks" by default
 (`https://docs.cloud.google.com/compute/docs/images/create-custom`).
 A stopped machine costs no CPU,
-but
-"you keep incurring charges for the resources attached to the instance until you delete them"
+but "you keep incurring charges for the resources attached to the instance until you delete them"
 (`https://docs.cloud.google.com/compute/docs/instances/suspend-stop-reset-instances-overview`).
 
 A halted guest has run the shutdown a stop runs:
@@ -272,8 +257,7 @@ Compute Engine deletes both at the end.
 ## What a create does and what it pays
 
 - A create with no `--image` makes one extra read:
-  `gcloud compute images list --no-standard-images
-  --filter=labels.mvm=true --format=json`,
+  `gcloud compute images list --no-standard-images --filter=labels.mvm=true --format=json`,
   started before the machine-type plan is read so it runs beside the plan's
   `gcloud compute machine-types list` call instead of after it.
   Its bound is the backend's 60-second listing bound (`LIST_TIMEOUT_MS`).
@@ -286,67 +270,50 @@ Compute Engine deletes both at the end.
   and boots the plain family as before.
 - An unreadable listing or a create that Google Cloud refuses on the stored
   image falls back to the plain family with a line naming the reason;
-  a refused stored image is cleaned up and the same priced option is retried on
-  the plain family.
+  a refused stored image is cleaned up and the same priced option is retried on the plain family.
 - `--image ubuntu-plain` boots the plain family and starts no bake.
   A named `--image` other than `ubuntu-plain`,
   an arm64 create,
-  and a create whose boot disk is smaller than the stored image's disk keep
-  today's behaviour and start no bake.
+  and a create whose boot disk is smaller than the stored image's disk keep today's behaviour and start no bake.
 - A Google Cloud `run-commit` with no kept template disk reads the same listing
   beside its machine-type choice and uses the same `gcloudBootImageOf` rules.
   Its fresh template disk boots the stored image when one fits;
   that disk is 50 GiB,
   the image's disk size,
-  while the plain-family run-commit
-  disk stays 20 GiB.
+  while the plain-family run-commit disk stays 20 GiB.
   Its labels are `mvm=true`,
   `mvm-run-commit` and `mvm-run-host`,
-  plus
-  `mvm-template` once saved,
-  so an image label such as `mvm-image-made-at`
-  never stands on the disk.
-  A refused stored image falls back to the plain family with one line and starts
-  one bake;
+  plus `mvm-template` once saved,
+  so an image label such as `mvm-image-made-at` never stands on the disk.
+  A refused stored image falls back to the plain family with one line and starts one bake;
   no image starts the detached `mvm-gcloud-stored-image-bake` unit.
   In its own zone a kept template disk still wins over any image.
   When that zone has no machine to rent,
   the machine in another zone starts from the stored image and builds no tools again.
   The guest preparation skips each component whose manifest entry under
-  `/opt/mvm-dev-tools/manifest` names the same release and the same digest of
-  its own install lines;
-  a component whose entry is absent or differs installs
-  again,
-  and an older image whose entries carry no digest installs every
-  component once.
+  `/opt/mvm-dev-tools/manifest` names the same release and the same digest of its own install lines;
+  a component whose entry is absent or differs installs again,
+  and an older image whose entries carry no digest installs every component once.
 - An expired mvm-labelled image met while reading that listing is deleted
   (`gcloud compute images delete <name> --quiet`),
-  and `mvm --backend gcloud update` reads the same listing and removes expired
-  images it meets.
-  `mvm --backend gcloud leftovers` reads the listing without deleting and names
-  each stored image with its age and
+  and `mvm --backend gcloud update` reads the same listing and removes expired images it meets.
+  `mvm --backend gcloud leftovers` reads the listing without deleting and names each stored image with its age and
   `mvm --backend gcloud remove-image <name>`.
   `remove-image` refuses a name no mvm-labelled image holds and removes nothing
   for it.
 - The image is an extra stored resource in the project;
   the plan's price reading of 2026-12-23 gave 0.055 USD per GiB and month in
-  Montreal and 0.06 in Delhi (`Storage Image` rows of the Cloud Billing
-  catalogue,
+  Montreal and 0.06 in Delhi (`Storage Image` rows of the Cloud Billing catalogue,
   recorded in the planning page),
-  and Google's published current row is
-  US$0.000068493 per gibibyte hour for image storage
+  and Google's published current row is US$0.000068493 per gibibyte hour for image storage
   (read 2026-12-23).
   A 50 GiB image kept for its one day costs roughly a thirtieth of a month,
-  or at most about US$0.082 a day (50 GiB times US$0.000068493 per gibibyte
-  hour times 24 hours),
-  and the bake's `e2-medium` spot machine runs only for the minutes of the
-  recipe.
-  A `run-commit` template disk made from a stored image is 50 GiB instead of
-  20 GiB,
+  or at most about US$0.082 a day (50 GiB times US$0.000068493 per gibibyte hour times 24 hours),
+  and the bake's `e2-medium` spot machine runs only for the minutes of the recipe.
+  A `run-commit` template disk made from a stored image is 50 GiB instead of 20 GiB,
   so it is billed at the disk rate for two and a half times the space
   for its one day of life.
-- Compute Engine allows one image creation per 10 minutes and at most six per
-  60 minutes per project
+- Compute Engine allows one image creation per 10 minutes and at most six per 60 minutes per project
   (`https://cloud.google.com/compute/docs/images/create-custom`,
   section "Create an image",
   read 2026-12-23);
@@ -355,8 +322,7 @@ Compute Engine deletes both at the end.
 ## What Google's pages say
 
 Read on 2026-12-23 through the web fetch tool;
-page text is quoted in translation where the tool answered in another
-language.
+page text is quoted in translation where the tool answered in another language.
 
 ### Making an image from a disk
 
@@ -365,8 +331,7 @@ language.
 last updated 2026-03-10 UTC).
 A custom image can be made from a source disk,
 snapshot,
-another image or a
-Cloud Storage tarball,
+another image or a Cloud Storage tarball,
 with:
 
 ```sh
@@ -376,10 +341,8 @@ gcloud compute images create IMAGE_NAME \
   [--labels=...]
 ```
 
-The page says to stop the VM so it stops writing to the disk for a more
-reliable image,
-and that creating an image from a disk attached to a running instance needs
-`--force`.
+The page says to stop the VM so it stops writing to the disk for a more reliable image,
+and that creating an image from a disk attached to a running instance needs `--force`.
 The bake halts its guest before making the image,
 so nothing writes to the disk,
 and passes `--force` because Compute Engine still counts the machine as running.
@@ -389,67 +352,51 @@ and passes `--force` because Compute Engine still counts the machine as running.
 The same create-custom page,
 section "Select an image storage location":
 without `--storage-location`,
-Compute Engine stores the image in the
-multi-region closest to the source,
+Compute Engine stores the image in the multi-region closest to the source,
 for example `us` for a disk in `us-central1`;
 and "if the image is not available in a region where you create a VM,
-Compute Engine caches the image in that region the first time you create a VM
-there".
+Compute Engine caches the image in that region the first time you create a VM there".
 Compute Engine's global/regional/zonal resources page
 (`https://cloud.google.com/compute/docs/regions-zones/global-regional-zonal-resources`,
-last updated 2026-10-27 UTC)
-lists images as global resources:
-"an image can be used by any instance or disk resource in the same project as
-the image",
+last updated 2026-10-27 UTC) lists images as global resources:
+"an image can be used by any instance or disk resource in the same project as the image",
 so an image made in one zone or region starts machines in another,
 and the first start in a new region caches it there.
 
 ### What image storage costs
 
-`https://cloud.google.com/compute/docs/images` (last updated 2026-11-10 UTC)
-says:
+`https://cloud.google.com/compute/docs/images` (last updated 2026-11-10 UTC) says:
 "For custom OS images,
-you also incur an image storage charge while you
-keep your custom OS image in your project."
+you also incur an image storage charge while you keep your custom OS image in your project."
 `https://cloud.google.com/compute/disks-image-pricing`
 (section "Disk pricing" / "Custom image storage pricing";
-the general-purpose pricing page
-`https://cloud.google.com/products/compute/pricing/general-purpose` carries
-the same row)
-gives US$0.000068493 per 1 gibibyte hour for image storage
+the general-purpose pricing page `https://cloud.google.com/products/compute/pricing/general-purpose` carries
+the same row) gives US$0.000068493 per 1 gibibyte hour for image storage
 (read 2026-12-23),
-and that network transfer for creating an image or a disk from an image is
-free.
+and that network transfer for creating an image or a disk from an image is free.
 The planning page records the price list's 2026-12-23 answer of 0.055 USD per
 GiB and month for Montreal and 0.06 for Delhi.
 
 ### Whether an image can be told to stop being usable after a time
 
 `https://cloud.google.com/sdk/gcloud/reference/compute/images/deprecate`
-(last updated 2026-05-27 UTC)
-describes `gcloud compute images deprecate IMAGE --state=STATE`,
+(last updated 2026-05-27 UTC) describes `gcloud compute images deprecate IMAGE --state=STATE`,
 with states `ACTIVE`,
 `DEPRECATED`,
 `OBSOLETE` and `DELETED`.
 It says for `DELETED`:
 "New uses result in an error.
-Setting this state will
-not automatically delete the image.
-You must still make a request to delete the
-image to remove it from the image list."
+Setting this state will not automatically delete the image.
+You must still make a request to delete the image to remove it from the image list."
 For `--delete-in` and `--delete-on` it says:
 "Note:
-This is only informational and the image will not be deleted unless you
-manually delete it."
+This is only informational and the image will not be deleted unless you manually delete it."
 And for `--obsolete-in`:
 "Note:
-This is only informational and the image will
-not be obsoleted unless you manually obsolete it."
-So deprecation does not delete an image and does not by itself stop a create
-from using it at a given time;
+This is only informational and the image will not be obsoleted unless you manually obsolete it."
+So deprecation does not delete an image and does not by itself stop a create from using it at a given time;
 the 24-hour rule is mvm's own,
-and mvm deletes expired images with
-`gcloud compute images delete`.
+and mvm deletes expired images with `gcloud compute images delete`.
 
 ## The CachyOS image
 
@@ -469,8 +416,7 @@ Podman and Pants answered,
 and a container ran without root.
 
 The image is made from the other CachyOS image:
-`mvm --backend gcloud bake-stored-image`
-with `MVM_DEV_TOOLS_SYSTEM=cachyos` in its environment,
+`mvm --backend gcloud bake-stored-image` with `MVM_DEV_TOOLS_SYSTEM=cachyos` in its environment,
 which a create sets for the unit `mvm-gcloud-stored-image-bake-cachyos`,
 starts its machine from the stored plain CachyOS image,
 made first when none under 24 hours old is stored.
@@ -505,8 +451,7 @@ The sources are CachyOS/Server-Edition
 (its `mkosi.conf`,
 `mkosi.profiles/cloud`,
 `mkosi.postinst.chroot` and `cachyos-pacman-init.service`,
-at its commit of 2026-11-30)
-and the recipe's `machineTracesRemovalScript()`,
+at its commit of 2026-11-30) and the recipe's `machineTracesRemovalScript()`,
 which the libvirt CachyOS bake runs.
 
 - Machine ID:
@@ -564,8 +509,7 @@ and about US$0.008 for 5.5 GB.
 
 `mvm --backend gcloud create <name>` boots the newest stored dev-tools image
 when the rules allow it;
-`mvm --backend gcloud create <name> --image ubuntu-plain` asks for the plain
-family by name and starts no bake.
+`mvm --backend gcloud create <name> --image ubuntu-plain` asks for the plain family by name and starts no bake.
 `mvm --backend gcloud leftovers` names stored images with their age and the
 `mvm --backend gcloud remove-image <name>` command.
 `mvm --backend gcloud update` removes expired images it meets.

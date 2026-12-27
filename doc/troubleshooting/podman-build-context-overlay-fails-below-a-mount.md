@@ -4,8 +4,7 @@
 
 On a host whose checkout is a ZFS dataset and whose standing worktrees are separate ZFS mounts under
 `.claude/worktrees/`,
-a rootless `podman build` that takes the repository root as its build context exits with
-status 125 and prints:
+a rootless `podman build` that takes the repository root as its build context exits with status 125 and prints:
 
 ```text
 Error: mounting an overlay over build context directory: creating overlay scaffolding for build context directory: mount overlay:~/Monochromatic/buildah-context-3934951524/overlay/4006369752/merge, data: lowerdir=~/Monochromatic,upperdir=~/Monochromatic/buildah-context-3934951524/overlay/4006369752/upper,workdir=~/Monochromatic/buildah-context-3934951524/overlay/4006369752/work,userxattr: invalid argument
@@ -24,8 +23,7 @@ the same build from a plain directory succeeds.
 ## Root cause
 
 Buildah copies the build context into an overlay before `COPY` reads it.
-When the context directory is itself a
-filesystem root that has another mount below it,
+When the context directory is itself a filesystem root that has another mount below it,
 the overlay's `lowerdir` must cross that child mount.
 With kernel 7.3.8-1-cachyos and podman 6.2.1,
 the mount fails with `EINVAL` and the kernel logs `overlayfs: failed to clone lowerpath`.
@@ -34,21 +32,17 @@ Controlled probes in a throwaway folder show the boundary:
 
 - A `FROM scratch` build with `COPY hello /hello` from a plain directory succeeds with status 0.
 - The same build from a directory with a tmpfs mounted below it in the outer user namespace,
-  while podman runs in a
-  nested user namespace,
+  while podman runs in a nested user namespace,
   fails with status 125 and the buildah overlay error from the Symptom heading.
 - A mount created inside the same user namespace works;
-  a child mount owned by the outer namespace fails with
-  `EINVAL`.
+  a child mount owned by the outer namespace fails with `EINVAL`.
 - On this host,
   `~/Monochromatic` has the standing ZFS worktree mounts below it,
-  which is why the
-  repository-root build fails.
+  which is why the repository-root build fails.
 
 Earlier hypothesis refined by the probes:
 the trigger is not "any directory below a mount",
-nor a mount in the same
-namespace;
+nor a mount in the same namespace;
 it is a lower directory that contains a child mount the overlay's build namespace cannot clone.
 
 ## Verification
@@ -81,8 +75,7 @@ podman build \
 # status 0
 ```
 
-The controlled with-and-without-mount probe was run in a throwaway folder under the agent scratch
-directory;
+The controlled with-and-without-mount probe was run in a throwaway folder under the agent scratch directory;
 the failing and succeeding invocations are the Failing pattern and Working pattern entries.
 
 ## Verified workarounds
@@ -95,8 +88,7 @@ Stage a small build context that contains no child mount and points the build at
   then passes that folder to `podman build`.
 - `package/monorepo-task/core-exec/src/playwright-build-context.ts` copies `playwright.Dockerfile` into a
   disposable folder under `node_modules/.monochromatic/playwright-image`;
-  `playwright.Dockerfile` copies no
-  context files.
+  `playwright.Dockerfile` copies no context files.
 - `package/vm-builder/cli/src/dev-vm-image.ts` copies only `package/config/dotfiles/odytty`,
   `kdeglobals` and `xdg-terminals.list` into a disposable folder under `node_modules/.monochromatic/vm-builder-image`.
 
@@ -107,8 +99,7 @@ other context paths must include them in its staging list or the build fails at 
 
 A second workaround,
 used by the gate image builds that already build from a small context,
-keeps the context
-below the checkout and sets `TMPDIR=/dev/shm` inside the build namespace;
+keeps the context below the checkout and sets `TMPDIR=/dev/shm` inside the build namespace;
 see
 [podman-build-context-overlay-mount-fails-on-an-overlay-root.md](podman-build-context-overlay-mount-fails-on-an-overlay-root.md).
 
@@ -120,8 +111,7 @@ see
   the lower directory still has the child mount below it,
   so buildah's overlay mount still crosses it.
 - Moving the worktrees out of the checkout only for the build:
-  leaves the structural cause in place and forces
-  every image build to coordinate with standing worktrees.
+  leaves the structural cause in place and forces every image build to coordinate with standing worktrees.
 
 ## Upstream filing decision
 

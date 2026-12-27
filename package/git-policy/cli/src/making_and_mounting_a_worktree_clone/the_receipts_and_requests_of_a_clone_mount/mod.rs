@@ -65,6 +65,11 @@
 //!   and the comparison every attach makes.
 //! - `clone_mount_readiness_parse.rs`:
 //!   the record's parse and its own refusals.
+//! - `root_folders_record_text.rs`:
+//!   the root half's folders record's format version,
+//!   keys and bounds,
+//!   its text,
+//!   and its parse.
 //! - `root_folders_record.rs`:
 //!   the root half's own folders record,
 //!   written beside the v1 readiness record and read by doctor alone.
@@ -199,6 +204,12 @@ pub mod clone_mount_readiness_admission;
 
 /// The readiness record's parse.
 pub mod clone_mount_readiness_parse;
+
+/// The root half's folders record's format version,
+/// keys and bounds,
+/// its text,
+/// and its parse.
+pub(crate) mod root_folders_record_text;
 
 /// The root half's own folders record,
 /// written beside the v1 readiness record and read by doctor alone.

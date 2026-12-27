@@ -196,20 +196,20 @@ Filing is the poster's decision and exposes their account to public feedback and
 The draft stays local.
 There is no filing recommendation or owner acceptance of the prototype.
 
-- **Cause.**
+- Cause.
   The installed version skipped a changed profile in a running daemon.
   [Issue 2092][first] concerned the first spawn,
   which worked here.
-- **Feasibility.**
+- Feasibility.
   The prototype used the existing reload hook.
   The focused test demonstrated a change within the poller.
-- **Coverage.**
+- Coverage.
   The [profile store][store] and [loader][merge] both handle separate profiles.
-- **Contribution policy.**
+- Contribution policy.
   The review of `docs/CONTRIBUTING.md`,
   `README.md` and `.github/` found a bug report form and no matching AI prohibition or trust list.
   No Contour exemption matched in `.out-of-scope/`.
-- **Maintainer activity.**
+- Maintainer activity.
   Searches with `gh search issues` and `gh search prs` for `daemon profile shell`,
   `profile reload` and `ConfigReloadPoller` found no exact match.
   Searching `daemon` surfaced issue 2092 and related merged pull request 2093.
@@ -217,7 +217,7 @@ There is no filing recommendation or owner acceptance of the prototype.
   upstream branch names and a sample of recent fork branches showed no matching work.
   The poller history showed `fa1a05dd7`.
   No maintainer position on this change was established.
-- **Evidence limits.**
+- Evidence limits.
   The tested revision matched upstream `HEAD` on the check date.
   The latest release listed by `gh release list` was `v0.8.0.9335`.
   Its tree lacked this poller path.
@@ -250,7 +250,7 @@ Codex performed and checked the following runs.
   `ps` showed Fish initially,
   Fish after the profile edit and Fish after touching `contour.yml`.
   A fresh daemon read the edited profile and started `/bin/bash --login`.
-  **Use the timestamp workaround on the tested master build only.**
+  Use the timestamp workaround on the tested master build only.
   The release tree at `v0.8.0.9335` lacks `ConfigReloadPoller.cpp`.
   The release's [startup code][stable] uses the resolved shell.
 

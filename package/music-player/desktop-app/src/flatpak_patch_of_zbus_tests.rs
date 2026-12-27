@@ -79,8 +79,7 @@ fn source_of_zbus(version: &str) -> String {
 }
 
 /// What:
-///     `side_of` puts the lines of one hunk of the patch together as they stand before it (`-`)
-///     or after it (`+`).
+///     `side_of` puts the lines of one hunk of the patch together as they stand before it (`-`) or after it (`+`).
 /// Why:
 ///     `patch` looks for just this text.
 ///

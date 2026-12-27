@@ -30,19 +30,19 @@ The last of the six merges that made the pass apply the package's rules is `7b4b
 
 ## The answer, one line each
 
-- **A marker file that exists when the path unit is enabled starts the service at once.**
+- A marker file that exists when the path unit is enabled starts the service at once.
   `systemctl --user enable --now` answered 0 and the manager logged
   `mpm-shadow-prune.path: Got triggered by '/work/store/an-install-finished'.`
 - **A marker written during a pass makes the manager start the pass again as soon as the pass ends**,
   measured at 8.227 ms between the two passes' own journal lines.
-- **A pass that fails with the marker in place stops at the service's start limit,
-  and the path unit fails with it.**
+- A pass that fails with the marker in place stops at the service's start limit,
+  and the path unit fails with it.
   The manager's own line names the service's limit:
   `mpm-shadow-prune.service: Failed with result 'start-limit-hit'.`,
   and the path unit answers `Result=unit-start-limit-hit`.
   The path unit's own trigger limit (2 s,
   200 activations) is not the one that stopped it.
-- **One pass leaves one journal line.**
+- One pass leaves one journal line.
   A pass whose stand-in prints one line left one journal line,
   with `Result=success` and `ExecMainStatus=0` beside it.
 - **A `Type=oneshot` service has no start timeout by default**,
@@ -697,7 +697,7 @@ The manager's answer to a start is what tells the two apart in the field:
 a manager that will not start a unit file it has not loaded refuses with a message naming the unit as not found,
 and the manager here did not refuse.
 
-**What no reading settled.**
+What no reading settled.
 Whether every manager version behaves this way.
 This round read one version,
 `systemd 262 (262.2-1-arch)`,
@@ -715,8 +715,8 @@ not about what happens if the manager refuses.
 
 ## What this settles for the build
 
-- **The two unit files the answer names work as the answer says,
-  with one line added and one default understood.**
+- The two unit files the answer names work as the answer says,
+  with one line added and one default understood.
   `[Install] WantedBy=` is the added line;
   a `Type=oneshot` service needs no `TimeoutStartSec=`.
 - **The path unit starts the pass from a marker that exists at enable time,
@@ -727,7 +727,7 @@ not about what happens if the manager refuses.
   and nothing in either file types it.
 - **`enable --now` reloads the manager and `enable --no-reload` followed by `start` does not**,
   and both start the unit here.
-- **A pass may take as long as it needs**:
+- A pass may take as long as it needs:
   nothing ends a `Type=oneshot` service by default,
   and a typed `TimeoutStartSec=` is the only thing that would.
 - **The path unit's trigger limit (200 in 2 s) is far above what a failing pass reaches before the service's own
@@ -736,7 +736,7 @@ not about what happens if the manager refuses.
 
 ## What this does not settle
 
-- **Nothing about the real `mpm-shadow`.**
+- Nothing about the real `mpm-shadow`.
   Every pass here was the stand-in.
   The cost the marker write adds to `install`,
   and the pass's own success and failure modes,
@@ -745,18 +745,18 @@ not about what happens if the manager refuses.
 - **Nothing about a machine that has no checkout of this repository**,
   which the record leaves open with the scope question:
   the option's `ExecStart=` names `prune --toolchain` and no scope.
-- **Nothing about the names**:
+- Nothing about the names:
   the answer calls the unit names proposals,
   and this round wrote the ones it proposed.
   A different name changes nothing measured here,
   as long as the path unit and the service share it.
-- **Nothing about how a person learns the path unit failed.**
+- Nothing about how a person learns the path unit failed.
   It shows as `failed` in `systemctl --user`,
   and the marker stays in the store;
   whether `install` or the next pass should say so is the build's to decide.
 - **Nothing about a manager of another version**,
   as above.
-- **Nothing about a store on a filesystem where inotify does not report**:
+- Nothing about a store on a filesystem where inotify does not report:
   `systemd.path(5)` says path units cannot watch what another machine changes on NFS,
   and this round measured one local folder.
 

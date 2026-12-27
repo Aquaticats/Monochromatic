@@ -514,7 +514,7 @@ That is consistent with the refusals this file records and is not proof of them:
 the same server refused pushes that referenced no LFS path,
 and no reading here shows what it read instead.
 
-**A refusal that will never succeed cannot be told apart from one that will**:
+A refusal that will never succeed cannot be told apart from one that will:
 GitHub documents no marker,
 the client's output carries none,
 and the two shapes measured here differ in nothing this record can show to be the cause.

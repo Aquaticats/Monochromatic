@@ -1,6 +1,5 @@
 //! What:
-//!  Times one `Open` call of the largest batch of songs a message carries
-//!  against one of a quarter as many,
+//!  Times one `Open` call of the largest batch of songs a message carries against one of a quarter as many,
 //!  by turns on a private bus of the test's own,
 //!  and fails when the hand-over takes more than in proportion to the number of files.
 //! Why:
@@ -98,8 +97,7 @@ const QUARTER_OF_MANY_SONGS: usize = MANY_SONGS / 4;
 
 /// Most times the full batch may take the quarter batch.
 ///
-/// Measured on a rented Google Cloud machine (4 processors) over ten green runs of the speed
-/// tests:
+/// Measured on a rented Google Cloud machine (4 processors) over ten green runs of the speed tests:
 /// the ratio ranged 3.98 to 4.21,
 /// and one and a half times the highest is 6.31,
 /// rounded up to 6.5.

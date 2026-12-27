@@ -43,12 +43,12 @@ Make `monochromatic-lint` ban long shell in `.github/workflows/*.{yml,yaml}`.
 
 ## Decisions
 
-- **Measure:**
+- Measure:
   line count of the run body,
   skipping blank and comment-only lines,
   with a configurable `max`.
   A control-flow ban was offered and not chosen.
-- **Scope:**
+- Scope:
   a step counts when its effective shell is one of bash,
   sh,
   cmd,
@@ -58,18 +58,18 @@ Make `monochromatic-lint` ban long shell in `.github/workflows/*.{yml,yaml}`.
   Effective shell is the step's `shell:`,
   else `defaults.run.shell` of the job or workflow,
   else the runner default.
-- **Rollout:**
+- Rollout:
   the rule is `error` repository-wide.
   Each workflow file that already exceeds the default gets a configuration block
   setting `max` to its current longest block,
   so no block in it can grow.
-- **Shape:**
+- Shape:
   each shell `run:` body becomes a virtual file in the embedded-source style,
   such as `ci.yml/42.sh`,
   and a rule lints it.
   The Markdown-fence processor is the model.
 
-- **Rule name:**
+- Rule name:
   `shell/max-lines`.
   Virtual files take a per-dialect suffix:
   `.sh` (bash,
@@ -77,11 +77,11 @@ Make `monochromatic-lint` ban long shell in `.github/workflows/*.{yml,yaml}`.
   zsh),
   `.fish`,
   `.ps1` (pwsh) and `.cmd` (cmd).
-- **Default `max`:**
+- Default `max`:
   2 lines.
   The repository owner's reason:
   any longer and TypeScript should be used.
-- **Banned constructs:**
+- Banned constructs:
   the repository owner also wants these banned,
   by a string scan,
   because they are tell-tale signs of too much shell:
@@ -92,7 +92,7 @@ Make `monochromatic-lint` ban long shell in `.github/workflows/*.{yml,yaml}`.
   `;`,
   `$(...)` and backticks.
   The owner chose this widest option over pipes and `&&` alone.
-- **Scan precision:**
+- Scan precision:
   the scan skips `${{ }}` expressions,
   quoted strings and comments.
   Adopted consequence,
@@ -101,38 +101,38 @@ Make `monochromatic-lint` ban long shell in `.github/workflows/*.{yml,yaml}`.
   so those two are flagged there,
   while `|`,
   `&&` and `;` inside any quotes are not.
-- **Ratchet for the banned constructs:**
+- Ratchet for the banned constructs:
   the rule takes an occurrence `max` per run body,
   default 0,
   and a ratchet block sets it to the file's current worst body.
-- **Line counting:**
+- Line counting:
   every physical non-blank,
   non-comment line counts,
   including `\` continuations and heredoc content.
-- **Rule structure:**
+- Rule structure:
   one rule per banned construct,
   each with an occurrence `max` defaulting to 0.
   The owner chose this over one combined rule.
-- **Dialects:**
+- Dialects:
   a per-dialect table says which constructs apply,
   so a PowerShell backtick is not flagged
   as command substitution and cmd is not scanned for `;`.
   The exact fish and pwsh entries must be checked against their manuals before coding.
-- **Directives:**
+- Directives:
   both families of rule refuse inline directives;
   the only exemption is a ratchet block in `monochromatic-lint.config.jsonc`.
-- **YAML parsing:**
+- YAML parsing:
   a hand-written minimal extractor,
   not a crate.
   The owner chose this over running the `choosing-technology` process.
   The extractor can miss forms it does not understand,
   so any `run:` value it cannot read is a `core/processing-failure`,
   never a skip.
-- **Unresolvable `shell:`:**
+- Unresolvable `shell:`:
   a `shell:` value that is an expression,
   such as `${{ matrix.shell }}`,
   is a `core/processing-failure` finding at the value.
-- **Host files:**
+- Host files:
   `.github/workflows/*.{yml,yaml}` and composite actions
   (`.github/actions/**/action.{yml,yaml}`,
   steps under `runs.steps`).
@@ -183,10 +183,10 @@ adding or removing the composite action's 5 steps named under Results does not r
 This record holds no log or scratch script output that decides which figure is off,
 so both readings stand.
 
-- **`run:` forms read:**
+- `run:` forms read:
   block literal (`run: |`) and plain single-line only.
   Every other form is a `core/processing-failure` at the value.
-- **Single `&`:**
+- Single `&`:
   its own rule,
   `shell/no-ampersand`
   (cmd command separator,
@@ -197,7 +197,7 @@ so both readings stand.
 
 These follow from the answers in `Decisions` and stay open to veto.
 
-- **Rule set:**
+- Rule set:
   `shell/max-lines` plus one rule per construct:
   `shell/no-pipe`,
   `shell/no-and-chain`,
@@ -208,7 +208,7 @@ These follow from the answers in `Decisions` and stay open to veto.
   `shell/no-backtick` and `shell/no-ampersand`.
   All are `error`.
   The per-dialect table decides which constructs each dialect is scanned for.
-- **Dialect from `shell:`:**
+- Dialect from `shell:`:
   the first word of the value,
   without directory or `.exe`,
   names the dialect.
@@ -226,17 +226,17 @@ These follow from the answers in `Decisions` and stay open to veto.
   `python`,
   `perl`) is out of scope,
   so its step is not checked.
-- **Effective shell:**
+- Effective shell:
   the step's `shell:`,
   else the job's `defaults.run.shell`,
   else the workflow's `defaults.run.shell`,
   else an in-scope default shell.
   The runner is never resolved,
   because every runner's default shell is in scope.
-- **Composite actions:**
+- Composite actions:
   `shell:` is required there;
   a step without it is a `core/processing-failure`.
-- **Ratchet location:**
+- Ratchet location:
   two nested configurations,
   `.github/workflows/monochromatic-lint.config.jsonc` and `.github/actions/monochromatic-lint.config.jsonc`,
   not the root configuration.
@@ -253,7 +253,7 @@ These follow from the answers in `Decisions` and stay open to veto.
   The blocks were generated once from the linter's own findings,
   and each is removed once its file passes the default budgets.
   Existing offending workflows are not rewritten by this work.
-- **Done means:**
+- Done means:
   a `README.md` section,
   tests for every branch of the extractor and each rule
   (including the processing-failure forms and adversarial quoting),
@@ -265,12 +265,12 @@ These follow from the answers in `Decisions` and stay open to veto.
 These follow from the design and from reading the linter source,
 and stay open to veto.
 
-- **Directives:**
+- Directives:
   the nine rules are declared unsuppressible in the rule listing,
   and a workflow has no directive form at all (its directive scan returns nothing),
   as MDX has none.
   This replaces the earlier wording that a directive in a run body would itself be reported.
-- **Tokenization:**
+- Tokenization:
   the longest match wins for `&&`,
   `||` and `|&`.
   `>&`,
@@ -284,7 +284,7 @@ and stay open to veto.
   and its lines still count toward `shell/max-lines`.
   In PowerShell a leading `&` is the call operator,
   and a here-string is data except `$(` inside `@"`.
-- **`shell:` first word:**
+- `shell:` first word:
   the word after `env` (and its options and `NAME=value` words) names the interpreter,
   so `env bash {0}` is bash.
   A quoted first word may contain spaces.
@@ -299,18 +299,18 @@ and stay open to veto.
   `julia`
   and similar) are out of scope;
   any other word is a processing failure.
-- **No `shell:`:**
+- No `shell:`:
   a job whose `runs-on` text contains `windows` defaults to PowerShell,
   and every other job (including an expression such as `${{ matrix.runner }}`) defaults to a POSIX shell.
   An expression runner is therefore scanned as POSIX,
   which can over-report a PowerShell backtick but not under-report.
-- **Hosts:**
+- Hosts:
   a path is a host only when it is `.github/workflows/<file>.yml` or `.yaml`
   (direct children),
   or `action.yml` or `action.yaml` anywhere under `.github/actions`.
   Other YAML is never read,
   so a stray `run:` key elsewhere cannot fail a run.
-- **Virtual file numbering:**
+- Virtual file numbering:
   the number in `<workflow>/<n>.<suffix>` counts the extracted steps in file order,
   not the line,
   as for fenced Rust.
@@ -330,7 +330,7 @@ and stay open to veto.
   `||`,
   `&&` and `&` as the chaining and piping operators.
   Each rule's dialect table in `package/linter/monochromatic-lint/src/shell_dialect.rs` follows these pages.
-- **Counts:**
+- Counts:
   the ratchet values come from the linter's own run over `.github`,
   not from the scratch script,
   because the script counted raw lines and a regex for pipes.

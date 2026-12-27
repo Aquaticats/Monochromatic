@@ -5,8 +5,7 @@
 /// Import the shared pointer.
 /// What:
 ///     `Arc` ("atomically reference counted") comes with Rust's standard library.
-/// It owns a value that
-///     several owners share,
+/// It owns a value that several owners share,
 /// also across threads;
 /// its sibling `Rc` is for one thread only.
 /// Why:

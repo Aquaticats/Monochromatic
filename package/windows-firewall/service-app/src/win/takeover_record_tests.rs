@@ -1,8 +1,7 @@
 //! Windows tests for putting an untrusted takeover record aside.
 
 /// What:
-///     `describe_untrusted_record_put_aside` lists the names an untrusted record and folder
-///     would be put aside as,
+///     `describe_untrusted_record_put_aside` lists the names an untrusted record and folder would be put aside as,
 ///     and `put_untrusted_record_aside` renames them that way.
 /// Why:
 ///     The control first asks what would be put aside,
@@ -19,8 +18,7 @@ use crate::win::takeover_record::{
 };
 /// What:
 ///     `PathBuf` is the standard library's owned file-system path;
-///     its sibling `Path`
-///     is a borrowed view.
+///     its sibling `Path` is a borrowed view.
 /// Why:
 ///     The control builds the test root,
 ///     folder and record paths as owned `PathBuf` values

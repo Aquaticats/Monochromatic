@@ -1,6 +1,6 @@
 # The Fastly mirror's Compute app
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 Nothing here was deployed to a Fastly service,
 and the workflow that publishes it was never dispatched.
 

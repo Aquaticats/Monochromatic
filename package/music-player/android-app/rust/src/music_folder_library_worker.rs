@@ -7,8 +7,7 @@
 //! Why:
 //! a document provider can hang for minutes,
 //! so no main-thread call,
-//! cache actor call or
-//! track start may wait for the folder;
+//! cache actor call or track start may wait for the folder;
 //! the provider thread hangs while playback goes on.
 //! Every method here returns at once,
 //! except `wait_event`.

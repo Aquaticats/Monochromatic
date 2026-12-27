@@ -135,7 +135,26 @@ pub fn shells_whose_file_has_no_line(
     variable: &impl Fn(&str) -> Option<OsString>,
 ) -> Result<Vec<SettingsFile>, String> {
     let mut missing: Vec<SettingsFile> = Vec::new();
-    for file in files_of_installed_shells(tool, home, variable) {
+    // What:
+    // The start files of the shells that are installed,
+    // or the reason the system could not name one of them.
+    // Why:
+    // On Windows a shell's folder comes from the system and naming it can fail.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const installed = filesOfInstalledShells(tool, home, variable);
+    // ```
+    let installed: Vec<SettingsFile> = match files_of_installed_shells(tool, home, variable) {
+        Ok(found) => found,
+        Err(problem) => {
+            return Err(format!(
+                "{}: the start file of a shell cannot be found: {problem}",
+                tool.name
+            ));
+        }
+    };
+    for file in installed {
         let has_it: bool = match file.has_the_line(tool) {
             Ok(answer) => answer,
             Err(problem) => {
@@ -182,7 +201,28 @@ pub fn offer_when_no_shell_has_it(
     variable: &impl Fn(&str) -> Option<OsString>,
 ) {
     for shell in &tool.shells {
-        let file: SettingsFile = SettingsFile::of(*shell, home, variable);
+        // What:
+        // The start file of this shell,
+        // or the reason the system could not name it.
+        // Why:
+        // On Windows naming the Documents folder can fail,
+        // and the other shells are still asked.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const file = SettingsFile.of(shell, home, variable);
+        // ```
+        let file: SettingsFile = match SettingsFile::of(*shell, home, variable) {
+            Ok(found) => found,
+            Err(problem) => {
+                remark(&format!(
+                    "{}: the start file of {} cannot be found: {problem}",
+                    tool.name,
+                    shell.name()
+                ));
+                continue;
+            }
+        };
         if let Ok(true) = file.has_the_line(tool) {
             return;
         }
@@ -204,8 +244,10 @@ pub fn offer_when_no_shell_has_it(
     }
     remark(&sentence_when_no_shell_has_it(tool));
     if let Some(folder) = told.parent() {
-        let written: io::Result<()> =
-            fs::create_dir_all(folder).and_then(|()| return fs::write(&told, "told\n"));
+        let written: io::Result<()> = match fs::create_dir_all(folder) {
+            Ok(()) => fs::write(&told, "told\n"),
+            Err(problem) => Err(problem),
+        };
         if let Err(problem) = written {
             remark(&format!(
                 "{}: {} cannot be written: {problem}",

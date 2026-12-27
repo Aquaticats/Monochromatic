@@ -617,8 +617,7 @@ the measured caps and the check bounds are in
 `doc/planning/toolchain-always-latest.md` ("The daily update" and "Checking every package after the update").
 The unit starts `node` with `src/daily-update.ts` itself.
 Before any step the update puts the checkout's own folders in front of the `PATH` it inherited,
-in the order the
-repository declaration listed them:
+in the order the repository declaration listed them:
 the shadow folders (`.cache/search-shadow-bin`,
 `.cache/pnpm-shadow-bin`,
 `.cache/cargo-shadow-bin`),
@@ -950,8 +949,7 @@ usually the night before's.
   so build it again after its sources change.
 
 When this update committed a `Cargo.lock`,
-`src/daily-update-fetch-changed-cargo-locks.ts` runs the direct Node fetch entry
-once for every committed lock,
+`src/daily-update-fetch-changed-cargo-locks.ts` runs the direct Node fetch entry once for every committed lock,
 so that a later build here needs no network for the new crates.
 A fetch compiles nothing.
 No committed lock skips the task.
@@ -3209,8 +3207,7 @@ its dependencies' completed times are added.
 
 A joint call is green only when it ends with status 0,
 prints no line that Pants ran no target,
-and prints a completed
-line for every task or one of the targets it runs after.
+and prints a completed line for every task or one of the targets it runs after.
 Otherwise,
 including when one address matched nothing while another ran,
 each task in the call runs once more alone,
@@ -3221,22 +3218,19 @@ it shares something with the others or judges by time,
 and a pass alone would hide that until the next run.
 
 Tasks that cannot share a call run alone,
-each with its reason in
-`src/ci-push-checks-package-tests-serial-tasks.data.ts`:
+each with its reason in `src/ci-push-checks-package-tests-serial-tasks.data.ts`:
 
 - `//package/music-player/design:verify:cover-picker:revisit` writes `questions/cover-picker-revisit.html`,
   which `//package/music-player/design:lint:cover-picker:revisit` reads.
 - `//package/music-player/design:verify:first-run:access` writes `questions/first-run-access.html`,
   which `//package/music-player/design:lint:first-run:access` reads.
-- `//package/music-player/design:verify:search:filename-comparison` writes
-  `questions/search-filename-comparison.html`,
+- `//package/music-player/design:verify:search:filename-comparison` writes `questions/search-filename-comparison.html`,
   which `//package/music-player/design:lint:search:filename-comparison` reads.
 - `//package/music-player/design:verify:template-editor` writes `questions/template-editor.html`,
   which `//package/music-player/design:lint:template-editor` reads.
 - A `run_shell_command` target,
   as `//package/monorepo-task/core-exec:lint:parse` is,
-  runs alone because Pants runs it
-  through `run`,
+  runs alone because Pants runs it through `run`,
   one target a call,
   and `export-codegen` runs nothing for it.
 
@@ -3480,8 +3474,7 @@ The tests run whatever the type check answered,
 so one push names both,
 and the further tasks run in one call when they may share one,
 alone otherwise,
-and each alone once more when a joint
-call is red.
+and each alone once more when a joint call is red.
 The log holds a `task-time <task> <milliseconds>` line for each of those further tasks,
 from its completed line in the joint call or from its own run,
 which is what a task's place on the list of tasks no job runs is weighed by.
@@ -4490,8 +4483,7 @@ restored only when the `hashFiles` key matches,
 saved only by a run of `main` after a fresh build,
 and pruned under the `nested-compositor-v1` family.
 The key carries the runner's operating system and architecture,
-so a leg never restores a binary built for the other
-architecture,
+so a leg never restores a binary built for the other architecture,
 and the cache pruning groups each operating system and architecture under a family of its own.
 
 #### The record
@@ -4825,8 +4817,7 @@ and a record store that cannot be read fails the check without running it.
 The marker is `ci-push-checks-guard-inspections-v1`.
 
 The eleven guard tasks are no longer on the list of tasks no job runs,
-and the task-list check counts them as run by this job through
-`GUARD_INSPECTION_TASK_ADDRESSES`.
+and the task-list check counts them as run by this job through `GUARD_INSPECTION_TASK_ADDRESSES`.
 
 A manual run that names the check runs the cases in its `cases` input,
 or every case when it names none:
@@ -5153,8 +5144,7 @@ because a change of another tool's row must leave the key.
 `cargo:cargo-ndk`,
 `cmake` and `android-sdk`),
 and the unit test reads the two tasks' own scripts and fails when a locked tool one starts is missing from the list.
-`src/ci-push-checks-android-app-rust-inputs.ts` follows each crate's `Cargo.toml` and reads every
-`#[path]`,
+`src/ci-push-checks-android-app-rust-inputs.ts` follows each crate's `Cargo.toml` and reads every `#[path]`,
 `include!`,
 `include_str!` and `include_bytes!`.
 `src/ci-push-checks-android-app-checks.ts` calls the input check before its first task,

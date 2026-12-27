@@ -841,8 +841,7 @@ mod how_fast_storing_a_target_is {
 
     /// What:
     ///     `#[test]` registers this function as a test;
-    ///     it fails when storing a target takes
-    ///     more processor time than the bound allows beside `true`.
+    ///     it fails when storing a target takes more processor time than the bound allows beside `true`.
     /// Why:
     ///     A slower store is a slower command for the person at the shell.
     ///

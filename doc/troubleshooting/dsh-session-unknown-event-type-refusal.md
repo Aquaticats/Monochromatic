@@ -180,7 +180,7 @@ measured on 2026-10-29 with `zstd -dc <log> | node <validator harness>` against 
 
 ## Verified workarounds
 
-1.  **Write plugin-owned records through `appendPluginRecord`.**
+1.  Write plugin-owned records through `appendPluginRecord`.
     The landed fix (`package/advisor/dsh-plugin/src/session-event.ts:61`) calls
 
     ```ts
@@ -196,7 +196,7 @@ measured on 2026-10-29 with `zstd -dc <log> | node <validator harness>` against 
     which only matches `plugin:` types.
     This is the intended durability class for failure accounting.
 
-2.  **Repair an already-sealed log by renaming the envelope.**
+2.  Repair an already-sealed log by renaming the envelope.
     For each event line with `type` `advisor/operation` and no `ignorable` marker,
     rewrite the envelope to the plugin-record form,
     keeping `seq`,
@@ -236,21 +236,21 @@ measured on 2026-10-29 with `zstd -dc <log> | node <validator harness>` against 
 
 ## What does not work
 
-1.  **Augmenting `SessionEventMap` from a plugin.**
+1.  Augmenting `SessionEventMap` from a plugin.
     It type-checks the write and nothing else.
     The runtime vocabulary is generated from the harness repository's own declarations
     and intentionally rejects registration,
     because a name alone cannot say whether omission is safe.
-2.  **Passing an `ignorable` flag to `Session.append`.**
+2.  Passing an `ignorable` flag to `Session.append`.
     The method takes only surface metadata options
     (`sourceEventSeqs`,
     `surfaceOp`),
     so every appended event is required.
-3.  **Marking the event ignorable after the fact inside the log without renaming.**
+3.  Marking the event ignorable after the fact inside the log without renaming.
     A bare `advisor/operation` event with `ignorable: true` is retained and skipped,
     but `pluginRecordOf` cannot read it back because the name fails the `plugin:` grammar,
     so the owner loses its own record.
-4.  **GUI-level verification from an agent.**
+4.  GUI-level verification from an agent.
     The web launch token is random per process
     (`processLaunchToken` at `@deepseek-ai/dsh-client-connection@0.2.1-rc.4/lib/index.js:294`),
     printed only to the launching terminal,
@@ -260,7 +260,7 @@ measured on 2026-10-29 with `zstd -dc <log> | node <validator harness>` against 
     This is a product boundary,
     not a fault;
     the human holding the terminal confirms the banner is gone by reopening the session.
-5.  **Whole-file recompression of a repaired log.**
+5.  Whole-file recompression of a repaired log.
     The first repair attempt of this incident rewrote the JSONL and compressed it
     as ONE Zstandard frame.
     Content validation passed,
@@ -331,28 +331,28 @@ Candidate kept for the record:
 the refusal wording attributes the cause only to newer harnesses
 and does not point plugin authors at the `ignorable`/`PluginRecordMap` contract.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Partial.
     The refusal itself is correct,
     documented behavior;
     the incident is this repo's plugin writing outside its contract.
     Only the message wording is upstream's,
     and its causal claim is incomplete.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes for the wording,
     a message-text change in `validateStoredEvents`.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     `PluginRecordMap` and the `ignorable` mechanism exist specifically for downstream plugin records.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     No for patches.
     `CONTRIBUTING.md` states `We are sorry that we cannot accept external pull requests at the moment`
     and routes bug reports to GitHub Discussions.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Unknown.
     No tracker thread exists,
     and the project is early stage.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     No.
     Nothing in this incident requires an upstream code change,
     so no prototype was made in their repository.

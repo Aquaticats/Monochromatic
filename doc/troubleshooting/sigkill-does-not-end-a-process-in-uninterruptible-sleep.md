@@ -225,8 +225,8 @@ because a step the kernel holds is slow and not stuck.
 The third was the owner's answer to the wait he then had,
 and the fourth was rejected.
 
-1.  **Stand aside at the ceiling for a step the kernel holds,
-    and wait for it to a measured bound.**
+1.  Stand aside at the ceiling for a step the kernel holds,
+    and wait for it to a measured bound.
     BUILT 2026-11-11 on `fix/git-policy-cli-commit-does-not-fail-when-its-scratch-commit-stalls`.
     A step in an uninterruptible call is waiting for the disk and not stuck in its own work,
     so the ceiling it reached is not what should end it:
@@ -294,8 +294,8 @@ and the fourth was rejected.
       `a_ceiling_that_stood_aside_is_not_undone_by_the_other_enforcer`),
       each of which fails with the stand-aside taken out,
       and the last three of which failed at `0076cb74ed` for the three findings of the review of that commit.
-2.  **Say what is happening,
-    keep waiting.**
+2.  Say what is happening,
+    keep waiting.
     BUILT 2026-11-10,
     and amended after the review of `62994776ec`.
     After the ceiling's signal,
@@ -339,8 +339,8 @@ and the fourth was rejected.
       `a_look_that_could_not_be_made_is_made_again`,
       `a_line_the_writer_could_not_take_is_said_again_when_it_can`,
       `a_helper_held_below_the_step_is_the_process_the_line_names`).
-3.  **Leave after a bound,
-    with the child unreaped.**
+3.  Leave after a bound,
+    with the child unreaped.
     The commit's thread stops waiting at the ceiling plus a grace,
     prints the stop's words and exits nonzero,
     leaving a process that is already `SIGKILL`ed to be reparented and reaped by init when the kernel releases it.
@@ -355,7 +355,7 @@ and the fourth was rejected.
       and it changes the exit path of a failed commit:
       it needs the owner's decision.
       He chose the second over it (2026-11-10).
-4.  **No ceiling at all for this step.**
+4.  No ceiling at all for this step.
     - Tradeoff:
       rejected.
       It is the state that let a 36,651 ms step land under a 3,006 ms ceiling (2026-11-08),

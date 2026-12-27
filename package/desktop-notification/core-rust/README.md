@@ -159,8 +159,7 @@ and Plasma 6.8.4 draws them in two ways:
 A job server cannot be asked whether it reads markup:
 its interfaces list no abilities.
 So at each job's opening the crate asks the program that holds `org.kde.kuiserver` who it is,
-with `GetServerInformation` sent to that program itself
-at the notification server's object path.
+with `GetServerInformation` sent to that program itself at the notification server's object path.
 The count and the reason are encoded only when the answer is `Plasma` by `KDE`.
 
 - Plasma answers there from the process that serves its job views,

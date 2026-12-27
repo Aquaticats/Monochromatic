@@ -613,8 +613,8 @@ which is 0.558 and 0.677;
 The range is wider than the control's own spread only in the billed window (0.575 to 0.699 spans 21.6 percent of its smaller end,
 against the control's 13.3 percent),
 so the honest statement is:
-**the size takes the round to between six and seven tenths of the control's billed window,
-and its build to between five and two thirds of the control's build.**
+the size takes the round to between six and seven tenths of the control's billed window,
+and its build to between five and two thirds of the control's build.
 
 The two things that shrink are the two the cores do:
 the preparation and the build.
@@ -897,7 +897,7 @@ with its time.
 
 Each with the way not taken and what it costs.
 
-- **The driver's `run` step was taken apart.**
+- The driver's `run` step was taken apart.
 How:
 the round's own script issues the driver's source push,
 build,
@@ -915,8 +915,8 @@ which is about 30 to 140 s of a figure that is 438 to 877 s.
 What this way costs:
 the script's own correctness is the round's to hold,
 and it is the round's own experiment.
-- **The build's job count was taken from this round's own control,
-not the page's `fm-i1` figure.**
+- The build's job count was taken from this round's own control,
+not the page's `fm-i1` figure.
 How:
 2,666,148 kB of `AnonPages` from the control's shape,
 which gives two jobs.
@@ -926,8 +926,8 @@ which also gives two jobs.
 What that costs:
 nothing here,
 and it makes the derivation rest on a figure measured in the same hours.
-- **The memory sampler runs for the arm's whole life,
-every five seconds.**
+- The memory sampler runs for the arm's whole life,
+every five seconds.
 How:
 a detached loop in the machine writing `/mnt/shared/ys-meminfo.log`.
 Way not taken:
@@ -935,7 +935,7 @@ sample only inside the build's own window.
 What that costs:
 27 to 229 samples a run instead of about 84 to 169,
 and one more process in the machine.
-- **The wait for a slot is one line for the whole wait.**
+- The wait for a slot is one line for the whole wait.
 How:
 `wait-for-slot` runs from the first attempt on `slot-one` to the moment a slot was held;
 the attempts themselves are in `container-build.log.txt`.
@@ -943,7 +943,7 @@ Way not taken:
 one line a step for each of the 78 attempts of the first outside run.
 What that costs:
 the count of attempts is a line of a log rather than a column of the table.
-- **The step names of this round's own**:
+- The step names of this round's own:
 `snapshot`,
 `facts`,
 `zfs-version`,
@@ -955,13 +955,13 @@ each explained under "The commands as they were run".
 Way not taken:
 fold them into the brief's names,
 which would report a push as a `source-push` it is not.
-- **Each `mvm` call is issued through the `//package/mvm/cli:run` task.**
+- Each `mvm` call is issued through the `//package/mvm/cli:run` task.
 How:
 the task hands the five OVHcloud names to the process from the worktree's encrypted store.
 Way not taken:
 a bare `node`,
 which the brief refuses and which the task's own environment is there to prevent.
-- **The container's scope carries `MemoryMax=12G` for a 10 GB container.**
+- The container's scope carries `MemoryMax=12G` for a 10 GB container.
 How:
 2 GB above the container's own cap,
 so the scope's own accounting does not end a build the container fits in.

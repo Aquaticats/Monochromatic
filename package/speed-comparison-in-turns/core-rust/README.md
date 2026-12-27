@@ -65,12 +65,12 @@ fn main() {
   which one held-up turn does not move.
 - **The bound** (`most_times`) and **the control's spread** (`most_control_spread`),
   each from what the caller measured.
-- **What a run that says nothing does**:
+- What a run that says nothing does:
   a Rust test can only pass or fail.
   `Judgement::expect_within` stops the test,
   in words that say nothing was learned about the program;
   a caller that wants something else reads `verdict` itself.
-- **Rounds**:
+- Rounds:
   a comparison that is not within its bound takes more rounds,
   up to `at_most`.
 

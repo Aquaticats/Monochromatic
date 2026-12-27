@@ -920,7 +920,7 @@ The owner chose "It does not count (Recommended)":
 A manifest line that named a count would need its own answer.
 
 ### The form, which is the session's pick with the veto open
-**Written by an agent.**
+Written by an agent.
 The proposal's fourth question,
 which of six forms the profile takes,
 was not put as a question of its own.
@@ -1211,7 +1211,7 @@ which reads the answer as covering the three guards and nothing more:
 which stay refusals because force has nothing to pass there."
 
 ### The three waits, which are the session's picks with the veto open
-**Written by an agent.**
+Written by an agent.
 Not asked.
 The design's eighth to tenth decisions carry step 22's proposals:
 2000 ms between `SIGTERM` and `SIGKILL`,

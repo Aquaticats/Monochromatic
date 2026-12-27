@@ -1,7 +1,6 @@
 //! Kotlin store calls that open descriptors and exchange notes and writer numbers.
 //! What:
-//! These methods extend `JniKotlinStore`
-//! with the descriptor,
+//! These methods extend `JniKotlinStore` with the descriptor,
 //! note and writer-number calls.
 //! Why:
 //! splitting the Kotlin calls keeps each source file under the repository code-line budget.

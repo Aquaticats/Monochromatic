@@ -101,3 +101,31 @@ Plain `--fix` preserved every non-whitespace character.
 `--fix-content` produced the expected outline and a second pass left the bytes unchanged.
 The MDX warning and ordered steps kept their original text.
 Existing documents still need separate remediation as requested.
+
+## The existing documents, 2026-12-27T10:55:00-05:00
+
+The owner asked another session for the remediation this record left open:
+"And we've introduced new monochromatic lint.
+Fix what's caught by it too,
+repo-wide,
+since you're at something adjacent already."
+
+**Written by Claude**,
+open to the owner's veto:
+
+- A label that is a topic became a heading.
+  That holds where the labelled paragraphs or the list end their section,
+  each title is the only one of its words in the file,
+  and there is an explanation under it.
+- Every other label lost only its bold,
+  such as a name with a value,
+  a step or a checkbox.
+  As headings they would repeat within a file,
+  which another rule reports.
+
+A program made both changes from the positions the linter names,
+and a second one compared the words of every changed file with those before.
+The linter's own line break repairs ran with them.
+The templates of the skills for notes and for reports no longer ask for bold labels.
+
+The labels on the pages of the website stay bold until the owner has chosen how they look.

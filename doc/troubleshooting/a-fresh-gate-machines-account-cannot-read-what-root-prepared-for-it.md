@@ -66,8 +66,7 @@ drwxr-xr-x 20 root root 4096 Dec  2 12:11 ~/git-policy-cli-rented/repository
 drwxr-xr-x 10 root root 4096 Dec  2 12:11 ~/git-policy-cli-rented/repository/node_modules
 ```
 
-- The shared preparation installs the toolchain as root and then `chown --recursive`s
-  the account's home,
+- The shared preparation installs the toolchain as root and then `chown --recursive`s the account's home,
   which holds `~/.cargo` and `~/.rustup`,
   to the account
   (`package/git-policy/cli.container-tests/src/remote_prepare_prepare_script.rs`,

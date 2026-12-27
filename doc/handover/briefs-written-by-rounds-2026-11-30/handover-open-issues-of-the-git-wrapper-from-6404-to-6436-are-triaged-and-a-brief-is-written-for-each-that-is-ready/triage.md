@@ -32,7 +32,7 @@ it was read from that file in this worktree at the commit above.
 
 ## 6436 git-policy-cli: no source guard refuses a process start with no bound in the wrapper's tests
 
-**A brief is written**:
+A brief is written:
 `6436-a-test-that-starts-a-child-or-waits-with-no-bound-is-refused.brief.md`.
 
 Searched:
@@ -54,7 +54,7 @@ for example `repo_read/git_metadata_tests.rs:80`.
 
 ## 6430 git-policy-cli: remove the copy-saving code that nothing calls since the guards refuse instead, with its specification text
 
-**A brief is written**:
+A brief is written:
 `6430-the-conflicted-file-saving-code-and-its-pages-are-gone.brief.md`.
 One part of the issue's reading is answered in the brief and not followed:
 `SPEC.md:162` records an owner answer and its supersession,
@@ -73,7 +73,7 @@ so the removal's cost to them is the brief's report item.
 
 ## 6424 git-policy-cli: the waiting commit service scans every process twice at each look at an empty index.lock that a process still has open
 
-**A brief is written**:
+A brief is written:
 `6424-one-look-at-a-held-index-lock-walks-the-processes-once.brief.md`.
 
 Read:
@@ -90,7 +90,7 @@ so one acquisition reads one host".
 
 ## 6420 git-policy-cli: the released checkout migration (--remove-old, --rollback) loses a person's data in four ways, and the fix branch is held
 
-**Not for a brief of yours**:
+Not for a brief of yours:
 the work is a removal's order,
 the order in which a migration removes a person's old tree and a rollback puts it back,
 which is one of the pieces this round leaves to the coordinating session.
@@ -114,7 +114,7 @@ and the coordinating session can hand it out alone if it wants it sooner.
 
 ## 6414 git-policy-cli: a killed Git's lock is never cleared where the lock and its process-number file get the identical birth time
 
-**A brief is written**:
+A brief is written:
 `6414-a-killed-gits-lock-is-cleared-where-both-births-are-equal.brief.md`.
 
 Read:
@@ -132,7 +132,7 @@ and is not merged.
 
 ## 6411 git-policy-cli: readers of a linked worktree's .git file trim spaces from the gitdir path, and two controls are missing
 
-**A brief is written**:
+A brief is written:
 `6411-the-gitfile-reads-trim-what-git-trims-and-the-two-controls-exist.brief.md`.
 
 Read:
@@ -157,7 +157,7 @@ and the doc comment of the order control at `held_push_release_wakes_the_service
 
 ## 6408 git-policy-cli: seven btrfs guest controls need an unprivileged caller, one landed-removal hand-over fails undiagnosed, and the subvolume-info follow-up has open lows
 
-**A brief is written**:
+A brief is written:
 `6408-the-btrfs-controls-run-as-an-unprivileged-caller-and-the-pages-follow.brief.md`.
 The landed-removal hand-over is in it as a diagnosis only,
 and the brief says where a fix would cross into what a removal ends or the order it removes in.
@@ -176,7 +176,7 @@ the loop-device and dataset lines).
 
 ## 6407 git-policy-cli: delete the unmerged copy-in-service branch, as the owner decided on 2026-11-10
 
-**The owner's to decide.**
+The owner's to decide.
 The record holds two owner answers about this branch and they disagree,
 and the issue's premise is the earlier one:
 
@@ -216,7 +216,7 @@ so a round or the coordinating session should run them before any deletion.
 
 ## 6406 git-policy-cli: a push the LFS step refuses because git-lfs or its upload plan is missing is retried every ten minutes for as long as the cause stays
 
-**The owner's to decide.**
+The owner's to decide.
 The issue itself puts two designs side by side and says the record does not settle which:
 
 > the choice is between a final class (stop until the next commit,
@@ -242,7 +242,7 @@ so the classification is a decision and not a defect this round can settle.
 
 ## 6405 git-policy-cli: a standards review control still asserts a wall clock bound that host load can stretch
 
-**A brief is written**:
+A brief is written:
 `6405-the-standards-review-ceiling-control-claims-an-order.brief.md`.
 
 Read:
@@ -259,7 +259,7 @@ says a bound in an assertion must hold under this host's load
 
 ## 6404 git-policy-cli: the process-limit fault control failed once in a container gate and its cause is not shown
 
-**A brief is written**:
+A brief is written:
 `6404-the-process-limit-fault-control-names-its-cause.brief.md`.
 
 Read:

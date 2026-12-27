@@ -49,20 +49,20 @@ and with 0 the clone gives up at once and `cp` copies the bytes
 ([what was measured](../troubleshooting/zfs-block-cloning-waits-for-a-freshly-written-source-to-sync.md)).
 Both ways to change it need the owner's key or password.
 
-- **Set it to 0 now and for good** (what Claude would do).
+- Set it to 0 now and for good (what Claude would do).
   For it:
   no program waits for the disk only to copy a fresh file,
   also after a restart,
   and one line in `/etc/modprobe.d/zfs.conf` takes it back.
   Against it:
   a fresh file that is copied takes its space twice.
-- **Set it to 0 until the next restart.**
+- Set it to 0 until the next restart.
   For it:
   the owner can watch it first.
   Against it:
   after a restart the wait is back,
   and nobody remembers why.
-- **Leave it.**
+- Leave it.
   For it:
   every copy stays a clone and saves space.
   Against it:
@@ -91,14 +91,14 @@ and needs a registered Canadian entity and its D-U-N-S number,
 which is free and can take several business days
 ([the runbook](../../package/music-player/desktop-app/HANDOVER.macos-signing-credentials.md)).
 
-- **Later.**
+- Later.
   The runbook stays ready,
   and trials that need a signed build wait.
   For it:
   no fee and no paperwork yet.
   Against it:
   macOS warns everybody who opens the app.
-- **Start now.**
+- Start now.
   The owner follows the runbook,
   after a session has brought its old `mise` commands up to date.
   For it:
@@ -106,7 +106,7 @@ which is free and can take several business days
   Against it:
   the yearly fee,
   the paperwork and some days of waiting.
-- **Never sign.**
+- Never sign.
   The signing code goes.
   For it:
   less to maintain.

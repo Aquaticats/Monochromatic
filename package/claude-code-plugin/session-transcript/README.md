@@ -89,11 +89,9 @@ as complete lines:
 
 `readCompleteTranscriptLinesFromEnd` reads complete lines backwards from the end of the file.
 Its first block takes the last 1 MiB (1,048,576 bytes);
-each later block doubles the
-previous block size up to a 16 MiB (16,777,216 bytes) cap.
+each later block doubles the previous block size up to a 16 MiB (16,777,216 bytes) cap.
 A line cut by a block boundary is assembled across the blocks that hold it before it is yielded.
-Each yielded line carries its text and the byte offsets where the line starts and where its
-terminating newline sits.
+Each yielded line carries its text and the byte offsets where the line starts and where its terminating newline sits.
 
 Each complete non-blank line becomes one of three entries:
 
@@ -145,15 +143,12 @@ record the latest boundary names as kept is in hand:
   It reads `compactMetadata.preservedMessages.uuids` for the records written
   before the boundary that the model still receives.
   The result order is:
-  the attachments the parent chain holds between the
-  boundary and the summary,
+  the attachments the parent chain holds between the boundary and the summary,
   the summary,
   the preserved records in file order
   (the preserved list's own order is ignored),
-  then what the chain holds after
-  the summary.
-  A preserved identifier the file does not hold is reported with reason
-  `missing-preserved-record`.
+  then what the chain holds after the summary.
+  A preserved identifier the file does not hold is reported with reason `missing-preserved-record`.
 - It returns the messages in that order.
 
 Records that cannot take part in a conversation are counted by raw kind in
@@ -170,10 +165,8 @@ including the request log (`api-request`,
 
 `unknownKindCounts`,
 `unreadableLineCount`,
-the record-layer skip entries and
-`nonConversationKindCounts` cover only the complete lines in `readByteRange`,
-from `startByte` where the earliest parsed line starts through `endByte` just past
-the last parsed line's newline.
+the record-layer skip entries and `nonConversationKindCounts` cover only the complete lines in `readByteRange`,
+from `startByte` where the earliest parsed line starts through `endByte` just past the last parsed line's newline.
 Lines before `startByte` are not parsed and add no counts,
 skips or messages.
 
@@ -185,8 +178,7 @@ Each returned message is one of:
   otherwise `meta` when the record carries `isMeta: true`;
   otherwise `unknown`.
   A record with no `origin` is never called the owner's or human on its role alone.
-  The headless `claude -p` user record in
-  `probes-of-the-calling-session.md` Question 4 carries no `origin` field,
+  The headless `claude -p` user record in `probes-of-the-calling-session.md` Question 4 carries no `origin` field,
   so that rule gives it `unknown`.
   `isMeta` is kept from the record.
   No message comes from a `queue-operation` record.
@@ -203,22 +195,19 @@ Each returned message is one of:
   name,
   input and `toolUseId` of an assistant `tool_use` or `server_tool_use` block,
   with `madeBy` when the record carries one and `result` when a result joins it.
-  An `advisor_tool_result` block joins its call as an `encrypted` result whose
-  text says it cannot be read,
+  An `advisor_tool_result` block joins its call as an `encrypted` result whose text says it cannot be read,
   with its content type when it named one.
   Two tool calls written side by side each keep their own result,
   even when the first result record branches off its call record.
   An assistant record marked `madeBy: other` (a call a script made),
   and the results of its calls,
-  are left out and reported together in a
-  `script-made-tool-call` skip with `count` and `resultCount`.
+  are left out and reported together in a `script-made-tool-call` skip with `count` and `resultCount`.
 - `project-instructions`:
   text of an `attachment` record whose attachment type is `instructions`,
   read from its `rendered` form.
 - `attachment`:
   any other attachment record that carries `rendered`,
-  with its attachment
-  type,
+  with its attachment type,
   text from `rendered`,
   `renderedRole` when the record states it,
   and its provenance.
@@ -231,17 +220,14 @@ Each returned message is one of:
   An attachment record without `rendered` is left out.
 
 A `poll_events` attachment without `pollCall`,
-whose `parentUuid` names a tool
-result record,
+whose `parentUuid` names a tool result record,
 is not returned as its own message unless it also has `rendered`.
-Its `envelopes` join the result of that record's `Poll` call (or its only call)
-as `pollEventsFromAttachment`,
+Its `envelopes` join the result of that record's `Poll` call (or its only call) as `pollEventsFromAttachment`,
 holding `source: 'attachment'`,
 the attachment's uuid when it carried one,
 and the envelopes.
 
-A tool result whose record text contains
-`Output has been saved to <path>.`
+A tool result whose record text contains `Output has been saved to <path>.`
 is read from the session's `tool-results` folder.
 The result carries the whole file text,
 with no per-result truncation,
@@ -254,8 +240,7 @@ then each `.jsonl` file under the session's `subagents` folder in name order.
 Each file is read backwards from its end,
 because a call being made now is at the end,
 and the search stops at the first match met.
-It matches only a complete assistant record whose `tool_use` or
-`server_tool_use` block holds the id,
+It matches only a complete assistant record whose `tool_use` or `server_tool_use` block holds the id,
 so a partial trailing line or a `call-started` record cannot confirm a match.
 
 The conversation layer reports what it skipped with its reason,
@@ -395,8 +380,7 @@ parsing older session files;
 those records carried no `uuid`,
 `parentUuid` or message.
 The unit fixtures copy one record of each,
-with long string values
-shortened.
+with long string values shortened.
 
 The bookkeeping kinds (`mode`,
 `permission-mode`,
@@ -406,10 +390,8 @@ The bookkeeping kinds (`mode`,
 `file-history-delta`,
 `frame-link`,
 `agent-name`,
-`worktree-state` and `relocated`) never reach the model and produce no
-conversation message;
-the conversation layer counts and drops them in
-`nonConversationKindCounts` like the other bookkeeping kinds.
+`worktree-state` and `relocated`) never reach the model and produce no conversation message;
+the conversation layer counts and drops them in `nonConversationKindCounts` like the other bookkeeping kinds.
 
 ## Usage
 
@@ -450,8 +432,7 @@ const file = await findSessionTranscriptFileWithToolCall({
 ```
 
 `parseTranscriptLine` classifies one complete line without touching the filesystem.
-`readCompleteTranscriptLines` yields complete lines alone for a caller that reads
-them for another purpose.
+`readCompleteTranscriptLines` yields complete lines alone for a caller that reads them for another purpose.
 
 ## Checking the layer against the session's own request log
 
@@ -469,35 +450,28 @@ session-transcript-check-against-request-log --request latest /path/to/session.j
 session-transcript-check-against-request-log --session-file /path/to/session.jsonl --request early
 ```
 
-The command takes the session file as the first positional argument or through
-`--session-file`.
+The command takes the session file as the first positional argument or through `--session-file`.
 `--request` chooses one logged request:
 
 - `early`:
   the last complete request before the first request with a missing blob,
   or the first complete request when every request is complete.
 - `first-after-latest-compaction`:
-  the first complete request after the latest
-  `compact_boundary` record,
-  or the first complete request when no boundary
-  exists.
+  the first complete request after the latest `compact_boundary` record,
+  or the first complete request when no boundary exists.
 - `latest`:
   the last complete request in the file (the default).
 
 The comparison replays `keep` and `tail` across the file's `api-request` records
-and compares only a request whose every message hash has an `api-request-blob`
-record.
-The report says plainly when the file has no request log or no comparable
-request:
+and compares only a request whose every message hash has an `api-request-blob` record.
+The report says plainly when the file has no request log or no comparable request:
 
 - status `no-request-log` when the file holds no `api-request` records;
-- status `no-comparable-request` when every replayed request names a missing
-  blob,
+- status `no-comparable-request` when every replayed request names a missing blob,
   or the selected request is not comparable.
 
 Exit status is `0` for agreement,
-`1` for disagreement and `2` when no request
-can be compared or the arguments are wrong.
+`1` for disagreement and `2` when no request can be compared or the arguments are wrong.
 The command reads the conversation layer up to the newest conversation record
 written before the compared request and reports:
 
@@ -511,10 +485,8 @@ written before the compared request and reports:
   whose result text returned event or notice text holds.
 - `toolResults`:
   results equal to the request,
-  held beside the result in
-  attached poll events or queued notices,
-  held inside the returned result
-  payload,
+  held beside the result in attached poll events or queued notices,
+  held inside the returned result payload,
   different,
   or whose call is missing;
   `unexpectedCallMissing` leaves out harness-added `poll_` calls.
@@ -524,15 +496,13 @@ written before the compared request and reports:
   the text after the tag is looked for,
   because a queued notice is recorded without the event frame around it.
 - `thinking` and `modelText`:
-  request counts against returned counts and exact
-  text matches.
+  request counts against returned counts and exact text matches.
 - `texts`:
   texts sent in the user and system roles,
   found exactly,
   found inside a longer returned text,
   assembled from several returned texts,
-  or missing by
-  role.
+  or missing by role.
 - `extraTexts`:
   returned non-thinking texts the request does not hold,
   counted by message kind.
@@ -546,8 +516,7 @@ written before the compared request and reports:
 
 A `Poll` result whose record text differs from the request is compared line by
 line with returned event and notice text;
-lines of thirty or more characters
-are checked first,
+lines of thirty or more characters are checked first,
 with shorter lines checked when no longer line exists.
 A text sent in the system role may be assembled from returned texts;
 pieces of at least twenty characters are removed from it and only whitespace may remain.
@@ -559,11 +528,9 @@ report for callers that do not run the command.
 
 The command and library are outside the conversation layer:
 the layer still does not use request-log records as a source.
-Its tests use hand-written fixtures built from the record shapes and cover
-agreement,
+Its tests use hand-written fixtures built from the record shapes and cover agreement,
 each disagreement kind,
-a file with no comparable request and a file
-with no request log.
+a file with no comparable request and a file with no request log.
 
 ## Validation
 

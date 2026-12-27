@@ -1,8 +1,7 @@
 # Pi 0.84.2 nested reviews can lose AGENTS.md context after compaction
 
 Note 2026-12-16T23:25:58-05:00:
-`package/advisor/core/src/advisor-client.ts`
-moved 2026-10-20 in `093f32832a`.
+`package/advisor/core/src/advisor-client.ts` moved 2026-10-20 in `093f32832a`.
 `package/pi-plugin/auto-mode/src/evaluate.ts` left the tree on 2026-10-17 in `a3955898f1`.
 
 Note 2026-11-09T16:49:15-05:00:
@@ -336,19 +335,19 @@ Tradeoffs:
 
 ## What does not work
 
-- **Relying on compaction summaries:**
+- Relying on compaction summaries:
    summary generation is not required to reproduce every project rule,
   so a summary is not a durable policy channel.
-- **Using only `buildContextEntries()`:**
+- Using only `buildContextEntries()`:
    that API intentionally represents conversation history after compaction;
   it does not return system-prompt context files.
-- **Reading `AGENTS.md` into conversation history:**
+- Reading `AGENTS.md` into conversation history:
    this is incidental and consumes context,
   and compaction can remove the tool result.
-- **Clearing snapshots at `agent_end`:**
+- Clearing snapshots at `agent_end`:
    Pi can compact and continue after that event.
   `agent_settled` is the first boundary after all automatic continuations for auto-mode's run-scoped snapshot.
-- **Sending the whole main-agent system prompt:**
+- Sending the whole main-agent system prompt:
    this would disclose unrelated tool and harness instructions and could let project text alter auto-mode's
   safety rubric.
   The fix sends only structured context files.
@@ -374,28 +373,28 @@ not nested review context.
 
 The filing constraints resolve as follows:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
      No.
     Pi 0.84.2 loads context files,
     includes them in the main system prompt,
     and exposes them through `systemPromptOptions`.
     The two repository-owned plugins did not consume that field.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
      No upstream fix is required.
     The extension API already exposes the needed data and lifecycle events.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
      Yes.
     Pi documents `before_agent_start.systemPromptOptions.contextFiles` for context-aware extensions.
-4.  **Would the repository welcome our contribution?**
+4.  Would the repository welcome our contribution?
      Not as an AI-generated filing.
     `CONTRIBUTING.md` requires issues in the author's own voice and says not to
     use an LLM to generate issue text unless a clearly labeled follow-up comment is necessary.
     New-contributor PRs also require prior maintainer `lgtm` approval.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
      Not applicable.
     The defect is in repository-owned extensions,
     and upstream already supplies the necessary API.
-6.  **Have we prototyped a minimal upstream-compatible fix?**
+6.  Have we prototyped a minimal upstream-compatible fix?
      The consumer-side fix is implemented and tested in both plugins.
     An upstream patch would not address the faulty call sites.
 

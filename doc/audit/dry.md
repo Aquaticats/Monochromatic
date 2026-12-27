@@ -881,7 +881,7 @@ Listed as a positive finding.
 
 > Note:
 >  this section mixes two related-but-distinct categories.
->  **Redeclaration**
+>  Redeclaration
 > (multiple files declare the same name with the same value) is straightforward DRY:
 > consolidate into a single export.
 >  **Name collision with mixed values** (multiple

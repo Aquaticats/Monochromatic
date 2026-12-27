@@ -1188,8 +1188,8 @@ as the round of 2026-11-29 left it.
    and the draft does not print that command.
    Anyone re-running it needs the twenty-four-line harness,
    and a draft that omits it asks a reader to take the numbers on trust.
-   **That is a gap in the draft,
-   not in the measurement.**
+   That is a gap in the draft,
+   not in the measurement.
 7. Make the reproduction runnable by others.
    Not done:
    no reproduction repository was created and no clean-runner workflow exists,

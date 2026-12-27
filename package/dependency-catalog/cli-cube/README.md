@@ -84,19 +84,19 @@ Open the HTML in any modern browser (Firefox ESR 140+ baseline).
 
 Default mapping (changeable via the in-page dim picker):
 
-- **x = log(source bytes)**:
+- x = log(source bytes):
    replacement cost
-- **y = log(days since last commit)**:
+- y = log(days since last commit):
    staleness
-- **z = log(install size,
-   transitive)**:
+- z = log(install size,
+   transitive):
    actual footprint
-- **color**:
+- color:
    TS ratio,
    interpolated in OKLCH from red (low) through amber (mid) to green (high)
-- **shape**:
+- shape:
    sphere (leaf) / octahedron (non-leaf)
-- **size**:
+- size:
    log(weekly downloads)
 
 Available additional dims selectable per channel:
@@ -109,7 +109,7 @@ Available additional dims selectable per channel:
 
 ## Control panel
 
-- **6 dim dropdowns**:
+- 6 dim dropdowns:
    remap any data attribute to any channel (type-filtered)
 - **7 three-state toggles** (must / must-not / any) for boolean attributes:
    leaf,
@@ -119,16 +119,16 @@ Available additional dims selectable per channel:
    permissive,
    copyleft,
    has-known-GH-repo
-- **6 range sliders**:
+- 6 range sliders:
    fine-grained continuous filtering per active channel
-- **Name search box**:
+- Name search box:
    substring / regex
-- **Display toggles**:
+- Display toggles:
    coordinate planes,
    threshold guide lines,
    name labels,
    unknown cluster
-- **Visibility counter**:
+- Visibility counter:
    `X of 120 visible`
 - **Reset filters** button
 

@@ -12,7 +12,7 @@ Figma file:
 
 ### Side drawer
 
-- **Figma (tablet)**:
+- Figma (tablet):
    the navigation drawer shows a user profile row at the top with an avatar icon,
    "Firstname" label and a dropdown caret,
    followed by Inbox / In Progress / Settings / Contact links.
@@ -21,18 +21,18 @@ Figma file:
    settings,
    contact_support).
    A thin divider separates the profile row from the nav links.
-- **Figma (phone)**:
+- Figma (phone):
    same drawer content,
    but as a full-screen overlay with a close (X) button in the top-right corner of the header row.
    Status bar visible at the top.
-- **Implementation**:
+- Implementation:
    the drawer renders "Firstname" as plain text with no avatar icon or dropdown caret.
    Nav links are text-only (no icons).
    The structure is otherwise correct (inline sidebar on tablet,
    popover on phone),
    but the visual richness is missing.
 
-**Suggestions**:
+Suggestions:
 
 - Add the profile avatar icon (the filled-person Material icon) before the name
 - Add the dropdown caret after the name
@@ -43,25 +43,25 @@ Figma file:
 
 ### Top nav
 
-- **Figma (tablet)**:
+- Figma (tablet):
    the top nav shows the page title on the left (left-aligned),
    a search icon (magnifying glass) on the right,
    and a thin bottom border.
    No hamburger menu visible in tablet mode.
    The title text appears to use normal weight,
    roughly 1.5rem.
-- **Figma (phone)**:
+- Figma (phone):
    adds a hamburger icon on the left,
    page title centered,
    search icon on the right.
-- **Implementation**:
+- Implementation:
    matches the two-mode behavior correctly (hamburger hidden on tablet,
    shown on phone).
    The search icon is a custom CSS shape.
    Title centers on mobile but already aligns left on tablet.
    The bottom border on tablet mode is present.
 
-**Suggestions**:
+Suggestions:
 
 - The implementation is close.
    Consider using an actual SVG magnifying-glass icon to match Figma more precisely,
@@ -71,7 +71,7 @@ Figma file:
 
 ### Suggested section
 
-- **Figma**:
+- Figma:
    the "Suggested" heading has a star/wand icon,
    the text "Suggested",
    and a small up/down toggle caret.
@@ -81,13 +81,13 @@ Figma file:
    on phone they stack vertically.
    The autodetect toggle is a pill-shaped toggle-switch + location chip (e.g. "Walmart" with a pin icon).
    The "My focus" control is a dropdown with an icon.
-- **Implementation**:
+- Implementation:
    uses a `<section-heading>` component with a text emoji icon and Unicode triangles for the toggle indicator.
    "My location" and "My focus" controls are stacked vertically in all viewports (never side-by-side).
    The autodetect toggle is a text button with a `<toggle-switch>`.
    Location chips exist but are basic text.
 
-**Suggestions**:
+Suggestions:
 
 - On tablet,
    lay out "My location" and "My focus" side by side (the implementation currently stacks them at all widths)
@@ -96,7 +96,7 @@ Figma file:
 
 ### Task cards (li)
 
-- **Figma**:
+- Figma:
    each task row has a square checkbox (unfilled),
    the task title,
    and below that a row of small metadata chips.
@@ -109,7 +109,7 @@ Figma file:
    `complexity: low` (with lightbulb icon).
    Each chip has a small icon prefix.
    The metadata row scrolls horizontally and does not wrap.
-- **Implementation**:
+- Implementation:
    checkbox and title row matches.
    Metadata chips are rendered as plain text spans with no icons (just text like `# shopping`,
    `tracked: 0s`,
@@ -118,58 +118,61 @@ Figma file:
    only the blocked badge is red.
    No icons before chip text.
 
-**Suggestions**:
+Suggestions:
 
 - Add small inline icons (SVG or Material symbol) before each metadata chip to match Figma
 - Color the `# tag` chip muted red to match Figma
 
 ### All section
 
-- **Figma**:
+- Figma:
    identical card layout to Suggested,
    preceded by a collapsible "All" heading with an infinity icon and toggle caret.
-- **Implementation**:
+- Implementation:
    matches structurally.
    Same icon/toggle suggestions apply.
 
 ### Divider between sections
 
-- **Figma**:
-   a 1px horizontal rule separates Suggested from All.
-- **Implementation**:
-   present and correct (`.divider` class).
+#### Figma
+
+a 1px horizontal rule separates Suggested from All.
+
+#### Implementation
+
+present and correct (`.divider` class).
 
 ### FAB (floating action button)
 
-- **Figma (tablet)**:
+- Figma (tablet):
    a circular FAB in the bottom-right corner of the main content area,
    with a "+" icon.
-- **Figma (phone)**:
+- Figma (phone):
    same,
    positioned at bottom-right.
-- **Implementation**:
+- Implementation:
    matches.
    The FAB is a circular button with `+` text,
    fixed bottom-right.
 
-**Suggestions**:
+Suggestions:
 
 - None;
    the FAB matches well.
 
 ## In-progress page
 
-- **Figma**:
+- Figma:
    shows the same task card layout as inbox.
    The top nav says the current page name.
    Only tasks with active timers appear.
-- **Implementation**:
+- Implementation:
    matches the Figma intent.
    Same icon suggestions for task cards apply here.
 
 ## Settings page
 
-- **Figma**:
+- Figma:
    three setting rows visible:
   1. "System calendar":
       a connect/disconnect button-style row with a sync icon and descriptive text
@@ -179,13 +182,13 @@ Figma file:
   3. "Dark theme":
       a toggle switch beside the title,
       with description text below
-- **Implementation**:
+- Implementation:
    uses `<setting-group>` components.
    The labels and descriptions match.
    Calendar connect is rendered with `mode="button"`.
    Toggle switches are present for the other two.
 
-**Suggestions**:
+Suggestions:
 
 - Add the sync icon to the calendar connect row
 - Verify the toggle-switch visual (rounded pill shape) matches Figma precisely
@@ -194,47 +197,47 @@ Figma file:
 
 ### Search bar
 
-- **Figma (phone)**:
+- Figma (phone):
    status bar at top,
    then a search bar with a back arrow on the left and text input.
    Placeholder text is visible.
-- **Figma (tablet)**:
+- Figma (tablet):
    same search bar but the back arrow is hidden (same as how the hamburger disappears on tablet).
-- **Implementation**:
+- Implementation:
    matches this behavior.
    Back button hides on tablet via media query.
    Input has placeholder text.
 
 ### Empty search state
 
-- **Figma**:
+- Figma:
    shows "Type something...or select one of the categories.
   " as hint text,
    followed by a row of tag chips (pill-shaped,
    outlined,
    with `#` prefix).
    Tags wrap to multiple lines on phone.
-- **Implementation**:
+- Implementation:
    matches.
    Tag chips are rendered as outlined pill buttons that navigate to `/search?q=#tag`.
 
 ### Search results
 
-- **Figma**:
+- Figma:
    shows a heading like `#shopping` at the top of the results,
    then task cards in the same format as inbox.
-- **Implementation**:
+- Implementation:
    does not show a results heading.
    Task cards appear directly.
    The heading showing the search term is missing.
 
-**Suggestions**:
+Suggestions:
 
 - Add a heading at the top of search results showing the current query (e.g. `#shopping`)
 
 ## Task details panel
 
-- **Figma**:
+- Figma:
    a panel with:
   - Header:
      X close button (left),
@@ -258,14 +261,14 @@ Figma file:
      `reminders: None`,
      `blockedBy: none`).
      The pills wrap to a second row.
-- **Implementation**:
+- Implementation:
    structurally matches.
    The close button uses an SVG X.
    The header layout matches.
    Action buttons say "Attach file" and "Take photo" but lack the icons.
    Metadata pills are present but without icon prefixes (same as task cards).
 
-**Suggestions**:
+Suggestions:
 
 - Add icons to the "Attach file" (paperclip) and "Take photo" (camera) buttons
 - Add icon prefixes to the metadata pills (same as task card chip icons)
@@ -276,32 +279,32 @@ Figma file:
 
 ## Typography and spacing
 
-- **Figma**:
+- Figma:
    uses what appears to be a system/sans-serif font.
    Task titles are roughly 1.25rem,
    metadata chips are smaller (~1rem).
    Section headings are ~1.25rem.
    Page headings in top-nav are ~1.5rem.
-- **Implementation**:
+- Implementation:
    uses `Inter, system-ui, sans-serif`.
    Font sizes match the Figma proportions (title 1.25rem,
    heading 1.5rem,
    chips 1rem).
 
-**Suggestions**:
+Suggestions:
 
 - Typography is already aligned.
    No changes needed.
 
 ## Color and theming
 
-- **Figma**:
+- Figma:
    light gray background,
    near-black text,
    muted red for tag text.
    Simple,
    monochromatic palette.
-- **Implementation**:
+- Implementation:
    uses CSS custom properties (`--fg`,
    `--bg`,
    `--red-fg` etc.) with dark mode support via `prefers-color-scheme`.
@@ -309,7 +312,7 @@ Figma file:
    The new-task panel has rounded top corners and a box-shadow;
    cards have no shadow or border-radius.
 
-**Suggestions**:
+Suggestions:
 
 - Colors are well-matched.
    No changes needed.
@@ -318,19 +321,19 @@ Figma file:
 
 Listed in rough priority order (biggest visual delta first):
 
-1. **Missing icons throughout**:
+1. Missing icons throughout:
     nav links,
     metadata chips,
     action buttons all lack the icons shown in Figma.
     This is the single biggest visual difference.
-2. **Drawer profile area**:
+2. Drawer profile area:
     missing avatar icon and dropdown caret
-3. **Suggested section layout on tablet**:
+3. Suggested section layout on tablet:
     "My location" and "My focus" should sit side by side,
     not stack
-4. **Section heading toggle**:
+4. Section heading toggle:
     Unicode triangles instead of SVG chevrons
-5. **Search results heading**:
+5. Search results heading:
     no heading showing the current query term above results
-6. **"Attach file" / "Take photo" buttons**:
+6. "Attach file" / "Take photo" buttons:
     missing paperclip and camera icons

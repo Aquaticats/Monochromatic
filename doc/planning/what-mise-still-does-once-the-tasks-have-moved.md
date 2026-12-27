@@ -1259,7 +1259,7 @@ restoring the named file or switching the named setting back.
 Each can land alone,
 and a later step can wait without undoing earlier ones.
 
-1.  **Move `MISE_MONOREPO` consumers to `GIT_REPOSITORY` or `PNPM_WORKSPACE`.**
+1.  Move `MISE_MONOREPO` consumers to `GIT_REPOSITORY` or `PNPM_WORKSPACE`.
     Before tasks move:
     yes.
     Rollback:
@@ -1269,7 +1269,7 @@ and a later step can wait without undoing earlier ones.
     Owner-visible Mise change:
     none,
     but it lets `mise.toml` be deleted later.
-2.  **Replace the five `mise watch` task bodies with `watchexec` or direct watchers.**
+2.  Replace the five `mise watch` task bodies with `watchexec` or direct watchers.
     Before tasks move:
     yes.
     Rollback:
@@ -1280,8 +1280,8 @@ and a later step can wait without undoing earlier ones.
     stop it and check no child survives.
     Owner-visible Mise change:
     watch tasks stop naming Mise.
-3.  **Build the environment owner in `chromapm`,
-    with a neutral package-bin list and package `[env]` source.**
+3.  Build the environment owner in `chromapm`,
+    with a neutral package-bin list and package `[env]` source.
     Before tasks move:
     yes;
     it can be tested beside Mise while Mise keeps generating the old files.
@@ -1298,7 +1298,7 @@ and a later step can wait without undoing earlier ones.
     Owner-visible Mise change:
     none until callers switch;
     it makes steps 5 and 6 possible.
-4.  **Build the secret child launcher and redaction in `env-local-json-core`.**
+4.  Build the secret child launcher and redaction in `env-local-json-core`.
     Before tasks move:
     yes;
     tested beside `.env.local.json` and Mise.
@@ -1314,7 +1314,7 @@ and a later step can wait without undoing earlier ones.
     signal handling and no plaintext file.
     Owner-visible Mise change:
     none until callers switch.
-5.  **Switch the non-task callers and the editor.**
+5.  Switch the non-task callers and the editor.
     This covers the Pi driver's `mise exec` PATH and node questions,
     guest-driver printed commands and their guard,
     the rolldown relink remedy,
@@ -1340,7 +1340,7 @@ and a later step can wait without undoing earlier ones.
     This step removes Mise from most places the owner sees,
     except root task starts,
     the timer unit and unmigrated tasks.
-6.  **Switch the shells and interactive tools to the environment owner.**
+6.  Switch the shells and interactive tools to the environment owner.
     Remove `mise activate` from `~/.bashrc` (an account change,
     not a repository commit),
     add the optional fish/bash hook only if the owner chose it,
@@ -1360,7 +1360,7 @@ and a later step can wait without undoing earlier ones.
     Owner-visible Mise change:
     the owner's fish shell is unchanged;
     agents' bash stops running `mise activate` and shows no shim path.
-7.  **Migrate tasks to Pants in the planned waves.**
+7.  Migrate tasks to Pants in the planned waves.
     Before tasks move:
     this is the task move.
     Rollback:
@@ -1374,9 +1374,9 @@ and a later step can wait without undoing earlier ones.
     `task-run` handovers disappear;
     at wave 3,
     `task-run` and `mise run` instructions retire.
-8.  **Move the daily update,
+8.  Move the daily update,
     timer,
-    rented machines and VM image off Mise.**
+    rented machines and VM image off Mise.
     Before tasks move:
     partly only;
     the daily update runs tasks and checks,
@@ -1394,7 +1394,7 @@ and a later step can wait without undoing earlier ones.
     the installed user timer stops starting Mise;
     the VM image and rented machines no longer install it.
     The unit outside this repository is the owner's to change.
-9.  **Delete the Mise configuration and install surfaces.**
+9.  Delete the Mise configuration and install surfaces.
     Before tasks move:
     no.
     Delete the root `mise.toml`,
@@ -1415,7 +1415,7 @@ and a later step can wait without undoing earlier ones.
     and a clean checkout exercise without Mise.
     Owner-visible Mise change:
     Mise files and warnings disappear from the tree.
-10. **Remove Mise from the host and Mac.**
+10. Remove Mise from the host and Mac.
     This is account work,
     not a repository commit:
     remove `/usr/bin/mise`,
@@ -1479,8 +1479,8 @@ The recommendation is marked.
 
 ### Should automatic shell environment activation stay
 
-1.  **Explicit command only,
-    no directory hook (Recommended).**
+1.  Explicit command only,
+    no directory hook (Recommended).
     `cd` does nothing;
     tools run through `chromapm exec --` or named shell functions;
     `chromapm bin --json` serves the IDE.
@@ -1493,7 +1493,7 @@ The recommendation is marked.
     the owner must type a launcher or define functions.
     Why first:
     it is the smallest surface that still gives every tool the checkout environment.
-2.  **Repository-owned hook in fish and bash (and Mac).**
+2.  Repository-owned hook in fish and bash (and Mac).
     A shell snippet calls `chromapm env` on directory change and unsets on leave.
     Pros:
     automatic environment like Mise in agents' bash,
@@ -1505,8 +1505,8 @@ The recommendation is marked.
     Why second:
     convenient,
     but adds back the shell complexity and failure mode removal removes.
-3.  **Static machine PATH only,
-    no repository environment.**
+3.  Static machine PATH only,
+    no repository environment.
     Add only the stable tool exposure path to the shell.
     Pros:
     simplest PATH change.
@@ -1520,7 +1520,7 @@ The recommendation is marked.
 
 ### Who should own the repository environment
 
-1.  **Extend `chromapm` with `env` or `exec` (Recommended).**
+1.  Extend `chromapm` with `env` or `exec` (Recommended).
     It already owns the lock's tool `env` blocks,
     the exposure folder and `bin --json`.
     `file-enforcer`'s package-bin list becomes a neutral input it reads.
@@ -1535,7 +1535,7 @@ The recommendation is marked.
     Why first:
     the environment is mostly tool environment,
     which this owner already owns.
-2.  **Generate shell files from `file-enforcer`.**
+2.  Generate shell files from `file-enforcer`.
     A new rule writes bash and fish environment files;
     `chromapm` writes its fragment into them.
     Pros:
@@ -1547,7 +1547,7 @@ The recommendation is marked.
     Why second:
     workable,
     but splits the computation and adds generation delay.
-3.  **Keep Mise's environment configuration until after task migration.**
+3.  Keep Mise's environment configuration until after task migration.
     Decide later.
     Pros:
     no work now.
@@ -1559,7 +1559,7 @@ The recommendation is marked.
 
 ### How should secrets reach children and output
 
-1.  **Extend `env-local-json-core` with a child launcher and redaction (Recommended).**
+1.  Extend `env-local-json-core` with a child launcher and redaction (Recommended).
     `env-local-json exec --keys ... -- <program>` decrypts only the requested keys and redacts them.
     Pros:
     existing owner of decryption,
@@ -1573,7 +1573,7 @@ The recommendation is marked.
     Node and `sops` are prerequisites.
     Why first:
     it keeps secrets and redaction together in the package that already guarantees no value leaks.
-2.  **Each consumer reads its own keys and builds its own child environment.**
+2.  Each consumer reads its own keys and builds its own child environment.
     Use the existing reader in each program.
     Pros:
     no central runner.
@@ -1581,7 +1581,7 @@ The recommendation is marked.
     repeated redaction and many changed callers.
     Why second:
     safe but spreads one duty across packages.
-3.  **Keep Mise only as a secret-injecting wrapper.**
+3.  Keep Mise only as a secret-injecting wrapper.
     Pros:
     no new code.
     Cons:
@@ -1591,7 +1591,7 @@ The recommendation is marked.
 
 ### Should the age identity stay at `~/.config/mise/age.txt`
 
-1.  **Keep the path through Mise removal (Recommended).**
+1.  Keep the path through Mise removal (Recommended).
     `env-local-json-core`,
     the Pi driver mask and the docs already look there.
     Pros:
@@ -1601,7 +1601,7 @@ The recommendation is marked.
     Why first:
     it is a path name only;
     moving it risks the decrypt path for no functional gain.
-2.  **Move it to the XDG configuration directory with a fallback and migration.**
+2.  Move it to the XDG configuration directory with a fallback and migration.
     For example under `~/.config/monochromatic-dev/`.
     Pros:
     removes the Mise name from the path.
@@ -1617,7 +1617,7 @@ The recommendation is marked.
 
 ### What should the owner's Mac use
 
-1.  **Keep Mise on the Mac until `chromapm` records macOS tool rows (Recommended).**
+1.  Keep Mise on the Mac until `chromapm` records macOS tool rows (Recommended).
     Do the local Linux removal first;
     the Mac keeps its working tool provisioning.
     Pros:
@@ -1626,7 +1626,7 @@ The recommendation is marked.
     the Mac still sees Mise and its warning until chromapm supports it.
     Why first:
     `chromapm.lock.json` records only Linux platforms and `chromapm install` refuses on macOS.
-2.  **Wait for `chromapm` macOS rows and include the Mac in the switch.**
+2.  Wait for `chromapm` macOS rows and include the Mac in the switch.
     Extend chromapm and the environment command to macOS before removing Mise there.
     Pros:
     one removal for both machines.
@@ -1636,7 +1636,7 @@ The recommendation is marked.
     Why second:
     clean end state,
     but slower and expands this task.
-3.  **Give the Mac its own separate environment and tool setup.**
+3.  Give the Mac its own separate environment and tool setup.
     Use system tools or a separate installer on the Mac while Linux uses chromapm.
     Pros:
     removes Mise on the Mac without waiting for chromapm.
@@ -1648,8 +1648,8 @@ The recommendation is marked.
 
 ### Should the published guest-driver commands switch to the secret launcher before the tasks move
 
-1.  **Yes,
-    switch them with the secret launcher (Recommended).**
+1.  Yes,
+    switch them with the secret launcher (Recommended).
     Replace `mise exec -- node e2e/...` with the new launcher and update the guard test that pins the word.
     Pros:
     removes Mise from printed commands and the e2e guard early;
@@ -1658,8 +1658,8 @@ The recommendation is marked.
     the new launcher must land first.
     Why first:
     it is a small independent caller that proves the secret replacement.
-2.  **No,
-    leave them until after the tasks move.**
+2.  No,
+    leave them until after the tasks move.
     Pros:
     one migration wave stays focused.
     Cons:

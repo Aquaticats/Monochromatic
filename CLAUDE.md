@@ -1303,8 +1303,7 @@ Use a library already in the relevant catalog whenever that leaves fewer project
 counting integration code but not comments or tests on either side.
 
 XPK:
-Code that could be useful on its own but is entangled in a package
-becomes its own package as you work there,
+Code that could be useful on its own but is entangled in a package becomes its own package as you work there,
 before anyone else needs it.
 Move every user onto it;
 never copy it or do without it.

@@ -12,8 +12,7 @@ Open work is named under "What does not work" and "Upstream filing decision".
 
 A Pants process running a workspace `adhoc_tool` task can end before the task's own program starts,
 red with Pants's lost-digest answer.
-In run 52100239504 of branch `perf/monorepo-task-core-exec-two-namespace-machines-for-a-long-rust-job`
-on 2026-12-27,
+In run 52100239504 of branch `perf/monorepo-task-core-exec-two-namespace-machines-for-a-long-rust-job` on 2026-12-27,
 job "Rust crate tests (1/2)" line 10066 on,
 `package/desktop-notification/core-rust:test` ended that way:
 
@@ -32,8 +31,7 @@ The same answer appeared in a minimal project when one file smaller than 512 KiB
 snapshotted it;
 the 64 KiB harness failed 7 of 9 tries,
 with `size_bytes: 65541` in place of 177.
-The answer is also reported upstream in open issues
-[19748](https://github.com/pantsbuild/pants/issues/19748)
+The answer is also reported upstream in open issues [19748](https://github.com/pantsbuild/pants/issues/19748)
 and [21497](https://github.com/pantsbuild/pants/issues/21497).
 
 Pants's `maybe_backtrack` only looks for a live `ExecuteProcess` whose output digest is the missing digest
@@ -48,14 +46,11 @@ What was ruled out:
   `package/git-policy/cli.fuzz`,
   `package/zfs/request-to-openzfs-kernel-device` and `package/music-player/truepeak-core`;
   `package/waiting-in-tests/core-rust` ended at 11:19:43.46.
-  Their `BUILD` files and writes put their work under their own `target` folders or sandbox or temporary
-  folders,
-  and none names a path in `package/desktop-notification/core-rust/BUILD`'s
-  `workspace_invalidation_sources`.
+  Their `BUILD` files and writes put their work under their own `target` folders or sandbox or temporary folders,
+  and none names a path in `package/desktop-notification/core-rust/BUILD`'s `workspace_invalidation_sources`.
 - The root files that target watches (`pants.toml`,
   `.gitignore`,
-  the lock files and the Oxlint configs)
-  have no writer among those tasks;
+  the lock files and the Oxlint configs) have no writer among those tasks;
   they read them.
 - Every Pants process writes `dist/codegen` at the repository root through `Workspace.write_digest`,
   and `package/desktop-notification/core-rust/BUILD`'s globs do not include `dist/`.
@@ -246,8 +241,7 @@ The engine handles that `Failure::MissingDigest` in `SessionCore::maybe_backtrac
 ```
 
 A digest produced by `DigestFile` from a workspace file has no `ExecuteProcess` producer,
-so `candidate_roots` is empty and Pants throws the answer quoted under "Symptom" instead of retrying
-the snapshot.
+so `candidate_roots` is empty and Pants throws the answer quoted under "Symptom" instead of retrying the snapshot.
 
 When the filesystem watcher reports a change while a rule runs,
 the graph retries the rule after its invalidation delay
@@ -266,8 +260,7 @@ the graph retries the rule after its invalidation delay
 In run 52100239504 that retry line precedes the cancelled process and the second start that ended with the
 missing digest.
 With the watcher disabled in the minimal harness,
-a file rewritten during its snapshot leaves no retry to
-heal the digest,
+a file rewritten during its snapshot leaves no retry to heal the digest,
 and the answer is frequent (7 of 9 tries).
 
 ## Verification
@@ -277,8 +270,7 @@ Pants 2.34.0,
 tag `release_2.34.0`,
 commit `a174b8e950d2ca828c353f5353a6dd75129815de`,
 Linux x64 asset `pants.2.34.0-cp314t-linux_x86_64`
-with SHA-256 `32c085bfdf3e35ea2bb604fb13561368eb3e6dce82846ca177cf88a33e11590d`
-from `chromapm.lock.json`,
+with SHA-256 `32c085bfdf3e35ea2bb604fb13561368eb3e6dce82846ca177cf88a33e11590d` from `chromapm.lock.json`,
 on rented Google Cloud Ubuntu 24.04 machines,
 under the repository's pinned Pants install and Node 26.15.1.
 
@@ -312,8 +304,7 @@ adhoc_tool(
 ```
 
 The loop starts when Pants prints `Using sandboxer socket path`,
-then for a chosen burst atomically replaces
-`input.txt` with a 64 KiB line carrying a new counter,
+then for a chosen burst atomically replaces `input.txt` with a 64 KiB line carrying a new counter,
 and stops.
 Each trial uses its own local store and runs
 `pants --no-pantsd --no-local-cache --no-watch-filesystem --local-store-dir=<trial store> export-codegen //:test`.
@@ -358,8 +349,7 @@ with `runTest: runCrateTest`,
 which runs `pants --no-pantsd export-codegen //crate-a:test`.
 The fixture `crate-a` test target runs `cargo nextest run --locked --offline`.
 The writer is stopped when the workaround prints its restart line,
-and 0.5 s later process A starts the task
-once more.
+and 0.5 s later process A starts the task once more.
 
 Before the change,
 at commit `957750dbb44`:
@@ -402,8 +392,7 @@ task once more when all of these hold:
 - its output contains `Could not identify a process to backtrack to for: Missing digest:` and
   `Was not present in the local store`,
 - no line of its output is outside Pants's own log and exception lines,
-  which is how the helper knows the
-  crate's own program had not printed anything yet.
+  which is how the helper knows the crate's own program had not printed anything yet.
 
 It prints this line into the crate's output group and runs the task one more time:
 
@@ -428,11 +417,9 @@ skip the restart.
 Running the harness with `--no-watch-filesystem` makes the lost digest reproducible (7 of 9 tries).
 Tradeoff:
 Pants does not retry a rule when a watched file changes,
-so a test suite that expects edits during a run
-cannot use this setting.
+so a test suite that expects edits during a run cannot use this setting.
 The production push-checks command keeps the watcher on,
-and the two-Pants-process harness kept the decision
-to restart at our boundary for the final answer.
+and the two-Pants-process harness kept the decision to restart at our boundary for the final answer.
 
 ## What does not work
 
@@ -445,8 +432,7 @@ to restart at our boundary for the final answer.
   and a `DigestFile` result is not one.
 - Using `--no-watch-filesystem` as the production answer:
   it removes the retries that heal ordinary editor and build changes during a run,
-  and does not fix the
-  discarded store error in `ByteStore::store`.
+  and does not fix the discarded store error in `ByteStore::store`.
 - Waiting for a release that has the `let _ = dbs.store(...)` fixed:
   the locked release is 2.34.0 and no setting avoids the answer;
   the workaround above stays until such a release is locked and checked by the reproduction.
@@ -495,8 +481,7 @@ The six constraints:
 Decision:
 do not file or post anything.
 A human who reports this needs to compose the issue and mention the source trace,
-the single-process
-reproduction and the consumer-side workaround above.
+the single-process reproduction and the consumer-side workaround above.
 
 [digest-file]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/rust/engine/src/nodes/digest_file.rs#L22-L31
 [store-file]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/rust/fs/store/src/local.rs#L883-L928

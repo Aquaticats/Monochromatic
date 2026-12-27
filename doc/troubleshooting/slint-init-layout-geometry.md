@@ -254,19 +254,19 @@ Tradeoffs:
 
 ## What does not work
 
-- **Only adding `init` reports.**
+- Only adding `init` reports.
   This changes an empty path into a path built from pre-wrap coordinates.
-- **Changing reports from local position to `absolute-position` without deferral.**
+- Changing reports from local position to `absolute-position` without deferral.
   Coordinate space becomes correct,
   but the lifecycle sample is still early.
-- **Watching `changed absolute-position` alone.**
+- Watching `changed absolute-position` alone.
   In the headless first-layout harness,
   it did not provide a later complete report after the visible caps had wrapped.
-- **Keeping a repeating timer active indefinitely.**
+- Keeping a repeating timer active indefinitely.
   It would eventually correct geometry,
   but Slint's Timer documentation warns that an always-running timer causes constant CPU and power usage.
   The bounded three-pass burst has no persistent timer cost.
-- **Applying the fix for issue #7402 again.**
+- Applying the fix for issue #7402 again.
   Slint 1.17.0 already contains PR #11397,
   and the observed failure is stale geometry rather than recursion.
 
@@ -281,23 +281,23 @@ Their current fix is already present,
 and this incident adds no reproduction of their recursion failure.
 There is nothing additive to post on the closed issue.
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   The consumer treated component initialization and property change callbacks as a post-layout notification.
   Slint does not make that contract.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Slint could add a supported post-layout callback,
   but that would be a new API or semantic guarantee rather than the fix for a demonstrated defect.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Slint supports layouts,
   geometry properties,
   callbacks,
   and timers.
   The investigation did not find a documented post-layout callback contract.
-- **Will they likely fix it?**
+- Will they likely fix it?
   Not applicable because no upstream defect is established.
   The related eager-instantiation problem was already fixed by PR #11397.
-- **Have we prototyped a minimal upstream fix?**
+- Have we prototyped a minimal upstream fix?
   Not applicable.
   The verified minimal change is a direct full-width plate binding plus a finite row-membership report burst.
 

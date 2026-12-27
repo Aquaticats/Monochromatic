@@ -22,8 +22,7 @@ The checkout mark is written after these steps:
 a shallow `git fetch --depth=1` and `git checkout --force --detach` when `HEAD` differs,
 `git reset --hard`,
 `git clean --force -d`,
-and the line from `remove-ignored-files-no-tool-checks.ts` that removes every ignored file
-except `node_modules`,
+and the line from `remove-ignored-files-no-tool-checks.ts` that removes every ignored file except `node_modules`,
 `target`,
 `.pants.d`,
 `.gradle` and `.kotlin`.
@@ -157,8 +156,7 @@ no money,
 and low risk.
 Risk:
 a disk of the old type may then be passed to options it cannot boot,
-which the existing filter
-already handles once the comparison sees the clean name.
+which the existing filter already handles once the comparison sees the clean name.
 
 ### 2. Let the day's image carry the repository objects of that day
 
@@ -175,8 +173,7 @@ Cost:
 a bake step and a larger kept disk or image of at least 282 MB packed,
 with the risk that an older image still re-fetches more than a fresh one.
 The measured saving is larger than every other code change in the second run,
-but smaller than fix 1
-on a run that currently misses its kept disk.
+but smaller than fix 1 on a run that currently misses its kept disk.
 
 ### 3. Skip the recursive chown, and stop reset rewriting the tree
 

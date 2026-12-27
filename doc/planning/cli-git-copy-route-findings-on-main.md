@@ -128,8 +128,8 @@ The reviewed defect:
 so removing and recreating a worktree under the same administrative name carried the marker to the wrong registration.
 
 Verdict in `main`:
-**the marker is absent;
-the defect is present in another shape.**
+the marker is absent;
+the defect is present in another shape.
 
 - No marker exists (`rg 'cli-git-copied|mark_copied'` over `src/` finds nothing),
   so nothing can be transferred by name.
@@ -163,7 +163,7 @@ not whether the source's own ignored-state copy was still running,
 so a copy could stage from a source that was half filled.
 
 Verdict in `main`:
-**present.**
+present.
 
 - No module checks whether the source has pending copy state.
   `worktree_copy.rs:526-543` runs recovery first,
@@ -185,8 +185,8 @@ so a kill in between left a completed worktree with no record of completion,
 and the next reconciliation copied it again.
 
 Verdict in `main`:
-**the state cannot occur;
-a worse-shaped gap replaces it.**
+the state cannot occur;
+a worse-shaped gap replaces it.
 
 - There is no per-destination completion marker,
   and no path copies a destination twice:
@@ -212,7 +212,7 @@ so a service keyed by one worktree's Git directory
 could not serialize the requests and journals of the whole repository.
 
 Verdict in `main`:
-**absent.**
+absent.
 
 - There is no copy service (`rg 'service_copy'` over `src/` finds nothing),
   no request file,
@@ -235,8 +235,8 @@ The reviewed defect:
 because `allow_locked` tested the pathname only.
 
 Verdict in `main`:
-**the intent is absent;
-the defect is present in another shape.**
+the intent is absent;
+the defect is present in another shape.
 
 - There is no intent file (`rg 'worktree_copy_intent'` over `src/` finds nothing).
 - The same confusion exists for a destination that **another** command's Git registered while this command's Git ran:
@@ -257,7 +257,7 @@ so a wrapper suspended before Git could resume,
 create the worktree and be killed with no record left.
 
 Verdict in `main`:
-**absent.**
+absent.
 
 - There is no intent file and no age-based deletion of any copy record.
   Claims,
@@ -280,7 +280,7 @@ a given-up request was not terminal while an unreturned intent still named its d
 so a new request reset the three-try limit.
 
 Verdict in `main`:
-**absent.**
+absent.
 
 - There are no request files,
   no try counter and no given-up record in the copy:
@@ -303,7 +303,7 @@ and a kill between the terminal record
 and the notice left a failure nobody ever saw.
 
 Verdict in `main`:
-**present in another shape.**
+present in another shape.
 
 - Recovery notices go to the standard error of the command that ran recovery
   (`worktree_copy_recovery.rs:302-320`),
@@ -327,8 +327,8 @@ reconciliation and request selection were separate snapshots,
 so a dependant could copy from a source whose own copy had not been picked up yet.
 
 Verdict in `main`:
-**the queue is absent;
-the defect is present as finding 4's source-readiness gap.**
+the queue is absent;
+the defect is present as finding 4's source-readiness gap.
 
 - There is no queue and no dependency ordering.
 - Nothing asks whether the source has pending copy state before staging from it
@@ -345,13 +345,13 @@ whether the defect is in `main`:
 
 - `review-wtc` finding 1,
   expired claims bypass holder detection:
-  **absent in `main`.**
+  absent in `main`.
   No claim is ever adopted by age;
   a claim whose owner is alive is left alone and one whose owner is dead is reaped
   (`worktree_copy_stage_claim_reaping.rs:273-306`).
 - `review-wtc` finding 2,
   `/proc` absence is not evidence of death:
-  **present for a repository shared by two hosts.**
+  present for a repository shared by two hosts.
   An item whose owner is another PID namespace
   and whose record is younger than the patience counts as alive
   (`process/pid_namespace.rs:248-259`),
@@ -365,19 +365,19 @@ whether the defect is in `main`:
   not a settled limit.
 - `review-wtc` finding 5,
   readiness from `--lock` or translated text:
-  **absent in `main`.**
+  absent in `main`.
   No copy code reads a lock file or its text;
   readiness is registration presence (`worktree_copy_registry.rs:311-322`),
   which is finding `v3` 2's problem,
   not this one.
 - `review-wtc/v2` finding 1,
   a killed wrapper leaves a completed worktree with no recoverable request:
-  **present.**
+  present.
   This is the first finding under "New findings";
   the branch's fix (a durable intent before Git) is the shape `main` lacks.
 - `review-wtc/v2` finding 2,
   two services delete each other's live stage:
-  **absent.**
+  absent.
   There is no service,
   and only a dead owner's stage is removed
   (`worktree_copy_stage_claim_reaping.rs:273-306`).
@@ -388,13 +388,13 @@ whether the defect is in `main`:
   (`rg 'worktree_copy_identity'` over `src/` finds nothing).
 - `review-wtc/v2` finding 4,
   dependants run after a failed prerequisite:
-  **absent as stated,
-  present as finding `review-wtc` 4.**
+  absent as stated,
+  present as finding `review-wtc` 4.
   There is no dependency ordering to get wrong;
   the source-readiness gap survives.
 - `review-wtc/v2` finding 5,
   a terminal failure becomes success after restart:
-  **absent.**
+  absent.
   The creating command reports its own failure synchronously;
   a killed command leaves a journal that recovery finishes,
   and recovery's failure notices name the destination (`worktree_copy_recovery.rs:206-229`).
@@ -559,7 +559,7 @@ the snapshot and clone rungs print no such line.
   with the same line the clean main checkout printed.
 - Linked worktree made by plain `git worktree add` (not a subvolume),
   clean:
-  **copy route.**
+  copy route.
   The clean check refused it:
   "tracked.txt is as new as the index,
   so its stat fields prove nothing;
@@ -571,13 +571,13 @@ the snapshot and clone rungs print no such line.
   This is the state of every worktree created by plain Git until `git status` refreshes its index.
 - Linked worktree,
   one tracked file modified:
-  **copy route.**
+  copy route.
   "this worktree was not made as a snapshot,
   so it took longer,
   because this worktree has uncommitted changes in 1 path (for example tracked.txt)."
 - A form the plan does not read,
   `git worktree add -fb topic6 ../case6-dest`:
-  **copy route.**
+  copy route.
   The destination was still read by the command-line reader,
   so the copy ran rather than the no-destination notice.
 - Repository not on a subvolume (a plain directory on btrfs):
@@ -615,7 +615,7 @@ The same debug binary was bind-mounted read-only with SELinux labels disabled.
   overlayfs".
 - Main checkout on tmpfs,
   add on tmpfs:
-  **copy route.**
+  copy route.
   "copied 2 ignored filesystem entries from \"/work/src\" into 1 new worktree.";
   the destination received `ignored/data.bin`.
 - Main checkout on tmpfs,
@@ -1066,7 +1066,7 @@ and "open" means the defect is reachable there.
 
 Finding 1,
 expired claims bypass holder detection:
-**absent.**
+absent.
 No item is adopted by age;
 an item is taken only when its owner is proven dead
 (`worktree_copy_owner.rs:275`),
@@ -1077,7 +1077,7 @@ owner decision of 2026-11-04,
 
 Finding 2,
 `/proc` absence is not reliable evidence of death across hosts or restricted visibility:
-**open for a repository two hosts share.**
+open for a repository two hosts share.
 An item written on another host names a process id that does not exist here,
 and its namespace id can equal this host's,
 so it reads as a dead owner's and can be taken.
@@ -1094,7 +1094,7 @@ and it is meaningless until the owner says such a deployment is supported.
 Finding 3,
 a copied marker keyed by a reusable administrative name,
 with the staging-time ABA it named:
-**closed.**
+closed.
 There is no marker
 (`rg 'cli-git-copied|mark_copied'` over `src/` finds nothing).
 The job the marker did is done by three proofs instead:
@@ -1118,9 +1118,9 @@ Controls:
 
 Finding 4,
 a destination being copied becomes another creator's incomplete source:
-**closed for a copy that runs or was interrupted;
+closed for a copy that runs or was interrupted;
 the same consequence survived for a copy that ended unfilled,
-and is fixed in this pass.**
+and is fixed in this pass.
 `source_is_still_being_filled` reads the claims and then the journals,
 answers for a live owner and for a dead one,
 and the copy then stages nothing and says why
@@ -1135,7 +1135,7 @@ Finding 5,
 checkout readiness from `--lock`,
 translated text,
 or a sentinel reason:
-**absent.**
+absent.
 No copy code reads a lock file or its text;
 `rg 'initializing'` over `src/` finds nothing.
 Readiness is decided by the reservation and the registration binding,
@@ -1145,7 +1145,7 @@ because the lock no longer gates anything.
 
 Finding 6,
 completion forgotten if the process dies after journal cleanup and before the marker:
-**cannot occur.**
+cannot occur.
 There is no marker and no path copies a destination twice.
 The order is:
 install,
@@ -1159,7 +1159,7 @@ and a journal a process left is resumed idempotently from its install log
 
 Finding 7,
 on macOS an abandoned claim is never adopted:
-**absent.**
+absent.
 There is no platform-specific adoption branch;
 owner liveness on macOS is `ps`
 (`process/process_identity.rs:364`),
@@ -1169,7 +1169,7 @@ and the owner's pause covers Win and mac.
 
 Finding 8,
 temporary cleanup can unlink a live publisher's temporary:
-**closed.**
+closed.
 A temporary's name carries its writer's token
 (`temporary_path`,
 `worktree_copy_journal.rs:207`;
@@ -1184,7 +1184,7 @@ control:
 Finding 9,
 a legitimate `journal-*` administrative id loses its marker,
 and an adoption key can collide with one:
-**absent.**
+absent.
 There is no marker and no adoption-key namespace;
 journals,
 claims and records are named by a random identifier and the owner token.
@@ -1192,7 +1192,7 @@ claims and records are named by a random identifier and the owner token.
 Finding 10,
 unsupported hard links fail the feature,
 and a failed or pre-journal copy has no ordinary retry:
-**partly closed.**
+partly closed.
 Publication no longer depends on hard links:
 the copy publishes through an unnamed temporary file where the filesystem offers one,
 `renameat2` with `RENAME_NOREPLACE` where it does,
@@ -1206,7 +1206,7 @@ which is a deliberate choice,
 not a gap.
 
 A remaining journal-listing race the review asked to verify:
-**closed.**
+closed.
 A journal that vanishes between validation and read is skipped
 (`read_listed_journal`,
 `worktree_copy_journal.rs:479`).
@@ -1215,8 +1215,8 @@ A journal that vanishes between validation and read is skipped
 
 Finding 1,
 a killed wrapper leaves a completed worktree with no recoverable request:
-**mostly closed;
-a window of one fsync stays open and is reported below as the one open defect.**
+mostly closed;
+a window of one fsync stays open and is reported below as the one open defect.
 The pre-Git claim and its destination record are the durable obligation
 (`claim_stage_for_creation`,
 `worktree_copy.rs:341`),
@@ -1235,7 +1235,7 @@ See "The one open defect this pass found".
 
 Finding 2,
 two services can delete each other's live stage:
-**absent.**
+absent.
 There is no copy service;
 the copy runs in the creating command's own process,
 and another command's stage is touched only when its owner is proven dead
@@ -1244,14 +1244,14 @@ and another command's stage is touched only when its owner is proven dead
 
 Finding 3,
 the token can identify the replacement registration:
-**closed.**
+closed.
 The registration's destination identity is compared with the object the command reserved
 (`worktree_copy_registry.rs:340`),
 and the copy is bound to the registration before the first byte is staged.
 
 Finding 4,
 ordering a prerequisite first does not require it to finish:
-**absent as stated.**
+absent as stated.
 There is no queue and no dependency ordering to get wrong;
 every creating command copies only into its own destination,
 and the source-readiness check is the fence.
@@ -1259,7 +1259,7 @@ and the source-readiness check is the fence.
 
 Finding 5,
 a terminal failure becomes success after a restart:
-**absent.**
+absent.
 The failure is the creating command's own exit status,
 2 (`worktree_copy.rs:249`),
 and a worktree it could not fill keeps a record that every later command names.
@@ -1269,7 +1269,7 @@ progress coupled to a drain,
 a temporary deleted by age,
 the added-path parser skipping a clustered `-fb`,
 and a pending-only wake that does not upgrade an older service:
-**absent or closed.**
+absent or closed.
 There is no service,
 and therefore no drain,
 no wake and no version skew.
@@ -1286,14 +1286,14 @@ and a form the table does not read is reported rather than skipped
 
 Point A,
 `Phase::Complete` can bypass marker publication:
-**cannot occur.**
+cannot occur.
 There is no marker to publish.
 `Complete` is written only after the installation finished and the unfilled record was forgotten,
 so a journal in that phase is a finished copy whose cleanup remains.
 
 Point B,
 registration-token publication must itself be atomic:
-**partly closed.**
+partly closed.
 The registration's owner file is created exclusively and then written and synced,
 so two commands cannot both win it
 (`claim_registration`,
@@ -1309,14 +1309,14 @@ Nothing is written into the worktree by the command that reads it.
 
 Finding 1,
 the service key no longer matches the state it serializes:
-**absent.**
+absent.
 No copy service,
 no service key,
 no per-worktree copy state.
 
 Finding 2,
 an intent lets the copy run before Git returned:
-**absent.**
+absent.
 There is no intent.
 A destination that existed before the command is another command's and is never copied into
 (`ownership_of`,
@@ -1326,7 +1326,7 @@ and the copy is bound to the registration it was made for.
 Finding 3,
 intents expire after an hour,
 or a returned intent is removed after skipping its own locked destination:
-**absent.**
+absent.
 No copy record is deleted by age.
 A dead owner's item is settled,
 a live owner's is left whole,
@@ -1334,13 +1334,13 @@ and an item of another PID namespace past the patience refuses the command.
 
 Finding 4,
 giving up is reset by an unreturned intent:
-**absent.**
+absent.
 There is no try counter,
 no given-up record and nothing that republishes a request.
 
 Finding 5,
 background failures and terminal-failure crash windows are silent:
-**closed.**
+closed.
 There is no background delivery to lose:
 the creating command reports the failure on its own standard error and exits 2,
 and a durable record names the worktree on every later command.
@@ -1355,12 +1355,12 @@ and widened in this pass** by the record of a copy that ended unfilled.
 
 Finding 7,
 given-up history poisons a later source registration at the same pathname:
-**absent.**
+absent.
 There is no given-up history.
 
 Finding 8,
 root observation and directory identity are sampled from different registrations:
-**closed.**
+closed.
 The reservation reads the destination's identity before Git runs,
 and `find_created_worktree` refuses a registration whose destination identity differs
 (`worktree_copy_registry.rs:340`;
@@ -1369,24 +1369,24 @@ and `find_created_worktree` refuses a registration whose destination identity di
 
 Finding 9,
 adopting a temporary can make its successful publisher report failure:
-**absent.**
+absent.
 No request file is adopted;
 a temporary is removed only when its writer is dead.
 
 Finding 10,
 a concurrent legacy-empty-token repair can unlink a valid winner:
-**absent.**
+absent.
 There is no repair path:
 the registration owner and the stage binding are each one exclusive publication.
 
 The retry issue the review added,
 where a cached outcome stops a later message from retrying:
-**absent.**
+absent.
 There is no cached outcome.
 
 The unsynchronised intent and returned mark,
 for process death and for power loss:
-**closed.**
+closed.
 The claim,
 the destination record and the journal are each an atomic write flushed to disk
 (`write_atomic`,

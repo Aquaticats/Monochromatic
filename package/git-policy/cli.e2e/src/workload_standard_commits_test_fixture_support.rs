@@ -46,8 +46,7 @@ use crate::concurrent_report_ledger_model::{
 /// `RepositoryOptions`,
 /// `RepositoryWorktree`,
 /// `ScenarioRepository`,
-/// `ScenarioService` and `SeedFile`
-/// are the live repository option record and its hook mode,
+/// `ScenarioService` and `SeedFile` are the live repository option record and its hook mode,
 /// hook words,
 /// worktree words,
 /// ready repository,

@@ -212,8 +212,7 @@ fn rules_input(count: usize) -> RulesInput {
 ///     five runs on a rented Google Cloud machine (4 vCPUs,
 ///     n4-standard-4,
 ///     16 GiB,
-///     Intel Xeon Platinum 8581C CPU @ 2.10 GHz)
-///     after the active-ending list was made once per call
+///     Intel Xeon Platinum 8581C CPU @ 2.10 GHz) after the active-ending list was made once per call
 ///     measured growth of 3.70 to 3.96 times for four times the rules;
 ///     the helper's shared limit is eight.
 ///

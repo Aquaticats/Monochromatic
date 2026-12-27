@@ -213,8 +213,7 @@ fn a_tool_directory_that_holds_only_the_unpacked_jdk_exports_the_jdk_directory()
 /// and `JAVA_HOME` names `Contents/Home`.
 /// Why:
 /// Gradle on macOS checks that `JAVA_HOME` holds `bin/java`;
-/// the outer `jdk-<release>` folder holds
-/// only `Contents/Home`,
+/// the outer `jdk-<release>` folder holds only `Contents/Home`,
 /// so naming it would fail the same check.
 #[test]
 fn a_macos_jdk_exports_its_contents_home_directory() {

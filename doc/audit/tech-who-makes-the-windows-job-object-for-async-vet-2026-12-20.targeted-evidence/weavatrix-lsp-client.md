@@ -17,17 +17,14 @@ no second agent checked it.
   source repository [`sergii-ziborov/weavatrix-lsp`](https://github.com/sergii-ziborov/weavatrix-lsp),
   commit `d5dc2ad6f00083795ac8f5c12fdd98bc15725f68`,
   commit date 2026-12-15T02:19:39+02:00,
-  crates.io checksum
-  `7580045e73e389289dad9cbedaff316b75fa294b207c1a51e9224c478f0403c1`,
+  crates.io checksum `7580045e73e389289dad9cbedaff316b75fa294b207c1a51e9224c478f0403c1`,
   published 2026-08-10T07:40:09.819503Z.
 - Published package revision:
-  the downloaded `.crate` archive has that checksum and
-  `.cargo_vcs_info.json` names commit
+  the downloaded `.crate` archive has that checksum and `.cargo_vcs_info.json` names commit
   `2947c3c33cf7ec7aec4dce3685febd6e5d3c750b` at path `crates/weavatrix-lsp-client`.
   Its `src`,
   `tests`,
-  `README.md` and `LICENSE` match the clone at
-  `d5dc2ad6f00083795ac8f5c12fdd98bc15725f68`;
+  `README.md` and `LICENSE` match the clone at `d5dc2ad6f00083795ac8f5c12fdd98bc15725f68`;
   only the normalized `Cargo.toml`,
   `Cargo.lock` and `.cargo_vcs_info.json` differ.
 - Governing skill:
@@ -39,8 +36,7 @@ no second agent checked it.
   [`async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md`](../../planning/async-prompt-a-shell-prompt-whose-segments-arrive-on-their-own.md),
   sections `When a prompt starts and ends`,
   `Each shell` and `How it is built`;
-  hard constraints H1 to H5 come from the vet report section
-  `Context and hard constraints`.
+  hard constraints H1 to H5 come from the vet report section `Context and hard constraints`.
 - Base category:
   inspectable open-source local technology.
 - Overlays:
@@ -56,8 +52,7 @@ no second agent checked it.
 - Evidence environment:
   working directory `/home/user/Monochromatic` on Linux x86-64.
 - What was done and checked:
-  cloned the repository with
-  `gh repo clone sergii-ziborov/weavatrix-lsp <scratch>/weavatrix-lsp -- --depth 1`;
+  cloned the repository with `gh repo clone sergii-ziborov/weavatrix-lsp <scratch>/weavatrix-lsp -- --depth 1`;
   read the workspace manifest and lockfile,
   the client and wire crate manifests and licences,
   the client source under `src/`,
@@ -105,14 +100,12 @@ no second agent checked it.
 - Licence:
   root `Cargo.toml:8` declares workspace `license = "MIT"`,
   and the client manifest inherits it at `crates/weavatrix-lsp-client/Cargo.toml:7`.
-  `crates/weavatrix-lsp-client/LICENSE` is the MIT text with
-  `Copyright (c) 2026 Sergii Ziborov`.
+  `crates/weavatrix-lsp-client/LICENSE` is the MIT text with `Copyright (c) 2026 Sergii Ziborov`.
   The crates.io version record reports `MIT`,
   and GitHub repository metadata reports the MIT licence.
   MIT is compatible with the repository's `LGPL-3.0-or-later` licence for H4.
 - Published package shape:
-  the normalized published `Cargo.toml` declares a library target
-  `name = "weavatrix_lsp_client"`,
+  the normalized published `Cargo.toml` declares a library target `name = "weavatrix_lsp_client"`,
   `path = "src/lib.rs"`,
   and `build = false`.
   It also packages one binary,
@@ -126,8 +119,7 @@ no second agent checked it.
   same author and same repository,
   `MIT`,
   no build script;
-  `windows-sys` `0.61.2` on `cfg(windows)` with features
-  `Win32_Foundation`,
+  `windows-sys` `0.61.2` on `cfg(windows)` with features `Win32_Foundation`,
   `Win32_Security`,
   `Win32_System_JobObjects` and `Win32_System_Threading`,
   `MIT OR Apache-2.0`,
@@ -160,16 +152,14 @@ no second agent checked it.
   and permissive for H4.
 - Same-author packages that extend the audit surface:
   `weavatrix-lsp-wire` is in the same repository and release train;
-  `blazingly-json` `0.1.0` is by the same author at
-  `https://github.com/sergii-ziborov/blazingly-json`.
+  `blazingly-json` `0.1.0` is by the same author at `https://github.com/sergii-ziborov/blazingly-json`.
   `weavatrix-lsp-wire` pins `blazingly-json` to exactly `=0.1.0`.
 - Lifecycle and native artifacts:
   the client,
   `weavatrix-lsp-wire`,
   `blazingly-json`,
   `windows-sys` and `windows-link` packages have no build script and no native,
-  Wasm or prebuilt
-  artifact in their archives.
+  Wasm or prebuilt artifact in their archives.
   Build scripts exist in `serde`,
   `serde_core`,
   `serde_json`,
@@ -189,8 +179,7 @@ no second agent checked it.
   `blazingly-json` and `windows-sys` are absent from `rust-catalog.toml`;
   the catalog has `windows = ">=0.101.0"` and no `windows-sys` entry.
   The published lock pins `serde` `1.0.229`,
-  `serde_json` `1.0.151` and
-  `libc` `0.2.189`;
+  `serde_json` `1.0.151` and `libc` `0.2.189`;
   the repository catalog floors are `serde >= 1.0.230`,
   `serde_json >= 1.0.157` and `libc >= 0.2.191`.
   At query time crates.io marked the pinned `serde`,
@@ -200,8 +189,7 @@ no second agent checked it.
 
 ## Claim and decision relevance
 
-The crate is a Rust LSP subprocess client that creates a fresh Win32 job
-object for each spawned child,
+The crate is a Rust LSP subprocess client that creates a fresh Win32 job object for each spawned child,
 sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`,
 assigns that child to the job after `CreateProcess`,
 terminates the job explicitly on tree kill,
@@ -245,8 +233,7 @@ and what extra process or design change that would require.
 
 ## Source ranges and excerpts: job creation, kill-on-close and assignment
 
-The job implementation is
-`crates/weavatrix-lsp-client/src/process/windows.rs`,
+The job implementation is `crates/weavatrix-lsp-client/src/process/windows.rs`,
 Windows-only by `#[cfg(windows)]` in `src/process/mod.rs:29-30`.
 
 ```rust
@@ -414,15 +401,13 @@ impl Drop for ChildProcess {
   `kill_tree` calls `seal`,
   which calls `job.terminate()` on Windows
   (`process/mod.rs:147-168`),
-  and `Job::terminate` calls `TerminateJobObject`
-  with exit code 1 (`windows.rs:68-73,141-145`).
+  and `Job::terminate` calls `TerminateJobObject` with exit code 1 (`windows.rs:68-73,141-145`).
   `ChildProcess::drop` calls `kill_tree`,
   and `Job::drop` calls `CloseHandle`
   (`process/mod.rs:193-199`;
   `windows.rs:86-92,148-154`).
   `Session::shutdown`,
-  `Session::kill` and `Session::drop` reach the same drop
-  path (`session.rs:185-225`;
+  `Session::kill` and `Session::drop` reach the same drop path (`session.rs:185-225`;
   `lifecycle/mod.rs:39-90`).
 
 ## What it contains: caller itself or only children it starts
@@ -447,8 +432,7 @@ impl Drop for ChildProcess {
   between spawn and assignment and says the standard library does not expose
   the child's primary thread handle for a suspended start.
   In that interval the child is already running,
-  so a child that starts a grandchild before assignment creates that grandchild
-  outside the job;
+  so a child that starts a grandchild before assignment creates that grandchild outside the job;
   descendants created after assignment join the job.
   This is a larger window than a suspended start and assign-before-resume path.
 - The parent process holding `Session` is outside the job.
@@ -462,8 +446,7 @@ impl Drop for ChildProcess {
   stderr and supervisor
   (`session.rs:38-56`;
   `lifecycle/startup.rs:39-58`).
-  The reader treats child stdout as LSP `Content-Length` framing and the writer
-  sends JSON-RPC messages on stdin.
+  The reader treats child stdout as LSP `Content-Length` framing and the writer sends JSON-RPC messages on stdin.
   A child that writes non-LSP output causes a framing termination and tree kill.
   Using this crate to hold a job for the `async-prompt` worker therefore
   requires not only a parent process hosting `Session`
@@ -477,14 +460,12 @@ impl Drop for ChildProcess {
   The accepted design starts the worker directly from the PowerShell hook and
   the worker runs no supervisor process of its own.
 - Threads:
-  `lifecycle/startup.rs:39-58` starts four standard-library threads per
-  `Session` named `lsp-writer`,
+  `lifecycle/startup.rs:39-58` starts four standard-library threads per `Session` named `lsp-writer`,
   `lsp-reader`,
   `lsp-stderr` and `lsp-supervisor`.
 - Async runtime:
   none.
-  `README.md` and the crate manifest describe a standard-library threaded
-  engine with no Tokio,
+  `README.md` and the crate manifest describe a standard-library threaded engine with no Tokio,
   no `futures` and no async runtime.
   The dependency closure confirms no runtime crate.
 - Sandbox:
@@ -493,8 +474,7 @@ impl Drop for ChildProcess {
   network,
   credential or privilege isolation
   and advertises none;
-  its confinement is the job object on Windows and a POSIX process group on
-  Unix,
+  its confinement is the job object on Windows and a POSIX process group on Unix,
   both for process lifetime only.
 - Protocol engine and dependency surface:
   the LSP framing layer `weavatrix-lsp-wire`,
@@ -509,20 +489,16 @@ impl Drop for ChildProcess {
 
 - crates.io metadata:
   one version `0.1.0`,
-  published 2026-08-10T07:40:09.819503Z by
-  `sergii-ziborov`,
+  published 2026-08-10T07:40:09.819503Z by `sergii-ziborov`,
   whose GitHub account matches,
   not yanked,
-  checksum
-  `7580045e73e389289dad9cbedaff316b75fa294b207c1a51e9224c478f0403c1`.
+  checksum `7580045e73e389289dad9cbedaff316b75fa294b207c1a51e9224c478f0403c1`.
 - Artifact verification:
   the downloaded `.crate` SHA-256 equals the crates.io checksum.
-  Its `.cargo_vcs_info.json` names commit
-  `2947c3c33cf7ec7aec4dce3685febd6e5d3c750b` at `crates/weavatrix-lsp-client`.
+  Its `.cargo_vcs_info.json` names commit `2947c3c33cf7ec7aec4dce3685febd6e5d3c750b` at `crates/weavatrix-lsp-client`.
   The archive source,
   tests,
-  README and LICENSE match the clone at
-  `d5dc2ad6f00083795ac8f5c12fdd98bc15725f68`.
+  README and LICENSE match the clone at `d5dc2ad6f00083795ac8f5c12fdd98bc15725f68`.
 - Repository:
   created 2026-08-02T02:17:55Z,
   default branch `main`,
@@ -533,15 +509,13 @@ impl Drop for ChildProcess {
   `forks_count` 0,
   open issues 0 at query time,
   last push 2026-12-15T00:19:40Z.
-  The clone HEAD is
-  `d5dc2ad6f00083795ac8f5c12fdd98bc15725f68`,
+  The clone HEAD is `d5dc2ad6f00083795ac8f5c12fdd98bc15725f68`,
   dated 2026-12-15T02:19:39+02:00,
   a two-line README change after the full CI success at `f87c002bf3fba2ac674e85d62576d0a0573277aa`.
 - URL note:
   root `Cargo.toml:11` names `https://github.com/Weavatrix/weavatrix-lsp`,
   while the crates.io repository field,
-  GitHub API and clone URL are
-  `https://github.com/sergii-ziborov/weavatrix-lsp`,
+  GitHub API and clone URL are `https://github.com/sergii-ziborov/weavatrix-lsp`,
   and the published normalized `Cargo.toml` names `sergii-ziborov`.
   The `Weavatrix/weavatrix-lsp` path was not probed.
 - Publish workflow:
@@ -552,13 +526,9 @@ impl Drop for ChildProcess {
   It publishes source crates,
   not prebuilt artifacts.
 - Source provenance of the job code:
-  `crates/weavatrix-lsp-client/src/process/windows.rs` and
-  `src/process/mod.rs` are public repository source under MIT;
-  file SHA-256 values in the clone are
-  `2ba1318c95a2d0c36269a7c31a42d5334701043ee6efdec9e77f126787e2a1f6` for
-  `process/windows.rs` and
-  `230dfbcd70f00653e6d5351e3ed754cb1c6df1e782088f54597436fb4e40c181` for
-  `process/mod.rs`.
+  `crates/weavatrix-lsp-client/src/process/windows.rs` and `src/process/mod.rs` are public repository source under MIT;
+  file SHA-256 values in the clone are `2ba1318c95a2d0c36269a7c31a42d5334701043ee6efdec9e77f126787e2a1f6` for
+  `process/windows.rs` and `230dfbcd70f00653e6d5351e3ed754cb1c6df1e782088f54597436fb4e40c181` for `process/mod.rs`.
   The workspace forbids `unsafe`;
   this crate denies it and confines the Win32 FFI blocks to
   `src/process/windows.rs` and the POSIX `kill` block to `src/process/unix.rs`,
@@ -579,8 +549,7 @@ impl Drop for ChildProcess {
   Windows-only unit test in `process/mod.rs:225-272`:
   `a_child_that_cannot_be_owned_is_killed_instead_of_orphaned`,
   which starts `ping`,
-  assigns it to an unassignable job and proves its death
-  through pipe EOF.
+  assigns it to an unassignable job and proves its death through pipe EOF.
   A portable spawn-failure unit test is at `process/mod.rs:202-219`.
 - Integration tests in `crates/weavatrix-lsp-client/tests/`:
   `backpressure.rs`,
@@ -609,11 +578,9 @@ impl Drop for ChildProcess {
 - CI workflow `.github/workflows/ci.yml`:
   jobs `quality` (rustfmt and clippy on Ubuntu),
   `test` matrix `ubuntu-24.04`,
-  `windows-2025` and `macos-15`
-  running `cargo test --locked --workspace --all-targets`,
+  `windows-2025` and `macos-15` running `cargo test --locked --workspace --all-targets`,
   `msrv` on Rust 1.88,
-  `architecture` (installs `weavatrix-rust` 2.0.2 and verifies
-  `.weavatrix/architecture.json`),
+  `architecture` (installs `weavatrix-rust` 2.0.2 and verifies `.weavatrix/architecture.json`),
   `docs-and-package` (rustdoc,
   doctests,
   `cargo package`),
@@ -621,8 +588,7 @@ impl Drop for ChildProcess {
   excluding `src/fake_server/`),
   and `competitor-harness`.
 - Recorded CI results from GitHub Actions API:
-  at source commit `2947c3c33cf7ec7aec4dce3685febd6e5d3c750b`
-  run `31366733311`,
+  at source commit `2947c3c33cf7ec7aec4dce3685febd6e5d3c750b` run `31366733311`,
   `Test (windows-2025)`,
   `Test (ubuntu-24.04)`,
   `Test (macos-15)`,
@@ -633,22 +599,17 @@ impl Drop for ChildProcess {
   `Competitor harness correctness` failed.
   Run `31367127865` at `f4f7de2a0807a8459fd77af0245b9561549c0bcf` still had
   only `Competitor harness correctness` failing.
-  Run `31367388097` at `85bc77dfa8f44a8c9b0a2b5180d4ce437864a7f2` had all jobs
-  successful,
-  and run `32719523792` at `f87c002bf3fba2ac674e85d62576d0a0573277aa`
-  had all jobs successful,
+  Run `31367388097` at `85bc77dfa8f44a8c9b0a2b5180d4ce437864a7f2` had all jobs successful,
+  and run `32719523792` at `f87c002bf3fba2ac674e85d62576d0a0573277aa` had all jobs successful,
   including `Test (windows-2025)`.
-  The Actions API query by `head_sha=d5dc2ad6f00083795ac8f5c12fdd98bc15725f68`
-  returned `total_count` 0;
+  The Actions API query by `head_sha=d5dc2ad6f00083795ac8f5c12fdd98bc15725f68` returned `total_count` 0;
   that commit changes only `README.md`,
-  and the latest full CI success preceded
-  it with the same library source.
+  and the latest full CI success preceded it with the same library source.
 
 ## Maintenance sample
 
 - Issues:
-  a GitHub API query for all issue and pull request states returned three
-  records,
+  a GitHub API query for all issue and pull request states returned three records,
   all pull requests and no issues.
   There is no issue tracker history,
   no stale unanswered bug,
@@ -656,16 +617,14 @@ impl Drop for ChildProcess {
   The repository security advisories endpoint returned an empty list.
   No dependabot configuration was found.
 - Pull requests:
-  all three pull requests were authored by `sergii-ziborov` and merged by him
-  the same day.
+  all three pull requests were authored by `sergii-ziborov` and merged by him the same day.
   PR 1 was created and merged 2026-08-02;
   PR 2 was created and merged 2026-08-03;
   PR 3 (`Add weavatrix-lsp-client`) was created 2026-08-05T10:34:10Z
   and merged 2026-08-05T11:27:20Z,
   with six commits,
   `+7707` and `-11` across 50 files,
-  zero review comments and one comment from `cursor[bot]` saying Bugbot
-  reviewed nothing.
+  zero review comments and one comment from `cursor[bot]` saying Bugbot reviewed nothing.
   Maintainer comments on other people's work:
   none exist.
   Maintainer actions:
@@ -684,16 +643,14 @@ impl Drop for ChildProcess {
 - Maintainer concentration:
   repository metadata names one owner `sergii-ziborov`,
   crates.io publish names the same account,
-  and all twelve commits in the GitHub commit list are by
-  `Sergii Ziborov`.
+  and all twelve commits in the GitHub commit list are by `Sergii Ziborov`.
   No second maintainer appears.
 - Classification:
   a young single-release project with low-signal tracker activity,
   one maintainer,
   active CI with a Windows job test matrix at the recorded source,
   and no later release.
-  The sparse issue and review history is a maintenance concern for later
-  scoring,
+  The sparse issue and review history is a maintenance concern for later scoring,
   not a screening hard-gate failure and not proof of abandonment.
 
 ## Screening hard gate outcome
@@ -705,10 +662,8 @@ impl Drop for ChildProcess {
 - H1 worker and descendants end at prompt end and host exit or kill:
   pass with a parent supervisor process.
   With a supervisor hosting `Session` and spawning the worker as its child,
-  the job ends the worker and descendants on tree kill or job-handle close
-  through kill-on-close.
-  Direct worker-only use is impossible because the job is private and there is
-  no current-process assignment;
+  the job ends the worker and descendants on tree kill or job-handle close through kill-on-close.
+  Direct worker-only use is impossible because the job is private and there is no current-process assignment;
   the worker stays outside any job of its own.
 - H2 one job object containing the worker and every process it starts,
   ending its processes when closed:
@@ -748,8 +703,7 @@ impl Drop for ChildProcess {
   not added as a liberty.
 - High-trust inspectability and security boundary:
   pass at source level.
-  The client touches Win32 job and process handles on Windows and process
-  signals on Unix,
+  The client touches Win32 job and process handles on Windows and process signals on Unix,
   opens no network connection,
   reads no credential and writes no files;
   `Session` exposes no arbitrary filesystem or network operation.
@@ -757,8 +711,7 @@ impl Drop for ChildProcess {
   Build scripts are in third-party dependencies only and were inspected.
 - Required platform:
   pass at source level.
-  Windows x86-64 uses `windows-sys` `0.61.2` with the job and threading
-  features,
+  Windows x86-64 uses `windows-sys` `0.61.2` with the job and threading features,
   and the CI workflow runs the full workspace test suite on `windows-2025`.
   Recorded CI at the source revision and its successor passed Windows tests.
 - Reproducible validation path:
@@ -773,30 +726,25 @@ impl Drop for ChildProcess {
 No screening hard gate failed in targeted source evidence.
 `weavatrix-lsp-client` is hard-gate confirmed at source level and becomes a
 finalist for the Windows guest validation task,
-with the supervisor-process and LSP-protocol design change recorded as an open
-preference for the owner.
+with the supervisor-process and LSP-protocol design change recorded as an open preference for the owner.
 It is not hard-gate confirmed by runtime evidence,
 not validated,
 not scored and not recommended.
-The deciding evidence is that its Windows process module creates a job with
-`CreateJobObjectW`,
+The deciding evidence is that its Windows process module creates a job with `CreateJobObjectW`,
 sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`,
 assigns the spawned child with `AssignProcessToJobObject`,
 terminates the job with `TerminateJobObject`,
 and closes the handle on drop with `CloseHandle`.
-The limits that shape the design are that its public API exposes only an
-LSP `Session` over a spawned child,
+The limits that shape the design are that its public API exposes only an LSP `Session` over a spawned child,
 never the job object or the caller itself,
-so the worker cannot use it directly and a parent process plus LSP-framed
-stdio is required,
+so the worker cannot use it directly and a parent process plus LSP-framed stdio is required,
 and that the child is spawned before assignment rather than suspended.
 Items for the Windows guest validation task:
 the supervisor arrangement and its pipe-close path,
 prompt end and PowerShell host exit or kill,
 host kill timing,
 the create-to-assignment window and pre-assignment grandchildren,
-the LSP stdio requirement and an adapter or protocol change if the worker does
-not speak LSP framing,
+the LSP stdio requirement and an adapter or protocol change if the worker does not speak LSP framing,
 and the crate's Windows job and grandchild tests.
 Maintenance concerns for later scoring:
 single maintainer,
@@ -822,30 +770,23 @@ and missing catalog entries and dependency version alignment in this repository.
   prompt-end ending,
   PowerShell host kill,
   or nested job behaviour.
-- The published `.crate` source matches clone HEAD after excluding normalized
-  package metadata and lockfile,
-  but its `.cargo_vcs_info.json` names commit `2947c3c3` rather than clone HEAD
-  `d5dc2ad6`;
+- The published `.crate` source matches clone HEAD after excluding normalized package metadata and lockfile,
+  but its `.cargo_vcs_info.json` names commit `2947c3c3` rather than clone HEAD `d5dc2ad6`;
   intermediate commits were inspected through the GitHub API,
   not a full local history.
-- The transitive closure and licences were read from the published
-  `Cargo.lock` and crates.io version records,
+- The transitive closure and licences were read from the published `Cargo.lock` and crates.io version records,
   not from a fresh dependency resolution or build.
   Dependency build scripts were read from downloaded tarballs,
   never executed.
 - The CI results are GitHub's recorded job outcomes,
   not a run performed here;
-  the Actions API query for HEAD returned no run because HEAD changes only
-  `README.md`,
-  and the source revision's first CI run failed only the competitor harness
-  check,
+  the Actions API query for HEAD returned no run because HEAD changes only `README.md`,
+  and the source revision's first CI run failed only the competitor harness check,
   which later runs fixed.
 - The root workspace URL names `Weavatrix/weavatrix-lsp`,
-  while the published
-  crate and GitHub API name `sergii-ziborov/weavatrix-lsp`;
+  while the published crate and GitHub API name `sergii-ziborov/weavatrix-lsp`;
   the first path was not probed.
-- The empty issue list and self-merged pull requests are low-signal tracker
-  evidence,
+- The empty issue list and self-merged pull requests are low-signal tracker evidence,
   not proof of maintenance health.
 - No second agent or second-vendor reviewer checked this file.
   It is unapproved and non-final.

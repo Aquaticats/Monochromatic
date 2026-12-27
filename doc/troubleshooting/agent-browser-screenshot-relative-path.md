@@ -235,30 +235,30 @@ exits 0 and prints `Screenshot saved to out/x.png` while the file is written und
 PR #667 no longer applies to v0.39.1 (`git apply --check`: patch failed at `cli/src/commands.rs:475`).
 ~~~
 
-1.  **Upstream fault?**
+1.  Upstream fault?
     Yes in effect:
     the success message hides where the file went;
     whether the decoupling was intended is not stated,
     and no documentation of relative-path semantics was found in `README.md`.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
     PR 667 does it in the CLI.
-3.  **Supported use case?**
+3.  Supported use case?
     Relative output paths are the documented example form (`README.md:97`,
     `agent-browser screenshot page.png`).
-4.  **Contribution welcome?**
+4.  Contribution welcome?
     No `CONTRIBUTING.md`,
     templates or filing policy;
     the clone's `.github/` has only `workflows/`.
     PR 667 is marked generated with Claude Code and was not rejected.
     No AI-assistance ban was found.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Uncertain:
     issue 137 is nine months old and PR 667 is unmerged.
     That is absence of signal,
     not a documented refusal,
     so it does not fail.
-6.  **Minimal fix prototyped?**
+6.  Minimal fix prototyped?
     Not by us.
     The fix already exists as PR 667 (stale),
     and the only artifact is an additive comment,

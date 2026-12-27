@@ -20,8 +20,7 @@ everything else is a reading that they may veto.
   "The daily update compiles stuff?
   That's awful!",
   "I'd rather eliminate crush.",
-  "Make sure the daily update (never compiles stuff on this machine)
-  (may compile using cloud or gh ci or something)."
+  "Make sure the daily update (never compiles stuff on this machine) (may compile using cloud or gh ci or something)."
 - On a worktree add that copied ignored files for 45 minutes:
   "that looks like another defect of our git wrapper.
   Some ops can wait and should be async.

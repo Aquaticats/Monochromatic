@@ -8,8 +8,7 @@ Evidence is in
 
 ## Status and decisions
 
-- The reproduction used a private `HOME` and `XDG_RUNTIME_DIR` and created and
-  ended only its own pause processes,
+- The reproduction used a private `HOME` and `XDG_RUNTIME_DIR` and created and ended only its own pause processes,
   named by the private `pause.pid` files.
 - Each step that needed a rootless user namespace ran from a transient user
   service outside the agent session's user namespace.
@@ -24,16 +23,14 @@ Evidence is in
   Neither says this failure caused their recorded incidents.
 - One early `/usr/bin/podman --version` of this run ran against the account
   runtime folder before the private harness was in use.
-  It printed the same warning and removed
-  `/run/user/1000/libpod/tmp/pause.pid`,
+  It printed the same warning and removed `/run/user/1000/libpod/tmp/pause.pid`,
   while the account pause process stayed alive.
   No capture in the evidence folder uses the account runtime folder.
 
 ## Symptom
 
 A rootless Podman command inside a nested user namespace whose uid map is
-`1000 1000 1` prints the stale-PID warning for a live pause process and removes
-its `pause.pid`,
+`1000 1000 1` prints the stale-PID warning for a live pause process and removes its `pause.pid`,
 then exits `125` when it cannot make a replacement:
 
 ```text
@@ -47,22 +44,19 @@ real invocation in
 
 The variant depends on the command:
 
-- `podman unshare true` uses the C shortcut and prints the warning on standard
-  error,
+- `podman unshare true` uses the C shortcut and prints the warning on standard error,
   then exits `125`.
   Basis:
   real invocation in
   [`03-inside-userns-c-shortcut-removes-pause-pid.txt`](rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace-evidence/03-inside-userns-c-shortcut-removes-pause-pid.txt).
 - `podman search` skips the C shortcut,
   reaches the Go setup,
-  and prints the
-  warning as a logrus line with `time=` and `level=warning`,
+  and prints the warning as a logrus line with `time=` and `level=warning`,
   then exits `125`.
   Basis:
   real invocation in
   [`05-inside-userns-go-path-removes-pause-pid.txt`](rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace-evidence/05-inside-userns-go-path-removes-pause-pid.txt).
-- `podman --version` exits `0` and still removes the `pause.pid` of a live
-  pause process,
+- `podman --version` exits `0` and still removes the `pause.pid` of a live pause process,
   with the same warning and no error.
   Basis:
   real invocation in
@@ -73,8 +67,7 @@ The variant depends on the command:
   [`06-inside-userns-version-subcommand-keeps-pause-pid.txt`](rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace-evidence/06-inside-userns-version-subcommand-keeps-pause-pid.txt).
 
 The pause process itself stays alive while its `pause.pid` is gone.
-The next call from outside the user namespace exits `0` and writes a new
-`pause.pid` for a new pause process,
+The next call from outside the user namespace exits `0` and writes a new `pause.pid` for a new pause process,
 while the old pause process is still alive.
 Basis:
 real invocation in
@@ -100,8 +93,7 @@ func GetRootlessStateDir() (string, error) {
 ```
 
 A `podman` binary runs the C constructor first.
-When `argv[0]` contains `podman` and no non-flag argument is one of the
-excluded subcommands,
+When `argv[0]` contains `podman` and no non-flag argument is one of the excluded subcommands,
 `can_use_shortcut` allows the shortcut.
 Source:
 [`pkg/rootless/rootless_linux.c:605-643`][rootless_c_can_use_shortcut].
@@ -164,8 +156,7 @@ Source:
 [`pkg/rootless/rootless_linux.c:695-709`][rootless_c_open_namespace].
 
 In the reproduction the first arm is the one that fires.
-`open` of `/proc/<pid>/ns/user` fails with `EACCES` inside the nested user
-namespace,
+`open` of `/proc/<pid>/ns/user` fails with `EACCES` inside the nested user namespace,
 so `mnt` and `setns` are not reached.
 Basis:
 real invocation trace in
@@ -180,10 +171,8 @@ unlink("<runtime>/libpod/tmp/pause.pid") = 0
 ### `is_pause_process` treats any read error as not a pause process
 
 `check_stale_pause_pid` calls `is_pause_process`.
-That function reads `/proc/<pid>/environ` and returns `0` on open failure or any
-read failure,
-the same value it returns when the environment has no
-`_PODMAN_PAUSE=1` entry.
+That function reads `/proc/<pid>/environ` and returns `0` on open failure or any read failure,
+the same value it returns when the environment has no `_PODMAN_PAUSE=1` entry.
 `check_stale_pause_pid` therefore unlinks `pause.pid` on `EACCES`.
 Source:
 [`pkg/rootless/rootless_linux.c:645-693`][rootless_c_is_pause];
@@ -215,20 +204,16 @@ check_stale_pause_pid (long pid, const char *path)
 ```
 
 The other two shortcut arms share this check,
-so a failed open of
-`/proc/<pid>/ns/mnt` or a failed `setns` on the user namespace follows the same
-unlink path (source at
-[`pkg/rootless/rootless_linux.c:899-910`][rootless_c_shortcut]).
+so a failed open of `/proc/<pid>/ns/mnt` or a failed `setns` on the user namespace follows the same
+unlink path (source at [`pkg/rootless/rootless_linux.c:899-910`][rootless_c_shortcut]).
 
 ### The 125 that follows the deletion
 
 The shortcut returns after deleting `pause.pid`.
 The Go setup calls `TryJoinPauseProcess`,
-which now finds no `pause.pid` and
-returns without joining.
+which now finds no `pause.pid` and returns without joining.
 `SetupRootless` then calls `BecomeRootInUserNS`.
-Creating a new user namespace with `newuidmap` fails inside the nested user
-namespace,
+Creating a new user namespace with `newuidmap` fails inside the nested user namespace,
 and the wrapper reports it as fatal.
 Source:
 [`pkg/domain/infra/abi/system_linux.go:69-107`][system_linux].
@@ -256,8 +241,7 @@ Source:
 Basis for the inner error:
 real invocation in
 [`03-inside-userns-c-shortcut-removes-pause-pid.txt`](rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace-evidence/03-inside-userns-c-shortcut-removes-pause-pid.txt),
-which prints
-`newuidmap: write to uid_map failed: Operation not permitted`.
+which prints `newuidmap: write to uid_map failed: Operation not permitted`.
 
 ### The Go twin does the same
 
@@ -327,8 +311,7 @@ Source:
 That skips `SetupRootless`,
 and `"version"` is excluded from the C shortcut.
 The root flag `--version` starts with `-`,
-so `can_use_shortcut` skips it at
-[`rootless_linux.c:619`][rootless_c_can_use_shortcut].
+so `can_use_shortcut` skips it at [`rootless_linux.c:619`][rootless_c_can_use_shortcut].
 The shortcut then runs and deletes `pause.pid` before the flag is handled.
 Basis:
 source reading and real invocations in
@@ -341,10 +324,8 @@ and
 Version under test:
 Podman 6.2.1,
 source tag `v6.2.1`,
-commit
-`3471162efb28760529d852706c493c29245def6d`.
-`podman version` in a nested user namespace prints
-`Git Commit: 3471162efb28760529d852706c493c29245def6d`.
+commit `3471162efb28760529d852706c493c29245def6d`.
+`podman version` in a nested user namespace prints `Git Commit: 3471162efb28760529d852706c493c29245def6d`.
 Basis:
 real invocation in
 [`06-inside-userns-version-subcommand-keeps-pause-pid.txt`](rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace-evidence/06-inside-userns-version-subcommand-keeps-pause-pid.txt).
@@ -352,11 +333,9 @@ real invocation in
 ### Reproduction harness
 
 The harness uses only a private `HOME` and `XDG_RUNTIME_DIR`,
-and never reads or
-writes `/run/user/1000`.
+and never reads or writes `/run/user/1000`.
 Run the outside steps from a host shell,
-or from a transient user service when
-the caller is itself inside a user namespace.
+or from a transient user service when the caller is itself inside a user namespace.
 Run the inside step from the nested user namespace.
 The exact run recorded in
 [`00-reproduction-and-control.txt`](rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace-evidence/00-reproduction-and-control.txt)
@@ -389,23 +368,20 @@ P unshare true
 ```
 
 The reproductions created and ended only their own pause processes,
-by the PIDs
-read from the private `pause.pid` files.
+by the PIDs read from the private `pause.pid` files.
 
 ### Working and failing catalogs
 
 Working patterns,
 all real invocations:
 
-- First call outside the user namespace creates a catatonit pause process and
-  exits `0`.
+- First call outside the user namespace creates a catatonit pause process and exits `0`.
   See
   [`01-outside-create-pause-process.txt`](rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace-evidence/01-outside-create-pause-process.txt).
 - Second call outside keeps the same `pause.pid`.
   See
   [`02-outside-second-call-keeps-pause-pid.txt`](rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace-evidence/02-outside-second-call-keeps-pause-pid.txt).
-- `podman version` inside the nested user namespace exits `0` and keeps
-  `pause.pid`.
+- `podman version` inside the nested user namespace exits `0` and keeps `pause.pid`.
   See
   [`06-inside-userns-version-subcommand-keeps-pause-pid.txt`](rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace-evidence/06-inside-userns-version-subcommand-keeps-pause-pid.txt).
 - Outside call after the deletion exits `0` and creates a new pause process.
@@ -449,8 +425,7 @@ all real invocations:
 
 ### Prototype fix
 
-The fresh clone was made from
-`https://github.com/podman-container-tools/podman.git`,
+The fresh clone was made from `https://github.com/podman-container-tools/podman.git`,
 checked out at tag `v6.2.1`,
 commit `3471162efb28760529d852706c493c29245def6d`.
 Basis:
@@ -500,22 +475,17 @@ cp ./prototype/podman-pause-probe ./prototype/pause-check
 ```
 
 Naming the binary `./podman-pause-probe` makes `argv[0]` contain `podman`,
-so
-the C shortcut runs.
-Naming it `./pause-check` and invoking it from its own folder makes `argv[0]`
-contain no `podman`,
+so the C shortcut runs.
+Naming it `./pause-check` and invoking it from its own folder makes `argv[0]` contain no `podman`,
 so only the Go setup runs.
 
 The patch changes three places:
 
-- `is_pause_process` in `rootless_linux.c` returns `-1` when the environment
-  cannot be read,
+- `is_pause_process` in `rootless_linux.c` returns `-1` when the environment cannot be read,
   `0` when the process is gone or has no marker,
-  and `1` when
-  the marker is found.
+  and `1` when the marker is found.
   `check_stale_pause_pid` unlinks only on `0` and prints a warning on `-1`.
-- `isPauseProcess` in `rootless_linux.go` returns `(bool, error)` and reports
-  `os.ErrNotExist` as not a pause process,
+- `isPauseProcess` in `rootless_linux.go` returns `(bool, error)` and reports `os.ErrNotExist` as not a pause process,
   other read errors as unknown.
   `TryJoinFromFilePaths` leaves the file on an unknown result.
 - `TryJoinPauseProcess` in `rootless.go` leaves `pause.pid` in place when
@@ -552,8 +522,7 @@ all real invocations on the disposable clone:
   dead PID in `pause.pid`,
   both paths:
   still remove the stale file.
-  The probe exits `1` in these two captures because its check expects a kept
-  file.
+  The probe exits `1` in these two captures because its check expects a kept file.
   See
   [`13-prototype-after-c-path-removes-dead-pid.txt`](rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace-evidence/13-prototype-after-c-path-removes-dead-pid.txt)
   and
@@ -569,8 +538,7 @@ The full diff is in
 
 What it changes:
 run the Podman command in the host session,
-or hand it to a service the
-account's manager starts outside the nested user namespace.
+or hand it to a service the account's manager starts outside the nested user namespace.
 The command joins or creates the pause process as a normal rootless call.
 
 Verified:
@@ -578,8 +546,7 @@ outside calls in
 [`00-reproduction-and-control.txt`](rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace-evidence/00-reproduction-and-control.txt)
 exited `0`,
 kept the first pause process on the second call,
-and created a new
-one after an inside call deleted the note.
+and created a new one after an inside call deleted the note.
 
 What it gives up:
 a program inside the nested user namespace cannot run rootless Podman itself.
@@ -592,8 +559,7 @@ shows.
 ### Use `podman version` instead of `podman --version` inside the namespace
 
 What it changes:
-the version subcommand checks the version without running the C shortcut or
-the Go setup,
+the version subcommand checks the version without running the C shortcut or the Go setup,
 so it leaves `pause.pid` alone.
 
 Verified:
@@ -605,33 +571,27 @@ removed it.
 
 What it gives up:
 it answers only the version query.
-It does not make any command that joins or creates a pause process safe inside
-the nested user namespace.
+It does not make any command that joins or creates a pause process safe inside the nested user namespace.
 
 ## What does not work
 
-- Treating `podman --version` as a harmless probe inside the nested user
-  namespace.
+- Treating `podman --version` as a harmless probe inside the nested user namespace.
   It exits `0` while deleting the live pause process's `pause.pid`
   (real invocation,
   [`07-inside-userns-root-flag-version-removes-pause-pid.txt`](rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace-evidence/07-inside-userns-root-flag-version-removes-pause-pid.txt)).
 - Giving the nested user namespace a fresh private runtime folder while still
   expecting rootless Podman to create a pause process there.
   This avoids deleting an outside note,
-  but the call still exits `125` because
-  `newuidmap` cannot write the uid map
+  but the call still exits `125` because `newuidmap` cannot write the uid map
   (real invocation,
   [`15-private-runtime-inside-userns-still-cannot-create-pause.txt`](rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace-evidence/15-private-runtime-inside-userns-still-cannot-create-pause.txt)).
 - Retrying the same failing command inside the same user namespace.
   The source unlinks `pause.pid` before returning from the shortcut,
-  so the next
-  call starts from the same missing-file state
-  (source at
-  [`pkg/rootless/rootless_linux.c:683-693`][rootless_c_is_pause]).
+  so the next call starts from the same missing-file state
+  (source at [`pkg/rootless/rootless_linux.c:683-693`][rootless_c_is_pause]).
 - Writing `pause.pid` back from inside the nested user namespace and retrying.
   The next call reads it and takes the same `EACCES` path to `unlink`
-  (source at
-  [`pkg/rootless/rootless_linux.c:892-895`][rootless_c_shortcut]).
+  (source at [`pkg/rootless/rootless_linux.c:892-895`][rootless_c_shortcut]).
 - Using the error's suggested `podman system migrate` from the nested user
   namespace instead of calling Podman from outside.
   The message itself still comes from the failed setup,
@@ -639,8 +599,7 @@ the nested user namespace.
   [`rootless-podman-invalid-internal-status-when-pause-process-status-is-read.md`](rootless-podman-invalid-internal-status-when-pause-process-status-is-read.md)
   records that migrate stops every running container of the account.
   Not tried here;
-  the project's rules place `podman system migrate` outside a
-  run's actions.
+  the project's rules place `podman system migrate` outside a run's actions.
 
 ## Upstream filing decision
 
@@ -657,8 +616,7 @@ rootless mode or the pause process;
 ### Duplicate search and work in progress
 
 On 2026-12-27,
-`gh search issues` and `gh search prs` in
-`podman-container-tools/podman` used the terms
+`gh search issues` and `gh search prs` in `podman-container-tools/podman` used the terms
 `"pause.pid" "not a pause process"`,
 `pause process user namespace`,
 `is_pause_process environ`,
@@ -669,32 +627,25 @@ and `pause.pid unlink user namespace`.
 The full output is in
 [`upstream-duplicate-search-2026-12-27.txt`](rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace-evidence/upstream-duplicate-search-2026-12-27.txt).
 
-The exact duplicate is
-[issue 29986](https://github.com/podman-container-tools/podman/issues/29986),
+The exact duplicate is [issue 29986](https://github.com/podman-container-tools/podman/issues/29986),
 closed as not planned on 2026-10-19 with the state reason `not_planned`.
 Its thread was read in full in
 [`upstream-issue-29986-thread.txt`](rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace-evidence/upstream-issue-29986-thread.txt).
 A maintainer wrote that sharing one runroot across different environments or
-user namespaces is unsupported and that `EACCES` is an expected error path that
-removes the file;
-another wrote that running from different user namespaces
-cannot be supported.
-The reporter who opened it closed it as not a Podman bug after changing to
-private runroots.
+user namespaces is unsupported and that `EACCES` is an expected error path that removes the file;
+another wrote that running from different user namespaces cannot be supported.
+The reporter who opened it closed it as not a Podman bug after changing to private runroots.
 
 Work in progress on 2026-12-27:
-commits touching `pkg/rootless/rootless_linux.c` on the default branch ended at
-`5760e9ae7b38` (2026-11-07,
+commits touching `pkg/rootless/rootless_linux.c` on the default branch ended at `5760e9ae7b38` (2026-11-07,
 connection handling),
-with the stale-check commit
-`a2db18f35c53` (2026-03-19) earlier;
+with the stale-check commit `a2db18f35c53` (2026-03-19) earlier;
 commits touching `pkg/rootless/rootless_linux.go` ended at `25dd7a2d4425`
 (2026-12-10,
 mountinfo);
 `gh search prs` for `rootless_linux.c`,
 `pause process`,
-`pause.pid` and
-`is_pause_process` found no open fix for this path.
+`pause.pid` and `is_pause_process` found no open fix for this path.
 The output is in
 [`upstream-work-in-progress-2026-12-27.txt`](rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace-evidence/upstream-work-in-progress-2026-12-27.txt).
 The release list read on that date is in
@@ -711,45 +662,35 @@ The release list read on that date is in
 2.  Can upstream fix it:
     yes.
     The disposable clone's minimal patch changes the pause check to a
-    tri-state result in the C and Go paths and keeps `pause.pid` when reading
-    the environment is not permitted,
+    tri-state result in the C and Go paths and keeps `pause.pid` when reading the environment is not permitted,
     while still removing a dead PID's file.
-    The patch is beside this page and
-    `gofmt -l pkg/rootless` was empty.
+    The patch is beside this page and `gofmt -l pkg/rootless` was empty.
 3.  Are they supporting this use case:
     no.
     Upstream maintainers stated in issue 29986 that sharing one runroot across
-    user namespaces is unsupported and cannot be supported because each object
-    has a different owner,
+    user namespaces is unsupported and cannot be supported because each object has a different owner,
     and the issue was closed as not planned.
 4.  Would the repo welcome our contribution:
     no for an agent-authored filing.
     `.github/PULL_REQUEST_TEMPLATE.md:9` requires the PR description,
-    commit
-    message and GitHub comments to be human-written per the LLM Policy,
-    and
-    `LLM_POLICY.md` points to the organization policy.
+    commit message and GitHub comments to be human-written per the LLM Policy,
+    and `LLM_POLICY.md` points to the organization policy.
     No trust or blocklist system was found in `.github`,
-    `CONTRIBUTING.md` or
-    `README.md` on 2026-12-27 at the tested commit.
+    `CONTRIBUTING.md` or `README.md` on 2026-12-27 at the tested commit.
 5.  Will they likely fix it:
     no position to expect a fix.
-    The exact duplicate was closed as not a Podman bug after maintainers said
-    the configuration is unsupported.
+    The exact duplicate was closed as not a Podman bug after maintainers said the configuration is unsupported.
 6.  Have we prototyped a minimal fix compatible with their architecture:
     yes.
     The patch applies to the three rootless files,
-    keeps their existing
-    `pause.pid` ownership and stale-PID semantics,
+    keeps their existing `pause.pid` ownership and stale-PID semantics,
     and was verified before and
     after on both the C and Go paths,
-    with a stale-PID control that still
-    removes the file.
+    with a stale-PID control that still removes the file.
 
 ### Risk to the poster
 
-Filing a comment on a closed-not-planned issue carries risk to the poster's
-account:
+Filing a comment on a closed-not-planned issue carries risk to the poster's account:
 the repository's policy asks for human-written GitHub comments,
 a maintainer already said not to use AI tools to interact there,
 and other projects can see public comments.
@@ -763,8 +704,7 @@ Not run items say so:
 1.  Latest release and other maintained lines:
     Podman 6.2.1 was tested from the installed binary and source tag.
     The maintained 5.8 line was not tested.
-    The release list on 2026-12-27 named `v6.2.1` as latest and `v5.8.11` as
-    the latest 5.8 release.
+    The release list on 2026-12-27 named `v6.2.1` as latest and `v5.8.11` as the latest 5.8 release.
 2.  Prior art:
     issue 29986 and issue 29650 were read in full;
     issue 29986 is the duplicate and states the same C and Go paths.
@@ -772,31 +712,26 @@ Not run items say so:
     blank issues are enabled in `.github/ISSUE_TEMPLATE/config.yml`;
     `bug_report.yaml` was read;
     the PR template requires human-written comments per the LLM Policy,
-    so an
-    agent-authored comment fails that policy.
+    so an agent-authored comment fails that policy.
 4.  Automation:
     `.github/workflows/` holds `stale.yml`,
     `needs-info-labeler.yaml`,
     `issue_pr_lock.yml` and `labeler.yml`;
     no trust-list workflow was found.
 5.  Duplicate,
-    work-in-progress and trust-system searches were run on
-    2026-12-27 and recorded in the evidence folder.
+    work-in-progress and trust-system searches were run on 2026-12-27 and recorded in the evidence folder.
 6.  The reproduction run in
     [`00-reproduction-and-control.txt`](rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace-evidence/00-reproduction-and-control.txt)
-    used the harness sequence with a fixed private base folder in place of the
-    `mktemp` line;
+    used the harness sequence with a fixed private base folder in place of the `mktemp` line;
     the `mktemp` form itself was not rerun.
 7.  A minimal reproduction repository with a CI workflow was not created,
     because this run posts nothing and creates no repository.
 8.  Verdict:
     not ready and not fileable.
     The blockers are the unsupported-use position in constraint 3,
-    the
-    human-written filing rule in constraint 4,
+    the human-written filing rule in constraint 4,
     the closed duplicate,
-    and the
-    missing public reproduction repository.
+    and the missing public reproduction repository.
     No recommendation to file is made.
 
 Draft additive comment,

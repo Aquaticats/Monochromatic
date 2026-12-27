@@ -224,7 +224,8 @@ under "Four further answers after the recheck,
 answered 2026-11-23".
 This round builds them.
 
-**No size rule on btrfs.**
+#### No size rule on btrfs
+
 `the_smallest_mean_tracked_file` answers nothing for btrfs,
 so a clean btrfs source clones as `main` does whatever its files average.
 The control that subtracts one from the edge takes that no-edge form instead of underflowing,
@@ -252,7 +253,8 @@ the control 0.99 (0.64 to 1.37,
 4 of 8).
 The round's own files are `keep/item1-btrfs-measured.json` and `keep/item1-btrfs-measure.log`.
 
-**The ZFS edge is 2,600 bytes a file.**
+#### The ZFS edge is 2,600 bytes a file
+
 The recheck's pooled points place the loss clearly at 2,599 (1.23 of Git's own checkout,
 11 of 12 rounds above 1.0) and are not monotone above it (0.71 to 1.23 between 3,600 and 8,800),
 so they place the crossing only within a range,
@@ -304,7 +306,8 @@ whose block cloning is off before the rung starts,
 so it is not this branch's.
 The first run's file is `keep/item2-zfs-controls.log`.
 
-**A declined add costs what `main` paid for the same source.**
+#### A declined add costs what `main` paid for the same source
+
 The module doc and `SPEC.md` said a declined add is Git's own checkout and so no slower than it;
 measured,
 it is the source check and then Git's own checkout:
@@ -313,13 +316,15 @@ inside the round's spread.
 Both texts now say that,
 with the numbers beside them.
 
-**No floor on the number of tracked paths.**
+#### No floor on the number of tracked paths
+
 `SPEC.md` says so,
 with the recheck's cost:
 a clean tree of 20 to 500 files is 10 to 30 ms slower cloned than written by Git,
 which is equal to `main` (1.02 to 1.28 of Git's own checkout on those trees).
 
-**A filesystem nobody measured takes the ZFS edge.**
+#### A filesystem nobody measured takes the ZFS edge
+
 In the code before this round,
 `the_smallest_mean_tracked_file`'s `FilesystemKind::Overlayfs | FilesystemKind::Other` arm took
 `the_safest_mean_tracked_file()`,
@@ -335,19 +340,22 @@ no mean rule on an unmeasured filesystem,
 is in `SPEC.md` as open to the project's veto,
 on the ground that the only measured loss is ZFS's.
 
-**The provenance is rewritten from the pooled points.**
+#### The provenance is rewritten from the pooled points
+
 Both edges' doc comments and `SPEC.md` now say what the pooled rounds say,
 the ZFS text says the crossing is placed only within a range,
 and the duplicated paragraphs are gone.
 
-**The lows.**
+#### The lows
+
 A control pins every limit sentence's decline lead and the absence of "took longer" (RL1);
 the split's refusal and the `.gitattributes` refusal name the input,
 say what happened and give the remedy (RL2);
 the split module's comment on a racy entry says what `metadata_verdict` does (RL3);
 `SPEC.md` says the cut is a fraction and what that means above the measured bracket (RL4).
 
-**The Git call a clean decline pays.**
+#### The Git call a clean decline pays
+
 Measured again in the same ZFS guest,
 with the step records,
 on a clean declined tree
@@ -1331,7 +1339,7 @@ A partial clone carries no untracked file:
 its paths come from the tree,
 and the new worktree's ignored state arrives through the ladder's own ignored-state copy,
 as it does after Git's checkout.
-**A partial clone does not need the untracked rule.**
+A partial clone does not need the untracked rule.
 What it still pays is the scan,
 because the ladder reads it for every add,
 and what that costs is in "The step split".
@@ -2334,7 +2342,7 @@ It ends nothing.
 
 ### Ranking
 
-**B > F > A > E > D > C.**
+B > F > A > E > D > C.
 
 - B over F:
   B's decline answers a loss measured in three rounds

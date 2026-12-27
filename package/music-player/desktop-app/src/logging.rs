@@ -68,8 +68,7 @@ pub const SILENT_TARGETS: &str = "icu_provider=off,icu_segmenter=off";
 
 /// What:
 ///      `pub const DEFAULT_QUIET_TARGETS: &str`.
-///  The filter directives that keep the Ogg demuxer's routine setup records quiet
-///  in the fallback filter.
+///  The filter directives that keep the Ogg demuxer's routine setup records quiet in the fallback filter.
 /// Why:
 ///       Symphonia writes an `INFO` record each time it opens an Ogg/Opus stream and selects its mapper
 ///  (`symphonia_format_ogg::demuxer`),
@@ -92,8 +91,7 @@ pub const DEFAULT_QUIET_TARGETS: &str = "symphonia_format_ogg::demuxer=warn";
 ///       Warnings and errors from the whole tree,
 ///  and the information the player reports about its own steps,
 ///  are what a user reading a bug report needs;
-///  the Ogg demuxer's routine setup records are the exception kept at `warn`
-///  by `DEFAULT_QUIET_TARGETS`.
+///  the Ogg demuxer's routine setup records are the exception kept at `warn` by `DEFAULT_QUIET_TARGETS`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

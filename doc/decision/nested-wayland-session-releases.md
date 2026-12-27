@@ -97,20 +97,20 @@ which are the Ubuntu equivalents of the packages in the crate's `Containerfile`.
 
 The changes:
 
-- **Dry run builds.**
+- Dry run builds.
   `nws-build-binary` is no longer gated on `!inputs.dry-run`,
   as `ml-build-binary` and `gpc-build-binary` already are.
   Attestation and the release stay behind `!inputs.dry-run`.
   The workflow artifact of a dry run lives one day;
   a real run keeps seven days like the sibling jobs.
-- **Smoke test and archive check.**
+- Smoke test and archive check.
   Each runner runs its own binary,
   and `--version` must print `monochromatic-nested-wayland-session <Cargo.toml version>`.
   After packaging,
   the archive is extracted into a fresh directory,
   the layout is checked,
   and the extracted binary runs `--version` again.
-- **Archive contents.**
+- Archive contents.
   `monochromatic-nested-wayland-session-<version>-<target>/` holds the binary,
   `README.md` and `LICENSES/*.txt`.
   The forbidden-strings archives hold only the binary and README,
@@ -118,25 +118,25 @@ The changes:
   not to the licenses.
   The layout still matches `bin-dir` in `[package.metadata.binstall]`,
   and the archive name matches its `pkg-url`.
-- **Tag lookup.**
+- Tag lookup.
   The new job `nws-release-state` asks the GitHub API for the tag.
   A real run for an existing tag skips the build and the release without failing;
   a lookup failure other than 404 fails the job instead of reading as "absent".
   A dry run builds regardless,
   because dry-running the current version is the usual case.
-- **Checksums.**
+- Checksums.
   `nws-create-release` verifies the expected archives are present,
   writes `monochromatic-nested-wayland-session-<version>-sha256sums.txt`,
   and passes it with the archives to the single `gh release create` call.
   The archives carry build provenance attestations;
   the checksums file is not attested separately,
   because its content is derived from archives whose digests the attestations already cover.
-- **Release ordering.**
+- Release ordering.
   `nws-create-release` also needs `nws-publish-crate`,
   as `gpc-create-release` does,
   so no immutable release exists for a version that is not on crates.io
   (`cargo-binstall` reads the registry copy of the manifest).
-- **Hygiene.**
+- Hygiene.
   `cargo build --release --locked`,
   the toolchain printed before the build,
   the target passed through `env` rather than interpolated into the script,

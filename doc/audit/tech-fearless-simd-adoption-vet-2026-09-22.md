@@ -456,7 +456,7 @@ The user correctly challenged the implication that all remaining questions requi
 At pinned tag `fearless_simd-v1.0.0` (`dcbd824a897a098ec0124c088f971ac6d890d0cd`),
 the following conclusions are available without building either crate.
 
-- **Full Ice Lake proof versus narrow gate:**
+- Full Ice Lake proof versus narrow gate:
   `fearless_simd/src/lib.rs:286-369` checks features including VBMI2,
   VAES and SHA in addition to F/BW/VBMI;
   `src/generated/avx512.rs:35-51` gives the token the same full requirement;
@@ -464,7 +464,7 @@ the following conclusions are available without building either crate.
   In contrast `package/rust-module/forbidden-regex/src/dfa/sheng.rs:226-240` and `sheng2.rs:251-266` require only F/BW/VBMI.
   The drop-in `as_avx512` rewrite is ruled out as an equivalent dispatch replacement,
   not proven slower on any measured host.
-- **Safe-load-only candidate exists:**
+- Safe-load-only candidate exists:
   `fearless_simd/src/generated/simd_types.rs:7990-8001,8081-8083` creates `u8x64<S>` from an exactly 64-byte array for any valid `S: Simd`,
   using checked transmutation;
   `src/generated/simd_trait.rs:9652-9654` exposes `load_array_ref`.
@@ -477,7 +477,7 @@ the following conclusions are available without building either crate.
   This would move the byte-load safety obligation to an external dependency that still requires a full audit,
   while retaining current dispatch and state width.
   It does not show identical emitted loads or eliminate the unsafe x86 call.
-- **Shape of portable shuffle:**
+- Shape of portable shuffle:
   `fearless_simd/src/generated/simd_trait.rs:510-513,6303-6306` requires same-width table,
   index and result for `u8x16` or `u8x64`.
   It has no 64-byte-input/16-byte-output primitive.
@@ -487,7 +487,7 @@ the following conclusions are available without building either crate.
   both current NEON kernels maintain only a replicated 16-byte state (`sheng.rs:330-343`,
   `sheng2.rs:369-388`).
   A changed-width algorithm or native `kernel!` is required to express the old NEON state/output shape.
-- **Out-of-range semantics are not a blocker for validated DFAs:**
+- Out-of-range semantics are not a blocker for validated DFAs:
   the fast x86 shuffle may wrap indices and the NEON variant zeroes them (`src/generated/avx512.rs:13009-13021`,
   `generated/neon.rs:6383-6404`).
   Validated `Dfa` instances satisfy start and transition target `< num_states` in `package/rust-module/forbidden-regex/src/dfa/table.rs:314-344`;
@@ -495,13 +495,13 @@ the following conclusions are available without building either crate.
   and both Sheng table builders require at most 64 states (`src/dfa/sheng.rs:173-202`,
   `sheng2.rs:202-237`).
   This does not make unvalidated `Dfa::from_parts` data valid by construction.
-- **What `kernel!` can and cannot remove:**
+- What `kernel!` can and cannot remove:
   `fearless_simd/src/kernel_macros.rs:4-21,68-99,340-383` safely calls a target-feature-scoped inner function when given a genuine token;
   pointer intrinsics with extra requirements still need local `unsafe`.
   The x86 `Avx512` variant cannot replace the existing narrow gate without changing eligibility.
   Safe table loading is a separate possible improvement;
   counting `unsafe` keywords is not the safety proof.
-- **Proc macro cost:**
+- Proc macro cost:
   core `fearless_simd/Cargo.toml:23-43` has only optional `libm` and defaults to `std`.
   `fearless_simd_macros/Cargo.toml:14-23` brings `syn`,
   `quote` and `proc-macro2` only if separately added;

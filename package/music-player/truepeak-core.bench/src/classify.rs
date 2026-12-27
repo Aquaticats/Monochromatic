@@ -128,15 +128,12 @@ impl fmt::Display for FullScanRule {
 
 /// What:
 ///     `fn percentile(values: &mut [f64], fraction: f64) -> f64` sorts the
-///     borrowed slice of values ascending and returns the element at the fractional
-///     position.
+///     borrowed slice of values ascending and returns the element at the fractional position.
 ///     `&mut [f64]` is a borrowed mutable slice;
-///     `Vec<f64>` owns the
-///     storage and coerces to it.
+///     `Vec<f64>` owns the storage and coerces to it.
 /// Why:
 ///     The feature report prints min,
-///     median and max from one shared sort
-///     instead of a closure,
+///     median and max from one shared sort instead of a closure,
 ///     and the function only reorders its input.
 ///
 /// In TS you'd write (pseudocode):
@@ -181,8 +178,7 @@ fn percentile(
 ///     `fn report_group(label: &str, group: &[&LongFeatures])` prints one
 ///     feature-distribution line for a group of long tracks.
 /// Why:
-///     `diagnose` calls this named function for violators and non-violators
-///     instead of a capturing closure.
+///     `diagnose` calls this named function for violators and non-violators instead of a capturing closure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

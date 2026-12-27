@@ -36,7 +36,8 @@
 //! `held_commit_settle_what_stands_in_the_way.rs`,
 //! `held_commit_settle_carrying_the_change.rs`
 //! and `held_commit_settle_what_the_move_owes.rs`;
-//! this file holds the settlement that runs them in order.
+//! this file holds the settlement that runs them in order,
+//! and the answers that move no branch are in `held_commit_settle_answers_without_moving.rs`.
 
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
@@ -48,9 +49,12 @@ use crate::the_background_commit_helper::landing_commits::held_commit_replay::va
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_carrying_the_change::carry;
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled;
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_the_intent_of_a_batch::{
-    finished_of,
     intent_of,
     landed_below,
+};
+use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_answers_without_moving::{
+    after_a_settled_batch,
+    stays_kept,
 };
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::{
     Clearing,
@@ -71,77 +75,6 @@ use std::path::{
 
 /// How many times the settlement reads the branch again when another writer moved it.
 const ATTEMPTS: usize = 3;
-
-/// What:
-///  The answer for a commit that stays kept under its side reference,
-///  with the command that takes it.
-/// Why:
-///   Both places that leave a commit of a detached HEAD where it is say the same words.
-///  The command names the commit by its object id,
-///  so it holds no word a person typed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// return { cannot: `${because}; the commit stays kept at ${keptReference(held.seq)} and git cherry-pick ${held.new} takes it` };
-/// ```
-fn stays_kept(
-    held: &Held,
-    because: &str,
-) -> Settled {
-    return Settled::Cannot {
-        commit: held.new.clone(),
-        because: format!(
-            "{because}; the commit stays kept at `{}` and `git cherry-pick {}` takes it",
-            crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::kept_reference(held.seq),
-            held.new
-        ),
-    };
-}
-
-/// What:
-///  What a record whose batch has no intent left stands for.
-/// Why:
-///   A kill between the end of a batch and the removal of its record leaves one,
-///  and the branch says whether the commit is on it.
-///  The branch can hold the commit the batch started with,
-///  and it can hold the commit a settlement made from it on a branch that moved:
-///  the batch's finished record names that one,
-///  and a comparison that read only the first would say for ever that the batch ended without landing
-///  (`carry`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// current === held.new ? (rm(record), { alreadyThere: held.new }) : done && isAncestor(done.new, current) ? (rm(record), { alreadyThere: done.new }) : { cannot: 'the batch of this record ended without landing its commit' }
-/// ```
-fn after_a_settled_batch(
-    git: &GitContext,
-    held: &Held,
-) -> Settled {
-    let Some(current) = value_now(git, held) else {
-        return Settled::Cannot {
-            commit: held.new.clone(),
-            because: String::from("Git gave no answer about the branch"),
-        };
-    };
-    if current == held.new {
-        forget(held.git_dir.as_path(), held.seq);
-        return Settled::AlreadyThere {
-            commit: held.new.clone(),
-        };
-    }
-    if let Some(done) = finished_of(held)
-        && landed_below(git, held, &done, current.as_str())
-    {
-        forget(held.git_dir.as_path(), held.seq);
-        return Settled::AlreadyThere {
-            commit: done.new,
-        };
-    }
-    return Settled::Cannot {
-        commit: held.new.clone(),
-        because: String::from("the batch of this record ended without landing its commit"),
-    };
-}
 
 /// What:
 ///  Settles one held commit:

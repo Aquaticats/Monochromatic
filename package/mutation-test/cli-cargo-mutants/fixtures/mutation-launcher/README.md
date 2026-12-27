@@ -1,7 +1,6 @@
 # Captured TypeScript behavior of the parallel mutation launcher CLI
 
-These fixtures hold the reference behavior of
-`package/mutation-test/cli-cargo-mutants/bin/mutation-parallel.ts`
+These fixtures hold the reference behavior of `package/mutation-test/cli-cargo-mutants/bin/mutation-parallel.ts`
 before its Rust port.
 The Rust test executable and library replay the captured launch and refusal rows
 with inert stand-ins and native test helpers.
@@ -14,12 +13,10 @@ and no owner acceptance is recorded.
 
 ## Source commit
 
-The capture ran at
-`879c2d54de180254dbb6ec76b9501a296f7b9bf3`
+The capture ran at `879c2d54de180254dbb6ec76b9501a296f7b9bf3`
 (`2026-12-22T05:53:21-05:00`).
 
-The captured modules are
-`bin/mutation-parallel.ts`,
+The captured modules are `bin/mutation-parallel.ts`,
 `src/options.ts`,
 `src/plan.ts`,
 `src/unit-images.ts`,
@@ -34,8 +31,7 @@ The captured modules are
 `src/report.ts`,
 `src/error.ts`,
 `src/constants.ts`,
-`src/validate.ts` and
-`src/campaign-files.ts`.
+`src/validate.ts` and `src/campaign-files.ts`.
 Those files were last changed before the capture commit.
 
 ## Files
@@ -62,8 +58,7 @@ Those files were last changed before the capture commit.
   the final fake image registry,
   and whether the sleeping stand-in child survived the launcher's signal.
 - `launcher-refusals.json`:
-  every rejected option row of
-  `fixtures/mutation-arguments/options.json`,
+  every rejected option row of `fixtures/mutation-arguments/options.json`,
   plus a duplicate unit name plan refusal and a tag template without `{index}`.
   Each row records the input arguments and environment,
   the rejection kind,
@@ -76,8 +71,7 @@ Those files were last changed before the capture commit.
 
 The capture driver ran outside the repository with Node `v26.15.1`
 and invoked the launcher with `node bin/mutation-parallel.ts`.
-It wrote stand-in `podman` and `systemd-run` Node programs into each disposable
-case root under `$HOME/temp/agent`,
+It wrote stand-in `podman` and `systemd-run` Node programs into each disposable case root under `$HOME/temp/agent`,
 used a fixed environment with `PATH` starting at the case stand-in folder,
 and wrote standard output and standard error to files so output written before a signal is kept.
 It wrote the same rows twice into two separate output folders,

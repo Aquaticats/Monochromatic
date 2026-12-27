@@ -130,29 +130,29 @@ Nothing is filed.
 `.out-of-scope/` holds no entry for deck.gl.
 Written by Claude on 2026-12-26.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes:
     the package imports what its manifest does not name.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes,
     with one entry in one manifest.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Partly.
     Their own install uses Yarn's `node-modules` linker,
     where the import resolves,
     and nothing read here names strict layouts.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     `CONTRIBUTING.md` says "PRs and bug reports are welcome".
     It closes a first pull request whose author did not share the finding on an issue first,
     so this would be an issue alone.
     It names no rule about reports written with AI assistance.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     No sign against it.
     Searches of issues and pull requests for `apache-arrow layers`,
     `apache-arrow undeclared dependency`,
     `undeclared dependency` and `bitmap-layer-mapping` returned no report of it on 2026-12-26,
     and the manifest on `master` that day did not name the package either.
-6.  **Have we prototyped a minimal fix?**
+6.  Have we prototyped a minimal fix?
     The workaround is the same change made from outside:
     the declaration alone makes the failing import load.
     It was not run inside their own build.

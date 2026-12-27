@@ -59,16 +59,16 @@ The `package.json` "name" field follows `@monochromatic-dev/<category>-<name>`.
 The convention `@monochromatic-dev/<category>-<name>` is used for most packages,
 but several break it:
 
-- **`ai-tree`**:
+- `ai-tree`:
    bare name,
    no scope or category prefix
-- **`@monochromatic-dev/bun-test`**:
+- `@monochromatic-dev/bun-test`:
    missing category prefix
-- **`@monochromatic-dev/ensure-dependencies`**:
+- `@monochromatic-dev/ensure-dependencies`:
    missing `build-` prefix
-- **`@monochromatic-dev/nvim-mcp`**:
+- `@monochromatic-dev/nvim-mcp`:
    missing category prefix
-- **`test-css-*` packages**:
+- `test-css-*` packages:
    use `test-` prefix instead of matching their directory category
 
 ### Misplaced packages
@@ -119,35 +119,35 @@ These `package.json` files have empty or absent `description` fields:
 
 ## Proposed categories
 
-- **`build-tool/`**:
+- `build-tool/`:
    packages that transform or compile source code as part of a build pipeline
-- **`config/`**:
+- `config/`:
    shared tool configuration presets (oxlint,
    TypeScript,
    tsdown,
    dprint,
    etc.)
-- **`dev-script/`**:
+- `dev-script/`:
    standalone developer automation scripts not directly part of a build pipeline
-- **`library/`**:
+- `library/`:
    reusable code meant to be imported by other packages (replaces the vague "module")
-- **`mcp/`**:
+- `mcp/`:
    Model Context Protocol servers
-- **`stylesheet/`**:
+- `stylesheet/`:
    CSS packages meant to be imported by applications (resets,
    design tokens,
    mixins,
    themes)
-- **`test-fixture/`**:
+- `test-fixture/`:
    packages that exist solely as inputs for automated tests
-- **`webapp-content/`**:
+- `webapp-content/`:
    content-driven or documentation websites (static site generators,
    blogs)
-- **`webapp-productivity/`**:
+- `webapp-productivity/`:
    interactive web applications for personal productivity (task managers,
    feed readers,
    etc.)
-- **`webapp-search/`**:
+- `webapp-search/`:
    web applications centered on search and information retrieval
 
 Experiments and PoCs live as regular siblings in the category of the package they are experimenting for,

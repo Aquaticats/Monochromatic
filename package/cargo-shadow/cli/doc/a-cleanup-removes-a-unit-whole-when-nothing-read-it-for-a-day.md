@@ -253,32 +253,32 @@ which carries the origin's status-change time with it.
 
 ## What the rule cannot see
 
-- **A read on a mount that records none.**
+- A read on a mount that records none.
   Under `noatime` no read is recorded at all,
   and an old access time there cannot tell a file read a minute ago from one never read.
   The rule removes nothing by age on such a mount.
-- **A read written before access times came on.**
+- A read written before access times came on.
   Every access time from before 2026-11-29T19:31:16-05:00 on that dataset is a leftover.
   The wait exists so that no unit is judged on one.
-- **A read in the window the manual names.**
+- A read in the window the manual names.
   A read is recorded at most once a day,
   so an access time a day and a half old may hide a read an hour ago.
   That is why the bar is two days and not one.
-- **A read of a snapshot,
-  or of a clone that keeps the origin's inodes.**
+- A read of a snapshot,
+  or of a clone that keeps the origin's inodes.
   A ZFS snapshot or clone keeps the origin's status-change time,
   so the floor does not make such a copy read fresh.
-- **A read by anything with the file's permissions opened without recording it.**
+- A read by anything with the file's permissions opened without recording it.
   A process that opens a file with `O_NOATIME` reads it and leaves the access time as it was.
   This tool itself never does so;
   another one may.
-- **A read of a unit whose fingerprint directory holds no hash file.**
+- A read of a unit whose fingerprint directory holds no hash file.
   Such a unit is kept and the pass says so.
-- **A unit that a build reads only partly.**
+- A unit that a build reads only partly.
   The rule judges the whole unit by one file.
   A build that reads one file of a unit and not the hash file leaves no mark at all,
   which is why the hash file was chosen for the mark a reuse leaves.
-- **The unit's own age as a person means it.**
+- The unit's own age as a person means it.
   Nothing reads a build's own notion of freshness;
   the times are the file system's,
   and a metadata change such as a `chmod` moves the status-change time and keeps the unit for a bar longer.

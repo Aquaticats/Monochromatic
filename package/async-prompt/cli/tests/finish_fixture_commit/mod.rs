@@ -3,8 +3,7 @@
 //! Why:
 //! The service may keep a test log open on a ZFS worktree even after the log is unlinked.
 //! A normal unmount then fails with the clone busy (issue 7135).
-//! Use the same command builder for all three calls so they see the same private
-//! repository,
+//! Use the same command builder for all three calls so they see the same private repository,
 //! home,
 //! runtime directory and Git installation.
 
@@ -12,8 +11,7 @@
 /// Run one fixture command and ask a wrapped commit's service to finish and exit.
 /// Why:
 /// This runs while the Git directory still exists,
-/// including in tests which later
-/// remove or move it.
+/// including in tests which later remove or move it.
 /// A plain Git installation starts no commit service.
 ///
 /// In TS you'd write (pseudocode):

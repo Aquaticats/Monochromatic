@@ -22,7 +22,7 @@ No rule is added or changed in this page's work.
 
 Four areas are being mended beside this run and are named only here.
 
-- **The launch option `--cpu=2`**:
+- The launch option `--cpu=2`:
   on 2026-12-20 eight Pi starts of another session died with a report that blamed host load,
   where the caller meant two processors and the launcher read two percent.
   The record is [the owner answers of 2026-12-19][owner-answers],
@@ -34,12 +34,12 @@ Four areas are being mended beside this run and are named only here.
   Another session mends that launcher;
   its options,
   its batch entries and its tests are left to it.
-- **The daily update's Pants goals**:
+- The daily update's Pants goals:
   `package/monorepo-task/core-exec/src/pants-task-invocation.ts` and the daily update plan
   are being mended beside this run.
   They cover how the daily update turns a target into `pants run` or `pants export-codegen`;
   this page leaves that package's goal choice and `daily-update*.unit.test.ts` expectations to it.
-- **`mvm`'s kept templates (issue 7115)**:
+- `mvm`'s kept templates (issue 7115):
   on 2026-12-20 a live `mvm --backend gcloud run-commit` kept a 20 GB template disk,
   and no `mvm` command removes it.
   `mvm --backend gcloud destroy <template>` answers that no machine has that name and exits 1,
@@ -49,7 +49,7 @@ Four areas are being mended beside this run and are named only here.
   `package/mvm/cli/README.md:645` to `:664` records the kept template lines.
   The round on `mvm`'s kept templates covers the removal command and that hint;
   left to it.
-- **The weval patch pair of issue 7118**:
+- The weval patch pair of issue 7118:
   the owner's 2026-12-19 record,
   section "The rest of the tsrs move starts,
   stable release first",
@@ -72,7 +72,7 @@ Owner package:
 `package/git-policy/cli` (rule `FOT`).
 Owner decision:
 question one.
-**Met by a real run:**
+Met by a real run:
 yes,
 issue 7116 on 2026-12-20.
 The caller meant a merge of `feat/mvm-google-cloud-round-7-local-run-commit-and-the-final-virtual-checks`
@@ -120,7 +120,7 @@ Owner package:
 `package/monorepo-task/core-exec` (rule `FOT`).
 Owner decision:
 question two.
-**Met by a real run:**
+Met by a real run:
 yes,
 issue 7118,
 runs from 2026-12-19 and three on 2026-12-20.
@@ -171,7 +171,7 @@ Owner decision:
 none;
 these are wrong commands,
 not a feature choice.
-**Met by a real run:**
+Met by a real run:
 yes,
 on 2026-12-20 a Pants call on a `run_shell_command` target matched nothing,
 warned once and exited 0;
@@ -253,7 +253,7 @@ Owner decision:
 none;
 waiting or snapshotting is the fix,
 not a new refusal.
-**Met by a real run:**
+Met by a real run:
 yes,
 issue 7120 on 2026-12-20 at about 09:35 -05:00.
 The caller meant to create a worktree from `main` while another session's commit landed.
@@ -282,7 +282,7 @@ Owner package:
 `package/monorepo-task/core-exec` (rule `FOT`).
 Owner decision:
 none.
-**Met by a real run:**
+Met by a real run:
 yes,
 issue 7119 on 2026-12-20.
 The caller meant to find why `package/logger/core.fuzz` `lint:types` failed twice in the daily update and passed alone.
@@ -310,7 +310,7 @@ Owner package:
 `package/pi-shared/subagent-driver` (rule `FOT`).
 Owner decision:
 question three.
-**Met by a real run:**
+Met by a real run:
 no run on record;
 this was run on a throwaway fixture.
 The caller meant `--line <spec.json>` to tell whether the listed branches landed.
@@ -348,7 +348,7 @@ Owner package:
 Owner decision:
 none;
 refusing an unknown option is the fix.
-**Met by a real run:**
+Met by a real run:
 no run on record;
 the note probe was run here.
 The caller meant to pass options to a driver command;
@@ -390,7 +390,7 @@ Owner package:
 `package/mvm/cli` (rule `FOT`).
 Owner decision:
 question four.
-**Met by a real run:**
+Met by a real run:
 no run on record.
 The caller meant a memory size;
 the option name says `--memory` and the help says `--memory GIB` with "in gibibytes" in its description.
@@ -421,7 +421,7 @@ Owner package:
 Owner decision:
 none;
 a failed rename should clean up.
-**Met by a real run:**
+Met by a real run:
 no run on record.
 The caller meant `send-a-note-to-each-run-named` to publish a note or report that it did not.
 What happens:
@@ -505,20 +505,20 @@ when a saved merge was signed and `main` moves,
 should the wrapper sign the second merge itself,
 or leave the merge to the session that saved it?
 Options:
-- **Sign the made-again merge**:
+- Sign the made-again merge:
   pros:
   the saved merge lands automatically as the 2026-12-04 answer promises;
   cons:
   a signing program may ask for a key or a passphrase on an unattended command.
-- **Wait for the daily update lock,
+- Wait for the daily update lock,
   sign nothing,
-  and tell the saving session**:
+  and tell the saving session:
   pros:
   no unattended signing,
   and the session that asked receives the notice;
   cons:
   a signed saved merge still does not land by itself.
-- **Drop every saved merge whose branch moved and require a fresh command**:
+- Drop every saved merge whose branch moved and require a fresh command:
   pros:
   one simple rule,
   no record kept;
@@ -537,21 +537,21 @@ The options are A,
 Question:
 what should a failed soft step of the daily update do besides the journal and one notification?
 Options:
-- **Exit 1,
+- Exit 1,
   keep a pending record,
-  and open or update one issue**:
+  and open or update one issue:
   pros:
   the service status and the tracker both say failure;
   cons:
   a night that landed other steps is marked failed.
-- **Open or update one issue only,
-  keeping exit 0**:
+- Open or update one issue only,
+  keeping exit 0:
   pros:
   a lasting record without changing service status;
   cons:
   failure still reads as success to the timer and status command.
-- **Keep a local pending record only,
-  keeping exit 0**:
+- Keep a local pending record only,
+  keeping exit 0:
   pros:
   no GitHub write;
   cons:
@@ -569,17 +569,17 @@ should the landing tool's `--line` mode exit nonzero when any specification did 
 was red,
 or had checks not run?
 Options:
-- **Exit 1 on any non-green line and refuse an empty line**:
+- Exit 1 on any non-green line and refuse an empty line:
   pros:
   exit status tells the caller the truth and matches a single landing;
   cons:
   a caller that relied on exit 0 after a line with failures changes.
-- **Keep exit 0 and add `--require-all-landed`**:
+- Keep exit 0 and add `--require-all-landed`:
   pros:
   no existing caller changes;
   cons:
   the default still reports success for a failed line.
-- **Exit 1 only for unreadable or unparseable specs**:
+- Exit 1 only for unreadable or unparseable specs:
   pros:
   catches file errors only;
   cons:
@@ -595,24 +595,24 @@ C fixes only the smallest part of the problem.
 Question:
 should `mvm --memory` keep its name or carry the unit in the name or value?
 Options:
-- **Add `--memory-gib` and keep `--memory` as a deprecated alias this release**:
+- Add `--memory-gib` and keep `--memory` as a deprecated alias this release:
   pros:
   new callers see the unit and old scripts keep working;
   cons:
   two names for one option during the alias period.
-- **Require a unit suffix in the value,
+- Require a unit suffix in the value,
   such as `8GiB`,
-  and refuse a bare number**:
+  and refuse a bare number:
   pros:
   one option name and an explicit unit every time;
   cons:
   every existing script using a bare number must change.
-- **Rename to `--memory-gib` only**:
+- Rename to `--memory-gib` only:
   pros:
   one explicit name;
   cons:
   every existing script must change at once.
-- **Keep `--memory` as it is**:
+- Keep `--memory` as it is:
   pros:
   no change;
   cons:

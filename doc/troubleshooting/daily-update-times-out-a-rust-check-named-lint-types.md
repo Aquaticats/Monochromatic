@@ -216,7 +216,8 @@ The first two were measured against every check the repository has today;
 the third is the one that needs no reading of anything,
 and it is rejected on what it costs.
 
-**What the package directory holds.**
+#### What the package directory holds
+
 A directory that holds a `Cargo.toml` is read as a Rust crate.
 Wrong for two packages today.
 `package/git-policy/cli` and `package/browserslist/core-rust` hold the same four files
@@ -234,14 +235,16 @@ the package directory holds no `Cargo.toml`,
 and its `lint:clippy` would be read as TypeScript and stopped at ten minutes
 while `runAndroidClippy` compiles the crate for two ABIs.
 
-**What the task runs.**
+#### What the task runs
+
 The rule taken.
 It reads what the update is about to run,
 it is right for all 266 checks the repository has today,
 and it stays right for a new package with no edit anywhere:
 a Rust crate whose compile task is named `lint:types` is Rust because it runs cargo.
 
-**A declared kind.**
+#### A declared kind
+
 A field in each package's `mise.toml` saying which kind its check is.
 Exact,
 and the most expensive:

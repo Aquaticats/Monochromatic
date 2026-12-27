@@ -264,7 +264,7 @@ Three defects of the driver or its tree,
 each met while measuring,
 none of them a route's:
 
-1. **The build's own `find` finds nothing.**
+1. The build's own `find` finds nothing.
    `cargo build --release --tests` in this crate's workspace
    writes the test binary to `target/release/build/monochromatic-git-policy-cli/<hash>/out/native_binary-<hash>`,
    not to `target/release/deps/`,
@@ -278,7 +278,7 @@ none of them a route's:
    (`LOST-EVENT driver-find-answer=nothing`) and then falls back to a `find` over the whole `target`
    folder (`LOST-EVENT found-at=...`),
    so the arm can run.
-2. **`zfs get` refuses the driver's long options.**
+2. `zfs get` refuses the driver's long options.
    The case script reads the fixture's GUID with `zfs get --H --parsable --value --property=guid zfsr9/clones/one`,
    and OpenZFS 2.4.4's `zfs get` takes `-H`,
    `-p` and `-o value`,
@@ -289,7 +289,7 @@ none of them a route's:
    The round's own copy of the script changes that one line to
    `zfs get -H -p -o value guid zfsr9/clones/one` and says so in its log
    (`LOST-EVENT script=the-driver-cases-with-the-zfs-get-line-corrected`).
-3. **Nothing gives the case script a ZED to install its zedlet into.**
+3. Nothing gives the case script a ZED to install its zedlet into.
    The case script writes
    `/etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets` and restarts `zfs-zed.service`;
    the recipe's preparation builds OpenZFS 2.4.4 with `--prefix=/opt/openzfs-2.4.4`,
@@ -438,9 +438,9 @@ The script was corrected (the build is started and awaited only after the prepar
 run is the one with the overlap.
 ## Did the arms pass
 
-**No arm passed,
+No arm passed,
 in any of the three routes,
-and every one of them stopped in the driver's own case script.**
+and every one of them stopped in the driver's own case script.
 The marker list is nine lines (`expectedArmMarkers` in `e2e/lost-event-arms/zed-arms.ts`),
 and not one of them was read in any run,
 so `summary.tsv` says `no` on every line.
@@ -470,8 +470,8 @@ in the order the runs met them:
 
 What this means for the measurement,
 stated plainly:
-**the windows below are real and comparable,
-and the arms did not pass.**
+the windows below are real and comparable,
+and the arms did not pass.
 The driver's arms cannot pass on this tree,
 so a reader who wants the arms' verdict must wait for the driver's own fix;
 nothing here is evidence that a route breaks an arm,
@@ -641,23 +641,26 @@ that finds the tag standing uses it and says so.
 Two failures of the round's own script,
 kept here because they shaped the evidence:
 
-- **A doubled `systemd-run`.**
-  The round's script started container work as `systemd-run systemd-run --user --scope ...`:
-  the program's name was both the program and the first of its words,
-  so the outer `systemd-run` carried no `--user`,
-  asked the system service manager for a transient unit,
-  and polkit put a password dialog on the owner's screen about once a minute from 21:23 to 21:29.
-  The coordinating session froze the arm's scope at 21:33:03 and this round killed it,
-  destroyed the machine by name,
-  corrected the script (the scope words begin at `--user`;
-  a guard refuses the doubled shape before any spawn),
-  removed the retry that repeated the request,
-  and ran the arm again.
-  The refused attempt's logs are not in this folder and its rows are not measurements;
-  the `wait-for-slot` line of `outside-standing` run 1 is the one row kept from that period,
-  because the wait it records is real (the image's slot).
-- **A wrong reading of the first refusal.**
-  At 20:18 the script read `Failed to start transient service
-  unit: Connection timed out` as a busy account manager and tried again.
-  It was the password dialog expiring.
-  The comment that said so is gone with the retry.
+### A doubled `systemd-run`
+
+The round's script started container work as `systemd-run systemd-run --user --scope ...`:
+the program's name was both the program and the first of its words,
+so the outer `systemd-run` carried no `--user`,
+asked the system service manager for a transient unit,
+and polkit put a password dialog on the owner's screen about once a minute from 21:23 to 21:29.
+The coordinating session froze the arm's scope at 21:33:03 and this round killed it,
+destroyed the machine by name,
+corrected the script (the scope words begin at `--user`;
+a guard refuses the doubled shape before any spawn),
+removed the retry that repeated the request,
+and ran the arm again.
+The refused attempt's logs are not in this folder and its rows are not measurements;
+the `wait-for-slot` line of `outside-standing` run 1 is the one row kept from that period,
+because the wait it records is real (the image's slot).
+
+### A wrong reading of the first refusal
+
+At 20:18 the script read `Failed to start transient service
+unit: Connection timed out` as a busy account manager and tried again.
+It was the password dialog expiring.
+The comment that said so is gone with the retry.

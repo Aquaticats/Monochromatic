@@ -58,8 +58,7 @@ The mend keeps the longest assistant text since the last prompt the driver deliv
 - `src/last-message-of-a-review.ts` answers both the last assistant text and the longest assistant text since the last
   `user` message in the session file.
   `print-the-whole-final-message-of-a-run` prints the longest one.
-- `src/report-of-a-run.ts` (`summaryIn` and `reportLinesOf`) and
-  `src/runs-that-ended-since.ts` (`endedRunIn`) read
+- `src/report-of-a-run.ts` (`summaryIn` and `reportLinesOf`) and `src/runs-that-ended-since.ts` (`endedRunIn`) read
   `longestAssistantText` when the summary holds one,
   else `lastAssistantText`.
 

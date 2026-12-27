@@ -56,7 +56,7 @@ pants --no-pantsd run //:test
 pants --no-pantsd run //:watch.test
 ```
 
-**Required for unit tests**:
+Required for unit tests:
 unit tests import package code from built `dist`.
 A package whose committed `BUILD` declares no `build` target is exempt,
 because it ships no artifact.
@@ -511,7 +511,7 @@ await describe({
 
 The `expect` function provides Jest-compatible matchers backed by chai:
 
-**Value matchers**:
+Value matchers:
 `toBe`,
 `toEqual`,
 `toStrictEqual`,
@@ -522,7 +522,7 @@ The `expect` function provides Jest-compatible matchers backed by chai:
 `toSatisfy`,
 `toBeCloseTo`
 
-**Type/state matchers**:
+Type/state matchers:
 `toBeDefined`,
 `toBeUndefined`,
 `toBeNull`,
@@ -532,17 +532,17 @@ The `expect` function provides Jest-compatible matchers backed by chai:
 `toBeTypeOf`,
 `toBeInstanceOf`
 
-**Comparison matchers**:
+Comparison matchers:
 `toBeGreaterThan`,
 `toBeGreaterThanOrEqual`,
 `toBeLessThan`,
 `toBeLessThanOrEqual`
 
-**Collection matchers**:
+Collection matchers:
 `toHaveLength`,
 `toHaveProperty`
 
-**Error matcher**:
+Error matcher:
 `toThrow`
 
 **Spy matchers** (sinon-chai):
@@ -558,7 +558,7 @@ The `expect` function provides Jest-compatible matchers backed by chai:
 `toHaveLastReturnedWith`,
 `toHaveNthReturnedWith`
 
-**Negation**:
+Negation:
 `expect(x).not.toBe(y)`
 
 **Promise matchers** (legacy,
@@ -632,10 +632,10 @@ Parent-children relationships are visible per line by default;
 no verbosity flag needed.
 Levels:
 
-- **`info`** -- per-suite `PASS childA, childB (Nms)` enumeration line and `SKIP` notices from `it`.
-- **`error`** -- `FAIL` for tests and suites;
+- `info` -- per-suite `PASS childA, childB (Nms)` enumeration line and `SKIP` notices from `it`.
+- `error` -- `FAIL` for tests and suites;
    always visible regardless of verbosity.
-- **`debug`** -- per-test `PASS (Nms)`,
+- `debug` -- per-test `PASS (Nms)`,
    per-suite `start (concurrency: N)` traces,
    and the rollup line for empty-name (invisible) suites.
    Hidden by default;

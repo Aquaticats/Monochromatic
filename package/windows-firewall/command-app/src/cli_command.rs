@@ -9,8 +9,7 @@
 //! ```
 
 /// What:
-///     `crate::uninstall_types::DecisionsChoice` is whether removal keeps or deletes the stored
-///     decisions.
+///     `crate::uninstall_types::DecisionsChoice` is whether removal keeps or deletes the stored decisions.
 /// Why:
 ///     The uninstall command takes it as the value of its `--decisions keep|delete` option.
 ///

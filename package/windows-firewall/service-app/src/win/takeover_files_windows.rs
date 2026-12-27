@@ -44,8 +44,7 @@ use std::path::{
 
 /// What:
 ///     `SERVICE_PROGRAM_FILE`,
-///     `COMMAND_PROGRAM_FILE` and `POPUP_PROGRAM_FILE` are the three installed
-///     program names (`wfwc-svc.exe`,
+///     `COMMAND_PROGRAM_FILE` and `POPUP_PROGRAM_FILE` are the three installed program names (`wfwc-svc.exe`,
 ///     `wfwc.exe`,
 ///     `wfwc-popup.exe`);
 ///     `OLD_WATCHES_FILE`,

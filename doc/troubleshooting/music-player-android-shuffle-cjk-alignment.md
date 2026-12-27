@@ -24,8 +24,7 @@ The failing `DeckHeadingWiringTest` measured the first baselines at 649 and 652 
 ## Verification
 
 Codex changed `TransportDeck.kt` in `71a27d5e544`.
-The row passes its scope to the label and its two text runs use `Modifier.alignByBaseline()`
-at lines 1333 and 1347.
+The row passes its scope to the label and its two text runs use `Modifier.alignByBaseline()` at lines 1333 and 1347.
 The check keeps its own vertical centering.
 The folder still uses its reserved width and its middle ellipsis.
 The Compose test reads actual text layout results for the placed controls.
@@ -49,8 +48,7 @@ Claude Sonnet's release review identified a possible height change with the shar
 Codex verified it on the emulator,
 with 200% text and the same track paused.
 Browsing from Music to 花譜 and back put the deck top at 275,
-270 and 275 px
-inside a crop starting at y 1210.
+270 and 275 px inside a crop starting at y 1210.
 The title,
 queue count,
 slider and buttons all moved by 5 px.

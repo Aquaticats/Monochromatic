@@ -6,7 +6,7 @@
 
 #### Code Splitting
 
-**Status**:
+Status:
 Normal priority,
 application performance
 
@@ -19,7 +19,7 @@ application performance
 
 #### Tree Shaking
 
-**Status**:
+Status:
 Normal priority,
 bundle size
 
@@ -32,7 +32,7 @@ bundle size
 
 #### Asset Optimization
 
-**Status**:
+Status:
 Normal priority,
 load performance
 

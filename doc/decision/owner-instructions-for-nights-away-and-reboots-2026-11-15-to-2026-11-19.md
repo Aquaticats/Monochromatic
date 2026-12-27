@@ -40,9 +40,9 @@ From lines 45216 to 45216 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-**State at the overnight poweroff (owner:
+State at the overnight poweroff (owner:
 "Shut down when done"),
-2026-11-19:**
+2026-11-19:
 `main` equals `origin/main`;
 no local
 
@@ -82,7 +82,7 @@ moved verbatim on 2026-11-23:
 The session stood in a question dialog for ten hours and twenty minutes (written here at 2026-11-16T10:20:24-05:00;
 an earlier wording of this line gave a time four minutes ahead of the clock):
 
-- **What happened.**
+- What happened.
   At about 23:55 on 2026-11-15 this session's last message left two choices in prose for the owner,
   who had written "going back to sleep now".
   The stop hook required them to be put through the question tool,
@@ -93,8 +93,8 @@ an earlier wording of this line gave a time four minutes ahead of the clock):
   pass 57 ended at 02:42 with nobody to merge it,
   the filling unit ran out at about 07:46 and from then nothing was started (9 Pi units were going at 10:18),
   the drive probe ended at 01:14 and the rotation watch died at about the same time on a `systemctl` that did not answer.
-- **The rule this session takes from it,
-  open to veto:**
+- The rule this session takes from it,
+  open to veto:
   while the owner is away or asleep,
   a final message leaves no choice in prose and offers nothing ("say if you …");
   what needs the owner goes into the kept list,
@@ -106,9 +106,9 @@ From lines 46460 to 46461 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **The owner has the new SSD and asked for the machine to be made ready for a reboot (about 17:58):
+- The owner has the new SSD and asked for the machine to be made ready for a reboot (about 17:58):
   "Let everything already running run to their conclusion and sort out the system until it's good to reboot.
-  Tell me when is a good time to reboot."**
+  Tell me when is a good time to reboot."
   So nothing new starts:
   no Pi run,
   no review,
@@ -154,7 +154,7 @@ The owner:
 "shutdown the entire system after you finish A THOROUGH RESEARCH.
 I'm going to bed."
 
-- **ZFS fast route (task 379):**
+- ZFS fast route (task 379):
   the research the owner asked for twice ("Dig even deeper.")
   is written up in `doc/planning/cli-git-zfs-worktree.md`,
   with every mechanism tried on this machine as root on throwaway datasets
@@ -261,8 +261,8 @@ what three reviews and four authors report,
 how the coordinating session weighed them,
 and what it queued.
 
-- **The owner's words,
-  about 04:51**:
+- The owner's words,
+  about 04:51:
   "I need to go to sleep for a few hours.
   Keep CPU temp lower than 80 degrees until I say I've finished sleeping for today."
 
@@ -270,7 +270,7 @@ From lines 46590 to 46590 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **"Add the rule (Recommended)"**:
+- "Add the rule (Recommended)":
 
 From lines 46625 to 46627 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
@@ -284,19 +284,19 @@ From lines 46629 to 46630 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **The CPU temperature**:
+- The CPU temperature:
   "Leave lifted".
 
 From lines 46635 to 46636 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **The cap on agents**:
+- The cap on agents:
   "Step to 20 with the probe (Recommended)".
 
 From lines 46684 to 46685 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **The briefing rule in `AGENTS.md`**:
+- The briefing rule in `AGENTS.md`:
   "Name both folders (Recommended)".

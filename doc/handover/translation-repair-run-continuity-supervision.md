@@ -100,7 +100,7 @@ So there are two different operations:
 
 ## Guards, and what each one is for
 
--   **Exact process match.**
+-   Exact process match.
     `pgrep --full --exact 'node src/corpus-run/corpus-pass.ts'`.
     A loose `--full` match without `--exact` also matches any SHELL whose command line contains that string,
     including the supervisor's own launcher,
@@ -244,41 +244,47 @@ That coupling is why this guard could not be checked against a live pass without
 and it is a large part of why it stayed broken.
 The two are now separable.
 
--   **Smoke check before every launch.**
-    The pass runs straight from SOURCE,
-    so a session that stopped mid-edit leaves a broken module graph and the resume would die instantly.
-    `--plan` is the documented zero-quota setup check:
-    it loads that exact graph,
-    resolves the corpus at the pinned tip,
-    and constructs the client,
-    so it also catches a corpus or key failure no build would.
-    It runs against a throwaway runs directory,
-    never the real one.
--   **Watcher IDENTITY,
-    not just liveness.**
-    The supervisor defers to the watcher by pid,
-    and `kernel.pid_max` here is 4194304 with the counter already at 4054937,
-    so pids wrap within days.
-    A recycled pid belonging to an unrelated process would make the supervisor defer to a stranger for the rest
-    of the night while reporting itself armed.
-    It now reads `/proc/<pid>/cmdline` and requires the watcher's own script name,
-    so a recycled pid reads as gone.
-    An unreadable process reads as ALIVE,
-    because launching a second pass is worse than waiting.
--   **Spin guard.**
-    A resume that exits in under two minutes is treated as a spin rather than as work,
-    and the supervisor stands down instead of spending its remaining attempts.
--   **Attempt budget.**
-    Sixty resumes.
-    It began at eight and that was wrong,
-    for a reason worth keeping:
-    its purpose is stopping a run that dies instantly from spinning,
-    which the SPIN GUARD above already does.
-    What the count actually consumed was legitimate operator restarts,
-    since landing a pipeline change means stopping the pass so it picks the change up.
-    Three of eight went that way inside an hour on 2026-08-13.
-    Exhausting it would have ended the night's run silently,
-    which is the one outcome every guard here exists to prevent.
+##### Smoke check before every launch
+
+The pass runs straight from SOURCE,
+so a session that stopped mid-edit leaves a broken module graph and the resume would die instantly.
+`--plan` is the documented zero-quota setup check:
+it loads that exact graph,
+resolves the corpus at the pinned tip,
+and constructs the client,
+so it also catches a corpus or key failure no build would.
+It runs against a throwaway runs directory,
+never the real one.
+
+##### Watcher IDENTITY, not just liveness
+
+The supervisor defers to the watcher by pid,
+and `kernel.pid_max` here is 4194304 with the counter already at 4054937,
+so pids wrap within days.
+A recycled pid belonging to an unrelated process would make the supervisor defer to a stranger for the rest
+of the night while reporting itself armed.
+It now reads `/proc/<pid>/cmdline` and requires the watcher's own script name,
+so a recycled pid reads as gone.
+An unreadable process reads as ALIVE,
+because launching a second pass is worse than waiting.
+
+##### Spin guard
+
+A resume that exits in under two minutes is treated as a spin rather than as work,
+and the supervisor stands down instead of spending its remaining attempts.
+
+##### Attempt budget
+
+Sixty resumes.
+It began at eight and that was wrong,
+for a reason worth keeping:
+its purpose is stopping a run that dies instantly from spinning,
+which the SPIN GUARD above already does.
+What the count actually consumed was legitimate operator restarts,
+since landing a pipeline change means stopping the pass so it picks the change up.
+Three of eight went that way inside an hour on 2026-08-13.
+Exhausting it would have ended the night's run silently,
+which is the one outcome every guard here exists to prevent.
 
 ## Verifying it rather than trusting it
 

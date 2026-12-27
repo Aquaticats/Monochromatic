@@ -97,7 +97,7 @@ polkit 128-1.1) and against the guard as it was before this round.
 `shutdown`,
 with any words after them.
 Reachable today by `PATH` under a name nothing stood in front of.
-**Built:**
+Built:
 the guard's folder now holds a link for each,
 and the stand-in refuses every call of them with status 77 and one sentence.
 
@@ -158,7 +158,7 @@ not the `PATH` this run was given,
 so `systemd-run --user -- systemctl suspend` ran the real `systemctl` while a typed `systemctl suspend` in the run was refused.
 `--user` selects which manager starts the unit,
 not which `PATH` the unit gets.
-**Built:**
+Built:
 a `systemd-run` whose command word is any name the guard's folder stands in front of
 (bare or by absolute path) is refused.
 

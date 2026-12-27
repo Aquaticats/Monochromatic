@@ -407,21 +407,28 @@ it is untouched by this change.
 
 ## What does not work
 
--   **Renaming the parameter to `done` or `finished`.**
-    It silences `prefer-await-to-callbacks` because the rule matches names only,
-    which is precisely why it is not a fix:
-    the callback is still there,
-     and the next reader learns nothing.
--   **Switching from `class X extends Writable` to `new Writable({ write })`.**
-    Clears `no-class`,
-     leaves `prefer-await-to-callbacks` firing on the same parameter.
-    Verified as fixture case 3.
--   **Adding `Writable` to `suffixes` before the options fix.**
-    Silently no-ops.
-     This is what sent the investigation into oxlint's source.
--   **Expecting the type checker to catch the `createOnce` options bug.**
-    Oxlint types `options` as non-nullable and documents the `null` in a comment,
-    so `const { options } = context` type-checks and the `?? []` looks like sound defensiveness.
+### Renaming the parameter to `done` or `finished`
+
+It silences `prefer-await-to-callbacks` because the rule matches names only,
+which is precisely why it is not a fix:
+the callback is still there,
+ and the next reader learns nothing.
+
+### Switching from `class X extends Writable` to `new Writable({ write })`
+
+Clears `no-class`,
+ leaves `prefer-await-to-callbacks` firing on the same parameter.
+Verified as fixture case 3.
+
+### Adding `Writable` to `suffixes` before the options fix
+
+Silently no-ops.
+ This is what sent the investigation into oxlint's source.
+
+### Expecting the type checker to catch the `createOnce` options bug
+
+Oxlint types `options` as non-nullable and documents the `null` in a comment,
+so `const { options } = context` type-checks and the `?? []` looks like sound defensiveness.
 
 ## Upstream filing decision
 
@@ -445,7 +452,7 @@ it is fixed in section `The fix applied to no-class`.
 The remaining candidate is `promise/prefer-await-to-callbacks` matching parameter names
 without regard to whether the function implements an externally dictated interface.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
      Partly.
     The rule behaves exactly as its implementation describes,
      and its documented examples
@@ -454,17 +461,17 @@ without regard to whether the function implements an externally dictated interfa
     disable when a name is dictated by an external contract.
     That is a feature request,
      not a misbehavior.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
      Yes.
     Adding options to a rule is routine in oxc;
      many rules already carry `from_configuration`.
      Nothing architectural blocks an `allowedNames` or `ignorePattern` option.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
      Not established.
     The rule is a port of `eslint-plugin-promise`'s rule,
      whose upstream also has no options.
     Nothing in the oxc docs or tests addresses Node stream interface implementations.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
      Yes,
      conditionally.
     `CONTRIBUTING.md` carries an "AI Usage Policy" section that reads
@@ -476,7 +483,7 @@ without regard to whether the function implements an externally dictated interfa
     No ban exists,
      so the constraint passes,
      but any filing must disclose assistance and name the reproduction and source trace a human verified.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
      No signal in either direction,
      which per this check's own wording passes rather than fails.
     The tracker was searched across both open and closed state:
@@ -490,7 +497,7 @@ without regard to whether the function implements an externally dictated interfa
      not a request for an allowlist option,
      so it is not a duplicate and no additive comment belongs on it.
     Nothing in the tracker leans against adding options to this rule.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
      No.
 
 Constraint 3 is unmet and constraint 6 is unmet,

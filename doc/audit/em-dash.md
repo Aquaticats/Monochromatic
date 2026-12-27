@@ -1429,7 +1429,7 @@ Replace with proper punctuation or restructure sentence.
 ### TODO.package-structure.md
 
 - Line 54:
-   - **`test-css-*` packages** -- use `test-` prefix instead of matching their directory category
+   - `test-css-*` packages -- use `test-` prefix instead of matching their directory category
 
 ### TODO.vm-dev-environment.md
 
@@ -5180,9 +5180,9 @@ Replace with proper punctuation or restructure sentence.
 ### AUDIT.md
 
 - Line 99:
-   - **zod** - Impossible to avoid.
+   - zod - Impossible to avoid.
 - Line 106:
-   - **`@logtape/*`** - To be replaced by our custom logger
+   - `@logtape/*` - To be replaced by our custom logger
 
 ### PHILOSOPHY.browser-support.md
 
@@ -5193,23 +5193,23 @@ Replace with proper punctuation or restructure sentence.
 ### PHILOSOPHY.md
 
 - Line 9:
-   - **[Portability and Core Principles](../philosophy/portability.md)** - Foundational principles around portability,
+   - [Portability and Core Principles](../philosophy/portability.md) - Foundational principles around portability,
    interoperability,
    and detachable solutions
 - Line 10:
-   - **[Build and Execution](../philosophy/build-execution.md)** - Technical decisions about build systems and script
+   - [Build and Execution](../philosophy/build-execution.md) - Technical decisions about build systems and script
    - execution
 - Line 11:
-   - **[Tool Choices](../philosophy/tool-choices.md)** - Rationale for HTTP framework,
+   - [Tool Choices](../philosophy/tool-choices.md) - Rationale for HTTP framework,
    editor,
    linting,
    testing,
    bundler,
    and AI SDK selections
 - Line 12:
-   - **[Browser Support](../philosophy/browser-support.md)** - Future considerations for browser feature adoption
+   - [Browser Support](../philosophy/browser-support.md) - Future considerations for browser feature adoption
 - Line 13:
-   - **[CSS](../philosophy/css.md)** - h-css hyperscript pattern,
+   - [CSS](../philosophy/css.md) - h-css hyperscript pattern,
    Shadow DOM style injection,
    and why alternatives don't fit
 
@@ -5409,9 +5409,9 @@ Replace with proper punctuation or restructure sentence.
 - Line 9:
    - [**Automation Tools**](../todo/automation.md#code-quality-automation) - Automated code quality improvements
 - Line 19:
-   - **NEVER use single-letter variables like `i`,
+   - NEVER use single-letter variables like `i`,
    `j`,
-   `k`** - they provide no semantic meaning
+   `k` - they provide no semantic meaning
 - Line 24:
    Status:
    Critical - Blocks builds
@@ -5434,10 +5434,10 @@ Replace with proper punctuation or restructure sentence.
    6.
    **Simplify progressively** - Don't stop at the first working solution
 - Line 189:
-   - **NEVER use single-letter variables** - they provide no semantic meaning
+   - NEVER use single-letter variables - they provide no semantic meaning
 - Line 196:
-   - **NEVER use process.
-  exit()** - throw errors instead
+   - NEVER use process.
+  exit() - throw errors instead
 - Line 214:
    1.
    **Code Quality Issues** - Always fix in code,
@@ -5640,7 +5640,7 @@ Replace with proper punctuation or restructure sentence.
    - [**VM Dev Environment**](../todo/vm-dev-environment.md) - Portable immutable VM image
    - ([rationale](../philosophy/vm-dev-environment.md))
 - Line 15:
-   - **Completed Tasks** - Reference for finished work
+   - Completed Tasks - Reference for finished work
 
 ### TODO.packages.md
 
@@ -6024,78 +6024,78 @@ Replace with proper punctuation or restructure sentence.
 ### package/module/es/README.md (52 occurrences, first 20 shown)
 
 - Line 20:
-   - **Boolean utilities** - Equality,
+   - Boolean utilities - Equality,
    logical operations,
    type predicates
 - Line 21:
-   - **Error utilities** - Comprehensive error handling and assertion functions
+   - Error utilities - Comprehensive error handling and assertion functions
 - Line 22:
-   - **Function utilities** - Composition,
+   - Function utilities - Composition,
    memoization,
    currying,
    and functional patterns
 - Line 23:
-   - **Numeric utilities** - Addition,
+   - Numeric utilities - Addition,
    type guards,
    range validation,
    BigInt support
 - Line 24:
-   - **String utilities** - Validation,
+   - String utilities - Validation,
    transformation,
    hashing,
    and formatting
 - Line 25:
-   - **Basic array utilities** - Type guards,
+   - Basic array utilities - Type guards,
    range generation,
    basic operations
 - Line 29:
-   - **Iterable utilities** - Good sync support,
+   - Iterable utilities - Good sync support,
    missing many async variants
 - Line 30:
-   - **Array utilities** - Basic operations exist,
+   - Array utilities - Basic operations exist,
    missing advanced algorithms
 - Line 31:
-   - **Promise utilities** - Basic support,
+   - Promise utilities - Basic support,
    missing advanced async patterns
 - Line 32:
-   - **Type utilities** - Some type-level programming,
+   - Type utilities - Some type-level programming,
    needs expansion
 - Line 36:
-   - **Object utilities** - Pick,
+   - Object utilities - Pick,
    omit,
    merge,
    transform,
    deep operations
 - Line 37:
-   - **Date/time utilities** - Parsing,
+   - Date/time utilities - Parsing,
    formatting,
    arithmetic,
    timezone handling
 - Line 38:
-   - **Math utilities** - Statistics,
+   - Math utilities - Statistics,
    interpolation,
    geometric operations
 - Line 39:
-   - **Validation utilities** - Schema validation,
+   - Validation utilities - Schema validation,
    input sanitization
 - Line 40:
-   - **Collection utilities** - Set operations,
+   - Collection utilities - Set operations,
    Map transformations
 - Line 41:
-   - **Stream utilities** - Async stream processing and transformation
+   - Stream utilities - Async stream processing and transformation
 - Line 42:
-   - **Parser utilities** - Text parsing,
+   - Parser utilities - Text parsing,
    tokenization,
    grammar handling
 - Line 43:
-   - **Crypto utilities** - Hashing,
+   - Crypto utilities - Hashing,
    encoding,
    secure random generation
 - Line 44:
-   - **Network utilities** - URL manipulation,
+   - Network utilities - URL manipulation,
    query string handling
 - Line 45:
-   - **Geometry utilities** - Point,
+   - Geometry utilities - Point,
    vector,
    shape operations
 - ... and 32 more
@@ -6215,21 +6215,21 @@ Those files left the tree on 2025-10-24 in `eea23d0824`.
    Status:
    Critical Priority - Quality assurance for ALL exports
 - Line 281:
-   - [ ] **Value constants** - Test literal type inference and immutability
+   - [ ] Value constants - Test literal type inference and immutability
 - Line 288:
-   - [ ] **[`array.type.fixedLength.ts`](src/array.type.fixedLength.ts:1)** - Has good type testing ✓
+   - [ ] [`array.type.fixedLength.ts`](src/array.type.fixedLength.ts:1) - Has good type testing ✓
 - Line 289:
-   - [ ] **[`array.type.mapTo.ts`](src/array.type.mapTo.ts:16)** - Create comprehensive type tests
+   - [ ] [`array.type.mapTo.ts`](src/array.type.mapTo.ts:16) - Create comprehensive type tests
 - Line 290:
-   - [ ] **[`array.type.tuple.ts`](src/array.type.tuple.ts:17)** - Create type tests
+   - [ ] [`array.type.tuple.ts`](src/array.type.tuple.ts:17) - Create type tests
 - Line 291:
-   - [ ] **[`array.type.withoutFirst.ts`](src/array.type.withoutFirst.ts:16)** - Create type tests
+   - [ ] [`array.type.withoutFirst.ts`](src/array.type.withoutFirst.ts:16) - Create type tests
 - Line 292:
-   - [ ] **[`iterable.type.maybe.ts`](src/iterable.type.maybe.ts:1)** - Create type tests
+   - [ ] [`iterable.type.maybe.ts`](src/iterable.type.maybe.ts:1) - Create type tests
 - Line 293:
-   - [ ] **[`promise.type.ts`](src/promise.type.ts:1)** - Create type tests
+   - [ ] [`promise.type.ts`](src/promise.type.ts:1) - Create type tests
 - Line 299:
-   - [ ] **Configuration object types** - Test all option object types
+   - [ ] Configuration object types - Test all option object types
 - Line 491:
    - [**Missing Implementations Todo**](TODO.missing-implementations.md) - All new functions must follow these patterns
 - Line 492:
@@ -6281,48 +6281,48 @@ Those files left the tree on 2025-10-24 in `eea23d0824`.
    Status:
    High Priority - Systematic development process
 - Line 13:
-   - [ ] **Function specification** - Define function signature,
+   - [ ] Function specification - Define function signature,
    behavior,
    and type safety requirements
 - Line 14:
-   - [ ] **Algorithm research** - Research optimal algorithms and implementations
+   - [ ] Algorithm research - Research optimal algorithms and implementations
 - Line 15:
-   - [ ] **Type design** - Design comprehensive TypeScript types and constraints
+   - [ ] Type design - Design comprehensive TypeScript types and constraints
 - Line 16:
-   - [ ] **Implementation** - Implement with logger parameter and named parameter patterns
+   - [ ] Implementation - Implement with logger parameter and named parameter patterns
 - Line 17:
-   - [ ] **Runtime testing** - Create comprehensive unit tests with edge cases
+   - [ ] Runtime testing - Create comprehensive unit tests with edge cases
 - Line 18:
-   - [ ] **Type testing** - Create type tests for all type behavior
+   - [ ] Type testing - Create type tests for all type behavior
 - Line 19:
-   - [ ] **Performance testing** - Benchmark performance and optimize if needed
+   - [ ] Performance testing - Benchmark performance and optimize if needed
 - Line 20:
-   - [ ] **Security review** - Security audit for functions processing user input
+   - [ ] Security review - Security audit for functions processing user input
 - Line 21:
-   - [ ] **Documentation** - Create comprehensive TSDoc with examples
+   - [ ] Documentation - Create comprehensive TSDoc with examples
 - Line 22:
-   - [ ] **Integration testing** - Test function composition with other utilities
+   - [ ] Integration testing - Test function composition with other utilities
 - Line 23:
-   - [ ] **Cross-platform validation** - Test on Node.
+   - [ ] Cross-platform validation - Test on Node.
   js,
    browsers,
    and other runtimes
 - Line 27:
-   - [ ] **Functional correctness** - Verify function behavior matches specification
+   - [ ] Functional correctness - Verify function behavior matches specification
 - Line 28:
-   - [ ] **Type safety validation** - Ensure excellent TypeScript integration
+   - [ ] Type safety validation - Ensure excellent TypeScript integration
 - Line 29:
-   - [ ] **Performance validation** - Verify performance meets standards
+   - [ ] Performance validation - Verify performance meets standards
 - Line 30:
-   - [ ] **Security validation** - Security review for all user-facing functions
+   - [ ] Security validation - Security review for all user-facing functions
 - Line 31:
-   - [ ] **Documentation review** - Ensure comprehensive documentation with examples
+   - [ ] Documentation review - Ensure comprehensive documentation with examples
 - Line 32:
-   - [ ] **API consistency review** - Ensure consistency with existing function patterns
+   - [ ] API consistency review - Ensure consistency with existing function patterns
 - Line 33:
-   - [ ] **Test coverage validation** - Verify comprehensive test coverage
+   - [ ] Test coverage validation - Verify comprehensive test coverage
 - Line 34:
-   - [ ] **Integration validation** - Verify function works well with others
+   - [ ] Integration validation - Verify function works well with others
 - ... and 139 more
 
 ### package/module/es/TODO.ecosystem-integration.md (154 occurrences, first 20 shown)
@@ -6331,47 +6331,47 @@ Those files left the tree on 2025-10-24 in `eea23d0824`.
    Status:
    Normal Priority - Framework ecosystem support
 - Line 13:
-   - [ ] **React hooks utilities** - Custom hooks using functional utilities
+   - [ ] React hooks utilities - Custom hooks using functional utilities
 - Line 14:
-   - [ ] **React component helpers** - Utilities for React component patterns
+   - [ ] React component helpers - Utilities for React component patterns
 - Line 15:
-   - [ ] **State management integration** - Integration with Redux,
+   - [ ] State management integration - Integration with Redux,
    Zustand,
    etc.
 - Line 16:
-   - [ ] **React performance optimization** - Utilities optimized for React rendering
+   - [ ] React performance optimization - Utilities optimized for React rendering
 - Line 17:
-   - [ ] **React TypeScript patterns** - Enhanced TypeScript patterns for React
+   - [ ] React TypeScript patterns - Enhanced TypeScript patterns for React
 - Line 21:
-   - [ ] **Vue composition utilities** - Utilities for Vue 3 Composition API
+   - [ ] Vue composition utilities - Utilities for Vue 3 Composition API
 - Line 22:
-   - [ ] **Vue reactive integration** - Integration with Vue's reactivity system
+   - [ ] Vue reactive integration - Integration with Vue's reactivity system
 - Line 23:
-   - [ ] **Vue component helpers** - Utilities for Vue component patterns
+   - [ ] Vue component helpers - Utilities for Vue component patterns
 - Line 24:
-   - [ ] **Pinia integration** - State management integration
+   - [ ] Pinia integration - State management integration
 - Line 28:
-   - [ ] **Angular service utilities** - Utilities for Angular dependency injection
+   - [ ] Angular service utilities - Utilities for Angular dependency injection
 - Line 29:
-   - [ ] **RxJS interoperability** - Convert between our async iterables and RxJS
+   - [ ] RxJS interoperability - Convert between our async iterables and RxJS
 - Line 30:
-   - [ ] **Angular component helpers** - Utilities for Angular component patterns
+   - [ ] Angular component helpers - Utilities for Angular component patterns
 - Line 34:
-   - [ ] **Express utilities** - Middleware and route handling helpers
+   - [ ] Express utilities - Middleware and route handling helpers
 - Line 35:
-   - [ ] **Fastify utilities** - Plugin and route utilities for Fastify
+   - [ ] Fastify utilities - Plugin and route utilities for Fastify
 - Line 36:
-   - [ ] **NestJS integration** - Decorators and service utilities
+   - [ ] NestJS integration - Decorators and service utilities
 - Line 40:
    Status:
    High Priority - Universal JavaScript runtime support
 - Line 44:
-   - [ ] **Deno compatibility** - Ensure all utilities work in Deno environment
+   - [ ] Deno compatibility - Ensure all utilities work in Deno environment
 - Line 45:
-   - [ ] **Bun optimization** - Optimize for Bun's performance characteristics
+   - [ ] Bun optimization - Optimize for Bun's performance characteristics
 - Line 46:
-   - [ ] **Node.
-  js LTS support** - Support all current Node.
+   - [ ] Node.
+  js LTS support - Support all current Node.
   js LTS versions
 - ... and 134 more
 
@@ -6388,31 +6388,31 @@ its `../../TODO.build-system.md` and `../../TODO.code-quality.md` links are now
    Status:
    Critical - Blocking TypeScript compilation
 - Line 11:
-   - [ ] **`isEmptyArray`** - Referenced in:
+   - [ ] `isEmptyArray` - Referenced in:
 - Line 15:
-   - [ ] **`isAsyncGenerator`** - Referenced in:
+   - [ ] `isAsyncGenerator` - Referenced in:
 - Line 18:
-   - [ ] **`isGenerator`** - Referenced in:
+   - [ ] `isGenerator` - Referenced in:
 - Line 21:
-   - [ ] **`isMap`** - Referenced in:
+   - [ ] `isMap` - Referenced in:
 - Line 24:
-   - [ ] **`isArray`** - Referenced in:
+   - [ ] `isArray` - Referenced in:
 - Line 27:
-   - [ ] **`isArrayEmpty`** - Referenced in:
+   - [ ] `isArrayEmpty` - Referenced in:
 - Line 30:
-   - [ ] **`isArrayOfLength1`** - Referenced in:
+   - [ ] `isArrayOfLength1` - Referenced in:
 - Line 33:
-   - [ ] **`arrayIsNonEmpty`** - Referenced in:
+   - [ ] `arrayIsNonEmpty` - Referenced in:
 - Line 38:
    Status:
    Critical - Type naming inconsistency
 - Line 40:
-   - [ ] **`isPositiveInt` vs `PositiveInt`** - Referenced in:
+   - [ ] `isPositiveInt` vs `PositiveInt` - Referenced in:
 - Line 46:
    Status:
    Critical - Undefined functions
 - Line 48:
-   - [ ] **`getRandomId`** - Referenced in:
+   - [ ] `getRandomId` - Referenced in:
 - Line 55:
    Status:
    High Priority - Module resolution
@@ -6427,48 +6427,48 @@ its `../../TODO.build-system.md` and `../../TODO.code-quality.md` links are now
    Status:
    High Priority - Sustainability for 500+ function library
 - Line 13:
-   - [ ] **Function lifecycle management** - Process for adding,
+   - [ ] Function lifecycle management - Process for adding,
    maintaining,
    and retiring functions
 - Line 14:
-   - [ ] **Quality gate enforcement** - Automated quality checks for all 500+ functions
+   - [ ] Quality gate enforcement - Automated quality checks for all 500+ functions
 - Line 15:
-   - [ ] **Performance monitoring** - Continuous performance monitoring across all utilities
+   - [ ] Performance monitoring - Continuous performance monitoring across all utilities
 - Line 16:
-   - [ ] **Security auditing schedule** - Regular security audits for comprehensive utility coverage
+   - [ ] Security auditing schedule - Regular security audits for comprehensive utility coverage
 - Line 17:
-   - [ ] **Dependency management** - Strategy for managing dependencies at scale
+   - [ ] Dependency management - Strategy for managing dependencies at scale
 - Line 18:
-   - [ ] **Technical debt tracking** - Monitor and manage technical debt across large codebase
+   - [ ] Technical debt tracking - Monitor and manage technical debt across large codebase
 - Line 22:
-   - [ ] **Review process for new functions** - Comprehensive review process for 350+ new functions
+   - [ ] Review process for new functions - Comprehensive review process for 350+ new functions
 - Line 23:
-   - [ ] **Quality metrics tracking** - Track quality metrics across all function categories
+   - [ ] Quality metrics tracking - Track quality metrics across all function categories
 - Line 24:
-   - [ ] **Automated quality validation** - Automated checks for code quality,
+   - [ ] Automated quality validation - Automated checks for code quality,
    performance,
    security
 - Line 25:
-   - [ ] **Expertise assignment** - Assign domain experts to specific function categories
+   - [ ] Expertise assignment - Assign domain experts to specific function categories
 - Line 26:
-   - [ ] **Cross-category consistency** - Ensure consistency across 25+ function categories
+   - [ ] Cross-category consistency - Ensure consistency across 25+ function categories
 - Line 30:
    Status:
    Normal Priority - Community building for comprehensive library
 - Line 34:
-   - [ ] **Contributor onboarding** - Process for onboarding contributors to large library
+   - [ ] Contributor onboarding - Process for onboarding contributors to large library
 - Line 35:
-   - [ ] **Function request process** - How users request new utility functions
+   - [ ] Function request process - How users request new utility functions
 - Line 36:
-   - [ ] **Implementation assignment** - Assign function implementations to contributors
+   - [ ] Implementation assignment - Assign function implementations to contributors
 - Line 37:
-   - [ ] **Domain expertise development** - Develop expertise in specialized domains
+   - [ ] Domain expertise development - Develop expertise in specialized domains
 - Line 38:
-   - [ ] **Contribution recognition** - Recognition system for significant contributions
+   - [ ] Contribution recognition - Recognition system for significant contributions
 - Line 42:
-   - [ ] **Coding standards enforcement** - Ensure all contributions meet high standards
+   - [ ] Coding standards enforcement - Ensure all contributions meet high standards
 - Line 43:
-   - [ ] **Documentation standards** - Comprehensive documentation requirements
+   - [ ] Documentation standards - Comprehensive documentation requirements
 - ... and 155 more
 
 ### package/module/es/TODO.improvements.md
@@ -6485,29 +6485,29 @@ namely `doc/todo/performance.md`,
 `doc/todo/security.md` and `doc/todo/code-quality.md`.
 
 - Line 9:
-   - [ ] **[`boolean.equal.ts`](src/boolean.equal.ts:174)** - [`equal()`](src/boolean.equal.ts:174) function
+   - [ ] [`boolean.equal.ts`](src/boolean.equal.ts:174) - [`equal()`](src/boolean.equal.ts:174) function
 - Line 15:
-   - [ ] **[`any.toExport.ts`](src/any.toExport.ts:45)** - [`toExport()`](src/any.toExport.ts:45) function
+   - [ ] [`any.toExport.ts`](src/any.toExport.ts:45) - [`toExport()`](src/any.toExport.ts:45) function
 - Line 20:
-   - [ ] **[`string.limitedGetComputedCss.ts`](src/string.limitedGetComputedCss.ts:533)** - CSS parsing functions
+   - [ ] [`string.limitedGetComputedCss.ts`](src/string.limitedGetComputedCss.ts:533) - CSS parsing functions
 - Line 27:
-   - [ ] **[`any.hasCycle.ts`](src/any.hasCycle.ts:56)** - [`hasCycle()`](src/any.hasCycle.ts:56)
+   - [ ] [`any.hasCycle.ts`](src/any.hasCycle.ts:56) - [`hasCycle()`](src/any.hasCycle.ts:56)
 - Line 32:
-   - [ ] **[`function.memoize.ts`](src/function.memoize.ts:47)** - Memoization functions
+   - [ ] [`function.memoize.ts`](src/function.memoize.ts:47) - Memoization functions
 - Line 41:
-   - [ ] **[`error.throw.ts`](src/error.throw.ts:34)** - All `not*OrThrow()` functions
+   - [ ] [`error.throw.ts`](src/error.throw.ts:34) - All `not*OrThrow()` functions
 - Line 46:
-   - [ ] **[`array.range.ts`](src/array.range.ts:73)** - [`arrayRange()`](src/array.range.ts:73)
+   - [ ] [`array.range.ts`](src/array.range.ts:73) - [`arrayRange()`](src/array.range.ts:73)
 - Line 51:
-   - [ ] **[`numeric.type.int.ts`](src/numeric.type.int.ts:312)** - Type validation functions
+   - [ ] [`numeric.type.int.ts`](src/numeric.type.int.ts:312) - Type validation functions
 - Line 58:
-   - [ ] **[`fs.emptyPath.ts`](src/fs.emptyPath.ts:20)** - File system functions
+   - [ ] [`fs.emptyPath.ts`](src/fs.emptyPath.ts:20) - File system functions
 - Line 67:
-   - [ ] **[`array.is.ts`](src/array.is.ts:117)** - [`isArrayNonEmpty()`](src/array.is.ts:117)
+   - [ ] [`array.is.ts`](src/array.is.ts:117) - [`isArrayNonEmpty()`](src/array.is.ts:117)
 - Line 72:
-   - [ ] **[`iterable.is.ts`](src/iterable.is.ts:31)** - Type guard functions
+   - [ ] [`iterable.is.ts`](src/iterable.is.ts:31) - Type guard functions
 - Line 79:
-   - [ ] **Function composition utilities** - [`function.pipe.ts`](src/function.pipe.ts:280)
+   - [ ] Function composition utilities - [`function.pipe.ts`](src/function.pipe.ts:280)
 - Line 89:
    - `isArrayEmpty()` vs `isEmptyArray()` - choose consistent pattern
 - Line 90:
@@ -6518,21 +6518,21 @@ namely `doc/todo/performance.md`,
 - Line 112:
    - [`string.limitedGetComputedCss.ts`](src/string.limitedGetComputedCss.ts:533) - CSS parsing could be separate module
 - Line 130:
-   - [ ] **[`iterables.intersection.ts`](src/iterables.intersection.ts:118)** - Intersection algorithm
+   - [ ] [`iterables.intersection.ts`](src/iterables.intersection.ts:118) - Intersection algorithm
 - Line 135:
-   - [ ] **[`any.hasCycle.ts`](src/any.hasCycle.ts:56)** - Cycle detection
+   - [ ] [`any.hasCycle.ts`](src/any.hasCycle.ts:56) - Cycle detection
 - Line 141:
-   - [ ] **[`numeric.add.ts`](src/numeric.add.ts:34)** - Numeric addition functions
+   - [ ] [`numeric.add.ts`](src/numeric.add.ts:34) - Numeric addition functions
 - Line 150:
-   - [ ] **[`any.toExport.ts`](src/any.toExport.ts:45)** - Code generation security
+   - [ ] [`any.toExport.ts`](src/any.toExport.ts:45) - Code generation security
 - Line 155:
-   - [ ] **[`dom.setCssFromParam.ts`](src/dom.setCssFromParam.ts:30)** - CSS injection
+   - [ ] [`dom.setCssFromParam.ts`](src/dom.setCssFromParam.ts:30) - CSS injection
 - Line 162:
-   - [ ] **File system functions** - Path validation
+   - [ ] File system functions - Path validation
 - Line 171:
-   - [ ] **[`dom.prompt.ts`](src/dom.prompt.ts:22)** - Dialog implementation
+   - [ ] [`dom.prompt.ts`](src/dom.prompt.ts:22) - Dialog implementation
 - Line 176:
-   - [ ] **[`string.hash.ts`](src/string.hash.ts:15)** - Crypto API usage
+   - [ ] [`string.hash.ts`](src/string.hash.ts:15) - Crypto API usage
 - Line 202:
    1.
    **Boolean equality optimization** - Major performance impact
@@ -6587,25 +6587,25 @@ each `TODO.*.md` link in this excerpt resolves under `package-paused/module/es/`
 - Line 24:
    - [**Development Workflow**](TODO.development-workflow.md) - Development process and team coordination
 - Line 512:
-   - [ ] **Industry-leading type safety** - Best-in-class TypeScript experience
+   - [ ] Industry-leading type safety - Best-in-class TypeScript experience
 - Line 513:
-   - [ ] **Performance excellence** - Optimized algorithms throughout
+   - [ ] Performance excellence - Optimized algorithms throughout
 - Line 514:
-   - [ ] **Developer experience leadership** - Intuitive APIs and comprehensive docs
+   - [ ] Developer experience leadership - Intuitive APIs and comprehensive docs
 - Line 515:
-   - [ ] **Functional programming completeness** - Every pattern and utility available
+   - [ ] Functional programming completeness - Every pattern and utility available
 - Line 516:
-   - [ ] **Security by default** - All user input properly validated and sanitized
+   - [ ] Security by default - All user input properly validated and sanitized
 - Line 517:
-   - [ ] **Accessibility excellence** - All utilities support accessibility needs
+   - [ ] Accessibility excellence - All utilities support accessibility needs
 - Line 521:
-   - [ ] **Eliminate external utility dependencies** - One library for all needs
+   - [ ] Eliminate external utility dependencies - One library for all needs
 - Line 522:
-   - [ ] **Establish TypeScript FP standards** - Define best practices for ecosystem
+   - [ ] Establish TypeScript FP standards - Define best practices for ecosystem
 - Line 523:
-   - [ ] **Enable advanced development patterns** - Support cutting-edge development
+   - [ ] Enable advanced development patterns - Support cutting-edge development
 - Line 524:
-   - [ ] **Performance benchmark leadership** - Fastest and most efficient implementations
+   - [ ] Performance benchmark leadership - Fastest and most efficient implementations
 - ... and 33 more
 
 ### package/module/es/TODO.missing-implementations.md (404 occurrences, first 20 shown)
@@ -6614,43 +6614,43 @@ each `TODO.*.md` link in this excerpt resolves under `package-paused/module/es/`
    Status:
    Critical Priority - Fundamental data manipulation
 - Line 17:
-   - [ ] **`object.pick(keys, obj)`** - Select specific properties with type safety
+   - [ ] `object.pick(keys, obj)` - Select specific properties with type safety
 - Line 18:
-   - [ ] **`object.omit(keys, obj)`** - Remove specific properties with type safety
+   - [ ] `object.omit(keys, obj)` - Remove specific properties with type safety
 - Line 19:
-   - [ ] **`object.merge(obj1, obj2, ...objs)`** - Deep merge objects with conflict resolution
+   - [ ] `object.merge(obj1, obj2, ...objs)` - Deep merge objects with conflict resolution
 - Line 20:
-   - [ ] **`object.assign(target, ...sources)`** - Shallow merge with proper typing
+   - [ ] `object.assign(target, ...sources)` - Shallow merge with proper typing
 - Line 21:
-   - [ ] **`object.clone(obj)`** - Deep clone objects immutably
+   - [ ] `object.clone(obj)` - Deep clone objects immutably
 - Line 22:
-   - [ ] **`object.freeze(obj)`** - Deep freeze objects recursively
+   - [ ] `object.freeze(obj)` - Deep freeze objects recursively
 - Line 23:
-   - [ ] **`object.seal(obj)`** - Deep seal objects recursively
+   - [ ] `object.seal(obj)` - Deep seal objects recursively
 - Line 27:
-   - [ ] **`object.map(fn, obj)`** - Transform object values with mapping function
+   - [ ] `object.map(fn, obj)` - Transform object values with mapping function
 - Line 28:
-   - [ ] **`object.mapKeys(fn, obj)`** - Transform object keys with mapping function
+   - [ ] `object.mapKeys(fn, obj)` - Transform object keys with mapping function
 - Line 29:
-   - [ ] **`object.filter(predicate, obj)`** - Filter object properties by predicate
+   - [ ] `object.filter(predicate, obj)` - Filter object properties by predicate
 - Line 30:
-   - [ ] **`object.filterKeys(predicate, obj)`** - Filter object properties by key predicate
+   - [ ] `object.filterKeys(predicate, obj)` - Filter object properties by key predicate
 - Line 31:
-   - [ ] **`object.reduce(fn, initial, obj)`** - Reduce object to single value
+   - [ ] `object.reduce(fn, initial, obj)` - Reduce object to single value
 - Line 32:
-   - [ ] **`object.transform(transformer, obj)`** - Transform keys and values simultaneously
+   - [ ] `object.transform(transformer, obj)` - Transform keys and values simultaneously
 - Line 36:
-   - [ ] **`object.flatten(obj, separator?)`** - Flatten nested objects to dot notation
+   - [ ] `object.flatten(obj, separator?)` - Flatten nested objects to dot notation
 - Line 37:
-   - [ ] **`object.unflatten(obj, separator?)`** - Convert dot notation back to nested
+   - [ ] `object.unflatten(obj, separator?)` - Convert dot notation back to nested
 - Line 38:
-   - [ ] **`object.invert(obj)`** - Swap keys and values with proper typing
+   - [ ] `object.invert(obj)` - Swap keys and values with proper typing
 - Line 39:
-   - [ ] **`object.groupBy(fn, obj)`** - Group object properties by grouping function
+   - [ ] `object.groupBy(fn, obj)` - Group object properties by grouping function
 - Line 40:
-   - [ ] **`object.partition(predicate, obj)`** - Split object into two based on predicate
+   - [ ] `object.partition(predicate, obj)` - Split object into two based on predicate
 - Line 44:
-   - [ ] **`object.isEmpty(obj)`** - Type-safe empty object checking
+   - [ ] `object.isEmpty(obj)` - Type-safe empty object checking
 - ... and 384 more
 
 ### package/module/es/TODO.package-infrastructure.md (108 occurrences, first 20 shown)
@@ -6666,51 +6666,51 @@ its `jsr.json:1` and `package.json:6` links resolve to
    Status:
    Normal Priority - Modern JavaScript registry
 - Line 11:
-   - [ ] **JSR configuration optimization** - Review [`jsr.json`](jsr.json:1) configuration
+   - [ ] JSR configuration optimization - Review [`jsr.json`](jsr.json:1) configuration
 - Line 12:
-   - [ ] **JSR-specific exports** - Ensure all exports work correctly on JSR
+   - [ ] JSR-specific exports - Ensure all exports work correctly on JSR
 - Line 13:
-   - [ ] **JSR documentation integration** - Leverage JSR's documentation features
+   - [ ] JSR documentation integration - Leverage JSR's documentation features
 - Line 14:
-   - [ ] **JSR performance optimization** - Optimize for JSR's bundling and caching
+   - [ ] JSR performance optimization - Optimize for JSR's bundling and caching
 - Line 15:
-   - [ ] **JSR compatibility testing** - Validate all functions work on JSR platform
+   - [ ] JSR compatibility testing - Validate all functions work on JSR platform
 - Line 19:
    Status:
    Normal Priority - Package distribution
 - Line 21:
-   - [ ] **Export map optimization** - Review [`package.json` exports](package.json:6) for completeness
+   - [ ] Export map optimization - Review [`package.json` exports](package.json:6) for completeness
 - Line 22:
-   - [ ] **Platform-specific builds** - Optimize Node.
+   - [ ] Platform-specific builds - Optimize Node.
   js vs browser build differentiation
 - Line 23:
-   - [ ] **Tree-shaking optimization** - Ensure optimal bundle size for consumers
+   - [ ] Tree-shaking optimization - Ensure optimal bundle size for consumers
 - Line 24:
-   - [ ] **Package metadata enhancement** - Keywords,
+   - [ ] Package metadata enhancement - Keywords,
    description,
    repository configuration
 - Line 25:
-   - [ ] **Publishing automation** - Automated semantic versioning and publishing
+   - [ ] Publishing automation - Automated semantic versioning and publishing
 - Line 29:
    Status:
    High Priority - Platform compatibility
 - Line 31:
-   - [ ] **Node.
-  js build optimization** - Optimize Node.
+   - [ ] Node.
+  js build optimization - Optimize Node.
   js-specific implementations
 - Line 32:
-   - [ ] **Browser build optimization** - Optimize browser compatibility and bundle size
+   - [ ] Browser build optimization - Optimize browser compatibility and bundle size
 - Line 33:
-   - [ ] **Build artifact validation** - Ensure all platform builds work correctly
+   - [ ] Build artifact validation - Ensure all platform builds work correctly
 - Line 34:
-   - [ ] **Platform detection** - Runtime platform detection utilities
+   - [ ] Platform detection - Runtime platform detection utilities
 - Line 35:
-   - [ ] **Polyfill strategy** - Handle platform-specific API differences
+   - [ ] Polyfill strategy - Handle platform-specific API differences
 - Line 41:
    Status:
    Normal Priority - Development tooling
 - Line 57:
-   - [ ] **Enhanced error handling** - Better error messages and recovery
+   - [ ] Enhanced error handling - Better error messages and recovery
 - ... and 88 more
 
 ### package/module/es/TODO.testing.md (128 occurrences, first 20 shown)
@@ -6726,13 +6726,13 @@ Those files left the tree on 2025-10-24 in `eea23d0824`.
    Status:
    Critical Priority - ALL exports need type testing
 - Line 24:
-   - **150+ functions** - Parameter and return type validation
+   - 150+ functions - Parameter and return type validation
 - Line 25:
-   - **50+ constants** - Type constant and value constant validation
+   - 50+ constants - Type constant and value constant validation
 - Line 26:
-   - **25+ type utilities** - Type-level computation validation
+   - 25+ type utilities - Type-level computation validation
 - Line 27:
-   - **All interfaces** - Object shape and property validation
+   - All interfaces - Object shape and property validation
 - Line 31:
    **Any Utilities** - Type tests needed:
 - Line 42:
@@ -6750,27 +6750,27 @@ Those files left the tree on 2025-10-24 in `eea23d0824`.
 - Line 88:
    **Numeric Utilities** - Type tests needed:
 - Line 98:
-   - [ ] **Numeric types** - [`Int`](src/numeric.type.int.ts:1),
+   - [ ] Numeric types - [`Int`](src/numeric.type.int.ts:1),
    [`PositiveInt`](src/numeric.type.int.ts:1),
    [`NegativeInt`](src/numeric.type.int.ts:1),
    etc.
 - Line 99:
-   - [ ] **Array types** - [`Tuple`](src/array.type.tuple.ts:17),
+   - [ ] Array types - [`Tuple`](src/array.type.tuple.ts:17),
    [`ArrayFixedLength`](src/array.type.fixedLength.ts:1),
    etc.
 - Line 100:
-   - [ ] **String types** - [`DigitString`](src/string.digits.ts:1),
+   - [ ] String types - [`DigitString`](src/string.digits.ts:1),
    [`LangString`](src/string.language.ts:1),
    etc.
 - Line 104:
-   - [ ] **Function constants** - [`alwaysTrue()`](src/function.always.ts:1),
+   - [ ] Function constants - [`alwaysTrue()`](src/function.always.ts:1),
    [`emptyFunction()`](src/function.is.ts:101)
 - Line 105:
-   - [ ] **Utility constants** - Any exported constant values
+   - [ ] Utility constants - Any exported constant values
 - Line 183:
-   - [ ] **`any.type.test.ts`** - Type tests for all any utilities
+   - [ ] `any.type.test.ts` - Type tests for all any utilities
 - Line 184:
-   - [ ] **`array.type.test.ts`** - Type tests for all array functions and types
+   - [ ] `array.type.test.ts` - Type tests for all array functions and types
 - ... and 108 more
 
 ### package/module/es/TODO.tsdoc-improvements.md (53 occurrences, first 20 shown)
@@ -6783,25 +6783,25 @@ its `src/*.ts` links point to files that no longer exist in the tree.
 Those files left the tree on 2025-10-24 in `eea23d0824`.
 
 - Line 9:
-   - [ ] **[`any.echo.ts`](src/any.echo.ts:26)** - [`echo()`](src/any.echo.ts:26)
+   - [ ] [`any.echo.ts`](src/any.echo.ts:26) - [`echo()`](src/any.echo.ts:26)
 - Line 14:
-   - [ ] **[`any.hasCycle.ts`](src/any.hasCycle.ts:56)** - [`hasCycle()`](src/any.hasCycle.ts:56)
+   - [ ] [`any.hasCycle.ts`](src/any.hasCycle.ts:56) - [`hasCycle()`](src/any.hasCycle.ts:56)
 - Line 19:
-   - [ ] **[`function.always.ts`](src/function.always.ts:1)** - [`alwaysTrue()`](src/function.always.ts:1)
+   - [ ] [`function.always.ts`](src/function.always.ts:1) - [`alwaysTrue()`](src/function.always.ts:1)
 - Line 24:
-   - [ ] **[`object.is.ts`](src/object.is.ts:30)** - [`isObject()`](src/object.is.ts:30)
+   - [ ] [`object.is.ts`](src/object.is.ts:30) - [`isObject()`](src/object.is.ts:30)
 - Line 29:
-   - [ ] **[`map.is.ts`](src/map.is.ts:28)** - [`isMap()`](src/map.is.ts:28) and [`isWeakMap()`](src/map.is.ts:56)
+   - [ ] [`map.is.ts`](src/map.is.ts:28) - [`isMap()`](src/map.is.ts:28) and [`isWeakMap()`](src/map.is.ts:56)
 - Line 36:
-   - [ ] **[`array.is.ts`](src/array.is.ts:51)** - Multiple functions need enhancement:
+   - [ ] [`array.is.ts`](src/array.is.ts:51) - Multiple functions need enhancement:
 - Line 42:
-   - [ ] **[`array.range.ts`](src/array.range.ts:73)** - Functions need better docs:
+   - [ ] [`array.range.ts`](src/array.range.ts:73) - Functions need better docs:
 - Line 48:
-   - [ ] **[`string.hash.ts`](src/string.hash.ts:15)** - [`hashString()`](src/string.hash.ts:15)
+   - [ ] [`string.hash.ts`](src/string.hash.ts:15) - [`hashString()`](src/string.hash.ts:15)
 - Line 53:
-   - [ ] **[`string.trim.ts`](src/string.trim.ts:20)** - Multiple functions:
+   - [ ] [`string.trim.ts`](src/string.trim.ts:20) - Multiple functions:
 - Line 57:
-   - [ ] **[`string.capitalize.ts`](src/string.capitalize.ts:87)** - [`capitalizeString()`](src/string.capitalize.ts:87)
+   - [ ] [`string.capitalize.ts`](src/string.capitalize.ts:87) - [`capitalizeString()`](src/string.capitalize.ts:87)
 - Line 63:
    - [ ] **[`function.deConcurrency.ts`](src/function.deConcurrency.ts:1)** -
    - [`deConcurrency()`](src/function.deConcurrency.ts:1)
@@ -6809,22 +6809,22 @@ Those files left the tree on 2025-10-24 in `eea23d0824`.
    - [ ] **[`function.ignoreExtraArgs.ts`](src/function.ignoreExtraArgs.ts:40)** -
    - [`ignoreExtraArgs()`](src/function.ignoreExtraArgs.ts:40)
 - Line 74:
-   - [ ] **[`fs.emptyPath.ts`](src/fs.emptyPath.ts:20)** - Multiple functions need docs:
+   - [ ] [`fs.emptyPath.ts`](src/fs.emptyPath.ts:20) - Multiple functions need docs:
 - Line 80:
-   - [ ] **[`fs.pathJoin.shared.ts`](src/fs.pathJoin.shared.ts:1)** - Utility functions:
+   - [ ] [`fs.pathJoin.shared.ts`](src/fs.pathJoin.shared.ts:1) - Utility functions:
 - Line 88:
-   - [ ] **[`boolean.equal.ts`](src/boolean.equal.ts:174)** - [`equal()`](src/boolean.equal.ts:174) and
+   - [ ] [`boolean.equal.ts`](src/boolean.equal.ts:174) - [`equal()`](src/boolean.equal.ts:174) and
    - [`equalAsync()`](src/boolean.equal.ts:543)
 - Line 94:
-   - [ ] **[`any.toExport.ts`](src/any.toExport.ts:45)** - [`toExport()`](src/any.toExport.ts:45)
+   - [ ] [`any.toExport.ts`](src/any.toExport.ts:45) - [`toExport()`](src/any.toExport.ts:45)
 - Line 99:
-   - [ ] **[`string.limitedGetComputedCss.ts`](src/string.limitedGetComputedCss.ts:533)** - Multiple functions:
+   - [ ] [`string.limitedGetComputedCss.ts`](src/string.limitedGetComputedCss.ts:533) - Multiple functions:
 - Line 106:
-   - [ ] **[`any.observable.ts`](src/any.observable.ts:3)** - Observable functions:
+   - [ ] [`any.observable.ts`](src/any.observable.ts:3) - Observable functions:
 - Line 110:
-   - [ ] **[`any.when.ts`](src/any.when.ts:24)** - Conditional functions:
+   - [ ] [`any.when.ts`](src/any.when.ts:24) - Conditional functions:
 - Line 116:
-   - [ ] **[`error.throw.ts`](src/error.throw.ts:34)** - Multiple functions need enhancement:
+   - [ ] [`error.throw.ts`](src/error.throw.ts:34) - Multiple functions need enhancement:
 - ... and 33 more
 
 ### package/module/es/TODO.typeguard-refactor.md
@@ -6960,13 +6960,13 @@ its `../../../../../bak/20251014/type` link points to a directory that no longer
 ### package/module/es/src/types/t string/t hasQuotedSyntax/README.md
 
 - Line 18:
-   - **`hasQuotedSyntax`** - A branded string type indicating the presence of quoted syntax
+   - `hasQuotedSyntax` - A branded string type indicating the presence of quoted syntax
 - Line 22:
-   - **`singleQuote`** - Strings containing single quotes (`'`)
+   - `singleQuote` - Strings containing single quotes (`'`)
 - Line 23:
-   - **`doubleQuote`** - Strings containing double quotes (`"`)
+   - `doubleQuote` - Strings containing double quotes (`"`)
 - Line 24:
-   - **`backtick`** - Strings containing backticks/template literals (`` ` ``)
+   - `backtick` - Strings containing backticks/template literals (`` ` ``)
 
 ### package/ssg/aquati.cat/src/content/en/magicbread.mdx
 

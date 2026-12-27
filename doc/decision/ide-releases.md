@@ -303,8 +303,7 @@ whose text was:
 > and the run names the test.
 
 On 2026-12-26 at about 05:13 (-05:00) the owner answered two questions about the IDE and the music player:
-"Change both (Recommended)"
-and "No stop there (Recommended)".
+"Change both (Recommended)" and "No stop there (Recommended)".
 How it is built now,
 with the owner's words and what was tried before,
 is [a product release runs its own tests](a-product-release-runs-its-own-tests.md).
@@ -322,7 +321,7 @@ The measured release tests took 20 minutes
 The tests are `test` of `package/ide/app`,
 built without the `gui` feature,
 on Linux x86_64.
-**The tests that need a real graphics card run nowhere in CI**
+The tests that need a real graphics card run nowhere in CI
 (`test:native`,
 `test:annotations-native`,
 `test.native.stress`),
@@ -637,8 +636,7 @@ All of them are Ubuntu 24.04 and so share glibc 2.39.
 The labels are named and not `ubuntu-latest`,
 which GitHub moves to Ubuntu 26.04 in November 2026
 (`doc/decision/nested-wayland-session-releases.md` records the same reason for the compositor).
-In dry run [52005098646](https://github.com/Aquaticats/Monochromatic/actions/runs/52005098646)
-(2026-12-26),
+In dry run [52005098646](https://github.com/Aquaticats/Monochromatic/actions/runs/52005098646) (2026-12-26),
 with all three on Namespace machines,
 the tests job took 11 min 23 s,
 the x64 leg 7 min 44 s and the arm64 leg 19 min 40 s;

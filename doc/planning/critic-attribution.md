@@ -134,7 +134,7 @@ Attribution is joined onto accepted issues only AFTER the panel returns.
 
 ## Traps
 
--   **Clustering is transitive.**
+-   Clustering is transitive.
     Claim A may overlap B and B overlap C while A
     and C do not.
     A cluster can hold several real defects,
@@ -147,18 +147,18 @@ Attribution is joined onto accepted issues only AFTER the panel returns.
     If the adjudicated issue does not already retain its accepted source claim ids,
     it needs them.
     That field carries no proposer identity and is safe for a provenance-blind panel.
--   **Never recompute an id after adjudication.**
+-   Never recompute an id after adjudication.
     `computeIssueClaimId` includes severity and summary,
     and adjudication is explicitly allowed to re-grade severity,
     so an id recomputed from a re-graded issue can be absent from the index.
     Preserve the original source claim ids through adjudication.
--   **Exact identity is narrower than semantic duplication.**
+-   Exact identity is narrower than semantic duplication.
     Different summaries,
     severities or span order give different ids by design,
     and clustering handles the semantic proximity.
     For duplicate accepted issues,
     attribution per source claim is what distinguishes self-repetition from cross-critic discovery.
--   **Accepted-only attribution is not full calibration.**
+-   Accepted-only attribution is not full calibration.
     It gives accepted-hit counts,
     not precision or opportunity rates.
     Those additionally need heard critic model ids rather than the bare count at `repair-stages.ts:59-62`
@@ -407,7 +407,7 @@ Landed the same night,
 before the first real artifact carrying attribution existed,
 so no measurement was ever taken through the broken join.
 
--   **`indexProposers` overwrote on a shared claim id.**
+-   `indexProposers` overwrote on a shared claim id.
     Walking an entry's chunks,
     it did a bare `index.set(claimId, proposers)`,
     so two chunks carrying the same id left only the last chunk's critics and silently deleted the earlier chunk's.
@@ -422,7 +422,7 @@ so no measurement was ever taken through the broken join.
     every one of which drops the record instead.
     A malformed record became a real chunk 0 and inflated the chunk count,
     which is the denominator every rate divides by.
--   **The eligibility decision had no test at all.**
+-   The eligibility decision had no test at all.
     Every case handed `chunkCritics` in by hand,
     so all of them exercised the fold and none the wiring,
     and the decision is not made in the fold:

@@ -54,8 +54,7 @@ it was asked on 2026-12-21 and the owner answered on 2026-12-21 with "windows (R
   pros and cons,
   the complete ranking and adjacent reasons,
   and the recommendation;
-  updated 2026-12-21T12:03:00-05:00 by the adoption-record run
-  `adopt-windows-for-async-prompts-job-object-1`
+  updated 2026-12-21T12:03:00-05:00 by the adoption-record run `adopt-windows-for-async-prompts-job-object-1`
   with the owner's choice of `windows` on 2026-12-21 against the suspended scored order,
   lifecycle phase `Adopted`,
   and the adoption record;
@@ -69,8 +68,7 @@ it was asked on 2026-12-21 and the owner answered on 2026-12-21 with "windows (R
   lifecycle phase `Adopted`,
   with the adoption record at [the adoption record][adoption record].
 - Candidate ownership:
-  this report owns every candidate in its ledger and records each candidate's
-  screening,
+  this report owns every candidate in its ledger and records each candidate's screening,
   targeted source evidence,
   validation outcome and score in this report.
 - Recommendation and scoring:
@@ -103,8 +101,7 @@ it was asked on 2026-12-21 and the owner answered on 2026-12-21 with "windows (R
   this run ran no candidate code and made no product,
   dependency,
   configuration or decision change;
-  the adoption-record run `adopt-windows-for-async-prompts-job-object-1`
-  read the owner's 2026-12-21 answer,
+  the adoption-record run `adopt-windows-for-async-prompts-job-object-1` read the owner's 2026-12-21 answer,
   wrote the adoption record,
   and updated this status without changing the criteria,
   weights,
@@ -171,8 +168,7 @@ it was asked on 2026-12-21 and the owner answered on 2026-12-21 with "windows (R
   `pi-rescreen-new-job-object-candidates-by-category-1`,
   `pi-discover-ways-to-make-the-windows-job-object-1`,
   and `pi-vet-who-makes-the-windows-job-object-for-async-prompt-1`;
-  updated 2026-12-21 by the adoption-record run
-  `adopt-windows-for-async-prompts-job-object-1` in the same checkout.
+  updated 2026-12-21 by the adoption-record run `adopt-windows-for-async-prompts-job-object-1` in the same checkout.
   No second agent reviewed this report;
   other sessions wrote the finalist-validation and targeted-evidence records.
 - Prior compatible report:
@@ -549,8 +545,7 @@ no qualifier,
 include or exclude filter;
 GitHub best-match sort and descending order as the API defaults.
 Topic search:
-`gh api --method GET search/repositories` with
-`q=topic:job-object`,
+`gh api --method GET search/repositories` with `q=topic:job-object`,
 `topic:jobobject`,
 `topic:windows-job-object`,
 `topic:process-tree`,
@@ -559,8 +554,7 @@ each with `per_page=100`,
 `page=<n>` and API default sort and order.
 Code search:
 for each round 1 term,
-`gh api --method GET search/code` with
-`q=<literal term>`,
+`gh api --method GET search/code` with `q=<literal term>`,
 `per_page=100`,
 `page=<n>`;
 no qualifier or filter;
@@ -568,11 +562,9 @@ API default sort and order.
 Follow each query's pages until two consecutive complete pages add no new screening survivor,
 or `page * 100 >= total_count`,
 or the provider cap of 1000 search results is reached.
-A cap reached first marks that query blocked unless an alternative uncapped enumeration
-completes the class.
+A cap reached first marks that query blocked unless an alternative uncapped enumeration completes the class.
 Releases:
-for each new repository candidate read
-`gh api repos/<owner>/<repo>/releases` with `per_page=100`,
+for each new repository candidate read `gh api repos/<owner>/<repo>/releases` with `per_page=100`,
 `page=<n>`.
 Organization-owned projects are covered by the same repository search,
 which is not owner-limited.
@@ -594,8 +586,7 @@ Provider exhaustion is the response end when no cursor is returned.
 Source class:
 this repository's records.
 For each round 1 term,
-`rg -n -i --fixed-strings '<term>' doc package` with
-`--glob '!**/node_modules/**'` and `--glob '!**/Cargo.lock'`;
+`rg -n -i --fixed-strings '<term>' doc package` with `--glob '!**/node_modules/**'` and `--glob '!**/Cargo.lock'`;
 default file order,
 no pagination,
 count of matching lines recorded.
@@ -699,8 +690,7 @@ memory,
 repository precedent,
 and names in the sources read;
 no broad registry or web discovery saturation was claimed there.
-The owner's 2026-12-21 decision supersedes that limit with
-`Frozen query schedule as of 2026-12-20T19:47:13-05:00`.
+The owner's 2026-12-21 decision supersedes that limit with `Frozen query schedule as of 2026-12-20T19:47:13-05:00`.
 
 ### Expansion query schedule frozen as of 2026-12-20T20:14:27-05:00
 
@@ -715,8 +705,7 @@ with the result it came from:
 - `PROC_THREAD_ATTRIBUTE_JOB_LIST` from the Microsoft Q&A web result
   `Windows 11 Job Object exclusive lifetime control`.
 - `STARTUPINFOEX` from the same Microsoft Q&A web result.
-- `kill on close` from the web result title
-  `v2.3.0 (Windows): kill-on-close Job Object kills detached processes`.
+- `kill on close` from the web result title `v2.3.0 (Windows): kill-on-close Job Object kills detached processes`.
 - `process supervision` from the web result product name `proc`
   and the crate descriptions of `proclease` and `tokio-process-tools`.
 - `process containment` from the crate descriptions of `cellos-host-windows`,
@@ -727,18 +716,15 @@ with the result it came from:
 Each expansion term runs across every source class under the literal,
 filter,
 sort,
-pagination and page rule of
-`Frozen query schedule as of 2026-12-20T19:47:13-05:00`.
-The GitHub topic literals derived from the expansion terms are
-`topic:createjobobject`,
+pagination and page rule of `Frozen query schedule as of 2026-12-20T19:47:13-05:00`.
+The GitHub topic literals derived from the expansion terms are `topic:createjobobject`,
 `topic:job-object-limit-kill-on-job-close`,
 `topic:proc-thread-attribute-job-list`,
 `topic:startupinfoex`,
 `topic:kill-on-close`,
 `topic:process-supervision`,
 `topic:process-containment`,
-`topic:job-object-wrapper` and
-`topic:child-process-guard`.
+`topic:job-object-wrapper` and `topic:child-process-guard`.
 No later expansion round is appended;
 any later term is recorded without new queries.
 
@@ -2222,8 +2208,7 @@ Earlier `pass to serious alternative` meant every screening gate was pass or pen
 with no known hard-gate failure;
 the 2026-12-20 category screening recorded in each subsection's `- Category screening (2026-12-20)` bullet
 screened each candidate for category fit from its own manifest.
-Candidates that fit remain serious alternatives under
-`Serious alternatives after category screening`;
+Candidates that fit remain serious alternatives under `Serious alternatives after category screening`;
 candidates that failed category fit exit under
 `Category mismatches exited after category screening` and supersede the earlier result.
 Each remaining serious alternative now has targeted source evidence in the report's targeted-evidence folder,
@@ -2412,8 +2397,7 @@ and ran no candidate code.
   `edition = "2024"`,
   `rust-version = "1.89.0"`;
   the manifest at this commit declares `0.11.4`,
-  while the Candidate bullet
-  records crates.io `0.11.3`;
+  while the Candidate bullet records crates.io `0.11.3`;
   library target exists at `src/lib.rs`;
   manifest read at `lpotthast/tokio-process-tools` commit `d5195c768f70`;
   accessed 2026-12-20.
@@ -2443,8 +2427,7 @@ and ran no candidate code.
   `crates/cargo-gamma-unsafe/Cargo.toml:4-12` declare `name = "cargo-gamma-process"`
   and `name = "cargo-gamma-unsafe"`,
   both `version = "0.9.3"`;
-  library targets exist at `crates/cargo-gamma-process/src/lib.rs` and
-  `crates/cargo-gamma-unsafe/src/lib.rs`;
+  library targets exist at `crates/cargo-gamma-process/src/lib.rs` and `crates/cargo-gamma-unsafe/src/lib.rs`;
   manifest read at `microsoft/ox-tools` commit `9cbffcfbff9f`;
   accessed 2026-12-20.
 
@@ -2560,8 +2543,7 @@ and ran no candidate code.
   `version = "0.1.0-beta.1"`,
   `publish = true`;
   the manifest at this commit declares `0.1.0-beta.1`,
-  while the Candidate bullet
-  records `0.1.0-alpha.4`;
+  while the Candidate bullet records `0.1.0-alpha.4`;
   library target exists at `crates/aster_forge_process/src/lib.rs`;
   manifest read at `AsterCommunity/AsterForge` commit `fc41999abd8f`;
   accessed 2026-12-20.
@@ -2593,8 +2575,7 @@ and ran no candidate code.
   `edition = "2024"`;
   `crates/child-tree-windows/Cargo.toml:1-11` declares `name = "child-tree-windows"`
   and `version = "0.2.5"`;
-  library targets exist at `src/lib.rs` and
-  `crates/child-tree-windows/src/lib.rs`;
+  library targets exist at `src/lib.rs` and `crates/child-tree-windows/src/lib.rs`;
   manifest read at `fujimogn/child-tree` commit `fff5a6a63318`;
   accessed 2026-12-20.
 
@@ -3000,8 +2981,7 @@ and ran no candidate code.
   `name = "miniature"`,
   `edition = "2024"`,
   with no `[lib]`;
-  the repository tree at the commit has
-  `src/main.rs` and no `src/lib.rs`;
+  the repository tree at the commit has `src/main.rs` and no `src/lib.rs`;
   a Cargo check of a throwaway dependent printed `ignoring invalid dependency`
   `binpkg` `which is missing a lib target`,
   so the program cannot depend on it;
@@ -3033,8 +3013,7 @@ and ran no candidate code.
   `edition = "2021"`,
   `rust-version = "1.85"`;
   `[[bin]]` at lines 15-17 is a binary target,
-  and a library target exists at
-  `src/lib.rs`;
+  and a library target exists at `src/lib.rs`;
   manifest read at `osteele/with-limits` commit `376f65dd8bc0`;
   accessed 2026-12-20.
 
@@ -3180,8 +3159,7 @@ and ran no candidate code.
   `version = "0.4.0"`,
   `edition = "2021"`;
   the manifest at this commit declares `0.4.0`,
-  while the Candidate bullet
-  records `0.3.1`;
+  while the Candidate bullet records `0.3.1`;
   library target exists at `src/lib.rs`;
   manifest read at `RooAGI/agent-supervisor` commit `aa12c0922174`;
   accessed 2026-12-20.
@@ -3687,8 +3665,7 @@ and ran no candidate code.
   the repository tree at the commit has no project or module manifest;
   `scripts/build.bat:6,8,16` requires .NET Framework 4.8 `csc.exe` and compiles with
   `/target:exe` to `managed_shell.exe`;
-  `README.md:1-6,120` describes a SHELL/COMSPEC wrapper executable and requires
-  .NET Framework 4.8;
+  `README.md:1-6,120` describes a SHELL/COMSPEC wrapper executable and requires .NET Framework 4.8;
   `src/managed_shell.cs:119,178,203` declares internal types and private `Main`;
   this is neither a Rust crate nor a .NET library assembly or PowerShell module a hook can load;
   repository tree and files read at `DanielZhao1990/opencode-windows-job-shell` commit `e14dd28e001c`;
@@ -3716,8 +3693,7 @@ and ran no candidate code.
   Delphi (Object Pascal),
   native Win64 package;
   runtime Delphi 13.0 RTL and VCL;
-  manifest `Packages/RAD Studio 13.0/VSoft.ProcessR.dproj:4,6,8,15` declares
-  `<AppType>Package</AppType>`,
+  manifest `Packages/RAD Studio 13.0/VSoft.ProcessR.dproj:4,6,8,15` declares `<AppType>Package</AppType>`,
   `<FrameworkType>None</FrameworkType>`,
   `<Platform>Win64</Platform>` and `<DPMCompiler>delphi13.0</DPMCompiler>`;
   `Packages/RAD Studio 13.0/VSoft.ProcessR.dpk:1,33-49` is a Delphi package that
@@ -3752,8 +3728,7 @@ and ran no candidate code.
   the repository tree at the commit contains only `LICENSE`,
   `README.md` and `lp_box.h`,
   with no package manifest;
-  `README.md:2,32-35` describes a dependency-free single-header C layer and shows a C
-  `#include "lp_box.h"` example;
+  `README.md:2,32-35` describes a dependency-free single-header C layer and shows a C `#include "lp_box.h"` example;
   `lp_box.h:1-22` is a C header with `stddef.h`,
   `stdint.h`,
   `stdbool.h` and `extern "C"`;
@@ -3810,8 +3785,7 @@ and ran no candidate code.
   C++/CLI,
   .NET Framework 4.0 mixed-mode library;
   runtime .NET Framework 4.0 CLR plus native C++;
-  manifest `JobManagement/JobManagement.vcxproj:28,30,34,37` declares `Keyword`
-  `ManagedCProj`,
+  manifest `JobManagement/JobManagement.vcxproj:28,30,34,37` declares `Keyword` `ManagedCProj`,
   `<TargetFrameworkVersion>4.0</TargetFrameworkVersion>`,
   `<ConfigurationType>DynamicLibrary</ConfigurationType>` and `<CLRSupport>true</CLRSupport>`;
   `JobObjectWrapper.nuspec:15-19` lists `net40` framework assemblies;
@@ -3849,8 +3823,7 @@ and ran no candidate code.
   `native/Cargo.toml:1-11,17-19` declares `proc-safe-native`,
   `publish = false`,
   `[lib] crate-type = ["cdylib"]` and `napi` dependencies;
-  the public package is the Node package and the cdylib-only helper is not a
-  Rust crate a Rust dependency can link;
+  the public package is the Node package and the cdylib-only helper is not a Rust crate a Rust dependency can link;
   manifest read at `openclaw/proc-safe` commit `c002163eaa8c`;
   accessed 2026-12-20.
 
@@ -4023,8 +3996,7 @@ its manifest evidence and recorded outcome are in its subsection under `New disc
 Each candidate listed here exits on category mismatch at the 2026-12-20 category screening.
 Its own manifest shows it is neither a Rust crate the program can depend on
 nor a .NET assembly or PowerShell module a PowerShell 7 hook can load.
-The manifest evidence is recorded in its subsection under
-`New discovery candidates and screening ledger`.
+The manifest evidence is recorded in its subsection under `New discovery candidates and screening ledger`.
 
 - `go-bindings-win32`:
   Go module.
@@ -4202,19 +4174,16 @@ The manifest evidence is recorded in its subsection under
   their own technology is a wrapper or consumer,
   not a separate job-object provider;
   `snp-proc` also records a job without `KILL_ON_JOB_CLOSE` for its hook children.
-- `crabpot` and `adk-rust` are entered as serious alternatives in
-  `New discovery candidates and screening ledger`;
+- `crabpot` and `adk-rust` are entered as serious alternatives in `New discovery candidates and screening ledger`;
   `pueue` and `kill_tree` remain exits from the earlier ledger.
 
 ### Registry query hits not entered
 
-`wht_corulix_process_win32` and the unrelated results of the exploratory crates.io query
-are not candidates;
+`wht_corulix_process_win32` and the unrelated results of the exploratory crates.io query are not candidates;
 `wht_corulix_process_win32` `1.0.0` reports `AGPL-3.0-only`,
 which fails H4.
 `shep-tree`,
-`windows-spawn` and
-`bonsai-windows-process`,
+`windows-spawn` and `bonsai-windows-process`,
 formerly listed as registry-only hits,
 are entered as new candidates in `New discovery candidates and screening ledger`
 after broad discovery.

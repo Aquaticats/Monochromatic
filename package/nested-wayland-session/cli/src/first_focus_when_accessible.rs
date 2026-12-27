@@ -131,8 +131,7 @@ pub fn first_focus_is_due(
 ///
 /// What:
 ///      `pub fn late_activation_is_due(focused_before_ready: bool, probe: Option<&ToplevelAccessibilityProbe>) -> bool`.
-///  True only when fallback focus was already given and the named accessible toplevel
-///  has appeared since;
+///  True only when fallback focus was already given and the named accessible toplevel has appeared since;
 ///       then the toolkit saw host focus before its tree existed and did not announce activation.
 /// Why:
 ///       Keeping the decision a pure function lets a test hold a real delayed accessibility
@@ -229,8 +228,7 @@ fn read_title_from_states(states: &SurfaceData) -> Option<String> {
 ///      `fn refocus_surface(state: &mut Compositor, surface: WlSurface)`.
 ///  Sends one keyboard leave before the keyboard enter that [`focus_surface`] sends.
 /// Why:
-///       A toolkit whose accessibility tree appeared after its first keyboard enter already had
-///  host focus,
+///       A toolkit whose accessibility tree appeared after its first keyboard enter already had host focus,
 ///       so only a true false-to-true focus transition makes it announce the window activation.
 ///
 /// In TS you'd write (pseudocode):
@@ -260,15 +258,13 @@ fn refocus_surface(
 ///  Starts a background accessibility probe for the window's title,
 ///  remembers `surface` as the pending focus target with a fallback deadline,
 ///  and inserts one polling timer if none is scheduled.
-///  The timer callback focuses the pending surface once the probe sees the named
-///  accessible toplevel,
+///  The timer callback focuses the pending surface once the probe sees the named accessible toplevel,
 ///  or at the deadline when the application never registers,
 ///  unless the surface was destroyed or already focused meanwhile.
 /// Why:
 ///       Waiting for the toolkit to expose its accessibility object removes the race where
 ///  Orca marks the active event's source dead;
-///  the deadline still gives an app that never registers on the accessibility bus keyboard
-///  focus,
+///  the deadline still gives an app that never registers on the accessibility bus keyboard focus,
 ///  and the timer keeps the event loop free.
 ///
 /// In TS you'd write (pseudocode):
@@ -343,8 +339,7 @@ pub fn schedule_mapped_focus(
 ///  when the named accessible toplevel is seen before the fallback deadline,
 ///  gives first focus;
 ///  when the fallback deadline passes first,
-///  gives first focus and keeps watching for a late named toplevel until
-///  [`LATE_ACCESSIBILITY_RECOVERY_BOUND`],
+///  gives first focus and keeps watching for a late named toplevel until [`LATE_ACCESSIBILITY_RECOVERY_BOUND`],
 ///  then clears and re-gives focus once it appears so the toolkit announces its activation.
 /// Why:
 ///       A named function fills calloop's callback signature without a closure,

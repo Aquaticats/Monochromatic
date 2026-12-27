@@ -1011,55 +1011,66 @@ so the tree of `.monochromatic-music-player` files is shared.
 
 What each asks a person to accept:
 
-- **Whole home or whole host (`--filesystem=home` or `host`).**
-  Gives the player everything the user can read and write:
-  documents,
-  SSH keys,
-  browser profiles,
-  shell startup files.
-  The Flathub requirements say static permissions must be kept to an absolute
-  minimum and portals are mandatory where a suitable portal exists
-  ([Flathub: Requirements](https://docs.flathub.org/docs/for-app-authors/requirements),
-  section "Permissions");
-  the linter flags `host-root` as never grantable and full home access only on
-  explanation (`finish-args-host-root-filesystem-access`,
-  `finish-args-full-home-config-access` in the linter list).
-- **`xdg-music`.**
-  Gives read and write to the one XDG music directory,
-  `$XDG_MUSIC_DIR` or `$HOME/Music`
-  ([Sandbox Permissions](https://docs.flatpak.org/en/latest/sandbox-permissions.html),
-  table of filesystem permissions).
-  It also makes `xdg-user-dir MUSIC` answer correctly,
-  because Flatpak writes `XDG_MUSIC_DIR` into the sandbox's `user-dirs.dirs`
-  from that permission (`common/flatpak-context.c:3962-3964`).
-  It is a static permission for a folder the user named as Music;
-  it cannot follow a different library folder,
-  a drive,
-  or a mount point chosen after install.
-- **A concrete folder (`--filesystem=~/Music:rw` or another relative path).**
-  Same reach as `xdg-music` for one fixed place,
-  with no dynamic `$XDG_MUSIC_DIR` expansion;
-  the linter rejects an absolute `/home/...` path (`finish-args-absolute-home-path`).
-- **External drives (`--filesystem=/run/media` or `/mnt`).**
-  Exposes every mounted drive under that tree,
-  read and write,
-  to the running process;
-  no subpath is allowed by the linter because device names vary
-  (`finish-args-absolute-run-media-path`).
-- **Portal folder grants.**
-  No manifest permission.
-  The user picks the folder in a native dialog,
-  and the grant is scoped to that one folder and folder tree,
-  writable and persistent.
-  The cost is the FUSE indirection at scale,
-  the missing host device facts,
-  the conditional inotify behaviour,
-  and that a person who later revokes the grant stops the library from opening.
-- **Read-only plus private cache.**
-  `--filesystem=xdg-music:ro` or a read-only grant,
-  with the cache in `~/.var/app/<app-id>/config`.
-  This keeps the library readable with the smallest write surface,
-  and loses the cache beside the music and the shared levels across devices.
+#### Whole home or whole host (`--filesystem=home` or `host`)
+
+Gives the player everything the user can read and write:
+documents,
+SSH keys,
+browser profiles,
+shell startup files.
+The Flathub requirements say static permissions must be kept to an absolute
+minimum and portals are mandatory where a suitable portal exists
+([Flathub: Requirements](https://docs.flathub.org/docs/for-app-authors/requirements),
+section "Permissions");
+the linter flags `host-root` as never grantable and full home access only on
+explanation (`finish-args-host-root-filesystem-access`,
+`finish-args-full-home-config-access` in the linter list).
+
+#### `xdg-music`
+
+Gives read and write to the one XDG music directory,
+`$XDG_MUSIC_DIR` or `$HOME/Music`
+([Sandbox Permissions](https://docs.flatpak.org/en/latest/sandbox-permissions.html),
+table of filesystem permissions).
+It also makes `xdg-user-dir MUSIC` answer correctly,
+because Flatpak writes `XDG_MUSIC_DIR` into the sandbox's `user-dirs.dirs`
+from that permission (`common/flatpak-context.c:3962-3964`).
+It is a static permission for a folder the user named as Music;
+it cannot follow a different library folder,
+a drive,
+or a mount point chosen after install.
+
+#### A concrete folder (`--filesystem=~/Music:rw` or another relative path)
+
+Same reach as `xdg-music` for one fixed place,
+with no dynamic `$XDG_MUSIC_DIR` expansion;
+the linter rejects an absolute `/home/...` path (`finish-args-absolute-home-path`).
+
+#### External drives (`--filesystem=/run/media` or `/mnt`)
+
+Exposes every mounted drive under that tree,
+read and write,
+to the running process;
+no subpath is allowed by the linter because device names vary
+(`finish-args-absolute-run-media-path`).
+
+#### Portal folder grants
+
+No manifest permission.
+The user picks the folder in a native dialog,
+and the grant is scoped to that one folder and folder tree,
+writable and persistent.
+The cost is the FUSE indirection at scale,
+the missing host device facts,
+the conditional inotify behaviour,
+and that a person who later revokes the grant stops the library from opening.
+
+#### Read-only plus private cache
+
+`--filesystem=xdg-music:ro` or a read-only grant,
+with the cache in `~/.var/app/<app-id>/config`.
+This keeps the library readable with the smallest write surface,
+and loses the cache beside the music and the shared levels across devices.
 
 ### Ranking
 
@@ -1071,8 +1082,8 @@ survive restarts,
 updates and device remounts,
 and work for a library at about a million tracks.
 
-1. **Bind mount of a family of user folders the user already chose:
-   `--filesystem=xdg-music` for the default library plus the portal chooser for any other folder.**
+1. Bind mount of a family of user folders the user already chose:
+   `--filesystem=xdg-music` for the default library plus the portal chooser for any other folder.
    With `xdg-music`,
    the default music folder is a real host directory:
    inotify,
@@ -1085,7 +1096,7 @@ and work for a library at about a million tracks.
    at the portal costs for that folder.
    A person accepts one named folder as static permission
    plus per-folder grants in the native dialog.
-2. **Portal chooser only.**
+2. Portal chooser only.
    Every library folder is a grant the person picked,
    with no static folder permission.
    It does the job for a normal library on a local filesystem
@@ -1099,14 +1110,14 @@ and work for a library at about a million tracks.
    `xdg-user-dir` and `user-dirs.dirs` see nothing until the grant,
    inotify is conditional (`Trial T8`),
    and a million-track launch pays FUSE round trips (`Trial T9`).
-3. **Static whole-home or host.**
+3. Static whole-home or host.
    It does the whole job and needs no dialog,
    and it ranks below option 2 only because it asks a person to hand the app every file in their home folder,
    which the Flathub requirements call the thing to avoid and which no library feature needs.
    (Where it is ordered against option 4:
    it does every folder including external drives,
    while option 4 needs each path named.)
-4. **Static concrete path or `/run/media` plus a fixed folder.**
+4. Static concrete path or `/run/media` plus a fixed folder.
    It gives the host-filesystem benefits of option 1 for a path that exists at install time,
    but a person cannot move the library without editing overrides,
    an external drive path is not always at the same mount point
@@ -1115,7 +1126,7 @@ and work for a library at about a million tracks.
    It ranks below option 3 because it buys less reach for almost the same
    permission to the home tree when the path is under home,
    and is less predictable for drives.
-5. **Read-only folder plus private cache.**
+5. Read-only folder plus private cache.
    It keeps playback working with the smallest write surface,
    and ranks below option 4 because the cache beside the music,
    the levels shared across host and Flatpak,
@@ -1140,7 +1151,7 @@ On Linux the parts are:
 
 ### What a person can switch off afterwards
 
-- **Static permissions:**
+- Static permissions:
   `flatpak override --user` changes the per-user override file for the app,
   held in `$XDG_DATA_HOME/flatpak/overrides/<app-id>`
   ([doc/flatpak-override.xml at commit `7f83d9ed`](https://github.com/flatpak/flatpak/blob/7f83d9ed987b3bc00aeff005cca4ff7df09f635a/doc/flatpak-override.xml),
@@ -1155,7 +1166,7 @@ On Linux the parts are:
   Flatpak 1.18.6).
   `flatpak info --show-permissions <app-id>` prints the app's effective metadata
   (`doc/flatpak-metadata.xml:48-53` and the `info.c` option list at `:66-67`).
-- **Portal permissions:**
+- Portal permissions:
   the portals' tables in the permission store,
   the same database directory the document portal's entry lives in
   (`~/.local/share/flatpak/db`,
@@ -1167,7 +1178,7 @@ On Linux the parts are:
   section "Troubleshooting");
   `flatpak permission-set` writes one table entry
   (`doc/flatpak-permission-set.xml`).
-- **GUI editors:**
+- GUI editors:
   Plasma's System Settings has an Application Permissions page since Plasma 6.5
   covering Flatpak permissions and portal permissions
   (KDE announcement quoted in the Manjaro forum thread on 2026-10-28,
@@ -1813,8 +1824,7 @@ Run on a rented Ubuntu 24.04 guest
 (Flatpak 1.14.6,
 `xdg-desktop-portal` 1.18.4,
 private `dbus-run-session`,
-Xvfb with `SLINT_BACKEND=software`)
-with the Flatpak built from commit `9e4152410fc`.
+Xvfb with `SLINT_BACKEND=software`) with the Flatpak built from commit `9e4152410fc`.
 The player's log was the proof in every case.
 
 - One song below `~/Music` opened its own folder.

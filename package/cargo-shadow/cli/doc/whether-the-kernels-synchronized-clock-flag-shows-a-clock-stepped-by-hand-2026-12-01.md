@@ -1,6 +1,6 @@
 # Whether the kernel's synchronized-clock flag shows a clock stepped by hand
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 Measured on 2026-12-01 on one rented machine,
 by the round that answered the open question of [how a pass tells its own clock](how-a-pass-tells-its-own-clock.md).
 The owner declares anything final.
@@ -1133,19 +1133,19 @@ and a machine with no state folder.
 In all three the tool has nothing to compare with,
 and the flag is all a pass could read.
 
-- **The first pass,
-  on a machine whose clock was stepped by hand since boot:**
+- The first pass,
+  on a machine whose clock was stepped by hand since boot:
   the flag reads unsynchronized (states B and C),
   so a pass that keeps everything when the flag says unsynchronized keeps everything in exactly the state the tool cannot otherwise see.
   This is the state the gate read asked about,
   and the flag does answer it.
-- **The first pass after a reboot:**
+- The first pass after a reboot:
   the flag reads unsynchronized from before any program can run (states A,
   D and E),
   and stays so until a time service syncs (15.1 s into state A's boot) or forever (states D and E).
   So the same reading protects this state too,
   at the cost of keeping everything for the first seconds of every boot even when the boot clock is right.
-- **A machine with no state folder:**
+- A machine with no state folder:
   the same reading holds,
   and it is the only signal such a machine has,
   since no record can be kept there.

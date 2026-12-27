@@ -459,8 +459,7 @@ The GUI can still be launched manually.
 ### The 6-constraint check
 
 - Is it upstream's fault?
-  No. The kernel documents the per-client contract and the
-  non-double-accounting requirement in [drm-usage-stats-rst];
+  No. The kernel documents the per-client contract and the non-double-accounting requirement in [drm-usage-stats-rst];
   the failure is in consumers that aggregate per fd.
 - Can upstream fix it?
   Not applicable:

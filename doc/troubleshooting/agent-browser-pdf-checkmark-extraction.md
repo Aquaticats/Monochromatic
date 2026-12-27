@@ -119,21 +119,21 @@ A search of the agent-browser issue and pull-request tracker for
 `PDF Unicode glyph pdftotext ordering` returned no match.
 No issue or comment is proposed because upstream responsibility is unproven.
 
-1.  **Upstream fault?**
+1.  Upstream fault?
     Not established.
     CDP PDF generation and Poppler extraction are different operations;
     the deciding positioning source has not been traced.
-2.  **Can upstream change it?**
+2.  Can upstream change it?
     Possibly,
     but no specific upstream correction is identified.
-3.  **Supported use case?**
+3.  Supported use case?
     agent-browser exposes PDF generation;
     exact ordering in a separate extractor is not established as its guarantee.
-4.  **Would upstream welcome a contribution?**
+4.  Would upstream welcome a contribution?
     Not assessed because no fault is attributed.
-5.  **Likely fix?**
+5.  Likely fix?
     No maintainer decision about this combined pipeline was found.
-6.  **Minimal compatible upstream fix prototyped?**
+6.  Minimal compatible upstream fix prototyped?
     No. The verified change is in our authored JavaScript source;
     the upstream-fix gate does not activate while constraint 1 fails.
 

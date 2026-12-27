@@ -174,13 +174,13 @@ and the command exits with status 0.
 
 ### Readings that were wrong
 
-- **The client sent `exit` before the answer to `shutdown`.**
+- The client sent `exit` before the answer to `shutdown`.
   `helix-lsp`'s `force_shutdown` does send both back to back,
   but awaiting the answer first gives the same line and status in every run.
-- **Confinement.**
+- Confinement.
   The line appears with the server inside bubblewrap (the IDE's lifecycle check) and outside it (the probe,
   which starts the server directly).
-- **The Node launcher.**
+- The Node launcher.
   A server built from the tagged source and started directly behaves the same.
 
 ## Verification
@@ -251,40 +251,48 @@ as every line a server writes to standard error
 the repository owner kept `shutdown` and `exit` as the way the worker ends this server.
 No other handling is applied:
 
-- **End the server by closing standard input after `shutdown`.**
-  Verified with the probe:
-  status 0,
-  nothing printed.
-  Tradeoff:
-  `helix-lsp` at the pinned revision cannot do it.
-  Its only way to close a server's standard input is to drop the `Client`,
-  and the `Client` kills its child process first:
-  the process handle is created with `kill_on_drop` (`helix-lsp/src/client.rs:238`)
-  and is the field dropped before the sender that keeps standard input open (`helix-lsp/src/client.rs:59`).
-  Using this sequence needs a change in `helix-lsp` or a transport of our own.
-- **Run a server built with the change in "Upstream filing decision".**
-  Verified with the probe against that build.
-  Tradeoff:
-  projects bring their own TypeScript,
-  so the application cannot choose the build.
+### End the server by closing standard input after `shutdown`
+
+Verified with the probe:
+status 0,
+nothing printed.
+Tradeoff:
+`helix-lsp` at the pinned revision cannot do it.
+Its only way to close a server's standard input is to drop the `Client`,
+and the `Client` kills its child process first:
+the process handle is created with `kill_on_drop` (`helix-lsp/src/client.rs:238`)
+and is the field dropped before the sender that keeps standard input open (`helix-lsp/src/client.rs:59`).
+Using this sequence needs a change in `helix-lsp` or a transport of our own.
+
+### Run a server built with the change in "Upstream filing decision"
+
+Verified with the probe against that build.
+Tradeoff:
+projects bring their own TypeScript,
+so the application cannot choose the build.
 
 ## What does not work
 
-- **Waiting for the answer to `shutdown` before `exit`.**
-  Same line,
-  same status.
-- **Sending only `shutdown` and then dropping the client.**
-  Not measured in the application.
-  By the source it replaces a clean exit with `SIGKILL` of the sandbox process for every server,
-  and the server's own exit then depends on what its children do.
-  It is a way to avoid the line by never asking for the exit.
-- **Filtering the line out of the log.**
-  The same text is what the server prints after `SIGTERM` and when its parent-process watchdog stops it
-  (`tsc/cmd/tsgo/lsp.go:101`),
-  so a filter would hide real,
-  unrequested stops.
-  The cleanup rule (`AGENTS.md`,
-  code `CXL`) forbids it.
+### Waiting for the answer to `shutdown` before `exit`
+
+Same line,
+same status.
+
+### Sending only `shutdown` and then dropping the client
+
+Not measured in the application.
+By the source it replaces a clean exit with `SIGKILL` of the sandbox process for every server,
+and the server's own exit then depends on what its children do.
+It is a way to avoid the line by never asking for the exit.
+
+### Filtering the line out of the log
+
+The same text is what the server prints after `SIGTERM` and when its parent-process watchdog stops it
+(`tsc/cmd/tsgo/lsp.go:101`),
+so a filter would hide real,
+unrequested stops.
+The cleanup rule (`AGENTS.md`,
+code `CXL`) forbids it.
 
 ## Upstream filing decision
 

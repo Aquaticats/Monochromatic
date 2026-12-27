@@ -108,26 +108,31 @@ The work is [issue 6361](https://github.com/Aquaticats/Monochromatic/issues/6361
 Asked by the session "Crate release yank and library GitHub alphas" and answered between about 20:45 and 21:34 -05:00
 on the same day.
 
-- **A version that another crate of ours pins:**
-  "Yank all,
-  as built.
-  Us asking for exact version is fine too - what we should do is to update both sides."
-  So nothing is kept back for a pin.
-  The wait command names each crate that still asks for a yanked version,
-  and that crate is released next.
-  Not chosen:
-  keeping a version while the newest release of another crate asks for it.
-- **A release candidate:**
-  "Leave the newest stable (Recommended)".
-  A candidate yanks older candidates and older stable versions,
-  but not the newest stable one;
-  the next stable release yanks that.
-  Not chosen:
-  yanking it too.
-- **The cargo login a yank needs:**
-  "When a release needs it (Recommended)".
-  This computer has none,
-  so the first release that goes to crates.io asks for `cargo login` with a token of the yank scope.
+#### A version that another crate of ours pins
+
+"Yank all,
+as built.
+Us asking for exact version is fine too - what we should do is to update both sides."
+So nothing is kept back for a pin.
+The wait command names each crate that still asks for a yanked version,
+and that crate is released next.
+Not chosen:
+keeping a version while the newest release of another crate asks for it.
+
+#### A release candidate
+
+"Leave the newest stable (Recommended)".
+A candidate yanks older candidates and older stable versions,
+but not the newest stable one;
+the next stable release yanks that.
+Not chosen:
+yanking it too.
+
+#### The cargo login a yank needs
+
+"When a release needs it (Recommended)".
+This computer has none,
+so the first release that goes to crates.io asks for `cargo login` with a token of the yank scope.
 
 ### Libraries get GitHub releases too
 
@@ -142,23 +147,28 @@ and every library here can use the same way.
 
 The session of the music player records these in `package/music-player/design/decisions.md`.
 
-- **The next release:**
-  "After those pieces (Recommended)".
-  It goes out once the four pieces named in the question are on `main` and tested together.
-  The question gave one wrong reason:
-  it said that trials on the owner's Mac need that release,
-  while the release does not sign the Mac app at all.
-  The owner was told so in a later question the same evening.
-- **The place in a song after the phone itself restarts:**
-  "Skip it,
-  say this is something we won't bother to make right or wrong."
-- **Trials with real hardware:**
-  "I don't exactly have wired headphones...but you already did the scenarios in vms,
-  right?
-  If so,
-  good enough,
-  if not,
-  do it."
+### The next release
+
+"After those pieces (Recommended)".
+It goes out once the four pieces named in the question are on `main` and tested together.
+The question gave one wrong reason:
+it said that trials on the owner's Mac need that release,
+while the release does not sign the Mac app at all.
+The owner was told so in a later question the same evening.
+
+### The place in a song after the phone itself restarts
+
+"Skip it,
+say this is something we won't bother to make right or wrong."
+
+### Trials with real hardware
+
+"I don't exactly have wired headphones...but you already did the scenarios in vms,
+right?
+If so,
+good enough,
+if not,
+do it."
 
 ## The 860 drive
 
@@ -194,8 +204,7 @@ against the project's newest version,
 the project's rules and this repository's rules,
 and the owner sees its text before anything is posted.
 Nothing was allowed to be posted by this answer.
-It is about the issues
-[546](https://github.com/Aquaticats/Monochromatic/issues/546),
+It is about the issues [546](https://github.com/Aquaticats/Monochromatic/issues/546),
 [547](https://github.com/Aquaticats/Monochromatic/issues/547),
 [548](https://github.com/Aquaticats/Monochromatic/issues/548),
 [549](https://github.com/Aquaticats/Monochromatic/issues/549),

@@ -82,7 +82,7 @@ It is recorded only so the finished run can be compared against it.
 
 ### Options, ranked
 
--   **Record `decision` and `origin` on the artifact's consolidation slice.**
+-   Record `decision` and `origin` on the artifact's consolidation slice.
     Durable,
     measurable across every future run without a log,
     and it separates the two verdicts for every consumer rather than only for this count.
@@ -92,15 +92,15 @@ It is recorded only so the finished run can be compared against it.
     Note added 2026-12-15T18:31:37-05:00:
     renamed `parseSettledTwoLaneArtifact` on 2026-08-25 in `b6ea1cc518`,
     now in `package/translation-repair/artifact/src/corpus-run/artifact-two-lane-read.ts`.
--   **Split the terminal into two names,
-    one for a deliberate keep and one for a decline.**
+-   Split the terminal into two names,
+    one for a deliberate keep and one for a decline.
     Makes the distinction impossible to miss,
     adds no field,
     and reads correctly at a glance.
     Against it:
     every consumer switching on the terminal moves with it,
     and it still does not say WHICH decline it was.
--   **Log the enum on the keep path.**
+-   Log the enum on the keep path.
     One line,
     and no schema change.
     Against it:

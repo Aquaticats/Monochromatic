@@ -166,8 +166,8 @@ Functional but invasive.
 
 Existing transport options for streaming inference:
 
-- **SSE via fetch (OpenRouter,
-   OpenAI default)**:
+- SSE via fetch (OpenRouter,
+   OpenAI default):
    uses fetch ReadableStream;
    affected.
 - HTTP chunked via fetch:
@@ -212,19 +212,19 @@ not through OpenRouter.
 Already filed.
 Walking the 5 constraints for completeness:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes;
      missing cancel propagation in `FetchTasklet`.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
      PR #27232 implements the fix in roughly the right shape.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes;
      native fetch streaming is an explicit Bun feature.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     The PR closed without merging and issue #17048 was closed as not reproducible on Bun 1.3.13.
     Adding a duplicate report would not advance either.
-5.  **Have we prototyped a minimal fix?**
+5.  Have we prototyped a minimal fix?
     Upstream has a fix prototype already;
      nothing for us to add.
 

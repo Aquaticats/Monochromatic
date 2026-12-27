@@ -2,8 +2,7 @@
 
 /// What:
 ///     `OLD_DEFAULT_EXTENSION` is the default `exe` extension,
-///     `OldAction` and `OldDirection` are
-///     the older action and direction values,
+///     `OldAction` and `OldDirection` are the older action and direction values,
 ///     and `parse_old_watches`,
 ///     `parse_old_meta` and `parse_old_rule_id` read the older watch list and rule description formats.
 /// Why:

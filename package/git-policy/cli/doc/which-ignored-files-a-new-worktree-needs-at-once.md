@@ -3,8 +3,7 @@
 **Written by Claude**.
 Unapproved and non-final.
 Done and checked:
-read the source of `package/git-policy/cli` and of
-`package/fix-packages-after-copying-a-folder/core-rust` on `main`,
+read the source of `package/git-policy/cli` and of `package/fix-packages-after-copying-a-folder/core-rust` on `main`,
 read the repository's own records and the add timing log,
 and took cheap directory and file readings in the main checkout.
 Changed in commits `80e24b59825` and after:
@@ -71,8 +70,7 @@ are the record's own names
    body `add_route_steps.rs:247`).
 6. `zfsFill` (`add_proof_attempts.rs:124`,
    body `add_route_steps.rs:330`),
-   with nested
-   `zfsReadCapture`,
+   with nested `zfsReadCapture`,
    `zfsProof`,
    `zfsLeaveOuts`,
    `zfsPrivateIndex`,
@@ -106,8 +104,7 @@ The external build folders are not in the dataset,
 so they never come with the clone.
 
 The person waits for all seven steps.
-In the add record of 2026-12-25T07:28:04.831Z (`0.6.1-alpha.143`)
-the total was 199,997 ms,
+In the add record of 2026-12-25T07:28:04.831Z (`0.6.1-alpha.143`) the total was 199,997 ms,
 of which `zfsFinish` was 63,621 ms,
 `git ls-files` 39,845 ms,
 `zfsLeaveOuts` 32,216 ms and `git checkout-index` 24,440 ms.
@@ -117,8 +114,7 @@ which is a queued `trash` item;
 the Cargo filling,
 which is a queued `prewarm` item and is not waited for;
 and the pnpm and toolchain relink,
-which is handed over if the service claims its record
-within `HAND_OVER_GREETING_WAIT` (2 s,
+which is handed over if the service claims its record within `HAND_OVER_GREETING_WAIT` (2 s,
 `longest_waits.rs:107`),
 and run inline otherwise.
 In the last 25 ZFS add records every `relinkHandOver` is about 2,000 ms and
@@ -129,8 +125,7 @@ That reading rests on the record and on `package_repair_relink_here.rs:303`.
 Why a ZFS add becomes an ordinary add in the first place:
 the account companion gets `COMPANION_DEADLINE`,
 100 ms (`companion_deadline.rs`),
-and a late answer produces the line at `companion_lines.rs:227`
-naming `THE_FALLBACK_ROUTE`,
+and a late answer produces the line at `companion_lines.rs:227` naming `THE_FALLBACK_ROUTE`,
 "the reflink or ordinary Git route" (`companion_lines.rs:36`).
 
 ### The snapshot rung (btrfs subvolume)
@@ -189,16 +184,14 @@ not a line of this log.
 
 ## Answer 2: the ignored kinds, their size, their first command, and where the copy is made
 
-The complete sizes below are the repository's own measurement of the main checkout's
-ignored state on 2026-11-02
+The complete sizes below are the repository's own measurement of the main checkout's ignored state on 2026-11-02
 (`doc/planning/cli-git-main-worktree-ignored-copy.md`,
 "What the ignored set holds").
 The checkout has changed since,
 so the cheap readings of 2026-12-25 are given beside them.
 No whole tree was walked for this page.
 
-The rules that choose what is copied are `worktree_copy_prune.rs:357` and
-`worktree_copy_selection.rs:263`.
+The rules that choose what is copied are `worktree_copy_prune.rs:357` and `worktree_copy_selection.rs:263`.
 Caches,
 run records,
 stage containers,
@@ -221,8 +214,7 @@ the reflink and Git routes bring it through `copyIgnored`
   Cheap reading on 2026-12-25:
   247 per-package `node_modules` directories,
   root `node_modules` has 15 entries,
-  most of them symlinks into
-  `~/.local/share/pnpm/store/v11/links/...`,
+  most of them symlinks into `~/.local/share/pnpm/store/v11/links/...`,
   and `node_modules/.pnpm` has one entry.
 - First command that needs it:
   any Node or pnpm task in the worktree,
@@ -307,8 +299,7 @@ outside the checkout:
   The largest workspace,
   `package/git-policy/cli.container-tests`,
   had 1,821,483 blocks before filtering;
-  one filtered filling asked
-  20,767 blocks (about 680 MB) in 13.1 s.
+  one filtered filling asked 20,767 blocks (about 680 MB) in 13.1 s.
   Across all workspaces the filtered filling keeps 47,392 blocks,
   about 1.55 GB.
   Source:
@@ -350,8 +341,7 @@ outside the checkout:
   `package/vm-builder/cli/output` 3,783 MiB in 5 entries.
   Cheap reading on 2026-12-25:
   201 package `dist` directories exist;
-  the root `dist` holds
-  only an empty `codegen`.
+  the root `dist` holds only an empty `codegen`.
 - First command that needs it:
   a task that reads a built or generated file,
   such as a built-artifact test or a site build.
@@ -373,8 +363,7 @@ a nested `.cache` is a cache:
   31 top entries,
   160 launcher symlinks under `.cache/chromapm-bin`,
   and two archives `the-rounds-kept-reports-and-the-readers-folders-at-the-handover-2026-12-09.tar.zst`
-  (1,383,271,079 bytes) and
-  `the-coordinating-sessions-scratch-at-the-handover-2026-12-09.tar.zst`
+  (1,383,271,079 bytes) and `the-coordinating-sessions-scratch-at-the-handover-2026-12-09.tar.zst`
   (521,404,403 bytes),
   about 1.9 GB together.
 - First command that needs it:
@@ -383,16 +372,14 @@ a nested `.cache` is a cache:
   including a `pants` task.
 - When the command comes before the file:
   a launcher is missing,
-  or a copied launcher record still names the source checkout's
-  `chromapm.lock.json`,
+  or a copied launcher record still names the source checkout's `chromapm.lock.json`,
   so the worktree runs the source's tool versions
   (`package_repair_toolchain.rs`).
   The relink rebuilds the records with `chromapm install --frozen-lockfile`;
   that step was 32,652 ms of work in the 07:28 ZFS add record.
 - Where the copy is made:
   kept by the prune rule (`nested_cache` is false only at index 0,
-  `worktree_copy_prune.rs:357`)
-  and copied by the same places as installed dependencies.
+  `worktree_copy_prune.rs:357`) and copied by the same places as installed dependencies.
   The launchers are rebuilt by `repair_toolchain_awaiting`
   (`package_repair_toolchain_install.rs:570`).
 
@@ -455,8 +442,7 @@ and `incremental` or `zig-global-cache` below a `target`:
 - Where the copy is made:
   never copied.
   Left out by `skips_path` (`worktree_copy_prune.rs:357`,
-  `CACHE_NAMES` and
-  `TARGET_CACHE_NAMES`);
+  `CACHE_NAMES` and `TARGET_CACHE_NAMES`);
   on the ZFS route set aside to the trash by `zfsLeaveOuts`.
 
 ### Run records and logs
@@ -471,8 +457,7 @@ and `incremental` or `zig-global-cache` below a `target`:
 
 - Size:
   2026-11-02:
-  `node_modules/.monochromatic` 1,012 MiB at the root and 2,458 MiB
-  across per-package trees,
+  `node_modules/.monochromatic` 1,012 MiB at the root and 2,458 MiB across per-package trees,
   `target/verification` 6,007 MiB.
   56 entries were unreadable root-owned log files.
 - First command that needs it:
@@ -481,8 +466,7 @@ and `incremental` or `zig-global-cache` below a `target`:
   nothing is lost;
   later runs write new records.
 - Where the copy is made:
-  never copied (`RUN_RECORD_NAMES` and the record rule in
-  `worktree_copy_prune.rs:357`);
+  never copied (`RUN_RECORD_NAMES` and the record rule in `worktree_copy_prune.rs:357`);
   set aside to the trash on the ZFS route.
 
 ### Other checkouts, stage containers and wrapper trash
@@ -502,8 +486,7 @@ and `.claude/cli-git-trash/<wrapper trash>`:
   a new worktree must never carry another checkout's state.
 - When the command comes before the file:
   not applicable;
-  copying one would make the new
-  worktree a second claimant of the other checkout's Git administration
+  copying one would make the new worktree a second claimant of the other checkout's Git administration
   (`worktree_copy_prune.rs`,
   `worktree_copy_stage_left_out_paths.rs`).
 - Where the copy is made:
@@ -555,16 +538,14 @@ or gives a word:
   but the owner called "agents frequently rebuild everything or declare blocked"
   the worse outcome (owner answers of 2026-12-24).
   The other failure is worse still:
-  a copied tree left in place lets a build trust artifacts
-  naming the source path.
+  a copied tree left in place lets a build trust artifacts naming the source path.
   The add avoids that today by moving the copied state aside
   (`BuildStatePlan::MovedAside`),
   and no clean runs where the build directory is absent.
   If the copy of `target/` is deferred,
   the first command must either wait on a marker
   until the folder lands,
-  or print a line saying it is compiling because the folder
-  has not arrived.
+  or print a line saying it is compiling because the folder has not arrived.
   Nothing does either today.
 - The host Cargo build directory has the same gap in a lighter form:
   a build that starts before the queued filling arrives compiles the dependencies itself,
@@ -578,110 +559,117 @@ or gives a word:
 
 ### What exists already
 
-- **A durable queue that outlives the terminal and a restart.**
-  Every service job is a record under `<common-dir>/monochromatic-git-policy-cli/work`
-  with the states `pending`,
-  `claimed`,
-  `done` and `failed`
-  (`work_item_record.rs:43`,
-  `work_item_state_directories_and_claim_names.rs:33`).
-  In this checkout on 2026-12-25 the directory holds 438 pending,
-  11 claimed
-  and 53,761 done records,
-  which shows it survives and is drained by the commit service.
-- **Kinds of work and an order.**
-  `WorkKind` names review,
-  push,
-  maintenance,
-  trash,
-  prewarm,
-  relink,
-  subvolume delete,
-  snapshot ahead and landed sweep (`work_item_kinds_and_their_names.rs`).
-  One drain round runs them in this order
-  (`service_work_drain_pending_claims.rs`):
-  pushes,
-  then snapshot ahead (`:251`),
-  then upkeep,
-  then relink (`:281`),
-  then prewarm (`:308`),
-  then review,
-  then subvolume deletes and sweeps (`:365`),
-  then trash last (`:385`).
-  Width is up to four items at once per work directory (`service_work_items_side_by_side.rs`),
-  and one round starts at most 30 s of housekeeping (`HOUSEKEEPING_OF_ONE_ROUND`,
-  `housekeeping_of_one_round.rs:61`).
-- **The durable records of the ignored copy.**
-  The add writes a stage claim and the owed-copy record before real Git runs
-  (`claim_stage_for_creation`,
-  `worktree_copy_stage_claim.rs:415`,
-  `worktree_copy_creation_settlement.rs`).
-  A journal names a staging that is part way through
-  (`worktree_copy_journal.rs:69`,
-  root `<common>/monochromatic-git-policy-cli-worktree-copy/v1`).
-  An unfilled record names a worktree that got no copy or part of one
-  (`remember_unfilled`,
-  `worktree_copy_unfilled_record.rs:53`).
-  Every wrapper command run in that worktree first runs recovery
-  (`recover_pending_worktree_copies`,
-  `worktree_copy_recovery.rs:443`,
-  called at `worktree_copy_settles_one_invocation.rs:184`).
-- **The copy an interrupted add still owes.**
-  `finish_owed_worktree_copies` (`worktree_copy_owed_copy.rs:100`) makes it,
-  when the add's owner is dead and a command runs in the worktree that lost the copy.
-  It is bounded by `OWED_COPY_CEILING`,
-  six minutes (`worktree_copy_ceiling.rs`),
-  prints a finishing line,
-  a finished line or a still-owed line
-  (`worktree_copy_owed_copy_notices.rs`),
-  and turns a copy that cannot finish
-  into the durable unfilled record.
-  A command in another worktree never makes it.
-- **The build folder filling and the relink as service work.**
-  `package_repair_prewarm.rs` and `package_repair_prewarm_job.rs` fill
-  `~/.cargo/build` directories in the service;
-  `package_repair_relink.rs` and `package_repair_relink_job.rs` relink pnpm and the toolchain.
-  Both prove the directory is still this repository's registration before each step
-  (`package_repair_relink_job_worktree_proof.rs`,
-  `package_repair_prewarm_job.rs`),
-  so a removed worktree is left alone and its folder is not put back.
-- **`git worktree remove` while records wait.**
-  A removal proves the worktree clean and renames its subvolume out of the way,
-  then queues a `subvolume-delete` or a Git removal item
-  (`worktree_remove_hand_over.rs`,
-  `worktree_remove_hand_over_queue_and_wake.rs`,
-  `worktree_remove_hand_over_service_removal.rs`).
-  It refuses when a conversion journal lies beside the worktree
-  (`worktree_remove_reports.rs:130`).
+#### A durable queue that outlives the terminal and a restart
+
+Every service job is a record under `<common-dir>/monochromatic-git-policy-cli/work` with the states `pending`,
+`claimed`,
+`done` and `failed`
+(`work_item_record.rs:43`,
+`work_item_state_directories_and_claim_names.rs:33`).
+In this checkout on 2026-12-25 the directory holds 438 pending,
+11 claimed
+and 53,761 done records,
+which shows it survives and is drained by the commit service.
+
+#### Kinds of work and an order
+
+`WorkKind` names review,
+push,
+maintenance,
+trash,
+prewarm,
+relink,
+subvolume delete,
+snapshot ahead and landed sweep (`work_item_kinds_and_their_names.rs`).
+One drain round runs them in this order
+(`service_work_drain_pending_claims.rs`):
+pushes,
+then snapshot ahead (`:251`),
+then upkeep,
+then relink (`:281`),
+then prewarm (`:308`),
+then review,
+then subvolume deletes and sweeps (`:365`),
+then trash last (`:385`).
+Width is up to four items at once per work directory (`service_work_items_side_by_side.rs`),
+and one round starts at most 30 s of housekeeping (`HOUSEKEEPING_OF_ONE_ROUND`,
+`housekeeping_of_one_round.rs:61`).
+
+#### The durable records of the ignored copy
+
+The add writes a stage claim and the owed-copy record before real Git runs
+(`claim_stage_for_creation`,
+`worktree_copy_stage_claim.rs:415`,
+`worktree_copy_creation_settlement.rs`).
+A journal names a staging that is part way through
+(`worktree_copy_journal.rs:69`,
+root `<common>/monochromatic-git-policy-cli-worktree-copy/v1`).
+An unfilled record names a worktree that got no copy or part of one
+(`remember_unfilled`,
+`worktree_copy_unfilled_record.rs:53`).
+Every wrapper command run in that worktree first runs recovery
+(`recover_pending_worktree_copies`,
+`worktree_copy_recovery.rs:443`,
+called at `worktree_copy_settles_one_invocation.rs:184`).
+
+#### The copy an interrupted add still owes
+
+`finish_owed_worktree_copies` (`worktree_copy_owed_copy.rs:100`) makes it,
+when the add's owner is dead and a command runs in the worktree that lost the copy.
+It is bounded by `OWED_COPY_CEILING`,
+six minutes (`worktree_copy_ceiling.rs`),
+prints a finishing line,
+a finished line or a still-owed line
+(`worktree_copy_owed_copy_notices.rs`),
+and turns a copy that cannot finish into the durable unfilled record.
+A command in another worktree never makes it.
+
+#### The build folder filling and the relink as service work
+
+`package_repair_prewarm.rs` and `package_repair_prewarm_job.rs` fill `~/.cargo/build` directories in the service;
+`package_repair_relink.rs` and `package_repair_relink_job.rs` relink pnpm and the toolchain.
+Both prove the directory is still this repository's registration before each step
+(`package_repair_relink_job_worktree_proof.rs`,
+`package_repair_prewarm_job.rs`),
+so a removed worktree is left alone and its folder is not put back.
+
+#### `git worktree remove` while records wait
+
+A removal proves the worktree clean and renames its subvolume out of the way,
+then queues a `subvolume-delete` or a Git removal item
+(`worktree_remove_hand_over.rs`,
+`worktree_remove_hand_over_queue_and_wake.rs`,
+`worktree_remove_hand_over_service_removal.rs`).
+It refuses when a conversion journal lies beside the worktree
+(`worktree_remove_reports.rs:130`).
 
 ### What is missing
 
-- **A service work kind for the deferred ignored groups.**
+- A service work kind for the deferred ignored groups.
   `WorkKind` has no kind for "copy the rest of the ignored state".
   The existing owed copy is made by the first command in that worktree,
   only when the add's owner is dead,
   in that command's foreground under a six-minute ceiling.
   It is not a queued item and it does not distinguish groups.
-- **A written split of the selection into groups.**
+- A written split of the selection into groups.
   `read_ignored_roots` selects the whole ignored listing in one pass,
   and `skips_path` is one rule.
   Nothing names an at-once group and a later group,
   or an order among the groups.
-- **A wait or a word for a build that starts before a later group.**
+- A wait or a word for a build that starts before a later group.
   No marker makes the first build wait for a filled folder,
   and no line tells the person the build is compiling because the filling has not arrived.
   The prewarm job today drops its staged copy when a build won the destination,
   without a line.
-- **A pace that does not fill the disk.**
+- A pace that does not fill the disk.
   The service has a width of four and a 30 s round start slice,
-  which bound time and
-  concurrency,
+  which bound time and concurrency,
   not bytes.
   No free-space reading or rate limit exists in the service.
   The copy's own bound is `CopyCeiling`,
   a time bound.
   `statvfs` is used only for folder identity and migration preflight.
-- **A line that says when it is done.**
+- A line that says when it is done.
   The add prints one line naming where progress shows:
   `<common>/monochromatic-git-policy-cli/work/{pending,claimed,done,failed}` and the service's
   journal (`package_repair_cargo_hand_over.rs`).
@@ -690,7 +678,7 @@ or gives a word:
   `service_work_drain_waves_of_one_kind.rs`) but not for a prewarm.
   Nothing prints a line to the person who ran the add when a deferred copy finishes;
   only the owed-copy pass prints its finished line.
-- **Removal handling for a queued or running deferred copy.**
+- Removal handling for a queued or running deferred copy.
   Removal today only knows the other kinds.
   A copy kind would need the same registration proof before each group,
   and the removal of the copy's stage and journal when the worktree is gone,
@@ -698,7 +686,7 @@ or gives a word:
 
 ## Answer 5: pieces of work of at most an hour each, in order, with what each shows
 
-1. **Write the group split in the copy source.**
+1. Write the group split in the copy source.
    Add one list in `worktree_copy_selection.rs` (or beside `worktree_copy_prune.rs`)
    naming the at-once groups and the later groups,
    each with its reason.
@@ -707,39 +695,32 @@ or gives a word:
    as the list says,
    and caches,
    run records and other checkouts stay left out.
-2. **Add the deferred copy as a service work item.**
+2. Add the deferred copy as a service work item.
    Add a `WorkKind` and a record carrying the worktree,
    the source and the groups not copied yet,
    written before the add returns.
-   Place it after relink and prewarm and before trash
-   in `service_work_drain_pending_claims.rs`.
+   Place it after relink and prewarm and before trash in `service_work_drain_pending_claims.rs`.
    Show:
    the record is in `work/pending` after a killed terminal and a service restart,
    the add still returns,
    and the drain starts it after relink and prewarm and before trash.
-3. **Copy the at-once groups inside the add and queue the later ones.**
+3. Copy the at-once groups inside the add and queue the later ones.
    On the Git route,
    `copyIgnored` selects only group 1 and writes the record for the rest;
    on the reflink rung the same;
    on the ZFS route,
-   leave-outs stay as they are and
-   the fill of the external build folders is queued where it is not already.
+   leave-outs stay as they are and the fill of the external build folders is queued where it is not already.
    Show:
    the add returns after group 1,
-   the add record's `copyIgnored` falls to the
-   smaller selection,
+   the add record's `copyIgnored` falls to the smaller selection,
    a first Node command in the worktree works,
-   and one pending record
-   stands for group 2.
-4. **Make the first command before a later group right.**
+   and one pending record stands for group 2.
+4. Make the first command before a later group right.
    Add a per-worktree marker carrying the queued groups.
-   Either the first Cargo or build
-   command waits on it,
+   Either the first Cargo or build command waits on it,
    bounded,
-   or prints one line saying it is compiling itself because
-   the folder has not arrived.
-   The prewarm job uses the same marker so it does not drop
-   its staging copy silently when a build won.
+   or prints one line saying it is compiling itself because the folder has not arrived.
+   The prewarm job uses the same marker so it does not drop its staging copy silently when a build won.
    Show:
    a test that starts a build immediately after the add returns gets a right result,
    either by waiting and then using the filled folder,
@@ -748,25 +729,23 @@ or gives a word:
    no failure,
    and a build that arrives first keeps its own folder
    as it does today.
-5. **Pace the service's copy and print its end.**
+5. Pace the service's copy and print its end.
    Read free space before each group,
    pause and requeue the record when it is below a bound,
    and write one line when the copy finishes,
    with a `done` record a later command prints.
    Show:
-   on a fixture filesystem (or an injected free-space answer) the copy pauses below the
-   bound,
+   on a fixture filesystem (or an injected free-space answer) the copy pauses below the bound,
    resumes when asked,
    and writes the done record and the line;
    a later command in the worktree prints it once.
-6. **Handle `git worktree remove` while a copy waits or runs.**
+6. Handle `git worktree remove` while a copy waits or runs.
    Prove the directory is still this repository's registration before each group,
    as relink and prewarm do;
    when it is gone,
    drop the record and remove the stage and journal.
    Show:
-   removal while the record is pending and removal while a group is being copied
-   leave no worktree folder,
+   removal while the record is pending and removal while a group is being copied leave no worktree folder,
    no stage,
    no journal and no pending record,
    and the service puts no folder back.
@@ -777,8 +756,7 @@ or gives a word:
   producer source at the paths and lines quoted,
   read on `main`.
 - Durations of ZFS and Git adds:
-  records of `.git/monochromatic-git-policy-cli-worktree-add-timing.jsonl`
-  read on 2026-12-25;
+  records of `.git/monochromatic-git-policy-cli-worktree-add-timing.jsonl` read on 2026-12-25;
   the two `copyIgnored` records and the 07:28:04.831Z ZFS record.
 - The 2,695 s copy:
   the issue text of [issue 7309](https://github.com/Aquaticats/Monochromatic/issues/7309),
@@ -793,7 +771,6 @@ or gives a word:
   `stat` and `wc` on named folders only;
   no tree was walked.
 - What a build does before a repair step:
-  the probes recorded on 2026-11-12 in
-  `doc/planning/cli-git-worktree-add-package-repair-off-the-waiting-path.md`.
+  the probes recorded on 2026-11-12 in `doc/planning/cli-git-worktree-add-package-repair-off-the-waiting-path.md`.
 - Queue order and limits:
   producer source in `service_work_drain_pending_claims.rs` and `housekeeping_of_one_round.rs`.

@@ -234,8 +234,7 @@ a `*` matches only existing folders.
 What this computer allows is kept in the person's state folder,
 `${XDG_STATE_HOME:-$HOME/.local/state}/monochromatic-dev/allowed-lists`.
 For a checkout whose physical path is `/home/me/project`,
-its allowed copy is the file
-`.../allowed-lists/home/me/project/list`.
+its allowed copy is the file `.../allowed-lists/home/me/project/list`.
 The physical path of the checkout is laid out as folders below `allowed-lists`,
 with its leading `/` left out,
 and the file inside that folder is named `list`.
@@ -298,8 +297,7 @@ or `.cache/path.fish`,
 the files `file-enforcer` no longer writes,
 and says that the line is no longer needed.
 
-The hook walks up from the current folder to the nearest folder that holds
-`.chromapm/environment.list`,
+The hook walks up from the current folder to the nearest folder that holds `.chromapm/environment.list`,
 and stops at a folder holding `.git`.
 So a worktree inside a checkout uses its own list,
 and the outer checkout's list does not apply inside it.
@@ -323,8 +321,7 @@ and nothing outside the record is taken away.
 `cd project && command`,
 `pushd` and `popd` work in all four shells,
 and the next command after `chromapm allow`,
-`chromapm forbid` or `chromapm install` sees the change
-without another `cd`.
+`chromapm forbid` or `chromapm install` sees the change without another `cd`.
 The hook works with `set -e`,
 `set -u` and `pipefail` in bash,
 keeps a person's own `PROMPT_COMMAND`,
@@ -635,8 +632,7 @@ or a Java major line such as `21`).
   a setuid or setgid mode,
   a truncated member and a package with more than one `data.tar` are refused.
   The `session-manager-plugin@latest` request reads Amazon's
-  `latest/VERSION` file and hashes the `ubuntu_64bit` and `ubuntu_arm64` packages
-  the plugin documentation names.
+  `latest/VERSION` file and hashes the `ubuntu_64bit` and `ubuntu_arm64` packages the plugin documentation names.
 - A `cargo-binstall` row's `options` settle how its crate is built when no prebuilt archive fits
   and the run was given `--compile-on-this-computer`.
   `cargoFeatures` names the features to activate,
@@ -1956,8 +1952,7 @@ and only after the new version's install finished.
 Several checkouts share one toolchain root and can lock different versions.
 The link never moves back to an older version while the newer one it leads to is there.
 A link that leads nowhere is moved to the version that was just installed.
-So a checkout whose lock pins an older version still declares that older version in its own
-`.cache/chromapm.env.json`,
+So a checkout whose lock pins an older version still declares that older version in its own `.cache/chromapm.env.json`,
 while the shared `current` link can keep leading to the newer version another checkout installed.
 A directory or ordinary file already named `current` that chromapm did not make stays,
 and that `install` prints one warning line naming it.
@@ -2395,8 +2390,7 @@ Without it:
   `go`,
   `make`,
   `cmake`,
-  `ninja` and the other
-  compilers and build tools named in `src/toolchain/the_folder_that_refuses_compilers.rs`
+  `ninja` and the other compilers and build tools named in `src/toolchain/the_folder_that_refuses_compilers.rs`
   each write one line naming the refused program and exit 127,
   and sets `CC`,
   `CXX`,
@@ -2407,8 +2401,7 @@ Without it:
   `GO`,
   `MAKE`,
   `CMAKE`,
-  `NINJA` and the rest of that
-  module's compiler variables to those stand-ins.
+  `NINJA` and the rest of that module's compiler variables to those stand-ins.
   uv 0.14.0's isolated build environment inherits the process's own `PATH`
   (`crates/uv-build-frontend/src/lib.rs` reads `env::var_os(EnvVars::PATH)` into `modified_path` and sets it on the
   backend with `.env(EnvVars::PATH, modified_path)` in `PythonRunner::run_script`,

@@ -84,8 +84,7 @@ which expands every `files` generator into one target per matched file
 ```
 
 The line that lists the files is `path_globs_to_paths`,
-reached through [the file generator rule][generate-file-targets] and
-[`resolve_source_paths`][resolve-source-paths]:
+reached through [the file generator rule][generate-file-targets] and [`resolve_source_paths`][resolve-source-paths]:
 
 ```python
 # src/python/pants/engine/internals/graph.py (release_2.34.0, lines 1518-1525)
@@ -143,8 +142,7 @@ and the line that raises is in Rust
   so any listed file of `dist/final/neutral` or `dist/client` could be missing.
   The CI failure was this one.
 - All three shared configurations now rename each file into place
-  (`package/config/rolldown/src/output-renamed-into-place.ts`)
-  and then remove what the build did not make,
+  (`package/config/rolldown/src/output-renamed-into-place.ts`) and then remove what the build did not make,
   so a file the build still makes is never missing,
   and a file it no longer makes,
   such as a chunk whose hashed name changed with the sources,
@@ -553,8 +551,7 @@ Searches of `pantsbuild/pants` issues and pull requests on 2026-12-24
 `files target generated concurrently execution_dependencies deleted`,
 `Filesystem changed during run InvalidFieldException`,
 `file deleted between listing and hydration`,
-`workspace environment build output race files target`)
-found no report of this.
+`workspace environment build output race files target`) found no report of this.
 
 1. Is it upstream's fault:
    not clearly.
@@ -568,8 +565,7 @@ found no report of this.
 4. Would the project welcome our filing:
    no.
    Its contribution page says issues,
-   discussions and pull request descriptions
-   ["must be composed by a human"][llm-notice].
+   discussions and pull request descriptions ["must be composed by a human"][llm-notice].
 5. Will they likely fix it:
    unknown.
 6. Prototype:

@@ -182,8 +182,7 @@ pub(crate) fn start(
 
 /// What:
 ///     `program` described with its arguments,
-///     without the permission to take the focus that this process was started
-///     with.
+///     without the permission to take the focus that this process was started with.
 ///     `Command` is the description of a program before it starts.
 /// Why:
 ///     The permission went into the request and the picker's window used it.

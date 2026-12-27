@@ -207,21 +207,21 @@ No such fixture is needed to confirm the owner's completed recovery again.
 
 ## Upstream filing decision
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No. The installed source implements the documented legacy compatibility decision.
     My AppArmor test created the path that triggered it.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     The behavior is intentional and tracked in Bug 259356.
     No Firefox code change is needed to restore this installation.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Mozilla supports both new XDG setups and existing legacy layouts.
     It does not promise correct selection when a test creates a competing real profile root.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not evaluated because there is no new upstream defect to report.
     No contribution-policy claim is made.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     No new fix request is recommended for this locally triggered state.
-6.  **Have we prototyped a compatible fix?**
+6.  Have we prototyped a compatible fix?
     The non-destructive rename restored all three real channels without modifying Firefox or its profiles.
 
 No upstream issue or additive comment is recommended.

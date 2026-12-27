@@ -353,14 +353,14 @@ impl WorkHandlers for GitHandlers {
         &self,
         item: &WorkItem,
     ) -> Verdict {
-        return super::service_work_worktree_upkeep::maintenance(self, item);
+        return super::service_work_maintenance::maintenance(self, item);
     }
 
     fn maintenance_awaiting<'a>(
         &'a self,
         item: &'a WorkItem,
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
-        return super::service_work_worktree_upkeep::maintenance_awaiting(self, item);
+        return super::service_work_maintenance::maintenance_awaiting(self, item);
     }
 
     fn review(

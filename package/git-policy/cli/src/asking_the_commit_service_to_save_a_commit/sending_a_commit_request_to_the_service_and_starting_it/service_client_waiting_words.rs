@@ -153,10 +153,8 @@ pub(crate) fn say_the_write_it_is_inside(
 /// What:
 ///  Writes,
 ///  once the wait has lasted twice the notice wait and then once in each notice wait,
-///  and never more often than once in
-///  each silence bound,
-///  that the commit is still
-///  waited for.
+///  and never more often than once in each silence bound,
+///  that the commit is still waited for.
 ///  `&mut dyn Write` lends any writer,
 ///  and `&mut Option<Instant>` lends the time of the last such line so it can be moved on.
 /// Why:

@@ -12,8 +12,7 @@
 
 /// What:
 ///     `OsString` is the standard library's owned file-system string,
-///     holding text the platform allows
-///     in a file name;
+///     holding text the platform allows in a file name;
 ///     its siblings `String` and `&str` require valid Unicode text.
 /// Why:
 ///     The temporary file beside the journal is named by taking the target's `OsString` file name

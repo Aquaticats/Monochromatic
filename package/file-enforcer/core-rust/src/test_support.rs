@@ -384,8 +384,7 @@ static WATCH_STEP_COUNTS: Mutex<Vec<(String, usize)>> = Mutex::new(Vec::new());
 /// What:
 ///  Hold a named watch step for a test-only number of milliseconds.
 /// Why:
-///  A slow machine can be simulated by sleeping at one chosen step
-///  instead of loading the machine;
+///  A slow machine can be simulated by sleeping at one chosen step instead of loading the machine;
 ///  with no delay variable set this returns at once.
 ///
 /// In TS you'd write (pseudocode):

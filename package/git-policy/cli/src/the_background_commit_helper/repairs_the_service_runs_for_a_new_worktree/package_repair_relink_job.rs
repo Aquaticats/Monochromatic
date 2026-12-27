@@ -57,8 +57,7 @@ const TAG: &str = "packageRepairRelinkJob";
 ///  Leave the relink whole and pending while the worktree's clone is not mounted.
 /// Why:
 ///  The tools rewrite link layouts inside the worktree,
-///  and the bare folder below an unmounted
-///  clone is not the worktree.
+///  and the bare folder below an unmounted clone is not the worktree.
 fn waiting_for_the_mount(root: &std::path::Path) -> Option<Verdict> {
     let line: String = wait_line_before_a_service_write(root)?;
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log(line.as_str());

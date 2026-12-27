@@ -13,7 +13,7 @@
 //!  "Amendment:
 //!  a filling leaves out what a new worktree cannot use").
 //!
-//!  **Cargo's own clean stays the last word.**
+//!  Cargo's own clean stays the last word.
 //!  The filter only leaves out what it surely knows by name:
 //!  a folder is judged only inside a folder that holds Cargo's lock of a profile,
 //!  and `cargo clean --package` still runs on the copy.

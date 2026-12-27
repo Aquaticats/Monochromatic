@@ -130,8 +130,7 @@ impl std::error::Error for RulesListError {}
 ///  keeping a leading `..` and any root or prefix.
 ///  Why:
 ///  two spellings of the same file (`foo` and `./foo`,
-///  or `conf/rules.txt` and `conf/../conf/rules.txt`)
-///  must compare equal before any file is read,
+///  or `conf/rules.txt` and `conf/../conf/rules.txt`) must compare equal before any file is read,
 ///  as the grammar promises.
 ///
 /// In TS you'd write (pseudocode):
@@ -197,8 +196,7 @@ pub(crate) fn default_rules_path(repository_root: Option<&std::path::Path>) -> s
 ///  This repository keeps its rules in a committed shared appendix and an optional
 ///  gitignored local appendix instead of a root `forbidden-strings.local.txt`.
 ///  When the shared appendix exists,
-///  the scanner loads both appendixes without any
-///  environment variable;
+///  the scanner loads both appendixes without any environment variable;
 ///  otherwise it keeps the historical single-file default.
 ///
 /// In TS you'd write (pseudocode):
@@ -238,8 +236,7 @@ pub(crate) fn default_rules_entries(
     }];
 }
 
-/// Resolves relative rules-list entries against the repository root when the
-/// process runs inside a repository,
+/// Resolves relative rules-list entries against the repository root when the process runs inside a repository,
 /// and refuses two entries that name one file under different spellings.
 ///
 /// Absolute entries and standalone runs keep their paths as written,

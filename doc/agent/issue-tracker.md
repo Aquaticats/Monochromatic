@@ -5,10 +5,10 @@ Use the `gh` CLI for all operations.
 
 ## Conventions
 
-- **Create an issue**:
+- Create an issue:
    `gh issue create --title "..." --body "..."`.
    Use a heredoc for multi-line bodies.
-- **Read an issue**:
+- Read an issue:
    `gh issue view <number> --json number,title,state,labels,body,comments`,
    filtering by `jq`.
    When its output is not a terminal,
@@ -18,19 +18,19 @@ Use the `gh` CLI for all operations.
    (`gh` 2.105.0,
    seen 2026-11-27);
    the `--json` form carries the body and the comments in one answer.
-- **List issues**:
+- List issues:
    `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'`
 with appropriate `--label` and `--state` filters.
    With `--search` or `--label`,
    use the repository's present name:
    under a former one the list is empty and `gh` exits 0
    ([why](../troubleshooting/gh-issue-list-with-search-or-label-is-empty-under-a-renamed-owner.md)).
-- **Comment on an issue**:
+- Comment on an issue:
    `gh issue comment <number> --body "..."`
-- **Apply / remove labels**:
+- Apply / remove labels:
    `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - Follow the [resolution workflow](#resolution-workflow) before closing an issue.
-- **Mark blocked work**:
+- Mark blocked work:
    an issue that waits on something carries a `blockedBy:<specific>` label,
    created when it does not exist yet;
    `doc/agent/triage-labels.md`,

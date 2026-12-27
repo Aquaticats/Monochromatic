@@ -41,8 +41,7 @@ The finished standalone template was
   pnpm 2.5 seconds,
   cargo-nextest 1.6 seconds.
 
-The visible install log kept in scratch `keep/windows-bake-2.log` shows the
-step markers and tool `--version` output.
+The visible install log kept in scratch `keep/windows-bake-2.log` shows the step markers and tool `--version` output.
 
 ## Bake the Desktop Experience layer
 
@@ -76,11 +75,9 @@ The visible install log is in scratch `keep/windows-desktop-bake.log`.
 
 ## Guest verification
 
-The Server Core baked template booted a real Windows guest through
-`mvm --backend libvirt run --image windows`.
+The Server Core baked template booted a real Windows guest through `mvm --backend libvirt run --image windows`.
 
-- The marker at `C:\mvm-dev-tools\manifest` listed the digest and every
-  release:
+- The marker at `C:\mvm-dev-tools\manifest` listed the digest and every release:
   Rust `nightly-2026-12-22`,
   components `clippy rust-src llvm-tools rustc-dev rustfmt`,
   rustup 1.29.3,
@@ -109,16 +106,13 @@ The Server Core baked template booted a real Windows guest through
   its binary ran and printed `hello from windows-gnu`,
   and `cargo nextest run --target x86_64-pc-windows-gnu` ran one test and passed.
 - The Desktop Experience baked template also booted,
-  showed the same marker and
-  machine `Path` entries,
+  showed the same marker and machine `Path` entries,
   had the `user` account enabled,
-  and printed every
-  tool version above.
+  and printed every tool version above.
 
 ## Time from `mvm run` to the first command
 
-A small `Write-Output` command was run through
-`mvm --backend libvirt run --image <image>` twice in alternating order,
+A small `Write-Output` command was run through `mvm --backend libvirt run --image <image>` twice in alternating order,
 while other guests ran on the host.
 The time is from starting the CLI to the marker line arriving on stdout.
 
@@ -135,34 +129,29 @@ both boot to the first command in the same tens of seconds.
 ## Guard checks
 
 Each new guard test was shown failing when its guard was removed,
-one at a
-time,
+one at a time,
 with the source restored afterward.
 The failure logs are in scratch `keep/guard-*.log`.
 
-- Removing `exit 0` from the marker early-exit block made the recipe test fail
-  on the missing early exit.
+- Removing `exit 0` from the marker early-exit block made the recipe test fail on the missing early exit.
 - Removing the plain template's name and size from the recipe digest made the
   digest test fail because a different template kept the same digest.
 - Removing the cached-digest branch in `ensureWindowsDevToolsTemplate` made the
   bake test fail because a second create baked a new template.
-- Removing the old-template removal call made the bake test fail because the
-  old digest template stayed.
+- Removing the old-template removal call made the bake test fail because the old digest template stayed.
 - Removing the overlay cleanup before old-template removal made the bake test
   fail because the unreadable overlay kept every old template.
 - Removing the failed-install throw made the failure test fail because the
   bake published a template instead of throwing.
 - Removing the unchanged-digest branch in `refreshWindowsDevToolsTemplate`
   made the update test fail because update replaced the cached template.
-- Removing the no-lock fallback made the bake test fail with the
-  `NO_LOCK_ROOT` symbol reaching the lock reader.
+- Removing the no-lock fallback made the bake test fail with the `NO_LOCK_ROOT` symbol reaching the lock reader.
 
 ## Automated checks
 
 `pants --no-pantsd export-codegen //package/mvm/cli:lint.types
 //package/mvm/cli:lint.oxlint //package/mvm/cli:test.unit` passed with zero
 lint warnings and errors and all package unit tests passing,
-including the new
-recipe,
+including the new recipe,
 bake,
 update and plain desktop cases.

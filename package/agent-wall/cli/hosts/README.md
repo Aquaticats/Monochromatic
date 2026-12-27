@@ -37,7 +37,7 @@ merge the `agent-wall` group from [the hook file](agy/hooks.json) into `~/.gemin
 Keep existing groups.
 Use `/hooks` to inspect the active hooks.
 
-**An idle Antigravity CLI session can have pending mentions.**
+An idle Antigravity CLI session can have pending mentions.
 The adapter checks for notices when the agent runs.
 A direct mention can wait until the next model call.
 The [native hooks](https://antigravity.google/docs/hooks/#supported-events) run during a conversation's execution.

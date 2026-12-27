@@ -39,8 +39,8 @@ a retry can walk into the same trip again rather than clearing it.
 ### Options
 
 A.
-**Leave both constants at 600000,
-effectively disabled.**
+Leave both constants at 600000,
+effectively disabled.
 (Current state,
 landed in `#121`.)
     -   For:
@@ -55,10 +55,10 @@ new median says most of that wait is now abnormal,
 and the idle guard exists specifically to notice silence faster than the deadline does.
 
 B.
-**Arm `STREAM_FIRST_BYTE_MS` (and `STREAM_IDLE_MS`) at a value grounded only in the CURRENT traffic,
+Arm `STREAM_FIRST_BYTE_MS` (and `STREAM_IDLE_MS`) at a value grounded only in the CURRENT traffic,
 past its observed maxima (183755 ms firstByte,
 124992 ms gap),
-setting aside the older RUN 014 regime as no longer representative.**
+setting aside the older RUN 014 regime as no longer representative.
     -   For:
 meaningfully faster than 360000 ms at catching a dead call,
 and grounded in the largest,
@@ -79,8 +79,8 @@ but it is not free:
 each one re-buys a whole exchange.
 
 C.
-**Arm both constants just under the deadline,
-clearing every regime on record with minimal margin (roughly 350000).**
+Arm both constants just under the deadline,
+clearing every regime on record with minimal margin (roughly 350000).
     -   For:
 technically active and carries none of option B's regime risk,
 since it clears even RUN 014's uncensored maximum.

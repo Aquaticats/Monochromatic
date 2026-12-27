@@ -6,15 +6,15 @@ They differ in what lands in `node_modules` after the install.
 
 ## Two homes, four outcomes
 
-1. **Generic substitution stub on disk**:
+1. Generic substitution stub on disk:
     edit the policy table in `.pnpmfile.policies.json` at the repo root.
    The `readPackage` hook in `.pnpmfile.mjs` reads that table
    and replaces every dependency entry pointing at the blocked package with a workspace stub.
    Two stub kinds exist:
     throwing and silent.
 
-2. **Nothing on disk,
-    or an API-compatible shim on disk**:
+2. Nothing on disk,
+    or an API-compatible shim on disk:
     edit the `overrides` block in `pnpm-workspace.yaml`.
    pnpm's native `"name": "-"` primitive removes the package from the resolved graph entirely.
    The same block also accepts `link:package/pnpm-override/shim-<name>` to substitute the package with a workspace shim that

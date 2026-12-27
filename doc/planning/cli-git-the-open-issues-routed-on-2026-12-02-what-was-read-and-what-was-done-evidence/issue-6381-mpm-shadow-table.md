@@ -109,7 +109,7 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
   and no test of the crate drives a process holding a version.
   The issue records the effect on `main`:
   `a version a process works inside is deleted`.
-- **State:**
+- State:
   `ABSENT`.
 
 ## Rule 2: the removal's three limits
@@ -154,7 +154,7 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
 - Control on `main`:
   none,
   because there is no bound to assert.
-- **State:**
+- State:
   `ABSENT`.
 
 ## Rule 3: the newest two version names plus every pin
@@ -225,7 +225,7 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
   because there is no retention to assert;
   the nearest is `a_third_party_version_survives_only_when_some_lock_names_it`,
   `package/mpm-shadow/cli/src/toolchain/prune_cargo_tests.rs:66`.
-- **State:**
+- State:
   `DIFFERS`.
 - What differs,
   in one sentence:
@@ -294,7 +294,7 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
   ```
   No control on `main` drives a bad row:
   the two above are about a lock that cannot be read through and a file that is not JSON.
-- **State:**
+- State:
   `APPLIED` for a bad row (the code refuses and names the file and the row),
   with the gap that the rule's own case has no control.
   One shape is not read as damage:
@@ -336,7 +336,7 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
   ```
 - Control on `main`:
   none.
-- **State:**
+- State:
   `ABSENT`.
 - Note:
   this rule has no consumer on `main` yet,
@@ -383,7 +383,7 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
   The nearest is `an_unfinished_managed_install_behind_current_is_not_a_managed_copy`,
   `package/mpm-shadow/cli/src/toolchain/old_copies_tests.rs:404`,
   which asks a different question.
-- **State:**
+- State:
   `ABSENT`.
 - What happens instead:
   a start runs whatever file stands under `current`,
@@ -435,7 +435,7 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
   and `a_copy_that_finishes_while_the_locks_are_read_is_not_in_the_plan`,
   `package/mpm-shadow/cli/src/toolchain/the_version_directories_under_the_toolchain_root_tests.rs:909`.
   A comment at `.../the_prune_itself.rs:244` to `:249` states the order they hold.
-- **State:**
+- State:
   `ABSENT`.
 - What happens instead:
   a lock written after the read,
@@ -472,7 +472,7 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
   ```
 - Control on `main`:
   none.
-- **State:**
+- State:
   `ABSENT`.
 - What happens instead,
   as the source reads (`.../the_download_a_lock_checks.rs:66` to `:68` builds the temporary
@@ -509,7 +509,7 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
 - Control on `main`:
   none.
   `rg -n 'flat' package/mpm-shadow/cli/src package/mpm-shadow/cli/tests` finds no download.
-- **State:**
+- State:
   `DIFFERS`.
 - What differs,
   in one sentence:
@@ -547,7 +547,7 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
   with its two negative controls,
   `the_copy_a_kill_moved_aside_is_not_put_back_while_a_live_installer_holds_a_claim`
   (`:1406`) and `..._holds_a_staging_name` (`:1438`).
-- **State:**
+- State:
   `APPLIED`.
 - The rule's own edge is stated rather than closed:
   an installer in another process namespace cannot be judged,
@@ -594,7 +594,7 @@ read with `git show c84e2f1dbf:doc/handover/old-git-wrapper-handover-being-sorte
   and no bound or refusal stands anywhere on it.
 - Control on `main`:
   none.
-- **State:**
+- State:
   `ABSENT` for the ten seconds and the refusal.
 - Why it is noted rather than counted:
   it sits outside the list the task named,

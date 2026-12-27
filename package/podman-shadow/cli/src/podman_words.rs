@@ -153,8 +153,7 @@ fn skip_global(
 /// Why:
 /// The nested forms `image build`,
 /// `buildx build`,
-/// `container run` and `system migrate` are one command each
-/// to the person who typed them.
+/// `container run` and `system migrate` are one command each to the person who typed them.
 fn command_kind_of(
     first: &str,
     second: Option<&str>,

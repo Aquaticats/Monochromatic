@@ -217,7 +217,7 @@ All runs used hidden sessions while other work loaded the machine.
   with a load average of 85 on 30 processors,
   it was 30 of 39 (median 11.8 ms,
   slowest 40.4 ms).
-  **The budget is not shown to hold under heavy load.**
+  The budget is not shown to hold under heavy load.
 - Three earlier runs are withdrawn as evidence about KWin
   (30 of 31,
   15 of 39 and 6 of 33 windows within 20 ms).
@@ -233,14 +233,14 @@ All runs used hidden sessions while other work loaded the machine.
 
 ### Design
 
-- **Client**:
+- Client:
   a small program,
   started fresh for each link.
   It loads only the C library and the compiler's runtime library.
   It sends the link to the server.
   As Bazel's client does,
   it starts the server when none is running or when the running one has another version.
-- **Server**:
+- Server:
   the picker with Slint,
   kept running after the first link.
   It keeps fonts and the browser list loaded,
@@ -277,7 +277,7 @@ All runs used hidden sessions while other work loaded the machine.
   the next window took at most 8 major faults,
   a bound that allows a page it newly touched,
   against 239 without the server's own lock and 208 without the helpers.
-- **Other systems**:
+- Other systems:
   Windows and macOS come later and are not built yet.
   What is only for Linux stands behind functions whose names and types do not say Linux:
   the connection,
@@ -294,8 +294,8 @@ All runs used hidden sessions while other work loaded the machine.
 
 ### Limits and unknowns
 
-- **The budget holds on the owner's computer for a server in use,
-  measured in a hidden KWin.**
+- The budget holds on the owner's computer for a server in use,
+  measured in a hidden KWin.
   On 2026-12-25 between 08:55 and 08:58 -05:00,
   with `some avg10` of `/proc/pressure/io` between 29 and 44,
   60 links to a waiting server were shown after 4.7 ms at the median.
@@ -313,7 +313,7 @@ All runs used hidden sessions while other work loaded the machine.
   and 30 links of the new version with 7.1 and 6.5 ms at the median and 129.4 ms at the slowest,
   had the server's log on the disk too,
   which a desktop has in memory.
-- **With the helper programs it is the same**:
+- With the helper programs it is the same:
   on 2026-12-25 between 09:47 and 09:50 -05:00,
   with `some avg10` between 33 and 48,
   60 links took 4.8 ms at the median and 25.0 ms at the slowest,
@@ -322,7 +322,7 @@ All runs used hidden sessions while other work loaded the machine.
   The server locked 6.5 MB of private memory there,
   against 1.8 to 3.4 MB on rented machines with few fonts,
   and with the client's file 0.9 MB were left of what one process may lock.
-- **The version that is installed holds it in the middle and not for every link.**
+- The version that is installed holds it in the middle and not for every link.
   On 2026-12-25 between 12:22 and 12:25 -05:00,
   with `some avg10` between 23 and 51 and a load of about 50,
   60 links took 5.1 ms at the median and 57 took less than 20 ms.
@@ -339,7 +339,7 @@ All runs used hidden sessions while other work loaded the machine.
   a row chosen and its browser started.
   After that window closed the server had locked 6.7 MB of its own memory
   and three helpers held 23.9 MB of files.
-- **After a quiet spell the server was still in memory.**
+- After a quiet spell the server was still in memory.
   At 2026-12-25T19:27-05:00 the owner opened a link after at least 158 minutes without one.
   The same server answered it with 5 major faults,
   within the bound of 8 that the test allows.
@@ -354,8 +354,7 @@ All runs used hidden sessions while other work loaded the machine.
   The question named what falls short:
   57 of 60 links within 20 ms under load,
   and no times from the desktop's own KWin.
-  The owner chose "Close it"
-  over timing links on the desktop first
+  The owner chose "Close it" over timing links on the desktop first
   and over working on the slow links.
 - Not measured yet on the owner's computer:
   how many milliseconds a link takes in the desktop's own KWin,
@@ -447,5 +446,4 @@ Control against itself ranged from 1.010 to 1.061.
 - The bounds are 1.5 times these:
   0.5115 for the first link and 0.114 for a link with a running server.
 - Processor time leaves out deliberate sleeps;
-  those waits are timed by the tests of
-`package/starting-and-watching-programs/core-rust` and `wayland_boundary.rs`.
+  those waits are timed by the tests of `package/starting-and-watching-programs/core-rust` and `wayland_boundary.rs`.

@@ -33,8 +33,7 @@ which does not exist in the captured TypeScript;
 the baseline-skip builder lives in `campaign-files.ts` and its behavior is captured here.
 `claim-record.ts` and the claim identity modules already have their own committed corpus under
 `fixtures/mutation-process-identity`,
-so this corpus reuses their typed records and only captures the
-claims,
+so this corpus reuses their typed records and only captures the claims,
 files and lifecycle layered over them.
 
 ## Fixture groups
@@ -146,8 +145,7 @@ Only these fields were normalized:
   `<self-birth>` and `<self-namespace>`,
   both in returned values and in file text.
 - An unused process id read from `/proc/sys/kernel/pid_max` becomes `<unused-pid>`.
-- A private claim temporary file name `.owner-claim.tmp.<pid>.<suffix>` becomes
-  `.owner-claim.tmp.<self-pid>.<random>`.
+- A private claim temporary file name `.owner-claim.tmp.<pid>.<suffix>` becomes `.owner-claim.tmp.<self-pid>.<random>`.
 - The current boot id becomes `<boot-id>`.
 - A non-application errors' message is recorded as `<system error message>` while its JavaScript `name`
   and Node `code` stay captured.

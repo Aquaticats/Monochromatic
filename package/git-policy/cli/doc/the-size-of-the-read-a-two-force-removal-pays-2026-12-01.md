@@ -412,7 +412,7 @@ Four counts give both terms:
 
 A line through those four readings is
 
-- **2.97 milliseconds of fixed cost per pass**:
+- 2.97 milliseconds of fixed cost per pass:
   the socket table,
   the process listing,
   and the reads of every process the pass meets

@@ -2,6 +2,7 @@
 //! and the files that still get the whole room.
 
 use crate::decode;
+use crate::hung_file_reads::HungFileRead;
 use crate::read_ahead::ReadAhead;
 use crate::test_fixture::fixture;
 use monochromatic_file_read_ahead::{
@@ -43,8 +44,14 @@ fn played_to_open(
 #[test]
 fn a_film_stops_at_its_stretch() {
     let path = fixture("stretch.webm");
-    let (_player, held, mut source) = played_to_open(&path);
     let size = std::fs::metadata(&path).expect("the fixture").len();
+    // The opening reads the header in the first piece and the cues in the last one;
+    // the pieces between wait until the room is the stretch.
+    let last_piece_start = ((size - 1) / PIECE_BYTES as u64) * PIECE_BYTES as u64;
+    let hung = HungFileRead::refuse_between(&path, PIECE_BYTES as u64, last_piece_start);
+    let (_player, held, mut source) = played_to_open(&path);
+    hung.release();
+    drop(hung);
     let duration = source.spec().duration_secs;
     assert!(duration > 0.0, "the fixture has a length");
     let expected =
@@ -58,12 +65,9 @@ fn a_film_stops_at_its_stretch() {
         expected < held.full_room_bytes(),
         "the stretch is under the room"
     );
-    // A room of `room_pieces` pieces keeps `room_pieces - 1` pieces when the file does not fit,
-    // so the reader stops one piece short of the stretch.
-    wait_until("the film fills its stretch", || {
-        return held.held_bytes().saturating_add(2 * PIECE_BYTES) >= expected;
+    wait_until("the reading thread has nothing to read", || {
+        return held.has_nothing_to_read();
     });
-    std::thread::sleep(Duration::from_millis(50));
     assert!(!held.is_whole(), "a film is not kept whole");
     assert!(
         held.held_bytes() <= expected,

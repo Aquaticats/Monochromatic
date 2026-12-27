@@ -19,11 +19,9 @@ use super::*;
 ///     `PortProtocol`,
 ///     `ProgramFile`,
 ///     `Rule`,
-///     `Signature` and `Target` are
-///     the stored answer values,
+///     `Signature` and `Target` are the stored answer values,
 ///     and `LookupInput`,
-///     `PresentFile` and `ProgramFile` feed
-///     present-file and word lookups.
+///     `PresentFile` and `ProgramFile` feed present-file and word lookups.
 /// Why:
 ///     The controls build stored answers,
 ///     present rows and lookup sources as these rule-core values.

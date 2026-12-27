@@ -402,25 +402,25 @@ Changing repository topology is not required to change either input.
 
 ### Upstream filing decision
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
    No.
   GitHub documents the protected-branch trigger explicitly.
   The surprising volume comes from this repository applying
   classic branch protection pattern `*` to non-default branches.
-- **Can upstream fix it?**
+- Can upstream fix it?
    GitHub could add default-setup concurrency controls,
   but no defect was established in the documented behavior.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
    Yes.
   GitHub supports default setup,
    labeled runners,
    and advanced setup for custom triggers.
-- **Would the repository welcome the contribution?**
+- Would the repository welcome the contribution?
    No issue is needed.
   Searches of open and closed `github/docs` issues and pull requests for
   `default setup protected branch wildcard scans every push` found no duplicate,
   but the current documentation already states the decisive behavior.
-- **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
    No.
   The relevant change belongs in this repository's CodeQL or branch-protection configuration,
   not in GitHub's documentation source.

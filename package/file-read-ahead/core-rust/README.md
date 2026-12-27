@@ -69,6 +69,7 @@ fn first_bytes(path: std::path::PathBuf) -> std::io::Result<[u8; 4]> {
   `is_spent`,
   `held_bytes` and `stamp` tell what is held,
   without waiting for the drive.
+- `has_nothing_to_read` says whether the reading thread has no piece to read now.
 - `downgrade` gives a `WeakHeldFile`,
   which does not keep the file held,
   so a program can list its held files and share them.
@@ -174,10 +175,10 @@ and readers waiting for a piece would wait for ever.
 
 ## When the file or the drive fails
 
-- **The file does not open:**
+- The file does not open:
   every read and `size` answer the opening error,
   and `is_spent` is true.
-- **The file changes:**
+- The file changes:
   the size and the modification time are compared with those at opening after each piece.
   When either differs,
   that piece is thrown away and nothing more is read.
@@ -185,13 +186,13 @@ and readers waiting for a piece would wait for ever.
   and it is the older file's bytes.
   A read of anything else fails.
   A change that keeps both size and time is not noticed.
-- **The file is cut off:**
+- The file is cut off:
   a read that ends before the size promised counts as a change.
-- **A file held whole:**
+- A file held whole:
   its drive is closed,
   so a later change is not noticed here.
   Compare `stamp` with `Stamp::of` the file's metadata before using it again.
-- **A read fails:**
+- A read fails:
   the thread tries the piece again,
   after a tenth of a second at first,
   doubling up to one second,
@@ -200,7 +201,7 @@ and readers waiting for a piece would wait for ever.
   so a drive that stumbles once or twice,
   and quickly,
   costs no one an error.
-- **A piece is known to fail:**
+- A piece is known to fail:
   after three tries of it have failed,
   or sooner when the failed tries took about a second together,
   with no read of the drive answering between them.
@@ -214,7 +215,7 @@ and readers waiting for a piece would wait for ever.
 - **A pause after a failed read** ends early
   when there is another piece to read that is not known to fail,
   such as the one at a place just sought.
-- **The drive gives no answer:**
+- The drive gives no answer:
   the reading thread stays in that call.
   Held pieces are still given.
   A reader of a missing piece waits,

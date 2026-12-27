@@ -17,25 +17,25 @@
 
 ### `cpfd`: Copy Files From Dependencies
 
-**Status**:
+Status:
 Deprecated;
 superseded by `package/file-enforcer/core`
 
 ### `increase-version`
 
-**Status**:
+Status:
 Deprecated;
 no longer needed after monorepo adoption (no frequent npm publishes)
 
 ### `add-scripts`
 
-**Status**:
+Status:
 Deprecated;
 handled by file-enforcer and mise task templates
 
 ## Monochromatic CLI Development
 
-**Current state**:
+Current state:
 Dedicated CLI packages live under `package/cli/`.
 The old `monochromatic new ...` scaffolding ideas remain unimplemented.
 
@@ -98,14 +98,14 @@ endif
 - [ ] Add package testing setup automation
 - [ ] Implement package integration validation
 
-**Cross-Reference**:
+Cross-Reference:
 See [Packages Todo](packages.md#configuration-packages) for package template details.
 
 ## Utility Tools
 
 ### `append` util
 
-**Status**:
+Status:
 Done;
 shipped as `task-append` in `package/monorepo-task/core-exec/src/append.ts`,
 with bin entry,
@@ -127,7 +127,7 @@ task-append "my new line1" "my new line2" --to myfile.md
 
 ### Write my own mise MCP server
 
-**Status**:
+Status:
 Medium Priority
 
 Create a custom MCP server for better mise integration with Claude/AI tools.
@@ -142,14 +142,14 @@ Create a custom MCP server for better mise integration with Claude/AI tools.
 - [ ] Add mise troubleshooting and debugging tools
 - [ ] Create comprehensive documentation and examples
 
-**Cross-Reference**:
+Cross-Reference:
 See [Automation Todo](automation.md#development-automation) for AI-assisted development tools.
 
 ## Advanced Development Tools
 
 ### Code Generation and Scaffolding
 
-**Status**:
+Status:
 Normal Priority,
 Developer productivity
 
@@ -160,12 +160,12 @@ Developer productivity
 - [ ] Implement automated documentation generation tools
 - [ ] Add code transformation and migration utilities
 
-**Cross-Reference**:
+Cross-Reference:
 See [Automation Todo](automation.md#code-generation-and-templating) for comprehensive code generation.
 
 ### Development Workflow Tools
 
-**Status**:
+Status:
 Normal Priority,
 Developer experience
 
@@ -176,7 +176,7 @@ Developer experience
 - [ ] Implement development workflow optimization tools
 - [ ] Add development collaboration enhancement tools
 
-**Cross-Reference**:
+Cross-Reference:
 See [Development Todo](development.md#development-workflow-improvements) for workflow optimization.
 
 ## Tool Development Guidelines
@@ -221,7 +221,7 @@ See [Development Todo](development.md#development-workflow-improvements) for wor
 
 ### Security Considerations for CLI Tools
 
-**Status**:
+Status:
 High Priority,
 Tool security
 
@@ -232,14 +232,14 @@ Tool security
 - [ ] Add security scanning for generated code and configurations
 - [ ] Create secure tool update and distribution mechanisms
 
-**Cross-Reference**:
+Cross-Reference:
 See [Security Todo](security.md#development-security) for comprehensive security practices.
 
 ## Grammar and Linting Tools
 
 ### Replace `vale` with `harper` or another grammar checker
 
-**Status**:
+Status:
 Medium Priority
 
 `vale` gives `EvalSymlinks: too many links` error.
@@ -258,7 +258,7 @@ Need to find a replacement.
 
 ### Pattern Matching Library
 
-**Status**:
+Status:
 Low Priority,
 Experimental
 
@@ -299,12 +299,12 @@ const result = await match({ hasFeature: await checkFeature(), },)
 - [ ] Add performance optimization for pattern matching
 - [ ] Implement extensive testing and documentation
 
-**Cross-Reference**:
+Cross-Reference:
 See [Packages Todo](packages.md#async-iterator-utilities) for related async utility development.
 
 ### Development Environment Tools
 
-**Status**:
+Status:
 Normal Priority,
 Environment management
 
@@ -315,12 +315,12 @@ Environment management
 - [ ] Implement environment security validation tools
 - [ ] Add environment backup and restore utilities
 
-**Cross-Reference**:
+Cross-Reference:
 See [Development Todo](development.md#development-environment-automation) for environment automation.
 
 ### Performance and Monitoring Tools
 
-**Status**:
+Status:
 Normal Priority,
 Performance optimization
 
@@ -331,7 +331,7 @@ Performance optimization
 - [ ] Implement performance optimization recommendation tools
 - [ ] Add performance benchmarking and comparison utilities
 
-**Cross-Reference**:
+Cross-Reference:
 See [Performance Todo](performance.md#monitoring--metrics) for comprehensive performance monitoring.
 
 ## Implementation Notes

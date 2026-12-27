@@ -76,8 +76,7 @@ use jni::sys::{
 /// Return the shared gain factor for a whole percentage.
 ///
 /// What:
-///     `Java_dev_monochromatic_musicplayer_NativeBridge_nativeGainOfAppVolume`
-///     reads one 32-bit percentage,
+///     `Java_dev_monochromatic_musicplayer_NativeBridge_nativeGainOfAppVolume` reads one 32-bit percentage,
 ///     clamps it to `0..=FULL_APP_VOLUME`,
 ///     and returns `truepeak_core::app_volume::gain_of_app_volume` as a 32-bit float.
 /// Why:

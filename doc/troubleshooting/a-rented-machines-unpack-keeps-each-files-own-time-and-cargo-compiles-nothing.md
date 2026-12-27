@@ -312,8 +312,7 @@ and a round that wants to know what changed reads the call's own line about the 
    The call prints one line naming the files it gave a time to,
    or saying that none changed.
    Three things the first draft of this mend got wrong,
-   each with a control in
-   `package/git-policy/cli.container-tests/tests/remote_machine_reference_corpus.rs`:
+   each with a control in `package/git-policy/cli.container-tests/tests/remote_machine_reference_corpus.rs`:
    one manifest shared by the four actions let a `test` call's build answer stand for `check`'s,
    because Cargo keeps a fingerprint per unit and each action builds a set of its own;
    a manifest adopted before the build let a call interrupted inside its build leave the next call answering fresh for
@@ -378,7 +377,7 @@ not this round's.
 The filing constraints,
 walked:
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   Cargo's answer is documented,
   deliberate and conservative:
@@ -386,16 +385,16 @@ walked:
   equality counts as fresh on purpose,
   and a content-based method exists behind an unstable feature.
   The defect is a caller that hands Cargo a time older than the build it needs.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Not applicable,
   since the defect is not theirs.
   A stable content-based freshness method would remove the class,
   and the book's `checksum-freshness` section says that is the direction.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Partly:
   CI caches are named in that section as the reason the feature exists,
   which is this shape of use.
-- **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
   Not applicable:
   the fix this round prototyped is in this repository's flow,
   not in Cargo.

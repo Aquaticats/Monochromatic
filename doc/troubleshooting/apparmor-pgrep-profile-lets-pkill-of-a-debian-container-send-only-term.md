@@ -77,20 +77,20 @@ which on Arch it never does.
 
 Nothing is filed.
 
-1. **Is it really upstream's fault?**
+1. Is it really upstream's fault?
    In part:
    the profile of `pgrep` is right for Arch and too narrow for Debian,
    which apparmor.d supports too.
-2. **Can upstream fix it?**
+2. Can upstream fix it?
    Yes,
    with the rule of this page.
-3. **Are they supporting this use case?**
+3. Are they supporting this use case?
    Not looked up for programs in containers.
-4. **Would the repo welcome our contribution?**
+4. Would the repo welcome our contribution?
    Not looked up.
-5. **Will they likely fix it?**
+5. Will they likely fix it?
    Not looked up.
-6. **Have we prototyped a minimal fix?**
+6. Have we prototyped a minimal fix?
    The local rule is the whole fix,
    and it is loaded.
 

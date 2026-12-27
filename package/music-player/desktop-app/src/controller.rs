@@ -476,8 +476,7 @@ pub(crate) struct Controller {
     /// kept across queue loads so that a newer sweep reads nothing an earlier one read.
     pub(crate) shared_by_sweeps: Arc<crate::measure::shared_by_sweeps::SharedBySweeps>,
     /// Holds the sign up from an opening or a seek until the sound ring is full,
-    /// so that no
-    /// background reader asks the drive for more until then.
+    /// so that no background reader asks the drive for more until then.
     pub(crate) heard_until_sound: Option<crate::what_is_heard_goes_first::Heard>,
     /// The last failed version of each file.
     /// A replacement or a successful decode allows a new report.
@@ -535,8 +534,7 @@ pub(crate) struct Controller {
     /// the controller sends requests and handles answers without waiting for a slow folder.
     pub(crate) music_folder_start: crate::controller_music_folder::MusicFolderStart,
     /// What:
-    /// `pub(crate) folder_questions: FolderQuestions` records the question asked of the drive on a thread of its
-    /// own,
+    /// `pub(crate) folder_questions: FolderQuestions` records the question asked of the drive on a thread of its own,
     /// and what changed since.
     /// Why:
     /// a rescan,

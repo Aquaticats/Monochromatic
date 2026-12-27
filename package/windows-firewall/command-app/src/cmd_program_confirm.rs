@@ -112,8 +112,7 @@ use crate::whole_program_blocks::whole_program_blocks_for_allow;
 ///     `wfwc_rule_core::screen::{ BlockedFolder, FolderAllowRequest, FolderBlockRequest, ProgramChange,
 ///     Screen, already_holds_screen, change_failed_screen, folder_allow_confirmation_screen,
 ///     folder_block_confirmation_screen, program_change_confirmation_screen, service_not_answering_screen,
-///     with_what_the_folder_is }`
-///     are the confirmation data and every screen these changes can print.
+///     with_what_the_folder_is }` are the confirmation data and every screen these changes can print.
 /// Why:
 ///     The confirmation wording and the blocked-folder note come from the shared screen module,
 ///     so this file only fills the request values and prints the screen.
@@ -140,8 +139,7 @@ use wfwc_rule_core::screen::{
     with_what_the_folder_is,
 };
 /// What:
-///     `wfwc_rule_core::{ Action, Expiry, ProgramMatch, Rule, Target, WindowsPath }` are the allow or block
-///     action,
+///     `wfwc_rule_core::{ Action, Expiry, ProgramMatch, Rule, Target, WindowsPath }` are the allow or block action,
 ///     how long an answer lasts,
 ///     the matched program,
 ///     one stored rule,

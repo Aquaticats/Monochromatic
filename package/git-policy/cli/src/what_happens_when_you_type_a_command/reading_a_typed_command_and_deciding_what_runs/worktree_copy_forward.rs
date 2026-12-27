@@ -85,7 +85,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
     a_typed_removal_of_git_work_refused,
     remove_by_subvolume,
 };
-use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_of_a_bound_clone::{
+use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_removal_of_a_bound_clone_types::{
     BoundSlotRemovalAnswer,
     TheSlotRemoval,
 };
