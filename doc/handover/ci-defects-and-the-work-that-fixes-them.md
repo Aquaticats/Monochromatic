@@ -123,8 +123,8 @@ Being worked on:
   (`ci-push-checks-container-tests-times.data.ts`).
   The crate's own tests no longer build that image,
   which took about seven minutes.
-- **The package store of this computer holds 92,402 entries of checkouts that are gone**,
-  of 100,778
+- **The package store of this computer holds 104,643 dead entries**,
+  of 113,193 counted on 2026-12-27
   ([which, and why](../troubleshooting/pnpm-global-virtual-store-keeps-an-entry-for-every-checkout-behind-a-link-override.md)).
   No build step reads them since 2026-12-25T06:59-05:00.
   They are not removed yet:
