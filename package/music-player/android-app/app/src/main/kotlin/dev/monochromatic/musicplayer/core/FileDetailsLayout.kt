@@ -189,13 +189,13 @@ internal data class FileDetailsPlacement(
  */
 internal fun fileDetailsPlacement(
     windowWidthDp: Float,
-    unfolded: Boolean,
+    creasePresent: Boolean,
     tabletopBandPresent: Boolean,
     creaseWidthPx: Float?,
     density: Float,
 ): FileDetailsPlacement {
     /** Whether the dialog stands whole in the right half, replacing the window with half of it. */
-    val inRightHalf: Boolean = unfolded && !tabletopBandPresent
+    val inRightHalf: Boolean = creasePresent && !tabletopBandPresent
     /** Width of the area the dialog may use before its own edge insets. */
     val paneWidthDp: Float = if (inRightHalf) windowWidthDp / 2f else windowWidthDp
     /** Clearance of the right pane on the side of the crease, zero when there is no vertical crease. */

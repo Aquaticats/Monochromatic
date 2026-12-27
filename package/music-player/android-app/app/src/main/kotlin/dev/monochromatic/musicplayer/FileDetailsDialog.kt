@@ -105,7 +105,7 @@ private const val FILE_DETAILS_LOG_TAG: String = "FileDetails"
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * const fileDetailsDialog = (track, measure, crease, unfolded, onDismiss) => {
+ * const fileDetailsDialog = (track, measure, crease, onDismiss) => {
  *   const info = useFileInfo(track);
  *   return <Dialog onClose={onDismiss} groups={fileDetailRows(info, measure)} />;
  * }
@@ -115,9 +115,8 @@ internal val fileDetailsDialog: @Composable (
     Track,
     TrackMeasure?,
     CreaseState,
-    Boolean,
     () -> Unit,
-) -> Unit = { track, measure, crease, unfolded, onDismiss ->
+) -> Unit = { track, measure, crease, onDismiss ->
     /** Context holding the existing library grant. */
     val context = LocalContext.current
     /** File facts for this row only, initially pending even if a different row just finished loading. */
@@ -211,7 +210,7 @@ internal val fileDetailsDialog: @Composable (
                  * horizontal hinge band. */
                 val placement = fileDetailsPlacement(
                     windowWidthDp = maxWidth.value,
-                    unfolded = unfolded || crease.present,
+                    creasePresent = crease.present,
                     tabletopBandPresent = crease.tabletopBand != null,
                     creaseWidthPx = crease.widthPxOrNull,
                     density = density.density,
