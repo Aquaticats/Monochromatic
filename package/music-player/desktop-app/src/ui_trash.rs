@@ -728,36 +728,6 @@ pub(crate) fn deliver(window: &AppWindow) {
 }
 
 /// What:
-///     `finish_within` closes the line and waits at most `wait` for the thread to finish what was asked;
-///     `false` says it is still at work.
-/// Why:
-///     A quit gives a move its moment,
-///     and a drive that never answers must not hold the end.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function finishWithin(waitMs: number): Promise<boolean>
-/// ```
-pub(crate) fn finish_within(wait: Duration) -> bool {
-    // `take` moves the line out and leaves `None`.
-    let Some(line) = state_cell().borrow_mut().line.take() else {
-        return true;
-    };
-    // `drop` closes the queue of jobs, which ends the thread's loop after the last one.
-    drop(line.jobs);
-    // What:     `recv_timeout` waits at most this long; the channel closing is the thread's end.
-    // Why:      The timeout case is the drive that has not answered.
-    let ended = !matches!(
-        line.ended.recv_timeout(wait),
-        Err(std::sync::mpsc::RecvTimeoutError::Timeout)
-    );
-    if !ended {
-        tracing::warn!("the trash has not answered; the player ends without waiting longer");
-    }
-    return ended;
-}
-
-/// What:
 ///     `replace_trash` makes this thread's requests go to `trash`,
 ///     with nothing under way.
 /// Why:
@@ -780,6 +750,20 @@ pub(crate) fn replace_trash(trash: Arc<dyn Trash>) {
 /// in the sidecar file `ui_trash_calls.rs`.
 #[path = "ui_trash_calls.rs"]
 mod calls;
+
+/// Closing the trash's line of jobs and waiting for its thread,
+/// in the sidecar file `ui_trash_finishing.rs`.
+#[path = "ui_trash_finishing.rs"]
+mod finishing;
+
+/// Imports the end of the trash from the sidecar file `ui_trash_finishing.rs`.
+pub(crate) use finishing::finish_within;
+/// Imports the two steps of the trash's end for a test that answers a move between them.
+#[cfg(test)]
+pub(crate) use finishing::{
+    close_the_line,
+    wait_for_the_line_to_end,
+};
 
 /// Tests of the trash thread and of the window while it works,
 /// in the sidecar file `ui_trash_tests.rs`.
