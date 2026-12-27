@@ -20,7 +20,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-import { ownScopeWords, } from '../../../dist/final/node/index.mjs';
+import { ownScopeWords, } from '../../dist/final/node/index.mjs';
 
 /**
  Writes a stand-in `systemd-run` in a folder and names the folder for `PATH`.
