@@ -40,8 +40,8 @@ import {
 const l = tagged({ tag: 'mvm', },);
 
 /**
- Returned when no socket stands, so the call may travel the connection without
- opening it.
+ Returned when a socket already stands, so the call may travel the connection
+ without opening it.
  */
 const NO_OPEN_NEEDED: unique symbol = Symbol('a socket already stands, so no ssh process opens it',);
 
