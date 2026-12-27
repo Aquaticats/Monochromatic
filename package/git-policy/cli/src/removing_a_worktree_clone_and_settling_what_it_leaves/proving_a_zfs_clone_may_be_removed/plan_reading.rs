@@ -272,6 +272,27 @@ pub fn check_the_record_owner(
             path.display().to_string(),
         ));
     }
+    return check_an_open_record_owner(&metadata, owner);
+}
+
+/// What:
+///  Refuse a plan record whose metadata belongs to another account than the folder's owner.
+/// Why:
+///  The add reader takes the record's metadata from the open file it read,
+///  and the removal reader takes its metadata before its own open,
+///  so both compare the owner here instead of each carrying its own check.
+///
+/// # Throws
+/// The owner that differs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// checkAnOpenRecordOwner(recordMetadata, folderOwner);
+/// ```
+pub(crate) fn check_an_open_record_owner(
+    metadata: &std::fs::Metadata,
+    owner: u32,
+) -> Result<(), PlanRefusal> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
@@ -289,7 +310,7 @@ pub fn check_the_record_owner(
 }
 
 /// The account that owns the common Git directory.
-fn common_directory_owner(common_dir: &Path) -> Result<u32, PlanRefusal> {
+pub(crate) fn common_directory_owner(common_dir: &Path) -> Result<u32, PlanRefusal> {
     let metadata: std::fs::Metadata =
         std::fs::metadata(common_dir).map_err(an_unreadable_common_directory)?;
     #[cfg(unix)]

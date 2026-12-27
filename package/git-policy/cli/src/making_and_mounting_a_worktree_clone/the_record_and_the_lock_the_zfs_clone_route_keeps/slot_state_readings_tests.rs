@@ -131,6 +131,9 @@ fn an_unreadable_plan_names_the_file() {
     let plans: PathBuf =
         crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder(root.as_path());
     std::fs::create_dir_all(plans.as_path()).expect("the fixture plan folder");
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(plans.as_path(), std::fs::Permissions::from_mode(0o700))
+        .expect("the fixture plan folder is private");
     let foreign: PathBuf = plans.join("4821193048571903102");
     std::fs::write(foreign.as_path(), b"someone's notes\n").expect("the foreign file writes");
     let reading: PlanReading = read_plan(

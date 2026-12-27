@@ -35,6 +35,20 @@
 
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::add_state_commands::PlanHeadWord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::{
+    check_an_open_record_owner,
+    check_the_folder,
+    common_directory_owner,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
+    open_plain_file_at,
+    read_bounded,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
+    entry_names,
+    open_folder,
+};
+use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
@@ -225,38 +239,45 @@ pub fn the_plan_naming_the_clone(
     clone_dataset: &str,
 ) -> Result<Option<APlanThatNamesTheClone>, PlanUnreadable> {
     let folder: PathBuf = super::registration_home::plans_folder(common_dir);
-    let entries = match std::fs::read_dir(folder.as_path()) {
-        Ok(found) => found,
+    let opened_folder: std::fs::File = match open_folder(folder.as_path()) {
+        Ok(opened) => opened,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => {
-            return Err(PlanUnreadable {
-                plan: folder,
-                sentence: format!(
-                    "the plan folder could not be listed ({error}), so nothing proves no plan names this clone. Nothing was changed. Ways forward: fix the folder's access and run the command again."
-                ),
-            });
+            return Err(a_folder_that_could_not_be_listed(
+                folder.as_path(),
+                format!("the plan folder could not be listed ({error})").as_str(),
+            ));
         }
     };
-    for entry in entries {
-        let found_entry = match entry {
-            Ok(found_entry) => found_entry,
-            Err(error) => {
-                return Err(PlanUnreadable {
-                    plan: folder.clone(),
-                    sentence: format!(
-                        "the plan folder could not be read past one entry ({error}), so nothing proves no plan names this clone. Nothing was changed. Ways forward: fix the folder's access and run the command again."
-                    ),
-                });
-            }
-        };
-        let path: PathBuf = found_entry.path();
-        let Some(file_name) = path.file_name() else {
-            continue;
-        };
-        if file_name.as_encoded_bytes().starts_with(b".") {
+    let folder_owner: u32 = match common_directory_owner(common_dir) {
+        Ok(owner) => owner,
+        Err(refusal) => {
+            return Err(a_folder_that_could_not_be_listed(
+                folder.as_path(),
+                format!("the plan folder's owner could not be read ({})", refusal.found).as_str(),
+            ));
+        }
+    };
+    if let Err(refusal) = check_the_folder(folder.as_path(), folder_owner) {
+        return Err(a_folder_that_could_not_be_listed(
+            folder.as_path(),
+            format!("the plan folder could not be listed ({})", refusal.message(folder.as_path())).as_str(),
+        ));
+    }
+    let names: Vec<OsString> = match entry_names(&opened_folder) {
+        Ok(names) => names,
+        Err(error) => {
+            return Err(a_folder_that_could_not_be_listed(
+                folder.as_path(),
+                format!("the plan folder could not be listed ({error})").as_str(),
+            ));
+        }
+    };
+    for name in names {
+        if name.as_os_str().as_encoded_bytes().starts_with(b".") {
             continue;
         }
-        let Some(name) = file_name.to_str() else {
+        let Some(name) = name.to_str() else {
             continue;
         };
         // The plan's key is the clone's GUID, and its name is that key:
@@ -264,20 +285,14 @@ pub fn the_plan_naming_the_clone(
         if !is_canonical_guid_name(name) {
             continue;
         }
-        let is_file: bool = match found_entry.file_type() {
-            Ok(kind) => kind.is_file(),
-            Err(_error) => false,
-        };
-        if !is_file {
-            continue;
-        }
+        let path: PathBuf = folder.join(name);
         // A plan filed under this clone's own GUID is this clone's whatever its fields say,
         // so the key decides before any field is compared.
         let by_its_key: bool = match clone_guid {
             Some(guid) => name == guid.file_name(),
             None => false,
         };
-        let bytes: Vec<u8> = read_a_plan(path.as_path())?;
+        let bytes: Vec<u8> = read_a_plan(&opened_folder, name, path.as_path(), folder_owner)?;
         if !by_its_key && !names_the_clone(bytes.as_slice(), clone_guid, clone_dataset) {
             continue;
         }
@@ -287,6 +302,28 @@ pub fn the_plan_naming_the_clone(
         )?));
     }
     return Ok(None);
+}
+
+/// What:
+///  The refusal of a plan folder this reader could not list.
+/// Why:
+///  Nothing then proves that no plan names the clone,
+///  so every cause gives one sentence that says what stood in the way and changes nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refusal = { plan: folder, sentence: `${what}, so nothing proves no plan names this clone. Nothing was changed. Ways forward: fix the folder's access and run the command again.` };
+/// ```
+fn a_folder_that_could_not_be_listed(
+    folder: &Path,
+    what: &str,
+) -> PlanUnreadable {
+    return PlanUnreadable {
+        plan: PathBuf::from(folder),
+        sentence: format!(
+            "{what}, so nothing proves no plan names this clone. Nothing was changed. Ways forward: fix the folder's access and run the command again."
+        ),
+    };
 }
 
 /// What:
@@ -426,10 +463,45 @@ fn unreadable(
     };
 }
 
-/// One plan's bytes,
-/// or the sentence that says why they were not read.
-fn read_a_plan(path: &Path) -> Result<Vec<u8>, PlanUnreadable> {
-    let metadata: std::fs::Metadata = match std::fs::symlink_metadata(path) {
+/// What:
+///  One plan's bytes,
+///  read from the very open file whose kind,
+///  size and owner were checked.
+/// Why:
+///  A folder another account may write can swap the name after any check made by path,
+///  so the kind,
+///  the owner and the size come from the open handle,
+///  and the bounded read takes the bytes of that same open file.
+///
+/// # Errors
+/// The sentence that says why the plan was not read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const file = openPlainFileAt(folder, name); const metadata = await file.stat(); checkAnOpenRecordOwner(metadata, folderOwner); return readBounded(file, LIMIT);
+/// ```
+fn read_a_plan(
+    folder: &std::fs::File,
+    name: &str,
+    path: &Path,
+    folder_owner: u32,
+) -> Result<Vec<u8>, PlanUnreadable> {
+    let file: std::fs::File = match open_plain_file_at(folder, Path::new(name)) {
+        Ok(opened) => opened,
+        Err(error)
+            if error.raw_os_error() == Some(libc::ELOOP)
+                || error.kind() == std::io::ErrorKind::InvalidInput =>
+        {
+            return Err(unreadable(path, "it is not a regular file"));
+        }
+        Err(error) => {
+            return Err(unreadable(
+                path,
+                format!("it could not be read ({error})").as_str(),
+            ));
+        }
+    };
+    let metadata: std::fs::Metadata = match file.metadata() {
         Ok(metadata) => metadata,
         Err(error) => {
             return Err(unreadable(
@@ -438,8 +510,15 @@ fn read_a_plan(path: &Path) -> Result<Vec<u8>, PlanUnreadable> {
             ));
         }
     };
-    if !metadata.is_file() {
-        return Err(unreadable(path, "it is not a regular file"));
+    if let Err(refusal) = check_an_open_record_owner(&metadata, folder_owner) {
+        return Err(unreadable(
+            path,
+            format!(
+                "it is not owned by the account that owns the plan folder (it belongs to account {})",
+                refusal.found
+            )
+            .as_str(),
+        ));
     }
     if metadata.len() > PLAN_READ_MAXIMUM_BYTES {
         return Err(unreadable(
@@ -455,8 +534,15 @@ fn read_a_plan(path: &Path) -> Result<Vec<u8>, PlanUnreadable> {
     // Why: the reader's size bound must refuse a file that grows after the look, not only one already past it.
     #[cfg(test)]
     play_before_the_plans_bytes_are_read(path);
-    let bytes: Vec<u8> = match std::fs::read(path) {
+    let bytes: Vec<u8> = match read_bounded(file, PLAN_READ_MAXIMUM_BYTES) {
         Ok(bytes) => bytes,
+        Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {
+            return Err(unreadable(
+                path,
+                format!("it holds more bytes than this reader reads ({PLAN_READ_MAXIMUM_BYTES})")
+                    .as_str(),
+            ));
+        }
         Err(error) => {
             return Err(unreadable(
                 path,
