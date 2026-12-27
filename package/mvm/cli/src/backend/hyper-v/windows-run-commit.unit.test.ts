@@ -835,10 +835,8 @@ await mod.runCommitWithPorts({
           child.kill('SIGINT',);
           await once(child, 'close',);
         },);
-        await waitFor(async function machineGone() {
-          return ((await standInMachines(world.state,)).length === 0)
-            && ((await readHyperVNotes(HOST_ALIAS,)).length === 0);
-        }, 'the interrupted machine and note to be gone',);
+        expect(await standInMachines(world.state,),).toEqual([],);
+        expect(await readHyperVNotes(HOST_ALIAS,),).toEqual([],);
       },
       timeout: 120_000,
     },),
