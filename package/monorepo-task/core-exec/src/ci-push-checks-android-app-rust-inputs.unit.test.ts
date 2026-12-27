@@ -11,46 +11,34 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { readFileSync, } from 'node:fs';
 import {
-  readdirSync,
-  readFileSync,
-} from 'node:fs';
+  mkdir,
+  writeFile,
+} from 'node:fs/promises';
 import {
+  dirname,
   join,
-  posix,
 } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
 import {
-  cargoDependenciesOf,
-  cargoFolderOf,
-  pathMatches,
-} from '../dist/final/node/ci-push-checks-testing.mjs';
+  ANDROID_APP_RUST_INPUTS_WORKFLOW_PATH,
+  isCovered,
+  rustInputPatternsOf,
+  uncoveredRustInputsOf,
+} from '../dist/final/node/ci-push-checks-android-app-testing.mjs';
+import { createStepFixture, } from './github-actions-step-fixture.ts';
+import {
+  callsOf,
+  runStepProgram,
+  writeRecorder,
+} from './recording-stand-in-programs-fixture.ts';
 
 /**
  The repository root, which a test file does not run from.
  */
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),);
-
-/**
- The workflow that holds the Android job's Rust cache patterns.
- */
-const WORKFLOW_PATH = '.github/workflows/push-checks.yml';
-
-/**
- The app native crate's manifest, relative to the repository root.
- */
-const APP_MANIFEST = 'package/music-player/android-app/rust/Cargo.toml';
-
-/**
- The files the two cached tasks read besides the crates their manifests name.
- */
-const OTHER_REQUIRED_FILES: readonly string[] = [
-  '.cargo/config.toml',
-  'chromapm.lock.json',
-  'clippy.toml',
-  'package/music-player/android-app/BUILD',
-];
 
 /**
  The files a build leaves behind, which the cache patterns must not cover.
@@ -62,261 +50,43 @@ const BUILD_OUTPUTS: readonly string[] = [
 ];
 
 /**
- How many spaces start a line.
+ Writes one file of a planted checkout.
 
- @param line - one line of the workflow
+ @param checkout - the planted checkout's folder
 
- @returns the leading spaces' count
+ @param path - the file's repository-relative path
 
- @example
- ```ts
- indentOf('  a'); // 2
- ```
- */
-function indentOf(line: string,): number {
-  return line.length - line.trimStart()
-    .length;
-}
-
-/**
- The `hashFiles` patterns the Android job puts in `ANDROID_APP_RUST_INPUTS`.
-
- @returns each pattern, as written, including the leading `!` of an exclusion
-
- @throws {@link Error} When the workflow declares no such block or it is empty
+ @param text - the file's text
 
  @example
  ```ts
- rustInputPatternsOf().includes('.cargo/config.toml'); // true
+ await plant({ checkout: '/checkout', path: 'a/b.txt', text: 'x' });
  ```
  */
-function rustInputPatternsOf(): readonly string[] {
-  /**
-   The workflow's lines.
-   */
-  const lines = readFileSync(
-    join(
-      REPOSITORY_ROOT,
-      WORKFLOW_PATH,
-    ),
-    'utf8',
-  ).split('\n',);
-  /**
-   Where the key stands.
-   */
-  const keyAt = lines.findIndex(function isKey(line: string,): boolean {
-    return line.trim()
-      .startsWith('ANDROID_APP_RUST_INPUTS:',);
-  },);
-  if (keyAt === (-1)) throw new Error(`${WORKFLOW_PATH} declares no ANDROID_APP_RUST_INPUTS patterns`,);
-  /**
-   The key's indentation, which the block's lines exceed.
-   */
-  const keyIndent = indentOf(lines[keyAt] ?? '',);
-  /**
-   The patterns read.
-   */
-  const patterns: string[] = [];
-  for (const line of lines.slice(keyAt + 1,)) {
-    if (line.trim() === '') continue;
-    if (indentOf(line,) <= keyIndent) break;
-    patterns.push(line.trim(),);
-  }
-  if (patterns.length === 0) throw new Error(`${WORKFLOW_PATH} declares ANDROID_APP_RUST_INPUTS with no patterns`,);
-  return patterns;
-}
-
-/**
- Every crate folder reached from the app's manifest through `path` entries, including the app's own crate.
-
- @returns each repository-relative folder, sorted
-
- @throws {@link Error} When a path entry names no `package/<category>/<name>` folder
-
- @example
- ```ts
- crateFoldersOf().includes('package/music-player/android-app/rust'); // true
- ```
- */
-function crateFoldersOf(): readonly string[] {
-  /**
-   The folders reached so far.
-   */
-  const reached = new Set<string>();
-  /**
-   The folders still to read.
-   */
-  const pending: string[] = [posix.dirname(APP_MANIFEST,),];
-  while (pending.length > 0) {
-    /**
-     The next crate folder.
-     */
-    const folder = pending.pop();
-    if ((folder === undefined) || reached.has(folder,)) continue;
-    reached.add(folder,);
-    /**
-     The crate's manifest text.
-     */
-    const text = readFileSync(
-      join(
-        REPOSITORY_ROOT,
-        folder,
-        'Cargo.toml',
-      ),
-      'utf8',
-    );
-    for (const entry of cargoDependenciesOf({ text, },)) {
-      /**
-       The folder the entry names.
-       */
-      const dependency = cargoFolderOf({
-        from: folder,
-        entry,
-      },);
-      if (dependency === '') {
-        throw new Error(`${folder}/Cargo.toml names the path dependency ${entry}, which is no package/<category>/<name> crate folder`,);
-      }
-      pending.push(dependency,);
-    }
-  }
-  return [...reached,].toSorted();
-}
-
-/**
- Every file below one crate folder, skipping Cargo's `target` folder.
-
- @param folder - the crate's repository-relative folder
-
- @returns each file's repository-relative path, sorted
-
- @example
- ```ts
- filesUnder('package/music-player/paired-text').includes('package/music-player/paired-text/Cargo.toml'); // true
- ```
- */
-function filesUnder(folder: string,): readonly string[] {
-  /**
-   The files found so far.
-   */
-  const files: string[] = [];
-  /**
-   The folders still to walk.
-   */
-  const pending: string[] = [folder,];
-  while (pending.length > 0) {
-    /**
-     The next folder.
-     */
-    const current = pending.pop();
-    if (current === undefined) break;
-    for (const entry of readdirSync(
-      join(
-        REPOSITORY_ROOT,
-        current,
-      ),
-      { withFileTypes: true, },
-    )) {
-      if (entry.name === 'target') continue;
-      /**
-       The entry's repository-relative path.
-       */
-      const path = `${current}/${entry.name}`;
-      if (entry.isDirectory()) pending.push(path,);
-      else if (entry.isFile()) files.push(path,);
-    }
-  }
-  return files.toSorted();
-}
-
-/**
- The paths one Rust source names with `#[path = "..."]`, `include!`, `include_str!` or `include_bytes!`.
-
- @param text - the source file's text
-
- @param from - the source file's repository-relative path
-
- @returns each resolved repository-relative path
-
- @example
- ```ts
- namedFilesOf({ text: '#[path = "../outside.rs"]', from: 'package/a/b/src/lib.rs' }); // ['package/a/b/outside.rs']
- ```
- */
-function namedFilesOf({
-  text,
-  from,
-}: {
-  readonly text: string;
-  readonly from: string;
-},): readonly string[] {
-  /**
-   The source without comment lines, so an example in a doc comment names no file.
-   */
-  const code = text.split('\n',)
-    .filter(function notComment(line: string,): boolean {
-      return !line.trimStart()
-        .startsWith('//',);
-    },)
-    .join('\n',);
-  // oxlint-disable-next-line no-restricted-syntax/no-regex -- why regex: one line of Rust source, a fixed alternation of four literal leads, each ending at a quote; linear over the file.
-  const directive = /#\[path\s*=\s*"(?<path>[^"\n]+)"|include(?:_str|_bytes)?!\(\s*"(?<include>[^"\n]+)"/gu;
-  /**
-   The paths named.
-   */
-  const named: string[] = [];
-  for (const match of code.matchAll(directive,)) {
-    /**
-     The target the directive names.
-     */
-    const target = match.groups?.path ?? match.groups?.include ?? '';
-    if (target === '') continue;
-    const joined = posix.join(
-      posix.dirname(from,),
-      target,
-    );
-    named.push(posix.normalize(joined,),);
-  }
-  return named;
-}
-
-/**
- Whether the workflow patterns cover one path: one positive pattern matches and no excluded pattern does.
-
- @param path - the repository-relative path
-
- @param patterns - the workflow's patterns
-
- @returns whether `hashFiles` hashes that path
-
- @example
- ```ts
- isCovered({ path: 'clippy.toml', patterns: ['clippy.toml',], }); // true
- ```
- */
-function isCovered({
+async function plant({
+  checkout,
   path,
-  patterns,
+  text,
 }: {
+  readonly checkout: string;
   readonly path: string;
-  readonly patterns: readonly string[];
-},): boolean {
+  readonly text: string;
+},): Promise<void> {
   /**
-   Whether a positive pattern matched.
+   Where the file goes.
    */
-  let included = false;
-  for (const pattern of patterns) {
-    if (pattern.startsWith('!',)) {
-      if (pathMatches({
-        path,
-        pattern: pattern.slice(1,),
-      },)) return false;
-    }
-    else if (pathMatches({
-      path,
-      pattern,
-    },)) included = true;
-  }
-  return included;
+  const file = join(
+    checkout,
+    path,
+  );
+  await mkdir(
+    dirname(file,),
+    { recursive: true, },
+  );
+  await writeFile(
+    file,
+    text,
+  );
 }
 
 await describe({
@@ -329,70 +99,12 @@ await describe({
           name: 'cover every crate the app reaches by path, every file of those crates and every file they name outside them, and the other files the tasks read',
           fn: async () => {
             /**
-             The workflow patterns.
+             What the workflow patterns leave uncovered.
              */
-            const patterns = rustInputPatternsOf();
-            /**
-             Each crate folder the app reaches.
-             */
-            const crateFolders = crateFoldersOf();
-            /**
-             The crates no pattern covers.
-             */
-            const uncoveredCrates = crateFolders.filter(function isUncovered(folder: string,): boolean {
-              return !isCovered({
-                path: `${folder}/Cargo.toml`,
-                patterns,
-              },);
-            },);
-            expect(uncoveredCrates,).toStrictEqual([],);
-            /**
-             Every file of those crates.
-             */
-            const files = crateFolders.flatMap(function filesOf(folder: string,): readonly string[] {
-              return filesUnder(folder,);
-            },);
-            /**
-             The files the crate sources name outside the crate folders.
-             */
-            const outside = new Set<string>();
-            for (const file of files) {
-              if (!file.endsWith('.rs',)) continue;
-              for (const target of namedFilesOf({
-                text: readFileSync(
-                  join(
-                    REPOSITORY_ROOT,
-                    file,
-                  ),
-                  'utf8',
-                ),
-                from: file,
-              },)) {
-                if (!crateFolders.some(function holds(folder: string,): boolean {
-                  return target.startsWith(`${folder}/`,);
-                },)) outside.add(target,);
-              }
-            }
-            /**
-             The files no pattern covers.
-             */
-            const uncoveredFiles = [...files, ...outside,].filter(function isUncovered(file: string,): boolean {
-              return !isCovered({
-                path: file,
-                patterns,
-              },);
-            },);
-            expect(uncoveredFiles,).toStrictEqual([],);
-            /**
-             The other required files no pattern covers.
-             */
-            const uncoveredOthers = OTHER_REQUIRED_FILES.filter(function isUncovered(path: string,): boolean {
-              return !isCovered({
-                path,
-                patterns,
-              },);
-            },);
-            expect(uncoveredOthers,).toStrictEqual([],);
+            const uncovered = uncoveredRustInputsOf({ repositoryRoot: REPOSITORY_ROOT, },);
+            expect(uncovered.uncoveredCrates,).toStrictEqual([],);
+            expect(uncovered.uncoveredFiles,).toStrictEqual([],);
+            expect(uncovered.uncoveredOtherFiles,).toStrictEqual([],);
           },
         },),
         it({
@@ -401,7 +113,7 @@ await describe({
             /**
              The workflow patterns.
              */
-            const patterns = rustInputPatternsOf();
+            const patterns = rustInputPatternsOf({ repositoryRoot: REPOSITORY_ROOT, },);
             /**
              The build outputs some pattern covers.
              */
@@ -418,7 +130,7 @@ await describe({
             const workflow = readFileSync(
               join(
                 REPOSITORY_ROOT,
-                WORKFLOW_PATH,
+                ANDROID_APP_RUST_INPUTS_WORKFLOW_PATH,
               ),
               'utf8',
             );
@@ -428,6 +140,101 @@ await describe({
             ]) {
               expect(workflow,).toContain(`key: music-player-android-rust-v1-${role}-\${{ runner.os }}-\${{ runner.arch }}-\${{ hashFiles(env.ANDROID_APP_RUST_INPUTS) }}`,);
             }
+          },
+        },),
+        it({
+          name: 'ends the Android checks red before any task starts, naming each planted missing crate and file and where the list stands',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            await writeRecorder({
+              fixture,
+              name: 'pants',
+            },);
+            /**
+             The planted checkout's files.
+             */
+            const planted: readonly (readonly [
+              string,
+              string,
+            ])[] = [
+              [
+                ANDROID_APP_RUST_INPUTS_WORKFLOW_PATH,
+                `jobs:
+  music-player-android-app:
+    env:
+      ANDROID_APP_RUST_INPUTS: |-
+        .cargo/config.toml
+        chromapm.lock.json
+        clippy.toml
+        package/music-player/android-app/BUILD
+        package/music-player/android-app/rust/**
+        package/music-player/paired-text/**
+        !**/target/**
+`,
+              ],
+              [
+                'package/music-player/android-app/rust/Cargo.toml',
+                `[dependencies]
+paired-text = { path = "../../paired-text" }
+audio-file-facts = { path = "../../../audio-file-facts/core-rust" }
+`,
+              ],
+              [
+                'package/music-player/android-app/rust/src/lib.rs',
+                '',
+              ],
+              [
+                'package/music-player/paired-text/Cargo.toml',
+                '[package]\nname = "paired-text"\n',
+              ],
+              [
+                'package/music-player/paired-text/src/lib.rs',
+                'const OUTSIDE: &str = include_str!("../../outside.txt");\n',
+              ],
+              [
+                'package/music-player/outside.txt',
+                '',
+              ],
+              [
+                'package/audio-file-facts/core-rust/Cargo.toml',
+                '[package]\nname = "monochromatic-audio-file-facts"\n',
+              ],
+              [
+                'package/audio-file-facts/core-rust/src/lib.rs',
+                '',
+              ],
+            ];
+            await Promise.all(planted.map(async function plantOne([path, text,]: readonly [
+              string,
+              string,
+            ],): Promise<void> {
+              return await plant({
+                checkout: fixture.checkout,
+                path,
+                text,
+              },);
+            },),);
+            /**
+             The check step's run.
+             */
+            const run = await runStepProgram({
+              fixture,
+              program: 'ci-push-checks-android-app-checks.ts',
+            },);
+            expect(run.status,).toBe(1,);
+            expect(run.stdout,).toBe('',);
+            expect(run.stderr.split('\n',)
+              .filter(function isLine(line: string,): boolean {
+                return line !== '';
+              },),).toStrictEqual([
+              '::error::ANDROID_APP_RUST_INPUTS in .github/workflows/push-checks.yml does not cover package/audio-file-facts/core-rust',
+              '::error::ANDROID_APP_RUST_INPUTS in .github/workflows/push-checks.yml does not cover package/music-player/outside.txt',
+              '::error::ANDROID_APP_RUST_INPUTS in .github/workflows/push-checks.yml holds 7 patterns and misses 2 paths; add them to it.',
+            ],);
+            expect(await callsOf({
+              fixture,
+              name: 'pants',
+            },),).toStrictEqual([],);
           },
         },),
       ],

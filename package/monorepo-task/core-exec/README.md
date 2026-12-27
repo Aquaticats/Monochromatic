@@ -4844,11 +4844,13 @@ the one file outside them named by `#[path]` in `search-core`,
 the root `.cargo/config.toml` and `clippy.toml`,
 `chromapm.lock.json` and the app's `BUILD`,
 and exclude `**/target/**` and the app's build outputs.
-`src/ci-push-checks-android-app-rust-inputs.unit.test.ts` follows each crate's `Cargo.toml` and reads every
+`src/ci-push-checks-android-app-rust-inputs.ts` follows each crate's `Cargo.toml` and reads every
 `#[path]`,
 `include!`,
-`include_str!` and `include_bytes!`,
-so a new crate or file turns it red by name.
+`include_str!` and `include_bytes!`.
+`src/ci-push-checks-android-app-checks.ts` calls it before its first task,
+so the Android checks turn red and name each uncovered path when a new crate or file is missing from the list,
+and `src/ci-push-checks-android-app-rust-inputs.unit.test.ts` holds the same check over the repository.
 
 The `build` entry holds `app/src/main/jniLibs` and a mark;
 the `clippy` entry holds one mark line.

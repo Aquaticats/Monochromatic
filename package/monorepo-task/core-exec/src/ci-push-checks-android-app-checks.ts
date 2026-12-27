@@ -35,6 +35,10 @@ import {
   watchedRun,
   type WatchedRun,
 } from './ci-push-checks-android-app-run.ts';
+import {
+  ANDROID_APP_RUST_INPUTS_WORKFLOW_PATH,
+  uncoveredRustInputsOf,
+} from './ci-push-checks-android-app-rust-inputs.ts';
 import { androidAppShardTasksOf, } from './ci-push-checks-android-app-shards.ts';
 import {
   ANDROID_APP_RUST_BUILD_DEPENDENT_TASK,
@@ -43,6 +47,7 @@ import {
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import {
   appendToRunnerFile,
+  failWith,
   readJsonFile,
   requiredEnvironment,
   runProgram,
@@ -200,6 +205,19 @@ await runStep(async function androidAppChecks(): Promise<void> {
    The repository, which the job runs the step in.
    */
   const checkout = process.cwd();
+  /**
+   The Rust inputs the job's cache patterns leave uncovered.
+   */
+  const rustInputs = uncoveredRustInputsOf({ repositoryRoot: checkout, },);
+  if (rustInputs.missingPaths.length > 0) {
+    for (const path of rustInputs.missingPaths) {
+      sayOnStandardError(`::error::ANDROID_APP_RUST_INPUTS in ${ANDROID_APP_RUST_INPUTS_WORKFLOW_PATH} does not cover ${path}`,);
+    }
+    failWith({
+      message: `::error::ANDROID_APP_RUST_INPUTS in ${ANDROID_APP_RUST_INPUTS_WORKFLOW_PATH} holds ${String(rustInputs.patterns.length,)} patterns and misses ${String(rustInputs.missingPaths.length,)} paths; add them to it.`,
+      status: 1,
+    },);
+  }
   /**
    The SDK the toolchain step installed.
    */
