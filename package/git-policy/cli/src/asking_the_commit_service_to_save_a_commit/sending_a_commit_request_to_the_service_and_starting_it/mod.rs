@@ -61,6 +61,9 @@
 //! - `service_client_withdraw_a_request.rs`:
 //!   asks the service to drop a request this command sent,
 //!   and turns its answer into the command's end.
+//! - `service_client_wait_for_the_answer_state_and_end.rs`:
+//!   what one written request's wait remembers between two messages,
+//!   and what the wait came to.
 //! - `service_client_wait_for_the_answer.rs`:
 //!   the wait for the answer to a request that was written,
 //!   with what it remembers between two messages.
@@ -164,6 +167,10 @@ pub mod service_client_withdraw_a_request;
 
 /// The renewal of the command's scratch directory while a commit waits.
 pub mod service_client_scratch_renewal;
+
+/// What one written request's wait remembers between two messages,
+/// and what the wait came to.
+pub(crate) mod service_client_wait_for_the_answer_state_and_end;
 
 /// The wait for the answer to a request that was written,
 /// with what it remembers between two messages.
