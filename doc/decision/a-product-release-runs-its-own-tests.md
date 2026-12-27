@@ -366,22 +366,23 @@ while the x64 tests leg,
 8 min 9 s,
 passed.
 
-Dry run [52112274204](https://github.com/Aquaticats/Monochromatic/actions/runs/52112274204) of `music-player-release.yml`
+Dry run [52116683819](https://github.com/Aquaticats/Monochromatic/actions/runs/52116683819) of `music-player-release.yml`
 (2026-12-27,
-commit `68b5322a7dc` on the trial branch,
+commit `668f1bb41cb` on the trial branch,
 with platforms narrowed to `macos-arm64`) ran both tests legs and one build:
-tests (arm64) 17 min 32 s,
-tests (x64) 21 min 34 s,
-Desktop (nscloud-macos-sequoia-arm64-6x14) 3 min 40 s.
-Both tests legs passed 26 of the 27 crates,
-including all 2573 desktop-app tests,
-and both failed at `package/nested-wayland-session/starting-a-program-in-a-test-rust`:
-the nested compositor build could not start because Pants refused its `//:podman` dependency with
-`Error: command required for rootless mode with multiple IDs: exec: "newuidmap": executable file not found in $PATH`
-(the log is `keep/dry-run-52112274204-failed.log` in the run's scratch folder).
-That is unfinished:
-the release's ARM64 and x64 tests legs both end red until the nested compositor builds on these runners
-or the window test is left out of the release leg by the repository mechanism.
+tests (x64) 16 min 53 s,
+tests (arm64) 20 min 28 s,
+Desktop (nscloud-macos-sequoia-arm64-6x14) 3 min 42 s.
+The longest build of the last real release took 31 min 54 s (run 52069580652),
+so neither leg makes a release later.
+The x64 leg passed every crate.
+The arm64 leg passed 2,616 of the 2,617 desktop tests and every other crate.
+Red there is `picture_room_tests::a_film_stops_at_its_stretch`,
+"a film is not kept whole":
+the player's code answers otherwise on ARM64,
+and the leg stays,
+because a file the release ships behaves that way.
+Until it is mended a release that is no alpha ends red before it publishes.
 
 ## What the push checks pass, and what nobody runs
 
