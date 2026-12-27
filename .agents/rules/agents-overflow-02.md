@@ -6,13 +6,6 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
-NHW:
-Never hold a commit,
-merge or round start for another writer of the branch (a session,
-a release run,
-the daily update);
-fix a collision as the Git wrapper's defect.
-
 GCG:
 Commit subjects:
 `<type>(<scope>): <subject>`.

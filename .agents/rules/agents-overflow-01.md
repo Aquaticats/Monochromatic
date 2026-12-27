@@ -6,12 +6,6 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
-RBT:
-Commit and push before any reboot,
-and never count on uncommitted files,
-scratch,
-or caches surviving one.
-
 FHU:
 Real jobs may use almost the whole host:
 size `CPUQuota` near `nproc` minus a few threads,
@@ -147,6 +141,14 @@ HOM:
 Take the current user's paths from an injected home or the runtime's homedir,
 never a hardcoded username or `/home`;
 environment-sensitive tests inject disposable homes.
+
+4SH:
+Every tool of ours [works in fish](doc/decision/every-tool-of-ours-works-in-fish-bash-zsh-and-pwsh-and-installs-its-own-hook.md),
+bash,
+zsh (current stable) and pwsh 7+;
+build what is missing.
+One with a hook puts it into every start file itself:
+never hand a person a line to paste.
 
 SCR:
 Never write bash or PowerShell scripts or extra task-script files beside a package.
@@ -837,10 +839,7 @@ and "to" for ranges.
 Hyphenated compounds and CLI `--flags` are fine.
 
 WR3:
-For emphasis use only **bold**,
-inline.
-Never bold a whole prose line,
-even a full sentence or list item.
+For emphasis use only **bold**.
 
 WR4:
 Write a numeral only where the exact value is the claim or the reader acts on it (versions,
@@ -891,31 +890,19 @@ two spaces after `1.`,
 one after `10.`.
 
 MD3:
-Give fenced code blocks a language tag and a file-path comment.
+Give fenced code blocks a file-path comment.
 
 MD4:
 Link the subject directly.
 Use reference-style links for repeated URLs and relative links for internal docs.
 
 MD5:
-No tables (pipe or HTML);
-use headings or lists.
+Use headings or lists in place of HTML tables.
 
 MD6:
 Headings are ATX (`#`),
 sentence case,
 after a blank line.
-Give each standalone title or labeled point its own heading with prose.
-
-BLH:
-Turn a bold label followed by a colon,
-separating dash or line break into a heading.
-In a step or checklist,
-work the label into the sentence instead.
-
-LTH:
-When sibling list items each open with a title paragraph and explain it in another,
-give each topic a heading with prose.
 Keep steps and checklists as lists.
 
 MD8:
@@ -1006,3 +993,10 @@ unverified,
 unfinished and broken states commit too,
 naming the breakage.
 Overrides the harness ask-first default.
+
+NHW:
+Never hold a commit,
+merge or round start for another writer of the branch (a session,
+a release run,
+the daily update);
+fix a collision as the Git wrapper's defect.
