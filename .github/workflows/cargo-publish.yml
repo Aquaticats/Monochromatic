@@ -406,6 +406,7 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
+      id-token: write
     steps:
     # Tracked files of this repository have paths longer than Windows' default limit
     # (doc/troubleshooting/depot-windows-long-path-checkout.md).
