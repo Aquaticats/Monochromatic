@@ -13,17 +13,12 @@
 //! export function readRememberedCheckouts(state: string): { record: string; folder: string }[]
 //! ```
 
-/// Import the owned operating-system text type for a recorded path.
-use std::ffi::OsString;
 /// Import the file and directory calls.
 use std::fs;
 /// Import the I/O trait for writing the staged record file.
 use std::io::Write;
-/// Import the byte form of a Unix path for the file content.
-use std::os::unix::ffi::{
-    OsStrExt,
-    OsStringExt,
-};
+/// Import the byte form of a Unix path for the record file name.
+use std::os::unix::ffi::OsStrExt;
 /// Import the owned and borrowed path types.
 use std::path::{
     Path,
@@ -36,30 +31,32 @@ use std::time::{
     UNIX_EPOCH,
 };
 
-/// Import the mount table reader and the mount covering one path.
-use crate::mountinfo::{
-    MountEntry,
-    covering_mount,
-    parse_mountinfo,
+/// Import the record content and mount point helpers and their age check.
+use crate::remembered_checkout_record::{
+    decode_record,
+    encode_record,
+    mount_point_of,
+    record_is_older_than,
+    record_name_of_bytes,
 };
 
 /// The folder below the state folder that holds one file per remembered checkout.
 pub const CHECKOUTS_FOLDER_NAME: &str = "checkouts";
 
 /// Seconds in one day.
-const TOUCH_INTERVAL_SECONDS: u64 = 86_400;
+const TOUCH_INTERVAL_SECONDS: i64 = 86_400;
 
 /// What:
-/// `RECORD_HEADER` is the first line of every record of the current form.
+/// `STAGED_RECORD_PREFIX` begins the name of every staged file of `write_record`.
 /// Why:
-/// It says the file is one of this program's records and which form of content it holds,
-/// so a record of an older form is read as one to write again.
+/// A staged file lives beside the records folder,
+/// and the prefix tells the cleanup which files there are its leftovers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const RECORD_HEADER = Buffer.from('podman-shadow checkout 1\n');
+/// const STAGED_RECORD_PREFIX = '.staged-record-';
 /// ```
-const RECORD_HEADER: &[u8] = b"podman-shadow checkout 1\n";
+const STAGED_RECORD_PREFIX: &str = ".staged-record-";
 
 /// What:
 /// `RememberedCheckout` is one record file and the checkout folder its content names.
@@ -83,25 +80,6 @@ pub struct RememberedCheckout {
 }
 
 /// What:
-/// `fn hash_of(bytes: &[u8]) -> u64` is a stable hash of a checkout path.
-/// Why:
-/// A file name cannot hold a whole long path,
-/// and one checkout must keep one file across calls.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function hashOf(bytes: Uint8Array): bigint { let h = 0xcbf29ce484222325n; for (const b of bytes) { h ^= BigInt(b); h = BigInt.asUintN(64, h * 0x100000001b3n); } return h; }
-/// ```
-fn hash_of(bytes: &[u8]) -> u64 {
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in bytes {
-        hash ^= u64::from(*byte);
-        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    return hash;
-}
-
-/// What:
 /// `pub fn record_file_of(state: &Path, checkout: &Path) -> PathBuf` is the file that remembers one main checkout.
 /// Why:
 /// Keeping the file name a hash of the path lets the pass find the record of a checkout in one directory listing.
@@ -114,10 +92,9 @@ pub fn record_file_of(
     state: &Path,
     checkout: &Path,
 ) -> PathBuf {
-    let hash: u64 = hash_of(checkout.as_os_str().as_bytes());
     return state
         .join(CHECKOUTS_FOLDER_NAME)
-        .join(format!("{hash:016x}"));
+        .join(record_name_of_bytes(checkout.as_os_str().as_bytes()));
 }
 
 /// What:
@@ -216,145 +193,87 @@ pub fn main_checkout_of(start: &Path) -> Option<PathBuf> {
 }
 
 /// What:
-/// `pub fn mount_point_of(path: &Path) -> String` answers the mount point covering `path` in this process's mount
-/// table.
+/// `fn record_name_is_possible(name: &str) -> bool` says whether `name` is a file name `record_file_of` can make.
 /// Why:
-/// A record names the mount the checkout stood on,
-/// so a later pass can tell a removed folder from a disk that is not mounted now.
+/// Only those names can hold records,
+/// so a staged file or any other leftover in the folder is not read as one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function mountPointOf(path: string): string {
-///   try {
-///     const entries = parseMountinfo(readFileSync('/proc/self/mountinfo', 'utf8'));
-///     return coveringMount(entries, path)?.mountPoint ?? '';
-///   } catch { return ''; }
+/// const recordNameIsPossible = (name: string): boolean => /^[0-9a-f]{16}$/.test(name);
+/// ```
+fn record_name_is_possible(name: &str) -> bool {
+    if name.len() != 16 {
+        return false;
+    }
+    return name
+        .bytes()
+        .all(|byte| return byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
+}
+
+/// What:
+/// `fn now_seconds() -> i64` is this wall clock in seconds since 1970.
+/// Why:
+/// The age of a leftover is compared with the record's modification time in whole seconds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nowSeconds = (): number => Math.floor(Date.now() / 1000);
+/// ```
+fn now_seconds() -> i64 {
+    return SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|since| return i64::try_from(since.as_secs()).unwrap_or(i64::MAX))
+        .unwrap_or(0);
+}
+
+/// What:
+/// `fn remove_old_staged_records(state: &Path, now: i64)` removes files in the state folder left by a killed write
+/// once they are old.
+/// Why:
+/// `write_record` stages beside the records folder,
+/// so a process killed between staging and rename leaves a file there that nothing would ever use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeOldStagedRecords(state: string, now: number): void {
+///   try { for (const name of readdirSync(state)) if (name.startsWith(STAGED_RECORD_PREFIX)) { const path = join(state, name); if (recordIsOlderThan(path, now, TOUCH_INTERVAL_SECONDS)) try { unlinkSync(path); } catch {} } } catch {}
 /// }
 /// ```
-pub fn mount_point_of(path: &Path) -> String {
-    let Ok(text) = fs::read_to_string("/proc/self/mountinfo") else {
-        return String::new();
+fn remove_old_staged_records(
+    state: &Path,
+    now: i64,
+) {
+    let Ok(entries) = fs::read_dir(state) else {
+        return;
     };
-    let entries: Vec<MountEntry> = parse_mountinfo(&text);
-    let Some(path_text) = path.to_str() else {
-        return String::new();
-    };
-    let Some(entry) = covering_mount(&entries, path_text) else {
-        return String::new();
-    };
-    return entry.mount_point.clone();
-}
-
-/// What:
-/// `pub fn encode_record(mount_point: &str, checkout: &Path) -> Vec<u8>` builds the bytes of one record.
-/// Why:
-/// The mount point and the checkout path both can hold any character but a zero byte,
-/// so a zero byte separates them and the header line says which form this is.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const encodeRecord = (mountPoint: string, checkout: string): Uint8Array =>
-///   Buffer.concat([RECORD_HEADER, Buffer.from(mountPoint), Buffer.from([0]), Buffer.from(checkout)]);
-/// ```
-pub fn encode_record(
-    mount_point: &str,
-    checkout: &Path,
-) -> Vec<u8> {
-    let mut bytes: Vec<u8> = Vec::new();
-    bytes.extend_from_slice(RECORD_HEADER);
-    bytes.extend_from_slice(mount_point.as_bytes());
-    bytes.push(0);
-    bytes.extend_from_slice(checkout.as_os_str().as_bytes());
-    return bytes;
-}
-
-/// What:
-/// `pub fn decode_record(record: &Path, bytes: &[u8]) -> Option<(PathBuf, String)>` reads one record of the current
-/// form.
-/// Why:
-/// A record whose name is not the hash of its checkout,
-/// whose header is another form or missing,
-/// or whose fields are malformed is no record this pass can use,
-/// and this answers nothing instead of guessing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function decodeRecord(record: string, bytes: Uint8Array): [string, string] | undefined {
-///   if (!bytes.subarray(0, RECORD_HEADER.length).equals(RECORD_HEADER)) return undefined;
-///   const rest = bytes.subarray(RECORD_HEADER.length);
-///   const zero = rest.indexOf(0); if (zero < 0) return undefined;
-///   const mountPoint = rest.subarray(0, zero).toString('utf8');
-///   const checkoutBytes = rest.subarray(zero + 1); if (checkoutBytes.length === 0) return undefined;
-///   const checkout = checkoutBytes.toString();
-///   if (basename(record) !== hashOf(checkoutBytes).toString(16).padStart(16, '0')) return undefined;
-///   return [checkout, mountPoint];
-/// }
-/// ```
-pub fn decode_record(
-    record: &Path,
-    bytes: &[u8],
-) -> Option<(PathBuf, String)> {
-    let rest: &[u8] = bytes.strip_prefix(RECORD_HEADER)?;
-    let zero: usize = rest.iter().position(|byte| return *byte == 0)?;
-    let mount_point: &[u8] = &rest[..zero];
-    let path_bytes: &[u8] = &rest[zero + 1..];
-    if path_bytes.is_empty() {
-        return None;
+    for found_entry in entries {
+        let Ok(entry) = found_entry else {
+            continue;
+        };
+        let name: String = entry.file_name().to_string_lossy().into_owned();
+        if !name.starts_with(STAGED_RECORD_PREFIX) {
+            continue;
+        }
+        let path: PathBuf = entry.path();
+        if record_is_older_than(&path, now, TOUCH_INTERVAL_SECONDS) {
+            let _ = fs::remove_file(&path);
+        }
     }
-    let name: &str = record.file_name().and_then(|found| return found.to_str())?;
-    if name != format!("{:016x}", hash_of(path_bytes)) {
-        return None;
-    }
-    let mount_text: String = String::from_utf8(mount_point.to_vec()).ok()?;
-    let checkout: PathBuf = PathBuf::from(OsString::from_vec(path_bytes.to_vec()));
-    return Some((checkout, mount_text));
-}
-
-/// What:
-/// `pub fn record_is_older_than(record: &Path, now_seconds: i64, age_seconds: i64) -> bool` says whether the record
-/// file was last written more than `age_seconds` before `now_seconds`.
-/// Why:
-/// A record of a disk that never comes back goes only once it was not touched for longer than the longest age the
-/// pass judges by,
-/// and an old staged or malformed leftover can be taken away.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const recordIsOlderThan = (record: string, nowSeconds: number, ageSeconds: number): boolean => {
-///   try { return nowSeconds - Math.floor(statSync(record).mtimeMs / 1000) > ageSeconds; } catch { return false; }
-/// };
-/// ```
-pub fn record_is_older_than(
-    record: &Path,
-    now_seconds: i64,
-    age_seconds: i64,
-) -> bool {
-    let Ok(metadata) = fs::metadata(record) else {
-        return false;
-    };
-    let Ok(modified) = metadata.modified() else {
-        return false;
-    };
-    let Ok(since_epoch) = modified.duration_since(UNIX_EPOCH) else {
-        return false;
-    };
-    let Ok(modified_seconds) = i64::try_from(since_epoch.as_secs()) else {
-        return false;
-    };
-    return now_seconds - modified_seconds > age_seconds;
 }
 
 /// What:
 /// `pub fn touched_today(record: &Path, now: SystemTime) -> bool` says whether the record file was written within
-/// the last day.
+/// the last day and holds a record of the current form.
 /// Why:
 /// A record is touched at most once a day,
-/// so repeated calls only read its date and write nothing,
-/// and a call in a checkout remembered today asks the manager nothing.
+/// so repeated calls only read its date and content and write nothing,
+/// and a call in a checkout remembered today asks the manager nothing;
+/// an empty or old-form record is one the next call writes anew.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const touchedToday = (record: string, now: Date): boolean => { try { const age = now - statSync(record).mtime; return age >= 0 && age < 86400_000; } catch { return false; } };
+/// export const touchedToday = (record: string, now: Date): boolean => { try { const age = now - statSync(record).mtime; if (!(age >= 0 && age < 86400_000)) return false; return decodeRecord(record, readFileSync(record)) !== undefined; } catch { return false; } };
 /// ```
 pub fn touched_today(
     record: &Path,
@@ -369,7 +288,13 @@ pub fn touched_today(
     let Ok(age) = now.duration_since(modified) else {
         return false;
     };
-    return age <= Duration::from_secs(TOUCH_INTERVAL_SECONDS);
+    if age > Duration::from_secs(TOUCH_INTERVAL_SECONDS.unsigned_abs()) {
+        return false;
+    }
+    let Ok(bytes) = fs::read(record) else {
+        return false;
+    };
+    return decode_record(record, &bytes).is_some();
 }
 
 /// What:
@@ -388,11 +313,16 @@ pub fn write_record(
     let Some(folder) = record.parent() else {
         return Err(String::from("the record has no folder"));
     };
+    let Some(staging_folder) = folder.parent() else {
+        return Err(format!("{} has no folder beside it", folder.display()));
+    };
     fs::create_dir_all(folder).map_err(|error| return format!("{}: {error}", folder.display()))?;
     let mount_point: String = mount_point_of(checkout);
     let content: Vec<u8> = encode_record(&mount_point, checkout);
-    let mut staged: tempfile::NamedTempFile = tempfile::NamedTempFile::new_in(folder)
-        .map_err(|error| return format!("{}: {error}", folder.display()))?;
+    let mut staged = tempfile::Builder::new()
+        .prefix(STAGED_RECORD_PREFIX)
+        .tempfile_in(staging_folder)
+        .map_err(|error| return format!("{}: {error}", staging_folder.display()))?;
     staged
         .write_all(&content)
         .map_err(|error| return format!("{}: {error}", record.display()))?;
@@ -446,6 +376,8 @@ pub fn remember_checkout(
 /// export function readRememberedCheckouts(state: string): RememberedCheckout[] { try { return readdirSync(join(state, 'checkouts')).map(...); } catch (e) { if (e.code === 'ENOENT') return []; throw e; } }
 /// ```
 pub fn read_remembered_checkouts(state: &Path) -> Result<Vec<RememberedCheckout>, String> {
+    let now: i64 = now_seconds();
+    remove_old_staged_records(state, now);
     let folder: PathBuf = state.join(CHECKOUTS_FOLDER_NAME);
     let entries = match fs::read_dir(&folder) {
         Ok(found) => found,
@@ -456,16 +388,29 @@ pub fn read_remembered_checkouts(state: &Path) -> Result<Vec<RememberedCheckout>
     for found_entry in entries {
         let entry = found_entry.map_err(|error| return format!("{}: {error}", folder.display()))?;
         let record: PathBuf = entry.path();
+        let possible: bool = entry
+            .file_name()
+            .to_str()
+            .is_some_and(|name| return record_name_is_possible(name));
+        if !possible {
+            if record_is_older_than(&record, now, TOUCH_INTERVAL_SECONDS) {
+                let _ = fs::remove_file(&record);
+            }
+            continue;
+        }
         let file_type = entry
             .file_type()
             .map_err(|error| return format!("{}: {error}", record.display()))?;
         if !file_type.is_file() {
-            return Err(format!("{} is not a record file", record.display()));
+            continue;
         }
         let bytes: Vec<u8> =
             fs::read(&record).map_err(|error| return format!("{}: {error}", record.display()))?;
         let Some((checkout, mount_point)) = decode_record(&record, &bytes) else {
-            return Err(format!("{} is not a record", record.display()));
+            if record_is_older_than(&record, now, TOUCH_INTERVAL_SECONDS) {
+                let _ = fs::remove_file(&record);
+            }
+            continue;
         };
         records.push(RememberedCheckout {
             record,

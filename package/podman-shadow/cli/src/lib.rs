@@ -91,6 +91,19 @@ pub mod remembered_call_on_the_persons_storage;
 /// export * from './remembered_checkout_on_its_mount.ts';
 /// ```
 pub mod remembered_checkout_on_its_mount;
+/// What:
+/// The content of one remembered checkout record file:
+/// its header,
+/// the mount point and checkout path it holds,
+/// and its age.
+/// Why:
+/// Keeping the format in one module lets the reader and the pass agree on what one record names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './remembered_checkout_record.ts';
+/// ```
+pub mod remembered_checkout_record;
 /// Remembers and reads the main checkouts in which podman was called.
 pub mod remembered_checkouts;
 /// The shadow mode that applies the quirks and starts podman.

@@ -26,12 +26,13 @@ use crate::mountinfo::{
     covering_mount,
     parse_mountinfo,
 };
+/// Import the record age check.
+use crate::remembered_checkout_record::record_is_older_than;
 /// Import the remembered records and the two record operations a pass needs.
 use crate::remembered_checkouts::{
     RememberedCheckout,
     forget_checkout,
     read_remembered_checkouts,
-    record_is_older_than,
 };
 
 /// What:
@@ -51,12 +52,18 @@ use crate::remembered_checkouts::{
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum RememberedCheckoutState {
     /// The checkout folder is there on the mount it was recorded on and can be read.
-    Readable(PathBuf),
+    Readable(
+        /// The checkout folder a pass reads the sources of.
+        PathBuf,
+    ),
     /// The checkout is gone for good and its record goes.
     Forgotten,
     /// The checkout may only be out of reach,
     /// and its record stays.
-    Unreadable(String),
+    Unreadable(
+        /// The sentence naming the checkout and why it may be out of reach.
+        String,
+    ),
 }
 
 /// What:

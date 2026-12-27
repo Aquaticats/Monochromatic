@@ -520,6 +520,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/podman-shadow/cli/src/remembered_checkout_on_its_mount.rs',
     'package/podman-shadow/cli/src/remembered_checkout_on_its_mount_tests.rs',
     'package/podman-shadow/cli/src/remembered_checkout_on_its_real_mount_tests.rs',
+    'package/podman-shadow/cli/src/remembered_checkout_record.rs',
     'package/podman-shadow/cli/src/remembered_checkouts.rs',
     'package/podman-shadow/cli/src/shim.rs',
     'package/podman-shadow/cli/src/storage_of_the_person.rs',
