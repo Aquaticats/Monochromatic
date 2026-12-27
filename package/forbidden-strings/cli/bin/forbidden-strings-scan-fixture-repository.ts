@@ -22,13 +22,15 @@ import {
   join,
 } from 'node:path';
 
-import {
+import { collect, } from '../../../monorepo-task/core-exec/src/github-actions-step-fixture-process.ts';
+
+const {
   fixtureGitEnvironment,
   standingGitProgram,
-} from '../../../test-harness/core/src/git-fixture-environment-for-tests.ts';
-
-import { WORKFLOW_FILE_PATH as testedWorkflowFilePath } from '../../../monorepo-task/core-exec/src/forbidden-strings-scan-baseline.ts';
-import { collect, } from '../../../monorepo-task/core-exec/src/github-actions-step-fixture-process.ts';
+} = await import('../../../test-harness/core/src/git-fixture-environment-for-tests.ts');
+const { WORKFLOW_FILE_PATH: testedWorkflowFilePath } = await import(
+  '../../../monorepo-task/core-exec/src/forbidden-strings-scan-baseline.ts',
+);
 
 /**
  The real Git every fixture command runs, by absolute path.

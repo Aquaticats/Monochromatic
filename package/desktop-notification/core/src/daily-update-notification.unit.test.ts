@@ -12,8 +12,8 @@
 import {
   type RecordedCall,
   startRecordingService,
-} from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
-import { buildRecordingService, } from '@monochromatic-dev/desktop-notification-core/ts/rust-programs-fixture.ts';
+} from './recording-service-fixture.ts';
+import { buildRecordingService, } from './rust-programs-fixture.ts';
 import {
   describe,
   expect,
@@ -29,7 +29,7 @@ import {
 import { join, } from 'node:path';
 import { text, } from 'node:stream/consumers';
 
-import { NOTIFICATION_BODY_CHARACTERS, } from '../../../monorepo-task/core-exec/src/daily-update-notify-owner.ts';
+import { NOTIFICATION_BODY_CHARACTERS, } from '../dist/final/node/index.mjs';
 import type { NotificationJob, } from './daily-update-notification-program-fixture.ts';
 
 /**

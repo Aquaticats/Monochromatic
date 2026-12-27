@@ -4,6 +4,7 @@
  @module
  */
 
+import { notifyOwner, } from '@monochromatic-dev/desktop-notification-core/ts/daily-update-notify-owner.ts';
 import spawn, { SubprocessError, } from 'nano-spawn';
 import {
   mkdir,
@@ -21,7 +22,6 @@ import {
   FILE_NOT_THERE,
   type FileText,
 } from './daily-update-file-absence.ts';
-import { notifyOwner, } from './daily-update-notify-owner.ts';
 import {
   mergeThreeTexts,
   readTextAtCommit,

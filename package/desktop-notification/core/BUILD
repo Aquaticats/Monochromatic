@@ -1955,7 +1955,6 @@ adhoc_tool(
         "../../type-guard/core/rolldown.browser.config.ts",
         "../../type-guard/core/src/**",
         "../../type-guard/core/tsconfig.json",
-        "../../monorepo-task/core-exec/src/daily-update-notify-owner.ts",
     ],
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "XDG_RUNTIME_DIR"],
     timeout=900,

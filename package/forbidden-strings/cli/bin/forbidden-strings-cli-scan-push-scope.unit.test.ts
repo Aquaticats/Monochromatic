@@ -19,17 +19,16 @@
  */
 
 import {
-  describe,
-  expect,
-  it,
-} from '../../../test-harness/core/src/index.ts';
-import {
   createScanFixture,
   FIXTURE_RULE,
   type ScanFixture,
   type ScanRun,
   SENTINEL,
 } from './forbidden-strings-scan-fixture.ts';
+
+const { describe, expect, it, } = await import(
+  '../../../test-harness/core/src/index.ts',
+);
 
 //region Shared expectations
 

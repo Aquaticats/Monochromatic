@@ -5,10 +5,8 @@
  @module
  */
 
-import {
-  type NotificationChannel,
-  postNotification,
-} from '@monochromatic-dev/desktop-notification-core/ts';
+import { postNotification, } from './post-notification.ts';
+import type { NotificationChannel, } from './types.ts';
 
 //region Telling the owner
 

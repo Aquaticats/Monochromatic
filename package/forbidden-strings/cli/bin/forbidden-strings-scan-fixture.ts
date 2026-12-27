@@ -28,8 +28,6 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { scratchRoot, } from '../../../test-harness/core/src/scratch-root.ts';
-
 import {
   createScanFixtureRepository,
   type ScanFixtureRepository,
@@ -57,6 +55,10 @@ import {
   collect,
   writeScript,
 } from '../../../monorepo-task/core-exec/src/github-actions-step-fixture-process.ts';
+
+const { scratchRoot, } = await import(
+  '../../../test-harness/core/src/scratch-root.ts',
+);
 
 export type {
   GitlinkRequest,

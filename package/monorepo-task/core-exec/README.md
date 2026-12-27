@@ -996,7 +996,7 @@ Tests never reach a real desktop or a real GitHub:
 `src/daily-update-issues.unit.test.ts` the issue and its publishing,
 `package/desktop-notification/core/src/daily-update-notification.unit.test.ts` reads the notification's call on a
 private bus,
-where a process of its own posts it through `package/monorepo-task/core-exec/src/daily-update-notify-owner.ts`,
+where a process of its own posts it through `package/desktop-notification/core/src/daily-update-notify-owner.ts`,
 and `package/monorepo-task/core-exec/src/daily-update-whole-path.expensive.unit.test.ts` runs the real entry point over
 a disposable repository with
 recording stand-ins for `gh`,

@@ -9,11 +9,10 @@
  */
 
 import {
+  notifyOwner,
   postNotification,
   type PostNotificationOptions,
-} from '@monochromatic-dev/desktop-notification-core/ts';
-
-import { notifyOwner, } from '../../../monorepo-task/core-exec/src/daily-update-notify-owner.ts';
+} from '../dist/final/node/index.mjs';
 
 /**
  What the program is to tell.
