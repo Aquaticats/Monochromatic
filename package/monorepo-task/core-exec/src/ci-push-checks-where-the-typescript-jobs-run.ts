@@ -18,10 +18,19 @@ import { NAMESPACE_RUNNER_PREFIX, } from './namespace-machine-setup-inputs.ts';
 //region The machines field of a hand-started run
 
 /**
- The words the `machines` field of a hand-started run accepts.
+ The machine word `github`, which takes GitHub's machines.
  */
 export const MACHINES_INPUT_GITHUB = 'github';
+
+/**
+ The machine word `namespace`, which asks for Namespace machines.
+ */
 export const MACHINES_INPUT_NAMESPACE = 'namespace';
+
+/**
+ The machine choice a `machines` field value names.
+ */
+export type MachinesInput = typeof MACHINES_INPUT_GITHUB | typeof MACHINES_INPUT_NAMESPACE;
 
 /**
  The machine choice one `machines` field value names.
@@ -40,9 +49,7 @@ export const MACHINES_INPUT_NAMESPACE = 'namespace';
  machinesInputOf({ text: 'namespace' }); // 'namespace'
  ```
  */
-export function machinesInputOf({ text, }: { readonly text: string; },):
-  | typeof MACHINES_INPUT_GITHUB
-  | typeof MACHINES_INPUT_NAMESPACE {
+export function machinesInputOf({ text, }: { readonly text: string; },): MachinesInput {
   /**
    The value without surrounding whitespace.
    */
@@ -230,10 +237,14 @@ export function namespaceCanMeetNeedsOf({
   readonly folders: readonly string[];
   readonly needs: readonly PackageRunnerNeed[];
 },): boolean {
-  return namespaceUnmetNeedsOf({
+  /**
+   Every need of the leg the Namespace machine cannot meet.
+   */
+  const unmet = namespaceUnmetNeedsOf({
     folders,
     needs,
-  },).length === 0;
+  },);
+  return unmet.length === 0;
 }
 
 //endregion What a Namespace machine cannot meet
