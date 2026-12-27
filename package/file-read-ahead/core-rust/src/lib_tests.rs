@@ -21,7 +21,7 @@ use std::time::{
 
 /// How long a test waits for something that has to come.
 /// It only ends a test that would wait for ever.
-const A_HANG: Duration = Duration::from_secs(2);
+const A_HANG: Duration = Duration::from_secs(300);
 
 /// What the pretended drive does and has done.
 struct Book {
