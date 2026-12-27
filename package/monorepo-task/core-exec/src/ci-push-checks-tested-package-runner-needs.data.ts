@@ -138,10 +138,13 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   {
     folder: 'package/search-fetch/core',
     needs: [
+      'apt:fish',
+      'apt:zsh',
       'tool:age',
+      'tool:pwsh',
       'tool:sops',
     ],
-    reason: 'its tests read and write a sops-encrypted configuration',
+    reason: 'its tests read and write a sops-encrypted configuration and start bash, zsh, fish and pwsh to check the migrated start files',
   },
   {
     folder: 'package/shell-argument/core',
