@@ -12,10 +12,7 @@
 //! export function sweepAndCap(profiles: ListedProfile[], base: string | undefined, state: string | undefined, dryRun: boolean, deadline: Deadline, env: GuardEnvironment): UnitsPass
 //! ```
 
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::Path;
 
 use crate::lean_age_plan::{
     AgeRule,
