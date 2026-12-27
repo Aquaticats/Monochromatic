@@ -354,6 +354,53 @@ fn an_unallowed_list_adds_nothing_and_warns_once() {
 }
 
 /// What:
+/// The hint about a list that is not allowed comes on every entering and when the list changed,
+/// and not while a person moves around inside of the project.
+/// Why:
+/// Somebody who comes back needs it again,
+/// and one that repeats itself is soon overlooked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = runShell(fixture, shell, [], '', `cd ${project}\ncd inside\ncd ..\ncd /\ncd ${project}\necho more >> ${list}\ntrue\n`);
+/// expect(output.match(/chromapm allow/g)).toHaveLength(3);
+/// ```
+#[test]
+fn an_unallowed_list_warns_on_every_entering_and_not_inside() {
+    let fixture = shell_hooks::fixture("scripts\n", false);
+    shell_hooks::prepare_allowed_folders(&fixture.state, &fixture.project);
+    let project = fixture.project.display().to_string();
+    std::fs::create_dir_all(fixture.project.join("inside")).expect("make a folder of the project");
+    for shell in SHELLS {
+        shell_hooks::remove_allowed_copy(&fixture.state, &fixture.project);
+        let inside: String =
+            format!("cd {project}\ncd inside\ncd ..\ncd inside\ncd {project}\ntrue\n");
+        let moving: String = shell_hooks::run_shell(&fixture, shell, &[], "", &inside);
+        assert_eq!(
+            moving.matches("chromapm allow").count(),
+            1,
+            "{shell}: moving around inside of the project repeated the hint:\n{moving}"
+        );
+        let again: String = format!("cd {project}\ncd /\ncd {project}\ntrue\n");
+        let returning: String = shell_hooks::run_shell(&fixture, shell, &[], "", &again);
+        assert_eq!(
+            returning.matches("chromapm allow").count(),
+            2,
+            "{shell}: coming back into the project did not bring the hint again:\n{returning}"
+        );
+        let changing: String = format!(
+            "cd {project}\ntrue\necho more-{shell} >> .chromapm/environment.list\ntrue\ntrue\n"
+        );
+        let changed: String = shell_hooks::run_shell(&fixture, shell, &[], "", &changing);
+        assert_eq!(
+            changed.matches("chromapm allow").count(),
+            2,
+            "{shell}: a changed list did not bring the hint again:\n{changed}"
+        );
+    }
+}
+
+/// What:
 /// An allow or forbid in the terminal changes PATH at the next command without another `cd`.
 /// Why:
 /// A person answering the question must see the result at once,

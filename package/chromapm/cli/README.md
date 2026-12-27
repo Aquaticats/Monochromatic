@@ -325,9 +325,9 @@ keeps the person's own `cd`,
 and leaves the exit status of the last command unchanged.
 
 A list that is not allowed adds no folder,
-and the hook says once,
-not at every prompt,
-what to type:
+and the hook says what to type each time you enter the project,
+and again when its list changed,
+but not at every prompt and not while you move around inside of it:
 `chromapm allow`.
 
 The hook recognizes an agent shell by the same variables `.cache/path.bash` names:

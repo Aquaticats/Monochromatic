@@ -248,6 +248,10 @@ __chromapm_refresh() {
   __chromapm_applied_root=$root_phys
   __chromapm_applied_text=$list_text
   __chromapm_applied_allowed=$allowed
+  # What: a change of the checkout, of its list or of what is allowed forgets the last hint.
+  # Why: a person who enters the project again, or whose list changed, needs the hint again,
+  #  and one who moves around inside of it does not.
+  __chromapm_hinted_root=''
   if [[ -z $root_phys ]]; then
     return 0
   fi
