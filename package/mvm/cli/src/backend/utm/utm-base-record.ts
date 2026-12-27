@@ -19,6 +19,7 @@ import {
   removeHostNote,
   type HostNote,
 } from '../hosts/index.ts';
+import { utmBaseFolder, } from './config.ts';
 import { endUtmMachine, } from './utm-end.ts';
 import { runMacScript, } from './utm-base-host-script.ts';
 import { utmList, } from './utm-list.ts';
@@ -218,14 +219,25 @@ export async function deleteBaseRows({ alias, }: { readonly alias: string; },): 
   for (const row of rows) {
     if (row.name !== UTM_BASE_DISPLAY_NAME)
       continue;
+    // UTM's delete refuses a row whose bundle folder was removed, so stand the folder back up first.
     // oxlint-disable-next-line no-await-in-loop -- one stale base row deleted at a time
-    await runUtmctl({
+    await runMacScript({
+      alias,
+      script: `mkdir -p ${posixQuote(`${utmBaseFolder()}/base/mvm-base.utm`,)}`,
+    },);
+    // oxlint-disable-next-line no-await-in-loop -- one stale base row deleted at a time
+    const deleted = await runUtmctl({
       alias,
       args: [
         'delete',
         row.uuid,
       ],
     },);
+    if (deleted.status !== 0) {
+      throw new Error(`deleting the stale base row ${row.uuid} in UTM failed: ${deleted.stderr
+        .trim() || deleted.stdout
+        .trim() || 'no output'}`,);
+    }
   }
 }
 
