@@ -1,6 +1,6 @@
 [package]
 name = "monochromatic-system-monitor-app"
-version = "0.2.0-alpha.1"
+version = "0.2.0"
 authors = ["Aquaticat"]
 edition = "2024"
 license = "LGPL-3.0-or-later"
