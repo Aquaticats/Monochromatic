@@ -355,7 +355,8 @@ internal fun appVolumeSettingRow(
             // What:     `Slider(...)` with a `semantics` block of its own on the same element.
             // Why:      a screen reader stops at the slider, so the name and the shown percentage belong on it;
             //           around it they made a second, nameless stop. The outer block wins over what `Slider` says of
-            //           itself, which is the place of the handle and not the percentage.
+            //           itself, which is the place of the handle and not the percentage. With `mergeDescendants` the
+            //           stop is as large as this element; without it, only as large as the bar inside.
             Slider(
                 state = sliderState,
                 onValueChange = { raw ->
@@ -369,7 +370,7 @@ internal fun appVolumeSettingRow(
                     .onSizeChanged { size ->
                         trackWidthDp = size.width / density
                     }
-                    .semantics {
+                    .semantics(mergeDescendants = true) {
                         contentDescription = APP_VOLUME_TITLE
                         stateDescription = appVolumePercentText(percent)
                         progressBarRangeInfo = ProgressBarRangeInfo(
