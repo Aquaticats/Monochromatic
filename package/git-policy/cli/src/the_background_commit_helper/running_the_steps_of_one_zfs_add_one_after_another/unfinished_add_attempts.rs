@@ -18,14 +18,12 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { settleOne } from './unfinished_add_recovery';
+/// import { settleOne } from './unfinished_add_settling_one_slot';
 /// ```
-use super::unfinished_add_recovery::settle_one;
+use super::unfinished_add_settling_one_slot::settle_one;
 /// Import the sweep of cut-off add records that left nothing behind.
-use super::sweeping_the_cut_off_adds_with_nothing_left::{
-    LivePoolLook,
-    sweep_cut_off_adds_with_nothing_left,
-};
+use super::sweeping_the_cut_off_adds_with_nothing_left::sweep_cut_off_adds_with_nothing_left;
+use super::sweeping_the_cut_off_adds_with_nothing_left_pool::LivePoolLook;
 /// Import one unfinished add and the scan for them.
 /// What:
 ///  `Meeting` is one add a command meets,
@@ -84,7 +82,7 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 /// What:
 ///  The record,
 ///  the question whether a process runs,
-///  the word a removal leaves,
+///  the word a command leaves,
 ///  and the one text of what the add's records say.
 /// Why:
 ///  They are what keeps a second try from being made.
@@ -99,9 +97,9 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     GAVE_WAY,
     SERVICE_STOPPED,
     a_process_runs,
-    a_removal_asks,
-    give_way_if_asked,
+    a_command_asks,
     read_attempt,
+    the_try_let_go,
     watch_for_the_word,
     what_the_records_say,
     write_attempt,
@@ -162,6 +160,13 @@ use crate::converting_the_main_checkout::single_owner_claim::{
     OwnerClaim,
     take_claim,
 };
+/// Import the slot claim reader and its prefix.
+use crate::converting_the_main_checkout::single_owner_claim::live_owner_of;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix;
+/// Import the nudge writer and its compatibility gate.
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::LiveGate;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::writing_the_requests_a_clone_mount_handler_reads::clone_mount_intent_write::CloneIntentWriter;
 /// Import the borrowed file name type.
 use std::ffi::OsStr;
 /// Import borrowed and owned paths.
@@ -187,6 +192,30 @@ const HOLD_A_TRY_STEP: &str = "unfinished-attempt";
 const UNFINISHED_ADD_PASS_CLAIM: &str = "unfinished-add-pass.claim";
 
 /// What:
+///  Ask the clone's writer to nudge a sweep of the unfinished add at `clone`.
+/// Why:
+///  A cut-off add whose process is gone nudges a sweep without opening a pool device.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nudgeUnfinishedAdd(clone: string): Result<void, string>;
+/// ```
+fn nudge_unfinished_add(clone: &str) -> Result<(), String> {
+    let nonce: RequestNonce = match RequestNonce::fresh() {
+        Ok(nonce) => nonce,
+        Err(refusal) => return Err(refusal.message()),
+    };
+    let writer: CloneIntentWriter = match CloneIntentWriter::open(&LiveGate, clone) {
+        Ok(writer) => writer,
+        Err(refusal) => return Err(refusal.message()),
+    };
+    return match writer.nudge(&nonce) {
+        Ok(()) => Ok(()),
+        Err(refusal) => Err(refusal.message()),
+    };
+}
+
+/// What:
 ///  Make the one try for each unfinished add of a repository that has none standing,
 ///  and answer the lines the service writes in its log.
 ///  A try runs on the thread that calls this,
@@ -202,6 +231,19 @@ const UNFINISHED_ADD_PASS_CLAIM: &str = "unfinished-add-pass.claim";
 pub(crate) fn settle_the_unfinished_adds_no_command_waits_for(
     common_dir: &Path,
     real_git: &Path,
+) -> Vec<String> {
+    let mut nudge = nudge_unfinished_add;
+    return settle_the_unfinished_adds_with_nudge(common_dir, real_git, &mut nudge);
+}
+
+/// What:
+///  The service's unfinished-add pass with the sweep nudge handed in.
+/// Why:
+///  A unit control shows that a cut-off add whose process is gone nudges a sweep without opening a pool device.
+pub(crate) fn settle_the_unfinished_adds_with_nudge(
+    common_dir: &Path,
+    real_git: &Path,
+    nudge: &mut dyn FnMut(&str) -> Result<(), String>,
 ) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     // Cut-off add records with no clone, snapshot, registration, mount or folder go without a pass claim.
@@ -263,7 +305,7 @@ pub(crate) fn settle_the_unfinished_adds_no_command_waits_for(
             slot: slot.as_str(),
             record,
         };
-        try_one(&meeting, real_git, &mut lines);
+        try_one(&meeting, real_git, nudge, &mut lines);
     }
     if let Err(error) = claim.release() {
         lines.push(format!(
@@ -277,9 +319,11 @@ pub(crate) fn settle_the_unfinished_adds_no_command_waits_for(
 ///  One try,
 ///  unless one runs,
 ///  the add is known to stay,
-///  or a removal asks.
+///  a command holds the slot,
+///  or a command asks.
 /// Why:
-///  A try that cannot succeed is not repeated until something changed.
+///  A try that cannot succeed is not repeated until something changed,
+///  and no try starts while an add or a removal holds the slot.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -288,6 +332,7 @@ pub(crate) fn settle_the_unfinished_adds_no_command_waits_for(
 fn try_one(
     meeting: &Meeting<'_>,
     real_git: &Path,
+    nudge: &mut dyn FnMut(&str) -> Result<(), String>,
     lines: &mut Vec<String>,
 ) {
     if monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping() {
@@ -296,7 +341,14 @@ fn try_one(
     let slot: &str = meeting.slot;
     let home: PathBuf = home_folder(meeting.common_dir);
     let nonce: &str = meeting.record.nonce.as_str();
-    if a_removal_asks(home.join(give_way_name(slot)).as_path()) {
+    if a_command_asks(home.join(give_way_name(slot)).as_path()) {
+        return;
+    }
+    // A live command that holds the slot is already working on it, so a try waits for it to end.
+    if matches!(
+        live_owner_of(home.as_path(), claim_prefix(slot).as_os_str()),
+        Ok(Some(_))
+    ) {
         return;
     }
     if let Some(attempt) = read_attempt(home.as_path(), slot, Some(nonce)) {
@@ -310,6 +362,7 @@ fn try_one(
             return;
         }
     }
+    let _nudged: Result<(), String> = nudge(meeting.record.clone_dataset.as_str());
     let mut attempt: Attempt = Attempt {
         state: AttemptState::Running,
         pid: std::process::id(),
@@ -317,23 +370,25 @@ fn try_one(
         said: String::new(),
         tries: 0,
     };
-    // The record stands before the claim is taken, so a removal that meets the claim can tell it is a try's.
+    // The record stands before the claim is taken, so a command that meets the claim can tell it is a try's.
     if let Err(error) = write_attempt(home.as_path(), slot, nonce, &attempt) {
         lines.push(format!("`{slot}`: the try cannot be recorded ({error})"));
         return;
     }
     watch_for_the_word(Some((home.as_path(), slot)));
     let settled: Result<Option<String>, String> = hold_and_settle(meeting, real_git);
-    // `.is_err()` is true when a removal's word made the try let go.
-    let let_go: bool = give_way_if_asked().is_err();
-    let stopped: bool = monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping();
+    let let_go: bool = the_try_let_go();
     watch_for_the_word(None);
+    if a_try_that_let_go_is_forgotten(home.as_path(), slot, let_go, lines) {
+        return;
+    }
     // What: `match` takes each of the three ends.
-    // Why:  Only a refusal is remembered as one.
+    // Why:  Only a refusal is remembered as one;
+    //  a try that gave way to a command or stopped with its service is forgotten instead.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (settled.error && !letGo) stays(); else if (settled.line) done(); else forget();
+    // if (settled.error === GAVE_WAY || settled.error === SERVICE_STOPPED) forget(); else if (settled.line) done(); else if (settled.error) stays(); else forget();
     // ```
     match settled {
         Ok(Some(line)) => {
@@ -347,16 +402,11 @@ fn try_one(
             return;
         }
         Err(reason) => {
-            let cut_off_for_the_stop: bool = stopped && reason == SERVICE_STOPPED;
-            if cut_off_for_the_stop {
+            if reason == GAVE_WAY || reason == SERVICE_STOPPED {
                 forget(home.as_path(), slot, lines);
                 return;
             }
             lines.push(format!("`{slot}`: {reason}"));
-            if let_go && (reason == GAVE_WAY || reason == SERVICE_STOPPED) {
-                forget(home.as_path(), slot, lines);
-                return;
-            }
             attempt.state = AttemptState::Stays;
             attempt.seen = what_the_records_say(home.as_path(), slot, meeting.record);
             attempt.said = reason;
@@ -421,6 +471,33 @@ fn hold_and_settle(
     let stops: Stops = Stops::from_environment()?;
     stops.hold(HOLD_A_TRY_STEP)?;
     return settle_one(meeting, None, None, None, real_git, &[]);
+}
+
+/// What:
+///  Forget the record of a try that let go and answer whether it should stop.
+/// Why:
+///  A try that was asked to let go is forgotten wherever the word reached it,
+///  rather than remembered as a failed try.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aTryThatLetGoIsForgotten(home, slot, letGo, lines): boolean {
+///   if (!letGo) return false;
+///   forget(home, slot, lines);
+///   return true;
+/// }
+/// ```
+pub(super) fn a_try_that_let_go_is_forgotten(
+    home: &Path,
+    slot: &str,
+    let_go: bool,
+    lines: &mut Vec<String>,
+) -> bool {
+    if let_go {
+        forget(home, slot, lines);
+        return true;
+    }
+    return false;
 }
 
 /// Remove the record of a try that came to nothing.

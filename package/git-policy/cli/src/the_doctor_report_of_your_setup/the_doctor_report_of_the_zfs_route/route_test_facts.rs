@@ -29,7 +29,7 @@
 
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::mount_checks::MountCheckFacts;
-use super::route_checks::RouteFacts;
+use super::route_checks_facts::RouteFacts;
 use super::staging_folder_checks::{
     StagingBind,
     StagingFolderFacts,
@@ -121,5 +121,6 @@ pub(crate) fn healthy_route_facts() -> RouteFacts {
         backup: None,
         sanoid: healthy_sanoid(),
         settling: crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::settling_clone_checks::SettlingClonesFacts::default(),
+        origin_snapshot_mounts: Vec::new(),
     };
 }

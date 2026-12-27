@@ -9,7 +9,22 @@ and checks the commands and the commits that pass through it against policies th
 
 The executable a caller runs is `monochromatic-git-policy-cli`.
 The release holds that one executable,
-and the ZFS worktree route's root modes are modes of it
+and the ZFS worktree route's root modes are modes of it.
+The root half mounts a new worktree add's origin snapshot read-only at a private place for a moment
+(owner's words),
+at `/run/git-worktree-clone-mount-sweeps/origin-snapshots/<nonce>/snapshot` below a root-owned `0710` folder that only the checkout's account and root reach through a named-user ACL entry,
+so other accounts cannot enter even when they share the account's primary group and the account cannot exchange what stands in it;
+the kernel's mount point check in a rename is local to the caller's mount namespace,
+so an exchange through a private mount namespace made before the mount works at any time,
+not only in a race window,
+and the root-owned folder together with the recorded mount id and `UMOUNT_NOFOLLOW` keep it from unmounting another filesystem,
+with records as `0640` files in a `0750` folder read by root and that account alone through the same kind of ACL entry (they name the nonce;
+the person's own `doctor` reads them),
+and takes the mount away by the recorded mount id without following a link,
+proves the request against the pool,
+answers it with a receipt,
+and when it never answers the add still gives the worktree through Git's own checkout while the attempted clone and snapshot stay for the commit service and a late mount is taken away by the next sweep,
+and takes the mount away on its own request or the next sweep
 (`SPEC.md`,
 "The single executable and shipped policies").
 The library inside the crate is named `git_policy_cli`.
@@ -332,8 +347,7 @@ run the real Git unchanged.
   no Git lock PID file naming a living process
   (one that names nobody does not keep the lock),
   no process that a complete scan of every readable process finds holding it open for writing,
-  and no live Git that uses this very index
-  is removed,
+  and no live Git that uses this very index is removed,
   and what met it goes on:
   the service that waits for it lands the commit,
   and a merge and a forwarded command that writes the index (`git merge`,
@@ -590,8 +604,7 @@ run the real Git unchanged.
   and goes on to its end.
   A repository the readers decline,
   an object missing from the history or unreadable,
-  or a walk past 100000 commits
-  falls back to `git-lfs push <remote> <refs>`
+  or a walk past 100000 commits falls back to `git-lfs push <remote> <refs>`
    (with `--all` in the untrusted cases),
   which scans itself;
   the awaiting push runs the scan as a blocking-pool job,
@@ -1094,8 +1107,8 @@ run the real Git unchanged.
   so a rerun or a removal recognises the clone as already set aside.
   The commit service looks through a set-aside clone once the worktree stands,
   one at a time at low priority:
-  it destroys a clone that holds only what the add made it with,
-  and keeps a clone that holds anything else.
+  it destroys a clone that holds only what the add made it with and that clone's origin snapshot together,
+  and keeps a clone that holds anything else with its origin snapshot.
   A clone the service cannot compare is tried a few times,
   then left as it is for `git monochromatic-git-policy-cli doctor`,
   which also names a set-aside folder whose record cannot be read.
@@ -1117,6 +1130,20 @@ run the real Git unchanged.
   naming that route,
   the last refusal and what to do at that name,
   including a new name such as `<slot>-2` for a later ZFS clone.
+  Git writes the worktree's index at the end of its checkout,
+  so a second add that finds the index there,
+  files in the slot and no standing `index.lock` removes only the add's records
+  and never runs the checkout again over a person's edits,
+  staged state,
+  commit or untracked file.
+  A slot with no finished checkout that holds files beside its `.git` pointer is finished without overwriting:
+  a dead `index.lock` goes on the package's proof that no live Git holds it,
+  a live one is refused unchanged,
+  the index is written from the commit without touching files,
+  and only the missing tracked files are created,
+  so every standing file stays byte for byte and one line says how many were already there and that `git status`
+  shows those that differ;
+  a folder holding only the pointer is completed by Git's own checkout.
   When a program holds the copy as the add is about to throw it away
   (a working folder or an open file in it,
   a mount of it in another mount namespace,
@@ -1146,6 +1173,9 @@ run the real Git unchanged.
   Once the clone was set aside,
   the add's binding no longer names a clone of that slot:
   the next add finishes the interrupted checkout without clone work,
+  keeps a person's work when the registration already has its index with files beside its pointer and no standing
+  `index.lock`,
+  finishes a slot holding files without overwriting them,
   and a `git worktree remove` without `--force` is refused,
   changes nothing and names the add again and `--force`.
   A `git worktree remove --force` drops the binding and lets Git remove the half-filled slot,
@@ -1166,8 +1196,10 @@ run the real Git unchanged.
   the line says that the commit service is settling it,
   and what a person can do meanwhile:
   wait for it to finish,
+  type the same `git worktree add` again,
   or remove the slot from the main checkout,
-  which makes the try let go.
+  each typed from there,
+  which makes the try let go at its next level of folders or group of objects.
   In the folder a failed add left with nobody holding it,
   the line names `git worktree add` to finish it,
   and for a registered slot also `git worktree remove` to remove it,
@@ -1199,12 +1231,33 @@ run the real Git unchanged.
   its clone's mount or the installed release changed,
   after a person undid the one difference that kept its tree (noticed after the next commit),
   or when a person asks with an add or a removal at that path.
-  A removal a person types does not wait behind a try:
-  it asks the try to let go and takes the slot when it has.
+  A removal a person types does not wait behind a try,
+  and neither does an add typed again:
+  the add or the removal asks the try to let go,
+  the try stops within one level of folders of a walk or one group of objects it asks the pool about,
+  and the add or the removal takes the slot when it has.
+  Before the try gives the slot back after unmounting its clone it writes `cloned` in the record,
+  so the add resumes from the phase the record names.
+  A try that was asked to let go is forgotten wherever in its proof the word reached it,
+  and stops there rather than starting a comparison.
+  A repeated add that mounts a record whose fill marker is this add's proves the tree
+  and keeps it when a person changed it,
+  instead of cleaning or resetting it.
   A command that stands inside the unfinished worktree,
   or names it with `-C`,
   `--git-dir` or `--work-tree`,
   still settles it before Git runs.
+  A record a tried add left at `snapshotted` without a clone GUID is finished by a retry settle:
+  it clears the clone fields,
+  destroys the origin snapshot,
+  returns the record to `registered` and removes the add's records.
+  A new origin snapshot clears an origin inventory of another snapshot GUID or creation transaction group,
+  and a standing registration is removed by rollback only when its live inode and birth match the record.
+  The pool's absence of an object is decided by its error number (`ENOENT`),
+  never by words of an error message.
+  A typed removal whose settle rolls the add back prints that the add was removed and ends successfully without starting Git;
+  when the rollback fails,
+  its line is printed and the removal goes on to Git as before.
   A settle,
   by the service or by such a command,
   takes the slot's claim and re-reads the binding under it,
@@ -1230,6 +1283,15 @@ run the real Git unchanged.
   A normal add records no digest of the tree.
   At mount it writes `<slot>.fill-tree` naming the origin snapshot.
   After leave-outs it writes `<slot>.left-out-changes` naming the trash and its manifest hash.
+  A later add can follow the kept leave-out list an earlier add wrote at `<slot>.leave-out-list.<guid>.<txg>` beside the slot's binding record.
+  The list records the folders the earlier full walk left out and the walk's duration,
+  keyed by the origin snapshot's GUID and creation transaction group.
+  An add follows the newest matching list while the time spent asking the pool about changed objects stays under a quarter of that walk time.
+  Asking needs the `diff` permission on the checkout dataset's snapshots,
+  granted with `zfs allow -d -u <account> diff <dataset>`.
+  Without it the add walks every folder,
+  adds one timing note,
+  and `doctor` reports the missing permission as a hint with the same command.
   After restore it writes `<slot>.restore-changes` naming removed paths and written paths with the stat data Git recorded.
   Right after a clone is made,
   before anybody can mount it,
@@ -1888,12 +1950,12 @@ run the real Git unchanged.
    before it makes any directory there and again before every workspace it fills,
      and settles as skipped when it is not,
      so a worktree a removal took between the queue and the drain does not get its folder put back.
-     A removal that lands inside one workspace's filling is seen only by the next proof,
-     so that workspace's folder can be made and then taken with the worktree;
-     closing that window needs the worktree held open the way the relink holds it
-     (issue 6298;
-     no run has met it,
-     and nothing is lost when one does).
+     The filling also holds its worktree's turn while it runs,
+     and the service's removal items and landed sweeps take the same turn,
+     so a service removal and a filling of one worktree do not overlap,
+     a filling folder is not made in a removed worktree,
+     and a filling's marker or open file does not keep a landed worktree.
+     A removal run by another process still only meets the next registration proof.
   Unless `--quiet` is given the snapshot also prints one line of its own saying the worktree was made as a snapshot of the
    main checkout and that nested worktrees,
      caches,
@@ -3459,7 +3521,9 @@ and a commit never waits for it.
 Each worktree has a commit service,
 at an address named by a hash of the worktree's own Git directory (`<hash>.sock`).
 The service exits only three hours after its last client,
-so the service of a worktree that was removed would run on.
+so the service of a worktree that was removed would run on;
+while it serves it asks once a minute whether its worktree is gone and ends when the filesystem proves it,
+even when the folder that held the repository was left empty.
 When the wrapper serves `git worktree remove <path>` (the subvolume destroy,
 Git's own removal run as a child,
 or the removal of a slot a whole managed clone is bound to),
@@ -3488,6 +3552,12 @@ not at one repository.
 Each service writes the Git directory of its worktree into a note beside its address
 (`$XDG_RUNTIME_DIR/monochromatic-git-policy-cli/<hash>.git-dir`),
 which lives as long as the instance's own files do;
+the note also records the device and unique mount number of the filesystem the Git directory stood on,
+so the service,
+the survey,
+the sweep and `doctor` prove a deleted repository gone from an empty folder alike;
+the retry plans and the state-folder cleaning keep the old proof,
+so a repository its owner moved away from a folder left empty keeps its waiting pushes;
 for a unit set up before that,
 the `gitdirHex=` line of a record in the service's journal names the worktree,
 and a journal that outlived both is mapped by a note of its claim watch,
@@ -3496,8 +3566,16 @@ Every one of those texts counts only when it hashes to the instance.
 The command stops only an instance whose Git directory is missing and whose repository is proven gone:
 the nearest directory above the Git directory that exists proves it deleted when it is the root of a mounted filesystem or holds other entries
 and is not a folder that drives are mounted in (such as `/mnt` or `/run/media/<account>`),
-while an empty one may be a drive that is not mounted yet and proves nothing
-(the proof is the one the pushes waiting for a new try are read by,
+and an empty one proves nothing unless the instance's note records the mounted filesystem the Git directory stood on
+and the empty directory is on the same local disk filesystem instance (its device number and unique mount number agree,
+and the mount table's type is in the one list of local file systems);
+a drive that is not mounted,
+a remounted filesystem with another number,
+a bind mount and a remote or user-space mount whose storage is gone (mergerfs,
+sshfs,
+virtiofs) all keep waiting
+(the service and stop of units use this proof,
+while the pushes waiting for a new try keep the old one without the remembered filesystem,
 `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps/unreachable_git_dir_proven_gone.rs`),
 says which worktree each stopped instance was,
 and names an instance that maps to nothing without touching it:
@@ -3616,6 +3694,11 @@ and counts the rest at the end under one line that names `--every-line`:
   Every other unknown and every finding is printed.
 - A recorded slot folder that is gone is told apart by the slot's records.
   A finished removal (`<slot>.retired`) and an add that was cut off (`<slot>.capture` with no clone bound) are counted.
+  A cut-off add whose sweep proved no clone,
+  snapshot,
+  registration,
+  mount or folder was left is a passing check with that proof,
+  its `<slot>.swept` mark standing in place of the records it replaced.
   A folder neither accounts for is printed:
   it can mean lost work.
   A slot that Git still registers,
@@ -3728,7 +3811,11 @@ with the whole reason and the command that removes it.
 A cut-off add record whose clone,
 snapshot,
 registration,
-mount and folder are all gone is removed by itself with one line in the service journal;
+mount and folder are all gone is removed by itself with one line in the service journal,
+leaving its `<slot>.swept` mark in place of the records it took;
+`doctor` then passes that slot with what the sweep proved instead of reporting a missing folder;
+the next add that registers the slot name removes that mark,
+whichever way it copies the worktree;
 where that sweep cannot settle a record it writes its reason once,
 which `doctor` shows as a line beginning `zfs: cut-off add:`.
 It reads the add's records alone,
@@ -7998,8 +8085,7 @@ when it is not.
 
 The wrapper keeps the ref that was typed with every merge it saves.
 When the branch the merge was to land on has only moved forward since the save,
-the first command in that worktree that finds the index free and no merge open
-makes the merge again,
+the first command in that worktree that finds the index free and no merge open makes the merge again,
 with the saved commit's message,
 through the steps of a first merge:
 built files,
@@ -8046,8 +8132,7 @@ gives the `git merge <commit>` that lands the saved commit by hand,
 and gives the `git update-ref -d --no-deref -- <side-ref> <commit>` that gives it up.
 Every command that moves or publishes a branch (`commit`,
 `merge`,
-`pull` and `push`)
-says that line at each run;
+`pull` and `push`) says that line at each run;
 other commands say it once beside the record for each cause.
 Deleting the side ref with its expected value drops the record and its wait marker at the next command,
 and a merge made by hand that lands the saved commit drops them silently at the next command.
@@ -8059,8 +8144,7 @@ A help request (`merge --help`,
 `merge -h`,
 `help merge`,
 and the same for `commit`,
-`pull` and `push`)
-moves nothing,
+`pull` and `push`) moves nothing,
 says no waiting line and answers at once.
 
 The command that tried says which merge did not land,
@@ -11768,7 +11852,8 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   the format check `format.rust.check`,
   the `test` task of `cli.container-tests`,
   of `cli.e2e` and of `cli.mutation`,
-  and the type check `lint.types`,
+  and the type checks `lint.types`,
+  `cli.fuzz.lint.types` and `cli.bench.lint.types`,
   or any tasks the command line names,
   each in its own capped systemd scope and all at once,
   and prints one line per check.
@@ -12166,8 +12251,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   `remote_verdict_gate_beside.rs`).
   The gate's own prefix listing already named only its gate machine,
   so the checks call creates the second machine without asking for a second listing
-  (`make_the_machine_after_a_listing` in
-  `package/git-policy/cli.container-tests/src/remote_machine_create.rs`).
+  (`make_the_machine_after_a_listing` in `package/git-policy/cli.container-tests/src/remote_machine_create.rs`).
   The verdict is green only when both ended well for the same commit:
   the checks script writes the commit of its own checkout into the checks log,
   and a log with no answer,
@@ -12611,10 +12695,11 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   the `test` task of `cli.container-tests`,
   of `cli.e2e` and of `cli.mutation`,
   and `lint.types`,
+  `cli.fuzz.lint.types` and `cli.bench.lint.types`,
   which are the ones a batch gate's launcher starts beside the gate.
   Each is a Pants command of its own,
   because one command over several targets cancels the others as soon as one fails:
-  `test.unit` is such a command over every one of these but `lint.types`,
+  `test.unit` is such a command over every one of these but the type checks,
   so the gate does not start it.
   A rented gate also prints a `check test.unit:` line,
   which carries the first status among those checks that is not zero.
@@ -12734,7 +12819,8 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   a command line or a cap that is refused exits 1 and prints the reason.
 - A commit service with no client ends by itself after three hours with nothing to do
   (`IDLE_EXIT` in the Rust service),
-  and while it runs it asks once a minute whether its worktree is gone and ends when it is.
+  and while it runs it asks once a minute whether its worktree is gone and ends when the filesystem proves it,
+  including a repository deleted from a folder left empty while the drive is still mounted.
   On a session with a user manager the wrapper starts a service in a transient scope of its own,
   so that service is outside any check's scope;
   a fixture that starts a service directly without a manager places it in the cgroup of whatever started it,
@@ -14206,6 +14292,37 @@ so the records a command left for it are found even when no landing of that proc
 A repository that no note of the journal names and no wake ever reached is the one case a running service cannot find,
 and its record waits for the next wake that names it or for a service that starts and reads the notes again.
 
+The slow work is split across two lanes that run beside each other.
+The prewarm lane claims only `prewarm` records,
+and the other slow lane claims `maintenance`,
+`relink`,
+`subvolume delete`,
+`trash`,
+`snapshot ahead`,
+`review` and `landed sweep`;
+together those lists are the slow kinds,
+which a control checks,
+and pushes run on the round that answers a wake.
+One turn per worktree orders the filling with the relink of that worktree,
+its trash emptying,
+its snapshot ahead,
+a landed sweep's look at or removal of it,
+and its subvolume delete,
+while different worktrees run beside each other.
+A filling whose worktree has a relink record pending,
+claimed or being recovered stays pending without spending a try;
+a relink claim whose holder process is gone is taken back at once,
+so the filling does not wait for a dead process's lease.
+A filling waits until its relink is done or given up;
+a failed relink is in `failed`,
+none of `pending`,
+`claimed` or `recovering`.
+A landed sweep's record names the main checkout,
+so the sweep takes the candidate worktree's turn before it reads that worktree's creation record or removes it.
+A review reads only the landed commit's objects and writes the repository's one log in the common Git directory,
+so it touches no worktree and needs no worktree turn.
+The turn map removes an entry when the last holder or waiter lets it go.
+
 The repository is the one the command line names.
 `-C` moves the wrapper,
 and `--git-dir`,
@@ -14504,6 +14621,11 @@ and `otherMs` is the rest of `totalMs`),
 the tools' repairs and the source checks run side by side,
 so a name's sum can exceed the step that waited for it),
 and `notes.route` names the rung that served the add.
+Every add also records `notes.cloneMade` (`yes` or `no`) and `notes.typedFrom` (`main checkout` or `linked worktree`,
+with no path);
+when `notes.cloneMade` is `no`,
+`notes.whyNoClone` states why,
+including a ZFS route decline that handed the add to the ordinary route.
 
 For a managed ZFS add,
 look for `notes.route` equal to `zfs`.
@@ -15017,6 +15139,33 @@ each prefixed `monochromatic-git-policy-cli-service:` on standard error and iden
   `object_not_stored` (an object is not in the local LFS storage).
   When one push starts `git-lfs` more than once,
   the first declined scan's reason is kept.
+- `the Cargo build directory of <worktree> ended: published=<n> kept=<n> failed=<n> entries=<n> bytes=<n> waited_ms=<n> worked_ms=<n> source_stale=<true|false>`
+  is written when a decoded filling record with at least one workspace finishes,
+  for every workspace it names.
+  `published` counts workspaces whose cloned copy was renamed to their build directory;
+  `kept` counts workspaces whose build directory already existed,
+  so the build kept what it made;
+  `failed` counts workspaces whose filling failed;
+  `entries` and `bytes` count what the clone placed in its staging copy (directories,
+  files and links for entries;
+  regular-file bytes for bytes);
+  `waited_ms` is the wall clock from the record's creation to the start of the filling loop;
+  `worked_ms` is the monotonic time the filling loop spent over all its workspaces;
+  and `source_stale` is true when any workspace's source build directory's top-level profile lock (`.cargo-build-lock` or `.cargo-lock`) is older than that workspace's `Cargo.lock`,
+  `Cargo.toml` or profile directory.
+  That stale sign reads only those few timestamps,
+  so it misses member manifests,
+  changes inside build scripts,
+  `.cargo/config.toml`,
+  toolchain or environment settings,
+  profiles below a target triple,
+  a source build directory with no top-level profile lock,
+  and a content change that kept a file's time.
+  A record whose payload does not decode,
+  whose cargo program cannot be found,
+  or that names no workspace settles as a failed or skipped item without this line.
+  Read it with `journalctl --identifier=monochromatic-git-policy-cli-service` or in `<instance>.log` in the folder the instance's socket stands in,
+  whose path `git monochromatic-git-policy-cli service status` prints.
 - `automatic maintenance ran maintenance_ms=<n>` and `the review of <oid> is done review_ms=<n>`
   say the other work ran,
   and `settled the batch an earlier service left open in the repository at <worktree root> batch=<n> decision=finish|hold|drop` (a `warning`)

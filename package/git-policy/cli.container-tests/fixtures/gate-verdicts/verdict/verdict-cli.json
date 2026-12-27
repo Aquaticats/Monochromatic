@@ -82,7 +82,7 @@
       },
       "expected": {
         "status": 2,
-        "stdout": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\nno Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:format.rust.check: was not started\n//package/git-policy/cli.container-tests:test: was not started\n//package/git-policy/cli.e2e:test: was not started\n//package/git-policy/cli.mutation:test: was not started\n//package/git-policy/cli:lint.types: was not started\n",
+        "stdout": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\nno Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:format.rust.check: was not started\n//package/git-policy/cli.container-tests:test: was not started\n//package/git-policy/cli.e2e:test: was not started\n//package/git-policy/cli.mutation:test: was not started\n//package/git-policy/cli:lint.types: was not started\n//package/git-policy/cli.fuzz:lint.types: was not started\n//package/git-policy/cli.bench:lint.types: was not started\n",
         "stderr": ""
       }
     },
@@ -101,7 +101,7 @@
       },
       "expected": {
         "status": 1,
-        "stdout": "no verdict in <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log within 0 s\nno Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:format.rust.check: was not started\n//package/git-policy/cli.container-tests:test: was not started\n//package/git-policy/cli.e2e:test: was not started\n//package/git-policy/cli.mutation:test: was not started\n//package/git-policy/cli:lint.types: was not started\nRunning as unit: gpc-gate-a-on-0123456789-20261130T101500-0500.service\n",
+        "stdout": "no verdict in <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log within 0 s\nno Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:format.rust.check: was not started\n//package/git-policy/cli.container-tests:test: was not started\n//package/git-policy/cli.e2e:test: was not started\n//package/git-policy/cli.mutation:test: was not started\n//package/git-policy/cli:lint.types: was not started\n//package/git-policy/cli.fuzz:lint.types: was not started\n//package/git-policy/cli.bench:lint.types: was not started\nRunning as unit: gpc-gate-a-on-0123456789-20261130T101500-0500.service\n",
         "stderr": ""
       }
     },
@@ -122,7 +122,7 @@
       },
       "expected": {
         "status": 1,
-        "stdout": "no verdict in <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log within 0 s\nno Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:format.rust.check: was not started\n//package/git-policy/cli.container-tests:test: was not started\n//package/git-policy/cli.e2e:test: was not started\n//package/git-policy/cli.mutation:test: was not started\n//package/git-policy/cli:lint.types: was not started\nthird line\n",
+        "stdout": "no verdict in <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log within 0 s\nno Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:format.rust.check: was not started\n//package/git-policy/cli.container-tests:test: was not started\n//package/git-policy/cli.e2e:test: was not started\n//package/git-policy/cli.mutation:test: was not started\n//package/git-policy/cli:lint.types: was not started\n//package/git-policy/cli.fuzz:lint.types: was not started\n//package/git-policy/cli.bench:lint.types: was not started\nthird line\n",
         "stderr": ""
       }
     },
@@ -139,7 +139,7 @@
       },
       "expected": {
         "status": 1,
-        "stdout": "no verdict in <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log within 0 s\nno Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:format.rust.check: was not started\n//package/git-policy/cli.container-tests:test: was not started\n//package/git-policy/cli.e2e:test: was not started\n//package/git-policy/cli.mutation:test: was not started\n//package/git-policy/cli:lint.types: was not started\n",
+        "stdout": "no verdict in <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log within 0 s\nno Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:format.rust.check: was not started\n//package/git-policy/cli.container-tests:test: was not started\n//package/git-policy/cli.e2e:test: was not started\n//package/git-policy/cli.mutation:test: was not started\n//package/git-policy/cli:lint.types: was not started\n//package/git-policy/cli.fuzz:lint.types: was not started\n//package/git-policy/cli.bench:lint.types: was not started\n",
         "stderr": ""
       }
     },
@@ -160,7 +160,7 @@
       },
       "expected": {
         "status": 2,
-        "stdout": "\nno Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:format.rust.check: was not started\n//package/git-policy/cli.container-tests:test: was not started\n//package/git-policy/cli.e2e:test: was not started\n//package/git-policy/cli.mutation:test: was not started\n//package/git-policy/cli:lint.types: was not started\n",
+        "stdout": "\nno Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:format.rust.check: was not started\n//package/git-policy/cli.container-tests:test: was not started\n//package/git-policy/cli.e2e:test: was not started\n//package/git-policy/cli.mutation:test: was not started\n//package/git-policy/cli:lint.types: was not started\n//package/git-policy/cli.fuzz:lint.types: was not started\n//package/git-policy/cli.bench:lint.types: was not started\n",
         "stderr": ""
       }
     },
@@ -182,7 +182,7 @@
       },
       "expected": {
         "status": 1,
-        "stdout": "unit gpc-gate-a-on-0123456789-20261130T101500-0500 stopped without a verdict in <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log\nno Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:format.rust.check: was not started\n//package/git-policy/cli.container-tests:test: was not started\n//package/git-policy/cli.e2e:test: was not started\n//package/git-policy/cli.mutation:test: was not started\n//package/git-policy/cli:lint.types: was not started\nRunning as unit: gpc-gate-a-on-0123456789-20261130T101500-0500.service\n",
+        "stdout": "unit gpc-gate-a-on-0123456789-20261130T101500-0500 stopped without a verdict in <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log\nno Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:format.rust.check: was not started\n//package/git-policy/cli.container-tests:test: was not started\n//package/git-policy/cli.e2e:test: was not started\n//package/git-policy/cli.mutation:test: was not started\n//package/git-policy/cli:lint.types: was not started\n//package/git-policy/cli.fuzz:lint.types: was not started\n//package/git-policy/cli.bench:lint.types: was not started\nRunning as unit: gpc-gate-a-on-0123456789-20261130T101500-0500.service\n",
         "stderr": ""
       }
     },
@@ -367,7 +367,7 @@
       },
       "expected": {
         "status": 2,
-        "stdout": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\nno Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:format.rust.check: was not started\n//package/git-policy/cli.container-tests:test: was not started\n//package/git-policy/cli.e2e:test: was not started\n//package/git-policy/cli.mutation:test: was not started\n//package/git-policy/cli:lint.types: was not started\n",
+        "stdout": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\nno Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:format.rust.check: was not started\n//package/git-policy/cli.container-tests:test: was not started\n//package/git-policy/cli.e2e:test: was not started\n//package/git-policy/cli.mutation:test: was not started\n//package/git-policy/cli:lint.types: was not started\n//package/git-policy/cli.fuzz:lint.types: was not started\n//package/git-policy/cli.bench:lint.types: was not started\n",
         "stderr": ""
       }
     },
@@ -387,7 +387,7 @@
       },
       "expected": {
         "status": 2,
-        "stdout": "        FAIL [   1.204s] (2/2) monochromatic-git-policy-cli c::d\nerror: test failed, to rerun pass `--lib`\n     Summary [ 1000.412s] 2 tests run: 1 passed, 1 failed\ngate-exit-status=1\nno Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:format.rust.check: was not started\n//package/git-policy/cli.container-tests:test: was not started\n//package/git-policy/cli.e2e:test: was not started\n//package/git-policy/cli.mutation:test: was not started\n//package/git-policy/cli:lint.types: was not started\n",
+        "stdout": "        FAIL [   1.204s] (2/2) monochromatic-git-policy-cli c::d\nerror: test failed, to rerun pass `--lib`\n     Summary [ 1000.412s] 2 tests run: 1 passed, 1 failed\ngate-exit-status=1\nno Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:format.rust.check: was not started\n//package/git-policy/cli.container-tests:test: was not started\n//package/git-policy/cli.e2e:test: was not started\n//package/git-policy/cli.mutation:test: was not started\n//package/git-policy/cli:lint.types: was not started\n//package/git-policy/cli.fuzz:lint.types: was not started\n//package/git-policy/cli.bench:lint.types: was not started\n",
         "stderr": ""
       }
     },
@@ -409,7 +409,7 @@
       },
       "expected": {
         "status": 1,
-        "stdout": "no verdict in <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log within 0 s\nno Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:format.rust.check: was not started\n//package/git-policy/cli.container-tests:test: was not started\n//package/git-policy/cli.e2e:test: was not started\n//package/git-policy/cli.mutation:test: was not started\n//package/git-policy/cli:lint.types: was not started\n",
+        "stdout": "no verdict in <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log within 0 s\nno Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:format.rust.check: was not started\n//package/git-policy/cli.container-tests:test: was not started\n//package/git-policy/cli.e2e:test: was not started\n//package/git-policy/cli.mutation:test: was not started\n//package/git-policy/cli:lint.types: was not started\n//package/git-policy/cli.fuzz:lint.types: was not started\n//package/git-policy/cli.bench:lint.types: was not started\n",
         "stderr": ""
       }
     },
@@ -429,7 +429,7 @@
       },
       "expected": {
         "status": 1,
-        "stdout": "no verdict in <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log within 0 s\nno Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:format.rust.check: was not started\n//package/git-policy/cli.container-tests:test: was not started\n//package/git-policy/cli.e2e:test: was not started\n//package/git-policy/cli.mutation:test: was not started\n//package/git-policy/cli:lint.types: was not started\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\n",
+        "stdout": "no verdict in <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log within 0 s\nno Rust checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:format.rust.check: was not started\n//package/git-policy/cli.container-tests:test: was not started\n//package/git-policy/cli.e2e:test: was not started\n//package/git-policy/cli.mutation:test: was not started\n//package/git-policy/cli:lint.types: was not started\n//package/git-policy/cli.fuzz:lint.types: was not started\n//package/git-policy/cli.bench:lint.types: was not started\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\n",
         "stderr": ""
       }
     }

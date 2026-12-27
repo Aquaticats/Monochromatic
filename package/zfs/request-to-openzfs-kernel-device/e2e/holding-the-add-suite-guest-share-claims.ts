@@ -174,6 +174,45 @@ export async function holdTheAddSuiteGuestShareClaims({
       && (endedMachines.length === 0)
       && (endedLog.failureReason === undefined),
   },);
+  hold({
+    claim: 'a suite guest on a provider without a time to delete at is created without --delete-after',
+    holds: (createCallsOf(endedCalls,) > 0)
+      && (!endedCalls.some(function namesAnEnd(call: string,): boolean {
+        return call.includes('--delete-after',);
+      },)),
+  },);
+  /**
+   The share whose guest Google Cloud makes, through the stand-in `mvm`.
+   */
+  const googleShare = await runAOneGuestShareWithStandIn({
+    folder,
+    name: 'add-suite-share-at-google',
+    ending: 'prepare-fails',
+    backendKind: 'gcloud',
+  },);
+  /**
+   The Google share's create calls.
+   */
+  const googleCreates = googleShare.calls
+    .filter(function isCreate(call: string,): boolean {
+      return call.split(' ',)
+        .includes('create',);
+    },);
+  hold({
+    claim: 'a suite guest at Google Cloud is created with a time after which the provider deletes it, so a killed run leaves none',
+    holds: (googleCreates.length > 0)
+      && googleCreates.every(function namesAnEnd(call: string,): boolean {
+        /**
+         The words after the option, of which the first is the time.
+         */
+        const [, afterTheOption = '',] = call.split(' --delete-after ',);
+        /**
+         The number before the unit of seconds.
+         */
+        const [seconds,] = afterTheOption.split('s ',);
+        return Number(seconds,) > 0;
+      },),
+  },);
   /**
    The share that fails after its guest is created through the stand-in `mvm`.
    */

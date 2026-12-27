@@ -39,6 +39,7 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 };
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::fill_tree_name;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::path_as_hexadecimal;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::remove_lists_for_slot;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::read_binding;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     binding_name,
@@ -158,6 +159,9 @@ pub fn remove_the_removal_records(
         plan_removed: false,
         folder_removed: false,
     };
+    // The leave-out lists go while the binding still names the slot,
+    // because a slot with only a list left reads as a cut-off add to the service's sweep.
+    remove_lists_for_slot(home.as_path(), slot);
     let names: [String; 11] = [
         origin_inventory_name(slot),
         clone_inventory_name(slot),
@@ -339,6 +343,9 @@ pub(crate) fn remove_the_binding_and_inventories_keeping_the_plan(
         plan_removed: false,
         folder_removed: false,
     };
+    // The leave-out lists go while the binding still names the slot,
+    // because a slot with only a list left reads as a cut-off add to the service's sweep.
+    remove_lists_for_slot(home.as_path(), slot);
     let names: [String; 11] = [
         origin_inventory_name(slot),
         clone_inventory_name(slot),

@@ -15,10 +15,16 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
+  mkdir,
   readFile,
+  stat,
+  utimes,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 import {
   FAKE_RECORD_DIRECTORY_VARIABLE,
@@ -203,6 +209,54 @@ async function recordedCallsOf(
 }
 
 /**
+ Environment variable a test sets to point the watched system folder at a disposable directory.
+ */
+const WATCHED_SYSTEM_FOLDER_VARIABLE = 'NAMESPACE_WATCHED_SYSTEM_FOLDER';
+
+/**
+ Path of the content-time list below a fixture's home folder.
+
+ @param fixture - the disposable runner
+
+ @returns the list file path
+ */
+function fileTimesPathIn(fixture: Awaited<ReturnType<typeof createStepFixture>>,): string {
+  return join(
+    fixture.root,
+    '.cargo',
+    'file-times.json',
+  );
+}
+
+/**
+ Writes the content-time list below a fixture's home folder.
+
+ @param fixture - the disposable runner
+
+ @param entries - path to content id and first-seen time
+ */
+async function writeFileTimesList(
+  fixture: Awaited<ReturnType<typeof createStepFixture>>,
+  entries: Readonly<Record<string, { readonly id: string; readonly time: number }>>,
+): Promise<void> {
+  await mkdir(dirname(fileTimesPathIn(fixture,),), { recursive: true, },);
+  await writeFile(fileTimesPathIn(fixture,), JSON.stringify(entries,), 'utf8',);
+}
+
+/**
+ Reads the content-time list below a fixture's home folder.
+
+ @param fixture - the disposable runner
+
+ @returns path to content id and first-seen time
+ */
+async function readFileTimesList(
+  fixture: Awaited<ReturnType<typeof createStepFixture>>,
+): Promise<Record<string, { readonly id: string; readonly time: number }>> {
+  return JSON.parse(await readFile(fileTimesPathIn(fixture,), 'utf8',),) as Record<string, { readonly id: string; readonly time: number }>;
+}
+
+/**
  Runs the install step with one stand-in mode.
 
  @param request - the fixture, the `FAKE_APT_MODE` value, the mirror list text and the bound, which is omitted for the step's own bound
@@ -219,11 +273,13 @@ async function runInstall({
   mode,
   mirrorsText,
   boundMilliseconds,
+  extraEnvironment = {},
 }: {
   readonly fixture: Awaited<ReturnType<typeof createStepFixture>>;
   readonly mode: string;
   readonly mirrorsText?: string;
   readonly boundMilliseconds?: number;
+  readonly extraEnvironment?: Readonly<Record<string, string>>;
 }): Promise<{ readonly run: StepRun; readonly mirrorsFile: string }> {
   /**
    The disposable mirror-list path.
@@ -243,6 +299,7 @@ async function runInstall({
     LIBRARIES,
     FAKE_APT_MODE: mode,
     APT_MIRRORS_FILE: mirrorsFile,
+    ...extraEnvironment,
   };
   if (boundMilliseconds !== undefined) environment.APT_DOWNLOAD_BOUND_MILLISECONDS = String(boundMilliseconds,);
   /**
@@ -295,6 +352,97 @@ await describe({
             expect(run.status,).toBe(0,);
             expect(run.stderr,).toBe('',);
             expect(await recordedCallsOf(fixture, 'apt-get-calls',),).toHaveLength(3,);
+          },
+        },),
+        it({
+          name: 'gives the watched system folder and everything newer below it the listed time when its entries and sizes are unchanged, and the present time when one changes',
+          fn: async function watchedSystemFolderGetsListedTime() {
+            await using fixture = await prepareFixture();
+            /**
+             A disposable system library folder whose entries stand in for the watched folder.
+             */
+            const watched = join(fixture.root, 'watched-system-libraries',);
+            await mkdir(watched, { recursive: true, },);
+            await writeFile(join(watched, 'liba.so',), 'aaaa',);
+            await writeFile(join(watched, 'libb.so',), 'bb',);
+            /**
+             A cache a package install writes again in a folder below, which Cargo looks at too.
+             */
+            const cacheBelow = join(watched, 'modules', 'loaders.cache',);
+            /**
+             A library below that no install touches, older than any listed time.
+             */
+            const oldBelow = join(watched, 'modules', 'libold.so',);
+            /**
+             The time that library keeps.
+             */
+            const oldTime = 1_500_000_000_000;
+            await mkdir(dirname(cacheBelow,),);
+            await writeFile(cacheBelow, 'cache',);
+            await writeFile(oldBelow, 'old',);
+            await utimes(oldBelow, new Date(oldTime,), new Date(oldTime,),);
+            await writeFileTimesList(fixture, {},);
+            const extraEnvironment = { [WATCHED_SYSTEM_FOLDER_VARIABLE]: watched, };
+            const first = await runInstall({
+              fixture,
+              mode: 'succeed',
+              mirrorsText: RUNNER_MIRRORS_TEXT,
+              extraEnvironment,
+            },);
+            expect(first.run.status,).toBe(0,);
+            const installed = (await readFileTimesList(fixture,))[watched];
+            expect(installed?.id,).toBeTypeOf('string',);
+            /**
+             A time older than the current clock, listed for the same content.
+             */
+            const listedTime = 1_600_000_000_000;
+            await writeFileTimesList(
+              fixture,
+              { [watched]: { id: installed?.id ?? '', time: listedTime, }, },
+            );
+            // The next job's package install changes the times of the folder and of the cache below it, and no content.
+            await utimes(watched, new Date(), new Date(),);
+            await writeFile(cacheBelow, 'cache',);
+            const second = await runInstall({
+              fixture,
+              mode: 'succeed',
+              mirrorsText: RUNNER_MIRRORS_TEXT,
+              extraEnvironment,
+            },);
+            expect(second.run.status,).toBe(0,);
+            const kept = (await readFileTimesList(fixture,))[watched];
+            expect(kept?.id,).toBe(installed?.id,);
+            expect(kept?.time,).toBe(listedTime,);
+            expect((await stat(watched,)).mtimeMs,).toBeCloseTo(listedTime, 0,);
+            expect((await stat(cacheBelow,)).mtimeMs,).toBeCloseTo(listedTime, 0,);
+            expect((await stat(dirname(cacheBelow,),)).mtimeMs,).toBeCloseTo(listedTime, 0,);
+            expect((await stat(oldBelow,)).mtimeMs,).toBeCloseTo(oldTime, 0,);
+            /**
+             Calls to the stand-in `sudo` that ran touch on the folder itself.
+             */
+            const touches = (await recordedCallsOf(fixture, 'sudo-calls',))
+              .filter(function isTouch(call: unknown,): boolean {
+                return Array.isArray(call,) && (call[0] === 'touch');
+              },);
+            expect(touches.at(-1,),).toStrictEqual([
+              'touch',
+              '--no-dereference',
+              `--date=@${(listedTime / 1_000).toFixed(3,)}`,
+              watched,
+            ],);
+            await writeFile(join(watched, 'libc.so',), 'c',);
+            const started = Date.now();
+            const third = await runInstall({
+              fixture,
+              mode: 'succeed',
+              mirrorsText: RUNNER_MIRRORS_TEXT,
+              extraEnvironment,
+            },);
+            expect(third.run.status,).toBe(0,);
+            const changed = (await readFileTimesList(fixture,))[watched];
+            expect(changed?.id,).not.toBe(installed?.id,);
+            expect(changed?.time,).toBeGreaterThanOrEqual(started,);
+            expect((await stat(watched,)).mtimeMs,).toBeCloseTo(changed?.time ?? 0, 0,);
           },
         },),
       ],

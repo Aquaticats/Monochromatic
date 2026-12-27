@@ -19,6 +19,9 @@ import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.dat
 import { testableContainerTasksOf, } from './ci-push-checks-container-tests-targets.ts';
 import { FUZZ_TASK_EXEMPTIONS, } from './ci-push-checks-fuzz.data.ts';
 import { lintTasksClippyCovers, } from './ci-push-checks-lint-tasks-clippy-covers.ts';
+import { lintTasksOxlintWrapperCovers, } from './ci-push-checks-lint-tasks-other-checks-cover.ts';
+import { toolsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';
+import { PACKAGE_TEST_RUNNER_NEEDS, } from './ci-push-checks-tested-package-runner-needs.data.ts';
 import { testableFuzzTasksOf, } from './ci-push-checks-fuzz-targets.ts';
 import { DRIFT_CHECKS, } from './ci-push-checks-drift-check-logic.ts';
 import {
@@ -33,7 +36,9 @@ import { oxlintTaskNamesOf, } from './ci-push-checks-task-programs.ts';
 import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
 import { OTHER_CHECKS_TASKS, } from './ci-push-checks-plan-package-inputs.ts';
 import { isRustLintCrateFolder, } from './ci-push-checks-rust-lint-check.ts';
+import { inspectTaskAddressesOf, } from './ci-push-checks-rust-tests-inspections.ts';
 import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
+import { addressesNamedIn, } from './ci-push-checks-tasks-a-workflow-names.ts';
 import { CRATE_TEST_EXEMPTIONS, } from './ci-push-checks-rust-tests-exemptions.data.ts';
 import {
   CRATE_WINDOW_TEST_TARGET_NAME,
@@ -47,55 +52,6 @@ import {
 } from './pants-task-invocation.ts';
 
 //region The tasks named by words
-
-/**
- What separates the words of a line of a workflow that could be a task's address.
- */
-const WORD_ENDS: readonly string[] = [
-  '\t',
-  '"',
-  '\'',
-];
-
-/**
- Every task a workflow or action file names, as the runner would be given it: each word starting with `//` and holding a
- colon, on a line that is no comment.
-
- @param text - the file's text
-
- @returns each word as a Pants address, whether or not a target of that name exists
-
- @example
- ```ts
- addressesNamedIn('        run: pants export-codegen //package/a/b:test:unit\n'); // ['//package/a/b:test.unit']
- ```
- */
-export function addressesNamedIn(text: string,): readonly string[] {
-  return text.split('\n',)
-    .filter(function isNoComment(line: string,): boolean {
-      return !line.trimStart()
-        .startsWith('#',);
-    },)
-    .flatMap(function wordsOfLine(line: string,): readonly string[] {
-      return WORD_ENDS.reduce(
-        function splitAt(
-          words: readonly string[],
-          end: string,
-        ): readonly string[] {
-          return words.flatMap(function splitWord(word: string,): readonly string[] {
-            return word.split(end,);
-          },);
-        },
-        line.split(' ',),
-      );
-    },)
-    .filter(function isAddress(word: string,): boolean {
-      return word.startsWith('//',) && word.includes(':',);
-    },)
-    .map(function addressOfWord(word: string,): string {
-      return pantsTargetAddressOf({ task: word, },);
-    },);
-}
 
 /**
  The tasks the jobs' programs name: the catalogue's, the Android app's host checks, the Playwright tasks of the browser
@@ -248,6 +204,10 @@ export function tasksJobsRun({
       targets: targetsOf(folder,),
       leftOutAddresses,
       isListed,
+      tools: [...toolsNeededBy({
+        folder,
+        needs: PACKAGE_TEST_RUNNER_NEEDS,
+      },),],
     },)
       .targetNames
       .map(function addressOfName(name: string,): string {
@@ -280,6 +240,7 @@ export function tasksJobsRun({
       return [
         ...lintTargets.clippyTasks,
         ...(lintTargets.formatTask === '' ? [] : [lintTargets.formatTask,]),
+        ...lintTargets.extraLintTasks,
       ].map(function addressOfTask(task: string,): string {
         return pantsTargetAddressOf({ task, },);
       },);
@@ -316,7 +277,8 @@ export function tasksJobsRun({
     exemptions: CRATE_TEST_EXEMPTIONS,
   },);
   /**
-   The test task of each of those crates, and its window test when it declares one, which the same job runs.
+   The test task of each of those crates, its window test when it declares one, and its inspections that the list does
+   not leave out, which the same job runs.
    */
   const crates = [...tested.tested
     .keys(),]
@@ -330,12 +292,23 @@ export function tasksJobsRun({
        */
       const name = crateTestTargetNameOf({ targets, },);
       if (!name.present) return [];
-      return [
+      /**
+       The crate's test task and its window test when it declares one.
+       */
+      const started = [
         name.value,
         ...(targets.has(CRATE_WINDOW_TEST_TARGET_NAME,) ? [CRATE_WINDOW_TEST_TARGET_NAME,] : []),
-      ].map(function addressOfName(started: string,): string {
-        return `//${folder}:${started}`;
+      ].map(function addressOfName(task: string,): string {
+        return `//${folder}:${task}`;
       },);
+      return [
+        ...started,
+        ...inspectTaskAddressesOf({
+          folder,
+          buildText: buildTexts.get(folder,) ?? '',
+          isListed,
+        },),
+      ];
     },);
   /**
    The targets reached so far.
@@ -401,7 +374,13 @@ export function tasksJobsRun({
     crates: cratesWithClippy,
     targetsOf,
     run,
-  },),);
+    cargoFolders,
+  },),)
+    .union(lintTasksOxlintWrapperCovers({
+      folders: [...packageBuildTexts.keys(),],
+      targetsOf,
+      run,
+    },),);
 }
 
 //endregion Everything the jobs run

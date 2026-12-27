@@ -15,12 +15,10 @@
 //! const one = claimNextOf(workDir, now, kinds); const all = claimAllOf(workDir, kinds);
 //! ```
 
+use super::a_filling_waits_for_a_relink_of_its_worktree::filling_waits_for_relink;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::landed_sweep_one_per_repository::{
-    LandedSweepWaiting,
-    waiting_landed_sweep,
-};
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::landed_sweep_one_per_repository::LandedSweepWaiting;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::push_record_waiting_for_its_programs::Reading;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::{
@@ -209,223 +207,8 @@ pub(crate) struct ClaimsOfALook {
     pub(crate) waiting_for_programs: Vec<Reading>,
     /// The landed sweeps it left waiting because another sweep of the repository is running.
     pub(crate) waiting_for_sweep: Vec<LandedSweepWaiting>,
-}
-
-/// What:
-///  Claims every pending item of the given kinds,
-/// from one listing of `pending`,
-/// oldest first,
-/// and leaves every push record that waits for the programs of a command that still lives where it is.
-/// Why:
-///   A drain that claims its work with `claim_next_of` lists and sorts `pending` for each claim,
-/// so a queue of N items costs N listings and N sorts (`RG2`).
-/// The round takes the listing once and tries every entry of it,
-/// so a drain of N items costs one listing.
-/// Each claim still carries the reading of the moment it is taken.
-///   A push record that a merge,
-/// a cherry-pick,
-/// a revert,
-/// an applied patch or a pull left names the command whose programs its push must run with
-///  (`push_record_waiting_for_its_programs.rs`),
-/// so this look leaves it and answers the records that wait for the caller to look again for.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const { claimed, waitingForPrograms } = claimAllOf(workDir, kinds)
-/// ```
-#[cfg(test)]
-pub(crate) fn claim_all_of(
-    work_dir: &Path,
-    kinds: &[WorkKind],
-) -> Result<ClaimsOfALook, String> {
-    let mut claimed: Vec<Claimed> = Vec::new();
-    let mut waiting_for_programs: Vec<Reading> = Vec::new();
-    let mut waiting_for_sweep: Vec<LandedSweepWaiting> = Vec::new();
-    let claims_pushes: bool = kinds.contains(&WorkKind::Push);
-    let claims_sweeps: bool = kinds.contains(&WorkKind::LandedSweep);
-    // What: whether this look already claimed a landed sweep of this directory.
-    // Why:  one sweep at a time per repository, and the running registry covers sweeps another look started.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let claimedSweep = false;
-    // ```
-    let mut claimed_sweep: bool = false;
-    for (id, queued) in entries_oldest_first(work_dir, PENDING) {
-        // What: A push record that waits for the programs of a command that still lives is left where it is, unless this
-        //  service already holds those programs.
-        // Why:  Those programs reach this service's memory with the wake that follows the record, and a round that took the
-        //  record in between ran the push with the service's own list; a record whose values are here is claimed like any
-        //  other, and one whose command is gone waits no longer and is taken by this same look.
-        if claims_pushes
-            && id.starts_with(format!("{}-", WorkKind::Push.name()).as_str())
-            && let Some(reading) = waiting_push_record(work_dir, id.as_str())
-        {
-            waiting_for_programs.push(reading);
-            continue;
-        }
-        // What: A landed sweep is left pending while another sweep of this repository runs or was claimed by this look.
-        // Why:  It keeps the lane free, spends no try, and the drain asks to be looked at again after its own pause.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const running = directoryOf(workDir) !== undefined && aLandedSweepIsRunning(directoryOf(workDir));
-        // if (claimsSweeps && id.startsWith('landed-sweep-') && (running || claimedSweep)) {
-        //   waitingForSweep.push({ id, reason: 'another landed sweep of this repository is running' });
-        //   continue;
-        // }
-        // ```
-        if let Some(waiting) =
-            waiting_landed_sweep(id.as_str(), work_dir, claims_sweeps, claimed_sweep)
-        {
-            waiting_for_sweep.push(waiting);
-            continue;
-        }
-        // Each claim carries the reading of the moment it is taken, not of the start of the round, which a long round makes
-        //  most of a lease old.
-        if let Some(taken) = take_entry(
-            work_dir,
-            id.as_str(),
-            queued,
-            kinds,
-            &ClaimTime::read(),
-            &stamp_modification_time,
-        )? {
-            claimed_sweep = claimed_sweep || taken.item.kind == WorkKind::LandedSweep;
-            claimed.push(taken);
-        }
-    }
-    return Ok(ClaimsOfALook {
-        claimed,
-        waiting_for_programs,
-        waiting_for_sweep,
-    });
-}
-
-/// What:
-///  Claim a small batch of pending items for one look of the drain:
-/// every pending push and up to `limit` items of the priority kinds (a relink and a snapshot ahead),
-/// or,
-///  when none of those is pending,
-///  up to `limit` items of the other kinds,
-/// taking at most one item of a kind for one worktree.
-/// Why:
-///  A look that claims every pending item holds items no worker will begin for minutes,
-/// so another service cannot run them.
-///  A waiting kind is taken before housekeeping,
-///  and housekeeping items of one worktree keep
-/// their turn for a later batch instead of claiming items one wave will not start.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// claimBatchOf(workDir, priorityKinds, otherKinds, limit) // { claimed, waitingForPrograms }
-/// ```
-pub(crate) fn claim_batch_of(
-    work_dir: &Path,
-    priority: &[WorkKind],
-    others: &[WorkKind],
-    limit: usize,
-) -> Result<ClaimsOfALook, String> {
-    let entries: Vec<(String, SystemTime)> = entries_oldest_first(work_dir, PENDING);
-    let claims_pushes: bool =
-        priority.contains(&WorkKind::Push) || others.contains(&WorkKind::Push);
-    let mut claimed: Vec<Claimed> = Vec::new();
-    let mut waiting_for_programs: Vec<Reading> = Vec::new();
-    let mut waiting_for_sweep: Vec<LandedSweepWaiting> = Vec::new();
-    // What: whether this look already claimed a landed sweep of this directory.
-    // Why:  one sweep at a time per repository, and the running registry covers sweeps another look started.
-    // In TS: `let claimedSweep = false;`
-    let mut claimed_sweep: bool = false;
-    // What: the kinds in the order the look tries them: the kinds a person waits for first, then the rest.
-    // Why:  a relink or a snapshot ahead must not wait behind older housekeeping when both are pending.
-    // In TS: `const groups = [priority, others];`
-    let groups: [&[WorkKind]; 2] = [priority, others];
-    for group in groups {
-        if group.is_empty() {
-            continue;
-        }
-        // What: how many non-push items this group has taken, bounded by `limit`.
-        // Why:  a batch is what the workers can begin in one wave, not the whole queue.
-        // In TS: `let taken = 0;`
-        let mut taken: usize = 0;
-        // What: the (kind, worktree) pairs this batch has already taken.
-        // Why:  two items of one kind for one worktree run in different waves, so the second is not begun here.
-        // In TS: `const chosen = new Set<string>();`
-        let mut chosen: Vec<(WorkKind, PathBuf)> = Vec::new();
-        for (id, queued) in &entries {
-            let is_push: bool = id.starts_with(format!("{}-", WorkKind::Push.name()).as_str());
-            if claims_pushes
-                && group.contains(&WorkKind::Push)
-                && is_push
-                && let Some(reading) = waiting_push_record(work_dir, id.as_str())
-            {
-                waiting_for_programs.push(reading);
-                continue;
-            }
-            let mut found_kind: Option<WorkKind> = None;
-            for candidate in group {
-                if id.starts_with(format!("{}-", candidate.name()).as_str()) {
-                    found_kind = Some(*candidate);
-                    break;
-                }
-            }
-            let Some(kind): Option<WorkKind> = found_kind else {
-                continue;
-            };
-            // What: A landed sweep is left pending while another sweep of this repository runs or was claimed by this look.
-            // Why:  It keeps the lane free, spends no try and no place of the wave, and the drain looks again after its own
-            //  pause.
-            // In TS: `if (waits) { waitingForSweep.push(waits); continue; }`
-            if let Some(waiting) = waiting_landed_sweep(
-                id.as_str(),
-                work_dir,
-                kind == WorkKind::LandedSweep,
-                claimed_sweep,
-            ) {
-                waiting_for_sweep.push(waiting);
-                continue;
-            }
-            if kind != WorkKind::Push && taken >= limit {
-                break;
-            }
-            if kind != WorkKind::Push {
-                let pending: PathBuf = state_directory(work_dir, PENDING).join(id.as_str());
-                if let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(pending.as_path())
-                    && let Ok(item) = WorkItem::decode(text.as_str())
-                    && chosen.contains(&(kind, item.repository.clone()))
-                {
-                    continue;
-                }
-            }
-            if let Some(taken_item) = take_entry(
-                work_dir,
-                id.as_str(),
-                *queued,
-                group,
-                &ClaimTime::read(),
-                &stamp_modification_time,
-            )? {
-                claimed_sweep = claimed_sweep || taken_item.item.kind == WorkKind::LandedSweep;
-                if taken_item.item.kind != WorkKind::Push {
-                    taken += 1;
-                    chosen.push((taken_item.item.kind, taken_item.item.repository.clone()));
-                }
-                claimed.push(taken_item);
-            }
-        }
-        if !claimed.is_empty() {
-            return Ok(ClaimsOfALook {
-                claimed,
-                waiting_for_programs,
-                waiting_for_sweep,
-            });
-        }
-    }
-    return Ok(ClaimsOfALook {
-        claimed,
-        waiting_for_programs,
-        waiting_for_sweep,
-    });
+    /// The filling records it left pending because a relink of their worktree is pending or claimed.
+    pub(crate) waiting_for_relink: Vec<String>,
 }
 
 /// What:
@@ -445,7 +228,7 @@ pub(crate) fn claim_batch_of(
 /// ```ts
 /// const waiting = readingInTheService(workDir, id)?.waits ? readingInTheService(workDir, id) : undefined
 /// ```
-fn waiting_push_record(
+pub(crate) fn waiting_push_record(
     work_dir: &Path,
     id: &str,
 ) -> Option<Reading> {
@@ -500,7 +283,7 @@ pub(crate) fn claim_next_stamped(
 ///
 /// A generation that cannot be made,
 /// or a claim that cannot be read.
-fn take_entry(
+pub(crate) fn take_entry(
     work_dir: &Path,
     id: &str,
     queued: SystemTime,
@@ -547,9 +330,14 @@ fn take_entry(
         return Ok(None);
     }
     // What: `*kind == WorkKind::Push` compares the value behind the reference with the push kind.
-    // Why:  Who holds a push is written down before the claim exists, so no claim of a push looks abandoned.
-    if *kind == WorkKind::Push {
+    // Why:  Who holds a push or a relink is written down before the claim exists, so a claim of either is judged by its
+    //  holder and not by its lease alone.
+    if *kind == WorkKind::Push || *kind == WorkKind::Relink {
         crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::announce_claimant(work_dir);
+    }
+    // A filling of a worktree leaves its record pending while a relink of that worktree can still run.
+    if *kind == WorkKind::Prewarm && filling_waits_for_relink(id, work_dir) {
+        return Ok(None);
     }
     let name: String = claim_file_name(id, new_generation()?.as_str(), now);
     let staged: PathBuf = state_directory(work_dir, RECOVERING).join(name.as_str());

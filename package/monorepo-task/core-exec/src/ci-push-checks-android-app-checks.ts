@@ -8,9 +8,9 @@
  not pass. A check that ended because a repository did not serve a download is printed apart from a failing one. It runs
  no test on a device: the instrumented APKs are built and named as built.
 
- Reads `ANDROID_HOME` (set by the job's toolchain step), `SHARD` (the matrix leg, `1/2`; empty means the only leg) and
- `GITHUB_STEP_SUMMARY`. Imports only `node:` modules and sibling files that do, because the job runs it with the
- runner's Node and no dependency installed.
+ Reads `ANDROID_HOME` (set by the job's toolchain step), `SHARD` (the matrix leg, `1/2`; empty means the only leg),
+ `RUNNER_TEMP` and `GITHUB_STEP_SUMMARY`. Imports only `node:` modules and sibling files that do, because the job runs it
+ with the runner's Node and no dependency installed.
 
  @example
  ```bash
@@ -25,6 +25,10 @@ import {
   aapt2PathOf,
   type CapturedRun,
 } from './ci-push-checks-android-app-file-evidence.ts';
+import {
+  GRADLE_BUILD_CACHE_ENTRY_NAMES_FILE_NAME,
+  writeGradleBuildCacheEntryNames,
+} from './ci-push-checks-android-app-gradle-build-cache-logic.ts';
 import {
   checkAndroidApp,
   summaryLinesOf,
@@ -240,6 +244,15 @@ await runStep(async function androidAppChecks(): Promise<void> {
   await appendToRunnerFile({
     variable: 'GITHUB_STEP_SUMMARY',
     text: `### Android music player checks (shard ${String(shard.index,)}/${String(shard.total,)})\n\n\`\`\`text\n${summary.join('\n',)}\n\`\`\`\n`,
+  },);
+  await writeGradleBuildCacheEntryNames({
+    path: join(
+      requiredEnvironment('RUNNER_TEMP',),
+      GRADLE_BUILD_CACHE_ENTRY_NAMES_FILE_NAME,
+    ),
+    entryNames: results.flatMap(function cacheEntryNamesOf(result,): readonly string[] {
+      return result.gradleBuildCacheEntryNames;
+    },),
   },);
   /**
    The tasks that did not pass.

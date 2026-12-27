@@ -62,11 +62,26 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitOutput,
     GitRequest,
 };
+use crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::{
+    keep_the_words_of_a_failed_step,
+    on_the_landing_state,
+};
 use std::path::{
     Path,
     PathBuf,
 };
 use std::time::Duration;
+
+/// What:
+///  The answer `unavailable`,
+///  with the sentence that says why kept for the line the landing logs.
+/// Why:
+///  A head question Git could not answer (a refused start,
+///  an unknown status) answers only a failure code to whoever asked.
+fn unavailable_because(sentence: String) -> FailureCode {
+    on_the_landing_state(sentence, keep_the_words_of_a_failed_step);
+    return FailureCode::Unavailable;
+}
 
 /// What a `HEAD` file says on its own.
 #[derive(Debug, Eq, PartialEq)]
@@ -303,14 +318,21 @@ fn symbolic_head_request(repository: &Path) -> GitRequest {
 fn named_of(answered: std::io::Result<GitOutput>) -> Result<Option<RefName>, FailureCode> {
     let output: GitOutput = match answered {
         Ok(finished) => finished,
-        Err(_unstartable) => return Err(FailureCode::Unavailable),
+        Err(unstartable) => {
+            return Err(unavailable_because(format!(
+                "git symbolic-ref of the worktree's head could not be started: {unstartable}"
+            )));
+        }
     };
     return match output.code {
         // The name is the bytes Git printed: a branch name is a byte string, and a reading that replaced a byte would name
         //  another ref.
         Some(0) => Ok(Some(RefName::from_git_output(output.stdout.as_slice()))),
         Some(1) => Ok(None),
-        _ => Err(FailureCode::Unavailable),
+        status => Err(unavailable_because(format!(
+            "git symbolic-ref of the worktree's head answered {status:?}: {}",
+            String::from_utf8_lossy(output.stderr.as_slice()).trim()
+        ))),
     };
 }
 
@@ -425,12 +447,19 @@ fn shows_the_commit(
 ) -> Result<bool, FailureCode> {
     let output: GitOutput = match answered {
         Ok(finished) => finished,
-        Err(_unstartable) => return Err(FailureCode::Unavailable),
+        Err(unstartable) => {
+            return Err(unavailable_because(format!(
+                "git rev-parse of the worktree's head could not be started: {unstartable}"
+            )));
+        }
     };
     return match output.code {
         Some(0) => Ok(String::from_utf8_lossy(output.stdout.as_slice()).trim() == moved_to),
         Some(1) => Ok(false),
-        _ => Err(FailureCode::Unavailable),
+        status => Err(unavailable_because(format!(
+            "git rev-parse of the worktree's head answered {status:?}: {}",
+            String::from_utf8_lossy(output.stderr.as_slice()).trim()
+        ))),
     };
 }
 

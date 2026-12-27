@@ -29,7 +29,7 @@ await describe({
     //region Falling back to the program
 
     it({
-      name: 'a call the direct path does not know goes to aws without a word',
+      name: 'the security group read of a rental goes over HTTPS and starts no aws program for ec2',
       fn: async () => {
         await using testCase = await directCase();
         /**
@@ -39,11 +39,11 @@ await describe({
         expect(result.exitCode,).toBe(0,);
         expect(result.stderr,).not.toContain('so aws runs it',);
         expect((await testCase.programs()).some(function isCall(args,) {
-          return (args[0] === 'ec2') && (args[1] === 'describe-security-groups');
-        },),).toBe(true,);
+          return (args[0] === 'ec2') || (args[0] === 'scheduler');
+        },),).toBe(false,);
         expect(testCase.server.requests.some(function isCall(request,) {
           return request.action === 'DescribeSecurityGroups';
-        },),).toBe(false,);
+        },),).toBe(true,);
       },
     },),
 

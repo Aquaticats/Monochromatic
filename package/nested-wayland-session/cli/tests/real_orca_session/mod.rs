@@ -44,6 +44,18 @@ use std::{
 /// Imports the control-protocol text encoder so expectations match the wire form.
 use nested_wayland_session::wire_text::encode_text;
 
+/// Reads what a failed session leaves behind:
+/// its log,
+/// Orca's logs and its process tree.
+mod what_a_failed_session_leaves;
+
+/// Imports the three readers a failure message is built from.
+use what_a_failed_session_leaves::{
+    orca_debug_log_evidence,
+    process_tree_evidence,
+    read_evidence_file,
+};
+
 /// How long a session gets to answer `ping` after it starts.
 const SESSION_START_TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -219,6 +231,36 @@ fn states_of_record(record: &str) -> &str {
 
 /// Methods that drive one running session.
 impl RealOrcaSession {
+    /// Builds the bounded evidence a failed test shows in its message.
+    ///
+    /// What:
+    ///     `fn failure_evidence(&self) -> String` reads this session's log,
+    ///  its Orca debug and error logs,
+    ///  and the process tree below the session process.
+    /// Why:
+    ///     The files and the rented machine do not outlive the test,
+    ///  so the failure message itself must carry what a reader needs to name the cause.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// failureEvidence(): string {
+    ///   return `\n--- session log: ${this.logPath} ---\n${readEvidenceFile(this.logPath)}`
+    ///     + `\n--- Orca debug log ---\n${orcaDebugLogEvidence(this.runtimeDirectory, this.processId)}`
+    ///     + `\n--- process tree of session ${this.processId} ---\n${processTreeEvidence(this.processId)}`;
+    /// }
+    /// ```
+    fn failure_evidence(&self) -> String {
+        // `format!` builds the one owned text every failure message appends.
+        return format!(
+            "\n--- session log: {} ---\n{}\n--- Orca debug log ---\n{}\n--- process tree of session {} ---\n{}",
+            self.log_path.display(),
+            read_evidence_file(&self.log_path),
+            orca_debug_log_evidence(&self.runtime_directory, self.process_id),
+            self.process_id,
+            process_tree_evidence(self.process_id),
+        );
+    }
+
     /// Waits until the session answers `ping` with `ok`.
     pub fn wait_for_ping(&mut self) -> Result<()> {
         let deadline = Instant::now() + SESSION_START_TIMEOUT;
@@ -234,15 +276,15 @@ impl RealOrcaSession {
                 .context("checking the session process")?
             {
                 bail!(
-                    "the session exited before answering ping: {status}; session log: {}",
-                    self.log_path.display(),
+                    "the session exited before answering ping: {status};{}",
+                    self.failure_evidence(),
                 );
             }
             if Instant::now() >= deadline {
                 bail!(
-                    "the session did not answer ping within {} s; session log: {}",
+                    "the session did not answer ping within {} s;{}",
                     SESSION_START_TIMEOUT.as_secs(),
-                    self.log_path.display(),
+                    self.failure_evidence(),
                 );
             }
             std::thread::sleep(POLL_INTERVAL);
@@ -291,14 +333,14 @@ impl RealOrcaSession {
                 && !reply.starts_with("err Orca screen reader is not ready yet")
             {
                 bail!(
-                    "unexpected speech answer: {reply}; session log: {}",
-                    self.log_path.display(),
+                    "unexpected speech answer: {reply};{}",
+                    self.failure_evidence(),
                 );
             }
             if Instant::now() >= deadline {
                 bail!(
-                    "expected speech did not arrive; transcript: {transcript}; last answer: {reply}; session log: {}",
-                    self.log_path.display(),
+                    "expected speech did not arrive; transcript: {transcript}; last answer: {reply};{}",
+                    self.failure_evidence(),
                 );
             }
             std::thread::sleep(POLL_INTERVAL);
@@ -332,8 +374,8 @@ impl RealOrcaSession {
             }
             if Instant::now() >= deadline {
                 bail!(
-                    "the focused push button {label} did not appear; last a11y answer: {reply}; session log: {}",
-                    self.log_path.display(),
+                    "the focused push button {label} did not appear; last a11y answer: {reply};{}",
+                    self.failure_evidence(),
                 );
             }
             std::thread::sleep(POLL_INTERVAL);
@@ -347,10 +389,7 @@ impl RealOrcaSession {
     ) -> Result<()> {
         let reply = control(&self.socket, &format!("key {key}"))?;
         if reply != "ok" {
-            bail!(
-                "key {key} answered {reply}; session log: {}",
-                self.log_path.display()
-            );
+            bail!("key {key} answered {reply};{}", self.failure_evidence());
         }
         return Ok(());
     }
@@ -361,10 +400,7 @@ impl RealOrcaSession {
     pub fn finish(mut self) -> Result<()> {
         let reply = control(&self.socket, "quit")?;
         if reply != "ok" {
-            bail!(
-                "quit answered {reply}; session log: {}",
-                self.log_path.display()
-            );
+            bail!("quit answered {reply};{}", self.failure_evidence());
         }
         let deadline = Instant::now() + QUIT_TIMEOUT;
         loop {
@@ -380,9 +416,9 @@ impl RealOrcaSession {
                 let _ = self.child.kill();
                 let _ = self.child.wait();
                 bail!(
-                    "the session did not exit within {} s; session log: {}",
+                    "the session did not exit within {} s;{}",
                     QUIT_TIMEOUT.as_secs(),
-                    self.log_path.display(),
+                    self.failure_evidence(),
                 );
             }
             std::thread::sleep(POLL_INTERVAL);

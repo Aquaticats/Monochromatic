@@ -235,6 +235,9 @@ which `prepare` only asserts;
 forwarded for a backend that has no named catalogue size.
 `--delete-after <duration>` is forwarded to `mvm create`,
 which has Google Cloud delete the machine after that time and refuses it on other providers.
+`zfs-add-suite` gives each of its guests at Google Cloud such an end by itself,
+the sum of the bounds of the steps that guest runs,
+so a run that is killed leaves no machine standing.
 `--kernel-release <release>` names the kernel the prepared guest must boot,
 and defaults to the release the guest answers with,
 printed before anything is built against it.
@@ -1142,6 +1145,22 @@ The `zfs-add`,
     teardown and version logs.
     The separate account invocation writes `step10-account.log`.
 
+`zfs-add-origin-snapshot-arm` runs only the origin snapshot mount arm,
+`zfs_add_guest::origin_snapshot_mount::the_origin_snapshot_mounts_read_only_at_a_private_path_and_goes_on_its_own_request`,
+on the pool `zfs-add-pool` made,
+building the wrapper in the guest as `zfs-add-arm` does.
+The arm makes its own accounts (`frozenlooker` and `otherlooker`),
+its own parent folder `/home/frozenlooker`,
+and its own dataset `<pool>/origin-snapshot`,
+so a run can prove that control alone;
+`zfs-add-arm` runs it in the add suite too.
+Both read the suite log for lines starting `SKIP` or `UNRUN` and fail naming the test,
+except the tests another recipe step of the same run runs:
+the delegated account (`zfs-add-arm-account`),
+the two power cuts (`zfs-add-power-before` and `zfs-add-log-draft-before`),
+and the boot arm (`zfs-add-boot-before`).
+The recipe refuses an allow-list naming a step it does not dispatch.
+
 The [guest run](../../../git-policy/cli/doc/zfs-startup-and-worktree-checks-on-the-current-kernel-2026-12-11.md)
 records which checks reached a real device.
 The combined `zfs-add` step also requires a guest that can be power-cycled.
@@ -1177,8 +1196,7 @@ so the same archive and build folder serve both suites.
 compiled or packed on this computer),
 starts the test guests' create,
 prepare and pool beside the archive build,
-reads
-the rental's `cargo nextest list` answer,
+reads the rental's `cargo nextest list` answer,
 and shares every `zfs_add_guest` test over up to two guests plus one delegated account guest by the measured
 times in [`measured-add-suite-times.ts`](measured-add-suite-times.ts) (longest first onto the lightest guest).
 `--suite-guests` sets the guest count,
@@ -1187,14 +1205,12 @@ more than two is refused.
 Every guest is named `<name>-part-<number>` and installs the same pushed archive without a compiler.
 The delegated account arm runs on a guest of its own,
 so no root-owned worktree of another add arm stands in its checkout;
-the reboot and power-cut arms need libvirt and stay
-in their own `zfs-add-boot-*` and `zfs-add-power-*` steps,
+the reboot and power-cut arms need libvirt and stay in their own `zfs-add-boot-*` and `zfs-add-power-*` steps,
 and the combined log names them as not run.
 Each guest is torn down and destroyed as soon as its share ends,
 also when another share fails.
 A guest the provider takes back before its log comes back is destroyed if it still exists,
-created again under the same
-name,
+created again under the same name,
 and only its share runs again.
 The guests' logs are gathered into `step10-suite.log` with one nextest-shaped `Summary [` line and any `FAIL` rows;
 the delegated account log is `step10-account.log`,

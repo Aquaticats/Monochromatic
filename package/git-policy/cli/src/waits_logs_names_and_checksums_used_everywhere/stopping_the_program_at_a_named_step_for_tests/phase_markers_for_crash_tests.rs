@@ -216,6 +216,12 @@ pub enum Phase {
     /// Why:
     ///  A control holds two commands here and lets both finish one saved merge at once.
     MergeRecoveryPlanned,
+    /// A settle with nothing of its merge installed found the index lock held by a live Git command,
+    /// and has not yet looked again for that lock to go.
+    /// Why:
+    ///  A control holds two commands on one saved merge here and releases the brief live Git lock before
+    ///  the first looks again.
+    MergeRecoveryLockSeen,
     /// A settle that finishes a merge from its record wrote the merge's index entries and files,
     /// and has not yet moved the branch.
     /// Why:
@@ -238,6 +244,14 @@ pub enum Phase {
     ///  A control needs the state between the unmount and the end of the record,
     ///  where a kill leaves a record the next command settles and a folder replaced by the account must still be refused.
     ZfsSlotRecordBeforeEnd,
+    /// The origin snapshot mount reconcile read a record and has not yet taken its slot's claim.
+    /// Why:
+    ///  A control changes the record here to prove the reconcile reads it again under the claim.
+    OriginSnapshotBeforeClaim,
+    /// The origin snapshot mount reconcile holds a slot's claim and has not yet acted on its record.
+    /// Why:
+    ///  A control holds one pass here to prove the event pass takes the same slot's claim and does not act beside it.
+    OriginSnapshotBeforeAct,
 }
 
 /// Every phase in the order a command reaches them,
@@ -258,6 +272,7 @@ pub const TRANSACTION_TEST_PHASES: &[Phase] = &[
     Phase::MergeSavedRecordWritten,
     Phase::MergeSavedMadeAgainMade,
     Phase::MergeRecoveryPlanned,
+    Phase::MergeRecoveryLockSeen,
     Phase::MergeRecoveryInstalled,
     Phase::PushRecordWritten,
     Phase::MergePushOwed,
@@ -276,6 +291,8 @@ pub const TRANSACTION_TEST_PHASES: &[Phase] = &[
     Phase::ServiceSentBack,
     Phase::KeptReferencesListed,
     Phase::ZfsSlotRecordBeforeEnd,
+    Phase::OriginSnapshotBeforeClaim,
+    Phase::OriginSnapshotBeforeAct,
 ];
 
 /// Phase names in the order a command reaches them.
@@ -318,12 +335,15 @@ impl Phase {
             Phase::MergeSavedRecordWritten => return "merge-saved-record-written",
             Phase::MergeSavedMadeAgainMade => return "merge-saved-made-again-made",
             Phase::MergeRecoveryPlanned => return "merge-recovery-planned",
+            Phase::MergeRecoveryLockSeen => return "merge-recovery-lock-seen",
             Phase::MergeRecoveryInstalled => return "merge-recovery-installed",
             Phase::PushRecordWritten => return "push-record-written",
             Phase::MergePushOwed => return "merge-push-owed",
             Phase::MergeRecordRemoved => return "merge-record-removed",
             Phase::KeptReferencesListed => return "kept-references-listed",
             Phase::ZfsSlotRecordBeforeEnd => return "zfs-slot-record-before-end",
+            Phase::OriginSnapshotBeforeClaim => return "origin-snapshot-before-claim",
+            Phase::OriginSnapshotBeforeAct => return "origin-snapshot-before-act",
         }
     }
 }

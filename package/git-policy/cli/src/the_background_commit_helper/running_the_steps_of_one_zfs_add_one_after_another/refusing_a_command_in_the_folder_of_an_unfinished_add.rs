@@ -280,6 +280,7 @@ fn still_being_made(
 ///  that the service is settling it,
 ///  and what they can do meanwhile:
 ///  wait,
+///  run the same add again,
 ///  or remove the slot,
 ///  which makes the try let go.
 ///
@@ -292,13 +293,16 @@ fn the_service_settles_it(
     slot_path: &Path,
     owner: &BusyOwner,
 ) -> String {
-    let command: String = the_command_that_removes(common_dir, slot_path);
+    let removal: String = the_command_that_removes(common_dir, slot_path);
+    let checkout: &Path = common_dir.parent().unwrap_or(common_dir);
     return format!(
         "the worktree {} was left by a cut-off `git worktree add`, and the commit service (process {}) holds its claim \
-         to settle it, so this command did not run there. Meanwhile, wait for the commit service to settle it, or \
-         remove the slot with `{command}`, which makes the try let go",
+         to settle it, so this command did not run there. Meanwhile, wait for the commit service to settle it, type the \
+         same `git worktree add` again from {}, or remove the slot with `{removal}`; either command makes the try let go \
+         at its next level of folders or group of objects, and takes the slot",
         slot_path.display(),
-        owner.pid
+        owner.pid,
+        checkout.display()
     );
 }
 
@@ -348,8 +352,7 @@ fn left_unfilled(
 /// Why:
 ///  The decision by case:
 ///  a filled worktree and a `git worktree list` go on as usual;
-///  one whose clone may stand with nobody at work (the settling's to finish or roll back)
-///  goes on as usual;
+///  one whose clone may stand with nobody at work (the settling's to finish or roll back) goes on as usual;
 ///  a command the add or the commit service started passes;
 ///  an add another process holds,
 ///  the commit service settling a cut-off add,

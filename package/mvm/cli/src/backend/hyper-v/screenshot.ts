@@ -57,6 +57,7 @@ const SCREEN_SCRIPT_DEADLINE_MILLISECONDS = 60_000;
  */
 export async function hyperVScreenshot({
   file,
+  host,
   name,
 }: Parameters<NonNullable<Backend['screenshot']>>[0],): Promise<string> {
   /**
@@ -72,7 +73,10 @@ export async function hyperVScreenshot({
   const {
     alias,
     note,
-  } = await readyNoteOf({ name, },);
+  } = await readyNoteOf({
+    ...(host === undefined ? {} : { host, }),
+    name,
+  },);
   /**
    Local file the caller asked for.
    */

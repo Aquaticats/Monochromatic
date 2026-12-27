@@ -107,11 +107,35 @@
     "file": "unfinished_add_rollback",
     "why": "It unmounts and destroys an unfinished add's clone and snapshot and clears its registration and records, the ending a later wrapper command takes before the exchange is ready."
   },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/unfinished_add_recovery_result.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "unfinished_add_recovery_result",
+    "why": "It names the two ways settling an unfinished add can end and the one line each prints."
+  },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/unfinished_add_recovery_slots.rs": {
     "crate": "cli",
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
     "file": "unfinished_add_recovery_slots",
     "why": "It finds the slots whose unfinished records a wrapper command meets and resolves a path inside a slot to its real repository."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_fallback_safe_checkout.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_fallback_safe_checkout",
+    "why": "It finishes a fallback worktree that holds a person's work without overwriting it: it clears a dead index lock on proof, keeps a standing index and brings back only files that are missing."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/unfinished_add_recovery_refusals.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "unfinished_add_recovery_refusals",
+    "why": "It refuses a command that names a registration a rollback removes or stands beside a copied administration no record could settle."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/unfinished_add_settling_one_slot.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "unfinished_add_settling_one_slot",
+    "why": "It settles one slot's unfinished add under that slot's claim, by finishing its exchange or rolling it back, for a command, a typed removal and the commit service alike."
   },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/unfinished_add_rollback_checks.rs": {
     "crate": "cli",
@@ -353,12 +377,6 @@
     "file": "add_proof_change_times_since_made",
     "why": "It asks whether any entry of a mounted clone changed since it was made, the question a settle of these steps puts before it compares trees."
   },
-  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_clone_written_record.rs": {
-    "crate": "cli",
-    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
-    "file": "add_proof_clone_written_record",
-    "why": "It records what a new clone counted as written and when it was made, which the settles of these steps read back."
-  },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_shared_by_the_settle_and_the_comparison.rs": {
     "crate": "cli",
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
@@ -370,12 +388,6 @@
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
     "file": "add_proof_watching_every_folder",
     "why": "It walks a mounted clone on several threads, watching each folder and reading change times, which the proof refusal settles of these steps use."
-  },
-  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_when_a_clone_was_made.rs": {
-    "crate": "cli",
-    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
-    "file": "add_proof_when_a_clone_was_made",
-    "why": "It reads the clocks when a clone is made and says whether change times can still be compared with them, for the settles of these steps."
   },
   "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_left_over_comparison_clone.rs": {
     "crate": "cli",
@@ -442,5 +454,35 @@
     "folder": "running_the_steps_of_one_zfs_add_one_after_another",
     "file": "add_proof_shown_untouched",
     "why": "It shows a mounted copy untouched by the pool's list or by the walk of change times and asks once more after the unmount, the step an add takes before it removes that copy."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_route_run_start.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_route_run_start",
+    "why": "It holds the checks before the ZFS add route runs and the words the timing record keeps when no clone is made, so the route runner stays under the 300-code-line limit."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_fallback_checkout.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_fallback_checkout",
+    "why": "It releases the managed lock, runs Git's own checkout in the kept slot and removes the add's records."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/sweeping_the_cut_off_adds_with_nothing_left_record_folder.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "sweeping_the_cut_off_adds_with_nothing_left_record_folder",
+    "why": "It names the records one add leaves in the record folder and lists the slots that folder holds for a sweep, apart from what the pool and Git prove."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_gone_clone.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "add_proof_gone_clone",
+    "why": "It says whether the settle of a clone whose worktree is gone needs no proof of its tree, because the copy is unmounted everywhere and still counts what it was made with."
+  },
+  "native/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/sweeping_the_cut_off_adds_with_nothing_left_pool.rs": {
+    "crate": "cli",
+    "folder": "running_the_steps_of_one_zfs_add_one_after_another",
+    "file": "sweeping_the_cut_off_adds_with_nothing_left_pool",
+    "why": "It holds the two questions the sweep asks the pool before a cut-off add's records may go, and the release's answer through the kernel's ZFS device."
   }
 }

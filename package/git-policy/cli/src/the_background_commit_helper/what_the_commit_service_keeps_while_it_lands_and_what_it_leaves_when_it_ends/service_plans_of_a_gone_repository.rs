@@ -94,7 +94,7 @@ fn repository_is_gone(plan: &StoredPlan) -> bool {
         prove(
             plan.git_dir.as_path(),
             Some(plan.item.repository.as_path()),
-            &the_mounts()
+            &the_mounts(),
         ),
         Proof::Gone(_)
     );

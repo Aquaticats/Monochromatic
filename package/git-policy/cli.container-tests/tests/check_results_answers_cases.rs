@@ -21,6 +21,7 @@ use check_results_tree_support::{
 use git_policy_cli_container_tests::check_results_answers::{
     ANSWERS_DIRECTORY_SUFFIX,
     CHECK_ANSWERS_SCHEMA_VERSION,
+    CheckAnswer,
     ENDED_ANSWER_FILE_NAME,
     RECORDED_CHECK_TASKS,
     STARTED_ANSWER_FILE_NAME,
@@ -30,9 +31,12 @@ use git_policy_cli_container_tests::check_results_answers::{
     checks_unit_name_of,
     named_checks,
     scope_label_of_task,
+    write_check_answer_file,
 };
 use git_policy_cli_container_tests::check_results_answers_reading::read_gate_check_answers;
+use git_policy_cli_container_tests::remote_prepare_gate_script_words::check_source_name_of;
 use serde_json::Value;
+use std::fs;
 use std::path::Path;
 
 #[test]
@@ -239,4 +243,72 @@ fn read_gate_check_answers_matches_every_captured_case() {
         );
         assert_eq!(actual, expected.clone(), "{name}");
     }
+}
+
+/// What:
+///  two checks whose target is `lint.types` in different packages write different marks and answer files.
+/// Why:
+///  the wrapper and its sidecars each run a `lint.types` check,
+///  and a name that drops the package would let one answer overwrite the other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(new Set(labels).size).toBe(labels.length);
+/// ```
+#[test]
+fn two_checks_named_lint_types_get_distinct_marks_and_answer_files() {
+    // `lint_types_tasks` holds every recorded check whose target ends in `:lint.types`.
+    let lint_types_tasks: Vec<String> = RECORDED_CHECK_TASKS
+        .iter()
+        .filter(|task| return task.ends_with(":lint.types"))
+        .map(|task| return (*task).to_string())
+        .collect();
+    assert!(
+        lint_types_tasks.len() >= 2,
+        "the wrapper and its sidecars name lint.types checks: {lint_types_tasks:?}"
+    );
+    // `checks` pairs every task with its unique answer-file label.
+    let checks = named_checks(lint_types_tasks.as_slice()).expect("lint.types tasks name checks");
+    // `scratch` holds the answer files this control writes.
+    let scratch = scratch_dir("lint-types-answers-");
+    // `directory` is the answers folder as text.
+    let directory: String = scratch.path().to_string_lossy().into_owned();
+    let mut marks: Vec<String> = Vec::new();
+    let mut labels: Vec<String> = Vec::new();
+    for (index, check) in checks.iter().enumerate() {
+        let mark: String = check_source_name_of(check.task.as_str());
+        assert!(
+            !marks.contains(&mark),
+            "two checks share the mark {mark}: {marks:?}"
+        );
+        marks.push(mark);
+        assert!(
+            !labels.contains(&check.label),
+            "two checks share the label {}: {labels:?}",
+            check.label
+        );
+        labels.push(check.label.clone());
+        let answer = CheckAnswer {
+            task: check.task.clone(),
+            scope: format!("scope-{index}"),
+            passed: true,
+            lines: vec![format!("line-{index}")],
+        };
+        write_check_answer_file(directory.as_str(), check.label.as_str(), &answer)
+            .expect("answer record is written");
+    }
+    for (index, check) in checks.iter().enumerate() {
+        let path = Path::new(directory.as_str()).join(answer_file_name_of(check.label.as_str()));
+        let text: String =
+            fs::read_to_string(path.as_path()).expect("each answer file kept its own text");
+        assert!(
+            text.contains(&format!("\"task\": \"{}\"", check.task)),
+            "{text}"
+        );
+        assert!(text.contains(&format!("line-{index}")), "{text}");
+    }
+    let files: usize = fs::read_dir(directory.as_str())
+        .expect("the answers folder reads")
+        .count();
+    assert_eq!(files, checks.len(), "one answer file per lint.types check");
 }

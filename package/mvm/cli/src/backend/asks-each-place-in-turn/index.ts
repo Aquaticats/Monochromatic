@@ -28,6 +28,7 @@ import {
   pullOverChain,
   pushOverChain,
   runOverChain,
+  screenshotOverChain,
   shellOverChain,
   sizesOverChain,
   updateOverChain,
@@ -111,6 +112,12 @@ export function createAsksEachPlaceInTurnBackend(deps: AsksEachPlaceInTurnDeps =
       return runOverChain({
         args,
         backend,
+        ctx,
+      },);
+    },
+    screenshot: async function screenshot(args,) {
+      return await screenshotOverChain({
+        args,
         ctx,
       },);
     },
@@ -241,6 +248,7 @@ export {
   pullOverChain,
   pushOverChain,
   runOverChain,
+  screenshotOverChain,
   shellOverChain,
   sizesOverChain,
   updateOverChain,

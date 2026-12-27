@@ -14,15 +14,18 @@ use super::super::unfinished_add_recovery_slots::{
     meetings_for,
     slot_inside,
 };
-use super::super::unfinished_add_attempts::settle_the_unfinished_adds_no_command_waits_for;
-use super::{
-    RecoveryEnd,
-    recover_unfinished_adds_before_a_command,
-    settle_one,
+use super::super::unfinished_add_attempts::{
+    settle_the_unfinished_adds_no_command_waits_for,
+    settle_the_unfinished_adds_with_nudge,
 };
+use super::super::unfinished_add_recovery_result::RecoveryEnd;
+use super::super::unfinished_add_settling_one_slot::settle_one;
+use super::recover_unfinished_adds_before_a_command;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::FolderIdentity;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::{
+    CLONE_DATASET,
     NONCE,
     common_directory_in,
     publish_under,
@@ -109,6 +112,7 @@ fn what_a_command_says(
         false,
     )
     .expect("a command in another worktree is not stopped")
+    .lines
     .concat();
 }
 
@@ -443,6 +447,54 @@ fn a_completed_add_between_scan_and_claim_is_left_alone() {
     remove(root.as_path());
 }
 
+/// A typed removal whose settle fails says the failure line and leaves Git to remove the slot.
+///
+/// The record is `snapshotted` with no clone GUID,
+/// and its registration identity names another folder,
+/// so the rollback stops before any pool call and the command still goes on as it did before recovery.
+#[test]
+fn a_failed_rollback_says_its_line_and_lets_a_typed_removal_go_on() {
+    let root: PathBuf = fixture("unfinished-add-failed-rollback");
+    let common: PathBuf = common_directory_in(root.as_path());
+    let slot: PathBuf = root.join(".claude").join("worktrees").join("topic");
+    std::fs::create_dir_all(slot.as_path()).expect("the slot folder");
+    let registration: PathBuf = common.join("worktrees").join("topic");
+    std::fs::create_dir_all(registration.as_path()).expect("the registration folder");
+    let mut record: BindingRecord = record_naming(
+        Phase::Snapshotted,
+        slot.as_path(),
+        registration.as_path(),
+        Some(b"gitdir: /fixture/.git/worktrees/topic\n".to_vec()),
+    );
+    record.registration_identity =
+        Some(FolderIdentity::decode("1:1:1").expect("the other folder identity reads"));
+    publish_under(common.as_path(), &record, "topic");
+    let report = recover_unfinished_adds_before_a_command(
+        Path::new("/nonexistent-real-git"),
+        &[],
+        Some(root.as_path()),
+        &[],
+        None,
+        Some(slot.as_path()),
+        true,
+        false,
+    )
+    .expect("a failed rollback does not stop the typed removal");
+    assert!(!report.typed_removal_removed_the_slot);
+    let said: String = report.lines.concat();
+    assert!(said.contains("cannot be settled"), "{said}");
+    assert!(said.contains("another folder"), "{said}");
+    assert!(
+        std::fs::symlink_metadata(registration.as_path()).is_ok(),
+        "the registration stands"
+    );
+    assert!(
+        std::fs::symlink_metadata(slot.as_path()).is_ok(),
+        "the slot stands"
+    );
+    remove(root.as_path());
+}
+
 /// A command inside a copied slot refuses when its binding is missing or unreadable.
 #[test]
 fn a_command_inside_a_copied_slot_without_a_readable_record_is_refused() {
@@ -484,6 +536,131 @@ fn a_command_inside_a_copied_slot_without_a_readable_record_is_refused() {
     assert!(
         unreadable.contains("copied Git administration"),
         "{unreadable}"
+    );
+    remove(root.as_path());
+}
+/// A cut-off add whose process is gone nudges a sweep,
+/// and an add whose live claim is held does not.
+#[test]
+fn a_cut_off_add_nudges_a_sweep_and_a_live_add_does_not() {
+    let (root, common, slot) =
+        a_repository_beside_an_add_that_cannot_finish("unfinished-add-nudge");
+    let home: PathBuf = home_folder(common.as_path());
+    let mut nudged: Vec<String> = Vec::new();
+    let _lines: Vec<String> = settle_the_unfinished_adds_with_nudge(
+        common.as_path(),
+        Path::new("/nonexistent-real-git"),
+        &mut |clone: &str| {
+            nudged.push(String::from(clone));
+            return Ok(());
+        },
+    );
+    assert_eq!(
+        nudged.len(),
+        1,
+        "one sweep nudge for the cut-off add: {nudged:?}"
+    );
+    assert_eq!(
+        nudged[0], CLONE_DATASET,
+        "the nudge names the clone dataset"
+    );
+    let _removed: std::io::Result<()> = std::fs::remove_file(
+        home.join(
+            crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_record_names::attempt_name("topic"),
+        ),
+    );
+    let _kept: crate::converting_the_main_checkout::single_owner_claim::OwnerClaim =
+        match crate::converting_the_main_checkout::single_owner_claim::take_claim(
+            home.as_path(),
+            crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix("topic").as_os_str(),
+        ) {
+            Ok(crate::converting_the_main_checkout::single_owner_claim::ClaimOutcome::Held(claim)) => claim,
+            _other => panic!("the live claim is taken"),
+        };
+    let mut second: Vec<String> = Vec::new();
+    let _live_lines: Vec<String> = settle_the_unfinished_adds_with_nudge(
+        common.as_path(),
+        Path::new("/nonexistent-real-git"),
+        &mut |clone: &str| {
+            second.push(String::from(clone));
+            return Ok(());
+        },
+    );
+    assert!(second.is_empty(), "a live add is not nudged: {second:?}");
+    let _slot: &str = slot.to_str().unwrap_or("topic");
+    remove(root.as_path());
+}
+
+/// While an add holds the slot's claim no try starts and a record an earlier try left is whole.
+#[test]
+fn a_try_waits_while_an_add_holds_the_claim_and_leaves_its_record_alone() {
+    let (root, common, _slot) =
+        a_repository_beside_an_add_that_cannot_finish("try-waits-while-add-holds");
+    let home: PathBuf = home_folder(common.as_path());
+    let mut add_claim = super::super::add_route_claim::take_the_claim(home.as_path(), "topic")
+        .expect("the add takes the claim");
+    let done = Attempt {
+        state: AttemptState::Done,
+        pid: 1,
+        seen: String::new(),
+        said: String::from("finished\n"),
+        tries: 0,
+    };
+    write_attempt(home.as_path(), "topic", NONCE, &done).expect("an earlier try's line is written");
+    let mut nudges: Vec<String> = Vec::new();
+    let lines: Vec<String> = settle_the_unfinished_adds_with_nudge(
+        common.as_path(),
+        Path::new("/nonexistent-real-git"),
+        &mut |clone: &str| {
+            nudges.push(String::from(clone));
+            return Ok(());
+        },
+    );
+    assert_eq!(lines, Vec::<String>::new(), "no try runs beside the add");
+    assert!(
+        nudges.is_empty(),
+        "the add's live claim is not nudged: {nudges:?}"
+    );
+    assert_eq!(
+        read_attempt(home.as_path(), "topic", Some(NONCE)),
+        Some(done),
+        "the running add left the earlier line whole"
+    );
+    add_claim.release().expect("the add finishes");
+    remove(root.as_path());
+}
+
+/// A try that was asked to let go stops and leaves no record and no failure line.
+#[test]
+fn a_try_that_let_go_leaves_no_record_and_stops() {
+    let (root, common, _slot) =
+        a_repository_beside_an_add_that_cannot_finish("try-let-go-forgotten");
+    let home: PathBuf = home_folder(common.as_path());
+    let running = Attempt {
+        state: AttemptState::Running,
+        pid: std::process::id(),
+        seen: String::new(),
+        said: String::new(),
+        tries: 0,
+    };
+    write_attempt(home.as_path(), "topic", NONCE, &running).expect("the try's record writes");
+    let mut lines: Vec<String> = Vec::new();
+    let stopped: bool = super::super::unfinished_add_attempts::a_try_that_let_go_is_forgotten(
+        home.as_path(),
+        "topic",
+        true,
+        &mut lines,
+    );
+    assert!(stopped, "a try that let go stops there");
+    assert_eq!(
+        read_attempt(home.as_path(), "topic", Some(NONCE)),
+        None,
+        "the record of the try that let go is forgotten"
+    );
+    assert_eq!(
+        lines,
+        Vec::<String>::new(),
+        "no failure line is kept for a try that let go"
     );
     remove(root.as_path());
 }

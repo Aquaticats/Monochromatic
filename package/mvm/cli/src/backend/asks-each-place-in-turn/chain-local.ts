@@ -98,7 +98,7 @@ import type { VirtualCreateRequest, } from './create-offers.ts';
  isWindowsImage('ubuntu'); // false
  ```
  */
-function isWindowsImage(image: string,): boolean {
+export function isWindowsImage(image: string,): boolean {
   /**
    The image's own specification, from either Windows table.
    */

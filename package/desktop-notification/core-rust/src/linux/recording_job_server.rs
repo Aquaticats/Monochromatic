@@ -2,7 +2,7 @@
 //! for tests only:
 //! it owns the job server's name,
 //! grants one job view,
-//! hands the test the texts of each `update` and `terminate`,
+//! hands the test who asked for it and the texts of each `update` and `terminate`,
 //! and answers,
 //! or does not,
 //! who it is.
@@ -53,9 +53,20 @@ pub(super) enum SaysItIs {
     Nothing,
 }
 
-/// One message that carried texts to the job view.
+/// One message the test is handed:
+/// the request for the job view,
+/// or one that carried texts to it.
 #[derive(Debug)]
 pub(super) enum Handed {
+    /// A `requestView`.
+    Requested {
+        /// The desktop entry the job names.
+        desktop_entry: String,
+        /// The `application-display-name` hint.
+        name: Option<String>,
+        /// The `application-icon-name` hint.
+        icon: Option<String>,
+    },
     /// An `update`.
     Update {
         /// The `title` property,
@@ -129,6 +140,24 @@ async fn answer(
     };
     match member.as_str() {
         "requestView" => {
+            let (desktop_entry, _capabilities, hints): (
+                String,
+                i32,
+                HashMap<String, OwnedVariant>,
+            ) = message.body().deserialize()?;
+            let hint = |name: &str| {
+                return hints
+                    .get(name)
+                    .and_then(|value| return String::try_from(value.clone()).ok());
+            };
+            let requested = Handed::Requested {
+                desktop_entry,
+                name: hint("application-display-name"),
+                icon: hint("application-icon-name"),
+            };
+            if sender.send(requested).is_err() {
+                tracing::debug!("no test takes the request");
+            }
             let view = OwnedObjectPath::try_from("/org/kde/notificationmanager/jobs/JobView_1")
                 .expect("a valid object path");
             return connection.reply(&header, &(view,)).await;

@@ -21,7 +21,7 @@ iOS 16.7.16,
 build 20H392),
 with the DeveloperDiskImage mounting and the app running.
 Identity:
-`Apple Development: little.plan2433@fastmail.com`,
+`Apple Development: <the developer Apple ID>`,
 team `HWLVAKDV4F`.
 These exact values are this instance;
 a fresh Mac or Apple ID produces its own,

@@ -44,6 +44,7 @@ import {
 import {
   assignedNamesOf,
   destroyAfterFailedAttempt,
+  endOfASuiteGuest,
   failureResultOf,
 } from './the-add-suite-guest-share-helpers.ts';
 import type {
@@ -169,6 +170,7 @@ async function attemptGuestShare({
    */
   const guestOptions: Options = {
     ...options,
+    ...endOfASuiteGuest({ options, },),
     step: PREPARE_FOR_PREBUILT_TESTS,
     name: share.name,
     logDir: attemptFolder,

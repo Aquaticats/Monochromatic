@@ -12,7 +12,7 @@
 
 use super::{
     doctor_set_aside_clones_report,
-    the_lines_of_kept_set_aside_clones,
+    the_lines_of_kept_set_aside_clones_heard_of,
 };
 use super::super::unfinished_add_attempt_record::{
     Attempt,
@@ -74,7 +74,7 @@ fn a_kept_copy_is_named_in_one_short_line_and_doctor_says_why() {
         "{waiting}"
     );
     assert!(
-        the_lines_of_kept_set_aside_clones(common.as_path(), &|_slot| return true).is_empty(),
+        the_lines_of_kept_set_aside_clones_heard_of(common.as_path(), true, &[]).is_empty(),
         "nothing is kept yet"
     );
     let mut note: Attempt = Attempt {
@@ -91,17 +91,24 @@ fn a_kept_copy_is_named_in_one_short_line_and_doctor_says_why() {
     note.said = String::from("person-note.txt is not in the fresh copy");
     write_attempt(folder.as_path(), key.as_str(), "another-add", &note).expect("the note writes");
     assert!(
-        the_lines_of_kept_set_aside_clones(common.as_path(), &|_slot| return true).is_empty(),
+        the_lines_of_kept_set_aside_clones_heard_of(common.as_path(), true, &[]).is_empty(),
         "a note of another add"
     );
     write_attempt(folder.as_path(), key.as_str(), NONCE, &note).expect("the note writes");
     assert!(
-        the_lines_of_kept_set_aside_clones(common.as_path(), &|slot| return slot != "topic")
-            .is_empty(),
+        the_lines_of_kept_set_aside_clones_heard_of(
+            common.as_path(),
+            false,
+            &[String::from("another")]
+        )
+        .is_empty(),
         "a command that hears nothing of the worktree"
     );
-    let lines: Vec<String> =
-        the_lines_of_kept_set_aside_clones(common.as_path(), &|slot| return slot == "topic");
+    let lines: Vec<String> = the_lines_of_kept_set_aside_clones_heard_of(
+        common.as_path(),
+        false,
+        &[String::from("topic")],
+    );
     assert_eq!(lines.len(), 1, "{lines:?}");
     assert!(
         lines[0].contains(record.clone_dataset.as_str()),

@@ -131,6 +131,19 @@ pub(crate) fn given_up_key(guid: DatasetGuid) -> String {
 }
 
 /// What:
+///     The name one given-up clone's records are filed under.
+/// Why:
+///     A listing is sorted by that name so two passes take the clones alike.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keyOfAGivenUpClone = (one: GivenUpClone) => one.key;
+/// ```
+fn key_of_a_given_up_clone(one: &GivenUpClone) -> String {
+    return one.key.clone();
+}
+
+/// What:
 ///     `Vec<GivenUpClone>` is a growable array of them,
 ///     like `GivenUpClone[]`.
 ///     A folder whose binding cannot be read is left out.
@@ -172,10 +185,9 @@ pub(crate) fn given_up_clones(common_dir: &Path) -> Vec<GivenUpClone> {
             record,
         });
     }
-    // A closure `|one|` is an arrow function;
-    // `clone` copies the text the sort compares by.
+    // `key_of_a_given_up_clone` copies the text the sort compares by.
     // The order is by name so two passes take them alike.
-    found.sort_by_key(|one| return one.key.clone());
+    found.sort_by_key(key_of_a_given_up_clone);
     // Hand back the array.
     return found;
 }
@@ -198,6 +210,20 @@ pub(crate) struct FolderWithoutReadableRecord {
     /// The refusal of the binding file,
     /// which also names that file.
     pub(crate) reason: String,
+}
+
+/// What:
+///     The folder that holds one copy's records,
+///     which the listing sorts by.
+/// Why:
+///     Two passes over the unreadable folders take them in the same order a person can compare.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folderOfAnUnreadableClone = (one: FolderWithoutReadableRecord) => one.folder;
+/// ```
+fn folder_of_an_unreadable_clone(one: &FolderWithoutReadableRecord) -> PathBuf {
+    return one.folder.clone();
 }
 
 /// What:
@@ -237,7 +263,7 @@ pub(crate) fn given_up_folders_without_a_readable_record(
             });
         }
     }
-    found.sort_by_key(|one| return one.folder.clone());
+    found.sort_by_key(folder_of_an_unreadable_clone);
     return found;
 }
 
@@ -246,10 +272,13 @@ pub(crate) fn is_a_given_up_clone(
     common_dir: &Path,
     dataset: &str,
 ) -> bool {
-    // `iter` walks the array and `any` answers whether one element passes the arrow function.
-    return given_up_clones(common_dir)
-        .iter()
-        .any(|one| return one.record.clone_dataset == dataset);
+    // `iter` walks the array and `if` answers whether one element names the dataset.
+    for one in given_up_clones(common_dir).iter() {
+        if one.record.clone_dataset == dataset {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// Controls stay out of the release executable.
