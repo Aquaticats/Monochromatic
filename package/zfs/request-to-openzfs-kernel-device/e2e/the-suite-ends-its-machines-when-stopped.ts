@@ -275,10 +275,6 @@ export function keepTheSuiteEndingItsMachines({
      The listener for this signal.
      */
     const listener = listenerFor(signal,);
-    process.on(
-      signal,
-      listener,
-    );
     return {
       signal,
       listener,

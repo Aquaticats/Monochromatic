@@ -346,8 +346,6 @@ function attemptTheCreate(machine: MachineToCreate,): CreateAttempt {
         ...backend.mvmArgumentWords,
         'create',
         ...backend.createMachineKindWords,
-        '--end-with-process',
-        String(suiteOwnerPid(),),
         ...((imageWord === undefined) ? [] : [
           '--image',
           imageWord,
