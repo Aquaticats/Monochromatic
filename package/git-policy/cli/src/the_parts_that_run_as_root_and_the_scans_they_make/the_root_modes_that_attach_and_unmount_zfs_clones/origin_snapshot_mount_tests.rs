@@ -1385,7 +1385,10 @@ fn a_refusal_whose_folders_cannot_be_made_is_filed_in_the_clone_results_folder()
         BOOT,
         TIME,
     );
-    assert!(answer.is_err(), "the answer reports the failed folder: {answer:?}");
+    assert!(
+        answer.is_err(),
+        "the answer reports the failed folder: {answer:?}"
+    );
     let guid: DatasetGuid = DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid");
     let receipt = places
         .fallback_receipts
@@ -1395,9 +1398,18 @@ fn a_refusal_whose_folders_cannot_be_made_is_filed_in_the_clone_results_folder()
     assert_eq!(receipt.outcome, ReceiptOutcome::Refused);
     let said: String = receipt.said.unwrap_or_default();
     assert!(said.contains("cannot be made"), "{said}");
-    assert!(said.contains("origin-snapshots"), "the path that failed is named: {said}");
-    assert!(said.contains("Permission denied"), "the system's own words are named: {said}");
-    assert!(said.contains("AppArmor"), "AppArmor's rules are one thing to look at: {said}");
+    assert!(
+        said.contains("origin-snapshots"),
+        "the path that failed is named: {said}"
+    );
+    assert!(
+        said.contains("Permission denied"),
+        "the system's own words are named: {said}"
+    );
+    assert!(
+        said.contains("AppArmor"),
+        "AppArmor's rules are one thing to look at: {said}"
+    );
     std::fs::set_permissions(locked.as_path(), std::fs::Permissions::from_mode(0o755))
         .expect("the locked parent is writable again");
     let _ = std::fs::remove_dir_all(root.as_path());

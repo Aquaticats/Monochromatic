@@ -181,9 +181,7 @@ impl ReceiptsFolder {
     /// the dataset's canonical numeric GUID and the suffix `.origin-snapshot`,
     /// so an origin snapshot refusal written here when root could not make its own results folder
     /// never answers a clone mount request for the same dataset.
-    pub fn origin_snapshot_entry_name(
-        dataset: DatasetGuid,
-    ) -> String {
+    pub fn origin_snapshot_entry_name(dataset: DatasetGuid) -> String {
         return format!("{}.origin-snapshot", dataset.file_name());
     }
 

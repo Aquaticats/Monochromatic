@@ -71,7 +71,10 @@ pub(super) fn refuse_with_receipt(
     // What: a refusal whose own results folder cannot be made is filed in the clone mount results folder instead.
     // Why:  that folder already stands and the account's wait reads the refusal there, so one failed mkdir never leaves the add waiting its whole bound.
     if let Err(refusal) = places.receipts.publish(&receipt) {
-        if let Err(fallback) = places.fallback_receipts.publish_origin_snapshot_answer(&receipt) {
+        if let Err(fallback) = places
+            .fallback_receipts
+            .publish_origin_snapshot_answer(&receipt)
+        {
             return Err(format!(
                 "the origin snapshot mount refusal could not be filed in {} ({}) nor in {} ({})",
                 places.receipts.directory().display(),

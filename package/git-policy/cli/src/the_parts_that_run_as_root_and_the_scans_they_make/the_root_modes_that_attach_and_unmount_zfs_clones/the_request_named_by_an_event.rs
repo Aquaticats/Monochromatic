@@ -112,7 +112,9 @@ pub(crate) fn event_names_unanswered_request(
                 Ok(receipt) => receipt,
                 // What: a results folder that is not there yet is the ordinary state before the first answer.
                 // Why:  it is no reading error, writes no long line, and leaves this request unanswered so its pass runs.
-                Err(ReceiptsRefusal::DirectoryAbsent { .. }) => None,
+                Err(ReceiptsRefusal::DirectoryAbsent {
+                    ..
+                }) => None,
                 Err(reason) => {
                     return Err(format!(
                         "the origin snapshot receipt for `{name}` could not be read ({})",
@@ -123,7 +125,9 @@ pub(crate) fn event_names_unanswered_request(
             if receipt.is_none() {
                 receipt = match receipts.read_origin_snapshot_answer(dataset) {
                     Ok(found) => found,
-                    Err(ReceiptsRefusal::DirectoryAbsent { .. }) => None,
+                    Err(ReceiptsRefusal::DirectoryAbsent {
+                        ..
+                    }) => None,
                     Err(reason) => {
                         return Err(format!(
                             "the origin snapshot receipt for `{name}` could not be read ({})",
@@ -164,7 +168,9 @@ pub(crate) fn event_names_unanswered_request(
         Ok(receipt) => receipt,
         // What: an absent results folder is no answer yet, not a reading error.
         // Why:  it is the ordinary state before the first answer and changes no pass.
-        Err(ReceiptsRefusal::DirectoryAbsent { .. }) => None,
+        Err(ReceiptsRefusal::DirectoryAbsent {
+            ..
+        }) => None,
         Err(reason) => {
             return Err(format!(
                 "the receipt for `{name}` could not be read ({})",

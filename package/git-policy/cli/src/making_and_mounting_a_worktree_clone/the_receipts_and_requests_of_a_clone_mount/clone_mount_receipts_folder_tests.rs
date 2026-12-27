@@ -723,7 +723,9 @@ fn an_origin_snapshot_answer_is_filed_and_read_under_its_own_name() {
     refusal.outcome = ReceiptOutcome::Refused;
     refusal.mount = None;
     refusal.failed_step = Some(String::from("places"));
-    refusal.said = Some(String::from("the folder could not be made: Permission denied"));
+    refusal.said = Some(String::from(
+        "the folder could not be made: Permission denied",
+    ));
     folder
         .publish_origin_snapshot_answer(&refusal)
         .expect("the origin snapshot answer is filed");
