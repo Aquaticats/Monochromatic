@@ -477,16 +477,29 @@ fn selects_the_chosen_files_and_opens_the_folder_where_the_shell_refuses() {
         std::thread::sleep(Duration::from_secs(1));
         let debug_windows: Vec<ExplorerWindow> = explorer_windows(&shell);
         let mut debug_selected: Vec<String> = Vec::new();
+        let mut debug_folders: Vec<String> = Vec::new();
         for window in &debug_windows {
             if debug_baseline.contains(&window.handle) {
                 continue;
             }
+            debug_folders.push(match &window.folder {
+                Some(found) => found.clone(),
+                None => "none".to_string(),
+            });
             for path in &window.selected {
                 debug_selected.push(path.clone());
             }
         }
+        let script: &str = "$shell = New-Object -ComObject Shell.Application; foreach ($w in $shell.Windows()) { try { Write-Output ('PSWINDOW folder=' + $w.Document.Folder.Self.Path + ' count=' + $w.Document.SelectedItems().Count) } catch { Write-Output ('PSERROR ' + $_.Exception.Message) } }";
+        let output: std::process::Output = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-Command", script])
+            .output()
+            .expect("powershell runs");
+        let ps_text: String = String::from_utf8_lossy(&output.stdout).to_string();
         close_windows_outside(&shell, &debug_baseline);
-        panic!("direct staying thread: {debug_direct:?} selected={debug_selected:?}");
+        panic!(
+            "direct staying thread: {debug_direct:?} selected={debug_selected:?} folders={debug_folders:?} ps={ps_text:?}"
+        );
     }
     let mut chosen: Vec<&String> = Vec::new();
     for kind in 0..NAME_KINDS {
