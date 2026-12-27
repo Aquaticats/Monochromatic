@@ -2,6 +2,21 @@
 
 EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
+## Status
+
+Unapproved and non-final.
+Written by the Writer pool model (id `writer`,
+provider `rate-limit-fallback`) on 2026-12-27 from the start-file code of `secret`.
+Checked by the package's `lint`,
+`lint.clippy` and `test` tasks through Pants,
+whose tests write start files in a home folder of their own and start real fish,
+bash,
+zsh and pwsh.
+Open:
+`secret` has no PowerShell hook yet,
+the other four tools do not call this package yet,
+and the Windows branch of PowerShell's profile path is written but was not run on Windows.
+
 Puts a tool's hook into the start file of every shell it has a hook for.
 Fish,
 bash,
@@ -54,8 +69,8 @@ and one line.
 
 - The line does nothing when the tool is not there any more,
   and nothing in a shell that is not interactive.
-  PowerShell has no such test to make in its profile,
-  because the shell reads it only at start.
+  PowerShell reads its profile at start,
+  so its line has only the check that the tool is there.
 - It goes into the file that an interactive shell reads:
   `~/.config/fish/config.fish`,
   `~/.bashrc`,
