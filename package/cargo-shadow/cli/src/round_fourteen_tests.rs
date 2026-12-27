@@ -363,14 +363,18 @@ fn a_time_namespace_fixture_name_that_matches_no_test_fails() {
         );
     }));
     let failure = result.expect_err("a child test name that matches no test must fail the helper");
-    let message: &str = failure
-        .downcast_ref::<String>()
-        .map(String::as_str)
-        .or_else(|| failure.downcast_ref::<&str>().copied())
-        .expect("the panic carries a message");
+    let message: String = match failure.downcast_ref::<String>() {
+        Some(text) => text.clone(),
+        None => match failure.downcast_ref::<&str>() {
+            Some(text) => text.to_string(),
+            None => panic!("the panic carries a message"),
+        },
+    };
     assert!(
-        message.contains("the child test round_fourteen_tests::no_such_time_namespace_fixture ran no single passing test"),
-        "the helper's failure did not name the child that ran no passing test: {message}"
+        message.contains(
+            "the child test round_fourteen_tests::no_such_time_namespace_fixture ran no test"
+        ),
+        "the helper's failure did not name the child that ran no test: {message}"
     );
 }
 
