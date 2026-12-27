@@ -77,6 +77,77 @@ use rustix::process::{
 use rustix::thread::set_no_new_privs;
 
 /// What:
+/// Reads this process's soft and hard open file limits.
+/// Why:
+/// The helper raises its soft limit to the hard one and the door bounds its connections from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openFileLimit(): { soft: bigint; hard: bigint };
+/// ```
+fn open_file_limit() -> io::Result<libc::rlimit> {
+    // What:
+    // The limit that Linux writes for this process.
+    // Why:
+    // Both numbers come from one call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const limit = { soft: 0n, hard: 0n };
+    // ```
+    let mut limit = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    // SAFETY: `limit` is writable and lives until the call returns.
+    if unsafe { libc::getrlimit(libc::RLIMIT_NOFILE, &raw mut limit) } != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    return Ok(limit);
+}
+
+/// What:
+/// Reads this process's soft open file limit.
+/// Why:
+/// The door sets its connection bound from the limit the helper has now.
+///
+pub fn soft_open_file_limit() -> io::Result<u64> {
+    let limit = open_file_limit()?;
+    return Ok(limit.rlim_cur);
+}
+
+/// What:
+/// Raises this process's soft open file limit to its hard limit.
+/// Why:
+/// A package manager opens more connections than a small soft limit fits,
+/// and the hard limit is the most this process may use.
+///
+pub fn raise_the_soft_open_file_limit_to_the_hard_one() -> io::Result<()> {
+    let limit = open_file_limit()?;
+    if limit.rlim_cur >= limit.rlim_max {
+        return Ok(());
+    }
+    // What:
+    // The limit with its soft number raised to the hard one.
+    // Why:
+    // `setrlimit` changes both numbers from one structure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wanted = { soft: limit.hard, hard: limit.hard };
+    // ```
+    let wanted = libc::rlimit {
+        rlim_cur: limit.rlim_max,
+        rlim_max: limit.rlim_max,
+    };
+    // SAFETY: `wanted` lives until the call returns, and only this process's limit changes.
+    if unsafe { libc::setrlimit(libc::RLIMIT_NOFILE, &raw const wanted) } != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    return Ok(());
+}
+
+/// What:
 /// Gives up what a helper does not need:
 /// environment variables,
 /// inherited open files,

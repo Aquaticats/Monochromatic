@@ -158,8 +158,8 @@ use rustix::{
 /// import { LONGEST_INNER_MESSAGE } from './limits_of_the_door.ts';
 /// ```
 use crate::starting_programs::limits_of_the_door::{
+    LISTENER_QUEUE_LENGTH,
     LONGEST_INNER_MESSAGE,
-    MOST_CONNECTIONS_AT_ONCE,
     REQUEST_SOCKET_MESSAGE,
 };
 
@@ -211,7 +211,7 @@ fn bind_the_door(port: u16) -> Result<TcpListener, String> {
     bind(&socket, &address).map_err(|problem| {
         return format!("the door cannot listen on 127.0.0.1:{port} inside the container: {problem}");
     })?;
-    let backlog: i32 = i32::try_from(MOST_CONNECTIONS_AT_ONCE).map_err(|problem| {
+    let backlog: i32 = i32::try_from(LISTENER_QUEUE_LENGTH).map_err(|problem| {
         return format!("the door's queue cannot be sized: {problem}");
     })?;
     listen(&socket, backlog).map_err(|problem| {

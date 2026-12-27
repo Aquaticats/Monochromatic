@@ -74,16 +74,98 @@ pub(super) const LONGEST_SERVICE_ANSWER: usize = 16 * 1024;
 pub const WAITING_LIMIT: Duration = Duration::from_secs(10);
 
 /// What:
-/// How many connections the door handles at the same time.
+/// How many open files one connection needs at most.
 /// Why:
-/// A container holds a few dozen parallel secure connections,
-/// and 64 of them at once leaves room while bounding the door's threads and sockets.
+/// The program side and its far side are each copied in both directions,
+/// so four open files are held while a tunnel carries data.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_CONNECTIONS_AT_ONCE = 64;
+/// const DESCRIPTORS_PER_CONNECTION = 4;
 /// ```
-pub const MOST_CONNECTIONS_AT_ONCE: usize = 64;
+pub(super) const DESCRIPTORS_PER_CONNECTION: u64 = 4;
+
+/// What:
+/// How many open files the helper keeps for itself besides connections.
+/// Why:
+/// Its three standard streams,
+/// the listening socket,
+/// the helpers' channel,
+/// the pidfd and the wake pair need room,
+/// with a little space left over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DESCRIPTORS_FOR_THE_HELPER_ITSELF = 16;
+/// ```
+pub(super) const DESCRIPTORS_FOR_THE_HELPER_ITSELF: u64 = 16;
+
+/// What:
+/// The least number of connections the door allows at once.
+/// Why:
+/// One connection must always pass so a low open file limit cannot stop the door completely.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LEAST_CONNECTIONS_AT_ONCE = 1;
+/// ```
+const LEAST_CONNECTIONS_AT_ONCE: usize = 1;
+
+/// What:
+/// How many connections the door handles at the same time from its open file limit.
+/// Why:
+/// A package manager opens more than a fixed handful of connections,
+/// and the helper's own limit says how many fit beside its needed files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function mostConnectionsAtOnce(openFileLimit: bigint): number;
+/// ```
+pub(super) fn most_connections_at_once(open_file_limit: u64) -> usize {
+    // What:
+    // The open files that remain for connections after the helper's own share.
+    // Why:
+    // The bound must leave the helper room to run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const room = openFileLimit > rest ? openFileLimit - rest : 0n;
+    // ```
+    let room: u64 = open_file_limit.saturating_sub(DESCRIPTORS_FOR_THE_HELPER_ITSELF);
+    // What:
+    // How many whole connections fit in that room.
+    // Why:
+    // Each connection holds up to its share of open files.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const count = room / DESCRIPTORS_PER_CONNECTION;
+    // ```
+    let count: u64 = room / DESCRIPTORS_PER_CONNECTION;
+    // What:
+    // The count as this platform's array and loop size.
+    // Why:
+    // The door counts its connections with `usize`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = Number(count);
+    // ```
+    let bound: usize = usize::try_from(count).unwrap_or(usize::MAX);
+    return bound.max(LEAST_CONNECTIONS_AT_ONCE);
+}
+
+/// What:
+/// How many connections the listener keeps waiting before the door accepts them.
+/// Why:
+/// Connections at the door's bound wait in this kernel queue,
+/// so it is its own number and not the bound of active connections.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LISTENER_QUEUE_LENGTH = 256;
+/// ```
+pub(super) const LISTENER_QUEUE_LENGTH: usize = 256;
 
 /// What:
 /// The largest message between the two helpers,

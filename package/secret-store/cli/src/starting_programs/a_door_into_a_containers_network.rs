@@ -186,6 +186,7 @@ use crate::starting_programs::what_a_helper_gives_up::{
     end_with_the_parent,
     give_up_what_a_helper_does_not_need,
     leave_the_terminal_behind,
+    raise_the_soft_open_file_limit_to_the_hard_one,
 };
 
 /// What:
@@ -562,6 +563,9 @@ fn be_the_helper(
         // const outcome = await setupAndServe();
         // ```
         let outcome: Result<(), String> = (|| -> Result<(), String> {
+            raise_the_soft_open_file_limit_to_the_hard_one().map_err(|problem| {
+                return format!("the helper inside the container cannot raise its open file limit: {problem}");
+            })?;
             end_with_the_parent().map_err(|problem| {
                 return format!("the helper inside the container cannot watch its parent: {problem}");
             })?;
@@ -605,6 +609,9 @@ fn be_the_helper(
     // const startup = giveUp() && receiveDoor();
     // ```
     let startup: Result<TcpListener, String> = (|| -> Result<TcpListener, String> {
+        raise_the_soft_open_file_limit_to_the_hard_one().map_err(|problem| {
+            return format!("the helper cannot raise its open file limit: {problem}");
+        })?;
         leave_the_terminal_behind().map_err(|problem| {
             return format!("the helper cannot leave the terminal behind: {problem}");
         })?;

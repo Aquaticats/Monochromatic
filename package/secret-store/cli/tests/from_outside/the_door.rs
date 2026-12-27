@@ -112,10 +112,9 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { MOST_CONNECTIONS_AT_ONCE, giveUpWhatAHelperDoesNotNeed, switchTheNetworkOn } from '@monochromatic-dev/secret-store-cli/ts';
+/// import { giveUpWhatAHelperDoesNotNeed, switchTheNetworkOn } from '@monochromatic-dev/secret-store-cli/ts';
 /// ```
 use secret_store::starting_programs::{
-    limits_of_the_door::MOST_CONNECTIONS_AT_ONCE,
     sockets_and_mounts_between_namespaces::switch_the_network_on,
     what_a_helper_gives_up::give_up_what_a_helper_does_not_need,
 };
@@ -353,24 +352,33 @@ fn serves_as_the_door_client_fixture() {
             std::thread::sleep(Duration::from_secs(1));
         }
     }
-    if mode == "too_many" {
+    if mode == "many_at_once" {
         let mut held: Vec<TcpStream> = Vec::new();
-        for _ in 0..MOST_CONNECTIONS_AT_ONCE {
-            held.push(TcpStream::connect(address).expect("a holder connects"));
+        for _ in 0..crate::the_door_actors::MORE_CONNECTIONS_THAN_THE_OLD_BOUND {
+            let stream = TcpStream::connect(address).expect("a holder connects");
+            stream.set_read_timeout(limit).expect("has a timeout");
+            stream.set_write_timeout(limit).expect("has a timeout");
+            held.push(stream);
         }
         std::thread::sleep(Duration::from_millis(300));
-        let mut extra = TcpStream::connect(address).expect("the extra connects");
-        extra.set_read_timeout(limit).expect("has a timeout");
-        let _ = extra.write_all(&request);
-        let mut buffer = [0u8; 4096];
-        loop {
-            match extra.read(&mut buffer) {
-                Ok(0) => break,
-                Ok(read) => response.extend_from_slice(&buffer[..read]),
-                Err(_) => break,
+        let mut failed: usize = 0;
+        for mut stream in held {
+            let _ = stream.write_all(&request);
+            let mut head: Vec<u8> = Vec::new();
+            let mut one = [0u8; 1];
+            while !head.ends_with(b"\r\n\r\n") && head.len() < 4096 {
+                match stream.read(&mut one) {
+                    Ok(1) => head.push(one[0]),
+                    _ => break,
+                }
+            }
+            let text = String::from_utf8_lossy(&head);
+            let status = text.split_whitespace().nth(1).unwrap_or("0");
+            if status != "200" {
+                failed += 1;
             }
         }
-        drop(held);
+        response.extend_from_slice(format!("failed={failed}\n").as_bytes());
     } else if mode == "tunnel" {
         let mut stream = TcpStream::connect(address).expect("the client connects");
         stream.set_read_timeout(limit).expect("has a timeout");

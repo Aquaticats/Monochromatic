@@ -22,6 +22,7 @@
 /// ```
 use std::io::{
     self,
+    Read,
     Write,
 };
 
@@ -96,15 +97,15 @@ use std::sync::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { LONGEST_INNER_MESSAGE, LONGEST_REQUEST, LONGEST_SERVICE_ANSWER, MOST_CONNECTIONS_AT_ONCE, WAITING_LIMIT } from './limits_of_the_door.ts';
+/// import { LONGEST_INNER_MESSAGE, LONGEST_REQUEST, LONGEST_SERVICE_ANSWER, REQUEST_SOCKET_MESSAGE, WAITING_LIMIT, mostConnectionsAtOnce } from './limits_of_the_door.ts';
 /// ```
 use crate::starting_programs::limits_of_the_door::{
     LONGEST_INNER_MESSAGE,
     LONGEST_REQUEST,
     LONGEST_SERVICE_ANSWER,
-    MOST_CONNECTIONS_AT_ONCE,
     REQUEST_SOCKET_MESSAGE,
     WAITING_LIMIT,
+    most_connections_at_once,
 };
 
 /// What:
@@ -139,6 +140,17 @@ use crate::starting_programs::sockets_and_mounts_between_namespaces::{
     receive_sockets,
     send_sockets,
 };
+
+/// What:
+/// Reading the helper's open file limit.
+/// Why:
+/// The door's connection bound follows from its own soft limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { softOpenFileLimit } from './what_a_helper_gives_up.ts';
+/// ```
+use crate::starting_programs::what_a_helper_gives_up::soft_open_file_limit;
 
 /// What:
 /// Serves connections on the door until the container ends.
@@ -177,9 +189,33 @@ pub(super) fn serve_the_door(
     // ```
     let shared: Arc<Mutex<UnixStream>> = Arc::new(Mutex::new(channel));
     // What:
+    // The helper's soft open file limit.
+    // Why:
+    // The door's connection bound follows from the files the helper may hold.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const openFiles = softOpenFileLimit();
+    // ```
+    let open_files: u64 = soft_open_file_limit().map_err(|problem| {
+        return io::Error::other(format!(
+            "the door cannot read its open file limit: {problem}"
+        ));
+    })?;
+    // What:
+    // How many connections the door handles at once.
+    // Why:
+    // At that bound it leaves new connections waiting in the listener's queue.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mostConnections = mostConnectionsAtOnce(openFiles);
+    // ```
+    let most_connections: usize = most_connections_at_once(open_files);
+    // What:
     // How many connections are being served right now.
     // Why:
-    // The door refuses more than its bound at once.
+    // The door stops accepting when this reaches its bound.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -187,13 +223,30 @@ pub(super) fn serve_the_door(
     // ```
     let active: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     // What:
-    // The two things the door waits for.
+    // A pair of connections that wakes the accept loop when a place is free.
     // Why:
-    // A new connection and the end of the container are watched together.
+    // A thread that ends lowers the count,
+    // and the loop must notice without polling or spinning.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const polls = [{ fd: listener.fd, events: 'read' }, { fd: pidfd, events: 'read' }];
+    // const [wakeReader, wakeWriter] = socketPair();
+    // wakeReader.setNonBlocking(true); wakeWriter.setNonBlocking(true);
+    // ```
+    let (wake_reader, wake_writer) = UnixStream::pair()?;
+    wake_reader.set_nonblocking(true)?;
+    wake_writer.set_nonblocking(true)?;
+    let wake: Arc<UnixStream> = Arc::new(wake_writer);
+    // What:
+    // The three things the door waits for.
+    // Why:
+    // A new connection when there is room,
+    // the end of the container,
+    // and a freed place when it is at its bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const polls = [{ fd: listener.fd, events: 'read' }, { fd: pidfd, events: 'read' }, { fd: wakeReader.fd, events: 'read' }];
     // ```
     let mut polls = [
         libc::pollfd {
@@ -206,10 +259,30 @@ pub(super) fn serve_the_door(
             events: libc::POLLIN,
             revents: 0,
         },
+        libc::pollfd {
+            fd: wake_reader.as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        },
     ];
     loop {
         // What:
-        // Waits until a connection arrives or the container ends.
+        // Whether a new connection may be accepted now.
+        // Why:
+        // At the bound the listener is not polled,
+        // so connections wait in its queue instead of failing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const hasRoom = active < mostConnections;
+        // ```
+        let has_room: bool = active.load(Ordering::SeqCst) < most_connections;
+        polls[0].fd = if has_room { listener.as_raw_fd() } else { -1 };
+        for poll in &mut polls {
+            poll.revents = 0;
+        }
+        // What:
+        // Waits until something the door watches is ready.
         // Why:
         // Nothing else needs attention.
         //
@@ -218,8 +291,8 @@ pub(super) fn serve_the_door(
         // await poll(polls);
         // ```
         //
-        // SAFETY: both file numbers are open and the array lives until the call returns.
-        let ready: libc::c_int = unsafe { libc::poll(polls.as_mut_ptr(), 2, -1) };
+        // SAFETY: every file number is open and the array lives until the call returns.
+        let ready: libc::c_int = unsafe { libc::poll(polls.as_mut_ptr(), 3, -1) };
         if ready < 0 {
             let problem = io::Error::last_os_error();
             if problem.kind() == io::ErrorKind::Interrupted {
@@ -229,6 +302,31 @@ pub(super) fn serve_the_door(
         }
         if polls[1].revents != 0 {
             return Ok(());
+        }
+        if polls[2].revents != 0 {
+            // What:
+            // The reader of the wake pair.
+            // Why:
+            // Reading its bytes clears the wake so the next poll can sleep again.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // let reader = wakeReader;
+            // ```
+            let mut reader: &UnixStream = &wake_reader;
+            let mut drained = [0u8; 64];
+            loop {
+                match reader.read(&mut drained) {
+                    Ok(0) => break,
+                    Ok(_) => continue,
+                    Err(problem) if problem.kind() == io::ErrorKind::WouldBlock => break,
+                    Err(problem) if problem.kind() == io::ErrorKind::Interrupted => continue,
+                    Err(_problem) => break,
+                }
+            }
+        }
+        if !has_room {
+            continue;
         }
         if polls[0].revents & libc::POLLIN == 0 {
             continue;
@@ -242,19 +340,12 @@ pub(super) fn serve_the_door(
         // ```ts
         // const [program] = await accept(listener);
         // ```
-        let (mut program, _) = match listener.accept() {
+        let (program, _) = match listener.accept() {
             Ok(pair) => pair,
             Err(problem) if problem.kind() == io::ErrorKind::Interrupted => continue,
             Err(problem) => return Err(problem),
         };
         let _ = program.set_nodelay(true);
-        if active.load(Ordering::SeqCst) >= MOST_CONNECTIONS_AT_ONCE {
-            let sentence: String = format!(
-                "the door already has {MOST_CONNECTIONS_AT_ONCE} connections open at once"
-            );
-            let _ = write_an_answer(&mut program, 502, "Bad Gateway", Some(&sentence));
-            continue;
-        }
         active.fetch_add(1, Ordering::SeqCst);
         // What:
         // The counter that this thread lowers when it is done.
@@ -277,17 +368,29 @@ pub(super) fn serve_the_door(
         // ```
         let link: Arc<Mutex<UnixStream>> = Arc::clone(&shared);
         // What:
+        // The writer of the wake pair for this thread.
+        // Why:
+        // It tells the accept loop that this place is free again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const wakeLoop = wake;
+        // ```
+        let wake_loop: Arc<UnixStream> = Arc::clone(&wake);
+        // What:
         // A thread for this connection alone.
         // Why:
         // One connection that waits must not hold up another.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // void answerOne(program, service, link).finally(() => active--);
+        // void answerOne(program, service, link).finally(() => { active--; wakeLoop.write('.'); });
         // ```
         std::thread::spawn(move || {
             let _ = answer_one(program, service, link);
             me.fetch_sub(1, Ordering::SeqCst);
+            let mut writer: &UnixStream = &wake_loop;
+            let _ = writer.write(&[1]);
         });
     }
 }

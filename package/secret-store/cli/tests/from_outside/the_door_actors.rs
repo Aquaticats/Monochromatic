@@ -48,6 +48,7 @@ use std::process::{
 /// import { createConnection, createServer } from 'node:net';
 /// ```
 use std::io::{
+    self,
     Read,
     Write,
 };
@@ -110,6 +111,18 @@ use std::time::{
 use std::os::fd::AsRawFd;
 
 /// What:
+/// Starting a program with a changed open file limit in the child.
+/// Why:
+/// The door's bound follows its open file limit,
+/// so a test can give it a small limit without changing the test process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `child_process.spawn` has no resource limit option.
+/// ```
+use std::os::unix::process::CommandExt;
+
+/// What:
 /// The names of the ignored tests that act as helper programs.
 /// Why:
 /// The test binary starts itself again in another network or process.
@@ -137,6 +150,18 @@ pub const CLEANUP_ROLE: &str = "the_door::serves_as_the_cleanup_fixture";
 /// const CONTAINER_TARGET_PORT = 18080;
 /// ```
 pub const CONTAINER_TARGET_PORT: u16 = 18080;
+
+/// What:
+/// How many connections a test opens at the same time to pass the old bound.
+/// Why:
+/// The old bound was 64 connections,
+/// and a package manager inside a container opens more at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MORE_CONNECTIONS_THAN_THE_OLD_BOUND = 80;
+/// ```
+pub const MORE_CONNECTIONS_THAN_THE_OLD_BOUND: usize = 80;
 
 /// What:
 /// The port of name lookup in the container's network.
@@ -441,21 +466,65 @@ pub fn run_the_door_command(
     hosts: &std::path::Path,
     folder: &std::path::Path,
 ) -> CommandEnd {
-    let mut child = Command::new(program)
-        .args([
-            "open-the-door",
-            "--port",
-            &port.to_string(),
-            "--names",
-            names.to_str().expect("a UTF-8 names path"),
-            "--hosts",
-            hosts.to_str().expect("a UTF-8 hosts path"),
-        ])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the door command starts");
+    return run_the_door_command_with_open_file_limit(
+        program, port, pid, names, hosts, folder, None,
+    );
+}
+
+/// What:
+/// Runs `secret open-the-door` with a chosen open file limit for the child.
+/// Why:
+/// The test gives the door a small limit to make its connection bound small.
+///
+pub fn run_the_door_command_with_open_file_limit(
+    program: &str,
+    port: u16,
+    pid: u32,
+    names: &std::path::Path,
+    hosts: &std::path::Path,
+    folder: &std::path::Path,
+    open_file_limit: Option<(u64, u64)>,
+) -> CommandEnd {
+    let mut command = Command::new(program);
+    command.args([
+        "open-the-door",
+        "--port",
+        &port.to_string(),
+        "--names",
+        names.to_str().expect("a UTF-8 names path"),
+        "--hosts",
+        hosts.to_str().expect("a UTF-8 hosts path"),
+    ])
+    .stdin(Stdio::piped())
+    .stdout(Stdio::piped())
+    .stderr(Stdio::piped());
+    if let Some((soft, hard)) = open_file_limit {
+        // What:
+        // Sets the open file limit of the child before the hook runs.
+        // Why:
+        // The helper inherits the limit and finds its bound from it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // spawn(program, { preExec: () => setrlimit(RLIMIT_NOFILE, { soft, hard }) });
+        // ```
+        //
+        // SAFETY: the closure runs in the child before `exec` and calls only `setrlimit`.
+        unsafe {
+            command.pre_exec(move || {
+                let limit = libc::rlimit {
+                    rlim_cur: soft,
+                    rlim_max: hard,
+                };
+                // SAFETY: `limit` lives until the call returns, and only this child is changed.
+                if libc::setrlimit(libc::RLIMIT_NOFILE, &raw const limit) != 0 {
+                    return Err(io::Error::last_os_error());
+                }
+                return Ok(());
+            });
+        }
+    }
+    let mut child = command.spawn().expect("the door command starts");
     let state = format!(
         "{{\"ociVersion\":\"1.0.2\",\"id\":\"door-test\",\"status\":\"creating\",\"pid\":{pid},\"bundle\":\"{}\"}}",
         folder.display()

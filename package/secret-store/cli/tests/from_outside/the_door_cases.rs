@@ -62,13 +62,26 @@ use std::time::Duration;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { LONGEST_REQUEST, MOST_CONNECTIONS_AT_ONCE } from '@monochromatic-dev/secret-store-cli/ts';
+/// import { LONGEST_REQUEST } from '@monochromatic-dev/secret-store-cli/ts';
 /// ```
 use secret_store::starting_programs::{
     limits_of_the_door::LONGEST_REQUEST,
-    limits_of_the_door::MOST_CONNECTIONS_AT_ONCE,
     sockets_and_mounts_between_namespaces::switch_the_network_on,
 };
+
+/// What:
+/// The soft and hard open file limits for the bounded door test.
+/// Why:
+/// A hard limit of 32 leaves four connections after the helper's rest,
+/// and a lower soft limit shows the helper raises it to the hard one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BOUNDED_DOOR_OPEN_FILES = { soft: 24, hard: 32, connections: 4 };
+/// ```
+const BOUNDED_DOOR_SOFT_OPEN_FILES: u64 = 24;
+const BOUNDED_DOOR_HARD_OPEN_FILES: u64 = 32;
+const BOUNDED_DOOR_CONNECTIONS: usize = 4;
 
 /// What:
 /// The helpers that run the service,
@@ -94,6 +107,7 @@ use crate::the_door_actors::{
     run_a_client,
     run_the_cleanup_role,
     run_the_door_command,
+    run_the_door_command_with_open_file_limit,
     split_an_answer,
     start_a_client,
     start_a_container,
@@ -125,6 +139,7 @@ pub fn run_the_world(folder_text: &str) {
     check_the_cleanup_role(&folder);
     let service = start_a_service();
     let port = service.address.port();
+    check_the_door_waits_at_its_bound(&folder, &program, &names, &hosts, port);
     let mut first = start_a_container(&folder, "first");
     wait_for_a_file(&first.ready, 5);
     let sentinel = folder.join("inherited-sentinel");
@@ -152,13 +167,13 @@ pub fn run_the_world(folder_text: &str) {
     check_found_by_hosts(&folder, first.pid, port);
     check_found_by_names(&folder, first.pid, port);
     check_a_bracketed_address(&folder, first.pid, port);
+    check_more_connections_than_the_old_bound(&folder, first.pid, port);
     check_a_hanging_site_does_not_hold_another(&folder, first.pid, port);
     check_other_names_refused(&folder, first.pid, port);
     check_service_refused(&folder, first.pid, port);
     check_service_answers_without_mark(&folder, &service, first.pid, port);
     check_bad_requests_do_not_block(&folder, &service, first.pid, port);
     check_a_long_request(&folder, first.pid, port);
-    check_too_many_connections(&folder, first.pid, port);
     assert!(!helpers_for_port(port).is_empty());
     end_a_container(&mut first);
     wait_until_no_helper(port, 5);
@@ -536,6 +551,105 @@ fn check_a_bracketed_address(
 }
 
 /// What:
+/// Checks that more connections than the old bound all get their answer.
+/// Why:
+/// A package manager opens more than 64 connections at once.
+fn check_more_connections_than_the_old_bound(
+    folder: &std::path::Path,
+    pid: u32,
+    port: u16,
+) {
+    let answer = run_a_client(
+        pid,
+        folder,
+        "many-at-once",
+        port,
+        b"CONNECT found.by.names:18080 HTTP/1.1\r\nHost: found.by.names:18080\r\n\r\n",
+        "many_at_once",
+        b"",
+    );
+    let text = String::from_utf8_lossy(&answer);
+    assert_eq!(text, "failed=0\n", "{text}");
+}
+
+/// What:
+/// Checks that a connection at the bound waits until another one ends.
+/// Why:
+/// Connections wait in the listener's queue instead of getting a 502.
+fn check_the_door_waits_at_its_bound(
+    folder: &std::path::Path,
+    program: &str,
+    names: &std::path::Path,
+    hosts: &std::path::Path,
+    port: u16,
+) {
+    let mut bounded = start_a_container(folder, "bounded");
+    wait_for_a_file(&bounded.ready, 5);
+    let started = run_the_door_command_with_open_file_limit(
+        program,
+        port,
+        bounded.pid,
+        names,
+        hosts,
+        folder,
+        Some((BOUNDED_DOOR_SOFT_OPEN_FILES, BOUNDED_DOOR_HARD_OPEN_FILES)),
+    );
+    assert!(
+        started.success,
+        "the bounded door failed: {}",
+        String::from_utf8_lossy(&started.stderr)
+    );
+    let mut holders: Vec<std::process::Child> = Vec::new();
+    for index in 0..BOUNDED_DOOR_CONNECTIONS {
+        let name = format!("bounded-holder-{index}");
+        holders.push(start_a_holding_client(
+            bounded.pid, folder, &name, port, b"CONNECT partial",
+        ));
+    }
+    std::thread::sleep(Duration::from_millis(200));
+    let (mut fifth, fifth_response) = start_a_client(
+        bounded.pid,
+        folder,
+        "bounded-fifth",
+        port,
+        b"CONNECT in-the-rules.test:443 HTTP/1.1\r\nHost: in-the-rules.test:443\r\n\r\n",
+        "tunnel",
+        b"ping\n",
+    );
+    std::thread::sleep(Duration::from_millis(200));
+    let waited: bool = !fifth_response.exists();
+    if waited {
+        if let Some(holder) = holders.first_mut() {
+            let _ = holder.kill();
+            let _ = wait_for_a_child(holder, 5);
+        }
+        let status = wait_for_a_child(&mut fifth, 5);
+        assert!(status.success(), "the fifth client failed with {status}");
+    }
+    let fifth_answer = if waited {
+        fs::read(&fifth_response).expect("the fifth client wrote its answer")
+    } else {
+        Vec::new()
+    };
+    for holder in &mut holders {
+        if holder.try_wait().expect("can look at the holder").is_none() {
+            let _ = holder.kill();
+            let _ = wait_for_a_child(holder, 5);
+        }
+    }
+    if fifth.try_wait().expect("can look at the fifth").is_none() {
+        let _ = fifth.kill();
+        let _ = wait_for_a_child(&mut fifth, 5);
+    }
+    end_a_container(&mut bounded);
+    wait_until_no_helper(port, 5);
+    assert!(waited, "a connection at the bound must wait for a free place");
+    let (head, body) = split_an_answer(&fifth_answer);
+    assert_eq!(status_of(&head), 200, "{fifth_answer:?}");
+    assert_eq!(body, "from-service\nping\n", "{fifth_answer:?}");
+}
+
+/// What:
 /// Checks that a site whose lookup hangs does not hold another site.
 /// Why:
 /// Each connection must get its answer without waiting for another one.
@@ -643,32 +757,6 @@ fn check_a_long_request(
     let (head, body) = split_an_answer(&answer);
     assert_eq!(status_of(&head), 400, "{answer:?}");
     assert!(body.contains("longer than"), "{answer:?}");
-}
-
-/// What:
-/// Checks that the door refuses connections above its bound.
-/// Why:
-/// One container cannot make the door hold an unlimited number of them.
-fn check_too_many_connections(
-    folder: &std::path::Path,
-    pid: u32,
-    port: u16,
-) {
-    let answer = run_a_client(
-        pid,
-        folder,
-        "too-many",
-        port,
-        b"CONNECT in-the-rules.test:443 HTTP/1.1\r\nHost: in-the-rules.test:443\r\n\r\n",
-        "too_many",
-        b"",
-    );
-    let (head, body) = split_an_answer(&answer);
-    assert_eq!(status_of(&head), 502, "{answer:?}");
-    assert!(
-        body.contains(&MOST_CONNECTIONS_AT_ONCE.to_string()),
-        "{answer:?}"
-    );
 }
 
 /// What:
