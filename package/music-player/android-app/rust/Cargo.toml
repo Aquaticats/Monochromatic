@@ -42,7 +42,7 @@ monochromatic-file-read-ahead = { path = "../../../file-read-ahead/core-rust", v
 
 # Everything a sound file says about itself in the one order D188 gives (package/audio-file-facts/core-rust),
 # shared with the desktop player and called for File details (src/file_facts_jni.rs).
-monochromatic-audio-file-facts = { path = "../../../audio-file-facts/core-rust", version = "=0.1.0" }
+monochromatic-audio-file-facts = { path = "../../../audio-file-facts/core-rust", features = ["uniffi"], version = "=0.1.0" }
 
 # Shared Search core: the in-memory index, matcher and results behind its `uniffi` feature,
 # so the generated JNI scaffolding exports SharedSearchIndex to Kotlin. Compiled for host and

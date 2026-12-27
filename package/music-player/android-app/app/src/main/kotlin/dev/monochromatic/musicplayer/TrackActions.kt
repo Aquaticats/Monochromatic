@@ -38,6 +38,7 @@ import android.os.ParcelFileDescriptor
 // import { TrackFileInfo } from "dev/monochromatic/musicplayer/core";
 // ```
 import dev.monochromatic.musicplayer.core.TrackFileInfo
+import dev.monochromatic.musicplayer.facts.AudioFileFactsHandle
 import android.net.Uri
 // What: toUri comes from androidx.core.net.
 // Why: Convert library URI strings using the same Android extension as the track measurement reader.
@@ -443,37 +444,6 @@ private fun trackModifiedMillis(context: Context, track: Track, held: SongFacts?
 /** Milliseconds in one second, the unit MediaStore reports modification times in. */
 private const val MILLIS_PER_SECOND: Long = 1000L
 
-/**
- * What: Reads the creation time of a local file where Android knows it.
- * Why: Content providers expose no creation column, so only a file path can answer Created and others stay Unknown.
- *
- * In TS you'd write (pseudocode):
- * ```ts
- * function trackCreatedMillis(track: Track): number | null {
- *   if (!track.uri.startsWith("/")) return null;
- *   try { return readAttributes(track.uri).creationTime > 0 ? readAttributes(track.uri).creationTime : null; }
- *   catch { return null; }
- * }
- * ```
- */
-private fun trackCreatedMillis(track: Track): Long? {
-    if (!track.uri.startsWith("/")) {
-        return null
-    }
-    return try {
-        /** File attributes including the creation time where the filesystem keeps one. */
-        val attributes: java.nio.file.attribute.BasicFileAttributes = java.nio.file.Files.readAttributes(
-            java.io.File(track.uri).toPath(),
-            java.nio.file.attribute.BasicFileAttributes::class.java,
-            java.nio.file.LinkOption.NOFOLLOW_LINKS,
-        )
-        attributes.creationTime().toMillis().takeIf { millis -> millis > 0L }
-    } catch (expectedFailure: Exception) {
-        Log.w(TRACK_ACTION_TAG, "creation time could not be read", expectedFailure)
-        null
-    }
-}
-
 /** Extension hint for the shared reader, or empty when the file name has none. */
 private fun fileExtensionOf(track: Track): String {
     /** File name shown and used for the extension hint. */
@@ -482,15 +452,15 @@ private fun fileExtensionOf(track: Track): String {
 }
 
 /**
- * What: Opens the track through a bounded descriptor, asks the shared Rust package for every fact, and returns what
- * Android knows beside it. The descriptor is closed in every case and no MediaExtractor is used.
- * Why: File details is filled from the one shared reader (D188); a provider that never answers leaves no open
- * descriptor behind, and the dialog still shows the fields the app already holds.
+ * What: Opens, reads and closes the track inside one bounded provider call, and returns the UniFFI facts object
+ * beside what Android knows about size and modification time.
+ * Why: The descriptor is never held between bounded calls and never read after a close; a provider that answers late
+ * only sends its handle to the discard callback, which closes it. MediaExtractor is no longer used.
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * const info = { handle: readFacts(openBounded(track)), sizeBytes: size, modifiedMillis: modified,
- *   createdMillis: created };
+ * const info = { facts: boundedCall(uri, () => withOpen(uri, fd => new AudioFileFactsHandle(fd, ext))),
+ *   sizeBytes: size, modifiedMillis: modified };
  * ```
  */
 internal fun readTrackFileInfo(context: Context, track: Track): TrackFileInfo {
@@ -501,56 +471,47 @@ internal fun readTrackFileInfo(context: Context, track: Track): TrackFileInfo {
         ?: trackFileSizeBytes(context, track)?.takeIf { bytes -> bytes >= 0L }
     /** Modification time from the held facts or a bounded provider query. */
     val modifiedMillis: Long? = trackModifiedMillis(context, track, held)
-    /** Creation time where Android knows it. */
-    val createdMillis: Long? = trackCreatedMillis(track)
-    // What: `LimitedProviderCalls.call` bounds the descriptor open and closes a late-arriving descriptor.
-    // Why: A provider that never answers must not hold the dialog's read open forever.
-    /** Open read-only descriptor for this file, bounded like the measuring's open. */
-    val descriptor: ParcelFileDescriptor? = try {
+    // What: `LimitedProviderCalls.call` runs the open, the native read and the close in one bounded worker call.
+    // Why: The descriptor is opened, read, and closed on the same thread; a worker that answers late only reaches
+    //      the discard callback, which closes the returned facts object.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const facts = boundedCall(uri, () => openAndRead(), { discard: (late) => late?.close() });
+    // ```
+    /** Facts object read from the file, or null when the open or read did not answer in time. */
+    val facts: AudioFileFactsHandle? = try {
         LimitedProviderCalls.call(
             uri = track.uri,
-            discard = { late: ParcelFileDescriptor? -> late?.close() },
+            discard = { late: AudioFileFactsHandle? -> late?.close() },
         ) {
-            if (track.uri.startsWith("/")) {
+            // What: `openDescriptor` opens the path or provider descriptor on this worker thread.
+            // Why: It stays local to this bounded call and is closed before the call returns.
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const descriptor = track.uri.startsWith("/") ? openFile(path) : resolver.openFileDescriptor(uri, "r");
+            // ```
+            /** Open read-only descriptor, or null when the provider returned none. */
+            val descriptor: ParcelFileDescriptor? = if (track.uri.startsWith("/")) {
                 ParcelFileDescriptor.open(java.io.File(track.uri), ParcelFileDescriptor.MODE_READ_ONLY)
             } else {
                 context.contentResolver.openFileDescriptor(track.uri.toUri(), "r")
             }
+            if (descriptor == null) {
+                return@call null
+            }
+            // What: `use` closes the descriptor right after the UniFFI constructor duplicated and read it.
+            // Why: No later thread touches the descriptor, so it can never be read after it belongs to another file.
+            descriptor.use { open ->
+                AudioFileFactsHandle(open.fd, fileExtensionOf(track).ifEmpty { null })
+            }
         }
     } catch (expectedFailure: Exception) {
-        Log.w(TRACK_ACTION_TAG, "Could not open the file details source", expectedFailure)
+        Log.w(TRACK_ACTION_TAG, "Could not read the file details facts", expectedFailure)
         null
     }
-    if (descriptor == null) {
-        return TrackFileInfo(
-            handle = 0L,
-            sizeBytes = sizeBytes,
-            modifiedMillis = modifiedMillis,
-            createdMillis = createdMillis,
-        )
-    }
-    // What: `use` closes the descriptor after the native read returns or the bounded call gives up.
-    // Why: The descriptor is closed in every case; Rust duplicates it and owns its own copy.
-    /** Native facts handle, or zero when the shared reader could not read the header or tags. */
-    val handle: Long = descriptor.use { open ->
-        try {
-            /** Bounded read of the header, tags, picture lines and chapters. */
-            val read: Long = LimitedProviderCalls.call(
-                uri = track.uri,
-                discard = { late: Long -> if (late != 0L) NativeBridge.nativeReleaseAudioFileFacts(late) },
-            ) {
-                NativeBridge.nativeReadAudioFileFacts(open.fd, fileExtensionOf(track))
-            }
-            read.takeIf { value -> value != 0L } ?: 0L
-        } catch (expectedFailure: Exception) {
-            Log.w(TRACK_ACTION_TAG, "Could not read the file details facts", expectedFailure)
-            0L
-        }
-    }
     return TrackFileInfo(
-        handle = handle,
+        facts = facts,
         sizeBytes = sizeBytes,
         modifiedMillis = modifiedMillis,
-        createdMillis = createdMillis,
     )
 }

@@ -1,87 +1,78 @@
 // The row's file facts outlive the menu that requested them and disappear with the dialog.
 package dev.monochromatic.musicplayer
 
-// What: Arrangement comes from androidx.compose.foundation.layout.
-// Why: Space groups, rows and values consistently without making text heights fixed.
 import androidx.compose.foundation.layout.Arrangement
-// What: Column comes from androidx.compose.foundation.layout.
-// Why: Stack long values below their labels over the full width.
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-// What: Row comes from androidx.compose.foundation.layout.
-// Why: Put ordinary labels and values side by side.
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-// What: fillMaxHeight comes from androidx.compose.foundation.layout.
-// Why: A slow read opens the dialog as tall as the window allows so filling rows moves nothing.
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
-// What: fillMaxWidth comes from androidx.compose.foundation.layout.
-// Why: Give every row the width of the dialog body.
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-// What: padding comes from androidx.compose.foundation.layout.
-// Why: Give small group headings quiet room above them.
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-// What: sizeIn comes from androidx.compose.foundation.layout.
-// Why: Keep the Close target large enough for a finger.
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.sizeIn
-// What: LazyColumn comes from androidx.compose.foundation.lazy.
-// Why: Scroll one list of every row and keep its place while levels arrive.
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-// What: rememberLazyListState comes from androidx.compose.foundation.lazy.
-// Why: Keep the reading position while the playback level row changes.
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-// What: AlertDialog comes from androidx.compose.material3.
-// Why: Keep Back, focus and outside presses within a modal window.
-import androidx.compose.material3.AlertDialog
-// What: HorizontalDivider comes from androidx.compose.material3.
-// Why: Separate the file name and folder from its groups.
-import androidx.compose.material3.HorizontalDivider
-// What: MaterialTheme comes from androidx.compose.material3.
-// Why: Follow the player's active colors and theme text sizes.
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.MaterialTheme
-// What: Text comes from androidx.compose.material3.
-// Why: Draw file values literally, including punctuation and long names.
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-// What: TextButton comes from androidx.compose.material3.
-// Why: Provide the explicit Close action in the fixed footer.
 import androidx.compose.material3.TextButton
-// What: Composable comes from androidx.compose.runtime.
-// Why: Refresh the dialog when a measurement arrives.
 import androidx.compose.runtime.Composable
-// What: DisposableEffect comes from androidx.compose.runtime.
-// Why: Release the native facts when the dialog leaves even if a read never finished.
 import androidx.compose.runtime.DisposableEffect
-// What: LaunchedEffect comes from androidx.compose.runtime.
-// Why: Tie the provider request and short wait to this dialog's lifetime.
 import androidx.compose.runtime.LaunchedEffect
-// What: getValue comes from androidx.compose.runtime.
-// Why: Read the latest state when Compose draws the popup.
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-// What: mutableStateOf comes from androidx.compose.runtime.
-// Why: Refresh the facts and slow state without recreating the dialog.
 import androidx.compose.runtime.mutableStateOf
-// What: remember comes from androidx.compose.runtime.
-// Why: Keep one result for each inspected file.
 import androidx.compose.runtime.remember
-// What: setValue comes from androidx.compose.runtime.
-// Why: Publish the completed read to Compose.
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-// What: Modifier comes from androidx.compose.ui.
-// Why: Apply sizing and scrolling only to the relevant controls.
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-// What: LocalContext comes from androidx.compose.ui.platform.
-// Why: Use the player's existing library access.
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-// What: TextAlign comes from androidx.compose.ui.text.style.
-// Why: Keep ordinary values aligned at the end when they wrap.
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-// What: dp comes from androidx.compose.ui.unit.
-// Why: Match spacing across display densities.
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import dev.monochromatic.musicplayer.core.CHAPTERS_HEADING
+import dev.monochromatic.musicplayer.core.CreaseState
+import dev.monochromatic.musicplayer.core.FILE_DETAILS_CELL_GAP_DP
+import dev.monochromatic.musicplayer.core.FILE_DETAILS_EDGE_INSET_DP
+import dev.monochromatic.musicplayer.core.FILE_DETAILS_MIN_TIME_COLUMN_DP
+import dev.monochromatic.musicplayer.core.FactCell
+import dev.monochromatic.musicplayer.core.FileDetailsGroupLayout
+import dev.monochromatic.musicplayer.core.FileDetailsRow
 import dev.monochromatic.musicplayer.core.FileFactGroup
-import dev.monochromatic.musicplayer.core.FileFactRow
+import dev.monochromatic.musicplayer.core.TabletopBand
+import dev.monochromatic.musicplayer.core.TabletopRowHop
+import dev.monochromatic.musicplayer.core.bandInList
 import dev.monochromatic.musicplayer.core.TrackFileInfo
 import dev.monochromatic.musicplayer.core.TrackMeasure
 import dev.monochromatic.musicplayer.core.fileDetailRows
+import dev.monochromatic.musicplayer.core.fileDetailsCellWidthPx
+import dev.monochromatic.musicplayer.core.fileDetailsColumnCount
+import dev.monochromatic.musicplayer.core.fileDetailsDialogWidthDp
 import dev.monochromatic.musicplayer.core.fileDetailsFolder
+import dev.monochromatic.musicplayer.core.layoutFactGroups
+import dev.monochromatic.musicplayer.core.rightPaneClearance
+import dev.monochromatic.musicplayer.core.splitLongTextRows
 import dev.monochromatic.musicplayer.core.trackFileNameOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -93,26 +84,43 @@ private const val FILE_DETAILS_OPEN_WAIT_MS: Long = 150L
 /** What the tall dialog says while a slow drive is still being read (D188). */
 private const val FILE_DETAILS_READING_TEXT: String = "Reading the file…"
 
+/** What the dialog says when the bounded read gave up or the descriptor could not be opened. */
+private const val FILE_DETAILS_UNREADABLE_TEXT: String = "Could not read the file."
+
+/** Horizontal and vertical padding inside the dialog surface, matching Material's alert dialog. */
+private val FILE_DETAILS_SURFACE_PADDING: Dp = 24.dp
+
+/** Test tag of the dialog surface, used by wiring tests to measure its width and position. */
+internal const val FILE_DETAILS_DIALOG_TAG: String = "file-details-dialog"
+
 /**
- * What: A Compose content lambda draws the inspected track as one scrolling list of groups (D188) in a modal window.
+ * What: A Compose content lambda draws the inspected track as one scrolling list of cells and long texts (D188).
  * Why: The listener can read every tag and fact, keep reading while playback advances, and dismiss during a slow read.
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * const fileDetailsDialog = (track, measure, onDismiss) => {
+ * const fileDetailsDialog = (track, measure, crease, unfolded, onDismiss) => {
  *   const info = useFileInfo(track);
  *   return <Dialog onClose={onDismiss} groups={fileDetailRows(info, measure)} />;
  * }
  * ```
  */
-internal val fileDetailsDialog: @Composable (Track, TrackMeasure?, () -> Unit) -> Unit = { track, measure, onDismiss ->
+internal val fileDetailsDialog: @Composable (
+    Track,
+    TrackMeasure?,
+    CreaseState,
+    Boolean,
+    () -> Unit,
+) -> Unit = { track, measure, crease, unfolded, onDismiss ->
     /** Context holding the existing library grant. */
     val context = LocalContext.current
     /** File facts for this row only, initially pending even if a different row just finished loading. */
     var info: TrackFileInfo? by remember(track) { mutableStateOf(null) }
-    /** Whether the short wait passed without an answer, so the dialog opened tall and stays that height. */
+    /** Whether the read answered, so the dialog shows either the reading line or the finished groups. */
+    var answered: Boolean by remember(track) { mutableStateOf(false) }
+    /** Whether the short wait passed without an answer, so the dialog opened tall for a slow drive. */
     var openedTall: Boolean by remember(track) { mutableStateOf(false) }
-    // Leaving the composition cancels the handoff and closes a handle the read finished while cancelling.
+    // Leaving the composition cancels the handoff and closes a facts object the read finished while cancelling.
     LaunchedEffect(track) {
         /** Loaded facts not yet handed to the dialog state, so a cancelled read can release them. */
         var loaded: TrackFileInfo? = null
@@ -120,8 +128,11 @@ internal val fileDetailsDialog: @Composable (Track, TrackMeasure?, () -> Unit) -
             withContext(Dispatchers.IO) {
                 loaded = readTrackFileInfo(context, track)
             }
-            info = loaded
+            info = loaded?.takeIf { loadedInfo ->
+                loadedInfo.facts != null || loadedInfo.sizeBytes != null || loadedInfo.modifiedMillis != null
+            }
             loaded = null
+            answered = true
         } finally {
             loaded?.close()
         }
@@ -129,11 +140,11 @@ internal val fileDetailsDialog: @Composable (Track, TrackMeasure?, () -> Unit) -
     // A short moment lets ordinary storage answer before the dialog opens, as D188 asks.
     LaunchedEffect(track) {
         delay(FILE_DETAILS_OPEN_WAIT_MS)
-        if (info == null) {
+        if (!answered) {
             openedTall = true
         }
     }
-    // The descriptor is already closed; the native facts handle lives until this dialog leaves.
+    // The descriptor is closed inside its bounded call; the facts object lives until this dialog leaves.
     DisposableEffect(track) {
         onDispose {
             info?.close()
@@ -141,54 +152,287 @@ internal val fileDetailsDialog: @Composable (Track, TrackMeasure?, () -> Unit) -
     }
     /** Finished D188 groups for the current app-known values; recomputed when a level arrives. */
     val groups: List<FileFactGroup> = remember(info, measure) { fileDetailRows(info, measure) }
-    if (openedTall || info != null) {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            modifier = if (openedTall) Modifier.fillMaxHeight() else Modifier,
-            title = { Text("File details") },
-            confirmButton = {
-                // Keep the dismiss control outside the scrolling text.
-                TextButton(onClick = onDismiss, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
-                    Text("Close")
+    /** Rows cut at line breaks and packed into cell rows; computed off the layout pass only when facts change. */
+    val splitGroups: List<FileFactGroup> = remember(groups) { splitLongTextRows(groups) }
+    /** Density used for pixel measurements and dp conversions. */
+    val density = LocalDensity.current
+    /** One scroll position across a fold change; the state reports the first visible item and its offset. */
+    val scrollPosition: LazyListState = rememberLazyListState()
+    /** First visible item index of the list, saved across a fold change that recreates the dialog. */
+    var savedIndex: Int by rememberSaveable(track) { mutableStateOf(0) }
+    /** Offset in pixels of the first visible item, saved across a fold change. */
+    var savedOffset: Int by rememberSaveable(track) { mutableStateOf(0) }
+    // The dialog may be recreated when the fold changes; return the list to the place it had before.
+    LaunchedEffect(track) {
+        scrollPosition.scrollToItem(index = savedIndex, scrollOffset = savedOffset)
+    }
+    // Remember the place after each scroll so a new fold reading can restore it.
+    SideEffect {
+        savedIndex = scrollPosition.firstVisibleItemIndex
+        savedOffset = scrollPosition.firstVisibleItemScrollOffset
+    }
+    /** Window width in dp, read from the full-screen dialog container. */
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+        ) {
+            /** Whether the dialog stands whole in the right half: two panes without a horizontal hinge band. */
+            val rightHalf: Boolean = unfolded && crease.tabletopBand == null
+            /** Width free to the dialog in its window or the half the fold leaves. */
+            val paneWidthDp: Float = if (rightHalf) maxWidth.value / 2f else maxWidth.value
+            /** Physical pixels per dp, used for the crease clearance. */
+            val densityValue: Float = density.density
+            /** Clearance of the right pane on the side of the crease. */
+            val clearance = rightPaneClearance(creaseWidthPx = crease.widthPxOrNull, density = densityValue)
+            /** Distance kept free at the start edge. */
+            val startInsetDp: Float = if (rightHalf) {
+                maxOf(FILE_DETAILS_EDGE_INSET_DP, clearance.startDp)
+            } else {
+                FILE_DETAILS_EDGE_INSET_DP
+            }
+            /** Distance kept free at the end edge. */
+            val endInsetDp: Float = if (rightHalf) {
+                maxOf(FILE_DETAILS_EDGE_INSET_DP, clearance.endDp)
+            } else {
+                FILE_DETAILS_EDGE_INSET_DP
+            }
+            /** Width of the dialog surface in dp. */
+            val dialogWidthDp: Float = fileDetailsDialogWidthDp(
+                paneWidthDp = paneWidthDp,
+                startInsetDp = startInsetDp,
+                endInsetDp = endInsetDp,
+            )
+            /** Height limit of the dialog surface, keeping 16 dp above and below. */
+            val maxDialogHeightDp: Dp = (maxHeight - FILE_DETAILS_EDGE_INSET_DP.dp * 2).coerceAtLeast(0.dp)
+            /** The half of the window the dialog occupies; the right half with a vertical fold, the whole window
+             * otherwise. */
+            val place: Modifier = if (rightHalf) {
+                Modifier
+                    .fillMaxWidth(0.5f)
+                    .fillMaxHeight()
+                    .align(Alignment.CenterEnd)
+            } else {
+                Modifier
+                    .fillMaxSize()
+                    .align(Alignment.Center)
+            }
+            /** Inner padding kept free on both sides of the dialog surface. */
+            val padded: Modifier = place.padding(
+                start = startInsetDp.dp,
+                end = endInsetDp.dp,
+                top = FILE_DETAILS_EDGE_INSET_DP.dp,
+                bottom = FILE_DETAILS_EDGE_INSET_DP.dp,
+            )
+            Box(modifier = padded, contentAlignment = Alignment.Center) {
+                if (openedTall || answered) {
+                    FileDetailsSurface(
+                        track = track,
+                        info = info,
+                        answered = answered,
+                        dialogWidthDp = dialogWidthDp,
+                        maxDialogHeightDp = maxDialogHeightDp,
+                        splitGroups = splitGroups,
+                        listState = scrollPosition,
+                        onDismiss = onDismiss,
+                    )
                 }
+            }
+        }
+    }
+}
+
+/**
+ * What: The dialog surface with title, scrolling groups and Close.
+ * Why: The surface sizes itself from the window, keeps Close fixed and lays out only visible rows.
+ */
+@Composable
+private fun FileDetailsSurface(
+    track: Track,
+    info: TrackFileInfo?,
+    answered: Boolean,
+    dialogWidthDp: Float,
+    maxDialogHeightDp: Dp,
+    splitGroups: List<FileFactGroup>,
+    listState: LazyListState,
+    onDismiss: () -> Unit,
+) {
+    /** Measures text widths once per width, font size or facts change. */
+    val textMeasurer = rememberTextMeasurer()
+    /** Current density and font scale. */
+    val density = LocalDensity.current
+    /** Width inside the surface padding, in pixels. */
+    val availableWidthPx: Float = with(density) {
+        (dialogWidthDp.dp - FILE_DETAILS_SURFACE_PADDING * 2).toPx()
+    }
+    /** Style of labels and values in the cells. */
+    val labelStyle = MaterialTheme.typography.bodyMedium
+    /** Style of values in the cells. */
+    val valueStyle = MaterialTheme.typography.bodyMedium
+    /** Packed group layouts, measured before the LazyColumn and only when width, font size or facts change. */
+    val packed: Pair<List<FileDetailsGroupLayout>, Float> = remember(
+        splitGroups,
+        availableWidthPx,
+        density.fontScale,
+        textMeasurer,
+    ) {
+        /** Width of the words that set the minimum width of one cell. */
+        val encoderWidthPx: Float = textMeasurer.measure("Encoder settings", labelStyle).size.width.toFloat()
+        /** Gap between cells in pixels. */
+        val gapPx: Float = with(density) { FILE_DETAILS_CELL_GAP_DP.dp.toPx() }
+        /** Column count that fits at this width and text size. */
+        val columns: Int = fileDetailsColumnCount(
+            availableWidthPx = availableWidthPx,
+            encoderWidthPx = encoderWidthPx,
+            gapPx = gapPx,
+        )
+        /** Width of each equal column. */
+        val cellWidthPx: Float = fileDetailsCellWidthPx(
+            availableWidthPx = availableWidthPx,
+            columns = columns,
+            gapPx = gapPx,
+        )
+        /** Laid-out rows for every group. */
+        val layouts: List<FileDetailsGroupLayout> = layoutFactGroups(
+            groups = splitGroups,
+            columns = columns,
+            cellWidthPx = cellWidthPx,
+            measureValueWidthPx = { value ->
+                textMeasurer.measure(
+                    text = value,
+                    style = valueStyle,
+                    maxLines = 1,
+                    softWrap = false,
+                ).size.width.toFloat()
             },
-            text = {
-                /** One scrolling list keeps the place while only the playback level row changes. */
-                val listState = rememberLazyListState()
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxWidth().then(if (openedTall) Modifier.fillMaxHeight() else Modifier),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    item(key = "file-name") {
+        )
+        Pair(layouts, cellWidthPx)
+    }
+    /** Packed group layouts. */
+    val packedLayouts: List<FileDetailsGroupLayout> = packed.first
+    /** Width of one equal cell in dp. */
+    val cellWidthDp: Dp = with(density) { packed.second.toDp() }
+    /** Width of the chapter time column, the widest chapter time plus the cell gap. */
+    val timeColumnWidthDp: Dp = remember(packedLayouts, density.fontScale, textMeasurer) {
+        /** Widest chapter time measured at the current text size. */
+        val widestPx: Int = packedLayouts
+            .filter { layout -> layout.heading == CHAPTERS_HEADING }
+            .flatMap { layout -> layout.rows }
+            .filterIsInstance<FileDetailsRow.Chapter>()
+            .maxOfOrNull { chapter -> textMeasurer.measure(chapter.time, labelStyle).size.width }
+            ?: 0
+        /** Minimum width in pixels for a short time column. */
+        val minimumPx: Float = with(density) { FILE_DETAILS_MIN_TIME_COLUMN_DP.dp.toPx() }
+        with(density) {
+            maxOf(widestPx.toFloat(), minimumPx).toDp() + FILE_DETAILS_CELL_GAP_DP.dp
+        }
+    }
+    /** Hinge band in window pixels, or null when the window is not in tabletop posture. */
+    val tabletopBand: TabletopBand? = LocalTabletopBand.current
+    /** Window bounds of the scrolling list, used to move the band into the list's own pixels. */
+    var listBounds: Rect? by remember { mutableStateOf(null) }
+    /** Strip the list opens at the horizontal hinge band. */
+    val listHop: TabletopRowHop by remember(listState, tabletopBand, listBounds, packedLayouts) {
+        derivedStateOf {
+            if (tabletopBand == null) {
+                TabletopRowHop.ABSENT
+            } else {
+                tabletopRowHopFor(
+                    blocks = listState.layoutInfo.visibleItemsInfo.map { item ->
+                        TabletopTextBlock(
+                            child = item.index,
+                            topPx = item.offset,
+                            bottomPx = item.offset + item.size,
+                        )
+                    },
+                    band = bandInList(band = tabletopBand, listBounds = listBounds),
+                )
+            }
+        }
+    }
+    /** Surface height: full allowed height while reading slowly, otherwise content height up to the limit. */
+    val surfaceHeight: Modifier = if (!answered) {
+        Modifier.height(maxDialogHeightDp)
+    } else {
+        Modifier.heightIn(max = maxDialogHeightDp)
+    }
+    Surface(
+        modifier = Modifier
+            .width(dialogWidthDp.dp)
+            .then(surfaceHeight)
+            .testTag(FILE_DETAILS_DIALOG_TAG),
+        shape = AlertDialogDefaults.shape,
+        color = AlertDialogDefaults.containerColor,
+        tonalElevation = AlertDialogDefaults.tonalElevation,
+    ) {
+        Column(modifier = Modifier.padding(FILE_DETAILS_SURFACE_PADDING)) {
+            // The title hops past a horizontal hinge as its own text block.
+            tabletopHoppedBlock(band = tabletopBand) { textModifier ->
+                Text(
+                    text = "File details",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = textModifier,
+                )
+            }
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = !answered),
+                contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item(key = "file-name") {
+                    Box(Modifier.fillMaxWidth().tabletopRowOffset(child = 0, hop = listHop)) {
                         Text(
                             text = trackFileNameOf(track.displayPath),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
-                    item(key = "file-folder") {
+                }
+                item(key = "file-folder") {
+                    Box(Modifier.fillMaxWidth().tabletopRowOffset(child = 1, hop = listHop)) {
                         Text(
                             text = fileDetailsFolder(track.displayPath),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    item(key = "file-divider") {
-                        HorizontalDivider()
-                    }
-                    if (info == null) {
-                        item(key = "reading-file") {
+                }
+                if (!answered) {
+                    item(key = "reading-file") {
+                        Box(Modifier.fillMaxWidth().tabletopRowOffset(child = 2, hop = listHop)) {
                             Text(
                                 text = FILE_DETAILS_READING_TEXT,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                    } else {
-                        for ((groupIndex, group) in groups.withIndex()) {
-                            if (group.heading.isNotEmpty()) {
-                                item(key = "group-$groupIndex-heading") {
+                    }
+                } else if (packedLayouts.isEmpty()) {
+                    item(key = "unreadable-file") {
+                        Box(Modifier.fillMaxWidth().tabletopRowOffset(child = 2, hop = listHop)) {
+                            Text(
+                                text = FILE_DETAILS_UNREADABLE_TEXT,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                } else {
+                    /** Item index assigned to the next list row, matching the list's own layout order. */
+                    var itemIndex = 2
+                    for ((groupIndex, group) in packedLayouts.withIndex()) {
+                        if (group.heading.isNotEmpty()) {
+                            val headingChild = itemIndex
+                            item(key = "group-$groupIndex-heading") {
+                                Box(Modifier.fillMaxWidth().tabletopRowOffset(child = headingChild, hop = listHop)) {
                                     Text(
                                         text = group.heading,
                                         style = MaterialTheme.typography.labelMedium,
@@ -197,50 +441,122 @@ internal val fileDetailsDialog: @Composable (Track, TrackMeasure?, () -> Unit) -
                                     )
                                 }
                             }
-                            for ((rowIndex, row) in group.rows.withIndex()) {
-                                item(key = "group-$groupIndex-row-$rowIndex") {
-                                    fileFactRow(row)
+                            itemIndex += 1
+                        }
+                        for ((rowIndex, rowLayout) in group.rows.withIndex()) {
+                            val rowChild = itemIndex
+                            item(key = "group-$groupIndex-row-$rowIndex") {
+                                Box(Modifier.fillMaxWidth().tabletopRowOffset(child = rowChild, hop = listHop)) {
+                                    when (rowLayout) {
+                                        is FileDetailsRow.Cells -> FactCellsRow(rowLayout.cells, cellWidthDp)
+                                        is FileDetailsRow.Wide -> FactWideRow(rowLayout.label, rowLayout.value)
+                                        is FileDetailsRow.Chapter -> FactChapterRow(
+                                            time = rowLayout.time,
+                                            title = rowLayout.title,
+                                            timeColumnWidthDp = timeColumnWidthDp,
+                                        )
+                                    }
                                 }
                             }
+                            itemIndex += 1
                         }
                     }
                 }
-            },
+            }
+            // The dismiss control is its own block and hops past a horizontal hinge too.
+            tabletopHoppedBlock(band = tabletopBand) { textModifier ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = textModifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                    ) {
+                        Text("Close")
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Draws one row of equal-width cells filled from left to right with the 16 dp gap. */
+@Composable
+private fun FactCellsRow(
+    cells: List<FactCell>,
+    cellWidth: Dp,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(FILE_DETAILS_CELL_GAP_DP.dp),
+    ) {
+        for (cell in cells) {
+            Column(modifier = Modifier.width(cellWidth)) {
+                Text(
+                    text = cell.label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = cell.value,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Start,
+                )
+            }
+        }
+    }
+}
+
+/** Draws a full-width fact or long text with the label above its wrapped value. */
+@Composable
+private fun FactWideRow(
+    label: String,
+    value: String,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        if (label.isNotEmpty()) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Start,
         )
     }
 }
 
-/** Draws one finished row: side by side, or a long text below its label over the whole width. */
+/** Draws one chapter with its time in the narrow column and its title right beside it. */
 @Composable
-private fun fileFactRow(row: FileFactRow) {
-    if (row.standsBelowItsLabel) {
-        Column(Modifier.fillMaxWidth()) {
-            Text(
-                text = row.label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = row.value,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-    } else {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                text = row.label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = row.value,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.End,
-                modifier = Modifier.weight(1f),
-            )
-        }
+private fun FactChapterRow(
+    time: String,
+    title: String,
+    timeColumnWidthDp: Dp,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(FILE_DETAILS_CELL_GAP_DP.dp),
+    ) {
+        Text(
+            text = time,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(timeColumnWidthDp - FILE_DETAILS_CELL_GAP_DP.dp),
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
     }
 }

@@ -458,8 +458,8 @@ abstract class BuildHeadingHostTask @Inject constructor(
     }
 }
 
-// Generates the shared Search Kotlin bindings from search-core's UniFFI surface. The generated
-// files are never rewritten; the generator's own settings come from search-core/uniffi.toml.
+// Generates the shared Search and file-facts Kotlin bindings from their UniFFI surfaces. The
+// generated files are never rewritten; each package's settings come from its uniffi.toml.
 val generateUniffiKotlin: TaskProvider<GenerateUniffiKotlinTask> = tasks.register<GenerateUniffiKotlinTask>("generateUniffiKotlin") {
     rustDirectory.set(headingNativeDir)
     sources.from(kotlinInputs)

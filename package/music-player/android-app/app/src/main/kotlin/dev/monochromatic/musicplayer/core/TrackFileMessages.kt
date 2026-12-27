@@ -12,7 +12,9 @@
 package dev.monochromatic.musicplayer.core
 
 import dev.monochromatic.musicplayer.LoadFailure
-import dev.monochromatic.musicplayer.NativeBridge
+import dev.monochromatic.musicplayer.facts.AudioFileFactsHandle
+import dev.monochromatic.musicplayer.facts.FactGroup
+import dev.monochromatic.musicplayer.facts.KnownByTheApp
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -303,7 +305,7 @@ fun trackLoadFailureMessage(
  * ```
  */
 internal data class FileFactRow(
-    /** Label on the left, or above the value when the value is a long text. */
+    /** Label of the cell, or above the value when the value is a long text. */
     val label: String,
     /** What the file or the app says for this label. */
     val value: String,
@@ -328,122 +330,22 @@ internal data class FileFactGroup(
 )
 
 /**
- * What: App-known facts read for one open File details dialog, holding the native facts handle until closed.
- * Why: The file is read once; the dialog asks again for rows when a level arrives, and closes the handle in every case.
+ * What: App-known facts read for one open File details dialog, holding the UniFFI facts object until closed.
+ * Why: The file is read once by the shared reader; the dialog asks again for rows when a level arrives, and closes
+ * the object in every case.
  */
 internal class TrackFileInfo(
-    /** Opaque handle of the read facts, or zero when the file could not be read. */
-    handle: Long = 0L,
+    /** Facts object from the UniFFI constructor, or null when the call gave up before an answer. */
+    val facts: AudioFileFactsHandle? = null,
     /** File size in bytes the app knows, or null when the provider gave none. */
     val sizeBytes: Long? = null,
     /** Modification time in milliseconds the app knows, or null when unknown. */
     val modifiedMillis: Long? = null,
-    /** Creation time in milliseconds Android knows, or null when unknown. */
-    val createdMillis: Long? = null,
 ) {
-    /** Handle still owned by this value; zero after [close]. */
-    private var factsHandle: Long = handle
-
-    /** Releases the native facts once; a second call does nothing. */
+    /** Releases the facts object once; UniFFI's close is safe to call twice. */
     fun close() {
-        /** Handle taken out so a repeated close cannot release it twice. */
-        val taken: Long = factsHandle
-        factsHandle = 0L
-        if (taken != 0L) {
-            NativeBridge.nativeReleaseAudioFileFacts(taken)
-        }
+        facts?.close()
     }
-
-    /** Handle passed to the row ordering call. */
-    fun openHandle(): Long = factsHandle
-}
-
-/**
- * What: Reads the length-prefixed groups the Android Rust bridge returns.
- * Why: The bytes-length encoding keeps every tag text whole, including separators and newlines.
- *
- * In TS you'd write (pseudocode):
- * ```ts
- * function decodeFileFactGroups(encoded: string): FileFactGroup[] { /* parse lengths */ }
- * ```
- */
-private class EncodedFactsReader(private val bytes: ByteArray) {
-    /** Current byte position in the encoded text. */
-    private var at: Int = 0
-
-    /** Whether unread bytes remain. */
-    fun hasMore(): Boolean = at < bytes.size
-
-    /** Reads a decimal count followed by a colon. */
-    fun readCount(): Int {
-        /** Colon that ends the decimal digits, or -1 when absent. */
-        var colon: Int = at
-        while (colon < bytes.size && bytes[colon].toInt().toChar() != ':') {
-            colon += 1
-        }
-        require(colon > at && colon < bytes.size) { "encoded facts have no count separator" }
-        /** Decimal text of the count. */
-        val text: String = String(bytes, at, colon - at, Charsets.US_ASCII)
-        at = colon + 1
-        /** Parsed count, or a malformed-text failure. */
-        val count: Int = text.toIntOrNull() ?: throw IllegalArgumentException("malformed count in encoded facts")
-        require(count >= 0) { "encoded facts have a negative count" }
-        return count
-    }
-
-    /** Reads a byte length, a colon, and that many UTF-8 bytes as one text. */
-    fun readText(): String {
-        /** Byte length of the text that follows. */
-        val count: Int = readCount()
-        require(at + count <= bytes.size) { "encoded facts end inside a text" }
-        /** The text bytes decoded back as UTF-8. */
-        val text: String = String(bytes, at, count, Charsets.UTF_8)
-        at += count
-        return text
-    }
-
-    /** Reads the one-byte flag that says whether a value stands below its label. */
-    fun readFlag(): Boolean {
-        require(at < bytes.size) { "encoded facts end before a row flag" }
-        /** Byte of the flag as a character. */
-        val flag: Char = bytes[at].toInt().toChar()
-        at += 1
-        return when (flag) {
-            '1' -> true
-            '0' -> false
-            else -> throw IllegalArgumentException("malformed row flag in encoded facts")
-        }
-    }
-}
-
-/** Decodes the length-prefixed row groups produced for the dialog by the Rust bridge. */
-internal fun decodeFileFactGroups(encoded: String): List<FileFactGroup> {
-    /** Reader over the UTF-8 bytes of the encoded answer. */
-    val reader = EncodedFactsReader(encoded.toByteArray(Charsets.UTF_8))
-    /** Number of groups that follow. */
-    val groupCount: Int = reader.readCount()
-    /** Decoded groups in their received order. */
-    val groups: MutableList<FileFactGroup> = mutableListOf()
-    repeat(groupCount) {
-        /** Heading of this group, empty for the recording's own rows. */
-        val heading: String = reader.readText()
-        /** Number of rows in this group. */
-        val rowCount: Int = reader.readCount()
-        /** Rows decoded for this group. */
-        val rows: MutableList<FileFactRow> = mutableListOf()
-        repeat(rowCount) {
-            /** Label of this row. */
-            val label: String = reader.readText()
-            /** Value of this row. */
-            val value: String = reader.readText()
-            /** Whether the value stands below its label. */
-            val standsBelow: Boolean = reader.readFlag()
-            rows.add(FileFactRow(label = label, value = value, standsBelowItsLabel = standsBelow))
-        }
-        groups.add(FileFactGroup(heading = heading, rows = rows))
-    }
-    require(!reader.hasMore()) { "encoded facts have trailing bytes" }
-    return groups
 }
 
 /**
@@ -466,61 +368,149 @@ internal fun fileDetailsTruePeakText(measure: TrackMeasure?): String {
 }
 
 /**
- * What: Formats one instant in the person's own time zone as `17 Mar 2024, 14:05`.
- * Why: Dates in File details are unambiguous and local, and tests fix zone and locale.
+ * What: Formats one instant in the person's own time zone as `17 Mar 2024, 14:05` in English.
+ * Why: Dates in File details are local and unambiguous, and the month stays in English like every other word.
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * function fileDateText(millis: number, zone: string, locale: string): string { /* d MMM yyyy, HH:mm */ }
+ * function fileDateText(millis: number, zone: string): string { /* d MMM yyyy, HH:mm, Locale.ENGLISH */ }
  * ```
  */
 internal fun fileDateText(
     epochMillis: Long,
     zone: ZoneId = ZoneId.systemDefault(),
-    locale: Locale = Locale.getDefault(),
 ): String {
-    /** Formatter with a day-first date, an abbreviated month and a 24-hour clock. */
-    val formatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", locale)
+    /** Formatter with a day-first date, the English abbreviated month and a 24-hour clock. */
+    val formatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.ENGLISH)
     return formatter.format(Instant.ofEpochMilli(epochMillis).atZone(zone))
 }
 
 /**
- * What: Ask the shared audio-file-facts package for the finished D188 groups of one inspected file.
+ * What: Ask the shared audio-file-facts UniFFI object for the finished D188 groups of one inspected file.
  * Why: The package orders every tag and sound fact; the app adds size, dates, duration, true peak and playback level.
  *
  * In TS you'd write (pseudocode):
  * ```ts
  * const rows = (info: TrackFileInfo | null, measure: TrackMeasure | null): FileFactGroup[] =>
- *   info === null ? [] : decode(orderedFacts(info.handle, ...));
+ *   info?.facts?.orderedGroups(knownByTheApp(info, measure)).map(toGroup) ?? [];
  * ```
  */
 internal fun fileDetailRows(
     info: TrackFileInfo?,
     measure: TrackMeasure?,
     zone: ZoneId = ZoneId.systemDefault(),
-    locale: Locale = Locale.getDefault(),
 ): List<FileFactGroup> {
-    if (info == null) {
-        return emptyList()
-    }
-    /** Modification date formatted in the person's zone, or empty when unknown. */
-    val modifiedText: String = info.modifiedMillis?.let { millis -> fileDateText(millis, zone, locale) }.orEmpty()
-    /** Creation date formatted in the person's zone, or empty when unknown. */
-    val createdText: String = info.createdMillis?.let { millis -> fileDateText(millis, zone, locale) }.orEmpty()
-    /** Encoded groups returned by the shared package, or null on a bridge failure. */
-    val encoded: String? = NativeBridge.nativeOrderedFacts(
-        info.openHandle(),
-        info.sizeBytes ?: -1L,
-        modifiedText,
-        createdText,
-        measure?.durationSec ?: Double.NaN,
-        fileDetailsTruePeakText(measure),
-        playbackLevelText(measure),
+    /** Facts object read for this dialog, or null before the read answers. */
+    val facts: AudioFileFactsHandle = info?.facts ?: return emptyList()
+    /** Modification date formatted in the person's zone. */
+    val modifiedText: String? = info.modifiedMillis?.let { millis -> fileDateText(millis, zone) }
+    /** Values Android knows for the ordered rows; Created stays absent where Android does not know it. */
+    val known = KnownByTheApp(
+        sizeBytes = info.sizeBytes?.toULong(),
+        modified = modifiedText,
+        created = null,
+        durationSecs = measure?.durationSec,
+        truePeak = fileDetailsTruePeakText(measure),
+        playbackLevel = playbackLevelText(measure),
     )
-    if (encoded == null) {
-        return emptyList()
+    /** Groups returned by the shared UniFFI object in the D188 order. */
+    val sharedGroups: List<FactGroup> = facts.orderedGroups(known)
+    /** Groups converted one by one into the app's own row shape. */
+    val groups: MutableList<FileFactGroup> = mutableListOf()
+    for (group in sharedGroups) {
+        /** Rows of this group converted into the app's row shape. */
+        val rows: MutableList<FileFactRow> = mutableListOf()
+        for (row in group.rows) {
+            rows.add(
+                FileFactRow(
+                    label = row.label,
+                    value = row.value,
+                    standsBelowItsLabel = row.standsBelowItsLabel,
+                ),
+            )
+        }
+        groups.add(FileFactGroup(heading = group.heading, rows = rows))
     }
-    return decodeFileFactGroups(encoded)
+    return groups
+}
+
+/** Longest text one visible row lays out before the next chunk is its own row. */
+internal const val LONG_TEXT_ROW_CHARS: Int = 512
+
+/**
+ * What: Cuts one long text at line breaks into pieces of at most [LONG_TEXT_ROW_CHARS] characters.
+ * Why: One Text of 256 KiB lays out in one go on the main thread; 512 characters bounds what a visible row
+ * lays out, while every line break stays a boundary and a line longer than 512 is cut at 512.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function longTextChunks(text: string, maxChars = 512): string[] { /* prefer newline boundaries */ }
+ * ```
+ */
+internal fun longTextChunks(
+    text: String,
+    maxChars: Int = LONG_TEXT_ROW_CHARS,
+): List<String> {
+    require(maxChars > 0) { "Chunk size must be positive, was $maxChars." }
+    if (text.length <= maxChars) {
+        return listOf(text)
+    }
+    /** Pieces cut from the text in order. */
+    val chunks: MutableList<String> = mutableListOf()
+    /** Start position of the piece being cut. */
+    var start: Int = 0
+    while (start < text.length) {
+        /** Furthest character this piece may reach. */
+        val limit: Int = minOf(text.length, start + maxChars)
+        if (limit == text.length) {
+            chunks.add(text.substring(start))
+            break
+        }
+        /** Last newline inside this piece's span, or -1 when the span has none. */
+        val newline: Int = text.lastIndexOf('\n', limit - 1)
+        if (newline >= start) {
+            chunks.add(text.substring(start, newline))
+            start = newline + 1
+        } else {
+            chunks.add(text.substring(start, limit))
+            start = limit
+        }
+    }
+    return chunks
+}
+
+/**
+ * What: Turns every long text row into one row per chunk, keeping the label on the first chunk only.
+ * Why: The LazyColumn then builds and lays out only the visible chunks instead of one huge text in one row.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const splitLong = (groups) => groups.map(g => ({ ...g, rows: g.rows.flatMap(splitRow) }));
+ * ```
+ */
+internal fun splitLongTextRows(groups: List<FileFactGroup>): List<FileFactGroup> {
+    return groups.map { group ->
+        /** Rows of this group, with long texts cut into one row per chunk. */
+        val rows: MutableList<FileFactRow> = mutableListOf()
+        for (row in group.rows) {
+            if (!row.standsBelowItsLabel) {
+                rows.add(row)
+                continue
+            }
+            /** Pieces this long text is cut into. */
+            val chunks: List<String> = longTextChunks(row.value)
+            for ((index, chunk) in chunks.withIndex()) {
+                rows.add(
+                    FileFactRow(
+                        label = if (index == 0) row.label else "",
+                        value = chunk,
+                        standsBelowItsLabel = true,
+                    ),
+                )
+            }
+        }
+        FileFactGroup(heading = group.heading, rows = rows)
+    }
 }
 
 /**

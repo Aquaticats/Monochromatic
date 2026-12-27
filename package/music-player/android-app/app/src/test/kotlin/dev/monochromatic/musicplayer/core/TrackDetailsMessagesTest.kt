@@ -5,7 +5,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -18,53 +17,20 @@ class TrackDetailsMessagesTest {
         assertEquals("音楽/Artist/Album/Disc 1", fileDetailsFolder("音楽/Artist/Album/Disc 1/song.mp3"))
     }
 
-    /** The decoder and the Rust encoder share one pinned byte-length form, including a value below its label. */
+    /** Dates show day first with an abbreviated English month and a 24-hour clock in the person's time zone. */
     @Test
-    fun encodedGroupsDecodeToRowsAndLongTexts() {
-        val encoded = "1:5:Sound2:5:Title4:Song06:Lyrics17:line one\nline two1"
-        assertEquals(
-            listOf(
-                FileFactGroup(
-                    heading = "Sound",
-                    rows = listOf(
-                        FileFactRow(label = "Title", value = "Song", standsBelowItsLabel = false),
-                        FileFactRow(label = "Lyrics", value = "line one\nline two", standsBelowItsLabel = true),
-                    ),
-                ),
-            ),
-            decodeFileFactGroups(encoded),
-        )
-    }
-
-    /** Byte lengths count UTF-8 bytes so a two-byte letter decodes whole. */
-    @Test
-    fun encodedGroupsCountUtf8Bytes() {
-        assertEquals(
-            listOf(
-                FileFactGroup(
-                    heading = "Other",
-                    rows = listOf(FileFactRow(label = "Größe", value = "é", standsBelowItsLabel = false)),
-                ),
-            ),
-            decodeFileFactGroups("1:5:Other1:7:Größe2:é0"),
-        )
-    }
-
-    /** Malformed or trailing bytes are refused instead of producing a half dialog. */
-    @Test
-    fun encodedGroupsRefuseMalformedText() {
-        assertThrows(IllegalArgumentException::class.java) { decodeFileFactGroups("1:5:Sound0:0") }
-        assertThrows(IllegalArgumentException::class.java) { decodeFileFactGroups("0:x") }
-    }
-
-    /** Dates show day first with an abbreviated month and a 24-hour clock in the person's time zone. */
-    @Test
-    fun datesUseThePersonsZoneAndOneUnambiguousForm() {
+    fun datesUseThePersonsZoneAndOneUnambiguousEnglishForm() {
         val instant = Instant.parse("2024-03-17T18:05:00Z").toEpochMilli()
-        assertEquals(
-            "17 Mar 2024, 14:05",
-            fileDateText(instant, ZoneId.of("America/New_York"), Locale.ENGLISH),
-        )
+        val previous = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.GERMANY)
+            assertEquals(
+                "17 Mar 2024, 14:05",
+                fileDateText(instant, ZoneId.of("America/New_York")),
+            )
+        } finally {
+            Locale.setDefault(previous)
+        }
     }
 
     /** Playback level is the reduction the player's own rule applies, and zero when it leaves the song alone. */
@@ -96,40 +62,55 @@ class TrackDetailsMessagesTest {
         )
     }
 
-    /** An unreadable file keeps the Sound and File groups with Unknown values and the app-known fields. */
-    @Test
-    fun unreadableFileKeepsSoundAndFileGroupsInOrder() {
-        val modified = Instant.parse("2024-03-17T18:05:00Z").toEpochMilli()
-        val info = TrackFileInfo(handle = 0L, sizeBytes = 1536L, modifiedMillis = modified, createdMillis = null)
-        val groups = fileDetailRows(
-            info,
-            TrackMeasure(durationSec = 84.0, peakDbtp = -0.4, peakExact = true),
-            ZoneId.of("America/New_York"),
-            Locale.ENGLISH,
-        )
-        assertEquals(listOf("Sound", "File"), groups.map { group -> group.heading })
-        assertEquals(
-            listOf("Format", "Bit rate", "Sample rate", "Channels", "Duration", "True peak", "Playback level"),
-            groups[0].rows.map { row -> row.label },
-        )
-        assertEquals(
-            listOf("Unknown", "0 kbit/s", "Unknown", "Unknown", "1:24", "−0.4 dBTP", "−0.6 dB"),
-            groups[0].rows.map { row -> row.value },
-        )
-        assertEquals(
-            listOf("File size", "Modified", "Created"),
-            groups[1].rows.map { row -> row.label },
-        )
-        assertEquals(
-            listOf("1.5 KB", "17 Mar 2024, 14:05", "Unknown"),
-            groups[1].rows.map { row -> row.value },
-        )
-    }
-
     /** No rows are produced before the read answers, so the dialog can say it is reading instead. */
     @Test
     fun pendingReadHasNoGroups() {
         assertTrue(fileDetailRows(null, TrackMeasure(durationSec = 84.0)).isEmpty())
+    }
+
+    /** Long texts are cut at line breaks first, and a line without a break is cut at the chosen length. */
+    @Test
+    fun longTextChunksCutAtLineBreaksAndThenAtTheChosenLength() {
+        assertEquals(
+            listOf("line one", "line two", "xxxx"),
+            longTextChunks("line one\nline two\nxxxx", maxChars = 8),
+        )
+        assertEquals(
+            listOf("abcdefgh", "ij"),
+            longTextChunks("abcdefghij", maxChars = 8),
+        )
+        val longLine = "a".repeat(LONG_TEXT_ROW_CHARS + 1)
+        assertEquals(
+            listOf("a".repeat(LONG_TEXT_ROW_CHARS), "a"),
+            longTextChunks(longLine),
+        )
+    }
+
+    /** Each long-text chunk becomes its own row, with the label kept on the first chunk only. */
+    @Test
+    fun longTextsBecomeOneRowPerChunk() {
+        val firstChunk = "a".repeat(LONG_TEXT_ROW_CHARS)
+        val lyrics = "$firstChunk\nsecond line"
+        val groups = listOf(
+            FileFactGroup(
+                heading = "Comments and lyrics",
+                rows = listOf(
+                    FileFactRow(label = "Title", value = "Song", standsBelowItsLabel = false),
+                    FileFactRow(label = "Lyrics", value = lyrics, standsBelowItsLabel = true),
+                    FileFactRow(label = "Comment", value = "note", standsBelowItsLabel = false),
+                ),
+            ),
+        )
+        val split = splitLongTextRows(groups)
+        assertEquals(
+            listOf(
+                FileFactRow(label = "Title", value = "Song", standsBelowItsLabel = false),
+                FileFactRow(label = "Lyrics", value = firstChunk, standsBelowItsLabel = true),
+                FileFactRow(label = "", value = "second line", standsBelowItsLabel = true),
+                FileFactRow(label = "Comment", value = "note", standsBelowItsLabel = false),
+            ),
+            split.single().rows,
+        )
     }
 
     @Test
