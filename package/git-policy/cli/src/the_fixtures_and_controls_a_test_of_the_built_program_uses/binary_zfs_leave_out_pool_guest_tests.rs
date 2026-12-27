@@ -2070,6 +2070,126 @@ fn a_busy_pool_still_lets_the_kept_list_serve_the_add() {
         .expect("the exclude is restored");
 }
 
+/// The same object-fact measurement as the ignored unit arm,
+/// on a real pool with a writer keeping it busy.
+#[test]
+fn a_real_pool_measure_asks_fact_times_under_a_writer() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::bare();
+    let dataset: String = format!("{}/leave-out-measure", fixture.pool);
+    let _gone: Output = fixture.zfs(&["destroy", "-r", "-f", dataset.as_str()]);
+    let _gone_mount: std::io::Result<()> = std::fs::remove_dir_all(MOUNT);
+    std::fs::create_dir_all(MOUNT).expect("the mount folder");
+    let _created: String = zfs_line(
+        &fixture,
+        &[
+            "create",
+            "-o",
+            "atime=off",
+            "-o",
+            format!("mountpoint={MOUNT}").as_str(),
+            dataset.as_str(),
+        ],
+    );
+    let mount: PathBuf = PathBuf::from(MOUNT);
+    std::fs::create_dir_all(mount.join("lo-big")).expect("the big tree root");
+    for group in 0..1_000 {
+        let group_path: PathBuf = mount.join("lo-big").join(format!("g{group}"));
+        std::fs::create_dir_all(group_path.as_path()).expect("a group folder");
+        for leaf in 0..65 {
+            let leaf_path: PathBuf = group_path.join(format!("d{leaf}"));
+            std::fs::create_dir_all(leaf_path.as_path()).expect("a leaf folder");
+            std::fs::write(leaf_path.join("file.txt"), format!("file {group} {leaf}\n"))
+                .expect("a leaf file");
+        }
+    }
+    let before: String = format!("{dataset}@measure-before");
+    let after: String = format!("{dataset}@measure-after");
+    let _snapshot_before: String = zfs_line(&fixture, &["snapshot", before.as_str()]);
+    for changed in 0..200 {
+        let leaf: PathBuf = mount
+            .join("lo-big")
+            .join(format!("g{}", changed % 50))
+            .join(format!("d{}", changed % 65));
+        std::fs::write(leaf.join("changed.txt"), format!("changed {changed}\n"))
+            .expect("a changed file");
+    }
+    let _snapshot_after: String = zfs_line(&fixture, &["snapshot", after.as_str()]);
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let stop_writer = std::sync::Arc::clone(&stop);
+    let busy_path: PathBuf = mount.join("busy-writer.tmp");
+    let busy_for_writer: PathBuf = busy_path.clone();
+    let writer = std::thread::spawn(move || {
+        use std::io::Write as _;
+        let block: Vec<u8> = vec![7u8; 1 << 20];
+        while !stop_writer.load(std::sync::atomic::Ordering::Relaxed) {
+            if let Ok(mut file) = std::fs::OpenOptions::new()
+                .create(true)
+                .write(true)
+                .truncate(true)
+                .open(busy_for_writer.as_path())
+            {
+                let _ = file.write_all(block.as_slice());
+                let _ = file.sync_all();
+            }
+        }
+    });
+    let mut live: LiveTwoSnapshots = LiveTwoSnapshots::open(before.as_str(), after.as_str())
+        .unwrap_or_else(|reason| panic!("the snapshot pair cannot be opened: {reason}"));
+    let diff_began = std::time::Instant::now();
+    let (records, work) = live
+        .difference_records()
+        .unwrap_or_else(|reason| panic!("the pool difference fails: {reason}"));
+    let diff_ms: u128 = diff_began.elapsed().as_millis();
+    let mut objects: Vec<u64> = Vec::new();
+    for record in &records {
+        if record.kind == git_policy_cli::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_leave_out_pool_types::RangeKind::InUse
+            && !(record.first == 0 && record.last == u64::MAX)
+        {
+            objects.extend(record.first..=record.last);
+        }
+    }
+    println!(
+        "POOL_MEASURE guest=1 writer=1 diff_ms={diff_ms} diff_requests={} records={} in_use_objects={} whole_object_fact_requests={}",
+        work.pool_requests,
+        records.len(),
+        objects.len(),
+        objects.len() * 2,
+    );
+    let mut asks: Vec<(bool, u64)> = Vec::with_capacity(objects.len() * 2);
+    for &object in &objects {
+        asks.push((true, object));
+        asks.push((false, object));
+    }
+    for round in 1..=3usize {
+        let mut order: Vec<usize> = vec![1, 2, 4, 8, 16];
+        if round == 2 {
+            order.reverse();
+        }
+        for workers in order {
+            let began = std::time::Instant::now();
+            let answers = live.facts_many_with_workers(asks.as_slice(), workers);
+            let elapsed = began.elapsed();
+            let failed: usize = answers
+                .iter()
+                .filter(|answer| return matches!(answer, Err(_)))
+                .count();
+            println!(
+                "POOL_MEASURE round={round} workers={workers} asks={} failed={failed} ms={} ms_per_request={:.3}",
+                asks.len(),
+                elapsed.as_millis(),
+                elapsed.as_secs_f64() * 1_000.0 / asks.len().max(1) as f64,
+            );
+        }
+    }
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    let _joined = writer.join();
+    let _ = std::fs::remove_file(busy_path.as_path());
+    let _destroyed: Output = fixture.zfs(&["destroy", "-r", "-f", dataset.as_str()]);
+}
+
 /// The folders of `first` that `second` lacks,
 /// as text for a failure's message.
 fn only_in_the_first(
