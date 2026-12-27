@@ -189,23 +189,41 @@ export async function createReleaseSink(env: Readonly<Record<string, string>>,):
     },),);
   }
   /**
-   What making it the default left.
+   What the last attempt to make it the default left.
    */
-  const madeDefault = await runProgram({
-    file: 'pactl',
-    args: [
-      'set-default-sink',
-      RELEASE_SINK_NAME,
-    ],
-    captureStdout: true,
-    captureStderr: true,
-    cwd: process.cwd(),
-    env,
+  const finalDefault = { detail: '', };
+  /**
+   Whether the sink became the default before the bound: PipeWire's Pulse bridge answers "Not supported" until
+   WirePlumber has registered its default metadata, so the call is tried until it does.
+   */
+  const madeDefault = await waitFor({
+    holds: async function defaultSinkAccepted(): Promise<boolean> {
+      /**
+       What one attempt left.
+       */
+      const attempt = await runProgram({
+        file: 'pactl',
+        args: [
+          'set-default-sink',
+          RELEASE_SINK_NAME,
+        ],
+        captureStdout: true,
+        captureStderr: true,
+        cwd: process.cwd(),
+        env,
+      },);
+      finalDefault.detail = attempt.stderr.trim() || `exit ${String(attempt.status,)}`;
+      return attempt.status === 0;
+    },
+    ended: function neverEnded(): boolean {
+      return false;
+    },
+    deadline: 20_000,
   },);
-  if (madeDefault.status !== 0) {
+  if (!madeDefault) {
     throw new SetupFailedError(setupLineOf({
       stage: 'the null sink',
-      reason: `pactl set-default-sink ${RELEASE_SINK_NAME} ended with status ${String(madeDefault.status,)}: ${madeDefault.stderr.trim()}`,
+      reason: `pactl set-default-sink ${RELEASE_SINK_NAME} was not accepted within 20 seconds: ${finalDefault.detail}`,
     },),);
   }
   /**
