@@ -3,13 +3,5 @@
 /**
  Cases whose source anchor or named test no longer exists, grouped by the inspection script that owns them.
  */
-export const staleCasesByScript: Readonly<Record<string, readonly string[]>> = {
-  'inspect-language-guards.ts': [
-    'hold-shows-kept-worker',
-    'request-bound',
-    'fence-revision-worker',
-    'fence-file-worker',
-    'fence-superseded-worker'
-  ]
-};
+export const staleCasesByScript: Readonly<Record<string, readonly string[]>> = {};
 // A script with no stale cases is omitted; an empty list is the same as omission.
