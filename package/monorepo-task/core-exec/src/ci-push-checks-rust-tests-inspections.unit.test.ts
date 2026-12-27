@@ -124,6 +124,7 @@ await describe({
               '//package/nested-wayland-session/cli:inspect.color-scheme',
               '//package/nested-wayland-session/cli:inspect.input',
               '//package/nested-wayland-session/cli:inspect.pointer-title',
+              '//package/nested-wayland-session/cli:inspect.resize-callbacks',
               '//package/nested-wayland-session/cli:inspect.scale',
               '//package/nested-wayland-session/cli:inspect.stalled-parent',
             ],);
