@@ -191,7 +191,7 @@ impl Controller {
                             let gain = self
                                 .known_gain(path)
                                 .or_else(|| self.music_folder_start.measured_gain(path));
-                            (path.clone(), gain)
+                            (path.to_path_buf(), gain)
                         })
                     });
                     self.emit(Update::CachedMeasures(measures));
@@ -233,7 +233,7 @@ impl Controller {
                             .music_folder_start
                             .measured_gain(path)
                             .or_else(|| self.known_gain(path));
-                        (path.clone(), gain)
+                        (path.to_path_buf(), gain)
                     })
                 });
                 self.forget_reports_of_decoded(&ours);

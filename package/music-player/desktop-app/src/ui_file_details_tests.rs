@@ -38,12 +38,14 @@ use crate::ui_test_support::{
     tap,
 };
 
-use super::{
-    Loaded,
-    deliver,
+use super::text::{
     format_in_zone,
     format_playback_level,
     lines,
+};
+use super::{
+    Loaded,
+    deliver,
     replace_reader,
     show_details,
 };
@@ -216,7 +218,7 @@ fn a_thousand_tags_fill_the_model_counting_every_one() {
     let elapsed_ms = started.elapsed().as_millis();
     assert_eq!(flat.len(), 1001);
     let (app, _host) = fresh_window_at(443.0, 900.0);
-    app.set_file_facts(crate::ui_screen_projection::model_of(flat));
+    app.set_file_facts(crate::ui_screen::model_of(flat));
     let rows = app.get_file_facts();
     assert_eq!(rows.row_count(), 1001);
     assert_eq!(
@@ -231,7 +233,7 @@ fn a_quick_drive_opens_with_every_row_at_once() {
     let (app, host) = fresh_window_at(800.0, 700.0);
     replace_reader(
         Arc::new(|_path: &Path| return sample_loaded(2048)),
-        Duration::from_millis(1),
+        PATIENCE,
     );
     show_details(
         &app,
@@ -301,7 +303,7 @@ fn a_late_level_changes_only_its_row_and_keeps_the_scroll_place() {
     let (app, host) = fresh_window_at(443.0, 360.0);
     replace_reader(
         Arc::new(|_path: &Path| return sample_loaded(8192)),
-        Duration::from_millis(1),
+        PATIENCE,
     );
     let path = PathBuf::from("/music/Artist/01 Song.flac");
     show_details(&app, host.as_ref(), "01 Song.flac", &path);

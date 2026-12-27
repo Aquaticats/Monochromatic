@@ -3693,14 +3693,39 @@ on the thread and server line of [the desktop notification crate](../../desktop-
 
 Choose **File details** in a track menu to inspect that file while playback continues.
 The [dialog](ui/file_details.slint) keeps its filename and full folder path,
-wraps long names and lets you scroll with the mouse or the keyboard.
+then one scrolling list with group headings,
+ordinary label and value rows,
+and long comments or lyrics below their label across the full width (D188).
 Use **Close**,
-`Escape` or a click outside the dialog to dismiss it.
+`Escape` or a click outside the dialog to dismiss it;
+Up and Down,
+PageUp and PageDown,
+Home and End,
+the wheel,
+touch and the scrollbar move the list.
+Long names and folders wrap and Close stays in view.
 
-[The menu handler](src/ui_menu.rs) reads size and [audio header](src/duration_probe.rs) on a worker.
-The sample rate and channel count describe the file before output conversion.
+[The shared facts package](../../audio-file-facts/core-rust/README.md) reads the header,
+tags,
+picture descriptions and chapters once in the order of D188;
+[the dialog's window binding](src/ui_file_details.rs) adds the file name,
+folder,
+size,
+dates,
+true peak and playback level.
+The dates use the person's own time zone in the form `17 Mar 2024, 14:05`.
+The playback level is how much the player turns the song down,
+from the same true-peak decision playback uses,
+and is `Not measured yet` before that decision exists.
+
+A quick drive answers within the menu's two-frame wait,
+so the dialog opens with every row already there.
+A slow drive opens as tall as the window allows and says the file is being read,
+then fills the rows without moving the card.
 A late read belongs only to the dialog that requested it.
-Duration and true peak follow the measurements for that path as they arrive.
+Marks from the background analysis and the playback level change only their own rows
+and keep the scroll place.
+[duration_probe.rs](src/duration_probe.rs) still supplies the library rows' lengths.
 
 ### Where a feedback message sits
 

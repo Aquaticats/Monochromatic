@@ -8,7 +8,7 @@
 use std::cell::RefCell;
 /// Imports the borrowed path type that names the inspected file.
 use std::path::Path;
-/// Imports the shared ownership type that identifies one opening and the reader.
+/// Imports the shared ownership type that identifies the reader.
 use std::sync::Arc;
 /// Imports the channel's receiving end and maker for a late answer.
 use std::sync::mpsc::{
@@ -17,21 +17,10 @@ use std::sync::mpsc::{
 };
 /// Imports the span the opening waits for a quick drive.
 use std::time::Duration;
-/// Imports the facts package and its ordered rows.
-use monochromatic_audio_file_facts::{
-    AudioFileFacts,
-    FactGroup,
-    KnownByTheApp,
-    ordered_groups,
-};
+/// Imports the facts package's stored facts type.
+use monochromatic_audio_file_facts::AudioFileFacts;
 /// Imports the command that tells the engine which file details is open.
 use music_player::command::Command;
-/// Imports the peak text and sign the app already uses.
-use music_player::track_measure::{
-    MINUS_SIGN,
-    TrackMeasure,
-    format_peak_dbtp,
-};
 /// Imports the Slint model and window handle traits.
 use slint::{
     ComponentHandle,
@@ -48,15 +37,21 @@ use crate::{
 use crate::ui_host::Host;
 /// Imports the screen state accessors.
 use crate::ui_screen::{
+    model_of,
     read_screen,
     write_screen,
 };
-/// Imports the screen state that holds the measures.
-use crate::ui_screen_view::ScreenState;
-
-/// How long the opening waits for the facts,
-/// matching the menu's wait for the file size.
+/// Imports the wait the menu uses for the file size.
 use crate::ui_menu_size::FIRST_PICTURE_WAIT;
+
+/// The pure text and row model of the dialog (`src/ui_file_details_text.rs`).
+#[path = "ui_file_details_text.rs"]
+mod text;
+/// Imports what the dialog asks of that text.
+use self::text::{
+    current_lines,
+    format_local_time,
+};
 
 /// What one worker read:
 /// the file facts and what metadata the drive gave.
@@ -64,9 +59,17 @@ use crate::ui_menu_size::FIRST_PICTURE_WAIT;
 /// they arrive together and the dialog keeps them so later measurements only change their own rows.
 #[derive(Clone)]
 struct Loaded {
+    /// Everything the shared package read,
+    /// or `None` for an unreadable file.
     facts: Option<AudioFileFacts>,
+    /// File length in bytes,
+    /// or `None` when metadata could not be read.
     size_bytes: Option<u64>,
+    /// Local modification date words,
+    /// or `None`.
     modified: Option<String>,
+    /// Local creation date words,
+    /// or `None`.
     created: Option<String>,
 }
 
@@ -77,12 +80,21 @@ type FactsReader = Arc<dyn Fn(&Path) -> Loaded + Send + Sync>;
 
 /// The window thread's File details state.
 struct State {
+    /// How facts are read:
+    /// the drive in the app,
+    /// a held one in tests.
     reader: FactsReader,
+    /// How long an opening waits for a quick drive.
     wait: Duration,
+    /// The receiver a slow answer still needs,
+    /// when one waits.
     awaited: Option<Receiver<Loaded>>,
+    /// What the open dialog already received,
+    /// for later measure updates.
     loaded: Option<Loaded>,
 }
 
+/// Declares the window thread's dialog state.
 thread_local! {
     /// This thread's state;
     /// only the window thread opens dialogs,
@@ -98,119 +110,6 @@ thread_local! {
 /// This thread's state cell.
 fn state_cell() -> &'static RefCell<State> {
     return STATE.with(Clone::clone);
-}
-
-/// Formats one timestamp in the person's own time zone as "17 Mar 2024,
-/// 14:05".
-fn format_local_time(time: std::time::SystemTime) -> Option<String> {
-    let timestamp = jiff::Timestamp::try_from(time).ok()?;
-    return Some(format_in_zone(timestamp, jiff::tz::TimeZone::system()));
-}
-
-/// Formats a timestamp in `zone` with an English month word and a fixed field order.
-fn format_in_zone(
-    timestamp: jiff::Timestamp,
-    zone: jiff::tz::TimeZone,
-) -> String {
-    const MONTHS: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ];
-    let zoned = timestamp.to_zoned_datetime(zone);
-    let month = MONTHS[usize::try_from(zoned.month() - 1).unwrap_or(0)];
-    return format!(
-        "{:02} {} {:04}, {:02}:{:02}",
-        zoned.day(),
-        month,
-        zoned.year(),
-        zoned.hour(),
-        zoned.minute()
-    );
-}
-
-/// Formats how much the player turns a song down from its linear decision gain.
-fn format_playback_level(gain: Option<f32>) -> String {
-    let Some(gain) = gain else {
-        return "Not measured yet".to_owned();
-    };
-    // The player never turns up and silence leaves unity gain.
-    if gain <= 0.0 || !gain.is_finite() {
-        return "Not measured yet".to_owned();
-    }
-    let db = 20.0 * f64::from(gain).log10();
-    let tenths = (db * 10.0 + 0.5).floor() as i64;
-    if tenths >= 0 {
-        return "0 dB".to_owned();
-    }
-    let magnitude = tenths.unsigned_abs();
-    return format!("{MINUS_SIGN}{}.{} dB", magnitude / 10, magnitude % 10);
-}
-
-/// Formats the true peak row from the app's measure.
-fn true_peak_text(measure: Option<&TrackMeasure>) -> String {
-    let Some(measure) = measure else {
-        return "Not measured yet".to_owned();
-    };
-    let Some(peak) = measure.peak_dbtp else {
-        return "Not measured yet".to_owned();
-    };
-    let value = format_peak_dbtp(peak);
-    if measure.peak_exact {
-        return value;
-    }
-    return format!("{value} (sampled)");
-}
-
-/// Builds what the app knows beyond the file facts.
-fn known_for(
-    screen: &ScreenState,
-    loaded: &Loaded,
-) -> KnownByTheApp {
-    let measure = screen
-        .details_target
-        .as_deref()
-        .and_then(|path| screen.measures.get(path));
-    return KnownByTheApp {
-        size_bytes: loaded.size_bytes,
-        modified: loaded.modified.clone(),
-        created: loaded.created.clone(),
-        duration_secs: measure.and_then(|found| found.duration_secs),
-        true_peak: true_peak_text(measure.as_ref()),
-        playback_level: format_playback_level(screen.details_playback_level),
-    };
-}
-
-/// Turns the package's groups into one flat model of heading,
-/// row and below-label lines.
-fn lines(groups: Vec<FactGroup>) -> Vec<FileFact> {
-    let mut lines: Vec<FileFact> = Vec::new();
-    for group in groups {
-        if !group.heading.is_empty() {
-            lines.push(FileFact {
-                heading: group.heading.as_str().into(),
-                label: "".into(),
-                value: "".into(),
-                stands_below_its_label: false,
-            });
-        }
-        for row in group.rows {
-            lines.push(FileFact {
-                heading: "".into(),
-                label: row.label.as_str().into(),
-                value: row.value.as_str().into(),
-                stands_below_its_label: row.stands_below_its_label,
-            });
-        }
-    }
-    return lines;
-}
-
-/// The lines of the current opening with the app's latest measures.
-fn current_lines(
-    screen: &ScreenState,
-    loaded: &Loaded,
-) -> Vec<FileFact> {
-    let known = known_for(screen, loaded);
-    return lines(ordered_groups(loaded.facts.as_ref(), &known));
 }
 
 /// Writes the lines into the model,
@@ -229,7 +128,7 @@ fn show_lines(
             });
         });
     if !same_shape {
-        window.set_file_facts(crate::ui_screen_projection::model_of(new_lines));
+        window.set_file_facts(model_of(new_lines));
         return;
     }
     for (index, line) in new_lines.into_iter().enumerate() {
@@ -240,6 +139,20 @@ fn show_lines(
             model.set_row_data(index, line);
         }
     }
+}
+
+/// The lines of the open dialog from its loaded facts.
+fn lines_for_dialog(
+    screen: &crate::ui_screen_view::ScreenState,
+    loaded: &Loaded,
+) -> Vec<FileFact> {
+    return current_lines(
+        screen,
+        loaded.facts.as_ref(),
+        loaded.size_bytes,
+        &loaded.modified,
+        &loaded.created,
+    );
 }
 
 /// What:
@@ -257,7 +170,7 @@ pub(crate) fn refresh_details(window: &AppWindow) {
             return;
         };
         let screen = read_screen();
-        current_lines(&screen, loaded)
+        lines_for_dialog(&screen, loaded)
     };
     show_lines(window, new_lines);
 }
@@ -289,7 +202,7 @@ fn deliver_to(window: AppWindow) {
 }
 
 /// Writes a late answer into the open dialog that asked for it.
-pub(crate) fn deliver(window: &AppWindow) {
+fn deliver(window: &AppWindow) {
     let loaded = {
         let mut state = state_cell().borrow_mut();
         let Some(answers) = state.awaited.as_ref() else {
@@ -358,6 +271,17 @@ fn ask(
     };
 }
 
+/// The lines of a quick opening,
+/// after `show_details` stored what it read.
+fn quick_lines() -> Vec<FileFact> {
+    let state = state_cell().borrow();
+    let Some(loaded) = state.loaded.as_ref() else {
+        return Vec::new();
+    };
+    let screen = read_screen();
+    return lines_for_dialog(&screen, loaded);
+}
+
 /// What:
 /// Open on the requested row and read its facts away from the window thread.
 /// Why:
@@ -375,44 +299,35 @@ pub(super) fn show_details(
     host.send(Command::WatchFileDetails(Some(path.to_path_buf())));
     let folder = path.parent().unwrap_or(path).display().to_string();
     let name = crate::ui_menu::file_name_of(name);
-    if let Some(loaded) = ask(window, path) {
-        {
-            let mut state = state_cell().borrow_mut();
-            state.loaded = Some(loaded);
-        }
-        window.set_file_details(FileDetails {
-            name: name.as_str().into(),
-            folder: folder.as_str().into(),
-            reading: false,
-            tall: false,
-        });
-        let new_lines = {
-            let state = state_cell().borrow();
-            let loaded = state.loaded.as_ref();
-            let screen = read_screen();
-            loaded.map(|found| current_lines(&screen, found)).unwrap_or_default()
-        };
-        window.set_file_facts(crate::ui_screen_projection::model_of(new_lines));
-        window.set_details_open(true);
-        tracing::info!("file details shown");
-    } else {
-        window.set_file_details(FileDetails {
-            name: name.as_str().into(),
-            folder: folder.as_str().into(),
-            reading: true,
-            tall: true,
-        });
-        window.set_file_facts(crate::ui_screen_projection::model_of(Vec::new()));
-        window.set_details_open(true);
-        tracing::info!("file details reading");
+    let quick = ask(window, path);
+    let reading = quick.is_none();
+    if let Some(loaded) = quick {
+        state_cell().borrow_mut().loaded = Some(loaded);
     }
-    refresh_details(window);
+    window.set_file_details(FileDetails {
+        name: name.as_str().into(),
+        folder: folder.as_str().into(),
+        reading,
+        tall: reading,
+    });
+    let new_lines = if reading {
+        Vec::new()
+    } else {
+        quick_lines()
+    };
+    window.set_file_facts(model_of(new_lines));
+    window.set_details_open(true);
+    if reading {
+        tracing::info!("file details reading");
+    } else {
+        tracing::info!("file details shown");
+    }
 }
 
 /// Replace how facts are read and how long an opening waits,
 /// for this test thread.
 #[cfg(test)]
-pub(crate) fn replace_reader(
+fn replace_reader(
     reader: FactsReader,
     wait: Duration,
 ) {
