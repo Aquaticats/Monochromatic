@@ -64,7 +64,7 @@ export function findGuardCaseAnchor({
   /**
    The occurrence-th match's start offset, or -1 when the anchor occurs too few times.
    */
-  const position = (function findOccurrence(): number {
+  const occurrenceStart = (function findOccurrence(): number {
     /**
      The offset value.
      */
@@ -83,13 +83,13 @@ export function findGuardCaseAnchor({
     }
     return position;
   })();
-  if (position === (-1)) return {
+  if (occurrenceStart === (-1)) return {
     found: false,
     reason: 'absent'
   };
   return {
     found: true,
-    start: position
+    start: occurrenceStart
   };
 }
 

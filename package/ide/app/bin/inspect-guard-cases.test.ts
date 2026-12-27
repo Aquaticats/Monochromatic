@@ -22,6 +22,7 @@ import { cases as sidebarCases } from './inspect-sidebar-guards.cases.data.ts';
 import { cases as sourceCases } from './inspect-source-guards.cases.data.ts';
 import { cases as themeCases } from './inspect-theme-guards.cases.data.ts';
 import { cases as watchCases } from './inspect-watch-guards.cases.data.ts';
+import { caughtValueText } from '../../../caught-value/core/src/index.ts';
 
 type EditLike = {
   readonly file: string;
@@ -73,7 +74,7 @@ function integrationRoot(item: CaseLike): string {
 const inspections: readonly Inspection[] = [
   {
     script: 'inspect-annotation-guards.ts',
-    cases: annotationCases as readonly CaseLike[],
+    cases: annotationCases as unknown as readonly CaseLike[],
     target: item => item.native === true
       ? { root: NATIVE_ROOT, exact: false }
       : { root: integrationRoot(item), exact: false }
@@ -89,7 +90,7 @@ const inspections: readonly Inspection[] = [
   },
   {
     script: 'inspect-ignored-guards.ts',
-    cases: ignoredCases as readonly CaseLike[],
+    cases: ignoredCases as unknown as readonly CaseLike[],
     target: item => item.native === true
       ? { root: NATIVE_ROOT, exact: false }
       : item.lib === true
@@ -147,7 +148,7 @@ const inspections: readonly Inspection[] = [
   },
   {
     script: 'inspect-watch-guards.ts',
-    cases: watchCases as readonly CaseLike[],
+    cases: watchCases as unknown as readonly CaseLike[],
     target: item => item.native === true
       ? { root: NATIVE_ROOT, exact: false }
       : item.lib === true
@@ -172,19 +173,19 @@ const ASCII_DIGIT_9 = 57;
 const UNDERSCORE = 95;
 
 function isIdentifierStart(character: string): boolean {
-  const code = character.charCodeAt(0);
+  const code = character.codePointAt(0) ?? 0;
   return ((code >= ASCII_UPPER_A) && (code <= ASCII_UPPER_Z))
     || ((code >= ASCII_LOWER_A) && (code <= ASCII_LOWER_Z))
     || (code === UNDERSCORE);
 }
 
 function isIdentifierPart(character: string): boolean {
-  const code = character.charCodeAt(0);
+  const code = character.codePointAt(0) ?? 0;
   return isIdentifierStart(character) || ((code >= ASCII_DIGIT_0) && (code <= ASCII_DIGIT_9));
 }
 
 function isDigit(character: string): boolean {
-  const code = character.charCodeAt(0);
+  const code = character.codePointAt(0) ?? 0;
   return (code >= ASCII_DIGIT_0) && (code <= ASCII_DIGIT_9);
 }
 
@@ -224,8 +225,8 @@ function lexRust(text: string): Token[] {
     }
     if (
       ((character === 'r') && ((text.charAt(state.index + 1) === '"') || (text.charAt(state.index + 1) === '#')))
-      || ((character === 'b') && (text.charAt(state.index + 1) === 'r')
-        && ((text.charAt(state.index + 2) === '"') || (text.charAt(state.index + 2) === '#')))
+        || ((character === 'b') && (text.charAt(state.index + 1) === 'r')
+          && ((text.charAt(state.index + 2) === '"') || (text.charAt(state.index + 2) === '#')))
     ) {
       const cursor = { value: state.index };
       if (text.charAt(cursor.value) === 'b') cursor.value++;
@@ -239,7 +240,7 @@ function lexRust(text: string): Token[] {
         cursor.value++;
         const endMarker = `"${'#'.repeat(hashes)}`;
         const end = text.indexOf(endMarker, cursor.value);
-        if (end === -1) {
+        if (end === (-1)) {
           state.index = text.length;
           continue;
         }
@@ -493,7 +494,7 @@ function definedTestsIn(rootFile: string): Set<string> {
         }
         if (
           (token.type === 'ident')
-          && ['async', 'unsafe', 'const', 'default', 'extern'].includes(token.value)
+            && ['async', 'unsafe', 'const', 'default', 'extern'].includes(token.value)
         ) {
           index++;
           if ((token.value === 'extern') && (tokens[index]?.type === 'string')) index++;
@@ -636,8 +637,7 @@ function staleReasons(item: CaseLike): string[] {
           const changed = item.alter(text);
           if (changed === text) reasons.push(`alter changes nothing in ${item.file}`);
         } catch (error) {
-          const message = Error.isError(error) ? error.message : String(error);
-          reasons.push(`alter failed: ${message}`);
+          reasons.push(`alter failed: ${caughtValueText(error)}`);
         }
       } catch (error) {
         reasons.push(`alter source file ${item.file} is missing: ${String(error)}`);
