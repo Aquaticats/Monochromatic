@@ -2166,7 +2166,23 @@ spot prices and price list are all kept still asks the regions over HTTPS,
 which also tells whether a sign-in still stands,
 and asks `export-credentials` once an hour.
 
-A fallback to `aws` (a read the direct path does not know,
+A whole `run-commit` starts `aws` once for the keys and once per SSH or SCP
+connection (`aws ssm start-session`).
+Measured against Amazon on 2026-12-27,
+taking turns old,
+new,
+old,
+new:
+the older code started 7 `aws` programs
+(1 `export-credentials`,
+1 `iam get-instance-profile`,
+1 `iam get-role-policy`,
+4 `ssm start-session`),
+and the current code started 5
+(1 `export-credentials`,
+4 `ssm start-session`).
+
+The fallback to `aws` (a read the direct path does not know,
 or keys or an answer it cannot read)
 starts it with the same bound as before:
 at most six programs at once,
