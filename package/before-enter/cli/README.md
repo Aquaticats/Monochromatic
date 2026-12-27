@@ -32,7 +32,8 @@ fish shows the new line first and the message below it.
 Most recordings use the bash hook loaded from `~/.bashrc`,
 the way [Install](#install) says;
 the fish recording uses the fish hook loaded from `~/.config/fish/config.fish`,
-and the zsh recording uses the zsh hook loaded from `~/.zshrc`.
+the zsh recording uses the zsh hook loaded from `~/.zshrc`,
+and the PowerShell recording uses the PowerShell hook loaded from `$PROFILE`.
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
@@ -67,6 +68,17 @@ The same rule in zsh:
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-zsh-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rewrite-a-typed-line-in-zsh-still-light.svg">
 <img src="asset/readme/rewrite-a-typed-line-in-zsh-animated-light.svg" width="824" height="486" alt="Terminal recording in zsh: before-enter reads a sort rule, rewrites the typed sort numbers.txt line to sort --numeric-sort numbers.txt, and the numbers come out as 2, 10 and 31.">
+</picture>
+</a>
+
+The same rule in PowerShell 7:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/rewrite-a-typed-line-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rewrite-a-typed-line-in-pwsh-still-light.svg">
+<img src="asset/readme/rewrite-a-typed-line-in-pwsh-animated-light.svg" width="824" height="486" alt="Terminal recording in PowerShell: before-enter reads a sort rule, rewrites the typed sort numbers.txt line to sort --numeric-sort numbers.txt, and the numbers come out as 2, 10 and 31.">
 </picture>
 </a>
 
