@@ -5722,19 +5722,21 @@ fn an_amend_of_a_merge_tip_lands_after_a_held_commit() {
         ],
     );
     plant_lock(lock.as_path());
-    let first: CommitRequest = request(&world, "first", "f.txt", "held f\n");
+    let mut first: CommitRequest = request(&world, "first", "f.txt", "held f\n");
+    first.captured = 10;
     let held = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
     assert!(
         matches!(held.as_slice(), [Outcome::Held { .. }]),
         "{held:?}"
     );
     std::fs::remove_file(lock.as_path()).expect("lock goes while preparing");
-    let amend: CommitRequest = amend_with_files(
+    let mut amend: CommitRequest = amend_with_files(
         &world,
         "amend",
         "message of amended",
         &[("f.txt", "amended f\n")],
     );
+    amend.captured = 20;
     plant_lock(lock.as_path());
     let (settled_ahead, _damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
         &world.context.git,

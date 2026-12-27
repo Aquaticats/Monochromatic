@@ -167,14 +167,19 @@ pub(super) fn detached_kept(
     current: &str,
     landed: bool,
 ) -> Option<String> {
-    if !held.reference.is_head() || current == intent.old || landed {
+    if !held.reference.is_head() || landed {
         return None;
     }
+    let expected: String = if current == intent.old {
+        current.to_string()
+    } else {
+        detached_expected(held, intent)
+    };
     return crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::detached_head_refusal(
         git,
         held,
         current,
-        detached_expected(held, intent).as_str(),
+        expected.as_str(),
     );
 }
 
