@@ -7,7 +7,7 @@
 
  What it is: a link named `podman` in the run's own folder, pointing at this package's
  `hand-a-podman-command-to-the-manager` entry, so the package's own code is what runs and no shell line is built anywhere. Beside
- the link the launcher writes the account podman's path in `ACCOUNT_PODMAN_RECORD_NAME`, so the hand-over finds the account's
+ the link the launcher or driver writes the account podman's path in `ACCOUNT_PODMAN_RECORD_NAME`, so the hand-over finds the account's
  podman even when it is started with no search path, as Pants fingerprints a `system_binary` candidate.
  The link's mode is not changed: a symbolic link's own permission bits are not used to run it, and `chmod` on the link's path
  changes the entry file's mode in the checkout instead.
@@ -17,12 +17,14 @@
 
 import {
   mkdir,
+  readlink,
   symlink,
 } from 'node:fs/promises';
 import {
   join,
   resolve,
 } from 'node:path';
+import { errorCodeOf, } from './error-code-of.ts';
 import {
   NO_ACCOUNT_PODMAN,
   accountPodmanOnPathIfAny,
@@ -31,7 +33,12 @@ import {
 import { siblingCommandEntry, } from './sibling-command-entry.ts';
 
 /**
- What the run's own folder calls the folder holding its `podman`, which the launcher makes for this start and no earlier attempt did.
+ The code the operating system gives a path that is not there.
+ */
+const MISSING_PATH_CODE = 'ENOENT';
+
+/**
+ What the run's own folder calls the folder holding its `podman`, which the launcher or driver makes for this start and no earlier attempt did.
  */
 export const PODMAN_FOLDER_NAME_IN_A_RUN_FOLDER: string = 'bin';
 
@@ -88,13 +95,26 @@ export async function makeThePodmanOfARun(request: PodmanOfARunRequest,): Promis
     folder,
     { recursive: true, },
   );
-  await symlink(
-    entry,
-    join(
-      folder,
-      PODMAN_NAME,
-    ),
+  /**
+   The link the run's folder holds, which a launcher that already made it left pointing at the entry.
+   */
+  const link = join(
+    folder,
+    PODMAN_NAME,
   );
+  try {
+    await readlink(link,);
+  }
+  catch (error) {
+    // A link that is not there is the one this makes; any other refusal is one this reports.
+    if (errorCodeOf(error,) !== MISSING_PATH_CODE) {
+      throw error;
+    }
+    await symlink(
+      entry,
+      link,
+    );
+  }
   return folder;
 }
 
@@ -122,6 +142,10 @@ export function pathWithThePodmanOfARun({
   readonly folder: string;
   readonly path: string
 },): string {
+  // A launcher that already put the folder first left the path as it is, so a second look at the same run adds no entry twice.
+  if ((path === folder) || path.startsWith(`${folder}:`,)) {
+    return path;
+  }
   return `${folder}:${path}`;
 }
 
