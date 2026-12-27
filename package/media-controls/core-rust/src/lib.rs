@@ -56,6 +56,9 @@ mod what_playwire_is_told;
 mod what_the_app_says_and_hears;
 /// The rules of when a publication reaches the system.
 mod when_the_system_is_told;
+/// Holds the one hang limit the tests wait under.
+#[cfg(test)]
+pub(crate) mod time_limits_for_tests;
 /// The tests of the Windows side,
 /// read and pressed from a second process.
 #[cfg(all(test, windows))]

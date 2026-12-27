@@ -18,9 +18,9 @@ use zbus::Variant;
 use super::linux_player_in_a_child_process_tests::APP_ID;
 use super::linux_player_in_a_child_process_tests::APP_NAME;
 use super::linux_player_in_a_child_process_tests::DURATION;
-use super::linux_player_in_a_child_process_tests::PATIENCE;
 use super::linux_player_in_a_child_process_tests::Player;
 use crate::Request;
+use crate::time_limits_for_tests::A_HANG;
 
 const PLAYER_PATH: &str = "/org/mpris/MediaPlayer2";
 const ROOT: &str = "org.mpris.MediaPlayer2";
@@ -40,7 +40,7 @@ impl Panel {
     fn start() -> Panel {
         let bus = PrivateBus::start();
         let connection = bus
-            .connect(PATIENCE)
+            .connect(A_HANG)
             .expect("the panel connects to the private bus");
         return Panel {
             bus,
@@ -129,7 +129,7 @@ impl Panel {
     /// The names of the signals players send,
     /// from now on.
     fn signals(&self) -> Receiver<String> {
-        let listener = self.bus.connect(PATIENCE).expect("the listener connects");
+        let listener = self.bus.connect(A_HANG).expect("the listener connects");
         let mut stream = zbus::MessageStream::from(listener.clone());
         zbus::block_on(listener.call_method(
             Some("org.freedesktop.DBus"),
@@ -168,7 +168,7 @@ fn wait_for<Found>(
         if let Some(found) = look() {
             return found;
         }
-        assert!(start.elapsed() < PATIENCE, "not seen in time: {what}");
+        assert!(start.elapsed() < A_HANG, "not seen in time: {what}");
         std::thread::sleep(Duration::from_millis(20));
     }
 }
@@ -320,59 +320,96 @@ fn plain_refreshes_move_the_position_and_send_no_signal() {
     let signals = panel.signals();
     let mut player = Player::start(&panel.bus.address);
     let from = Duration::from_secs(50);
-    let start = Instant::now();
+    let started = Instant::now();
     player.publish(1, "Title", from, true);
     let name = panel.name_of(player.id());
-    let at_the_start = settled(&signals);
+    wait_for("it plays", || {
+        return (panel.property(&name, PLAYER, "PlaybackStatus") == text("Playing")).then_some(());
+    });
     // Positive control: the listener hears this player.
-    assert!(
-        at_the_start
-            .iter()
-            .any(|member| return member == "PropertiesChanged"),
-        "{at_the_start:?}"
-    );
+    let first = signals
+        .recv_timeout(A_HANG)
+        .expect("the listener hears this player");
+    assert_eq!(first, "PropertiesChanged");
+    let _ = settled(&signals);
 
-    // Updates more often than the music player makes them, for longer than two refreshes.
-    while start.elapsed() < Duration::from_millis(3500) {
-        player.publish(1, "Title", from + start.elapsed(), true);
+    // Updates more often than the music player makes them, until more than two refreshes passed.
+    loop {
         std::thread::sleep(Duration::from_millis(100));
+        let elapsed = started.elapsed();
+        player.publish(1, "Title", from + elapsed, true);
+        if elapsed >= Duration::from_secs(2) {
+            break;
+        }
     }
+    // Wait a whole refresh without publishing, then tell a position at least two seconds in.
+    loop {
+        std::thread::sleep(Duration::from_millis(100));
+        if started.elapsed() >= Duration::from_secs(3) {
+            break;
+        }
+    }
+    player.publish(1, "Title", from + started.elapsed(), true);
+    wait_for("the position was refreshed", || {
+        let stored = panel
+            .properties(&name, PLAYER)
+            .remove("Position")
+            .expect("a position");
+        let value = i64::try_from(stored).ok()?;
+        return (value >= micros(from + Duration::from_secs(2))).then_some(());
+    });
     assert_eq!(settled(&signals), Vec::<String>::new());
-    let told = panel.property(&name, PLAYER, "Position");
-    let stored = panel
-        .properties(&name, PLAYER)
-        .remove("Position")
-        .expect("a position");
-    let value = i64::try_from(stored).expect("a whole number");
-    assert!(
-        value >= micros(from + Duration::from_secs(2)),
-        "the position was not refreshed: {told}"
-    );
 
     // A jump back that leaves the position near the one told last is still announced:
     // the position is where it was told about a second ago, and playing would have brought it further.
     let told_last = from + Duration::from_secs(100);
     player.publish(1, "Title", told_last, true);
-    assert!(
-        settled(&signals)
-            .iter()
-            .any(|member| return member == "Seeked"),
-        "the jump forward was not announced"
-    );
+    let mut announced = false;
+    let deadline = Instant::now() + A_HANG;
+    while Instant::now() < deadline {
+        let member = signals
+            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            .expect("a signal arrives");
+        if member == "Seeked" {
+            announced = true;
+            break;
+        }
+    }
+    assert!(announced, "the jump forward was not announced");
+    let _ = settled(&signals);
     player.publish(1, "Title", told_last + Duration::from_secs(50), true);
+    let mut seen_forward = false;
+    let deadline = Instant::now() + A_HANG;
+    while Instant::now() < deadline {
+        let member = signals
+            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            .expect("a signal arrives");
+        if member == "Seeked" {
+            seen_forward = true;
+            break;
+        }
+    }
+    assert!(seen_forward, "the jump forward by fifty seconds was not announced");
     let _ = settled(&signals);
     let again = told_last + Duration::from_secs(20);
     player.publish(1, "Title", again, true);
     std::thread::sleep(Duration::from_millis(900));
     player.publish(1, "Title", again - Duration::from_millis(1200), true);
-    let seen = settled(&signals);
     // One for the jump to `again`, one for the jump back.
-    assert_eq!(
-        seen.iter()
-            .filter(|member| return *member == "Seeked")
-            .count(),
-        2,
-        "{seen:?}"
+    let mut seeked = 0;
+    let deadline = Instant::now() + A_HANG;
+    while seeked < 2 {
+        let member = signals
+            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            .expect("the jump to again and the jump back are announced");
+        if member == "Seeked" {
+            seeked += 1;
+        }
+    }
+    let rest = settled(&signals);
+    assert!(
+        !rest.iter().any(|member| return member == "Seeked"),
+        "{rest:?}"
     );
     player.end();
 }
@@ -411,8 +448,7 @@ fn without_a_bus_there_is_one_warning_and_no_panic() {
     player.publish(2, "Other", Duration::ZERO, true);
     player.publish_nothing();
     player.publish(3, "Third", Duration::ZERO, true);
-    // The thread is another one than the one that answers: give it time to fail twice.
-    std::thread::sleep(Duration::from_secs(1));
+    player.wait_for_complaint("could not start");
     player.ping();
     let complaints = player.end();
     assert!(!complaints.contains("panicked"), "{complaints}");

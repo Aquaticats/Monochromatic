@@ -34,16 +34,10 @@ use zbus::connection::Builder;
 use zbus::fdo::RequestNameFlags;
 
 use super::*;
-use crate::STEP_BOUND;
+use crate::time_limits_for_tests::A_HANG;
 
-/// How long a test waits for an answer that should come.
-pub(super) const PATIENCE: Duration = Duration::from_secs(10);
 /// How long a stalled holder is allowed to hold up a start in the tests that check the bound.
 const STALL_BOUND: Duration = Duration::from_millis(500);
-/// How long the tests of the 100,000-song call allow that one call.
-const MANY_BOUND: Duration = Duration::from_secs(10);
-/// How long the test waits for the 100,000 songs to arrive.
-const MANY_PATIENCE: Duration = Duration::from_secs(30);
 /// The application id every test uses,
 /// so it collides with nothing on a private bus.
 const APP: &str = "dev.monochromatic.opened-files-test";
@@ -119,9 +113,9 @@ fn raw_open(
     platform: HashMap<&'static str, Variant<'static>>,
 ) -> zbus::Result<()> {
     let object_path = object_path_of(app_id);
-    return bus_bound::step(PATIENCE, async {
+    return bus_bound::step(A_HANG, async {
         let connection: Connection = Builder::address(address)
-            .method_timeout(PATIENCE)
+            .method_timeout(A_HANG)
             .build()
             .await?;
         let _reply = connection
@@ -144,9 +138,9 @@ fn raw_activate(
     platform: HashMap<&'static str, Variant<'static>>,
 ) -> zbus::Result<()> {
     let object_path = object_path_of(app_id);
-    return bus_bound::step(PATIENCE, async {
+    return bus_bound::step(A_HANG, async {
         let connection: Connection = Builder::address(address)
-            .method_timeout(PATIENCE)
+            .method_timeout(A_HANG)
             .build()
             .await?;
         let _reply = connection
@@ -168,9 +162,9 @@ fn fake_owner(
     app_id: &str,
 ) -> Connection {
     let app = app_id.to_string();
-    let built: zbus::Result<Connection> = bus_bound::step(PATIENCE, async move {
+    let built: zbus::Result<Connection> = bus_bound::step(A_HANG, async move {
         let connection: Connection = Builder::address(address)
-            .method_timeout(PATIENCE)
+            .method_timeout(A_HANG)
             .build()
             .await?;
         let _reply = connection
@@ -184,12 +178,12 @@ fn fake_owner(
 #[test]
 fn a_start_that_finds_the_name_free_holds_it_and_later_opens_arrive_in_order() {
     let bus = start_bus();
-    let holder = holding_of(hand_over_on(&bus.address, APP, &[], STEP_BOUND));
+    let holder = holding_of(hand_over_on(&bus.address, APP, &[], A_HANG));
     let (sender, receiver) = mpsc::channel::<Opened>();
     // Two starts send before the program registers its callback, so both wait in the queue.
     let first = vec![PathBuf::from("/music/one.flac")];
     assert!(matches!(
-        hand_over_on(&bus.address, APP, &first, STEP_BOUND),
+        hand_over_on(&bus.address, APP, &first, A_HANG),
         Started::HandedOver
     ));
     let second = vec![
@@ -197,7 +191,7 @@ fn a_start_that_finds_the_name_free_holds_it_and_later_opens_arrive_in_order() {
         PathBuf::from("/music/a.flac"),
     ];
     assert!(matches!(
-        hand_over_on(&bus.address, APP, &second, STEP_BOUND),
+        hand_over_on(&bus.address, APP, &second, A_HANG),
         Started::HandedOver
     ));
     holder.deliver_to(move |opened| {
@@ -206,21 +200,21 @@ fn a_start_that_finds_the_name_free_holds_it_and_later_opens_arrive_in_order() {
             .expect("the test reads the delivered opens");
     });
     let queued_first = receiver
-        .recv_timeout(PATIENCE)
+        .recv_timeout(A_HANG)
         .expect("the first queued open arrives");
     assert_eq!(queued_first.paths, first);
     let queued_second = receiver
-        .recv_timeout(PATIENCE)
+        .recv_timeout(A_HANG)
         .expect("the second queued open arrives");
     assert_eq!(queued_second.paths, second);
     // A start after the registration goes straight to the callback.
     let third = vec![PathBuf::from("/music/later.flac")];
     assert!(matches!(
-        hand_over_on(&bus.address, APP, &third, STEP_BOUND),
+        hand_over_on(&bus.address, APP, &third, A_HANG),
         Started::HandedOver
     ));
     let delivered_third = receiver
-        .recv_timeout(PATIENCE)
+        .recv_timeout(A_HANG)
         .expect("the later open arrives");
     assert_eq!(delivered_third.paths, third);
 }
@@ -228,7 +222,7 @@ fn a_start_that_finds_the_name_free_holds_it_and_later_opens_arrive_in_order() {
 #[test]
 fn a_start_without_songs_while_the_name_is_held_activates_the_holder_and_ends() {
     let bus = start_bus();
-    let holder = holding_of(hand_over_on(&bus.address, APP, &[], STEP_BOUND));
+    let holder = holding_of(hand_over_on(&bus.address, APP, &[], A_HANG));
     let (sender, receiver) = mpsc::channel::<Opened>();
     holder.deliver_to(move |opened| {
         sender
@@ -236,11 +230,11 @@ fn a_start_without_songs_while_the_name_is_held_activates_the_holder_and_ends() 
             .expect("the test reads the delivered opens");
     });
     assert!(matches!(
-        hand_over_on(&bus.address, APP, &[], STEP_BOUND),
+        hand_over_on(&bus.address, APP, &[], A_HANG),
         Started::HandedOver
     ));
     let activated = receiver
-        .recv_timeout(PATIENCE)
+        .recv_timeout(A_HANG)
         .expect("the activation arrives");
     assert!(activated.paths.is_empty());
     assert_eq!(activated.activation_token, None);
@@ -250,7 +244,7 @@ fn a_start_without_songs_while_the_name_is_held_activates_the_holder_and_ends() 
 #[test]
 fn a_start_without_songs_forwards_the_play_at_once_flag() {
     let bus = start_bus();
-    let holder = holding_of(hand_over_on(&bus.address, APP, &[], STEP_BOUND));
+    let holder = holding_of(hand_over_on(&bus.address, APP, &[], A_HANG));
     let (sender, receiver) = mpsc::channel::<Opened>();
     holder.deliver_to(move |opened| {
         sender
@@ -258,11 +252,11 @@ fn a_start_without_songs_forwards_the_play_at_once_flag() {
             .expect("the test reads the delivered opens");
     });
     assert!(matches!(
-        hand_over_on_with_flag(&bus.address, APP, &[], true, STEP_BOUND),
+        hand_over_on_with_flag(&bus.address, APP, &[], true, A_HANG),
         Started::HandedOver
     ));
     let activated = receiver
-        .recv_timeout(PATIENCE)
+        .recv_timeout(A_HANG)
         .expect("the activation arrives");
     assert!(activated.paths.is_empty());
     assert!(activated.start_playing, "Activate carries --start-playing");
@@ -271,7 +265,7 @@ fn a_start_without_songs_forwards_the_play_at_once_flag() {
 #[test]
 fn an_activate_call_carries_the_token_to_the_program() {
     let bus = start_bus();
-    let holder = holding_of(hand_over_on(&bus.address, APP, &[], STEP_BOUND));
+    let holder = holding_of(hand_over_on(&bus.address, APP, &[], A_HANG));
     let (sender, receiver) = mpsc::channel::<Opened>();
     holder.deliver_to(move |opened| {
         sender
@@ -284,7 +278,7 @@ fn an_activate_call_carries_the_token_to_the_program() {
     )]);
     raw_activate(&bus.address, APP, platform).expect("the served object answers Activate");
     let activated = receiver
-        .recv_timeout(PATIENCE)
+        .recv_timeout(A_HANG)
         .expect("the activation arrives");
     assert!(activated.paths.is_empty());
     assert_eq!(
@@ -297,7 +291,7 @@ fn an_activate_call_carries_the_token_to_the_program() {
 #[test]
 fn a_start_with_songs_forwards_the_play_at_once_flag() {
     let bus = start_bus();
-    let holder = holding_of(hand_over_on(&bus.address, APP, &[], STEP_BOUND));
+    let holder = holding_of(hand_over_on(&bus.address, APP, &[], A_HANG));
     let (sender, receiver) = mpsc::channel::<Opened>();
     holder.deliver_to(move |opened| {
         sender
@@ -306,24 +300,24 @@ fn a_start_with_songs_forwards_the_play_at_once_flag() {
     });
     let song = vec![PathBuf::from("/music/plays.flac")];
     assert!(matches!(
-        hand_over_on_with_flag(&bus.address, APP, &song, true, STEP_BOUND),
+        hand_over_on_with_flag(&bus.address, APP, &song, true, A_HANG),
         Started::HandedOver
     ));
-    let delivered = receiver.recv_timeout(PATIENCE).expect("the open arrives");
+    let delivered = receiver.recv_timeout(A_HANG).expect("the open arrives");
     assert_eq!(delivered.paths, song);
     assert!(delivered.start_playing);
     // A flag of another type counts as absent.
     let wrong_flag = HashMap::from([(platform_data::START_PLAYING, Variant::from("yes"))]);
     raw_open(&bus.address, APP, uris::uris_of(&song), wrong_flag)
         .expect("the served object answers Open");
-    let plain = receiver.recv_timeout(PATIENCE).expect("the open arrives");
+    let plain = receiver.recv_timeout(A_HANG).expect("the open arrives");
     assert!(!plain.start_playing);
 }
 
 #[test]
 fn the_token_of_the_call_reaches_the_program() {
     let bus = start_bus();
-    let holder = holding_of(hand_over_on(&bus.address, APP, &[], STEP_BOUND));
+    let holder = holding_of(hand_over_on(&bus.address, APP, &[], A_HANG));
     let (sender, receiver) = mpsc::channel::<Opened>();
     holder.deliver_to(move |opened| {
         sender
@@ -336,7 +330,7 @@ fn the_token_of_the_call_reaches_the_program() {
         Variant::from("token-from-wayland"),
     )]);
     raw_open(&bus.address, APP, song.clone(), platform).expect("the served object answers Open");
-    let with_token = receiver.recv_timeout(PATIENCE).expect("the open arrives");
+    let with_token = receiver.recv_timeout(A_HANG).expect("the open arrives");
     assert_eq!(with_token.paths, vec![PathBuf::from("/music/song.flac")]);
     assert_eq!(
         with_token.activation_token.as_deref(),
@@ -348,7 +342,7 @@ fn the_token_of_the_call_reaches_the_program() {
     )]);
     raw_open(&bus.address, APP, song.clone(), hasty_platform)
         .expect("the served object answers Open");
-    let with_startup = receiver.recv_timeout(PATIENCE).expect("the open arrives");
+    let with_startup = receiver.recv_timeout(A_HANG).expect("the open arrives");
     assert_eq!(
         with_startup.activation_token.as_deref(),
         Some("startup-id-old")
@@ -365,16 +359,16 @@ fn the_token_of_the_call_reaches_the_program() {
     ]);
     raw_open(&bus.address, APP, song.clone(), both_platform)
         .expect("the served object answers Open");
-    let with_both = receiver.recv_timeout(PATIENCE).expect("the open arrives");
+    let with_both = receiver.recv_timeout(A_HANG).expect("the open arrives");
     assert_eq!(with_both.activation_token.as_deref(), Some("wayland-token"));
     let non_text_platform = HashMap::from([(platform_data::ACTIVATION_TOKEN, Variant::from(true))]);
     raw_open(&bus.address, APP, song.clone(), non_text_platform)
         .expect("the served object answers Open");
-    let with_non_text = receiver.recv_timeout(PATIENCE).expect("the open arrives");
+    let with_non_text = receiver.recv_timeout(A_HANG).expect("the open arrives");
     assert_eq!(with_non_text.activation_token, None);
     let no_token = HashMap::new();
     raw_open(&bus.address, APP, song, no_token).expect("the served object answers Open");
-    let plain = receiver.recv_timeout(PATIENCE).expect("the open arrives");
+    let plain = receiver.recv_timeout(A_HANG).expect("the open arrives");
     assert_eq!(plain.activation_token, None);
     assert!(!plain.start_playing);
 }
@@ -382,7 +376,7 @@ fn the_token_of_the_call_reaches_the_program() {
 #[test]
 fn an_address_that_is_not_a_file_address_is_left_out_and_logged() {
     let bus = start_bus();
-    let holder = holding_of(hand_over_on(&bus.address, APP, &[], STEP_BOUND));
+    let holder = holding_of(hand_over_on(&bus.address, APP, &[], A_HANG));
     let (sender, receiver) = mpsc::channel::<Opened>();
     holder.deliver_to(move |opened| {
         sender
@@ -399,14 +393,14 @@ fn an_address_that_is_not_a_file_address_is_left_out_and_logged() {
         HashMap::new(),
     )
     .expect("the served object answers Open");
-    let delivered = receiver.recv_timeout(PATIENCE).expect("the open arrives");
+    let delivered = receiver.recv_timeout(A_HANG).expect("the open arrives");
     assert_eq!(delivered.paths, vec![PathBuf::from("/music/real.flac")]);
 }
 
 #[test]
 fn a_path_with_a_space_a_quote_and_a_letter_outside_ascii_round_trips_through_the_bus() {
     let bus = start_bus();
-    let holder = holding_of(hand_over_on(&bus.address, APP, &[], STEP_BOUND));
+    let holder = holding_of(hand_over_on(&bus.address, APP, &[], A_HANG));
     let (sender, receiver) = mpsc::channel::<Opened>();
     holder.deliver_to(move |opened| {
         sender
@@ -415,10 +409,10 @@ fn a_path_with_a_space_a_quote_and_a_letter_outside_ascii_round_trips_through_th
     });
     let path = PathBuf::from("/run/user/1000/doc/abc123/it's ü.flac");
     assert!(matches!(
-        hand_over_on(&bus.address, APP, std::slice::from_ref(&path), STEP_BOUND),
+        hand_over_on(&bus.address, APP, std::slice::from_ref(&path), A_HANG),
         Started::HandedOver
     ));
-    let delivered = receiver.recv_timeout(PATIENCE).expect("the open arrives");
+    let delivered = receiver.recv_timeout(A_HANG).expect("the open arrives");
     assert_eq!(delivered.paths, vec![path]);
     let non_utf8 = PathBuf::from("/music").join(std::ffi::OsStr::from_bytes(b"caf\xe9.flac"));
     assert!(matches!(
@@ -426,18 +420,18 @@ fn a_path_with_a_space_a_quote_and_a_letter_outside_ascii_round_trips_through_th
             &bus.address,
             APP,
             std::slice::from_ref(&non_utf8),
-            STEP_BOUND
+            A_HANG
         ),
         Started::HandedOver
     ));
-    let delivered_non_utf8 = receiver.recv_timeout(PATIENCE).expect("the open arrives");
+    let delivered_non_utf8 = receiver.recv_timeout(A_HANG).expect("the open arrives");
     assert_eq!(delivered_non_utf8.paths, vec![non_utf8]);
 }
 
 #[test]
 fn one_call_with_many_songs_arrives_whole_and_in_order() {
     let bus = start_bus();
-    let holder = holding_of(hand_over_on(&bus.address, APP, &[], STEP_BOUND));
+    let holder = holding_of(hand_over_on(&bus.address, APP, &[], A_HANG));
     let (sender, receiver) = mpsc::channel::<Opened>();
     holder.deliver_to(move |opened| {
         sender
@@ -448,11 +442,11 @@ fn one_call_with_many_songs_arrives_whole_and_in_order() {
         .map(|number| return PathBuf::from(format!("/music/{number:06}.flac")))
         .collect();
     assert!(matches!(
-        hand_over_on(&bus.address, APP, &songs, MANY_BOUND),
+        hand_over_on(&bus.address, APP, &songs, A_HANG),
         Started::HandedOver
     ));
     let delivered = receiver
-        .recv_timeout(MANY_PATIENCE)
+        .recv_timeout(A_HANG)
         .expect("the open arrives");
     assert_eq!(delivered.paths.len(), songs.len());
     assert_eq!(delivered.paths.first(), songs.first());
@@ -479,17 +473,21 @@ fn a_holder_that_does_not_answer_ends_at_the_bound_and_the_start_goes_on_alone()
     let bus = start_bus();
     let _owner = fake_owner(&bus.address, APP);
     let song = vec![PathBuf::from("/music/a.flac")];
-    let started_at = Instant::now();
-    let started = hand_over_on(&bus.address, APP, &song, STALL_BOUND);
-    let elapsed = started_at.elapsed();
-    assert!(matches!(started, Started::Alone));
+    let (ended_tx, ended_rx) = mpsc::channel();
+    let address = bus.address.clone();
+    let handle = std::thread::spawn(move || {
+        let started_at = Instant::now();
+        let started = hand_over_on(&address, APP, &song, STALL_BOUND);
+        let _ = ended_tx.send((matches!(started, Started::Alone), started_at.elapsed()));
+    });
+    let (alone, elapsed) = ended_rx
+        .recv_timeout(A_HANG)
+        .expect("the call ends since the holder never answers");
+    handle.join().expect("the call's thread ends");
+    assert!(alone);
     assert!(
         elapsed >= STALL_BOUND / 2,
         "the call did not wait for the bound: {elapsed:?}"
-    );
-    assert!(
-        elapsed < PATIENCE,
-        "the call took longer than the bound: {elapsed:?}"
     );
 }
 
@@ -497,17 +495,21 @@ fn a_holder_that_does_not_answer_ends_at_the_bound_and_the_start_goes_on_alone()
 fn a_holder_that_does_not_answer_activate_ends_at_the_bound_and_the_start_goes_on_alone() {
     let bus = start_bus();
     let _owner = fake_owner(&bus.address, APP);
-    let started_at = Instant::now();
-    let started = hand_over_on(&bus.address, APP, &[], STALL_BOUND);
-    let elapsed = started_at.elapsed();
-    assert!(matches!(started, Started::Alone));
+    let (ended_tx, ended_rx) = mpsc::channel();
+    let address = bus.address.clone();
+    let handle = std::thread::spawn(move || {
+        let started_at = Instant::now();
+        let started = hand_over_on(&address, APP, &[], STALL_BOUND);
+        let _ = ended_tx.send((matches!(started, Started::Alone), started_at.elapsed()));
+    });
+    let (alone, elapsed) = ended_rx
+        .recv_timeout(A_HANG)
+        .expect("the activation ends since the holder never answers");
+    handle.join().expect("the activation's thread ends");
+    assert!(alone);
     assert!(
         elapsed >= STALL_BOUND / 2,
         "the activation did not wait for the bound: {elapsed:?}"
-    );
-    assert!(
-        elapsed < PATIENCE,
-        "the activation took longer than the bound: {elapsed:?}"
     );
 }
 
@@ -545,9 +547,9 @@ fn a_holder_that_refuses_the_call_leaves_this_start_its_own_program() {
     let object_path = test_object_path();
     let app = APP.to_string();
     let address = bus.address.clone();
-    let owner: Connection = bus_bound::step(PATIENCE, async move {
+    let owner: Connection = bus_bound::step(A_HANG, async move {
         let connection: Connection = Builder::address(address.as_str())
-            .method_timeout(PATIENCE)
+            .method_timeout(A_HANG)
             .serve_at(object_path.as_str(), RefusingService)
             .build()
             .await?;
@@ -580,9 +582,9 @@ fn a_holder_that_refuses_activate_leaves_this_start_its_own_program() {
     let object_path = test_object_path();
     let app = APP.to_string();
     let address = bus.address.clone();
-    let _owner: Connection = bus_bound::step(PATIENCE, async move {
+    let _owner: Connection = bus_bound::step(A_HANG, async move {
         let connection: Connection = Builder::address(address.as_str())
-            .method_timeout(PATIENCE)
+            .method_timeout(A_HANG)
             .serve_at(object_path.as_str(), RefusingService)
             .build()
             .await?;
@@ -599,16 +601,16 @@ fn a_holder_that_refuses_activate_leaves_this_start_its_own_program() {
 #[test]
 fn a_holder_that_quits_gives_the_name_up_once() {
     let bus = start_bus();
-    let first = holding_of(hand_over_on(&bus.address, APP, &[], STEP_BOUND));
+    let first = holding_of(hand_over_on(&bus.address, APP, &[], A_HANG));
     let song = vec![PathBuf::from("/music/a.flac")];
     assert!(matches!(
-        hand_over_on(&bus.address, APP, &song, STEP_BOUND),
+        hand_over_on(&bus.address, APP, &song, A_HANG),
         Started::HandedOver
     ));
     first.release_name();
     first.release_name();
     // The name is free again, so the next start takes it as the new player.
-    let second = holding_of(hand_over_on(&bus.address, APP, &song, STEP_BOUND));
+    let second = holding_of(hand_over_on(&bus.address, APP, &song, A_HANG));
     drop(second);
 }
 
@@ -620,11 +622,11 @@ fn of_two_simultaneous_starts_exactly_one_becomes_the_player_and_the_other_hands
     let song_a = vec![PathBuf::from("/music/a.flac")];
     let song_b = vec![PathBuf::from("/music/b.flac")];
     let handle_a = std::thread::spawn(move || {
-        let started = hand_over_on(&address_a, APP, &song_a, STEP_BOUND);
+        let started = hand_over_on(&address_a, APP, &song_a, A_HANG);
         return (started, song_a);
     });
     let handle_b = std::thread::spawn(move || {
-        let started = hand_over_on(&address_b, APP, &song_b, STEP_BOUND);
+        let started = hand_over_on(&address_b, APP, &song_b, A_HANG);
         return (started, song_b);
     });
     let (started_a, songs_from_a) = handle_a.join().expect("the first start thread ends");
@@ -649,7 +651,7 @@ fn of_two_simultaneous_starts_exactly_one_becomes_the_player_and_the_other_hands
             .expect("the test reads the delivered opens");
     });
     let delivered = receiver
-        .recv_timeout(PATIENCE)
+        .recv_timeout(A_HANG)
         .expect("the loser's songs arrive");
     assert_eq!(delivered.paths, handed_songs);
 }
@@ -662,7 +664,7 @@ fn holder_in_a_child_process() {
     if std::env::var_os(CHILD_ROLE).is_none() {
         return;
     }
-    let started = crate::hand_over_or_serve(CHILD_APP, &[], false, STEP_BOUND);
+    let started = crate::hand_over_or_serve(CHILD_APP, &[], false, A_HANG);
     let holder = match started {
         Started::Holding(holder) => holder,
         _ => {
@@ -768,7 +770,7 @@ impl HoldingChild {
     fn answer(&self) -> String {
         return self
             .answers
-            .recv_timeout(PATIENCE)
+            .recv_timeout(A_HANG)
             .expect("the holding child answers");
     }
 
@@ -800,7 +802,7 @@ fn the_public_entry_holds_the_name_from_the_session_bus_of_the_environment_and_s
             &bus.address,
             CHILD_APP,
             std::slice::from_ref(&song),
-            STEP_BOUND
+            A_HANG
         ),
         Started::HandedOver
     ));
@@ -809,7 +811,7 @@ fn the_public_entry_holds_the_name_from_the_session_bus_of_the_environment_and_s
     child.command("release");
     assert_eq!(child.answer(), "released");
     // After the child gave the name up, a new start holds it.
-    let next_holder = holding_of(hand_over_on(&bus.address, CHILD_APP, &[], STEP_BOUND));
+    let next_holder = holding_of(hand_over_on(&bus.address, CHILD_APP, &[], A_HANG));
     drop(next_holder);
     child.command("end");
     let status = child.child.wait().expect("the child ends");

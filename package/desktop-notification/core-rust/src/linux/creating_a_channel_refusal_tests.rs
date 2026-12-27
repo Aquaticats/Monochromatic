@@ -4,6 +4,7 @@
 //! leaves half of anything or stops the notification.
 
 use std::os::unix::fs::PermissionsExt;
+use std::sync::mpsc;
 use std::path::{
     Path,
     PathBuf,
@@ -19,6 +20,10 @@ use crate::linux::config_lock::ConfigLock;
 use crate::linux::recording_server::{
     Arrived,
     PrivateBus,
+};
+use crate::time_limits_for_tests::{
+    A_HANG,
+    hold_to_the_limit,
 };
 use crate::what_every_system_shares::notice::{
     Channel,
@@ -100,19 +105,26 @@ fn a_lock_another_writer_holds_is_waited_for_no_longer_than_the_longest_wait() {
     let (held, path) = lock_as_kconfig_takes_it(&person);
     let longest_wait = Duration::from_secs(1);
 
-    let began = Instant::now();
-    post(
-        &bus,
-        ChannelFolders {
-            longest_wait,
-            ..person.folders()
-        },
-        &channel,
-    );
-    let took = began.elapsed();
+    let folders = ChannelFolders {
+        longest_wait,
+        ..person.folders()
+    };
+    let waiting_channel = channel.clone();
+    let (ended_sender, ended) = mpsc::channel();
+    let handle = std::thread::spawn(move || {
+        let began = Instant::now();
+        post(&bus, folders, &waiting_channel);
+        let took = began.elapsed();
+        let _ = ended_sender.send(took);
+        return bus;
+    });
+    let took = ended
+        .recv_timeout(A_HANG)
+        .expect("the post ends at the longest wait while another writer holds the lock");
+    let bus = handle.join().expect("the post's thread ends");
 
     assert!(took >= longest_wait, "{took:?}");
-    assert!(took < longest_wait * 10, "{took:?}");
+    hold_to_the_limit(took, longest_wait * 10, "a post waiting for another writer's lock");
     assert!(
         no_channel_file_or_leftover(&person),
         "without its switch the channel does not exist yet"
@@ -191,7 +203,7 @@ fn kde_waits_for_the_lock_the_crate_takes() {
 
     let lock = ConfigLock::take(
         &person.folder().join("config/plasmanotifyrc"),
-        Instant::now() + PATIENT,
+        Instant::now() + A_HANG,
     )
     .expect("the lock is free");
     let held = person.switches();
@@ -293,7 +305,11 @@ fn a_channel_that_is_there_adds_little_to_a_post() {
 
     let (without, with) = (median(times_without), median(times_with));
     println!("median of 40 turns: without a channel {without:?}, with one that is there {with:?}");
-    assert!(with < without * 3, "without {without:?}, with {with:?}");
+    hold_to_the_limit(
+        with,
+        without * 3,
+        "a post with a channel that is there against one without",
+    );
     let seen = arrivals.lock().expect("the arrivals lock");
     assert!(
         !seen.contains(&Arrived::ServerInformationAsked),

@@ -11,22 +11,24 @@
 
 use std::io::BufRead;
 use std::io::BufReader;
-use std::io::Read;
 use std::io::Write;
 use std::process::Child;
 use std::process::ChildStdin;
 use std::process::Command;
 use std::process::Stdio;
+use std::sync::Arc;
+use std::sync::Mutex;
 use std::sync::mpsc;
 use std::sync::mpsc::Receiver;
 use std::time::Duration;
+use std::time::Instant;
+
+use crate::time_limits_for_tests::A_HANG;
 
 use crate::Identity;
 use crate::MediaControlsThread;
 use crate::NowPlaying;
 
-/// How long a test waits for the child before it fails.
-pub(crate) const PATIENCE: Duration = Duration::from_secs(10);
 /// The variable that says a process is such a child.
 const ROLE: &str = "MEDIA_CONTROLS_TEST_CHILD";
 /// What starts each answer of the child.
@@ -88,6 +90,8 @@ pub(crate) struct Player {
     child: Child,
     commands: ChildStdin,
     answers: Receiver<String>,
+    complaints: Arc<Mutex<String>>,
+    stderr_reader: Option<std::thread::JoinHandle<()>>,
 }
 
 impl Player {
@@ -126,10 +130,26 @@ impl Player {
                 }
             }
         });
+        let complaints: Arc<Mutex<String>> = Arc::new(Mutex::new(String::new()));
+        let collected = Arc::clone(&complaints);
+        let stderr = child.stderr.take().expect("the child's stderr is piped");
+        let stderr_reader = std::thread::spawn(move || {
+            for line in BufReader::new(stderr).lines() {
+                let Ok(text) = line else {
+                    return;
+                };
+                if let Ok(mut written) = collected.lock() {
+                    written.push_str(&text);
+                    written.push('\n');
+                }
+            }
+        });
         return Player {
             child,
             commands,
             answers,
+            complaints,
+            stderr_reader: Some(stderr_reader),
         };
     }
 
@@ -166,8 +186,28 @@ impl Player {
     pub(crate) fn answer(&self) -> String {
         return self
             .answers
-            .recv_timeout(PATIENCE)
+            .recv_timeout(A_HANG)
             .expect("the player answers");
+    }
+
+    /// Waits until the child's stderr holds `wanted`.
+    pub(crate) fn wait_for_complaint(
+        &self,
+        wanted: &str,
+    ) {
+        let deadline = Instant::now() + A_HANG;
+        loop {
+            if let Ok(written) = self.complaints.lock()
+                && written.contains(wanted)
+            {
+                return;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "the child never wrote {wanted:?}"
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
     }
 
     /// Whether the player still answers.
@@ -179,14 +219,15 @@ impl Player {
     /// Ends the player and returns what it wrote to stderr.
     pub(crate) fn end(mut self) -> String {
         self.command("end");
-        let mut complaints = String::new();
-        self.child
-            .stderr
-            .take()
-            .expect("the child's stderr is piped")
-            .read_to_string(&mut complaints)
-            .expect("the child's stderr is text");
         let status = self.child.wait().expect("the child ends");
+        if let Some(reader) = self.stderr_reader.take() {
+            reader.join().expect("the stderr reader ends");
+        }
+        let complaints = self
+            .complaints
+            .lock()
+            .expect("the stderr text lock is not poisoned")
+            .clone();
         assert!(
             status.success(),
             "the player ended with {status}: {complaints}"
@@ -200,5 +241,8 @@ impl Drop for Player {
         // Both fail when the player already ended, which is what is wanted.
         let _ = self.child.kill();
         let _ = self.child.wait();
+        if let Some(reader) = self.stderr_reader.take() {
+            let _ = reader.join();
+        }
     }
 }
