@@ -490,8 +490,11 @@ export function reportOf({
       input,
       id: check.id,
     },);
-    if ((!shards.present)
-      || (shards.value.length === 0)) {
+    /**
+     The shard numbers this matrix names, or none when the plan wrote no matrix for the check.
+     */
+    const shardList = shards.present ? shards.value : [];
+    if (shardList.length === 0) {
       return {
         ...named,
         verdict: 'failed',
@@ -505,7 +508,7 @@ export function reportOf({
       input,
       check,
     },);
-    for (const shard of shards.value) {
+    for (const shard of shardList) {
       /**
        What this leg reported, or an empty string when it wrote none.
        */
