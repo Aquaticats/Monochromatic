@@ -6,10 +6,12 @@
 
 /// Import the public API under test.
 use super::*;
-/// Import the simple invented file builders.
-use crate::invented_file_builders::*;
 /// Import the container file builders.
 use crate::invented_container_builders::*;
+/// Import the counted media source under test.
+use crate::invented_file_builders::CountingSource;
+/// Import the simple invented file builders.
+use crate::invented_file_builders::*;
 /// Import the cursor that holds the invented bytes.
 use std::io::Cursor;
 /// Import the byte counter and shared counter for the read-once test.
@@ -19,8 +21,6 @@ use std::sync::atomic::{
     AtomicUsize,
     Ordering,
 };
-/// Import the counted media source under test.
-use crate::invented_file_builders::CountingSource;
 
 /// FLAC Vorbis comments,
 /// picture and sound rows come from the invented file.
@@ -41,18 +41,42 @@ fn flac_reads_vorbis_comments_picture_and_sound() {
     let file = flac_file(&comments, true);
     let facts = read_facts(Box::new(Cursor::new(file)), Some("flac")).expect("flac reads");
     let groups = ordered_groups(Some(&facts), &app_for_tests());
-    assert_eq!(find_row(&groups, "", "Title").map(row_text), Some("Flac Song"));
-    assert_eq!(find_row(&groups, "", "Track").map(row_text), Some("4 of 12"));
-    assert_eq!(find_row(&groups, "Sound", "Format").map(row_text), Some("FLAC, 16-bit"));
-    assert_eq!(find_row(&groups, "Sound", "Sample rate").map(row_text), Some("48,000 Hz"));
-    assert_eq!(find_row(&groups, "Sound", "Channels").map(row_text), Some("2 (stereo)"));
-    assert_eq!(find_row(&groups, "Sound", "Duration").map(row_text), Some("0:02"));
-    assert_eq!(find_row(&groups, "File", "Encoder").map(row_text), Some("Test Enc"));
+    assert_eq!(
+        find_row(&groups, "", "Title").map(row_text),
+        Some("Flac Song")
+    );
+    assert_eq!(
+        find_row(&groups, "", "Track").map(row_text),
+        Some("4 of 12")
+    );
+    assert_eq!(
+        find_row(&groups, "Sound", "Format").map(row_text),
+        Some("FLAC, 16-bit")
+    );
+    assert_eq!(
+        find_row(&groups, "Sound", "Sample rate").map(row_text),
+        Some("48,000 Hz")
+    );
+    assert_eq!(
+        find_row(&groups, "Sound", "Channels").map(row_text),
+        Some("2 (stereo)")
+    );
+    assert_eq!(
+        find_row(&groups, "Sound", "Duration").map(row_text),
+        Some("0:02")
+    );
+    assert_eq!(
+        find_row(&groups, "File", "Encoder").map(row_text),
+        Some("Test Enc")
+    );
     assert_eq!(
         find_row(&groups, "File", "Picture").map(row_text),
         Some("Front cover, JPEG, 1000 × 1000, 0.3 KB")
     );
-    assert_eq!(find_row(&groups, "Other tags", "CUSTOMTAG").map(row_text), Some("Raw Value"));
+    assert_eq!(
+        find_row(&groups, "Other tags", "CUSTOMTAG").map(row_text),
+        Some("Raw Value")
+    );
 }
 
 /// WAV RIFF INFO tags and PCM sound facts come from the invented file.
@@ -68,14 +92,35 @@ fn wav_reads_riff_info_tags() {
     ]);
     let facts = read_facts(Box::new(Cursor::new(file)), Some("wav")).expect("wav reads");
     let groups = ordered_groups(Some(&facts), &app_for_tests());
-    assert_eq!(find_row(&groups, "", "Title").map(row_text), Some("Wav Song"));
-    assert_eq!(find_row(&groups, "", "Artist").map(row_text), Some("Wav Artist"));
-    assert_eq!(find_row(&groups, "", "Album").map(row_text), Some("Wav Album"));
+    assert_eq!(
+        find_row(&groups, "", "Title").map(row_text),
+        Some("Wav Song")
+    );
+    assert_eq!(
+        find_row(&groups, "", "Artist").map(row_text),
+        Some("Wav Artist")
+    );
+    assert_eq!(
+        find_row(&groups, "", "Album").map(row_text),
+        Some("Wav Album")
+    );
     assert_eq!(find_row(&groups, "", "Genre").map(row_text), Some("Jazz"));
-    assert_eq!(find_row(&groups, "Sound", "Format").map(row_text), Some("WAV, 16-bit"));
-    assert_eq!(find_row(&groups, "Sound", "Sample rate").map(row_text), Some("44,100 Hz"));
-    assert_eq!(find_row(&groups, "File", "Encoder").map(row_text), Some("Wav Enc"));
-    assert_eq!(find_row(&groups, "Comments and lyrics", "Comment").map(row_text), Some("Hello"));
+    assert_eq!(
+        find_row(&groups, "Sound", "Format").map(row_text),
+        Some("WAV, 16-bit")
+    );
+    assert_eq!(
+        find_row(&groups, "Sound", "Sample rate").map(row_text),
+        Some("44,100 Hz")
+    );
+    assert_eq!(
+        find_row(&groups, "File", "Encoder").map(row_text),
+        Some("Wav Enc")
+    );
+    assert_eq!(
+        find_row(&groups, "Comments and lyrics", "Comment").map(row_text),
+        Some("Hello")
+    );
 }
 
 /// MP3 ID3v2,
@@ -95,16 +140,48 @@ fn mp3_reads_id3v2_id3v1_and_ape() {
         ("CUSTOM_APE", "Ape Value"),
         ("ReplayGain_Track_Gain", "-6.0 dB"),
     ]));
-    file.extend_from_slice(&id3v1_tag("Mp3 Song Cut", "Mp3 Artist Cut", "Mp3 Album", "2020", 4));
+    file.extend_from_slice(&id3v1_tag(
+        "Mp3 Song Cut",
+        "Mp3 Artist Cut",
+        "Mp3 Album",
+        "2020",
+        4,
+    ));
     let facts = read_facts(Box::new(Cursor::new(file)), Some("mp3")).expect("mp3 reads");
     let groups = ordered_groups(Some(&facts), &app_for_tests());
-    assert_eq!(find_row(&groups, "", "Title").map(row_text), Some("Mp3 Song"));
-    assert_eq!(find_row(&groups, "", "Artist").map(row_text), Some("Mp3 Artist"));
-    assert_eq!(find_row(&groups, "", "Album").map(row_text), Some("Mp3 Album"));
-    assert_eq!(find_row(&groups, "", "Track").map(row_text), Some("4 of 12"));
-    assert_eq!(find_row(&groups, "Sound", "Format").map(row_text), Some("MP3"));
-    assert_eq!(find_row(&groups, "Levels written in the file", "ReplayGain track gain").map(row_text), Some("-6.0 dB"));
-    assert_eq!(find_row(&groups, "Other tags", "CUSTOM_APE").map(row_text), Some("Ape Value"));
+    assert_eq!(
+        find_row(&groups, "", "Title").map(row_text),
+        Some("Mp3 Song")
+    );
+    assert_eq!(
+        find_row(&groups, "", "Artist").map(row_text),
+        Some("Mp3 Artist")
+    );
+    assert_eq!(
+        find_row(&groups, "", "Album").map(row_text),
+        Some("Mp3 Album")
+    );
+    assert_eq!(
+        find_row(&groups, "", "Track").map(row_text),
+        Some("4 of 12")
+    );
+    assert_eq!(
+        find_row(&groups, "Sound", "Format").map(row_text),
+        Some("MP3")
+    );
+    assert_eq!(
+        find_row(
+            &groups,
+            "Levels written in the file",
+            "ReplayGain track gain"
+        )
+        .map(row_text),
+        Some("-6.0 dB")
+    );
+    assert_eq!(
+        find_row(&groups, "Other tags", "CUSTOM_APE").map(row_text),
+        Some("Ape Value")
+    );
 }
 
 /// MP4 iTunes metadata reads through the invented atom tree.
@@ -112,12 +189,30 @@ fn mp3_reads_id3v2_id3v1_and_ape() {
 fn mp4_reads_itunes_tags() {
     let facts = read_facts(Box::new(Cursor::new(mp4_file())), Some("mp4")).expect("mp4 reads");
     let groups = ordered_groups(Some(&facts), &app_for_tests());
-    assert_eq!(find_row(&groups, "", "Title").map(row_text), Some("Mp4 Song"));
-    assert_eq!(find_row(&groups, "", "Artist").map(row_text), Some("Mp4 Artist"));
-    assert_eq!(find_row(&groups, "", "Album").map(row_text), Some("Mp4 Album"));
-    assert_eq!(find_row(&groups, "", "Track").map(row_text), Some("4 of 12"));
-    assert_eq!(find_row(&groups, "", "Date").map(row_text), Some("2021-02-03"));
-    assert_eq!(find_row(&groups, "Sound", "Format").map(row_text), Some("MP4"));
+    assert_eq!(
+        find_row(&groups, "", "Title").map(row_text),
+        Some("Mp4 Song")
+    );
+    assert_eq!(
+        find_row(&groups, "", "Artist").map(row_text),
+        Some("Mp4 Artist")
+    );
+    assert_eq!(
+        find_row(&groups, "", "Album").map(row_text),
+        Some("Mp4 Album")
+    );
+    assert_eq!(
+        find_row(&groups, "", "Track").map(row_text),
+        Some("4 of 12")
+    );
+    assert_eq!(
+        find_row(&groups, "", "Date").map(row_text),
+        Some("2021-02-03")
+    );
+    assert_eq!(
+        find_row(&groups, "Sound", "Format").map(row_text),
+        Some("MP4")
+    );
 }
 
 /// Matroska SimpleTag metadata reads through the invented EBML tree.
@@ -125,10 +220,22 @@ fn mp4_reads_itunes_tags() {
 fn mkv_reads_matroska_tags() {
     let facts = read_facts(Box::new(Cursor::new(mkv_file())), Some("mkv")).expect("mkv reads");
     let groups = ordered_groups(Some(&facts), &app_for_tests());
-    assert_eq!(find_row(&groups, "", "Title").map(row_text), Some("Mkv Song"));
-    assert_eq!(find_row(&groups, "", "Artist").map(row_text), Some("Mkv Artist"));
-    assert_eq!(find_row(&groups, "Sound", "Sample rate").map(row_text), Some("48,000 Hz"));
-    assert_eq!(find_row(&groups, "Sound", "Channels").map(row_text), Some("2 (stereo)"));
+    assert_eq!(
+        find_row(&groups, "", "Title").map(row_text),
+        Some("Mkv Song")
+    );
+    assert_eq!(
+        find_row(&groups, "", "Artist").map(row_text),
+        Some("Mkv Artist")
+    );
+    assert_eq!(
+        find_row(&groups, "Sound", "Sample rate").map(row_text),
+        Some("48,000 Hz")
+    );
+    assert_eq!(
+        find_row(&groups, "Sound", "Channels").map(row_text),
+        Some("2 (stereo)")
+    );
 }
 
 /// Reading a header reads far less than a large file on disk.
@@ -155,8 +262,14 @@ fn a_very_long_tag_is_left_out() {
     let file = flac_file(&[long_value, "TITLE=Still Here".to_string()], false);
     let facts = read_facts(Box::new(Cursor::new(file)), Some("flac")).expect("flac reads");
     let groups = ordered_groups(Some(&facts), &app_for_tests());
-    assert_eq!(find_row(&groups, "", "Title").map(row_text), Some("Still Here"));
-    assert_eq!(find_row(&groups, "Comments and lyrics", "Comment").map(row_text), None);
+    assert_eq!(
+        find_row(&groups, "", "Title").map(row_text),
+        Some("Still Here")
+    );
+    assert_eq!(
+        find_row(&groups, "Comments and lyrics", "Comment").map(row_text),
+        None
+    );
 }
 
 /// A known-by-the-app value set for file tests.
@@ -172,7 +285,11 @@ fn app_for_tests() -> KnownByTheApp {
 }
 
 /// Finds one row among all groups by heading and label.
-fn find_row<'a>(groups: &'a [FactGroup], heading: &str, label: &str) -> Option<&'a FactRow> {
+fn find_row<'a>(
+    groups: &'a [FactGroup],
+    heading: &str,
+    label: &str,
+) -> Option<&'a FactRow> {
     let mut group_index = 0;
     while group_index < groups.len() {
         let group = &groups[group_index];

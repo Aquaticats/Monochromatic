@@ -51,7 +51,10 @@ pub(crate) fn format_time(secs: f64) -> String {
 }
 
 /// Writes the average bit rate in kbps from bytes and seconds.
-pub(crate) fn average_bit_rate(bytes: u64, seconds: f64) -> Option<String> {
+pub(crate) fn average_bit_rate(
+    bytes: u64,
+    seconds: f64,
+) -> Option<String> {
     if !seconds.is_finite() || seconds <= 0.0 {
         return None;
     }
@@ -88,7 +91,10 @@ pub(crate) fn frequency_text(rate: u32) -> String {
 }
 
 /// Writes a bit depth phrase for codecs that have one.
-pub(crate) fn bit_depth_text(bits: u32, is_float: bool) -> String {
+pub(crate) fn bit_depth_text(
+    bits: u32,
+    is_float: bool,
+) -> String {
     if is_float {
         return format!("{bits}-bit float");
     }
@@ -184,14 +190,22 @@ fn yes_or_no(value: bool) -> String {
 }
 
 /// Names a container and codec as people know them.
-pub(crate) fn format_display_name(container_short: &str, codec_name: Option<&str>) -> String {
+pub(crate) fn format_display_name(
+    container_short: &str,
+    codec_name: Option<&str>,
+) -> String {
     let container = container_name(container_short);
     let codec = codec_name.filter(|name| {
         return !name.is_empty();
     });
     return match codec {
         Some(name) if name.eq_ignore_ascii_case(&container) => container,
-        Some(_) if matches!(container_short, "wave" | "wav" | "aiff" | "flac" | "mp1" | "mp2" | "mp3") => {
+        Some(_)
+            if matches!(
+                container_short,
+                "wave" | "wav" | "aiff" | "flac" | "mp1" | "mp2" | "mp3"
+            ) =>
+        {
             container
         }
         Some(name) if container_short == "ogg" && matches!(name, "Opus" | "Vorbis") => {

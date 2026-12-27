@@ -5,14 +5,6 @@
 use super::*;
 /// Import the FLAC builder for the thousand-tag file.
 use crate::invented_file_builders::flac_file;
-/// Import the cursor that holds the invented file.
-use std::io::Cursor;
-/// Import the time span.
-use std::time::Duration;
-/// Import the clock.
-use std::time::Instant;
-/// Import the compiler hint that keeps an answer alive.
-use std::hint::black_box;
 /// Import the comparison and its rounds.
 use monochromatic_speed_comparison_in_turns::comparing_two_programs::{
     Rounds,
@@ -25,6 +17,14 @@ use monochromatic_speed_comparison_in_turns::judging_the_turns::{
     Bounds,
     Figure,
 };
+/// Import the compiler hint that keeps an answer alive.
+use std::hint::black_box;
+/// Import the cursor that holds the invented file.
+use std::io::Cursor;
+/// Import the time span.
+use std::time::Duration;
+/// Import the clock.
+use std::time::Instant;
 
 /// How many tags the speed fixture holds.
 const THOUSAND_TAGS: usize = 1000;
@@ -74,7 +74,10 @@ struct TagArms {
 /// Timing each arm of the thousand-tag comparison.
 impl TimeASide for TagArms {
     /// Times the subject's full row building or the control's facts read.
-    fn time(&mut self, side: Side) -> Duration {
+    fn time(
+        &mut self,
+        side: Side,
+    ) -> Duration {
         let started = Instant::now();
         let source = Box::new(Cursor::new(self.file.clone()));
         let facts = read_facts(source, Some("flac")).expect("the thousand-tag file reads");
