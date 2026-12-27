@@ -903,6 +903,11 @@ From the client's own `WAYLAND_DEBUG` protocol log it requires that the first fr
 the configure within 100 ms (a callback left for the next tick comes about 350 ms later),
 that the callbacks come together in one burst,
 and that no request is answered twice.
+The log's line timestamps are read in libwayland 1.26's `[HH:MM:SS.microseconds]` form
+and in the older `[seconds.milliseconds]` form,
+whose seconds field is padded to seven digits
+and so can follow the opening bracket with spaces;
+ANSI color escapes around a line are ignored.
 It also requires that the first frame recorded after each command has the new size
 and the client's drawing at the right edge.
 It prints the directory holding its evidence and the client's protocol log.
