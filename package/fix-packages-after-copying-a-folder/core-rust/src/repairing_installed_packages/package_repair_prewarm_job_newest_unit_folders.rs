@@ -188,12 +188,18 @@ fn version_of_a_unit(
             continue;
         }
         let first_line: &str = head.lines().next().unwrap_or("");
-        for token in first_line.split_whitespace() {
+        let Some((_, sources)) = first_line.split_once(':') else {
+            continue;
+        };
+        for token in sources.split_whitespace() {
             for component in token.split('/') {
                 let Some(rest) = component.strip_prefix(prefix.as_str()) else {
                     continue;
                 };
-                let starts_numeric: bool = rest.chars().next().is_some_and(|c| c.is_ascii_digit());
+                let starts_numeric: bool = rest
+                    .chars()
+                    .next()
+                    .is_some_and(|c| return c.is_ascii_digit());
                 if starts_numeric {
                     return Some(String::from(rest));
                 }
@@ -215,16 +221,16 @@ fn version_of_a_unit(
 /// ```
 fn newest_time_of_a_unit(hash_directory: &Path) -> SystemTime {
     let mut newest: SystemTime = std::fs::metadata(hash_directory)
-        .and_then(|meta| meta.modified())
+        .and_then(|meta| return meta.modified())
         .unwrap_or(UNIX_EPOCH);
     let Ok(listing) = std::fs::read_dir(hash_directory.join(FINGERPRINT)) else {
         return newest;
     };
     for item in listing.flatten() {
-        if let Ok(time) = item.metadata().and_then(|meta| meta.modified()) {
-            if time > newest {
-                newest = time;
-            }
+        if let Ok(time) = item.metadata().and_then(|meta| return meta.modified())
+            && time > newest
+        {
+            newest = time;
         }
     }
     return newest;
@@ -281,13 +287,13 @@ pub fn stale_unit_folders(
                 };
                 let relative: PathBuf = build_relative.join(&package).join(&hash);
                 let version: Option<String> = version_of_a_unit(hash_path.as_path(), &package);
-                if lock.has_lock {
-                    if let Some(found) = version.as_ref() {
-                        let pair: String = format!("{package}\0{found}");
-                        if !lock.versions.contains(&pair) {
-                            stale.insert(relative);
-                            continue;
-                        }
+                if lock.has_lock
+                    && let Some(found) = version.as_ref()
+                {
+                    let pair: String = format!("{package}\0{found}");
+                    if !lock.versions.contains(&pair) {
+                        stale.insert(relative);
+                        continue;
                     }
                 }
                 let role: String = unit_role(hash_path.as_path());
@@ -307,7 +313,7 @@ pub fn stale_unit_folders(
                     Some(_) => {
                         let old_relative = newest
                             .insert(key, (time, relative.clone()))
-                            .map(|(_, found)| found);
+                            .map(|(_, found)| return found);
                         if let Some(old) = old_relative {
                             stale.insert(old);
                         }

@@ -339,7 +339,7 @@ pub(crate) async fn prewarm_awaiting_with(
     // so a failure naming an absent file returns to the queue rather than staying a failed record nothing scans.
     if failures
         .iter()
-        .all(|reason| reason.contains("No such file or directory"))
+        .all(|reason| return reason.contains("No such file or directory"))
     {
         return Verdict::Retry(first_failure.clone());
     }

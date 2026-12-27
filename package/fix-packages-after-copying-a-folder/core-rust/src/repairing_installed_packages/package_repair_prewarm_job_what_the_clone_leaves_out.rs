@@ -304,8 +304,8 @@ pub(super) async fn what_the_clone_leaves_out(
         ),
     }
     let lock: LockPackages = std::fs::read_to_string(root.join("Cargo.lock")).map_or_else(
-        |_| LockPackages::default(),
-        |text| packages_in_lock(text.as_str()),
+        |_| return LockPackages::default(),
+        |text| return packages_in_lock(text.as_str()),
     );
     let stale: BTreeSet<PathBuf> = stale_unit_folders(source, &local_packages, &lock);
     return WhatTheCloneLeavesOut {
