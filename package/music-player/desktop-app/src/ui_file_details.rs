@@ -50,12 +50,12 @@ mod cells;
 /// The Slint font-context measure (`src/ui_file_details_measure.rs`).
 #[path = "ui_file_details_measure.rs"]
 mod measure;
-/// The pure text and app-known values (`src/ui_file_details_text.rs`).
-#[path = "ui_file_details_text.rs"]
-mod text;
 /// The long-text row splitting (`src/ui_file_details_split.rs`).
 #[path = "ui_file_details_split.rs"]
 mod split;
+/// The pure text and app-known values (`src/ui_file_details_text.rs`).
+#[path = "ui_file_details_text.rs"]
+mod text;
 /// The row value updates (`src/ui_file_details_updates.rs`).
 #[path = "ui_file_details_updates.rs"]
 mod updates;
