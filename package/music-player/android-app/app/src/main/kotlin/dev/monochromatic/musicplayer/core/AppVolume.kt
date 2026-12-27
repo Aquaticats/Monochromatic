@@ -123,7 +123,7 @@ fun appVolumePercentForSlider(rawPercent: Float, trackWidthDp: Float, endZoneDp:
 //   return (endZone + percent / 100 * (width - 2 * endZone)) / width * 100;
 // };
 // ```
-/** Returns the 0..100 slider position for a whole [percent] on a track [trackWidthDp] wide with [endZoneDp] at each end. */
+/** Returns the 0..100 slider position for a whole [percent] on a track [trackWidthDp] wide, [endZoneDp] at each end. */
 internal fun appVolumeSliderPositionForPercent(percent: Int, trackWidthDp: Float, endZoneDp: Float): Float {
     /** Percentage inside its range. */
     val clamped: Int = percent.coerceIn(0, FULL_APP_VOLUME_PERCENT)
