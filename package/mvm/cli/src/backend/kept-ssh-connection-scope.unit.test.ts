@@ -95,14 +95,24 @@ await describe({
           folder: folder.path,
           log,
         },);
-        const environment = { PATH: path, };
-        for (let call = 0; call < 5; call += 1) {
-          // oxlint-disable-next-line no-await-in-loop -- calls follow one another to count the starts
-          expect(await ownScopeWords({
-            environment,
-            unitPrefix: 'mvm-host-ssh',
-          },),).toContain('--scope',);
-        }
+        /**
+         The same question each time, as calls of one process ask it.
+         */
+        const question = {
+          environment: { PATH: path, },
+          unitPrefix: 'mvm-host-ssh',
+        };
+        expect(await ownScopeWords(question,),).toContain('--scope',);
+        expect(await ownScopeWords(question,),).toContain('--scope',);
+        /**
+         Answers of calls that ask side by side.
+         */
+        const [left, right,] = await Promise.all([
+          ownScopeWords(question,),
+          ownScopeWords(question,),
+        ],);
+        expect(left,).toContain('--scope',);
+        expect(right,).toContain('--scope',);
         const lines = (await readFile(log, 'utf8',))
           .split('\n',);
         expect(lines.filter(function scopeWord(line,) {
