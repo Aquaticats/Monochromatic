@@ -63,13 +63,13 @@ fn only_the_four_rebuild_fields_make_an_older_result_unusable() {
     new.rustc = 1;
     new.deps = serde_json::from_str("[[1]]").expect("the deps JSON");
     assert!(unusable_beside_newest(&old, &new));
-    new.deps = serde_json::json!([]);
+    new.deps = serde_json::Value::Array(Vec::new());
     new.config = 3;
     assert!(unusable_beside_newest(&old, &new));
     new.config = 2;
     new.rustflags = serde_json::from_str("[\"--cfg=x\"]").expect("the rustflags JSON");
     assert!(unusable_beside_newest(&old, &new));
-    new.rustflags = serde_json::json!([]);
+    new.rustflags = serde_json::Value::Array(Vec::new());
     new.identity = String::from("other");
     assert!(!unusable_beside_newest(&old, &new));
 }
