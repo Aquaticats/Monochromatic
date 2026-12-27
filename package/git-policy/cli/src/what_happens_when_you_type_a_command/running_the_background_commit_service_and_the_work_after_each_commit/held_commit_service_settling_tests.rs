@@ -277,3 +277,90 @@ fn the_walk_over_open_batches_releases_the_push_of_a_commit_it_lands() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A service killed after the held record went and before the push was released
+///  leaves the push held;
+///  the next look releases it and wakes the service.
+/// Why:
+///  The branch holds the commit,
+///  so the push owes it;
+///  the record the settlement forgot must not be the only thing that could release it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// killAt('held-after-forget'); service.look(); service.look(); expect(isPending(push)).toBe(true)
+/// ```
+#[test]
+fn a_push_left_held_after_the_record_went_is_released_by_the_next_look() {
+    let (root, repo, context) = world("held-service-push-after-forget");
+    let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
+    let held: Held = hold_a_commit(&context, repo.as_path(), 1, FIRST, HELD_ONE, "held one");
+    std::fs::write(lock.as_path(), "").expect("the lock");
+    let (work_dir, push) = hold_push_of(&held);
+    let (sender, mut receiver): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
+        tokio::sync::mpsc::unbounded_channel();
+    let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let mut counted: bool = false;
+    let mut service: HeldService = HeldService::at_start(&[]);
+    let waiting: HeldWait = service.look(
+        &context,
+        None,
+        Some(repo.join(".git").as_path()),
+        &sender,
+        &busy,
+        &mut counted,
+    );
+    assert!(waiting.has_waiting, "the held commit waits for the lock");
+    hooks::set(
+        "held-after-forget",
+        std::rc::Rc::new(|| panic!("the service ended after forgetting the record")),
+    );
+    std::fs::remove_file(lock.as_path()).expect("the lock goes");
+    let killed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        return service.look(
+            &context,
+            None,
+            Some(repo.join(".git").as_path()),
+            &sender,
+            &busy,
+            &mut counted,
+        );
+    }));
+    hooks::clear();
+    assert!(
+        killed.is_err(),
+        "the look ended after the record was forgotten"
+    );
+    assert_eq!(
+        subjects(repo.as_path()),
+        "base\nheld one",
+        "the held commit landed before the record went"
+    );
+    assert!(
+        !crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::path_of(repo.join(".git").as_path(), held.seq).exists(),
+        "the held record is gone"
+    );
+    assert!(
+        !is_pending(work_dir.as_path(), &push),
+        "the push record is still held after the kill"
+    );
+    let next: HeldWait = service.look(
+        &context,
+        None,
+        Some(repo.join(".git").as_path()),
+        &sender,
+        &busy,
+        &mut counted,
+    );
+    assert!(!next.has_held, "no held record stands now");
+    assert!(
+        is_pending(work_dir.as_path(), &push),
+        "the next look releases the held push"
+    );
+    let queued: Wake = receiver
+        .try_recv()
+        .expect("the next look wakes the service for the released push");
+    assert_eq!(queued.0, held.git_dir);
+    remove(root.as_path());
+}

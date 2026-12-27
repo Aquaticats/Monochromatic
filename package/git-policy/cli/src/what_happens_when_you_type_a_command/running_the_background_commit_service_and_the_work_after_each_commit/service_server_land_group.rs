@@ -160,6 +160,49 @@ pub(crate) fn land_group(
     let settling: Instant = Instant::now();
     let _settled = settle_open_batches(context, instance, own_git_dir);
     let settle: Duration = settling.elapsed();
+    // A request whose identity an open batch with a held record already names is answered with that record's held answer:
+    //  its commit is made and kept, and holding it a second time would land a second commit whose change the tip already holds.
+    let mut held_again: Vec<Queued> = Vec::new();
+    let mut held_details: Vec<(String, String)> = Vec::new();
+    let mut landable: Vec<Queued> = Vec::new();
+    for queued in fresh {
+        if let Some((held, commit)) = crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::service_commit_looking_for_what_landed::a_held_record_of(
+            context.journal.as_path(),
+            queued.0.git_dir.as_path(),
+            queued.0.id.as_str(),
+        ) {
+            let short: String = crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::landed_summary::short_name(
+                &context.git,
+                held.repository.as_path(),
+                &held.common_dir.join("objects"),
+                None,
+                commit.as_str(),
+            );
+            let words: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::answer(
+                &held,
+                short.as_str(),
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(held.git_dir.as_path()).0.len(),
+                crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::after_an_earlier(&held),
+                !crate::the_background_commit_helper::landing_commits::held_commit_replay_reads::cannot_be_carried(&context.git, &held),
+            );
+            held_details.push((commit, words)); held_again.push(queued);
+        } else {
+            landable.push(queued);
+        }
+    }
+    for (position, (queued, (commit, words))) in held_again.iter().zip(held_details).enumerate() {
+        let (request, stream, arrival) = queued;
+        stream.send(&ServiceMessage::Held {
+            id: request.id.clone(),
+            commit,
+            words,
+        });
+        log_answer(&unlanded, request, arrival, position + 1, "held-again");
+    }
+    fresh = landable;
+    if fresh.is_empty() {
+        return;
+    }
     // The number is taken from the journal, not from this service's count alone: another service of the same journal may count
     //  from the same clock reading, and two landings with one number would overwrite each other's records.
     let claim: BatchClaim = match claim_batch(context.journal.as_path(), *seq + 1) {

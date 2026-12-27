@@ -30,6 +30,7 @@ use crate::the_background_commit_helper::landing_commits::held_commit_settle_out
 };
 use crate::the_background_commit_helper::landing_commits::service_journal::Recovery;
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
+use crate::the_background_commit_helper::landing_commits::held_commit_push_release::release_pushes_settled_on_branch_for_look;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::one;
 use crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::{
@@ -181,6 +182,7 @@ impl HeldService {
             HeldWatch::on(watch_directories(records.as_slice()).as_slice())
         };
         let mut woke: Vec<PathBuf> = Vec::new();
+        release_pushes_settled_on_branch_for_look(&context.git, own_git_dir, &mut woke);
         let mut present: HashSet<(PathBuf, u64)> = HashSet::new();
         let mut live_scans: HashMap<PathBuf, Option<HolderIdentity>> = HashMap::new();
         // The branches whose earlier commit waits in this look.

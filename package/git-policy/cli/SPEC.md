@@ -20831,7 +20831,13 @@ and a new commit of a branch whose earlier held commit still waits for a lock is
 with the same locks named and without trying the branch write or spending `REFERENCE_LOCK_WAIT`;
 a held commit that conflicts or cannot be moved stands in nobody's way.
 An amend typed while an earlier commit of its branch is held waits behind it like any other commit
-and lands after it by the rule "The amend a moved branch makes".
+and lands after it by the rule "The amend a moved branch makes",
+including an amend of a merge tip and one of the first commit of a repository.
+A second commit prepared on a branch with no commit yet is carried from the commit the first held commit landed.
+A commit that concludes a merge is not carried onto a moved branch:
+the held answer says it stays kept,
+names its kept reference,
+and gives `git cherry-pick --mainline 1` of that reference as the command that lands it and the record to remove after.
 The branch and the index move together:
 when another program takes the index lock after the look,
 the commit waits for that lock too.
@@ -20921,7 +20927,6 @@ A path that conflicts is not landed:
 the record stays,
 the commit stays on its side reference and the paths are named.
 A commit that concludes a merge,
-one amending the first commit of a repository and so having no parent,
 one prepared for a branch that did not exist and that another session created,
 and a signed commit are kept and named the same way,
 with the reason in the line a command prints,
@@ -20936,8 +20941,13 @@ and a command as it starts,
 promotes the held push record of that commit,
 and the service's look wakes the service's after-commit work,
 so the push the commit owes goes out as after any landing.
+The settlement writes a passed verdict beside that held push record,
+so a kill between the held record going and the push release leaves a passed record that the next look of the service or the next command promotes and wakes.
 The command that made the commit had ended when it was held,
 so no post-commit gate ran for it.
+A request whose identity an open batch with a held record names is answered with that record's committed held answer before any landing,
+so a request sent again after a lost answer lands once;
+a request for an empty commit still lands as an empty commit of its own.
 
 Tests,
 red first:

@@ -8614,6 +8614,11 @@ A request a held batch left out is not told another request's commit is held:
 it is prepared again and ends as a commit of its own,
 held behind the earlier one or landed,
 and a settlement that lands a held commit releases its push the same way the service's own look does.
+An amend of a merge tip lands after the earlier commit as a new commit,
+a second commit of an unborn branch lands from the first,
+and a merge conclusion says it stays kept and names the `git cherry-pick --mainline 1` command that lands it.
+A held request sent again is answered from its held record and lands once,
+and a push left held after the record went is released by the next look or command.
 
 While a commit is held,
 every command in that worktree says so on standard error:
