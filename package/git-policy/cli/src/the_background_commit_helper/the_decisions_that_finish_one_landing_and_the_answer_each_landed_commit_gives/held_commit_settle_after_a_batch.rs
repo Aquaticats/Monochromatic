@@ -29,6 +29,84 @@ use crate::the_background_commit_helper::landing_commits::held_commit_settle_the
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
 /// Real Git.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+/// Whether a settlement may clear a reference lock.
+use crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing;
+/// The index lock's name,
+/// the watch on its folder and the wait's ceiling.
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::{
+    POLL_PAUSE,
+    Watch,
+};
+/// The commit service's own live hold on the index lock.
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
+    holder_is_running,
+    marker_of,
+};
+/// The bound on waiting for the commit service's own live hold.
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// What:
+///  Wait while the commit service's own live hold on `index.lock`
+///  is landing a held commit whose reference lock is gone,
+///  and settle that commit once the lock goes.
+/// Why:
+///  The service lands the held commit as soon as its reference lock goes;
+///  a command that gives up after one short look and then reads the held record again
+///  finds it waiting for the service's index lock and leaves a saved merge behind,
+///  although the command is the next one after the reference lock went.
+///  A lock any other program holds is not waited for,
+///  and the wait ends at the merge ceiling.
+pub(crate) fn settle_a_held_commit_while_the_service_holds_the_index(
+    git: &GitContext,
+    git_dir: &Path,
+) {
+    let began: Instant = Instant::now();
+    loop {
+        let (settled, _damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(git, git_dir, Clearing::Never);
+        let mut service_index: Option<PathBuf> = None;
+        for (held, outcome) in &settled {
+            let Settled::WaitsForLocks(standing) = outcome else {
+                continue;
+            };
+            let index_lock: PathBuf = lock_path_of(held.index.as_path());
+            if standing.len() == 1
+                && standing[0] == index_lock
+                && matches!(
+                    marker_of(index_lock.as_path()),
+                    Some(marked) if holder_is_running(marked.holder.as_ref())
+                )
+            {
+                service_index = Some(index_lock);
+            }
+        }
+        let Some(index_lock) = service_index else {
+            return;
+        };
+        let remaining: Duration = MERGE_LOCK_CEILING.saturating_sub(began.elapsed());
+        if remaining.is_zero() {
+            return;
+        }
+        let watch: Option<Watch> = index_lock.parent().and_then(Watch::on);
+        let name: &std::ffi::OsStr = index_lock.file_name().unwrap_or_default();
+        match watch.as_ref() {
+            Some(active) => {
+                let _released: bool = active.wait(remaining, name);
+            }
+            None => {
+                std::thread::sleep(POLL_PAUSE.min(remaining));
+            }
+        }
+    }
+}
 
 /// What:
 ///  The value a detached HEAD is expected to name:

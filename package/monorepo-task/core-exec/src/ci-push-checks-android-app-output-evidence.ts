@@ -19,6 +19,12 @@ export const ANDROID_APP_ABIS: readonly string[] = [
 ];
 
 /**
+ The words that begin the line a Rust task prints when the restored cached Rust part at its key is already in place and
+ the task costs no compile or Clippy check. The app's `BUILD` file prints the same words.
+ */
+export const RUST_PART_CACHED_LEAD: string = 'RUST PART CACHED:';
+
+/**
  The words after the number of tests in cargo-nextest's summary line.
  */
 const NEXTEST_WORDS = ' tests run:';
@@ -103,6 +109,33 @@ function numberBefore({
    */
   const count = Number(words.at(-1,) ?? '',);
   return Number.isInteger(count,) && (count > 0) ? count : 0;
+}
+
+/**
+ Evidence that a Rust task of the app was skipped because the restored cache entry at its key already built or checked
+ exactly these inputs.
+
+ @param lines - what the task printed
+
+ @returns the evidence, with `found` false when the task printed no cached-pass line
+
+ @example
+ ```ts
+ cachedRustPartEvidenceOf(['RUST PART CACHED: //package/music-player/android-app:lint.clippy']).found; // true
+ ```
+ */
+export function cachedRustPartEvidenceOf(lines: readonly string[],): AndroidAppEvidence {
+  /**
+   The cached-pass line, when the task printed one.
+   */
+  const cachedLine = lines.find(function isCached(candidate: string,): boolean {
+    return candidate.includes(RUST_PART_CACHED_LEAD,);
+  },);
+  return {
+    found: cachedLine !== undefined,
+    testsFailed: false,
+    lines: cachedLine === undefined ? [] : [cachedLine.trim(),],
+  };
 }
 
 /**
@@ -197,6 +230,11 @@ export function typeScriptTestEvidenceOf(lines: readonly string[],): AndroidAppE
  ```
  */
 export function clippyEvidenceOf(lines: readonly string[],): AndroidAppEvidence {
+  /**
+   The cached-pass evidence, when the task skipped the check.
+   */
+  const cached = cachedRustPartEvidenceOf(lines,);
+  if (cached.found) return cached;
   /**
    Whether each ABI's build reached Cargo's finishing line before the next ABI started.
    */

@@ -127,6 +127,11 @@ pub async fn settle_failed_merge_awaiting<W: std::io::Write + ?Sized>(
 ) -> Result<MergeRecoveryAction, MergeRefusal> {
     let root: &Path = intent.repository_root.as_path();
     let target: &str = intent.target_ref.as_deref().unwrap_or("HEAD");
+    // What: wait for the commit service's own live hold on the index while it lands a held commit,
+    //  so a saved merge does not read that hold as a reason to wait for the next command.
+    // Why:  the command is the next one after the reference lock went, and settles the held commit
+    //  itself once the service's own hold ends.
+    crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_after_a_batch::settle_a_held_commit_while_the_service_holds_the_index(&place.git, place.git_dir.as_path());
     // What: ask the held-commit question the way a typed merge asks it, after this command has settled the held commits.
     // Why:  a lock that has just gone lands its held commit first, while a kept conflict or a record whose lock is gone
     //  waits for no lock and must hold no saved merge back.
