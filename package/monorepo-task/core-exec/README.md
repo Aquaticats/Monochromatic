@@ -3798,7 +3798,8 @@ the state token,
 the summary lines,
 the start limit and the task limits are unchanged.
 A prerequisite task that only prepares a container image is left out in a job that runs the crate on the runner itself,
-which is `rust-lint` and `rust-tests` for `package/ide/app`.
+which is `rust-lint`,
+`rust-tests` and the release workflows' `tests` job for `package/ide/app`.
 The measured-time line keeps the form `measured-time rust-lint <folder> <milliseconds>`.
 
 #### What the measured times mean for the shards
@@ -4024,7 +4025,8 @@ A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it 
 - No incremental cache and no debugging data,
   in the Cargo home's `config.toml`,
   which Pants passes on.
-- Outside `rust-lint` and `rust-tests`,
+- Outside `rust-lint`,
+  `rust-tests` and the release workflows' `tests` job,
   for `package/ide/app`,
   the terminal's container image,
   which its `lint.clippy` builds its own image from

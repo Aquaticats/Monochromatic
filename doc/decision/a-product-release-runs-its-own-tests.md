@@ -41,14 +41,26 @@ and never run a part first when the whole runs anyway.
 
 `.github/workflows/ide-release.yml` and `.github/workflows/music-player-release.yml`
 have a `tests` job beside their builds.
-It runs `.github/actions/release-rust-tests/action.yml`,
-which tests the released product's Rust crates on the Linux runner its caller gives it:
+Each `tests` job is a two-entry matrix,
+one leg per architecture the release ships,
+because both releases ship ARM64 Linux files as well as x86-64 ones.
+The `x64` leg runs on the runner each job had:
 `ubuntu-latest` for the music player,
 and a 16-processor,
 32 GiB Namespace Ubuntu 24.04 machine for the IDE,
 prepared by `.github/actions/namespace-machine-setup` with no cache volume and the privileged container feature
 (while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
 the IDE uses `ubuntu-latest` too).
+The `arm64` leg always runs on GitHub's `ubuntu-24.04-arm`.
+Both legs of a job must pass for publication;
+`strategy.fail-fast` is `false`,
+so a dry run still shows both.
+The nested compositor cache key carries `runner.arch` beside `runner.os`,
+so a leg never restores a binary built for the other architecture.
+The `arm64` leg tests the same crates as the `x64` one.
+
+Each leg runs `.github/actions/release-rust-tests/action.yml`,
+which tests the released product's Rust crates on the Linux runner its caller gives it.
 The steps are those of the `rust-tests` job of `push-checks.yml` in the same order:
 the task setup,
 the step program that names the product's crates from the checked-out commit,
@@ -61,6 +73,17 @@ the nested compositor cache restore,
 and the upload of `target/window-test-evidence/` when a test failed.
 The action saves no cache and writes no record step.
 The caller checks the repository out.
+
+The release `tests` job runs the IDE's tasks on the runner itself,
+as the push checks' `rust-tests` job does:
+`package/ide/app/bin/ci-job-runs-without-a-container.ts` lists the job id `tests`,
+and `src/ci-push-checks-rust-job-prerequisites.data.ts` leaves out `//package/ide/app:image` in that job
+as it does in `rust-lint` and `rust-tests`.
+Without either,
+the ARM64 leg tried to build the x86-64-only CachyOS container image
+(dry run [52092514942](https://github.com/Aquaticats/Monochromatic/actions/runs/52092514942),
+2026-12-27:
+`Cannot build "ide" on a "arm64" host`).
 
 `package/monorepo-task/core-exec/src/product-release-products.data.ts`
 names each product's crate folders,
@@ -81,7 +104,7 @@ Only the `release` job holds `contents: write`,
 to create the tag and the release.
 
 Nothing is attested,
-tagged or published before the tests passed:
+tagged or published before both test legs passed:
 
 - IDE:
   the `tests` job runs the Rust tests of `package/ide/app`
@@ -351,6 +374,5 @@ so no release has them:
 - The Android app's tests on a device or emulator,
   which are built and not run.
 - Tests marked `#[ignore]`.
-- Anything of the IDE on ARM64,
-  and anything of the player on ARM64 Linux with glibc,
-  although both releases ship such files.
+- Anything of the IDE or the player on ARM64 in the push checks.
+  The releases' `tests` jobs now test both products on ARM64 Linux with glibc.
