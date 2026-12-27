@@ -385,8 +385,10 @@ jobs:
 
   # One archive per crate and target, built on a runner of the target's own machine, so each binary can run where it is
   # built: a build that links but cannot start, reports another version than Cargo.toml, or is damaged by packaging fails
-  # here. A dry run builds and verifies every target too; attestation and the release stay behind !inputs.dry-run. Every
-  # archive is built with the nightly chromapm.lock.json names (the owner on 2026-11-15: "Everything nightly.").
+  # here. A dry run builds and verifies every target too; the release stays behind !inputs.dry-run. The build holds
+  # `contents: read` alone and names no secret, so it may run on a Namespace machine (doc/decision/ci-provider.md); the
+  # signing is a job of its own on GitHub's machines (attest-binary below). Every archive is built with the nightly
+  # chromapm.lock.json names (the owner on 2026-11-15: "Everything nightly.").
   # The source package of a library is one more entry (`sourcePackage`): cargo packs it, nothing is compiled and nothing is
   # run, so the steps of a compile are left out for it.
   build-binary:
@@ -404,8 +406,6 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-      id-token: write
-      attestations: write
     steps:
     # Tracked files of this repository have paths longer than Windows' default limit
     # (doc/troubleshooting/depot-windows-long-path-checkout.md).
@@ -500,15 +500,6 @@ jobs:
         ARCHIVE_PATH: ${{ steps.pkg.outputs.archive_path }}
       run: node package/monorepo-task/core-exec/src/crate-release-archive-step.ts verify
 
-    # The attestation binds the archive's sha256 to this workflow run. The archive's transit (upload-artifact,
-    # download-artifact, gh release create) keeps its bytes, so the digest still matches when a consumer downloads it from
-    # the release and runs `gh attestation verify`.
-    - name: Attest binary provenance
-      if: ${{ !inputs.dry-run }}
-      uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
-      with:
-        subject-path: ${{ steps.pkg.outputs.archive_path }}
-
     # Uploaded in a dry run too, so the archive layout can be inspected and the binary run before anything is released.
     # A dry run's copy lives one day. A crate name holds no dot, so the release job's pattern matches its crate alone.
     - name: Upload archive as workflow artifact
@@ -518,6 +509,35 @@ jobs:
         path: ${{ steps.pkg.outputs.archive_path }}
         if-no-files-found: error
         retention-days: ${{ inputs.dry-run && 1 || 7 }}
+
+  # The attestation binds each archive's sha256 to this workflow run. It stays on GitHub's `ubuntu-latest`: it holds
+  # `id-token: write` and `attestations: write`, which a Namespace machine does not get, and it names no secret. The
+  # archive's transit (upload-artifact, download-artifact, gh release create) keeps its bytes, so the digest still matches
+  # when a consumer downloads it from the release and runs `gh attestation verify`. It does not run in a dry run, as the
+  # step it replaces did not; the release jobs require its success in a real release that has archives.
+  attest-binary:
+    needs: [detect, build-binary]
+    if: ${{ !cancelled() && !inputs.dry-run && needs.detect.result == 'success' && needs.detect.outputs.build_binaries != '[]' && needs.build-binary.result == 'success' }}
+    runs-on: ubuntu-latest
+    # One download and one attestation of a handful of archives; no run of it is measured, and the release job's longest
+    # measured run is 1 minute.
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+    - name: Download every archive of the run
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        pattern: archive.*
+        path: ${{ runner.temp }}/archives
+        merge-multiple: true
+
+    - name: Attest binary provenance of every archive
+      uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
+      with:
+        subject-path: ${{ runner.temp }}/archives/*
 
   # A release that is slower than the one before it is not made
   # (the owner on 2026-12-23: "This is part of why automatic performance testing is so important.").
@@ -534,8 +554,8 @@ jobs:
   # did not pass, a publish job of its crate that did not pass, a speed check that did not pass. A failed build, test or
   # publish of one crate therefore does not stop another crate's release.
   create-release:
-    needs: [detect, test-crate, publish-crate, publish-crate-stage-2, publish-crate-stage-3, build-binary, async-prompt-speed]
-    if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.releases != '[]' }}
+    needs: [detect, test-crate, publish-crate, publish-crate-stage-2, publish-crate-stage-3, build-binary, attest-binary, async-prompt-speed]
+    if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.releases != '[]' && (inputs.dry-run || needs.detect.outputs.build_binaries == '[]' || needs.attest-binary.result == 'success') }}
     strategy:
       fail-fast: false
       matrix:
@@ -564,8 +584,8 @@ jobs:
   # The releases of alphas. They need no test job and no publish job that needs one, so an alpha is released without
   # waiting for the tests of another crate of the same push.
   create-release-alpha:
-    needs: [detect, publish-crate-alpha, build-binary, async-prompt-speed]
-    if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.releases_alpha != '[]' }}
+    needs: [detect, publish-crate-alpha, build-binary, attest-binary, async-prompt-speed]
+    if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.releases_alpha != '[]' && (inputs.dry-run || needs.detect.outputs.build_binaries == '[]' || needs.attest-binary.result == 'success') }}
     strategy:
       fail-fast: false
       matrix:
@@ -596,8 +616,8 @@ jobs:
   # failed jobs to run again, and fails when GitHub refuses the merge, saying how to do it by hand. A dry run rehearses
   # the merge on a throwaway branch and deletes the trial branches. A push this job's token makes starts no workflow.
   merge-release:
-    needs: [detect, detection-result, test-crate, publish-crate, publish-crate-stage-2, publish-crate-stage-3, publish-crate-alpha, build-binary, async-prompt-speed, create-release, create-release-alpha]
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/heads/release/') }}
+    needs: [detect, detection-result, test-crate, publish-crate, publish-crate-stage-2, publish-crate-stage-3, publish-crate-alpha, build-binary, attest-binary, async-prompt-speed, create-release, create-release-alpha]
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/heads/release/') && (inputs.dry-run || needs.detect.outputs.build_binaries == '[]' || needs.attest-binary.result == 'success') }}
     runs-on: ubuntu-latest
     # A few API calls after the setup the detect job does, whose longest measured run was 1.8 minutes.
     timeout-minutes: 10
