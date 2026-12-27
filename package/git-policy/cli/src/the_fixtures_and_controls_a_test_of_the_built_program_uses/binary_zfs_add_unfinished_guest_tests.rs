@@ -28,6 +28,7 @@ use std::process::{
     Child,
     Command,
     Output,
+    Stdio,
 };
 
 /// The folder the arms' release files stand in.
