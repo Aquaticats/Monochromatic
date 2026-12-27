@@ -270,10 +270,11 @@ function namedFilesOf({
      */
     const target = match.groups?.path ?? match.groups?.include ?? '';
     if (target === '') continue;
-    named.push(posix.normalize(posix.join(
+    const joined = posix.join(
       posix.dirname(from,),
       target,
-    ),),);
+    );
+    named.push(posix.normalize(joined,),);
   }
   return named;
 }
