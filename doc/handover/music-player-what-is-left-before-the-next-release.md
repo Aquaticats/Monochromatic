@@ -123,7 +123,18 @@ and 4 lost their mend in a later change.
   ([D190](../../package/music-player/design/decisions.md)),
   on `feat/music-player-desktop-app-installed-ffmpeg-reads-what-symphonia-wrongly-refuses`.
   Beside it a search for further proven cases,
-  on `docs/planning-which-files-symphonia-refuses-and-ffmpeg-reads`.
+  on `docs/planning-which-files-symphonia-refuses-and-ffmpeg-reads`:
+  the search itself is done,
+  and the cause of the wrong sound of 32-bit FLAC files is being proven with a small fix.
+  What Android,
+  and a computer without FFmpeg,
+  do with a 32-bit FLAC file is decided when the size of that fix is known.
+- After 0.2.1-alpha.4:
+  an Ogg file joined from several streams plays only its first one,
+  because the desktop player takes Symphonia's `ResetRequired` for the end of the song
+  (`package/music-player/desktop-app/src/decode.rs` and `opus.rs`).
+  Find what Android does,
+  then play such a file to its end.
   Both apps list WebM and Matroska files from then on,
   on `feat/music-player-both-apps-list-webm-and-matroska-files`.
 - The owner opens issues at Symphonia
@@ -134,9 +145,9 @@ and 4 lost their mend in a later change.
   and writes their text.
   Being prepared:
   two reproduction repositories in the account `Aquaticat`,
-  private until every file and commit of them has been read,
-  and a small fix tried against Symphonia's newest code,
-  on `docs/troubleshooting-symphonia-chapters-without-an-edition-number-small-fix`.
+  private until every file and commit of them has been read.
+  The small fixes tried against Symphonia's newest code lie beside
+  [the page](../troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md).
 - After 0.2.1-alpha.4:
   UniFFI comes from its makers again and no longer from a copy of our own.
   The owner on 2026-12-26:
