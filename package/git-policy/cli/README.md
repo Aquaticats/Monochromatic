@@ -7830,8 +7830,9 @@ whichever of the two landed first.
 A process can be killed at any instruction.
 When a wrapper command or a Git it started ends between creating a lock and renaming it over its target,
 the lock stands and its PID file names a process that no longer exists.
-Before this change the next commit waited a minute for that process and withdrew the person's change;
-the audit of 0.6.1-alpha.14 met exactly that after a merge's process group was killed during a stalled download.
+The wrapper clears such a lock once it proves the holder gone;
+[the lock files a killed command left](SPEC.md#the-lock-files-a-killed-command-left-and-the-record-that-proves-its-holder-gone) in `SPEC.md`
+holds the audit behind this change and the proof's limits.
 
 A file named `topic.lock` with a matching `topic~pid.lock` in a saved copy is still your data.
 The lock scan leaves the wrapper's discarded files,
