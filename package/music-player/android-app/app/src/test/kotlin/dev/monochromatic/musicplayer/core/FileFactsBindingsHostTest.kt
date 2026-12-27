@@ -8,6 +8,7 @@ import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -49,6 +50,23 @@ class FileFactsBindingsHostTest {
             groups[1].rows.map { row -> row.value },
         )
         info.close()
+        file.delete()
+    }
+
+    @Test
+    fun aHandleUsedAfterCloseThrowsInsteadOfReadingFreedMemory() {
+        loadPlayerLibrary()
+        val context = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val file = File(context.cacheDir, "file-facts-closed.bin")
+        file.writeText("not an audio file")
+        val handle = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { open ->
+            AudioFileFactsHandle(open.fd, null)
+        }
+        handle.close()
+        val info = TrackFileInfo(facts = handle, sizeBytes = 1536L, modifiedMillis = null)
+        assertThrows(Exception::class.java) {
+            fileDetailRows(info, measure = null)
+        }
         file.delete()
     }
 }

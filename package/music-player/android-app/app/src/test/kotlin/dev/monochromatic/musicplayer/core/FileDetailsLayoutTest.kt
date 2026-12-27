@@ -157,15 +157,17 @@ class FileDetailsLayoutTest {
         )
         assertEquals(before.rows.size, after.rows.size)
         assertTrue(after.rows.all { it is FileDetailsRow.Cells })
-        assertEquals(1, (before.rows[0] as FileDetailsRow.Cells).cells.size)
-        assertEquals(5, (after.rows[0] as FileDetailsRow.Cells).cells.size)
         assertEquals(
-            (before.rows[0] as FileDetailsRow.Cells).cells.map { cell -> cell.label },
-            (after.rows[0] as FileDetailsRow.Cells).cells.map { cell -> cell.label },
+            listOf(5, 1),
+            before.rows.map { row -> (row as FileDetailsRow.Cells).cells.size },
         )
         assertEquals(
-            listOf("Duration", "True peak", "Playback level"),
-            (after.rows[0] as FileDetailsRow.Cells).cells.drop(2).map { cell -> cell.label },
+            listOf(5, 1),
+            after.rows.map { row -> (row as FileDetailsRow.Cells).cells.size },
+        )
+        assertEquals(
+            before.rows.flatMap { row -> (row as FileDetailsRow.Cells).cells.map { cell -> cell.label } },
+            after.rows.flatMap { row -> (row as FileDetailsRow.Cells).cells.map { cell -> cell.label } },
         )
     }
 
