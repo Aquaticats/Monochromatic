@@ -508,19 +508,41 @@ so a fifth sample had to confirm it.
 3.  `rerank-3-lite` is asked in both directions whether the other place says it again:
     the instruction `once`.
     Pairs whose higher score is 0.62 or more go on.
+    The query is this sentence,
+    a line break,
+    `Text: ` and the place:
+    "Relevant means that the document says again what the text says,
+    in any wording,
+    so that a person who looks after both would write it only once."
 4.  `rerank-2.5` is asked the same.
     Pairs from 0.54 up go on.
 5.  Each statement of the shorter place is put to `rerank-3-lite` with the whole longer place,
     and each statement of the longer one with the whole shorter place:
     the instruction `says`.
+    The query is built the same way from
+    "Relevant means that the document says what the text says,
+    in any wording.
+    The document may say much more.
+    A document that only has the same subject,
+    or says something else about it,
+    is not relevant."
     The signal is the word-weighted average of the best matching half of the shorter place,
     and of as many words of the longer one.
 6.  [The rule](finding-prose-that-says-the-same-thing-twice-evidence/rule-for-places.json)
     weighs these with the ratio of the lengths,
     the logarithm of the shorter length and the share of common words.
-    Pairs from -0.2 up are shown.
+    Pairs from -0.25 up are shown.
     [Worked examples](finding-prose-that-says-the-same-thing-twice-evidence/rule-for-places-worked-examples.json)
     hold every number of 40 pairs.
+7.  The report is one list,
+    the strongest result first,
+    and each hit shows the statement of each place that the other one repeats most clearly.
+
+The rule was fitted on all 1524 judged pairs.
+The earlier fit,
+with the cut-off -0.2,
+stands in the Git history of its file,
+and the next paragraphs measure that one.
 
 On the clear cases of samples two to four this is 4.3 percent wrong and 96.7 percent found.
 By Sonnet's answers alone,
@@ -542,10 +564,7 @@ The rule and its cut-offs were committed before the sample was drawn:
 - All but one of the 17 clearly wrong pairs have a result under 0.25,
   close to the cut-off.
 
-So the rule is near both limits and holds neither for certain.
-The owner's "B:
-Keep researching first" stands,
-and nothing is built from this method until a fresh sample passes.
+So the rule was near both limits and held neither for certain.
 
 Refitted on all 1524 judged pairs,
 the same signals do better than the fifth sample alone suggests.
@@ -576,8 +595,11 @@ Where both judges see at least one shared point,
 So the limits hold only while a pair with one shared point is neither wrong when shown nor missed when not.
 The rule shows 11.3 percent of the candidates,
 about 23,000 pairs of places in the repository.
-What counts as a repeat is a question for the owner,
-asked on 2026-12-26.
+The owner was asked on 2026-12-26 whether two places that share one point and otherwise say different things are a repeat,
+and chose "A:
+Show it,
+but don't score it".
+The option also said that the tool would then be built and that the first full run costs about 17 US dollars.
 
 What these numbers leave out:
 
