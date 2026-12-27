@@ -19,9 +19,13 @@ import {
 } from 'node:path';
 
 import {
+  AddTestsBuildError,
   buildAddTestsOnRentedMachine,
   ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
 } from './building-the-add-tests-on-a-rented-machine.ts';
+import {
+  host,
+} from './host-commands.ts';
 import {
   waitForArchiveMachine,
 } from './waiting-for-the-archive-machine.ts';
@@ -50,6 +54,7 @@ import {
 } from './the-add-suite-step-seconds.ts';
 import {
   failureTextWithStandingMachines,
+  standingMachineWordsOf,
   type StandingMachine,
 } from './the-add-suite-standing-machines.ts';
 import type {
@@ -60,8 +65,10 @@ import {
 } from './the-add-suite-guest-share-helpers.ts';
 import {
   keepTheSuiteEndingItsMachines,
+  killTrackedChildren,
   SUITE_OWNER_PID_ENV,
   suiteMachines,
+  type SuiteMachines,
 } from './the-suite-ends-its-machines-when-stopped.ts';
 
 //region Constants
@@ -102,21 +109,83 @@ async function archiveOutcomeOf({
   readonly buildDirectory: string;
 }): Promise<ArchiveOutcome> {
   try {
-    await buildAddTestsOnRentedMachine({
+    /**
+     What the archive build answered about its machine.
+     */
+    const answer = await buildAddTestsOnRentedMachine({
       options,
       buildDirectory,
     },);
     return {
       ok: true,
       errorText: '',
+      ...((answer.mayStillStandMachine === undefined) ? {} : { mayStillStandMachine: answer.mayStillStandMachine, }),
     };
   }
-  catch (error) {
+  catch (error: unknown) {
+    /**
+     The machine a failed archive build's cleanup could not confirm gone.
+     */
+    const standing = (error instanceof AddTestsBuildError)
+      ? error.mayStillStandMachine
+      : undefined;
     return {
       ok: false,
-      errorText: String(error,),
+      errorText: Error.isError(error,) ? error.message : String(error,),
+      ...((standing === undefined) ? {} : { mayStillStandMachine: standing, }),
     };
   }
+}
+
+/**
+ Destroy every machine still remembered once more, and answer the machines that still stand after it.
+
+ @param machines - the suite's remembered machines
+
+ @param logDir - the suite's log folder
+
+ @returns the machines whose second ending did not confirm them gone
+ */
+function destroyRemainingMachinesOnce({
+  machines,
+  logDir,
+}: {
+  readonly machines: SuiteMachines;
+  readonly logDir: string;
+},): readonly StandingMachine[] {
+  /**
+   Machines that still stand after the second ending.
+   */
+  const stillStanding: StandingMachine[] = [];
+  /**
+   Position of each ending for its log name.
+   */
+  let index = 0;
+  for (const machine of machines.all()) {
+    index += 1;
+    try {
+      host({
+        options: { logDir, },
+        command: 'mvm',
+        args: [
+          '--backend',
+          machine.backendKind,
+          'destroy',
+          machine.name,
+        ],
+        log: `step10-destroy-once-more-${String(index,)}.log`,
+      },);
+      machines.remove(machine.name,);
+    }
+    catch (error: unknown) {
+      console.error(`zfs add suite: ending '${machine.name}' once more failed: ${String(error,)}`,);
+      stillStanding.push({
+        name: machine.name,
+        backendKind: machine.backendKind,
+      },);
+    }
+  }
+  return stillStanding;
 }
 
 /**
@@ -218,12 +287,44 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     { recursive: true, },
   );
   /**
+   Every machine this suite asks a provider for, so a signal ends them before the suite goes.
+   */
+  const machines = suiteMachines();
+  /**
+   The archive machine's name, remembered until its destroy is confirmed.
+   */
+  const archiveMachineName = `${options.name}-archive`;
+  machines.add({
+    name: archiveMachineName,
+    backendKind: options.backend.kind,
+  },);
+  /**
+   The signal that stops every guest step when the archive can no longer come.
+   */
+  const archiveAbort = new AbortController();
+  /**
+   What the archive build has settled with, kept beside its promise so the suite can stop before guests.
+   */
+  const archiveState: { outcome?: ArchiveOutcome; } = {};
+  /**
    The archive build, started before the guests so it overlaps their create and prepare.
    */
   const archivePromise = archiveOutcomeOf({
     options,
     buildDirectory,
-  },);
+  },)
+    .then(function afterArchive(outcome: ArchiveOutcome,): ArchiveOutcome {
+      archiveState.outcome = outcome;
+      if (!outcome.ok) {
+        archiveAbort.abort(outcome.errorText,);
+        killTrackedChildren();
+      }
+      if (outcome.mayStillStandMachine !== undefined)
+        console.error(`zfs add suite: ${standingMachineWordsOf([outcome.mayStillStandMachine,],)}`,);
+      if (outcome.mayStillStandMachine === undefined)
+        machines.remove(archiveMachineName,);
+      return outcome;
+    },);
   /**
    How many suite guests the tests are shared over, beside the account guest.
    */
@@ -278,21 +379,6 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     },
   ];
   /**
-   Every machine this suite asks a provider for, so a signal ends them before the suite goes.
-   */
-  const machines = suiteMachines();
-  for (const share of shares)
-    machines.add({
-      name: share.name,
-      backendKind: backendForShareOf({
-        options: {
-          ...options,
-          name: share.name,
-        },
-      },)
-        .kind,
-    },);
-  /**
    The suite's own process number, which every create names in `--end-with-process`, so a machine ends when this
    suite is gone even after a SIGKILL.
    */
@@ -318,17 +404,37 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     buildBoundMs: ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
   },);
   /**
+   Whether the archive already failed before any guest was made.
+   */
+  const archiveFailedBeforeGuests = (archiveState.outcome !== undefined) && (!archiveState.outcome.ok);
+  /**
    Every guest's share started once the archive's machine stands, so their prepare overlaps its build.
    */
-  const resultsPromise = Promise.all(shares.map(function startShare(share: GuestShare,): Promise<GuestShareResult> {
-    return runOneGuestShare({
-      options,
-      share,
-      archivePromise,
-      namesPromise,
-      guestCount,
-    },);
-  },),);
+  const resultsPromise = archiveFailedBeforeGuests
+    ? Promise.resolve([] as readonly GuestShareResult[])
+    : (function startAllShares(): Promise<readonly GuestShareResult[]> {
+      for (const share of shares)
+        machines.add({
+          name: share.name,
+          backendKind: backendForShareOf({
+            options: {
+              ...options,
+              name: share.name,
+            },
+          },)
+            .kind,
+        },);
+      return Promise.all(shares.map(function startShare(share: GuestShare,): Promise<GuestShareResult> {
+        return runOneGuestShare({
+          options,
+          share,
+          archivePromise,
+          namesPromise,
+          guestCount,
+          abortSignal: archiveAbort.signal,
+        },);
+      },),);
+    })();
   /**
    The archive outcome and the expected test names after the archive build ends.
    */
@@ -348,6 +454,17 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
         .label,);
   }
   /**
+   The machines whose ending the run tries once more at the end.
+   */
+  const standingMachines: readonly StandingMachine[] = destroyRemainingMachinesOnce({
+    machines,
+    logDir: options.logDir,
+  },);
+  /**
+   Whether the suite ends because its archive failed.
+   */
+  const archiveFailed = !archiveAndNames.outcome.ok;
+  /**
    The index of the guest that ran the delegated account arm.
    */
   const accountShareIndex = shares.findIndex(function isAccount(share: GuestShare,): boolean {
@@ -358,24 +475,34 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
    */
   const accountResult = results[accountShareIndex];
   /**
-   Why the delegated account arm failed, or empty text when it passed.
+   Why the delegated account arm failed, or empty text when it passed and an archive came.
    */
-  const accountFailure = accountFailureOf((accountResult === undefined) ? {} : { accountResult, },);
+  const accountFailure = archiveFailed
+    ? ''
+    : accountFailureOf((accountResult === undefined) ? {} : { accountResult, },);
   /**
    The combined log and its summary.
    */
-  const merged = mergeAddSuiteLogs({
-    parts: results.map(function logOf(result: GuestShareResult,): AddSuitePartLog {
-      return result.log;
-    },),
-    expectedNames: archiveAndNames.names,
-    splitArmNames: splitArms.map(function armName(arm: { readonly name: string },): string {
-      return arm.name;
-    },),
-    elapsedSeconds: (Date.now() - suiteStarted) / MILLISECONDS_PER_SECOND,
-    ...((accountFailure === '') ? {} : { accountFailure, }),
-    accountName: `zfs_add_guest::${asAccount}`,
-  },);
+  const merged = mergeAddSuiteLogs(archiveFailed
+    ? {
+      parts: [],
+      expectedNames: [],
+      splitArmNames: [],
+      elapsedSeconds: (Date.now() - suiteStarted) / MILLISECONDS_PER_SECOND,
+      noTestRan: true,
+    }
+    : {
+      parts: results.map(function logOf(result: GuestShareResult,): AddSuitePartLog {
+        return result.log;
+      },),
+      expectedNames: archiveAndNames.names,
+      splitArmNames: splitArms.map(function armName(arm: { readonly name: string },): string {
+        return arm.name;
+      },),
+      elapsedSeconds: (Date.now() - suiteStarted) / MILLISECONDS_PER_SECOND,
+      ...((accountFailure === '') ? {} : { accountFailure, }),
+      accountName: `zfs_add_guest::${asAccount}`,
+    },);
   await writeFile(
     join(
       options.logDir,
@@ -433,12 +560,6 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     'step10-suite.log',
   );
   /**
-   Every machine the run's failed destroys left standing.
-   */
-  const standingMachines: readonly StandingMachine[] = results.flatMap(function standingOf(result: GuestShareResult,): readonly StandingMachine[] {
-    return result.standingMachines ?? [];
-  },);
-  /**
    What the archive build answered.
    */
   const { outcome } = archiveAndNames;
@@ -451,6 +572,10 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
       message: archiveFailure,
       machines: standingMachines,
     },),);
+  }
+  if ((standingMachines.length > 0) && (neverRanNames.length === 0) && (failedNames.length === 0)) {
+    for (const machine of standingMachines)
+      console.error(`zfs add suite: ${standingMachineWordsOf([machine,],)}`,);
   }
   if (neverRanNames.length > 0) {
     /**

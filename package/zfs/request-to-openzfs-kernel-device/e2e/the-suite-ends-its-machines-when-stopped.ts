@@ -90,9 +90,9 @@ export function trackChildProgram(child: ChildProcess,): void {
 }
 
 /**
- Ends every tracked child program with SIGKILL.
+ Ends every tracked child program with SIGKILL, for a signal or an archive that cannot come any more.
  */
-function killTrackedChildren(): void {
+export function killTrackedChildren(): void {
   for (const child of runningChildren) {
     try {
       child.kill('SIGKILL',);
@@ -103,6 +103,46 @@ function killTrackedChildren(): void {
     }
   }
   runningChildren.clear();
+}
+
+/**
+ Actions a suite runs synchronously on its way out, such as moving fetched files out of its checkout.
+ */
+const exitActions = new Set<() => void>();
+
+/**
+ Registers an action that runs on the suite's way out or when a signal stops it.
+
+ @param action - synchronous cleanup to run
+
+ @returns a disposable that unregisters the action
+
+ @example
+ ```ts
+ using cleanup = registerSuiteExitAction(() => moveFetchedFiles());
+ ```
+ */
+export function registerSuiteExitAction(action: () => void,): Disposable {
+  exitActions.add(action,);
+  return {
+    [Symbol.dispose](): void {
+      exitActions.delete(action,);
+    },
+  };
+}
+
+/**
+ Runs every registered exit action, keeping going when one throws.
+ */
+export function runSuiteExitActions(): void {
+  for (const action of exitActions) {
+    try {
+      action();
+    }
+    catch (error: unknown) {
+      console.error(`zfs add suite: an exit action failed: ${String(error,)}`,);
+    }
+  }
 }
 
 //endregion The suite's process number and running children
@@ -242,6 +282,7 @@ export function keepTheSuiteEndingItsMachines({
     stopping.started = true;
     console.error(`zfs add suite: ${signal}: ending every machine of this suite before it goes`,);
     killTrackedChildren();
+    runSuiteExitActions();
     machines.all()
       .forEach(function endIt(
         machine: SuiteMachine,
