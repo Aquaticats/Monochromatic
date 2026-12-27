@@ -1,12 +1,13 @@
 //! What:
 //! The shadow mode:
 //! when this binary is started as `podman`,
-//! it finds the real podman behind itself
+//! it applies the quirks to one call,
+//! finds the real podman behind itself
 //! and replaces itself with it.
 //! Why:
 //! The shadow adds no wrapper process,
 //! keeps standard output and the exit status podman's own,
-//! and starts podman in the same process and namespaces.
+//! and writes one line on standard error only when it changed or refused something.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -23,12 +24,21 @@ use std::ffi::OsString;
 /// Import the file-system module for this program's own resolved path.
 use std::fs;
 /// Import the borrowed and owned path types.
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
+/// Import the build stand-in decision.
+use crate::build_stand_in::runtime_insertion_index;
 /// Import the fixed values.
 use crate::constants::{
+    BUILD_STEP_RUNTIME_PATH,
     EXEC_FAILED_EXIT_CODE,
     NOT_FOUND_EXIT_CODE,
+    OWN_NAME,
+    RUNTIME_OPTION,
+    SECRET_SHELL_VARIABLE,
     SHADOWED_NAME,
 };
 /// Import the process replacement.
@@ -45,6 +55,11 @@ use crate::guard::{
 };
 /// Import the real podman lookup.
 use crate::lookup::find_in_path;
+/// Import command reading.
+use crate::podman_words::{
+    ScannedCommand,
+    read_command,
+};
 
 /// What:
 /// `fn own_real_path() -> PathBuf` is this program's resolved executable path,
@@ -61,6 +76,15 @@ fn own_real_path() -> PathBuf {
         return executable;
     }
     return PathBuf::new();
+}
+
+/// Writes the collected notices as one line on standard error,
+/// and nothing when there are none.
+fn print_notices(notices: &[String]) {
+    if notices.is_empty() {
+        return;
+    }
+    eprintln!("{OWN_NAME}: {}", notices.join("; "));
 }
 
 /// What:
@@ -100,6 +124,46 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         eprintln!("{SHADOWED_NAME}-shadow: no real {SHADOWED_NAME} found on PATH");
         return NOT_FOUND_EXIT_CODE;
     };
+    let text_strings: Option<Vec<String>> = arguments
+        .iter()
+        .map(|argument| return argument.to_str().map(str::to_string))
+        .collect();
+    let text_refs: Option<Vec<&str>> = text_strings
+        .as_ref()
+        .map(|words| return words.iter().map(String::as_str).collect());
+    let scanned: Option<ScannedCommand> = text_refs
+        .as_ref()
+        .and_then(|words| return read_command(words));
+    let mut notices: Vec<String> = Vec::new();
+    let mut final_arguments: Vec<OsString> = arguments;
+    if let (Some(found), Some(words)) = (&scanned, &text_refs) {
+        let mut insertions: Vec<(usize, Vec<OsString>)> = Vec::new();
+        let secret_shell: bool = env::var_os(SECRET_SHELL_VARIABLE).is_some();
+        if let Some(at) = runtime_insertion_index(
+            words,
+            found,
+            secret_shell,
+            Path::new(BUILD_STEP_RUNTIME_PATH),
+        ) {
+            insertions.push((
+                at,
+                vec![
+                    OsString::from(RUNTIME_OPTION),
+                    OsString::from(BUILD_STEP_RUNTIME_PATH),
+                ],
+            ));
+            notices.push(format!(
+                "added {RUNTIME_OPTION} {BUILD_STEP_RUNTIME_PATH} so each build step starts with the stand-ins"
+            ));
+        }
+        insertions.sort_by(|left, right| return right.0.cmp(&left.0));
+        for (at, words_to_add) in insertions {
+            for (offset, word) in words_to_add.into_iter().enumerate() {
+                final_arguments.insert(at + offset, word);
+            }
+        }
+    }
+    print_notices(&notices);
     let resolved_real: PathBuf = match fs::canonicalize(&real) {
         Ok(found) => found,
         Err(_) => real.clone(),
@@ -113,5 +177,5 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         hops: hops + 1,
         skipped: guard_skipped,
     });
-    return replace_process(&real, &arguments, &guard_value);
+    return replace_process(&real, &final_arguments, &guard_value);
 }
