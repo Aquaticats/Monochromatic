@@ -241,6 +241,31 @@ fn any_name_can_be_written_and_read() {
     assert_eq!(read(&settings_text(&next, &text)), next);
 }
 
+/// What the menu copies can be put into the file as it is.
+#[test]
+fn copied_names_fit_into_the_file() {
+    let all: Vec<String> = names(&[
+        "processor",
+        "space//mnt/a \"b\" \\ c",
+        "line\nbreak",
+        "chip#2",
+    ]);
+    assert_eq!(names_for_the_file(&all[..1]), "\"processor\"");
+    assert_eq!(names_for_the_file(&[]), "");
+    let copied: String = names_for_the_file(&all);
+    assert_eq!(
+        read(&format!("{{ \"hidden\": [{copied}] }}"))
+            .changes
+            .hidden,
+        all
+    );
+    let one: String = names_for_the_file(&all[1..2]);
+    let about: Settings = read(&format!(
+        "{{ \"graphs\": {{ {one}: {{ \"total\": true }} }} }}"
+    ));
+    assert_eq!(about.changes.graphs[0].0, all[1]);
+}
+
 #[test]
 fn writing_grows_with_the_number_of_graphs() {
     assert_time_grows_linearly(

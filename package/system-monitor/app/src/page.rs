@@ -101,6 +101,10 @@ struct Done {
     text: String,
     /// The number of the change.
     change: u32,
+    /// Whether it is a change of the page,
+    /// which can be taken back.
+    /// Copying a name is none.
+    is_a_change: bool,
 }
 
 /// The page.
@@ -140,6 +144,8 @@ pub struct Page {
     change: u32,
     /// What a person did last that is worth a message.
     done: Option<Done>,
+    /// Goes up with each message.
+    messages: u32,
 }
 
 /// The methods of the page.
@@ -370,11 +376,22 @@ impl Page {
         let before: u32 = self.change;
         self.remember(old);
         if self.change != before {
-            self.done = Some(Done {
-                text,
-                change: self.change,
-            });
+            self.tell(text, true);
         }
+    }
+
+    /// Says in words what a person did just now.
+    pub(crate) fn tell(
+        &mut self,
+        text: String,
+        is_a_change: bool,
+    ) {
+        self.messages = self.messages.wrapping_add(1);
+        self.done = Some(Done {
+            text,
+            change: self.change,
+            is_a_change,
+        });
     }
 
     /// What:
@@ -390,17 +407,25 @@ impl Page {
         };
     }
 
-    /// The number of the newest change.
+    /// The number of the newest message.
     /// A message with another number is another message,
     /// also when it has the same words.
-    pub fn change(&self) -> u32 {
-        return self.change;
+    pub fn message_number(&self) -> u32 {
+        return self.messages;
+    }
+
+    /// Whether the message is about something that can be taken back.
+    pub fn can_take_the_message_back(&self) -> bool {
+        return match &self.done {
+            Some(done) => done.is_a_change && done.change == self.change,
+            None => false,
+        };
     }
 
     /// Takes back what the message says,
-    /// and nothing when the message is out of date.
+    /// and nothing when the message is out of date or about no change.
     pub fn take_the_message_back(&mut self) {
-        if self.message().is_some() {
+        if self.can_take_the_message_back() {
             self.undo();
         }
     }

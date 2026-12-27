@@ -27,27 +27,32 @@ use std::path::Path;
 /// arguments and environment.
 use std::process::Command;
 
-/// Import the fixed names and the refused-start status.
+/// Import the fixed names,
+/// the runtime variable and the refused-start status.
 use crate::constants::{
     EXEC_FAILED_EXIT_CODE,
+    RUNTIME_DIR_VARIABLE,
     SHADOWED_NAME,
 };
 /// Import the guard variable one shadow leaves for the next instance.
 use crate::guard::GUARD_VARIABLE;
 
 /// What:
-/// `pub fn replace_process(program: &Path, arguments: &[OsString], guard_value: &str) -> i32` asks the kernel to
-/// replace this process with `program`,
+/// `pub fn replace_process(program: &Path, arguments: &[OsString], guard_value: &str, without_runtime_dir: bool) -> i32`
+/// asks the kernel to replace this process with `program`,
 /// giving it the arguments,
 /// the guard value and the name `podman` as `argv[0]`.
 /// Why:
 /// On success this never returns;
 /// the returned status is only the error case,
 /// where the program could not be started and the caller reports it.
+/// `without_runtime_dir` removes `XDG_RUNTIME_DIR` for help and version calls whose C shortcut would otherwise open
+/// and delete an out-of-reach pause note.
 pub fn replace_process(
     program: &Path,
     arguments: &[OsString],
     guard_value: &str,
+    without_runtime_dir: bool,
 ) -> i32 {
     let mut command: Command = Command::new(program);
     // What: `.arg0(OsString::from(SHADOWED_NAME))` sets the program name the started program sees as its first argument.
@@ -60,6 +65,16 @@ pub fn replace_process(
     command.arg0(OsString::from(SHADOWED_NAME));
     command.args(arguments);
     command.env(GUARD_VARIABLE, guard_value);
+    if without_runtime_dir {
+        // What: `env_remove` takes this one variable out of the environment the real program starts with.
+        // Why: Podman's C constructor opens `pause.pid` only when `XDG_RUNTIME_DIR` is set and not empty.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // delete env.XDG_RUNTIME_DIR;
+        // ```
+        command.env_remove(RUNTIME_DIR_VARIABLE);
+    }
     // What: `.exec()` replaces this process with the program and returns the system's error only when the start failed.
     // Why: no wrapper process stays resident to wait, and signals reach podman directly.
     //

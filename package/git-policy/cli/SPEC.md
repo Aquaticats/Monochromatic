@@ -23371,9 +23371,12 @@ and cannot be disabled or assigned a severity through repository config.
   (`git commit --message <text> -- <paths>`).
   The staging start whose words this reads runs under the C locale,
   so the finding appears whatever language the person's shell asks for,
-  and a token that itself holds Git's closing wording is named whole
+  and a token that itself holds Git's closing wording
+  (`x' did not match any files`) is named whole,
+  because only a wording that ends Git's line closes the refusal
   (`commit_pathspec_matching_nothing.rs`,
-  `private_index_request.rs`).
+  `private_index_request.rs`,
+  `caller_pathspec_request`).
   Every other failure of that staging start keeps its engine-failure report
   (issue 6283).
   The twenty commits that stopped inside that staging on 2026-11-10,
@@ -26333,7 +26336,8 @@ reset,
 clean,
 init) should drop `--quiet` too.
 No such run carries `--quiet` or `-q` where the option only hides messages or progress.
-Git's words are not discarded with the capture of the run:
+Git's words are not discarded with the capture of the run
+(`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/inner_git_words.rs`):
 the service records them as one entry at priority `info` in its log,
 which is the file of the worktree's service beside its address and a line in the journal
 under the identifier every entry of the service carries,
@@ -27787,19 +27791,9 @@ For injected commit-only semantics:
     A pathspec whose elements match no entry of the private index is refused as native Git refuses it:
     the `git add --update` start fails before anything lands,
     and its "pathspec ... did not match any files" sentence is reported as
-    the `explicit-path-commit/pathspec-matches-nothing` finding (see "Core finding event"),
-    which names the token the caller wrote and,
-    when that token begins with a hyphen,
-    says that options belong before `--` (`git commit --message <text> -- <paths>`).
-    A token that itself holds Git's closing wording
-    (`x' did not match any files`) is named whole,
-    because only a wording that ends Git's line closes the refusal.
-    Every other failure of that start stays an engine failure (`commit_pathspec_matching_nothing.rs`;
-    issue 6283).
-    The start whose sentence this is runs under `LC_ALL=C`,
-    so the reading holds under any locale the person's shell asks for
-    (`private_index_request.rs`,
-    `caller_pathspec_request`).
+    the `explicit-path-commit/pathspec-matches-nothing` finding,
+    which names the token the caller wrote and gives the `--` advice
+    (see [Core finding event](#core-finding-event)).
     An empty pathspec file stages nothing,
     as native Git commits nothing for one.
     A pathspec file with more bytes than one command line may carry is passed as a file with `git add --update`,

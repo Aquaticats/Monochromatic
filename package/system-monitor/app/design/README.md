@@ -114,6 +114,8 @@ Quoted from the chat:
     right?":
     the file is read and written with `package/jsonc-edit/core-rust` as it is,
     so every value stands in a line of its own.
+  - How the window tells the name a graph has in that file:
+    "Copy from the menu (Recommended)".
 
 Everything below is **Written by Claude** and open to the owner's veto.
 
