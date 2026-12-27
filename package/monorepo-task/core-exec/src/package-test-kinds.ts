@@ -111,7 +111,9 @@ async function reportEverything({ root, }: { readonly root: string; },): Promise
    Whether a test task is run by nobody, or the list says wrong.
    */
   const tasks = await reportTestTasks({ tree, },);
-  return kinds || foreignReads || tasks;
+  return kinds
+    || foreignReads
+    || tasks;
 }
 
 if (import.meta.main && (await reportEverything({ root: resolve(process.argv[2] ?? '.',), },))) process.exitCode = 1;

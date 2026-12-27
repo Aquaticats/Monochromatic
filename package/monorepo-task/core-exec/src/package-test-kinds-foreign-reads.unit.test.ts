@@ -271,15 +271,23 @@ await describe({
             /**
              Each package's `BUILD` file text.
              */
-            const buildFiles = new Map(await Promise.all([...buildPaths,].map(async function textOf([folder, path,]) {
+            const buildEntries = await Promise.all([...buildPaths,].map(async function textOf([folder, path,]) {
               return [folder, await REPOSITORY_TREE.textOf(path,),] as const;
-            },),),);
+            },),);
+            /**
+             Each package's `BUILD` text, by package folder.
+             */
+            const buildFiles = new Map(buildEntries,);
             /**
              Each package's `tsconfig.json` text.
              */
-            const tsconfigTexts = new Map(await Promise.all([...tsconfigPaths,].map(async function textOf([folder, path,]) {
+            const tsconfigEntries = await Promise.all([...tsconfigPaths,].map(async function textOf([folder, path,]) {
               return [folder, await REPOSITORY_TREE.textOf(path,),] as const;
-            },),),);
+            },),);
+            /**
+             Each package's `tsconfig.json` text, by package folder.
+             */
+            const tsconfigTexts = new Map(tsconfigEntries,);
             /**
              What can be tested, with no job files needed for a path outside them.
              */
@@ -293,12 +301,16 @@ await describe({
             /**
              The manifests' dependency graph.
              */
-            const graph = manifestGraphOf(await Promise.all(manifestPaths.map(async function manifestOf(path,) {
+            const manifestTexts = await Promise.all(manifestPaths.map(async function manifestOf(path,) {
               return {
                 path,
                 text: await REPOSITORY_TREE.textOf(path,),
               };
-            },),),);
+            },),);
+            /**
+             The dependency graph of the manifests.
+             */
+            const graph = manifestGraphOf(manifestTexts,);
             /**
              What a change of the ZFS guest install file alone selects.
              */
