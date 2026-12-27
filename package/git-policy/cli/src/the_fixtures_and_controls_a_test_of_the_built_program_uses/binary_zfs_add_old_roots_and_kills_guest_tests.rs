@@ -503,35 +503,68 @@ fn a_root_half_that_never_answers_finishes_with_gits_own_checkout_and_leaves_the
     assert_eq!(fixture.porcelain(name), "", "the worktree is clean");
     let snapshot_name: String = old_snapshot_name.borrow().clone();
     let clone_name: String = fixture.clone(name);
-    let mut snapshot_stands: bool = fixture.snapshot_stands(snapshot_name.as_str());
-    let mut clone_stands: bool = fixture.dataset_stands(clone_name.as_str());
     let started: std::time::Instant = std::time::Instant::now();
-    while snapshot_stands != clone_stands && started.elapsed() < WAIT {
-        std::thread::sleep(POLL);
-        snapshot_stands = fixture.snapshot_stands(snapshot_name.as_str());
-        clone_stands = fixture.dataset_stands(clone_name.as_str());
+    let mut both_stood_at_the_look: bool = false;
+    loop {
+        let snapshot_stands: bool = fixture.snapshot_stands(snapshot_name.as_str());
+        let clone_stands: bool = fixture.dataset_stands(clone_name.as_str());
+        if snapshot_stands != clone_stands {
+            assert!(
+                started.elapsed() < WAIT,
+                "the unanswered attempt's snapshot and clone went apart: snapshot_stands={snapshot_stands} clone_stands={clone_stands}"
+            );
+            std::thread::sleep(POLL);
+            continue;
+        }
+        if !snapshot_stands {
+            both_stood_at_the_look = false;
+            println!(
+                "SILENT-ROOT-HALF snapshot_stands={snapshot_stands} clone_stands={clone_stands} stderr={said}"
+            );
+            break;
+        }
+        // What: the clone's own guid, read while it still answers; the commit service may destroy it at any moment.
+        // Why:  a clone that went between the listing and this read is the commit service's ending, which the test accepts once the snapshot goes too.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const answer = zfsGetGuid(clone);
+        // if (!answer.ok) continue;
+        // ```
+        let guid_output: Output =
+            fixture.zfs(&["get", "-H", "-o", "value", "guid", clone_name.as_str()]);
+        if !guid_output.status.success() {
+            assert!(
+                started.elapsed() < WAIT,
+                "the unanswered attempt's snapshot and clone stay together or the commit service removes both: snapshot_stands={snapshot_stands} clone_stands={clone_stands} guid_refusal={}",
+                String::from_utf8_lossy(guid_output.stderr.as_slice())
+            );
+            std::thread::sleep(POLL);
+            continue;
+        }
+        let live_guid: String = String::from_utf8_lossy(guid_output.stdout.as_slice())
+            .trim()
+            .to_string();
+        println!(
+            "SILENT-ROOT-HALF snapshot_stands={snapshot_stands} clone_stands={clone_stands} stderr={said}"
+        );
+        both_stood_at_the_look = true;
+        assert_eq!(
+            Some(live_guid),
+            old_clone
+                .borrow()
+                .map(|guid| return guid.file_name().to_string()),
+            "the clone that stands is the unanswered attempt's own"
+        );
+        break;
     }
-    println!(
-        "SILENT-ROOT-HALF snapshot_stands={snapshot_stands} clone_stands={clone_stands} stderr={said}"
-    );
-    assert_eq!(
-        snapshot_stands, clone_stands,
-        "the unanswered attempt's snapshot and clone stay together or the commit service removes both"
-    );
     assert!(
         said.contains("commit service"),
         "the add says the attempt is left to the commit service: {said}"
     );
     assert_ignored_node_modules_usable(&fixture, name);
     assert_last_line_says_what_the_worktree_has(said.as_str());
-    if snapshot_stands {
-        assert_eq!(
-            Some(fixture.dataset_guid(clone_name.as_str())),
-            old_clone
-                .borrow()
-                .map(|guid| return guid.file_name().to_string()),
-            "the clone that stands is the unanswered attempt's own"
-        );
+    if both_stood_at_the_look {
         assert!(
             said.contains("asked the commit service to look through"),
             "the attempt still standing is one the commit service was asked to look through: {said}"
