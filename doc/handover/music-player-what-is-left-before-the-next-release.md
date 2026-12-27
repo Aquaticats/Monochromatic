@@ -115,18 +115,13 @@ and 4 lost their mend in a later change.
   [issue 7331](https://github.com/Aquaticats/Monochromatic/issues/7331) holds what was learned.
   The READMEs of both apps name the limit when the WebM branch lands,
   because it edits the same lists there.
-- Being worked on:
-  the checks that drive the running desktop app (`package/music-player/desktop-e2e`),
-  on `fix/music-player-desktop-e2e-the-checks-ask-for-the-player-as-it-is-today`.
-  On 2026-12-27 eight of them were red with 0.2.1-alpha.4,
-  and six of these also with 0.2.1-alpha.3:
-  they ask for what the player no longer does,
-  or cannot pass as root.
-  The other two read the list one key too early.
-  Once,
-  with 0.2.1-alpha.3,
-  Alt+1 did not move the keyboard to the folder list;
-  whether the check or the player failed there is being found out.
+- Before a version is published,
+  its desktop app goes once through the checks that drive the running app
+  (`package/music-player/desktop-e2e`,
+  about five minutes on a rented machine with eight processors,
+  as an ordinary user;
+  what the machine needs is in the package's README).
+  They fit the player since 2026-12-27.
 - The owner opens issues at Symphonia
   (2026-12-26:
   "I'm still going to open issues on Symphonia,
@@ -173,13 +168,11 @@ and 4 lost their mend in a later change.
 The owner allows trials at any time.
 Every release goes on it and on the owner's computer,
 alphas too ([D187](../../package/music-player/design/decisions.md)).
-0.2.1-alpha.4 is on the computer since 2026-12-27 02:11;
-the player that runs there is still 0.2.1-alpha.2 until the owner quits it.
-The phone has 0.2.1-alpha.3;
-it was not plugged in,
-and the unit `mp-dog4-phone` installs the new version when it is.
-After that,
-listen on the session bus whether only the player still sends progress for its taskbar button.
+Nothing plays on the phone before its volume reads 0
+(the same decision,
+and step 9 of "Cut a release" in the [release runbook](../runbook/release-the-music-player.md)).
+0.2.1-alpha.4 is on both,
+and it is what runs on the computer since 2026-12-27 04:06.
 
 - One write of levels opens its file once and comes at most every half minute.
   What that saves there is measured with `measure-9.sh` in the session's folder

@@ -2,13 +2,16 @@
 //! In particular,
 //! dots and brackets belong to the lookup syntax.
 
+/// The pattern whose group names are checked,
+/// and the pattern of a name itself.
 use regex::Regex;
+/// Builds the pattern of a name at its first use.
 use std::sync::LazyLock;
 
 /// ECMA-262 IdentifierStart and IdentifierPart,
 /// applied to decoded names.
 /// Rust's regex parser already restricts the set of names we receive.
-/// https://tc39.es/ecma262/multipage/ecmascript-language-lexical-grammar.html#sec-names-and-keywords
+/// <https://tc39.es/ecma262/multipage/ecmascript-language-lexical-grammar.html#sec-names-and-keywords>
 static IDENTIFIER: LazyLock<Regex> = LazyLock::new(|| {
     return Regex::new(r"\A[$_\p{ID_Start}][$_\p{ID_Continue}\u200C\u200D]*\z")
         .expect("fixed JavaScript identifier pattern");

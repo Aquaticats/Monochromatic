@@ -1,23 +1,27 @@
 /**
  Logic of `pants --no-pantsd run //:chromapm.timer.install`: renders the versioned systemd unit files of the
- daily update into
- `~/.config/systemd/user` and enables the timer (never the service).
+ daily update into `~/.config/systemd/user` and enables the timer without ever reloading the user manager.
 
- Run it from the main checkout: the units name that checkout's absolute path. Options: `--no-enable` (write and reload,
- leave the timer disabled), `--unit-directory <path>` (default: `$XDG_CONFIG_HOME/systemd/user`), `--repository <path>`
+ A manager reads a unit file when it first loads that unit, and only a reload makes it read a file whose unit it already holds
+ (`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`). One reload of this workstation's user manager once
+ ended the graphical session (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`), so the install asks for
+ none: it writes the files, makes the manager let go of any older copy of them, and enables with `--no-reload`. A manager that keeps its
+ copy has the timer running again when it ran before, says which copy it holds, and exits nonzero.
+
+ Run it from the main checkout: the units name that checkout's absolute path. Options: `--no-enable` (write and verify only, leave
+ the timer as it was found), `--unit-directory <path>` (default: `$XDG_CONFIG_HOME/systemd/user`), `--repository <path>`
  (default: the current directory). The entry that calls {@link main} is `daily-update-timer-install.ts`.
 
  @module
  */
 
-import spawn from 'nano-spawn';
-import dedent from 'string-dedent';
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  COMMAND_MILLISECONDS,
+  complaintOf,
+} from '@monochromatic-dev/installing-a-user-unit-core-ts/ts';
 import {
   mkdir,
-  readFile,
   realpath,
-  writeFile,
 } from 'node:fs/promises';
 import {
   availableParallelism,
@@ -30,205 +34,23 @@ import {
 import { parseArgs, } from 'node:util';
 
 import { cpuQuota, } from './daily-update-cpu-quota.ts';
-
-/**
- Directory of the unit sources, relative to the repository.
- */
-export const UNIT_SOURCE_DIRECTORY = 'package/monorepo-task/core-exec/systemd';
-
-/**
- Name of the service unit, shared by the source folder and the installed folder.
- */
-export const SERVICE_UNIT_NAME = 'toolchain-daily-update.service';
-
-/**
- Name of the timer unit.
- */
-export const TIMER_UNIT_NAME = 'toolchain-daily-update.timer';
-
-/**
- The one command that enables the installed timer, which both the failure report and the --no-enable line name.
- */
-export const TIMER_ENABLE_COMMAND: string = `systemctl --user enable --now ${TIMER_UNIT_NAME}`;
-
-/**
- Resource caps and time bound of the service, sized from the measured runs in `doc/planning/toolchain-always-latest.md`
- ("Measured run" and "Checking every package after the update") and issue 7117.
- `CPU_QUOTA` is rendered at install time by `cpuQuota` from the installing machine's threads less
- `CPU_QUOTA_SPARE_THREADS` (`src/daily-update-cpu-quota.ts`).
- The start timeout was sized while the run also checked packages here, at four hours; the run builds and tests no package
- now, and the bound stays as the stop for a hung run.
- */
-export const SERVICE_LIMITS: Readonly<Record<string, string>> = {
-  MEMORY_MAX: '8G',
-  TASKS_MAX: '2048',
-  TIMEOUT_START: '4h',
-};
-
-/**
- Replaces every `@NAME@` placeholder of a unit template.
-
- @param template - unit text with placeholders
-
- @param values - placeholder name (without the at signs) to its value
-
- @returns the rendered text
-
- @throws Error when the at signs do not pair up or a placeholder has no value, so a unit is never installed half rendered
-
- @example
- ```ts
- renderUnit({ template: 'WorkingDirectory=@REPOSITORY@', values: { REPOSITORY: '/r', }, },); // 'WorkingDirectory=/r'
- ```
- */
-export function renderUnit({
-  template,
-  values,
-}: {
-  readonly template: string;
-  readonly values: Readonly<Record<string, string>>;
-},): string {
-  /**
-   Text between at signs: even positions are plain text, odd positions are placeholder names.
-   */
-  const pieces = template.split('@',);
-  if ((pieces.length % 2) === 0) {
-    throw new Error('the unit template has an at sign that does not pair with another',);
-  }
-  /**
-   Pieces with each placeholder replaced by its value.
-   */
-  const substituted = pieces.map(function substitute(
-    piece,
-    index,
-  ) {
-    if ((index % 2) === 0) {
-      return piece;
-    }
-    /**
-     Value for this placeholder name.
-     */
-    const value = values[piece];
-    if (value === undefined) {
-      throw new Error(`the unit template has a placeholder @${piece}@ with no value`,);
-    }
-    return value;
-  },);
-  return substituted.join('',);
-}
-
-/**
- Finds a program on `PATH`.
-
- @param program - program name
-
- @returns its absolute path
-
- @throws Error when `PATH` has no executable of that name
-
- @example
- ```ts
- await findOnPath('node',); // '~/.local/bin/node'
- ```
- */
-export async function findOnPath(program: string,): Promise<string> {
-  try {
-    return (await spawn(
-      'which',
-      [program,],
-    )).stdout
-      .trim();
-  }
-  catch (error) {
-    throw new Error(
-      `${program} is not on PATH: ${String(error,)}`,
-      { cause: error },
-    );
-  }
-}
-
-/**
- Runs a command and returns its trimmed standard output.
-
- @param program - program name
-
- @param args - arguments
-
- @returns trimmed standard output
-
- @example
- ```ts
- await outputOf({ program: 'git', args: ['--version',], },);
- ```
- */
-export async function outputOf({
-  program,
-  args,
-}: {
-  readonly program: string;
-  readonly args: readonly string[];
-},): Promise<string> {
-  return (await spawn(
-    program,
-    args,
-  )).stdout
-    .trim();
-}
-
-/**
- Checks that a directory is the main checkout, not a linked worktree.
-
- @param repository - absolute repository path
-
- @throws Error when the directory is a linked worktree, whose path would not outlive the worktree
-
- @example
- ```ts
- await requireMainCheckout('~/Monochromatic',);
- ```
- */
-export async function requireMainCheckout(repository: string,): Promise<void> {
-  /**
-   Git directory of the checkout the command runs in.
-   */
-  const gitDirectory = await outputOf({
-    program: 'git',
-    args: [
-      '-C',
-      repository,
-      'rev-parse',
-      '--absolute-git-dir',
-    ],
-  },);
-  /**
-   Git directory shared by every worktree of the repository. Git prints it relative to a main checkout and absolute in a
-   linked worktree, so it is resolved against the checkout rather than joined onto it.
-   */
-  const commonDirectory = resolve(
-    repository,
-    await outputOf({
-      program: 'git',
-      args: [
-        '-C',
-        repository,
-        'rev-parse',
-        '--git-common-dir',
-      ],
-    },),
-  );
-  if (await realpath(gitDirectory,) !== await realpath(commonDirectory,)) {
-    throw new Error(`${repository} is a linked worktree; run this from the main checkout, which the units will name`,);
-  }
-}
-
-//region Running one install command, and saying what a failure left behind
-
-/**
- Writes one report line to standard error, where a person running the install reads it.
-
- @param text - the report, without its newline
- */
-export type InstallReport = (text: string,) => void;
+import {
+  type InstallCommandRunner,
+  type InstallReport,
+  installFailureReport,
+  runCheckingCommand,
+} from './daily-update-timer-install-commands.ts';
+import { enableTimerWithManager, } from './daily-update-timer-install-enable.ts';
+import {
+  findOnPath,
+  SERVICE_LIMITS,
+  SERVICE_UNIT_NAME,
+  TIMER_ENABLE_COMMAND,
+  TIMER_UNIT_NAME,
+  UNIT_SOURCE_DIRECTORY,
+  requireMainCheckout,
+  writeRenderedUnits,
+} from './daily-update-timer-install-units.ts';
 
 /**
  The report sink a real install uses: standard error, one newline after the text.
@@ -239,166 +61,6 @@ function writeToStandardError(text: string,): void {
   process.stderr
     .write(`${text}\n`,);
 }
-
-/**
- Runs one program with the terminal inherited, and rejects when it fails.
-
- @param input - the program and its arguments
-
- @returns nothing; the program's own output reaches the terminal
- */
-export type InstallCommandRunner = (input: {
-  /**
-   Program name, resolved on `PATH`.
-   */
-  readonly program: string;
-  /**
-   Its arguments, one per array entry.
-   */
-  readonly args: readonly string[];
-},) => Promise<void>;
-
-/**
- The runner a real install uses: nano-spawn with stdout, stderr and stdin inherited, so systemd's own words reach the
- person running the install.
-
- @param program - program name, resolved on `PATH`
-
- @param args - its arguments, one per array entry
- */
-async function runInheriting({
-  program,
-  args,
-}: {
-  /**
-   Program name, resolved on `PATH`.
-   */
-  readonly program: string;
-  /**
-   Its arguments, one per array entry.
-   */
-  readonly args: readonly string[];
-},): Promise<void> {
-  await spawn(
-    program,
-    [...args,],
-    { stdio: 'inherit', },
-  );
-}
-
-/**
- Says what a failed install left behind: units written, and a timer that is not enabled.
-
- The units are written before the verification, the reload and the enable, so a failure at any of those three leaves the
- files in place and the timer off. Before this report existed the failure was a bare rejection from the spawn, which said
- neither that the units were written nor how to finish, and on 2026-11-17 exactly that left the timer off for twelve days
- (`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`).
-
- @param unitDirectory - the unit folder the files were written to
-
- @param step - the step that failed, in the words the report uses
-
- @param failure - that step's own failure text
-
- @returns the report, ready for standard error
-
- @example
- ```ts
- installFailureReport({ unitDirectory: '/u', step: 'the unit verification', failure: 'exited 1' });
- ```
- */
-export function installFailureReport({
-  unitDirectory,
-  step,
-  failure,
-}: {
-  /**
-   Folder the rendered units were written to.
-   */
-  readonly unitDirectory: string;
-  /**
-   The step that failed, in the words the report uses.
-   */
-  readonly step: string;
-  /**
-   That step's own failure text.
-   */
-  readonly failure: string;
-},): string {
-  return dedent`
-    The daily update's units are written in ${unitDirectory}, and the timer is not enabled, because ${step} failed.
-    ${failure}
-    Finish the install with: systemctl --user enable --now ${TIMER_UNIT_NAME}
-  `;
-}
-
-/**
- Runs one install command, and on failure says what the failed install left behind before the failure goes on.
-
- @param program - program name, resolved on `PATH`
-
- @param args - its arguments, one per array entry
-
- @param step - the step's name for the report
-
- @param unitDirectory - folder the rendered units were written to
-
- @param run - the runner that runs the command
-
- @param report - the sink the report reaches
-
- @throws Error the command's own failure, after the report is written
- */
-async function runOrExplain({
-  program,
-  args,
-  step,
-  unitDirectory,
-  run,
-  report,
-}: {
-  /**
-   Program name, resolved on `PATH`.
-   */
-  readonly program: string;
-  /**
-   Its arguments, one per array entry.
-   */
-  readonly args: readonly string[];
-  /**
-   The step's name for the report.
-   */
-  readonly step: string;
-  /**
-   Folder the rendered units were written to.
-   */
-  readonly unitDirectory: string;
-  /**
-   The runner that runs the command.
-   */
-  readonly run: InstallCommandRunner;
-  /**
-   The sink the report reaches.
-   */
-  readonly report: InstallReport;
-},): Promise<void> {
-  try {
-    await run({
-      program,
-      args,
-    },);
-  }
-  catch (error) {
-    report(installFailureReport({
-      unitDirectory,
-      step,
-      failure: caughtValueText(error,),
-    },),);
-    throw error;
-  }
-}
-
-//endregion
 
 /**
  Installs the units.
@@ -413,7 +75,7 @@ async function runOrExplain({
 
  @returns the process exit code
 
- @throws Error when the directory is a linked worktree, a template cannot be rendered, or systemd rejects a unit
+ @throws Error when the directory is a linked worktree, a template cannot be rendered, or a unit file cannot be written
 
  @example
  ```ts
@@ -422,7 +84,7 @@ async function runOrExplain({
  */
 export async function main({
   argv,
-  run = runInheriting,
+  run = runCheckingCommand,
   report = writeToStandardError,
   threads = availableParallelism(),
 }: {
@@ -489,36 +151,17 @@ export async function main({
     unitDirectory,
     { recursive: true, },
   );
-  // The two units are separate files, so they are rendered side by side.
-  await Promise.all([
-    SERVICE_UNIT_NAME,
-    TIMER_UNIT_NAME,
-  ].map(async function writeUnit(unitName,) {
-    /**
-     Text of the unit source.
-     */
-    const template = await readFile(
-      join(
-        repository,
-        UNIT_SOURCE_DIRECTORY,
-        unitName,
-      ),
-      'utf8',
-    );
-    await writeFile(
-      join(
-        unitDirectory,
-        unitName,
-      ),
-      renderUnit({
-        template,
-        values: placeholders,
-      },),
-    );
-  },),);
-  await runOrExplain({
-    program: 'systemd-analyze',
-    args: [
+  await writeRenderedUnits({
+    unitDirectory,
+    repository,
+    placeholders,
+  },);
+  /**
+   What the manager's verification of the two written files answered.
+   */
+  const verified = await run({
+    command: 'systemd-analyze',
+    words: [
       '--user',
       'verify',
       join(
@@ -530,40 +173,25 @@ export async function main({
         TIMER_UNIT_NAME,
       ),
     ],
-    step: 'the unit verification',
-    unitDirectory,
-    run,
-    report,
+    timeoutMilliseconds: COMMAND_MILLISECONDS,
   },);
-  await runOrExplain({
-    program: 'systemctl',
-    args: [
-      '--user',
-      'daemon-reload',
-    ],
-    step: 'the reload of the unit files',
-    unitDirectory,
-    run,
-    report,
-  },);
+  if (verified.status !== 0) {
+    report(installFailureReport({
+      unitDirectory,
+      step: 'the unit verification',
+      failure: complaintOf({ answered: verified, },),
+    },),);
+    return 1;
+  }
   if (values['no-enable'] === true) {
     report(`installed the units in ${unitDirectory}; the timer is not enabled (--no-enable). Enable it with: ${
       TIMER_ENABLE_COMMAND
     }`,);
     return 0;
   }
-  await runOrExplain({
-    program: 'systemctl',
-    args: [
-      '--user',
-      'enable',
-      '--now',
-      TIMER_UNIT_NAME,
-    ],
-    step: 'the enable of the timer',
+  return await enableTimerWithManager({
     unitDirectory,
     run,
     report,
   },);
-  return 0;
 }

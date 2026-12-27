@@ -2653,6 +2653,10 @@ name = "monochromatic-dash-layout"
 version = "0.1.0"
 
 [[package]]
+name = "monochromatic-jsonc-edit"
+version = "0.2.1"
+
+[[package]]
 name = "monochromatic-mounted-volumes"
 version = "0.1.0"
 dependencies = [
@@ -2685,10 +2689,11 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-system-monitor-app"
-version = "0.3.0-alpha.2"
+version = "0.3.0-alpha.3"
 dependencies = [
  "anyhow",
  "monochromatic-dash-layout",
+ "monochromatic-jsonc-edit",
  "monochromatic-nested-wayland-session-starting-a-program-in-a-test",
  "monochromatic-system-monitor",
  "monochromatic-time-growth-with-input-size",

@@ -32,6 +32,13 @@ export const HYPERV_WINDOWS_BASE_FILE_PREFIX: string = 'windows-server-2025-eval
 export const HYPERV_WINDOWS_ISO_FILE_NAME: string = 'windows-server-2025-eval.iso';
 
 /**
+ File name of the making record the Windows dev-tools base bake writes beside
+ the plain maker's, so a killed bake of the tools layer is cleared by its own
+ paths and never hides the plain maker's record.
+ */
+export const HYPERV_WINDOWS_TOOLS_MAKING_FILE: string = 'making-tools.json';
+
+/**
  Fixed name of the temporary machine that runs the Windows base's first start,
  always inside the base folder and removed once the base stands.
  */
@@ -97,24 +104,38 @@ const ISO_CLOCK_START = 11;
  */
 const ISO_CLOCK_END = 19;
 
+/**
+ Hexadecimal characters a base file name keeps of a recipe digest.
+ */
+const BASE_NAME_DIGEST_HEX_LENGTH = 12;
+
 //endregion Constants
 
 //region Names
 
 /**
- File name of the Windows base made at one moment.
+ File name of the Windows base made at one moment, carrying a recipe digest
+ when the base holds the repository's dev tools.
 
  @param madeAt - moment the base is made
+
+ @param digest - recipe digest of the dev tools baked in, absent on a plain base
 
  @returns base file name
 
  @example
  ```ts
- baseFileNameAtWindows(new Date('2026-01-02T03:04:05.000Z'));
+ baseFileNameAtWindows({ madeAt: new Date('2026-01-02T03:04:05.000Z') });
  // 'windows-server-2025-eval-20260102T030405Z.vhdx'
  ```
  */
-export function baseFileNameAtWindows(madeAt: Date,): string {
+export function baseFileNameAtWindows({
+  madeAt,
+  digest,
+}: {
+  readonly madeAt: Date;
+  readonly digest?: string;
+},): string {
   /**
    ISO text of the moment.
    */
@@ -141,7 +162,12 @@ export function baseFileNameAtWindows(madeAt: Date,): string {
     ':',
     '',
     );
-  return `${HYPERV_WINDOWS_BASE_FILE_PREFIX}-${day}T${clock}Z.vhdx`;
+  return `${HYPERV_WINDOWS_BASE_FILE_PREFIX}-${day}T${clock}Z${
+    digest === undefined ? '' : `-${digest.slice(
+      0,
+      BASE_NAME_DIGEST_HEX_LENGTH,
+    )}`
+  }.vhdx`;
 }
 
 /**
@@ -163,6 +189,28 @@ export function windowsIsoPathOf(baseFolder: string,): string {
    */
   const separator = baseFolder.includes('/',) ? '/' : '\\';
   return `${baseFolder}${separator}${HYPERV_WINDOWS_ISO_FILE_NAME}`;
+}
+
+/**
+ Path of the making record of one Windows dev-tools base bake inside the base
+ folder.
+
+ @param baseFolder - base folder on the host
+
+ @returns making record path
+
+ @example
+ ```ts
+ windowsToolsMakingPathOf('C:\\ProgramData\\mvm\\base');
+ // 'C:\\ProgramData\\mvm\\base\\making-tools.json'
+ ```
+ */
+export function windowsToolsMakingPathOf(baseFolder: string,): string {
+  /**
+   Separator the folder's own spelling asks for.
+   */
+  const separator = baseFolder.includes('/',) ? '/' : '\\';
+  return `${baseFolder}${separator}${HYPERV_WINDOWS_TOOLS_MAKING_FILE}`;
 }
 
 /**

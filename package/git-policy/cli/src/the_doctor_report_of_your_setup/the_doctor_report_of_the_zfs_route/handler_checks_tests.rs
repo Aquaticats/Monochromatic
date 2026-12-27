@@ -40,6 +40,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     ZEDLET_EVENT_PATH,
 };
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_readiness::{
+    FoldersFacts,
     ReadinessFacts,
     check_readiness,
 };
@@ -620,6 +621,7 @@ fn a_pool_that_is_not_ready_is_a_finding() {
         boot: String::from(LIVE_BOOT),
         pool: ReadyState::NotReady,
         checkout: ReadyState::Ready,
+        folders: FoldersFacts::Unsaid,
         sweep: String::from("never"),
     };
     let super::CheckOutcome::Finding {
@@ -639,12 +641,61 @@ fn a_checkout_the_handler_could_not_read_is_unknown() {
         boot: String::from(LIVE_BOOT),
         pool: ReadyState::Ready,
         checkout: ReadyState::Unknown,
+        folders: FoldersFacts::Unsaid,
         sweep: String::from("never"),
     };
     assert!(matches!(
         check_readiness(&facts, LIVE_BOOT),
         super::CheckOutcome::Unknown { .. }
     ));
+}
+
+/// A root half that wrote no folders record is no finding,
+/// its absence said in plain words;
+/// one that could not make its folders is a finding under folders.
+#[test]
+fn a_missing_folders_record_says_the_root_half_does_not_say_and_a_refusal_is_a_finding() {
+    let missing: ReadinessFacts = ReadinessFacts::Read {
+        boot: String::from(LIVE_BOOT),
+        pool: ReadyState::Ready,
+        checkout: ReadyState::Ready,
+        folders: FoldersFacts::Unsaid,
+        sweep: String::from("finished"),
+    };
+    let super::CheckOutcome::Pass {
+        detail,
+    } = check_readiness(&missing, LIVE_BOOT)
+    else {
+        panic!("a missing folders record is no finding");
+    };
+    assert!(
+        detail.contains("does not say"),
+        "the pass says plainly that this root half does not say: {detail}"
+    );
+    let refused: ReadinessFacts = ReadinessFacts::Read {
+        boot: String::from(LIVE_BOOT),
+        pool: ReadyState::Ready,
+        checkout: ReadyState::Ready,
+        folders: FoldersFacts::Read {
+            state: ReadyState::NotReady,
+            detail: String::from(
+                "the origin snapshot mount base folder could not be made: Permission denied",
+            ),
+        },
+        sweep: String::from("finished"),
+    };
+    let super::CheckOutcome::Finding {
+        field,
+        detail: refused_detail,
+    } = check_readiness(&refused, LIVE_BOOT)
+    else {
+        panic!("not-ready folders are a finding");
+    };
+    assert_eq!(field, "folders");
+    assert!(
+        refused_detail.contains("Permission denied"),
+        "{refused_detail}"
+    );
 }
 
 /// No record at all is a finding:

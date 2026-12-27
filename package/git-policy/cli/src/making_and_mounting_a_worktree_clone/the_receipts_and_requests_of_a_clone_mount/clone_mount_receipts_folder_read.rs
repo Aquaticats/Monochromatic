@@ -77,9 +77,10 @@ pub(super) fn read_a_receipt(
     directory: &Path,
     owner: u32,
     dataset: DatasetGuid,
+    named: &str,
 ) -> Result<Option<CloneMountReceipt>, ReceiptsRefusal> {
     let opened: std::fs::File = open_the_directory(directory, owner)?;
-    let name: String = dataset.file_name();
+    let name: String = String::from(named);
     let opened_file = match open_receipt_at(&opened, name.as_str()) {
         Ok(file) => file,
         Err(error) => return Err(file_refusal(name.as_str(), error)),

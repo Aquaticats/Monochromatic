@@ -110,6 +110,10 @@ fn the_memory_of_a_card_says_how_busy_it_is() {
     );
     put_memory_use(ADDRESS, &kernel.folders, &names, &mut sheet);
     assert_eq!(titles_of(&sheet), ["RX 7600 use"]);
+    for what in ["busy", "memory-use"] {
+        let one: Line = use_line(ADDRESS, "RX 7600", String::new(), what, "In use");
+        assert_ne!(one.key, one.first_graph.key);
+    }
     assert_eq!(
         value_of(&sheet, &format!("graphics/{ADDRESS}/memory-use")),
         Some(37.0)

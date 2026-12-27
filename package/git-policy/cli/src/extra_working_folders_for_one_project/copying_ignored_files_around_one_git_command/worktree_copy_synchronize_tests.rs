@@ -208,6 +208,7 @@ fn a_copy_into_a_replaced_registration_stops_before_the_first_entry() {
         Some(&binding),
         &crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_ceiling::CopyCeiling::unbounded(),
         &mut Vec::new(),
+        false,
     )
     .expect_err("the registration the copy was made for is gone");
     assert!(

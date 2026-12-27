@@ -146,8 +146,8 @@ fn a_check_that_fails_early_leaves_a_slower_check_to_end_and_be_named() {
         })
         .collect();
     // What:     `format!` is a template string; `.replace` swaps text, `.display()` renders a path.
-    // Why:      the words up to the target name start the stand-in in place of the account,
-    //           the launcher and Pants, and the log lies in the scratch folder.
+    // Why:      the words up to the target name start the stand-in in place of the account and Pants,
+    //           and the log lies in the scratch folder.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -156,7 +156,7 @@ fn a_check_that_fails_early_leaves_a_slower_check_to_end_and_be_named() {
     let text = kept
         .join("\n")
         .replace(
-            "runuser --user ubuntu -- timeout 900 'launcher' 'exec' '--' 'pants' '--no-pantsd' 'export-codegen' ",
+            "runuser --user ubuntu -- env PATH=/home/ubuntu/git-policy-cli-rented/repository/node_modules/.bin:\"$PATH\" timeout 900 'pants' '--no-pantsd' 'export-codegen' ",
             &format!("timeout 900 bash '{}' ", pants.display()),
         )
         .replace("cd '/home/ubuntu/git-policy-cli-rented/repository'", "cd .")

@@ -68,6 +68,7 @@ pub fn build_command() -> Command {
         .subcommand(outdated_command())
         .subcommand(list_command())
         .subcommand(bin_command())
+        .subcommand(hook_command())
         .subcommand(allow_command())
         .subcommand(forbid_command())
         .subcommand(setup_command())
@@ -217,6 +218,29 @@ fn bin_command() -> Command {
 }
 
 /// What:
+/// The `hook` verb:
+/// prints the shell text that puts a checkout's folders on `PATH` after `cd`.
+/// Why:
+/// A start file loads the printed text with the shell's own eval or source command,
+/// and the parser refuses a shell it has no text for before the verb runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hookCommand(): Command {
+///   return new Command('hook').about('...').argument('<shell>', (arg) => arg.choices(['bash', 'fish', 'zsh']))
+/// }
+/// ```
+fn hook_command() -> Command {
+    return Command::new("hook")
+        .about("Print the shell text that puts a checkout's folders on PATH after cd")
+        .arg(
+            Arg::new("shell")
+                .required(true)
+                .value_parser(["bash", "fish", "zsh"])
+                .help("The shell whose hook text to print: bash, fish or zsh"),
+        );
+}
+
 /// What:
 /// The `allow` verb:
 /// shows a checkout's folders and asks before recording that this computer allows the list,

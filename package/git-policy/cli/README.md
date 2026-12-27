@@ -23,11 +23,30 @@ the person's own `doctor` reads them),
 and takes the mount away by the recorded mount id without following a link,
 proves the request against the pool,
 answers it with a receipt,
-and when it never answers the add still gives the worktree through Git's own checkout while the attempted clone and snapshot stay for the commit service and a late mount is taken away by the next sweep,
+and when it never answers the add still gives the worktree through Git's own checkout,
+with its ignored files copied from the main checkout through the same stage route an ordinary add uses,
+under the main checkout's leave-out rule (caches and run records left out,
+Cargo build folders filled after),
+and its package-manager state repaired as after a clone,
+while the attempted clone and snapshot stay for the commit service and a late mount is taken away by the next sweep,
+and the last line says what the worktree has,
+naming `node_modules` at the root and in every package only when the worktree has it
+and otherwise saying the ignored files of the main checkout are there,
+and what still comes,
+the copy running before the add's records go so a kill leaves the next add to finish it,
+keeping every differing entry of the staged kind that already stands there and naming kept entries in one line (three by name and how many more),
 and takes the mount away on its own request or the next sweep
 (`SPEC.md`,
 "The single executable and shipped policies").
 The library inside the crate is named `git_policy_cli`.
+
+The local AppArmor rules the root half needs under the `zed` profile live in `doc/apparmor-zed-local-rules`,
+with placeholders for the checkout and the account's home,
+which whoever installs them fills in;
+the ZFS guest suite installs the apparmor.d `zed` profile with those rules in enforce mode,
+starts the handler under it,
+and refuses the suite when the guest logged a refusal of that profile.
+See [the AppArmor tuning record](../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md).
 
 How the owner wants this package designed and judged is in [DESIGN.md](DESIGN.md).
 
@@ -315,15 +334,15 @@ run the real Git unchanged.
   so a commit lands there as it does with plain Git.
   A kill between the two steps leaves a lock without its marker,
   as plain Git leaves one:
-  and it is judged like any other empty `index.lock` without a marker (the removal described under this list's
-  entry about locks that cannot be proven stale):
+  it is judged like any other empty `index.lock` without a marker
+  (`SPEC.md`,
+  [Placement and its refusals](SPEC.md#placement-and-its-refusals)),
   a commit,
   a merge or a `git add` in the computer's first process and user namespaces that finds no living record naming it and
   no live Git using this index holding it removes it and goes on,
   and one it may not remove is waited for until the lock ceiling,
   where a commit is held and not withdrawn,
-  and the words name the file and the command that removes it (`SPEC.md`,
-  "Placement and its refusals").
+  and the words name the file and the command that removes it.
   A killed service's lock with its whole marker is removed by the next landing only where a claim file can be placed;
   on such a file system the notice names the file to remove.
   A marker carries the machine ID of its host:
@@ -354,58 +373,18 @@ run the real Git unchanged.
   `git add` and the rest) ask the same removal once,
   before they wait or start Git;
   a merge that finds the lock already gone goes on whoever removed it.
-  Only a live Git that uses this very index keeps the lock:
-  one whose nearest `.git` entry upwards from its working directory or path options resolves to this Git directory,
-  or that holds the lock or a file directly in this Git directory open;
-  a Git of a linked worktree does not,
-  and neither does the commit service itself.
-  A descriptor keeps a lock only when it was opened for writing:
-  whoever makes a lock has it open for writing,
-  a reader of the lock is no holder,
-  and a descriptor record that cannot be read keeps nothing.
-  The look for a live Git is bounded like the holder scan and compares paths outside this worktree by the text
-  `/proc` reports,
-  without walking them;
-  a descriptor's link text and record are read through the bounded descriptor reader.
-  A lock placed between the last look and the move is compared with the judged file after it is moved:
-  another file is linked back whole when its name is free,
-  and when a third Git's lock took the name meanwhile the moved lock stays at its set-aside path,
-  so the third lock and nobody's index are written over.
-  On a filesystem that refuses a rename that never replaces
-  (`EINVAL`,
-  `ENOSYS` or `EOPNOTSUPP`) the file is hard-linked to its set-aside name,
-  checked again,
-  and the old name is unlinked;
-  a path that sets no file aside removes its empty set-aside folder.
-  Identity comparisons include the birth time where the filesystem reports one,
-  so a new file that reused a freed inode number is never moved or removed.
-  A command that is already waiting does not ask again,
-  because the proof reads every process's open files.
-  The scan runs on Linux only,
-  and its bound is `HOLDER_SCAN_TIME_BUDGET`;
-  a scan that did not finish removes nothing.
-  What cannot be read keeps nothing:
-  a process whose descriptors the scan may not read is counted as unreadable in the proof and does not keep the lock,
-  while a descriptor whose record names the lock and which the scan cannot identify still keeps it.
-  The removed lock and any PID file that named nobody are set aside in the common Git directory's
-  `monochromatic-git-policy-cli/discarded/<stamp>` folder as `index.lock-inode-<inode>`,
-  and the removal is journaled with the lock's device,
-  inode and size,
-  and the person is told in the waiting notices,
-  or by a forwarded command on its standard error.
-  Limit:
-  a process in another user namespace,
+  The removed lock is set aside in the common Git directory's
+  `monochromatic-git-policy-cli/discarded/<stamp>` folder.
+  A process in another user namespace,
   or one the scan may not read,
-  cannot be seen.
-  A forwarded command removes such a lock only when it runs in the computer's first process namespace
-  and its first user namespace.
-  In a process namespace of its own it cannot list the processes outside,
-  and from a user namespace of its own the kernel refuses it their open files,
-  so in a sandbox or a container,
-  and where it cannot read which namespaces it runs in,
-  it leaves the lock.
+  cannot be seen,
+  so in a sandbox or a container a forwarded command leaves the lock.
   The service's removal for a commit does not ask this,
   so a service inside a container can remove the empty lock of a Git outside it that wrote no PID file naming a living process.
+  A command that is already waiting does not ask again,
+  because the proof reads every process's open files.
+  The specification's [empty-lock bullet](SPEC.md#windows-that-need-another-process)
+  and [its wait section](SPEC.md#every-wait-has-a-bound) have the exact proof.
   A lock with content is left,
   because a native `git commit --all`,
   `--only` or with paths keeps `index.lock` with the index written into it through its editor,
@@ -1110,8 +1089,16 @@ run the real Git unchanged.
   and its holder still reaches the handler's root scan and refusal.
   If both attempts are refused,
   the add settles the second clone and snapshot and finishes the same slot with Git's own checkout,
-  naming that route,
-  the last refusal and what to do at that name,
+  copies the ignored files of the main checkout into the worktree through the same stage route an ordinary add uses,
+  before its records go,
+  under the main checkout's leave-out rule,
+  repairs its package-manager state as after a clone,
+  and its last line names that route,
+  the last refusal,
+  what the worktree has,
+  naming `node_modules` only when the worktree has it,
+  what still comes,
+  and what to do at that name,
   including a new name such as `<slot>-2` for a later ZFS clone.
   Git writes the worktree's index at the end of its checkout,
   so a second add that finds the index there,
@@ -1190,6 +1177,55 @@ run the real Git unchanged.
   A settling add names only the add again,
   which finishes its settle.
   Commands the add itself or the commit service starts run as usual.
+  A filled clone whose mount is gone is not treated as the bare folder below its slot:
+  a Git command typed in its folder first checks whether the bare folder holds entries besides `.git`;
+  if it does,
+  the command looks at the mount again before refusing;
+  a mount that landed meanwhile answers as usual,
+  and otherwise it refuses in one line naming those files,
+  saying none is lost,
+  and naming `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`,
+  which moves them aside whole and mounts the clone.
+  Otherwise it takes the slot's claim as a removal does and reads its binding record again;
+  if the record is gone or names another clone,
+  it says in one line that the worktree was removed while the command waited,
+  asks root for nothing and leaves no record.
+  When the record still names the clone,
+  it looks at the mount once the claim is held,
+  takes a plan that witnessed nothing out of effect first,
+  asks for the mount back under a fresh nonce,
+  waits for that request's receipt within a bound so root's refusal returns at once with its step and reason,
+  and runs in the mounted worktree after entering it from the command's start folder.
+  A command finding another command's claim writes no request:
+  it goes on once the clone is mounted,
+  whoever's request it was,
+  takes the claim and asks for itself once the holder ends,
+  refuses in one line naming that other command and the standing destruction plan
+  when a plan names the clone and the same holder holds the claim at two looks one second apart,
+  and names what it waits for after a few seconds.
+  A command that finds the clone already mounted compares the device its working folder stands on with the mount,
+  one stat only when its folder lies in the slot,
+  and enters the mounted folder when a shell still stands in the bare underlay below it;
+  `-C <slot>` from outside and an ordinary checkout cost and change nothing.
+  The commit service and its detached helpers follow the same rule before writing a worktree:
+  saved-merge install,
+  fast-forward worktree update,
+  relink and prewarm jobs,
+  landing index and worktree update,
+  and owed-index settle and stat refresh.
+  While the clone is unmounted they leave the work whole and pending,
+  name it in the service journal,
+  and go on in a later round once the mount is back,
+  with no unbounded wait and no other worktree held up.
+  When a live removal holds the slot,
+  or the mount does not come back within the bound,
+  the command fails with one line that says the worktree is not mounted,
+  that no file is lost,
+  and what to type;
+  `git worktree list`,
+  `git worktree remove`,
+  the add or removal of that slot,
+  `doctor` and `cancel-worktree-removal` keep their own routes.
   An unfinished add whose clone already stands costs the commands of other worktrees one record read:
   they take no claim,
   open no folder of it and wait for no settle.
@@ -2951,6 +2987,9 @@ but also the processes of this account in this command's own mount namespace sho
 such as a working directory or an open file under it,
 with each process's program,
 number and start time.
+A scan whose own namespace or own mounts are empty is still read against this process's `/proc/self/ns/mnt`
+and `/proc/self/mountinfo`,
+so a process that holds only an open folder below the clone is named too.
 
 **Seeing what the snapshots hold.**
 The commands that answer this on this repository's filesystem,
@@ -3263,7 +3302,7 @@ link it as `git` in a directory that comes before the real Git on `PATH`:
 ```sh
 # Run in the repository once per checkout, after the installation.
 mkdir --parents .cache/monochromatic-git-policy-cli-bin
-ln --symbolic --force "$(launcher exec -- sh -c 'command -v monochromatic-git-policy-cli')" .cache/monochromatic-git-policy-cli-bin/git
+ln --symbolic --force "$(command -v monochromatic-git-policy-cli)" .cache/monochromatic-git-policy-cli-bin/git
 ```
 
 Never name a file `git` inside the tool's own `bin/` directory:
@@ -3910,6 +3949,18 @@ The add can resume.
 An ordinary removal keeps the folder and registration because the clone's contents cannot be checked there.
 Use one force only when you intend to discard the clone and its contents.
 The usual identity and holder checks still apply.
+When files lie in that bare folder below an unmounted clone,
+`git worktree remove <slot>` and `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`
+move everything except the `.git` pointer into one new kept folder under `.claude/cli-git-trash`
+and name that folder in the message,
+then request the mount and wait with a bound before going on.
+Nothing moves while a process works in the folder or when the move cannot be one rename on one filesystem;
+the message then says so and nothing was changed.
+The kept folder says it is a kept trash with no recorded entries,
+so the scan on Git commands does not name it again,
+the trash service leaves it alone,
+and `doctor` names it once for a person to remove.
+Both commands hold the slot's claim while they move the entries and ask for the mount.
 
 `git worktree remove` of a slot the binding record proves is a whole worktree removes that clone,
 whatever options the command carries (`-f -f` and every other spelling Git accepts,
@@ -5167,6 +5218,14 @@ A later request can leave the file for the next trigger.
 Boot reconciliation clears the pending file and runs without waiting for the event claim.
 Each pass still has to claim each worktree before changing it.
 
+When root cannot make the origin snapshot results folder,
+the handler files the refusal in `/run/git-worktree-clone-mount-results/<clone GUID>.origin-snapshot`,
+where the waiting add reads it,
+and the refusal names the act,
+the path,
+the system's own words and AppArmor's local rules as one thing to look at.
+A new add's wait also sends the origin snapshot refusal to the journal as an entry,
+because ZED sends the handler's standard error to `/dev/null`.
 Read the root handler's decisions with `journalctl --boot --identifier=monochromatic-git-policy-cli _UID=0`.
 Use `journalctl --boot --unit=zfs-zed.service` for the daemon's own messages.
 A short invocation can leave a decision without a service name in the journal.
@@ -5178,6 +5237,12 @@ A refusal counts as a visited child.
 Check the individual answers and the reason the listing stopped before relying on coverage.
 
 Run `git monochromatic-git-policy-cli doctor --every-line` and look under readiness.
+Root writes a separate record beside the readiness record saying whether it could make and use every folder this release needs,
+including the origin snapshot mount and results folders,
+so `doctor` reports a missing or refused folder at once instead of the first add;
+the v1 readiness record keeps its shape for a mixed install,
+and a missing folders record is said plainly as this root half does not say,
+with no finding.
 The newest `run.<generation>` file survives release.
 Only root can read its owner.
 A claim honored by age belongs to another PID namespace.
@@ -5277,6 +5342,22 @@ checkout provider startup,
 boot reconciliation or a manual sweep.
 A deadline does not cancel a durable request.
 Check the mounted state and receipt before asking for a different operation.
+A wait for an unmount receipt,
+its reversal's mount receipt,
+an add's origin snapshot receipt or an add's mount
+goes on past its 30 second deadline while the clone's pool writes one transaction group slowly
+(its `/proc/spl/kstat/zfs/<pool>/txgs` file,
+readable with no privilege):
+a group in state `S` syncing for at least 0.5 seconds counted from `birth + otime + qtime + wtime`,
+or the newest group in state `C` with a sync time of at least 0.5 seconds and no quick committed group after it.
+Only the clone's own pool is read,
+because another pool's slow disk says nothing about this request.
+The wait also goes on while a root process runs the installed root half.
+The wait ends on the matching receipt or at a ceiling of 10 minutes with the request still filed and the report saying what it saw.
+A dead root half with a healthy pool still ends the wait at that deadline in words that say so.
+A pool record that cannot be read is named in the report and keeps no wait alive.
+A wait past 5 seconds prints one warning naming the slow write group and its seconds,
+or the root half still running its pass.
 
 Run `git monochromatic-git-policy-cli doctor` from the original checkout.
 The `zfs: unresolved-requests:` line checks the clone's dataset ID,
@@ -10727,6 +10808,11 @@ named in one line the copy prints,
 and the copy finishes;
 an entry written there before that claim stops the copy,
 and the same line comes again during recovery in that worktree.
+On the fallback path of an add,
+which runs after Git's own checkout,
+the copy keeps every differing entry of the staged kind that already stands in the worktree,
+naming three of them and how many more while copying the rest,
+because Git or a previous copy may have left a tracked ignored path or a changed copied file there.
 No command a person runs fills an existing worktree,
 and none is planned:
 the owner answered a request for one (2026-11-10) with "No,
@@ -11817,7 +11903,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   and a name outside it belongs to another round,
   and a name outside the prefix the call gave is refused too.
   The word is `mvm`'s own for a listing
-  (`launcher exec -- mvm --backend ovh list --prefix <the round's two letters>`),
+  (`mvm --backend ovh list --prefix <the round's two letters>`),
   so a round reads one word for one thing on both command lines.
   `destroy <machine>` is the everyday route's own destroy:
   it ends that machine and `<machine>-checks` and nothing else through the resolved backend,
@@ -11837,7 +11923,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   and four vCPUs and sixteen gibibytes on Beam:
   OVHcloud through the catalogue flavor `c3-16-flex`,
   which `--flavor <size>` may replace
-  (`launcher exec -- mvm --backend ovh sizes` prints the catalogue's words with their hourly prices),
+  (`mvm --backend ovh sizes` prints the catalogue's words with their hourly prices),
   and Beam,
   Google Cloud,
   the virtual provider and libvirt through `mvm create --vcpus <count> --memory <gibibytes>`.
@@ -11849,7 +11935,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   because its create may land there.
   `--flavor` on a backend with no catalogue of named sizes is refused before anything reaches a provider,
   naming the two floors the gate asks for and the command
-  `launcher exec -- mvm --backend <kind> sizes --vcpus <count> --memory 16` to type.
+  `mvm --backend <kind> sizes --vcpus <count> --memory 16` to type.
   Those backends are Beam,
   Google Cloud,
   the virtual provider and libvirt.
@@ -11948,7 +12034,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
     `linter-check`):
     the whole preparation.
     It finds what was installed there and asks each program once.
-    It installs no Pants and no launcher,
+    It installs no Pants,
     which the preparation already has:
     `pants --version` as root downloads a second copy of Pants below `/root`
     (15 s in an Ubuntu 24.04 container on this workstation on 2026-12-24).
@@ -11963,10 +12049,10 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
     the checked-out tree.
     Neither needs the other,
     so they run side by side.
-  - `launcher-build`:
+  - `build-context-folder` (the gate script only):
     `pnpm-install`.
   - The checks and the gate's first stage:
-    `launcher-build` and `cargo-fetch`.
+    `build-context-folder` in the gate script and `cargo-fetch`.
 
   A step beside another writes into a file of its own,
   which is printed whole when the script waits for the step,
@@ -12191,16 +12277,21 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   never leaving a plain directory that would turn the btrfs controls into failed tests.
   A rented machine runs no `native.release.host-controls` arm,
   which is this workstation's btrfs filesystem and not a container's.
-- After `pnpm install` and before the first Pants run,
-  both scripts export the checkout search path the environment launcher computes from
-  `package/environment/launcher/repository-declaration.json`
-  and `.cache/package-bin-dirs.json` when present (`package/git-policy/cli.container-tests/src/remote_prepare_gate_scripts.rs`),
-  run as the machine's account because the launcher refuses a declaration owned by another user.
-  The Node program names the tree root explicitly,
-  so it needs neither the launcher build nor a Git marker on the archive fallback,
-  and Pants finds its system binaries,
-  `rolldown` among them,
-  on that path.
+- After `pnpm install`,
+  each check command puts the repository's `node_modules/.bin` first on its search path,
+  where the package commands stand,
+  with `env PATH=<repository>/node_modules/.bin:"$PATH"` on the command itself
+  (`check_path_assignment` in `package/git-policy/cli.container-tests/src/remote_prepare_gate_script_words.rs`).
+  No environment launcher is installed or called,
+  and no other variable is added:
+  the checks need none of `ANDROID_HOME`,
+  `ANDROID_SDK_ROOT`,
+  `JAVA_HOME`,
+  `RUSTUP_TOOLCHAIN`,
+  `SLINT_EMIT_DEBUG_INFO` or `SLINT_ENABLE_EXPERIMENTAL_FEATURES`,
+  and rustup's default toolchain is set on the machine.
+  The gate script's `build-context-folder` step makes `package/git-policy/cli/node_modules/.monochromatic`
+  as the machine's account before the gate's program or checks make build contexts there.
 - The four controls that mount a procfs of a PID namespace of their own run on the machine itself,
   outside the containers,
   while the images are built
@@ -13261,14 +13352,12 @@ Each file unit of `native.mutation.parallel` runs the image `localhost/git-polic
 (the shared launcher's default `--tag-template`,
 one tag per file).
 Those tags do not exist after a gate,
-so before it starts any unit the launcher makes them
+so before it starts any unit the launcher makes every unit's tag from the gate image
 (`package/git-policy/cli.mutation/src/bin/launch_git_workers.rs` over `run_parallel_git_commands_shared_launcher.rs`,
 whose `ensure_unit_images` is the shared launcher's;
 its README,
-"Image tags",
-has the rules):
-it runs `podman tag <full ID of the gate image> localhost/git-policy-native-test:<label><index>` for every unit,
-reads every tag back,
+[Image tags](../../mutation-test/cli-cargo-mutants/README.md#image-tags),
+has the rules),
 and starts nothing if one does not name the gate image.
 A plain `native.mutation.parallel -- <label> <files>` therefore works right after `native.test.container`,
 with no `podman tag` by hand.
@@ -13285,19 +13374,21 @@ To make the tags from another gate image,
 pass `--from-tag <tag>` after the `--`:
 the person's flag comes after the launcher's own,
 and the later one wins.
-A relaunch of a label after a new gate moves that label's tags to the new image and prints a line for each
-(the old image stays in storage).
-A running unit keeps the image it started with,
-and a resumed campaign over a new image is another campaign directory.
+A relaunch of a label after a new gate moves that label's tags to the new image,
+and a running unit keeps the image it started with
+(the shared launcher's README,
+[Image tags](../../mutation-test/cli-cargo-mutants/README.md#image-tags),
+has what the move prints and what it leaves in storage).
+A resumed campaign over a new image is another campaign directory.
 If the gate image does not exist,
 nothing starts and the message names the image and `--from-tag`.
-The launcher exits 0 only when every file unit started:
-a unit that `systemd-run` refuses is named with its error and the launcher exits 1,
-while the other units keep running
+A unit that `systemd-run` refuses is named with its error and the launcher exits 1,
+while the other units keep running,
+and a refused launch prints only the plain message,
+with no stack trace
 (the shared launcher's README,
-"Exit status and errors").
-A refused launch prints only the plain message,
-with no stack trace.
+[Exit status and errors](../../mutation-test/cli-cargo-mutants/README.md#exit-status-and-errors),
+has the exit rules).
 Before this change the launcher started units whose tags did not exist,
 every one died at once with "image not known",
 and the launcher exited 0 (2026-11-07).
@@ -13312,12 +13403,13 @@ While a campaign runs,
 `missed.txt`,
 `timeout.txt` and `unviable.txt`.
 When it ends,
-`mutants.out/` holds the same four files as the union of every attempt,
+the campaign's `mutants.out/` holds those four lists as the union of every attempt,
 with `outcomes.json`,
-`log/`
-and `diff/`,
-and `exit.json` records the status of the whole campaign (`attempt` and `skippedMutants` say how many
-earlier mutants the last run left out).
+`log`,
+`diff` and `mutants.json`,
+and `exit.json` records the status of the whole campaign
+([What a finished campaign leaves](../../mutation-test/cli-cargo-mutants/README.md#what-a-finished-campaign-leaves)
+has what each file holds and the `attempt` and `skippedMutants` fields).
 To score everything again,
 delete that directory;
 a rebuilt gate image gets a new one by itself.

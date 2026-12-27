@@ -116,8 +116,10 @@ impl Fixture {
         let account: u32 = std::fs::metadata(root.as_path()).expect("root facts").uid();
         let base: PathBuf = root.join("origin-snapshots");
         let receipts: ReceiptsFolder = ReceiptsFolder::at(root.join("results"), account);
+        let fallback_receipts: ReceiptsFolder =
+            ReceiptsFolder::at(root.join("clone-results"), account);
         let places: OriginSnapshotMountPlaces =
-            OriginSnapshotMountPlaces::at(base, account, receipts);
+            OriginSnapshotMountPlaces::at(base, account, receipts, fallback_receipts);
         return Self {
             root: root.clone(),
             places,
@@ -749,6 +751,55 @@ fn a_busy_unmount_leaves_the_mount_and_names_it_to_doctor() {
     let _ = Path::new(".");
 }
 
+/// A mount answered done and left its receipt,
+/// then an unmount that cannot be answered files its own refusal rather than leaving the old receipt in place.
+#[test]
+fn a_done_mount_receipt_does_not_hide_an_unmount_refusal() {
+    let fixture: Fixture = Fixture::made("mount-then-unmount-refused");
+    let pool: FakePool = FakePool {
+        snapshot: Some(snapshot_identity()),
+    };
+    let calls: FakeCalls = FakeCalls::new();
+    let mount_request: OriginSnapshotMountRequest = request_mount(fixture.account);
+    let (mount_facts, verified) = facts_with_request(&mount_request);
+    answer(&fixture, &calls, &mount_facts, &verified, &pool).expect("mounted");
+    let guid: DatasetGuid = DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid");
+    let mounted = fixture
+        .places
+        .receipts
+        .read(guid)
+        .expect("read")
+        .expect("the mount receipt stands");
+    assert_eq!(mounted.outcome, ReceiptOutcome::Done);
+    let aside: PathBuf = fixture.root.join("old-base");
+    std::fs::rename(fixture.places.base.as_path(), aside.as_path())
+        .expect("the base folder moves aside");
+    std::fs::write(fixture.places.base.as_path(), b"not a folder\n")
+        .expect("a file blocks the base folder");
+    let unmount_request: OriginSnapshotMountRequest = OriginSnapshotMountRequest {
+        operation: MountOperation::Unmount,
+        nonce: RequestNonce::parse("ffffffffffffffffffffffffffffffff")
+            .expect("the unmount nonce is canonical"),
+        ..mount_request.clone()
+    };
+    let (unmount_facts, _) = facts_with_request(&unmount_request);
+    let refused: Result<Option<String>, String> =
+        answer(&fixture, &calls, &unmount_facts, &verified, &pool);
+    assert!(refused.is_err(), "the blocked unmount is refused");
+    let receipt = fixture
+        .places
+        .receipts
+        .read(guid)
+        .expect("read")
+        .expect("the refusal receipt stands");
+    assert_eq!(receipt.outcome, ReceiptOutcome::Refused);
+    assert_eq!(receipt.operation, MountOperation::Unmount);
+    assert_eq!(receipt.nonce, unmount_request.nonce);
+    let said: String = receipt.said.unwrap_or_default();
+    assert!(said.contains("cannot be made"), "{said}");
+    assert!(said.contains("AppArmor"), "{said}");
+}
+
 /// A record whose mount is not there is removed without an unmount attempt.
 #[test]
 fn a_record_without_a_mount_is_taken_away_without_unmounting() {
@@ -1340,4 +1391,83 @@ fn a_held_slot_skips_reconciliation_of_its_record() {
         !reconciled.is_empty(),
         "once the pass releases the slot, the next pass reconciles its record: {reconciled:?}"
     );
+}
+
+/// A refusal whose own folders cannot be made is filed in the clone mount results folder,
+/// naming the act,
+/// the path,
+/// the system's own words and AppArmor's rules.
+#[test]
+fn a_refusal_whose_folders_cannot_be_made_is_filed_in_the_clone_results_folder() {
+    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
+        "origin-snapshot-locked",
+    );
+    let _ = std::fs::remove_dir_all(root.as_path());
+    std::fs::create_dir_all(root.as_path()).expect("fixture root");
+    let checkout: PathBuf = root.join("Monochromatic");
+    std::fs::create_dir_all(checkout.as_path()).expect("the checkout folder");
+    let account: u32 = std::fs::metadata(root.as_path()).expect("root facts").uid();
+    let locked: PathBuf = root.join("locked");
+    std::fs::create_dir_all(locked.as_path()).expect("locked parent");
+    std::fs::set_permissions(locked.as_path(), std::fs::Permissions::from_mode(0o555))
+        .expect("the locked parent takes its mode");
+    let places: OriginSnapshotMountPlaces = OriginSnapshotMountPlaces::at(
+        locked.join("origin-snapshots"),
+        account,
+        ReceiptsFolder::at(locked.join("results"), account),
+        ReceiptsFolder::at(root.join("clone-results"), account),
+    );
+    let pool: FakePool = FakePool {
+        snapshot: Some(snapshot_identity()),
+    };
+    let calls: FakeCalls = FakeCalls::new();
+    let request: OriginSnapshotMountRequest = request_mount(account);
+    let (facts, verified) = facts_with_request(&request);
+    let answer: Result<Option<String>, String> = answer_origin_snapshot_request(
+        &places,
+        &calls,
+        &facts,
+        &verified,
+        &pool,
+        checkout.as_path(),
+        CHECKOUT_DATASET,
+        BOOT,
+        TIME,
+    );
+    assert!(
+        answer.is_err(),
+        "the answer reports the failed folder: {answer:?}"
+    );
+    let guid: DatasetGuid = DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid");
+    let receipt = places
+        .fallback_receipts
+        .read_origin_snapshot_answer(guid)
+        .expect("read")
+        .expect("the refusal is filed where the account looks");
+    assert_eq!(receipt.outcome, ReceiptOutcome::Refused);
+    let said: String = receipt.said.unwrap_or_default();
+    assert!(said.contains("cannot be made"), "{said}");
+    assert!(
+        !said.contains("Open {"),
+        "no Rust debug form reaches the person: {said}"
+    );
+    assert!(
+        said.contains("could not be made or opened"),
+        "the refusal's own message is used: {said}"
+    );
+    assert!(
+        said.contains("origin-snapshots"),
+        "the path that failed is named: {said}"
+    );
+    assert!(
+        said.contains("Permission denied"),
+        "the system's own words are named: {said}"
+    );
+    assert!(
+        said.contains("AppArmor"),
+        "AppArmor's rules are one thing to look at: {said}"
+    );
+    std::fs::set_permissions(locked.as_path(), std::fs::Permissions::from_mode(0o755))
+        .expect("the locked parent is writable again");
+    let _ = std::fs::remove_dir_all(root.as_path());
 }
