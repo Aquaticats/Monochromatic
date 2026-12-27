@@ -688,7 +688,7 @@ impl ControlGroup {
 
     /// What:
     /// Read the population once and keep the file for the next change.
-    /// A missing file counts as absence only after checking the cgroup view.
+    /// A missing file or one the kernel has deactivated counts as absence only after checking the cgroup view.
     /// Why:
     /// A kill write can fail while a manager removes an empty scope.
     /// Only this observation can distinguish that race from a live group
@@ -705,7 +705,13 @@ impl ControlGroup {
                 let populated = populated_through(&events)?;
                 return Ok(Some((events, populated)));
             }
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            // `ENODEV` is the kernel taking a group's own files away on its way to removing it,
+            // which it does only for a group that holds no task (`kernel/cgroup/cgroup.c:6329` to `6334` at v7.3.5),
+            // so the open of a group under removal finds it gone as the name of one that is not there does.
+            Err(error)
+                if error.kind() == io::ErrorKind::NotFound
+                    || error.raw_os_error() == Some(Errno::NODEV.raw_os_error()) =>
+            {
                 self.absence_is_verified()?;
                 return Ok(None);
             }
