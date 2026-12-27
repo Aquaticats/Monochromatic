@@ -244,7 +244,9 @@ function mayRunOffLinux(job: Job,): boolean {
         key,
       },);
       return (written.length > 0) && written.every(function isLinux(value,): boolean {
-        return isLinuxMachine(labelOfWrittenMachine(String(value,),),);
+        return isLinuxMachine(
+          labelOfWrittenMachine(String(value,),),
+        );
       },);
     },);
   }
