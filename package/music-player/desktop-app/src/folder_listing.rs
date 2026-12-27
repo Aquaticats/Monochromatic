@@ -293,10 +293,7 @@ pub(crate) fn read_folder_listing_telling(
     if let Some(teller) = known {
         teller.about_to_list(dir);
     }
-    let read = read_entries(entries, dir, opened);
-    #[cfg(test)]
-    crate::folder_question::hung_drive::wait_after_listing(dir);
-    return read;
+    return read_entries(entries, dir, opened);
 }
 
 /// Remembers a path whose question failed:
