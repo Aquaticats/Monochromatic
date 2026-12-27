@@ -31,7 +31,12 @@
  */
 
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
-import type { PushCheck, } from './ci-push-checks-types.ts';
+import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+  type PushCheck,
+} from './ci-push-checks-types.ts';
 
 //region The words the answer is written in
 
@@ -328,8 +333,11 @@ function legOutcomesOf({
        The shard number the rest of the name writes.
        */
       const shard = Number(key.slice(lead.length,),);
-      if (!Number.isSafeInteger(shard,) || (shard < 1)) continue;
-      outcomes.set(shard, outcome,);
+      if ((!Number.isSafeInteger(shard,)) || (shard < 1)) continue;
+      outcomes.set(
+        shard,
+        outcome,
+      );
     }
     return outcomes;
   }
@@ -347,7 +355,7 @@ function legOutcomesOf({
 
  @example
  ```ts
- legShardsOf({ input, id: 'rust-tests' }); // [1, 2]
+ legShardsOf({ input, id: 'rust-tests' }); // present([1, 2])
  ```
  */
 function legShardsOf({
@@ -356,33 +364,41 @@ function legShardsOf({
 }: {
   readonly input: StatusInput;
   readonly id: string;
-},): readonly number[] | undefined {
+},): Absence<readonly number[]> {
   /**
    The plan's matrix text for this check.
    */
   const text = input.plan[`${RUNS_KEY_LEAD}${id}${MATRIX_KEY_TAIL}`];
-  if (text === undefined) return undefined;
+  if (text === undefined) return NOTHING_FOUND;
   try {
     /**
      The matrix as the plan wrote it.
      */
     const parsed: unknown = JSON.parse(text,);
-    if (!Array.isArray(parsed,)) return [];
+    if (!Array.isArray(parsed,)) return present([],);
     /**
      The shard numbers read so far.
      */
     const shards: number[] = [];
-    for (const leg of parsed) {
-      if (((typeof leg) !== 'object') || (leg === null) || (!('shard' in leg))) continue;
-      if (((typeof leg.shard) !== 'number') || (!Number.isSafeInteger(leg.shard,)) || (leg.shard < 1)) continue;
-      shards.push(leg.shard,);
+    for (const leg of parsed as readonly unknown[]) {
+      if (((typeof leg) !== 'object')
+        || (leg === null)
+        || (!('shard' in leg))) continue;
+      /**
+       The shard number this leg names, as the matrix wrote it.
+       */
+      const shard: unknown = leg.shard;
+      if (((typeof shard) !== 'number')
+        || (!Number.isSafeInteger(shard,))
+        || (shard < 1)) continue;
+      shards.push(shard,);
     }
-    return shards;
+    return present(shards,);
   }
   catch (error) {
     // A matrix the plan cannot be read for names no leg, so the check is failed rather than passed.
     void String(error,);
-    return [];
+    return present([],);
   }
 }
 
@@ -474,7 +490,7 @@ export function reportOf({
       input,
       id: check.id,
     },);
-    if ((shards === undefined) || (shards.length === 0)) {
+    if ((!shards.present) || (shards.value.length === 0)) {
       return {
         ...named,
         verdict: 'failed',
@@ -488,7 +504,7 @@ export function reportOf({
       input,
       check,
     },);
-    for (const shard of shards) {
+    for (const shard of shards.value) {
       /**
        What this leg reported, or an empty string when it wrote none.
        */
