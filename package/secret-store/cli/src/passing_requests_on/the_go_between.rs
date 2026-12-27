@@ -156,6 +156,18 @@ use crate::passing_requests_on::secure_connections::talk;
 use crate::passing_requests_on::what_the_service_holds::Held;
 
 /// What:
+/// The header with which a program says that it wants only sites in the rules.
+/// Why:
+/// The door inside a container connects to every other site itself,
+/// so it must never make the service connect to one that no rule names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ONLY_IN_THE_RULES = 'only-in-the-rules';
+/// ```
+const ONLY_IN_THE_RULES: &str = "only-in-the-rules";
+
+/// What:
 /// Answers everything on one connection.
 /// Why:
 /// After the first request the connection usually turns into one that leads to a site.
@@ -215,9 +227,16 @@ async fn answer(
         ));
     };
     let site: Site = Site::from_authority(authority);
+    let only_in_the_rules: bool = request.headers().contains_key(ONLY_IN_THE_RULES);
     if is_in_the_rules(&held, &site) {
         tokio::spawn(open(held, site, hyper::upgrade::on(request)));
         return Ok(go_ahead());
+    }
+    if only_in_the_rules {
+        return Ok(in_own_words(
+            StatusCode::MISDIRECTED_REQUEST,
+            &format!("no rule names {}, so the service did not connect to it", site.name),
+        ));
     }
     // The program gets to know it when the site cannot be reached,
     // so this comes before the good answer.
