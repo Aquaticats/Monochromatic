@@ -87,6 +87,7 @@ const {
   windowsGuestHostScript,
   windowsMachineCommandBody,
   windowsMachineComputerName,
+  windowsNativeArgumentText,
   windowsMachineCreateScript,
   windowsMachineDirectScript,
   windowsMachineExecScript,
@@ -100,6 +101,18 @@ const {
 //endregion Disposable home and runtime folder
 
 //region Fixtures
+
+/**
+ Milliseconds a host call may take in the test of a command that lasts longer
+ than that: enough for a busy computer to start the stand-in several times over.
+ */
+const HOST_ANSWER_BOUND_MS = 10_000;
+
+/**
+ Milliseconds the command of that test says nothing: longer than the bound, so a
+ bound that also held the command would cut it off.
+ */
+const SILENCE_PAST_THE_BOUND_MS: number = HOST_ANSWER_BOUND_MS + 500;
 
 /**
  Stand-in ssh and scp program path.
@@ -163,6 +176,8 @@ function envOf({
     MVM_FAKE_SSH_DIR: state,
     MVM_HOST_COMMAND_TIMEOUT_MS: '30000',
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
+    MVM_WINDOWS_EXEC_RETRY_DELAY_MS: '1',
+    MVM_WINDOWS_EXEC_START_TIMEOUT_MS: '30000',
     MVM_HOST_CONNECTION_PROBE_MS: '500',
     MVM_HOST_HOLD_WAIT_MS: '10000',
     MVM_HOST_SSH_COMMAND: JSON.stringify([
@@ -529,11 +544,29 @@ await describe({
       name: 'runs a cmd command and a PowerShell command as the other Windows backends do',
       fn: async () => {
         const ps = windowsMachineCommandBody({ words: ['Write-Output', 'hi there',], },);
-        expect(ps,).toContain('& \'Write-Output\' \'hi there\'',);
+        expect(ps,).toContain('$mvmCommandName = \'Write-Output\'',);
+        expect(ps,).toContain('$mvmArguments = @(\'hi there\')',);
+        expect(ps,).toContain('CommandType -eq \'Application\'',);
         expect(ps,).toContain('exit $LASTEXITCODE',);
         const cmd = windowsMachineCommandBody({ words: ['cmd /c echo out & exit 7',], },);
         expect(cmd,).toContain('& \'cmd.exe\' \'/c\'',);
         expect(() => windowsMachineCommandBody({ words: [], },),).toThrow('mvm exec needs a command',);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'quotes native arguments so PowerShell 5.1 hands quotes, trailing backslashes and empty words on unchanged',
+      fn: async () => {
+        expect(windowsNativeArgumentText('a"b',),).toBe(String.raw`a\"b`,);
+        expect(windowsNativeArgumentText('',),).toBe('""',);
+        expect(windowsNativeArgumentText('two words',),).toBe('two words',);
+        expect(windowsNativeArgumentText('C:\\dir with space\\',),).toBe(String.raw`C:\dir with space\\`,);
+        expect(windowsNativeArgumentText('C:\\dir\\',),).toBe('C:\\dir\\',);
+        const body = windowsMachineCommandBody({ words: ['node.exe', 'a"b', '', 'C:\\dir with space\\',], },);
+        expect(body,).toContain('$mvmNativeArguments = @(',);
+        expect(body,).toContain(`'a\\"b'`,);
+        expect(body,).toContain(`'""'`,);
+        expect(body,).toContain('@mvmNativeArguments',);
       },
       timeout: 60_000,
     },),
@@ -1085,6 +1118,305 @@ await describe({
             expect(notes,).toHaveLength(1,);
             expect(notes[0]?.name,).toBe('win-foreign',);
             expect(await readFile(join(foreignFolder, 'marker.txt',), 'utf8',),).toBe('kept',);
+          },
+        );
+      },
+      timeout: 180_000,
+    },),
+    it({
+      name: 'streams both streams live with no command deadline and echoes native argument texts',
+      fn: async () => {
+        const world = await worldOf({},);
+        await withEnv(
+          {
+            ...envOf({
+              root: world.root,
+              state: world.state,
+            },),
+            MVM_HOST_COMMAND_TIMEOUT_MS: String(HOST_ANSWER_BOUND_MS,),
+          },
+          async () => {
+            await makeBase();
+            await hyperVBackend.create({
+              host: 'x13-win',
+              image: 'windows',
+              memoryGiB: 1,
+              name: 'win-stream',
+              vcpus: 2,
+            },);
+            await world.setWorld({
+              execStatus: 7,
+              windowsExecChunks: [
+                {
+                  delayMs: 0,
+                  stream: 'O',
+                  text: 'first\n',
+                },
+                {
+                  delayMs: 250,
+                  stream: 'O',
+                  text: 'utf8: ü\n',
+                },
+                {
+                  delayMs: 0,
+                  stream: 'E',
+                  text: 'err: ü\n',
+                },
+              ],
+              windowsExecSilentMs: SILENCE_PAST_THE_BOUND_MS,
+            },);
+            const arrivals: {
+              readonly at: number;
+              readonly stream: string;
+              readonly text: string;
+            }[] = [];
+            const startedAt = Date.now();
+            const result = await hyperVBackend.exec({
+              name: 'win-stream',
+              onStderr: function gotErr(chunk: Buffer,): void {
+                arrivals.push({
+                  at: Date.now() - startedAt,
+                  stream: 'err',
+                  text: chunk.toString('utf8',),
+                },);
+              },
+              onStdout: function gotOut(chunk: Buffer,): void {
+                arrivals.push({
+                  at: Date.now() - startedAt,
+                  stream: 'out',
+                  text: chunk.toString('utf8',),
+                },);
+              },
+              standardInput: 'end',
+              words: ['Write-Output', 'hi',],
+            },);
+            expect(result.exitCode,).toBe(7,);
+            expect(result.stdout,).toBe('first\nutf8: ü\n',);
+            expect(result.stderr,).toBe('err: ü\n',);
+            expect(result.stdoutBytes?.toString('utf8',),).toBe('first\nutf8: ü\n',);
+            expect(result.stderrBytes?.toString('utf8',),).toBe('err: ü\n',);
+            expect(result.streamed,).toBe(true,);
+            const outChunks = arrivals.filter(function isOut(entry,) {
+              return entry.stream === 'out';
+            },);
+            expect(outChunks,).toHaveLength(2,);
+            expect(arrivals.at(-1)?.at,).toBeGreaterThanOrEqual((outChunks[0]?.at ?? 0) + 200,);
+            await world.setWorld({ execEchoArgs: true, },);
+            const words = ['node.exe', 'two words', '50%', "it's", 'a"b', 'C:\\dir\\', '',];
+            const echoed = await hyperVBackend.exec({
+              name: 'win-stream',
+              standardInput: 'end',
+              words,
+            },);
+            expect(JSON.parse(echoed.stdout,),).toEqual([
+              'two words',
+              '50%',
+              "it's",
+              String.raw`a\"b`,
+              'C:\\dir\\',
+              '""',
+            ],);
+            await hyperVBackend.destroy({ word: 'win-stream', },);
+          },
+        );
+      },
+      timeout: 180_000,
+    },),
+    it({
+      name: 'joins a long output line that arrives in many pieces',
+      fn: async () => {
+        const world = await worldOf({},);
+        await withEnv(
+          envOf({
+            root: world.root,
+            state: world.state,
+          },),
+          async () => {
+            await makeBase();
+            await hyperVBackend.create({
+              host: 'x13-win',
+              image: 'windows',
+              memoryGiB: 1,
+              name: 'win-pieces',
+              vcpus: 2,
+            },);
+            /**
+             Long text the command writes, ending without a newline.
+             */
+            const longText = `${'long line '.repeat(500)}
+second ü\nno final newline`;
+            await world.setWorld({
+              execStatus: 3,
+              execStdout: longText,
+            },);
+            await withEnv(
+              { MVM_FAKE_SSH_STDOUT_PIECE_CHARS: '7', },
+              async () => {
+                const result = await hyperVBackend.exec({
+                  name: 'win-pieces',
+                  standardInput: 'end',
+                  words: ['Write-Output', 'hi',],
+                },);
+                expect(result.exitCode,).toBe(3,);
+                expect(result.stdout,).toBe(longText,);
+                expect(result.stderr,).toBe('',);
+              },
+            );
+            await hyperVBackend.destroy({ word: 'win-pieces', },);
+          },
+        );
+      },
+      timeout: 180_000,
+    },),
+    it({
+      name: 'retries one session-open failure only before the command started and reports unknown after it started',
+      fn: async () => {
+        const world = await worldOf({},);
+        await withEnv(
+          envOf({
+            root: world.root,
+            state: world.state,
+          },),
+          async () => {
+            await makeBase();
+            await hyperVBackend.create({
+              host: 'x13-win',
+              image: 'windows',
+              memoryGiB: 1,
+              name: 'win-retry',
+              vcpus: 2,
+            },);
+            await world.setWorld({ windowsExecSessionFailures: 1, },);
+            const retried = await hyperVBackend.exec({
+              name: 'win-retry',
+              standardInput: 'end',
+              words: ['Write-Output', 'hi',],
+            },);
+            expect(retried.exitCode,).toBe(0,);
+            expect(retried.stdout,).toBe('hi\n',);
+            const runsFile = join(
+              world.state,
+              'x13-win',
+              'exec-runs.jsonl',
+            );
+            expect((await readFile(runsFile, 'utf8',)).trim().split('\n',),).toHaveLength(1,);
+            await world.setWorld({
+              execStatus: 3,
+              windowsExecChunks: [
+                {
+                  delayMs: 0,
+                  stream: 'O',
+                  text: 'part\n',
+                },
+              ],
+              windowsExecFailAfterChunks: true,
+            },);
+            let lost: unknown;
+            let partial = '';
+            try {
+              await hyperVBackend.exec({
+                name: 'win-retry',
+                onStdout: function gotPart(chunk: Buffer,): void {
+                  partial += chunk.toString('utf8',);
+                },
+                standardInput: 'end',
+                words: ['Write-Output', 'hi',],
+              },);
+            }
+            catch (error: unknown) {
+              lost = error;
+            }
+            expect(partial,).toBe('part\n',);
+            expect(String(lost,),).toContain('result is unknown',);
+            expect((await readFile(runsFile, 'utf8',)).trim().split('\n',),).toHaveLength(2,);
+            await hyperVBackend.destroy({ word: 'win-retry', },);
+          },
+        );
+      },
+      timeout: 180_000,
+    },),
+    it({
+      name: 'ends the guest command on interrupt and bounds the wait for the command to start',
+      fn: async () => {
+        const world = await worldOf({},);
+        await withEnv(
+          envOf({
+            root: world.root,
+            state: world.state,
+          },),
+          async () => {
+            await makeBase();
+            await hyperVBackend.create({
+              host: 'x13-win',
+              image: 'windows',
+              memoryGiB: 1,
+              name: 'win-cancel',
+              vcpus: 2,
+            },);
+            await world.setWorld({
+              windowsExecChunks: [
+                {
+                  delayMs: 0,
+                  stream: 'O',
+                  text: 'before\n',
+                },
+                {
+                  delayMs: 60_000,
+                  stream: 'O',
+                  text: 'after\n',
+                },
+              ],
+            },);
+            const abort = new AbortController();
+            let before = '';
+            const interrupted = await hyperVBackend.exec({
+              name: 'win-cancel',
+              onStdout: function stopIt(chunk: Buffer,): void {
+                before += chunk.toString('utf8',);
+                abort.abort();
+              },
+              signal: abort.signal,
+              standardInput: 'end',
+              words: ['Write-Output', 'hi',],
+            },);
+            expect(before,).toBe('before\n',);
+            expect(interrupted.exitCode,).toBe(130,);
+            const stopped = (await readFile(
+              join(
+                world.state,
+                'x13-win',
+                'stopped-pids.jsonl',
+              ),
+              'utf8',
+            ))
+              .trim()
+              .split('\n',)
+              .map(function pidOf(line,) {
+                return (JSON.parse(line,) as { readonly pid: number; }).pid;
+              },);
+            expect(stopped,).toEqual([4_242,],);
+            await withEnv(
+              { MVM_WINDOWS_EXEC_START_TIMEOUT_MS: '300', },
+              async () => {
+                await world.setWorld({
+                  windowsExecChunks: [],
+                  windowsExecSilentMs: 2_000,
+                },);
+                let unstarted: unknown;
+                try {
+                  await hyperVBackend.exec({
+                    name: 'win-cancel',
+                    standardInput: 'end',
+                    words: ['Write-Output', 'hi',],
+                  },);
+                }
+                catch (error: unknown) {
+                  unstarted = error;
+                }
+                expect(String(unstarted,),).toContain('result is unknown',);
+              },
+            );
+            await hyperVBackend.destroy({ word: 'win-cancel', },);
           },
         );
       },

@@ -24,8 +24,8 @@ import {
   type DailyUpdateEffects,
   FILE_NOT_THERE,
   INSTALL_TIMEOUT_MS,
-  launcherExec,
   isAlive,
+  programCommand,
   renderUnit,
   selects,
   runCommandBounded,
@@ -332,20 +332,22 @@ const EVERY_COMMAND: readonly string[] = [
   'pants --no-pantsd export-codegen //:chromapm.playwright-dockerfile-bun-pin',
   'pants --no-pantsd run //:chromapm.update.global',
   'pants --no-pantsd run //:chromapm.install.global',
-  'launcher exec -- node package/monorepo-task/core-exec/src/write-gradle-checksums-on-a-rented-machine.ts',
+  'node package/monorepo-task/core-exec/src/write-gradle-checksums-on-a-rented-machine.ts',
   'pants --no-pantsd export-codegen //:deps.update',
-  'launcher exec -- cargo-shadow update',
+  'node package/monorepo-task/core-exec/src/update-catalog-branch-revisions.ts',
+  'pants --no-pantsd export-codegen //:sync.files',
+  'cargo-shadow update',
   'pants --no-pantsd run //:catalog.tighten',
   'pants --no-pantsd export-codegen //:sync.files',
-  'launcher exec -- pnpm install',
-  'launcher exec -- pnpm install --frozen-lockfile',
-  'launcher exec -- cargo-shadow install',
-  'launcher exec -- cargo-shadow install --frozen-lockfile',
+  'pnpm install',
+  'pnpm install --frozen-lockfile',
+  'cargo-shadow install',
+  'cargo-shadow install --frozen-lockfile',
   'pants --no-pantsd export-codegen //:check.files',
   'pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.sandbox-deps',
-  'launcher exec -- pnpm install --lockfile-only --config.optimisticRepeatInstall=false --config.referenceTime=',
+  'pnpm install --lockfile-only --config.optimisticRepeatInstall=false --config.referenceTime=',
   'pants --no-pantsd export-codegen //:chromapm.playwright-dockerfile-image-pin',
-  'launcher exec -- pnpm install --lockfile-only --offline --config.optimisticRepeatInstall=false --reporter=ndjson --config.referenceTime=',
+  'pnpm install --lockfile-only --offline --config.optimisticRepeatInstall=false --reporter=ndjson --config.referenceTime=',
 ];
 
 /**
@@ -402,7 +404,7 @@ await describe({
                 'package/linter/kotlin/gradle/verification-metadata.xml': 'checksums-before',
               },
               edits: {
-                'launcher exec -- node package/monorepo-task/core-exec/src/write-gradle-checksums-on-a-rented-machine.ts': {
+                'node package/monorepo-task/core-exec/src/write-gradle-checksums-on-a-rented-machine.ts': {
                   'package/linter/kotlin/gradle/verification-metadata.xml': 'checksums-after',
                 },
               },
@@ -440,18 +442,23 @@ await describe({
              Position of a command in the run.
              */
             const at = (label: string,): number => world.ran.indexOf(label,);
-            expect(at('pants --no-pantsd run //:catalog.tighten',),).toBeGreaterThan(at('launcher exec -- cargo-shadow update',),);
+            const lastAt = (label: string,): number => world.ran.lastIndexOf(label,);
+            expect(at('node package/monorepo-task/core-exec/src/update-catalog-branch-revisions.ts',),)
+              .toBeLessThan(at('pants --no-pantsd export-codegen //:sync.files',),);
+            expect(at('pants --no-pantsd export-codegen //:sync.files',),)
+              .toBeLessThan(at('cargo-shadow update',),);
+            expect(at('pants --no-pantsd run //:catalog.tighten',),).toBeGreaterThan(at('cargo-shadow update',),);
             expect(at('pants --no-pantsd run //:catalog.tighten',),).toBeGreaterThan(at('pants --no-pantsd export-codegen //:deps.update',),);
-            expect(at('pants --no-pantsd export-codegen //:sync.files',),).toBeGreaterThan(at('pants --no-pantsd run //:catalog.tighten',),);
-            expect(at('launcher exec -- cargo-shadow install',),).toBeGreaterThan(at('pants --no-pantsd export-codegen //:sync.files',),);
-            expect(at('launcher exec -- cargo-shadow install --frozen-lockfile',),).toBeGreaterThan(
-              at('launcher exec -- cargo-shadow install',),
+            expect(lastAt('pants --no-pantsd export-codegen //:sync.files',),).toBeGreaterThan(at('pants --no-pantsd run //:catalog.tighten',),);
+            expect(at('cargo-shadow install',),).toBeGreaterThan(lastAt('pants --no-pantsd export-codegen //:sync.files',),);
+            expect(at('cargo-shadow install --frozen-lockfile',),).toBeGreaterThan(
+              at('cargo-shadow install',),
             );
-            expect(at('launcher exec -- pnpm install',),).toBeGreaterThan(at('pants --no-pantsd export-codegen //:sync.files',),);
-            expect(at('launcher exec -- pnpm install --frozen-lockfile',),).toBeGreaterThan(
-              at('launcher exec -- pnpm install',),
+            expect(at('pnpm install',),).toBeGreaterThan(lastAt('pants --no-pantsd export-codegen //:sync.files',),);
+            expect(at('pnpm install --frozen-lockfile',),).toBeGreaterThan(
+              at('pnpm install',),
             );
-            expect(at('pants --no-pantsd export-codegen //:check.files',),).toBeGreaterThan(at('launcher exec -- cargo-shadow install --frozen-lockfile',),);
+            expect(at('pants --no-pantsd export-codegen //:check.files',),).toBeGreaterThan(at('cargo-shadow install --frozen-lockfile',),);
           },
         },),
         it({
@@ -473,7 +480,7 @@ await describe({
             const generator = 'pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.sandbox-deps';
             expect(world.ran,).toContain(generator,);
             expect(world.ran.indexOf(generator,),).toBeGreaterThan(
-              world.ran.indexOf('launcher exec -- pnpm install --frozen-lockfile',),
+              world.ran.indexOf('pnpm install --frozen-lockfile',),
             );
             expect(world.ran.indexOf(generator,),).toBeGreaterThan(world.ran.indexOf('pants --no-pantsd export-codegen //:check.files',),);
             /**
@@ -556,9 +563,8 @@ await describe({
               .find(function followsTheStep(install,) {
                 return install.command.label === world.ran[world.ran.indexOf('pants --no-pantsd export-codegen //:deps.update',) + 1];
               },);
-            // Built as the plan builds its own installs: through the environment launcher, which supplies the repository
-            // environment and its pnpm shadow, with the same words and under the install bound.
-            expect(repair?.command,).toEqual(launcherExec({
+            // Built as the plan builds its own installs, with the same words and under the install bound.
+            expect(repair?.command,).toEqual(programCommand({
               words: [
                 'pnpm',
                 'install',
@@ -596,7 +602,7 @@ await describe({
               edits: {
                 'pants --no-pantsd run //:chromapm.update': { 'chromapm.lock.json': 'lock-after', },
                 'pants --no-pantsd export-codegen //:deps.update': { 'pnpm-lock.yaml': 'pnpm-lock-after', },
-                'launcher exec -- cargo-shadow update': { 'package/a/Cargo.lock': 'cargo-lock-after', },
+                'cargo-shadow update': { 'package/a/Cargo.lock': 'cargo-lock-after', },
               },
             },);
             const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
@@ -728,7 +734,7 @@ await describe({
                   // A throw this round's stand-in models: a command that ends by throwing rather than answering. The drift
                   // the night keeps is the one the earlier pnpm update installed from, because the throw path puts the
                   // group's files back and no install follows that restore.
-                  throwing: ['launcher exec -- cargo-shadow update',],
+                  throwing: ['cargo-shadow update',],
                 },);
                 const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
                 expect(reports.at(-1,)?.outcome,).toBe('failed',);
@@ -752,7 +758,7 @@ await describe({
               tracked: TRACKED,
               edits: {
                 'pants --no-pantsd export-codegen //:deps.update': { 'pnpm-lock.yaml': 'pnpm-lock-half-written', },
-                'launcher exec -- cargo-shadow update': { 'package/a/Cargo.lock': 'cargo-lock-after', },
+                'cargo-shadow update': { 'package/a/Cargo.lock': 'cargo-lock-after', },
               },
               failing: ['pants --no-pantsd export-codegen //:deps.update',],
             },);
@@ -817,7 +823,7 @@ await describe({
                   },
                   // The tail's own install, which pnpm lays the tree down from before it fails; the install from the
                   // restored lock is the second run of that command and it goes through.
-                  failingFirst: ['launcher exec -- pnpm install',],
+                  failingFirst: ['pnpm install',],
                 },);
                 await runDailyUpdate({ effects, groups: GROUPS, },);
                 // Every file the group owns goes back, the lock among them, and the tree is installed from the lock it
@@ -833,7 +839,7 @@ await describe({
                 const { effects, world, } = fakeWorld({
                   tracked: TRACKED,
                   edits: { 'pants --no-pantsd export-codegen //:deps.update': { [PNPM_LOCK_PATH]: 'pnpm-lock-after', }, },
-                  failing: ['launcher exec -- pnpm install --frozen-lockfile',],
+                  failing: ['pnpm install --frozen-lockfile',],
                 },);
                 await runDailyUpdate({ effects, groups: GROUPS, },);
                 expect(lockAndInstall(world,),).toEqual({ installed: 'pnpm-lock-before', lock: 'pnpm-lock-before', },);
@@ -848,7 +854,7 @@ await describe({
                     const { effects, world, } = fakeWorld({
                       tracked: TRACKED,
                       edits: { 'pants --no-pantsd export-codegen //:deps.update': { [PNPM_LOCK_PATH]: 'pnpm-lock-half-resolved', }, },
-                      failing: ['pants --no-pantsd export-codegen //:deps.update', 'pants --no-pantsd run //:catalog.tighten', 'launcher exec -- pnpm install',],
+                      failing: ['pants --no-pantsd export-codegen //:deps.update', 'pants --no-pantsd run //:catalog.tighten', 'pnpm install',],
                     },);
                     await runDailyUpdate({ effects, groups: GROUPS, },);
                     /**
@@ -875,7 +881,7 @@ await describe({
                       failing: ['pants --no-pantsd export-codegen //:deps.update', 'pants --no-pantsd run //:catalog.tighten',],
                       // The repair's own pnpm refuses before it reads the lock, as a peer or configuration refusal does,
                       // so nothing is written and the tree still holds what the failed step installed from.
-                      failingBeforeInstalling: ['launcher exec -- pnpm install',],
+                      failingBeforeInstalling: ['pnpm install',],
                     },);
                     await runDailyUpdate({ effects, groups: GROUPS, },);
                     /**
@@ -959,9 +965,9 @@ await describe({
               return install.command.label;
             },);
             expect(laidDown,).toEqual([
-              'launcher exec -- pnpm install',
-              'launcher exec -- pnpm install',
-              'launcher exec -- pnpm install --frozen-lockfile',
+              'pnpm install',
+              'pnpm install',
+              'pnpm install --frozen-lockfile',
             ],);
             // The positive control: the night that goes through lays the plan's installs down, so a list that stayed
             // empty would make the comparison above say nothing.
@@ -982,9 +988,9 @@ await describe({
                 // lock as it was while reporting success, which is the pair the frozen install has to refuse.
                 'pants --no-pantsd run //:catalog.tighten': { 'rust-catalog.toml': 'catalog-after', },
                 'pants --no-pantsd export-codegen //:sync.files': { 'package/a/Cargo.toml': 'manifest-after', },
-                'launcher exec -- cargo-shadow install': { 'package/a/Cargo.lock': 'cargo-lock-before', },
+                'cargo-shadow install': { 'package/a/Cargo.lock': 'cargo-lock-before', },
               },
-              failing: ['launcher exec -- cargo-shadow install --frozen-lockfile',],
+              failing: ['cargo-shadow install --frozen-lockfile',],
             },);
             const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
             const dependency = reports.at(-1,);

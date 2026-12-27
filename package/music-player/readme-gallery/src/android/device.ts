@@ -102,6 +102,14 @@ export async function prepareDevice(
   },);
   if (installed.status !== 0)
     throw new CheckFailureError(`adb install failed: ${installed.stderr}${installed.stdout}`,);
+  await adbShell({
+    target: adb,
+    args: [
+      'pm',
+      'clear',
+      APP_ID,
+    ],
+  },);
   // The guest's screen otherwise turns itself off mid-capture and the next tap lands on the lock screen.
   await adbShell({
     target: adb,

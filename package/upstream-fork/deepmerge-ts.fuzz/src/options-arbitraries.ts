@@ -29,6 +29,7 @@ import type {
   FilterChoice,
   MaxDepthChoice,
   MetaUpdaterChoice,
+  OnMaxDepthChoice,
   OptionsPlan,
 } from './options-plan.ts';
 
@@ -273,6 +274,22 @@ export function optionsPlanArbitrary({ fast, }: { readonly fast: boolean; },): A
     mergeOthers: choice,
     mergeRecords: choice,
     mergeSets: choice,
+    onMaxDepth: fast
+      ? constant<OnMaxDepthChoice>('absent',)
+      : oneof(
+        {
+          weight: 1,
+          arbitrary: constant<OnMaxDepthChoice>('absent',),
+        },
+        {
+          weight: 3,
+          arbitrary: constant<OnMaxDepthChoice>('defaultMerge',),
+        },
+        {
+          weight: 3,
+          arbitrary: constant<OnMaxDepthChoice>('replacement',),
+        },
+      ),
   },);
 }
 
@@ -326,7 +343,7 @@ export function intoPlanArbitrary({ fast, }: { readonly fast: boolean; },): Arbi
           'invalidString',
         ),
         integer({
-          min: 1,
+          min: 0,
           max: MAX_PLANNED_DEPTH,
         },),
       ),
@@ -338,10 +355,32 @@ export function intoPlanArbitrary({ fast, }: { readonly fast: boolean; },): Arbi
     ),
     mergeRecords: constantFrom<CustomChoice>(
       'absent',
+      'false',
       'defaultMerge',
       'first',
-      ...(fast ? [] : ['metaTag',] as const),
+      ...(fast
+        ? []
+        : [
+          'metaProbe',
+          'metaTag',
+        ] as const),
     ),
     mergeSets: choice,
+    onMaxDepth: fast
+      ? constant<OnMaxDepthChoice>('absent',)
+      : oneof(
+        {
+          weight: 1,
+          arbitrary: constant<OnMaxDepthChoice>('absent',),
+        },
+        {
+          weight: 3,
+          arbitrary: constant<OnMaxDepthChoice>('defaultMerge',),
+        },
+        {
+          weight: 3,
+          arbitrary: constant<OnMaxDepthChoice>('replacement',),
+        },
+      ),
   },);
 }

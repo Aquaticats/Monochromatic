@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-27T01:25:59-05:00.
+as of 2026-12-27T02:20:03-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -100,40 +100,20 @@ Being worked on:
   Decided by Claude on 2026-12-27,
   open to the owner's veto:
   a full pass over its 580 cases takes about four hours of machine time.
-- **The Android unit tests' leg** takes 12 to 14 minutes
-  ([where the time goes, and what would shorten it](../planning/where-the-android-unit-tests-leg-spends-its-time.md)):
-  the player's session keeps the Rust parts of the build cacheable between runs,
-  and `perf/monorepo-task-core-exec-the-android-checks-keep-their-unchanged-rust-build`
-  compiles none of them when nothing it reads has changed
-  (`build.native` 276 seconds and then 0.1,
-  Clippy 98 and then 0.1,
-  runs 52062749020 and 52063998829).
-  It waits for one mend:
-  its mark was honoured on a person's computer too,
-  where every later build would have kept the old library.
-  Nobody waits less for it,
-  since the app's own unit tests are the longest leg.
-  Whether the split by task still fits is the question after that.
-- **A red Rust crate names its first red test alone**,
-  because `cargo nextest run` stops there:
-  run 52059526475 ran 508 of the 832 tests of `ide/app` and named one of fifteen red ones.
-  `fix/monorepo-task-core-exec-a-red-crate-names-every-red-test` lets the job run a red crate to its end.
+- **The Android job's longest leg** is the app's own unit tests
+  ([where the time goes](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).
+  Since 2026-12-27 the job neither builds nor checks the app's Rust part again while nothing in it changed,
+  so the times its three legs are cut by are to be taken again from the first run of `main` that kept it.
 - **The narrowed checks have not run yet**:
   no pull request has yet run with the checks narrowed for a version-only pull request
   or a new package-list entry,
   and no daily update has yet taken the plugin bundles GitHub built
   or renewed the five lists of measured times from the nightly run,
   which starts at 04:17 UTC.
-- **Two tests turn `main` red now and then**:
-  - the speed test of one very long line in `forbidden-strings/cli` (`scanning_one_very_long_line_is_linear`)
-    measured 9.7 and 8.4 times the time for four times the input in run 52061703067,
-    above its limit of 8,
-    and its cause is not known;
-    `fix/forbidden-strings-cli-the-long-line-speed-test-judges-the-scan-alone` looks for it;
-  - a test of `async-prompt/cli` (`empty_fresh_results_clear_the_folders_kept_values`)
-    asks whether the worker is gone as soon as the worker has removed its folder,
-    which the worker does before it ends;
-    the Git session has it.
+- **`deepmerge-ts` 9 brought about 110 lines that no test of `deepmerge-ts.fuzz` runs**:
+  2,081 of 2,193 since 2026-12-27,
+  against 1,768 of 1,775 for version 8.
+- **No test is known to turn `main` red now and then** since 2026-12-27.
 
 ## Main is red and does not say why
 

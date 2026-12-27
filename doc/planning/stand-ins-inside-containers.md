@@ -81,6 +81,43 @@ and is told when a site is not in them.
   On any problem the settings go back unchanged,
   and the journal says why.
 
+- **Only a stand-in of an open terminal counts.**
+  An image can carry a made-up one,
+  and that changes nothing.
+- **The door writes its request to the service anew**
+  from a name that it took apart strictly.
+- **The service says that it understood the condition.**
+  An older one would connect to any address,
+  so without that answer the door refuses.
+- **The certificates lie in memory,**
+  under a name made from their content,
+  so nothing grows with each start.
+
+## What a reviewer broke
+
+Muse Ember 1.1 attacked the prototype on 2026-12-27
+([its report](stand-ins-inside-containers-evidence/review-of-the-design-by-muse-ember-2026-12-27.txt)).
+Its verdict is "Build it with these changes".
+An image from a stranger could read files of this computer,
+a program could write headers of its own into the request to the service,
+`--network=none` got a door,
+a mistake in the hook stopped the container,
+`--network=host` got nothing,
+and one overlong name blocked the door.
+All of these are requirements now.
+
+Two of its points stay as they are:
+
+- A rule names a site and no port.
+  So another port of that site is reached through the service as well,
+  as it is from a terminal.
+- A program that pays no attention to the settings for a go-between does not meet the door.
+  It sends the stand-in to the site,
+  which refuses it.
+
+A step of a build with `--isolation=chroot` does not start any program of ours,
+so a stand-in is worth nothing there.
+
 ## What was tried
 
 On 2026-12-27 with Podman 6.2.1,

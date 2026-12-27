@@ -91,6 +91,14 @@ It differs from the IDE's in these points:
 - Slint is used under its Royalty-free license.
   The badge that license asks for stands in the notes before the downloads,
   because the program has no About screen.
+- A version can be an alpha,
+  like `0.3.0-alpha.1`,
+  which was the first.
+  Until 2026-12-27 the run refused those,
+  although the owner had allowed alpha releases of anything without a question.
+  Claude first went around that with a plain `0.2.0`,
+  and the owner asked:
+  "Aren't you supposed to fix the release workflow then?"
 - `0.1.0` was on `main` before the workflow was,
   so no push releases it.
   A push that raises the version in `package/system-monitor/app/Cargo.toml` starts the release of that version.
@@ -217,3 +225,23 @@ The runs before it published nothing.
 and [52064181362](https://github.com/Aquaticats/Monochromatic/actions/runs/52064181362) failed on a window test that counted too early,
 which was a fault of the test.
 Nobody has started the ARM build of 0.2.0.
+
+## What was checked before 0.3.0-alpha.1
+
+An alpha needs no question to the owner.
+The files of
+[the first release run with an alpha version](https://github.com/Aquaticats/Monochromatic/actions/runs/52073619194)
+were checked on 2026-12-27 by the Claude session that approved them:
+
+- The tests passed in that run.
+- The Intel/AMD archive opened in the nested compositor on the owner's computer,
+  a click selected nothing until the mark of a graph had been clicked,
+  and the note about the window named no full screen.
+- It showed 44% used for the pool,
+  and `zfs list` gave 43.9%.
+
+After publishing,
+the downloaded archive was the checked one,
+byte for byte,
+and it replaced 0.2.0 in `~/.local` of that computer.
+Nobody has started the ARM build.

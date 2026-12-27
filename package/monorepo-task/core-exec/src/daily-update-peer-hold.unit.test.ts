@@ -433,7 +433,7 @@ function scriptedNight({
           outputTail: resolution.output,
         },);
       }
-      else if (command.label === 'launcher exec -- cargo-shadow update') {
+      else if (command.label === 'cargo-shadow update') {
         world.files.set(`${REPOSITORY}/package/a/Cargo.lock`, 'cargo-lock-after',);
         return Promise.resolve({
           exitCode: 0,
@@ -461,7 +461,7 @@ function scriptedNight({
           outputTail: '',
         },);
       }
-      else if (command.label === 'launcher exec -- pnpm install') {
+      else if (command.label === 'pnpm install') {
           /**
            The plain install: the lock's version stays when it satisfies the declarations, and the declarations are
            re-recorded next to it.
@@ -475,7 +475,7 @@ function scriptedNight({
           outputTail: resolution.output,
         },);
       }
-      else if (command.label === 'launcher exec -- pnpm install --frozen-lockfile') {
+      else if (command.label === 'pnpm install --frozen-lockfile') {
           /**
            The catalog value the lock records.
            */

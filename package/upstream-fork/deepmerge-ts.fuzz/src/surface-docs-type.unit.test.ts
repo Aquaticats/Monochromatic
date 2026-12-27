@@ -66,16 +66,15 @@ await describe({
       },
     },),
     it({
-      name: 'docs error: the TSDoc metaDataUpdater example is rejected without a metadata type argument',
-      // src/types/options.ts MetaDataUpdater @example calls deepmergeCustom({ metaDataUpdater }) with no
-      // type arguments, so M is DeepMergeBuiltInMetaData and `path` exists on neither side.
+      name: 'docs error: the metaDataUpdater example without a metadata type argument cannot read previousMeta.path',
+      // src/types/options.ts MetaDataUpdater @example passes { path: string[] } as the metadata type;
+      // without that type argument M defaults to DeepMergeBuiltInMetaData and `path` is missing there.
       fn: async () => {
         /* oxlint-disable typescript/no-unsafe-assignment -- the snippet spreads `previousMeta?.path`, error-typed by the pinned TS2339. */
         /**
-         The TSDoc example's call.
+         The TSDoc example's call without its metadata type argument.
          */
         const byPath = target.deepmergeCustom({
-          // @ts-expect-error -- TS2769: `{ path }` shares no property with DeepMergeBuiltInMetaData.
           metaDataUpdater: (previousMeta, mergeInfo,) => ({
             // @ts-expect-error -- TS2339: Property 'path' does not exist on DeepMergeBuiltInMetaData.
             path: [...(previousMeta?.path ?? []), mergeInfo.key,],

@@ -88,20 +88,16 @@ exFAT for one),
 the package makes an empty file under the old name,
 which fails when the name is taken,
 and renames the trashed file over that empty file of its own.
-On macOS 15.8.5 a FAT volume gives every name decomposed from `read_dir`,
-reading works with that name,
-and both `NSFileManager`'s trash call and `rename(2)` answer "no such file" for it;
-`mv` in a shell fails the same way
-([why](../../../doc/troubleshooting/macos-fat-trash-put-back-rename-answers-not-found.md)).
+On macOS 15.8.5 a FAT volume answers "no such file" for the decomposed names `read_dir` gives it
+([why](../../../doc/troubleshooting/macos-fat-trash-put-back-rename-answers-not-found.md#symptom)).
 The package makes the call with the path as it came,
 and only when the answer is "no such file" while `symlink_metadata` says the file is there,
 it makes the same call once more with the composed Unicode form
 (`NSString precomposedStringWithCanonicalMapping`).
-The same retry is used for the trash call and for the way back with both paths composed;
-no other volume reaches it because its first call succeeds,
-a file that is really gone also fails `symlink_metadata` and stays an error,
-and nothing is copied or checked about the volume kind.
+The same retry is used for the trash call and for the way back with both paths composed.
 The old folder is made again when it is gone.
+The note's [what the package does](../../../doc/troubleshooting/macos-fat-trash-put-back-rename-answers-not-found.md#what-the-package-does)
+covers why other volumes never reach the retry and the FAT test.
 
 Should macOS move a file and not say where to,
 the move still counts:

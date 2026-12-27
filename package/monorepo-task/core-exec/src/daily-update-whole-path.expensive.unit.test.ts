@@ -21,6 +21,7 @@ import {
   type RecordedGhCall,
   runWholePath,
 } from './daily-update-whole-path-fixture.ts';
+import { GUARDRAIL_BUNDLE_FILE, } from './daily-update-whole-path-checkout-programs-fixture.ts';
 import {
   CARGO_LOCK,
   crateManifest,
@@ -203,7 +204,7 @@ await describe({
           ...EARLIER_SUBJECTS,
         ],);
         expect(result.journal,).toContain('ERR_PNPM_LOCKFILE_CONFIG_MISMATCH',);
-        expect(result.journal,).toContain('launcher exec -- pnpm install --frozen-lockfile',);
+        expect(result.journal,).toContain('pnpm install --frozen-lockfile',);
         expect(result.journal,).toContain('nothing from this group was landed',);
         expect(result.journal,).toContain('pnpm-workspace.yaml has ">=1.94", pnpm-lock.yaml has ">=1.93"',);
         // The desktop body is the journal's opening, so only the start is shown.
@@ -258,7 +259,7 @@ await describe({
           'chore(toolchain): daily update of the repository toolchain lock',
           ...EARLIER_SUBJECTS,
         ],);
-        expect(result.journal,).toContain('launcher exec -- cargo-shadow install --frozen-lockfile',);
+        expect(result.journal,).toContain('cargo-shadow install --frozen-lockfile',);
         expect(result.journal,).toContain(
           'Frozen install failed: 1 Cargo.lock file(s) are present but need an update to satisfy their manifests.',
         );
@@ -284,7 +285,7 @@ await describe({
       name: 'commits the plugin bundle files GitHub built for the update commit, at their explicit paths',
       fn: async () => {
         /**
-         Text the stand-in GitHub built for the environment launcher's committed bundle.
+         Text the stand-in GitHub built for the guardrail plugin's committed bundle.
          */
         const builtBundle = '// rebuilt by the stand-in GitHub\n';
         const result = await runWholePath({
@@ -295,7 +296,7 @@ await describe({
           pluginBundles: {
             conclusion: 'failure',
             artifact: {
-              path: 'package/environment/launcher/bundle/node/bin.mjs',
+              path: GUARDRAIL_BUNDLE_FILE,
               text: builtBundle,
             },
           },
@@ -306,9 +307,9 @@ await describe({
           'chore(*): daily update of the pnpm and Cargo dependency locks',
           'chore(toolchain): daily update of the repository toolchain lock',
         ],);
-        expect(result.commits[0]?.files,).toEqual(['package/environment/launcher/bundle/node/bin.mjs',],);
-        expect(result.launcherBundleText,).toBe(builtBundle,);
-        expect(result.journal,).toContain('plugin bundles: committed package/environment/launcher/bundle/node/bin.mjs',);
+        expect(result.commits[0]?.files,).toEqual([GUARDRAIL_BUNDLE_FILE,],);
+        expect(result.pluginBundleText,).toBe(builtBundle,);
+        expect(result.journal,).toContain('plugin bundles: committed package/claude-code-plugin/guardrail/bundle/node/index.mjs',);
       },
     },),
   ],

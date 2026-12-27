@@ -34,6 +34,7 @@ import {
 } from '@monochromatic-dev/music-player-desktop-e2e/ts/session.ts';
 import type { DisplayMode, } from '@monochromatic-dev/music-player-desktop-e2e/ts/session-launch.ts';
 
+import { captureAddressesFromProcess, } from './capture-environment.ts';
 import { stripPng, } from './capture-files.ts';
 import type { RunConfig, } from '@monochromatic-dev/music-player-desktop-e2e/ts/config.ts';
 
@@ -78,6 +79,7 @@ const NO_ACTION_YET: unique symbol = Symbol('time before the first input, when a
  */
 type SessionContext = {
   readonly base: string;
+  readonly bindPaths: readonly string[];
   readonly config: RunConfig;
   readonly display: DisplayMode;
   readonly libraries: Readonly<Record<LibraryName, string>>;
@@ -128,6 +130,10 @@ export async function runOneSession(context: SessionContext,): Promise<readonly 
   );
 
   /**
+   The four private addresses this capture run gave every program.
+   */
+  const addresses = captureAddressesFromProcess();
+  /**
    The running session; leaving this function stops the unit.
    */
   await using session = await startSession({
@@ -136,11 +142,19 @@ export async function runOneSession(context: SessionContext,): Promise<readonly 
     display: context.display,
     options: {
       accent: sessionEntry.accent,
-      extraEnv: { XDG_DATA_HOME: context.sharedData, },
+      bindPaths: context.bindPaths,
+      extraEnv: {
+        DBUS_SESSION_BUS_ADDRESS: addresses.DBUS_SESSION_BUS_ADDRESS,
+        PULSE_SERVER: process.env
+          .PULSE_SERVER
+          ?? '',
+        XDG_DATA_HOME: context.sharedData,
+      },
       height: sessionEntry.heightCss,
       keepSettingsDefaults: true,
       label: sessionEntry.label,
       library: context.libraries[sessionEntry.library],
+      privateEnvironment: true,
       scale,
       scheme: sessionEntry.scheme,
       width: sessionEntry.widthCss,

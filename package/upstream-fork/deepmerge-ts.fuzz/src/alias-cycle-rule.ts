@@ -14,7 +14,7 @@
  @module
  */
 
-import { kindOf, } from './model.ts';
+import { kindOf, } from './model-value-kind.ts';
 
 /**
  One input's value at a merge position, tagged with its input index.

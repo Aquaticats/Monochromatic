@@ -334,16 +334,19 @@ the figures ask for no change.
 - Desktop's engine asks rtkit for nice -10
   (`desktop-app/src/thread_priority.rs::raise_current_thread_for_decode`),
   while `peak_swap.rs::spawn_current_track_measurement` runs at normal priority.
-- Android's charging job uses one thread per processor at `THREAD_PRIORITY_LOWEST`
-  while nobody uses the phone or the player is alone in front,
-  and one thread otherwise
-  (`ChargingSweepThreads.kt`,
+- Android's charging job uses one thread per processor while several may measure
+  (nobody uses the phone or the player is alone in front) and one thread otherwise
+  (`MeasuringSweepThreads.kt`,
   `PlayerInFront.kt::severalMayMeasure`,
   `BackgroundSweepRun.kt`;
-  `ChargingSweepWorkersTest.kt` cases named by screen and front state).
+  `ChargingSweepWorkersTest.kt` cases named by screen and front state),
+  at nice 9 while several measure and `THREAD_PRIORITY_LOWEST` otherwise
+  (`MeasuringSweepThreads.kt::takeMeasuringSeat`).
 - Android's foreground service uses `max(2, availableProcessors / 2)` threads
-  at `THREAD_PRIORITY_DEFAULT`
-  (`PeakMeasurer.kt::FOREGROUND_SWEEP_WORKERS`).
+  (`PeakMeasurer.kt::FOREGROUND_SWEEP_WORKERS`),
+  at the same priorities through `takeMeasuringSeat`.
+  [The decision page](../android-app/DECISION.peak-sweep-parallelism.md#what-the-jobs-do-now)
+  has the measurements and source lines.
 - Both cache actors answer screen reads before writes and background fill
   (`peakcache_service/scheduling.rs::NextWork`,
   `service_run_next_work.rs::next_work`).

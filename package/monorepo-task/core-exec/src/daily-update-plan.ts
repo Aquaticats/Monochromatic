@@ -16,7 +16,6 @@
 import { dirname, } from 'node:path';
 
 import {
-  CARGO_LOCKS,
   DEPENDENCY_FILES,
   DEPENDENCY_HOLDS_FILE,
   GLOBAL_PLAN_FILE_NAME,
@@ -32,13 +31,15 @@ import {
   WORKSPACE_FILE,
 } from './daily-update-plan-paths.ts';
 
+import { cargoUpdateCommands, } from './daily-update-cargo-update-commands.ts';
+
 import {
   GRADLE_CHECKSUMS_STEP_PROGRAM,
   INSTALL_TIMEOUT_MS,
   MILLISECONDS_PER_SECOND,
   RENTED_CHECKSUM_WRITE_TIMEOUT_MS,
-  launcherExec,
   pantsTask,
+  programCommand,
   type PathSelector,
   RESOLVE_TIMEOUT_MS,
   type UpdateGroup,
@@ -46,13 +47,12 @@ import {
 
 export {
   atStepStart,
-  ENVIRONMENT_LAUNCHER_SCRIPT,
   GRADLE_CHECKSUMS_STEP_PROGRAM,
   INSTALL_AGAIN_FROM_THE_RESTORED_LOCK,
   INSTALL_TIMEOUT_MS,
   MILLISECONDS_PER_SECOND,
-  launcherExec,
   pantsTask,
+  programCommand,
   type PathSelector,
   type PeerHold,
   RESOLVE_TIMEOUT_MS,
@@ -205,7 +205,7 @@ export function dailyUpdateGroups({
       steps: [
         {
           name: 'write the checksum file of each Gradle build whose library declarations changed',
-          commands: [launcherExec({
+          commands: [programCommand({
             words: [
               'node',
               GRADLE_CHECKSUMS_STEP_PROGRAM,
@@ -226,7 +226,7 @@ export function dailyUpdateGroups({
         declarations: WORKSPACE_FILE,
         lock: PNPM_LOCK_FILE,
         record: DEPENDENCY_HOLDS_FILE,
-        refresh: launcherExec({
+        refresh: programCommand({
           words: [
             'pnpm',
             'install',
@@ -254,15 +254,9 @@ export function dailyUpdateGroups({
         },
         {
           name: 'update the Cargo locks',
-          commands: [launcherExec({
-            words: [
-              'cargo-shadow',
-              'update',
-            ],
-            timeoutMs: INSTALL_TIMEOUT_MS,
-          },),],
+          commands: cargoUpdateCommands(),
           soft: true,
-          touches: CARGO_LOCKS,
+          touches: RUST_DEPENDENCY_FILES,
         },
         {
           name: 'tighten the catalogs, render the manifests, make every lock satisfy them',
@@ -276,7 +270,7 @@ export function dailyUpdateGroups({
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
             {
-              ...launcherExec({
+              ...programCommand({
                 words: [
                   'pnpm',
                   'install',
@@ -291,7 +285,7 @@ export function dailyUpdateGroups({
             // install the release workflows run, so a lock left out of step fails here and the tail lands nothing
             // instead of failing a release days later (doc/troubleshooting/pnpm-frozen-install-validation-drift.md).
             {
-              ...launcherExec({
+              ...programCommand({
                 words: [
                   'pnpm',
                   'install',
@@ -302,7 +296,7 @@ export function dailyUpdateGroups({
               // It lays the tree down from the lock it finds before it refuses a lock that does not match the catalog.
               installsDependencies: true,
             },
-            launcherExec({
+            programCommand({
               words: [
                 'cargo-shadow',
                 'install',
@@ -318,7 +312,7 @@ export function dailyUpdateGroups({
             // rule in `file-enforcer.config.jsonc` covers a `Cargo.lock`, so `check:files` cannot see one.
             // The plain install already refuses and restores a stale lock, so this gate adds no verdict it could not
             // reach; what it adds is the verdict before the push, from the same command the gate would run after it.
-            launcherExec({
+            programCommand({
               words: [
                 'cargo-shadow',
                 'install',
@@ -363,7 +357,7 @@ export function dailyUpdateGroups({
             // The time is the start of this step: the steps before it resolved the lock, so what was old enough for the
             // release age then is old enough now.
             {
-              ...launcherExec({
+              ...programCommand({
                 words: [
                   'pnpm',
                   'install',
@@ -396,7 +390,7 @@ export function dailyUpdateGroups({
             // "passes supply-chain policies" line for a run that verified and for one that answered from a record, while
             // ndjson prints `"status":"done"` with the entry count or `"status":"cached"` with the record's instant.
             {
-              ...launcherExec({
+              ...programCommand({
                 words: [
                   'pnpm',
                   'install',
