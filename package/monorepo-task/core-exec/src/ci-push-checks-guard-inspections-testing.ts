@@ -24,12 +24,12 @@ export {
 } from './ci-push-checks-guard-inspections-cases.ts';
 export {
   decideGuardInspectionsCheck,
-  guardInspectionsShardTasksOf,
   resolveGuardInspectionCases,
   selectGuardInspectionCases,
 } from './ci-push-checks-guard-inspections.ts';
 export {
   guardInspectionsShardMatrixOf,
+  guardInspectionsShardTasksOf,
 } from './ci-push-checks-guard-inspections-shards.ts';
 export {
   GUARD_INSPECTION_SETUP_TASKS,

@@ -27,6 +27,7 @@ import {
   functionNamesIn,
   GUARD_INSPECTION_SHARED_RUNNER,
   GUARD_INSPECTIONS,
+  GUARD_INSPECTIONS_CHECK_ID,
   GUARD_INSPECTIONS_SHARED_INPUT_PATTERNS,
   type GuardInspection,
   type GuardInspectionCase,
@@ -428,7 +429,7 @@ export async function decideGuardInspectionsCheck({
       id: GUARD_INSPECTIONS_CHECK_ID,
       words: {
         does: 'runs',
-        reads: 'guard cases read',
+        reads: 'inputs',
         subjects: 'guard inspection cases',
         counted: 'guard case',
       },
@@ -454,7 +455,8 @@ export async function decideGuardInspectionsCheck({
       },
     },
     record,
-    kind,
+    // The daily run decides by its own record, the way a push to main decides the other per-package checks.
+    kind: kind === 'schedule' ? 'push-main' : kind,
     requestChanged,
     changedPathsFrom,
   },);

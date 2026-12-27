@@ -38,6 +38,13 @@ const THEME_TASK = '//package/ide/app:inspect.theme-guards';
 /** The watch guard task address. */
 const WATCH_TASK = '//package/ide/app:inspect.watch-guards';
 
+/**
+ One stand-in guard case.
+
+ @param options - its task, name, file, test and entry text
+
+ @returns the case
+ */
 function caseOf({
   task = THEME_TASK,
   name,
@@ -89,6 +96,15 @@ const THEME_CASE_LIST = [
   '',
 ].join('\n',);
 
+/**
+ A range of changed paths.
+
+ @param paths - the changed paths
+
+ @param start - the commit the range starts at
+
+ @returns the range
+ */
 function changedOf(paths: readonly string[], start = BASE,) {
   return {
     start,
@@ -96,12 +112,26 @@ function changedOf(paths: readonly string[], start = BASE,) {
   };
 }
 
+/**
+ A text reader over files filed as commit and path.
+
+ @param files - the files
+
+ @returns the reader
+ */
 function textAtWith(files: Readonly<Record<string, string>>,) {
   return async function textAt({ commit, path, }: { readonly commit: string; readonly path: string; },): Promise<string> {
     return files[`${commit}:${path}`] ?? '';
   };
 }
 
+/**
+ A text reader that supplies only the theme case list.
+
+ @param themeText - the theme case list text
+
+ @returns the reader
+ */
 function makeTextAtForLoad(themeText: string,) {
   return async function textAt({ path, }: { readonly commit: string; readonly path: string; },): Promise<string> {
     return path === THEME_CASES_FILE ? themeText : '';

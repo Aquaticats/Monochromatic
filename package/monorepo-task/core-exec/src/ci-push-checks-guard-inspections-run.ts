@@ -381,18 +381,39 @@ export async function runGuardInspectionsLeg({
             milliseconds,
           },);
         }
+        remaining = [];
         continue;
       }
       /**
        What the script said.
        */
       const failingLines = guardFailingLinesOf({ output: run.output, },);
+      /**
+       How many cases completed before the script stopped.
+       */
+      const completed = Math.min(
+        completedGuardCasesIn(run.output,),
+        remaining.length - 1,
+      );
+      for (const name of remaining.slice(0, completed,)) {
+        outcomes.push({
+          token: `${task}#${name}`,
+          verdict: 'passed',
+          reason: '',
+          failingLines: [],
+          milliseconds,
+        },);
+      }
+      /**
+       The cases not yet run, or not known to have passed.
+       */
+      const rest = remaining.slice(completed,);
       if (!isCaseFailure(run.output,)) {
         /**
          Why every remaining case is red.
          */
         const reason = `its script ended with exit status ${String(run.status,)}`;
-        for (const name of remaining) {
+        for (const name of rest) {
           outcomes.push({
             token: `${task}#${name}`,
             verdict: 'failed',
@@ -404,16 +425,9 @@ export async function runGuardInspectionsLeg({
         break;
       }
       /**
-       Where the failing case stands among the remaining ones.
-       */
-      const at = Math.min(
-        completedGuardCasesIn(run.output,),
-        remaining.length - 1,
-      );
-      /**
        The case the script stopped at.
        */
-      const name = remaining[at] ?? '';
+      const name = rest[0] ?? '';
       /**
        Why it is red.
        */
@@ -426,7 +440,7 @@ export async function runGuardInspectionsLeg({
         failingLines,
         milliseconds,
       },);
-      remaining = remaining.slice(at + 1,);
+      remaining = rest.slice(1,);
     }
   }
   /* oxlint-enable eslint/no-await-in-loop */
