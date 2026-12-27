@@ -17,3 +17,8 @@ export {
   evidenceFromFinishedRunsKept,
   evidenceKeptOfFinishedRuns,
 } from './finished-run-evidence-kept-in-a-cache-file.ts';
+export {
+  type FinishedRunNumbers,
+  closedCallTimesIn,
+  evidenceOfFinishedRunNumbers,
+} from './overdue-limits.ts';

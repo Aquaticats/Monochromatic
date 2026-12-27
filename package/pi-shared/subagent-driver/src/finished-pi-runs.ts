@@ -143,6 +143,28 @@ async function finishedRunIn(folder: string,): Promise<FinishedPiRun | typeof NO
 }
 
 /**
+ Reads what one run folder says about its finished run, or says it holds none this evidence can use.
+
+ @param folder - run folder
+
+ @returns the finished run, absent when the folder has no summary yet or its summary says nothing usable
+
+ @throws whatever reading or parsing the summary gave other than a missing summary
+
+ @example
+ ```ts
+ const { run } = await finishedRunOfFolder({ folder: '/runs/a-1', });
+ ```
+ */
+export async function finishedRunOfFolder({ folder, }: { readonly folder: string },): Promise<{ readonly run?: FinishedPiRun }> {
+  /**
+   What the folder's summary said.
+   */
+  const run = await finishedRunIn(folder,);
+  return (typeof run === 'symbol') ? {} : { run, };
+}
+
+/**
  Reads every finished run in a runs folder.
 
  @param runsFolder - folder the driver writes one run folder per run into
