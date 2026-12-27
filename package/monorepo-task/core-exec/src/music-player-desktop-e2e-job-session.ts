@@ -146,8 +146,8 @@ export async function bringUpUserSession(): Promise<Record<string, string>> {
     holds: async function busSocketThere(): Promise<boolean> {
       return await isSocket(bus,);
     },
-    ended: async function neverEnded(): Promise<boolean> {
-      return await Promise.resolve(false,);
+    ended: function neverEnded(): boolean {
+      return false;
     },
     deadline: 60_000,
   },);

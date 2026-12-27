@@ -553,7 +553,7 @@ jobs:
       ${{ !cancelled() && !failure() && needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_android == 'true' &&
           (needs.tests.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.tests.result == 'skipped')) &&
           (needs.android-checks.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.android-checks.result == 'skipped')) &&
-          (needs.desktop-e2e.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.desktop-e2e.result == 'skipped') ||
+          ((needs.desktop-e2e.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.desktop-e2e.result == 'skipped')) ||
            (needs.detect.outputs.build_linux_x64 != 'true' && needs.desktop-e2e.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     # Longest of 9 successful runs: 21.6 minutes (2026-12-24).
@@ -792,7 +792,7 @@ jobs:
       ${{ !cancelled() && needs.detect.outputs.should_build == 'true' &&
           (needs.tests.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.tests.result == 'skipped')) &&
           (needs.android-checks.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.android-checks.result == 'skipped')) &&
-          (needs.desktop-e2e.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.desktop-e2e.result == 'skipped') ||
+          ((needs.desktop-e2e.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.desktop-e2e.result == 'skipped')) ||
            (needs.detect.outputs.build_linux_x64 != 'true' && needs.desktop-e2e.result == 'skipped')) }}
     runs-on: ubuntu-latest
     # Longest of 9 successful runs: 0.3 minutes (2026-12-24).
@@ -858,7 +858,7 @@ jobs:
       ${{ !cancelled() && !failure() && needs.detect.outputs.should_build == 'true' &&
           (needs.tests.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.tests.result == 'skipped')) &&
           (needs.android-checks.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.android-checks.result == 'skipped')) &&
-          (needs.desktop-e2e.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.desktop-e2e.result == 'skipped') ||
+          ((needs.desktop-e2e.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.desktop-e2e.result == 'skipped')) ||
            (needs.detect.outputs.build_linux_x64 != 'true' && needs.desktop-e2e.result == 'skipped')) &&
           (needs.speed.result == 'success' || (needs.detect.outputs.alpha == 'true' && needs.speed.result == 'skipped')) &&
           needs.checksums.result == 'success' &&

@@ -42,7 +42,9 @@ export const RELEASE_JOBS: readonly ReleaseJob[] = [
   },
   {
     id: 'build-desktop',
-    covers: isDesktopLike,
+    covers: function isOtherDesktop(platform: Platform,): boolean {
+      return isDesktopLike(platform,) && (platform.id !== LINUX_X64_PLATFORM_ID);
+    },
   },
   {
     id: 'build-flatpak',
