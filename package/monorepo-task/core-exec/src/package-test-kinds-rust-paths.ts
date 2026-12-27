@@ -84,56 +84,19 @@ const PATH_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- Whether a token is the word given.
-
- @param token - the token, when there is one
-
- @param word - the word
-
- @returns whether it is that identifier
-
- @example
- ```ts
- isWord({ kind: 'identifier', text: 'join', at: 0 }, 'join'); // true
- ```
+ The token offset from a macro's name to its first string argument.
  */
-function isWord(token: RustToken | undefined, word: string,): boolean {
-  return (token?.kind === 'identifier') && (token.text === word);
-}
+const MACRO_ARGUMENT_OFFSET = 3;
 
 /**
- Whether a token is the punctuation given.
-
- @param token - the token, when there is one
-
- @param mark - the punctuation
-
- @returns whether it is that punctuation
-
- @example
- ```ts
- isMark({ kind: 'punctuation', text: '(', at: 0 }, '('); // true
- ```
+ How many tokens a `join(...)` call takes: the name, the parenthesis and the literal.
  */
-function isMark(token: RustToken | undefined, mark: string,): boolean {
-  return (token?.kind === 'punctuation') && (token.text === mark);
-}
+const JOIN_CALL_TOKENS = 4;
 
 /**
- The string token at a position, when there is one.
-
- @param token - the token, when there is one
-
- @returns the string's value, or an empty text
-
- @example
- ```ts
- stringAt({ kind: 'string', text: 'a', at: 0 }); // 'a'
- ```
+ How many tokens stand before a `.join` when a `Path::new` or `PathBuf::from` literal starts the chain.
  */
-function stringAt(token: RustToken | undefined,): string {
-  return token?.kind === 'string' ? token.text : '';
-}
+const PATH_BUILDER_PREFIX = 8;
 
 /**
  The literal in a `Path::new("...")`, `PathBuf::from("...")`, or `Path::new("...").join(...)` prefix before a `.join`.
@@ -156,16 +119,29 @@ function pathBuilderLiteralBefore({
   readonly tokens: readonly RustToken[];
   readonly joinAt: number;
 },): string {
-  if (!isMark(tokens[joinAt - 1], '.',)) return '';
-  if (!isMark(tokens[joinAt - 2], ')',)) return '';
   /**
-   The literal inside the builder's parentheses.
+   The tokens before the `.join` call.
    */
-  const literal = stringAt(tokens[joinAt - 3],);
-  if ((literal === '') || (!isMark(tokens[joinAt - 4], '(',))) return '';
-  if (!PATH_BUILDERS.has(tokens[joinAt - 5]?.text ?? '',)) return '';
-  if (!(isMark(tokens[joinAt - 6], ':',) && isMark(tokens[joinAt - 7], ':',))) return '';
-  return PATH_TYPES.has(tokens[joinAt - 8]?.text ?? '',) ? literal : '';
+  const prefix = tokens.slice(
+    joinAt - PATH_BUILDER_PREFIX,
+    joinAt,
+  );
+  if (prefix.length !== PATH_BUILDER_PREFIX) return '';
+  /**
+   The prefix' parts in order: type, `::`, builder, `(`, literal, `)`, `.`.
+   */
+  const [type, colonOne, colonTwo, builder, open, literal, close, dot,] = prefix;
+  if (type?.kind !== 'identifier') return '';
+  if (!PATH_TYPES.has(type.text,)) return '';
+  if (colonOne?.text !== ':') return '';
+  if (colonTwo?.text !== ':') return '';
+  if (builder?.kind !== 'identifier') return '';
+  if (!PATH_BUILDERS.has(builder.text,)) return '';
+  if (open?.text !== '(') return '';
+  if (literal?.kind !== 'string') return '';
+  if (close?.text !== ')') return '';
+  if (dot?.text !== '.') return '';
+  return literal.text;
 }
 
 //endregion Paths written into macros and attributes
@@ -190,63 +166,96 @@ export function joinedRustPathsOf({ tokens, }: { readonly tokens: readonly RustT
    */
   const found: RustJoinedPath[] = [];
   for (let at = 0; at < tokens.length; at += 1) {
-    if (isWord(tokens[at], 'join',)
-      && isMark(tokens[at + 1], '(',)
-      && (stringAt(tokens[at + 2],) !== '')
-      && isMark(tokens[at + 3], ')',)) {
+    /**
+     The call's name, opening parenthesis, literal and closing parenthesis.
+     */
+    const callee = tokens[at];
+    const open = tokens[at + 1];
+    const literal = tokens[at + 2];
+    const close = tokens[at + MACRO_ARGUMENT_OFFSET];
+    if (callee?.kind === 'identifier'
+      && callee.text === 'join'
+      && open?.text === '('
+      && literal?.kind === 'string'
+      && close?.text === ')') {
       /**
-       The first builder literal when the chain starts from `Path::new` or `PathBuf::from`.
+       The literal a `Path::new` or `PathBuf::from` prefix gives, when it has one.
        */
       const prefix = pathBuilderLiteralBefore({
         tokens,
         joinAt: at,
       },);
       /**
-       The parts of the chain and the cursor that walks it.
+       The chain's parts and its cursor.
        */
-      const state = {
-        parts: prefix === '' ? [] : [prefix,],
-        cursor: at,
-      };
-      while (isWord(tokens[state.cursor], 'join',)
-        && isMark(tokens[state.cursor + 1], '(',)
-        && (stringAt(tokens[state.cursor + 2],) !== '')
-        && isMark(tokens[state.cursor + 3], ')',)) {
-        state.parts.push(stringAt(tokens[state.cursor + 2],),);
-        state.cursor += 4;
-        if (!(isMark(tokens[state.cursor], '.',) && isWord(tokens[state.cursor + 1], 'join',))) break;
+      const parts: string[] = prefix === '' ? [] : [prefix,];
+      const state = { cursor: at, };
+      while (state.cursor < tokens.length) {
+        /**
+         The next `join` call's tokens.
+         */
+        const stepCallee = tokens[state.cursor];
+        const stepOpen = tokens[state.cursor + 1];
+        const stepLiteral = tokens[state.cursor + 2];
+        const stepClose = tokens[state.cursor + MACRO_ARGUMENT_OFFSET];
+        if (stepCallee?.kind !== 'identifier') break;
+        if (stepCallee.text !== 'join') break;
+        if (stepOpen?.text !== '(') break;
+        if (stepLiteral?.kind !== 'string') break;
+        if (stepClose?.text !== ')') break;
+        parts.push(stepLiteral.text,);
+        state.cursor += JOIN_CALL_TOKENS;
+        /**
+         The dot and next `join` that continue the chain.
+         */
+        const dot = tokens[state.cursor];
+        const nextCallee = tokens[state.cursor + 1];
+        if (dot?.text !== '.') break;
+        if (nextCallee?.kind !== 'identifier') break;
+        if (nextCallee.text !== 'join') break;
         state.cursor += 1;
       }
       found.push({
-        value: state.parts.join('/',),
+        value: parts.join('/',),
         start: at,
         end: state.cursor,
       },);
     }
-    else if (isWord(tokens[at], 'concat',) && isMark(tokens[at + 1], '!',) && isMark(tokens[at + 2], '(',)) {
+    else if (callee?.kind === 'identifier'
+      && callee.text === 'concat'
+      && open?.text === '!'
+      && tokens[at + 2]?.text === '(') {
       /**
        The literal pieces and the cursor inside `concat!`.
        */
-      const state = {
-        parts: [] as string[],
-        cursor: at + 3,
-      };
+      const parts: string[] = [];
+      const state = { cursor: at + MACRO_ARGUMENT_OFFSET, };
       while (state.cursor < tokens.length) {
         /**
-         The literal piece, when the next token is one.
+         The next literal piece.
          */
-        const piece = stringAt(tokens[state.cursor],);
-        if (piece === '') break;
-        state.parts.push(piece,);
+        const piece = tokens[state.cursor];
+        if (piece?.kind !== 'string') break;
+        parts.push(piece.text,);
         state.cursor += 1;
-        if (isMark(tokens[state.cursor], ',',)) state.cursor += 1;
-        else break;
+        /**
+         The comma between pieces, when there is one.
+         */
+        const comma = tokens[state.cursor];
+        if (comma?.text !== ',') break;
+        state.cursor += 1;
       }
-      if (isMark(tokens[state.cursor], ')',) && (state.parts.length > 1)) found.push({
-        value: state.parts.join('',),
-        start: at,
-        end: state.cursor,
-      },);
+      /**
+       The closing parenthesis.
+       */
+      const closer = tokens[state.cursor];
+      if (closer?.text === ')' && parts.length > 1) {
+        found.push({
+          value: parts.join('',),
+          start: at,
+          end: state.cursor,
+        },);
+      }
     }
   }
   return found;
@@ -270,17 +279,31 @@ export function compileTimeRustPathsOf({ tokens, }: { readonly tokens: readonly 
    */
   const found: string[] = [];
   for (const [at, token,] of tokens.entries()) {
-    if (INCLUDE_MACROS.has(token.text,)
-      && isMark(tokens[at + 1], '!',)
-      && isMark(tokens[at + 2], '(',)
-      && (stringAt(tokens[at + 3],) !== '')) {
-      found.push(stringAt(tokens[at + 3],),);
+    if (INCLUDE_MACROS.has(token.text,)) {
+      /**
+       The bang, parenthesis and string argument of the macro call.
+       */
+      const bang = tokens[at + 1];
+      const open = tokens[at + 2];
+      const argument = tokens[at + MACRO_ARGUMENT_OFFSET];
+      if (bang?.text === '!'
+        && open?.text === '('
+        && argument?.kind === 'string') {
+        found.push(argument.text,);
+      }
     }
-    if (isWord(token, 'path',)
-      && isMark(tokens[at - 1], '[',)
-      && isMark(tokens[at + 1], '=',)
-      && (stringAt(tokens[at + 2],) !== '')) {
-      found.push(stringAt(tokens[at + 2],),);
+    if ((token.kind === 'identifier') && (token.text === 'path')) {
+      /**
+       The bracket, equals sign and value around a `path` attribute word.
+       */
+      const before = tokens[at - 1];
+      const equals = tokens[at + 1];
+      const value = tokens[at + 2];
+      if (before?.text === '['
+        && equals?.text === '='
+        && value?.kind === 'string') {
+        found.push(value.text,);
+      }
     }
   }
   return found;
@@ -291,11 +314,11 @@ export function compileTimeRustPathsOf({ tokens, }: { readonly tokens: readonly 
 
  @param tokens - the file's tokens
 
- @returns one flag per token, and the paths assembled inside such a call
+ @returns one flag per token
 
  @example
  ```ts
- readingCallRangesOf({ tokens: rustTokensOf({ sourceText: 'fs::read_to_string("a")' }) });
+ readingCallMarksOf({ tokens: rustTokensOf({ sourceText: 'fs::read_to_string("a")' }) });
  ```
  */
 function readingCallMarksOf({ tokens, }: { readonly tokens: readonly RustToken[]; },): readonly boolean[] {
@@ -308,18 +331,22 @@ function readingCallMarksOf({ tokens, }: { readonly tokens: readonly RustToken[]
    */
   const marks: boolean[] = [];
   for (const [at, token,] of tokens.entries()) {
-    if (isMark(token, '(',)) {
+    if (token.text === '(') {
       /**
-       The name of the call before the opening parenthesis.
+       The name before the opening parenthesis.
        */
       const before = tokens[at - 1];
       /**
-       The name of the macro before `!(`.
+       The name before `!(`.
        */
-      const callee = isMark(before, '!',) ? tokens[at - 2] : before;
-      open.push(READING_CALLS.has(callee?.kind === 'identifier' ? callee.text : '',),);
+      const callee = before?.text === '!' ? tokens[at - 2] : before;
+      /**
+       The called name, empty when none stands there.
+       */
+      const name = callee?.kind === 'identifier' ? callee.text : '';
+      open.push(READING_CALLS.has(name,),);
     }
-    else if (isMark(token, ')',)) open.pop();
+    else if (token.text === ')') open.pop();
     marks.push(open.includes(true,),);
   }
   return marks;
@@ -351,10 +378,18 @@ export function rustReadPathLiteralsOf({ sourceText, }: { readonly sourceText: s
    */
   const found = new Set<string>();
   for (const [at, token,] of tokens.entries()) {
-    if ((token.kind === 'string') && marks[at]) found.add(token.text,);
+    /**
+     Whether this token stands inside a reading call.
+     */
+    const marked = marks[at] ?? false;
+    if ((token.kind === 'string') && marked) found.add(token.text,);
   }
   for (const path of joinedRustPathsOf({ tokens, },)) {
-    if (marks[path.start]) found.add(path.value,);
+    /**
+     Whether this assembled path starts inside a reading call.
+     */
+    const marked = marks[path.start] ?? false;
+    if (marked) found.add(path.value,);
   }
   return [...found,];
 }

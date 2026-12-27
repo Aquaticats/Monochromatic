@@ -17,9 +17,7 @@ import {
   type DependencyGraph,
   type ManifestFile,
 } from './ci-push-checks-manifests.ts';
-import {
-  type RootDeclarations,
-} from './ci-push-checks-package-tests-declared-inputs.ts';
+import type { RootDeclarations, } from './ci-push-checks-package-tests-declared-inputs.ts';
 import { anyPathMatches, } from './ci-push-checks-paths.ts';
 import { CRATE_TEST_EXTRA_READS, } from './ci-push-checks-rust-tests-extra-reads.data.ts';
 import { packageFolderOf, } from './package-test-kinds-test-files.ts';
@@ -114,7 +112,10 @@ export async function rustDeclarationsOf({
   const byFolder = new Map([...buildTexts,].map(function entryOf([path, text,]: readonly [
     string,
     string,
-  ],): [string, string] {
+  ],): readonly [
+    string,
+    string,
+  ] {
     return [
       posix.dirname(path,),
       text,
@@ -173,18 +174,17 @@ export function crateFolderOf({
   readonly folder: string;
   readonly cargoFolders: ReadonlySet<string>;
 },): string {
-  /**
-   The folder under the cursor.
-   */
-  let at = posix.dirname(testFile,);
-  while (at.startsWith('package/',) || (at === 'package')) {
+  for (
+    let at = posix.dirname(testFile,);
+    at.startsWith('package/',) || (at === 'package');
+    at = posix.dirname(at,)
+  ) {
     if (cargoFolders.has(at,)) return at;
     /**
      The folder above.
      */
     const above = posix.dirname(at,);
     if (above === at) break;
-    at = above;
   }
   return folder;
 }
@@ -210,16 +210,25 @@ function isCrateTestTarget({
   readonly name: string;
   readonly target: BuildTarget;
 },): boolean {
-  if ((name === 'test') || (name === 'test.unit') || (name === 'test.wayland') || (name === 'test.push-check')) return true;
-  return name.startsWith('test.',)
-    && ((target.runnable === '//:cargo') || target.text.includes('nextest',) || target.text.includes('cargo test',));
+  if (name === 'test'
+    || name === 'test.unit'
+    || name === 'test.wayland'
+    || name === 'test.push-check') return true;
+  if (!name.startsWith('test.',)) return false;
+  if (target.runnable === '//:cargo') return true;
+  return target.text.includes('nextest',)
+    || target.text.includes('cargo test',);
 }
 
 /**
  Every path pattern outside a crate that starts its tests: its test target's closure, what the root `BUILD` declares and
  the crate's extra reads.
 
- @param options - the loaded declarations and the crate
+ @param declarations - the loaded declarations
+
+ @param folder - the test's package folder
+
+ @param crateFolder - the crate's folder
 
  @returns the patterns
 
@@ -267,11 +276,16 @@ export function rustDeclaredPatternsOf({
     const held = parsed.get(named,);
     if (held !== undefined) return held;
     /**
-     The file's text.
+     The folder's own text, when the tree holds one.
+     */
+    const buildTexts = declarations.buildTexts;
+    const fileText = buildTexts.get(named,);
+    /**
+     The text of the folder's file, empty when it holds none.
      */
     const text = named === ''
       ? declarations.rootBuildText
-      : declarations.buildTexts.get(named,) ?? '';
+      : (fileText ?? '');
     /**
      Its targets.
      */
@@ -288,9 +302,13 @@ export function rustDeclaredPatternsOf({
   const patterns: string[] = [];
   for (const buildFolder of buildFolders) {
     /**
-     The targets of this `BUILD` file that start tests.
+     The targets of this folder's file.
      */
-     const names = [...targetsOf(buildFolder,).entries(),]
+    const targets = targetsOf(buildFolder,);
+    /**
+     The names of the targets that start tests.
+     */
+    const names = [...targets.entries(),]
       .filter(function isTest([name, target,]: readonly [
         string,
         BuildTarget,
@@ -320,7 +338,8 @@ export function rustDeclaredPatternsOf({
     }
     catch (error) {
       // A target that another package's BUILD file declares outside the tracked tree adds no pattern here.
-      if (!String(error,).includes('no target',)) throw error;
+      const message = String(error,);
+      if (!message.includes('no target',)) throw error;
     }
   }
   /**
@@ -330,16 +349,36 @@ export function rustDeclaredPatternsOf({
     '/',
     '_',
   );
+  /**
+   What the root file declares.
+   */
+  const declared = declarations.declared;
+  /**
+   The package's declared external inputs.
+   */
+  const external = declared.external
+    .get(key,)
+    ?? [];
+  /**
+   The package's declared workspace sources.
+   */
+  const workspaceSources = declared.workspaceSources
+    .get(key,)
+    ?? [];
+  /**
+   The root inputs every test is given.
+   */
+  const rootInputs = declared.rootInputs;
+  /**
+   The tool inputs every test is given.
+   */
+  const toolInputs = declared.toolInputs;
   return [...new Set([
     ...patterns,
-    ...(declarations.declared.external
-      .get(key,)
-      ?? []),
-    ...(declarations.declared.workspaceSources
-      .get(key,)
-      ?? []),
-    ...declarations.declared.rootInputs,
-    ...declarations.declared.toolInputs,
+    ...external,
+    ...workspaceSources,
+    ...rootInputs,
+    ...toolInputs,
     ...CRATE_TEST_EXTRA_READS[crateFolder] ?? [],
     ...CRATE_TEST_EXTRA_READS[folder] ?? [],
   ],),];
@@ -407,9 +446,13 @@ function cargoReaches({
      The next folder.
      */
     const next = pending.pop() ?? '';
-    for (const dependency of graph.declares
+    /**
+     The folders this folder declares.
+     */
+    const declaredFolders = graph.declares
       .get(next,)
-      ?? []) {
+      ?? [];
+    for (const dependency of declaredFolders) {
       if (seen.has(dependency,)) continue;
       if (dependency === target) return true;
       seen.add(dependency,);
@@ -423,7 +466,17 @@ function cargoReaches({
  Whether a declaration covers one candidate path, including a folder whose files one pattern names and a file in a
  Cargo path dependency.
 
- @param options - the declarations, patterns, crate and candidate
+ @param declarations - the loaded declarations
+
+ @param patterns - the paths this crate declares
+
+ @param folder - the test's package folder
+
+ @param crateFolder - the crate's folder
+
+ @param candidate - the path the test names
+
+ @param isFolder - whether the path names a folder
 
  @returns whether some declaration covers it
 
@@ -448,6 +501,9 @@ export function rustDeclaredPathOf({
   readonly isFolder: boolean;
 },): boolean {
   if (isFolder) {
+    /**
+     Whether any tracked file under the folder is declared.
+     */
     const covered = [...declarations.tracked,]
       .filter(function isUnder(path: string,): boolean {
         return path.startsWith(`${candidate}/`,);
@@ -471,7 +527,9 @@ export function rustDeclaredPathOf({
     candidate,
     isFolder,
   },);
-  if ((targetFolder === '') || (targetFolder === folder) || (targetFolder === crateFolder)) return false;
+  if (targetFolder === '') return false;
+  if (targetFolder === folder) return false;
+  if (targetFolder === crateFolder) return false;
   /**
    The crate's package folder, which is the graph's node.
    */

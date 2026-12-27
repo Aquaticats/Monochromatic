@@ -310,12 +310,16 @@ await describe({
                 ].join('\n',),
               },),
             },);
-            expect(findings
+            /**
+             Every path the findings name.
+             */
+            const paths = findings
               .map(function readOf(finding,): string {
                 return finding.split(' reads ',)[1]
                   ?.split(' outside ',)[0]
                   ?? '';
-              },),).toStrictEqual([
+              },);
+            expect(paths,).toStrictEqual([
               'package/c/d/src/foreign.txt',
               'package/c/d/src/helper.rs',
               'package/c/d/src/joined.txt',

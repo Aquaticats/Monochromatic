@@ -324,13 +324,18 @@ export function rustFactsOf({ sourceText, }: { readonly sourceText: string; },):
       || (token.text === '}')) state.path = '';
     state.at += 1;
   }
+  /**
+   Every path assembled from literals in this source.
+   */
+  const joinedPaths = joinedRustPathsOf({ tokens, },)
+    .map(function valueOf(path,) {
+      return path.value;
+    },);
   return {
     modules: state.modules,
     includes: state.includes,
     strings: state.strings,
-    joinedPaths: joinedRustPathsOf({ tokens, }).map(function valueOf(path,) {
-      return path.value;
-    },),
+    joinedPaths,
     compileTimePaths: compileTimeRustPathsOf({ tokens, }),
     identifiers: state.identifiers,
     holdsTests: state.holdsTests,

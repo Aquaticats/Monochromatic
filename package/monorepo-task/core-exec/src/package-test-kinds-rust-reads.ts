@@ -56,6 +56,11 @@ type CandidateSources = {
 //region Resolving one path
 
 /**
+ How many path segments a folder needs to be a package folder or a folder inside one.
+ */
+const PACKAGE_FOLDER_DEPTH = 3;
+
+/**
  Whether a text holds only `.` and `/`, so it names a parent folder rather than a file or a named folder.
 
  @param text - the path text
@@ -101,14 +106,27 @@ function kindOfPath({
   readonly directories: ReadonlySet<string>;
 },): 'file' | 'folder' | '' {
   if (tracked.has(path,)) return 'file';
-  if (directories.has(path,) && (path.split('/').length >= 3)) return 'folder';
+  if (!directories.has(path,)) return '';
+  /**
+   The folder's path segments.
+   */
+  const segments = path.split('/',);
+  if (segments.length >= PACKAGE_FOLDER_DEPTH) return 'folder';
   return '';
 }
 
 /**
  Adds one candidate resolved against a base folder.
 
- @param options - the raw path, its base, the tree sets and the found candidates
+ @param raw - the path text
+
+ @param base - the folder it resolves against
+
+ @param tracked - every tracked file
+
+ @param directories - every tracked folder
+
+ @param found - the candidates found so far
 
  @example
  ```ts
@@ -166,7 +184,13 @@ function addResolved({
 /**
  Adds one path written from the repository root.
 
- @param options - the raw path, the tree sets and the found candidates
+ @param raw - the path text
+
+ @param tracked - every tracked file
+
+ @param directories - every tracked folder
+
+ @param found - the candidates found so far
 
  @example
  ```ts
@@ -220,7 +244,13 @@ function addFromRoot({
  Every path of another package that one Rust test's facts name, including its relative compile-time paths and assembled
  paths.
 
- @param sources - the test and the tree
+ @param testFile - the test file's path
+
+ @param crateFolder - the crate's folder
+
+ @param tracked - every tracked file
+
+ @param directories - every tracked folder
 
  @param facts - the test's Rust facts
 
@@ -313,7 +343,17 @@ export function rustReadCandidatesOf({
  The foreign paths a test-level-excused Rust test passes inside a file-reading call or macro, resolved the way its facts
  are.
 
- @param options - the test, its facts and the source
+ @param testFile - the test file's path
+
+ @param crateFolder - the crate's folder
+
+ @param tracked - every tracked file
+
+ @param directories - every tracked folder
+
+ @param compileTimePaths - the compiler-read paths of the test
+
+ @param sourceText - the test's source text
 
  @returns each such path
 
@@ -375,7 +415,7 @@ export function rustReadCandidatePathsOf({
       found,
     },);
   }
-  return new Set([...found.keys(),],);
+  return new Set(found.keys(),);
 }
 
 //endregion What one test names

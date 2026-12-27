@@ -7,6 +7,11 @@
 import { posix, } from 'node:path';
 
 import { anyPathMatches, } from './ci-push-checks-paths.ts';
+import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+} from './ci-push-checks-types.ts';
 import type { ForeignReadExemption, } from './package-test-kinds-foreign-read-exemption.ts';
 import { declarationLineOf, } from './package-test-kinds-foreign-read-declarations.ts';
 import {
@@ -119,7 +124,10 @@ function directoriesOf(paths: readonly string[],): ReadonlySet<string> {
      The folder under the cursor.
      */
     let at = posix.dirname(path,);
-    while ((at !== '.') && (at !== '') && (!folders.has(at,))) {
+    while (true) {
+      if (at === '.') break;
+      if (at === '') break;
+      if (folders.has(at,)) break;
       folders.add(at,);
       at = posix.dirname(at,);
     }
@@ -130,7 +138,13 @@ function directoriesOf(paths: readonly string[],): ReadonlySet<string> {
 /**
  What one Rust test names outside its package, or nothing when the file is no test.
 
- @param options - the test file, its package folder, its text and the crate folders
+ @param testFile - the test file's path
+
+ @param folder - the test's package folder
+
+ @param sourceText - the test's source
+
+ @param crateFolders - every crate folder
 
  @returns its facts and crate folder, when it is a test
 
@@ -149,40 +163,42 @@ function rustTestOf({
   readonly folder: string;
   readonly sourceText: string;
   readonly crateFolders: ReadonlySet<string>;
-},): RustTest | null {
+},): Absence<RustTest> {
   if (isFixtureCrateFile({
     path: testFile,
     crateFolders: [...crateFolders,],
-  },)) return null;
+  },)) return NOTHING_FOUND;
   /**
    The language its name says.
    */
   const byName = testLanguageByName(testFile,);
-  if ((byName === 'none') && !looksLikeRustTest(sourceText,)) return null;
+  if (byName === 'none') {
+    if (!looksLikeRustTest(sourceText,)) return NOTHING_FOUND;
+  }
   if (byName !== 'rust') {
-    if (isTestData(testFile,)) return null;
+    if (isTestData(testFile,)) return NOTHING_FOUND;
     /**
      Its facts, whether it declares a test.
      */
     const facts = rustFactsOf({ sourceText, },);
-    if (!facts.holdsTests) return null;
-    return {
+    if (!facts.holdsTests) return NOTHING_FOUND;
+    return present({
       facts,
       crateFolder: crateFolderOf({
         testFile,
         folder,
         cargoFolders: crateFolders,
       },),
-    };
+    },);
   }
-  return {
+  return present({
     facts: rustFactsOf({ sourceText, },),
     crateFolder: crateFolderOf({
       testFile,
       folder,
       cargoFolders: crateFolders,
     },),
-  };
+  },);
 }
 
 //endregion Reading the Rust tests
@@ -192,7 +208,13 @@ function rustTestOf({
 /**
  Every file outside its package that a Rust test names and no declaration covers, and the exemptions it used.
 
- @param options - the checkout, its tracked paths, declarations and exemptions
+ @param tree - the checkout
+
+ @param tracked - every tracked path
+
+ @param rustDeclarations - what the crates' BUILD files declare
+
+ @param exemptions - the paths only named, never opened, each with its reason
 
  @returns the findings, the used exemptions and the test files and folders present
 
@@ -248,33 +270,47 @@ export async function rustForeignReadFindingsOf({
       sourceText: rustTexts.get(rustPath,) ?? '',
       crateFolders,
     },);
-    if (test !== null) rustTests.set(
+    if (test.present) rustTests.set(
       rustPath,
-      test,
+      test.value,
     );
   }
   /**
-   The used exemptions, the findings and the test files and folders present.
+   The used exemptions.
    */
-  const state = {
-    used: new Set<number>(),
-    findings: new Set<string>(),
-    testsPresent: new Set<string>(rustTests.keys(),),
-    foldersPresent: new Set<string>(),
-  };
+  const used = new Set<number>();
+  /**
+   The findings.
+   */
+  const findings = new Set<string>();
+  /**
+   The Rust tests present.
+   */
+  const testsPresent = new Set<string>(rustTests.keys(),);
+  /**
+   The package folders those tests stand in.
+   */
+  const foldersPresent = new Set<string>();
   for (const testFile of rustTests.keys()) {
     /**
      The package folder.
      */
-     const folder = packageFolderOf(testFile,);
+    const folder = packageFolderOf(testFile,);
     if (folder === '') continue;
-    state.foldersPresent.add(folder,);
+    foldersPresent.add(folder,);
   }
   /**
    The crate declarations' patterns, by package and crate folder.
    */
   const rustPatterns = new Map<string, readonly string[]>();
-  for (const [testFile, { facts, crateFolder, },] of rustTests) {
+  for (const [testFile, test,] of rustTests) {
+    /**
+     The test's facts and crate folder.
+     */
+    const {
+      facts,
+      crateFolder,
+    } = test;
     /**
      The package the test stands in.
      */
@@ -285,14 +321,19 @@ export async function rustForeignReadFindingsOf({
      */
     const patternKey = `${folder}\u0000${crateFolder}`;
     /**
+     The patterns held from an earlier test of the same crate.
+     */
+    const heldPatterns = rustPatterns.get(patternKey,);
+    /**
      The patterns that declare this crate's reads outside it.
      */
-    const patterns = rustPatterns.get(patternKey,)
-      ?? rustDeclaredPatternsOf({
+    const patterns = heldPatterns === undefined
+      ? rustDeclaredPatternsOf({
         declarations: rustDeclarations,
         folder,
         crateFolder,
-      },);
+      },)
+      : heldPatterns;
     rustPatterns.set(
       patternKey,
       patterns,
@@ -332,7 +373,7 @@ export async function rustForeignReadFindingsOf({
         compileTimePaths: facts.compileTimePaths,
         sourceText: rustTexts.get(testFile,) ?? '',
       },);
-    if ((testExemptionIndex !== (-1)) && (candidates.length > 0)) state.used.add(testExemptionIndex,);
+    if ((testExemptionIndex !== (-1)) && (candidates.length > 0)) used.add(testExemptionIndex,);
     for (const candidate of candidates) {
       /**
        Whether an exemption names this read.
@@ -350,16 +391,19 @@ export async function rustForeignReadFindingsOf({
         /**
          Whether the pattern names a file under a folder candidate.
          */
-        const namesFolderFile = candidate.isFolder && tree.paths
-          .some(function isUnderFolder(path: string,): boolean {
-            return path.startsWith(`${candidate.path}/`,)
-              && anyPathMatches({
+        let namesFolderFile = false;
+        if (candidate.isFolder) {
+          namesFolderFile = tree.paths
+            .some(function isUnderFolder(path: string,): boolean {
+              if (!path.startsWith(`${candidate.path}/`,)) return false;
+              return anyPathMatches({
                 path,
                 patterns: [exemption.pattern,],
               },);
-          },);
+            },);
+        }
         if ((!namesCandidate) && (!namesFolderFile)) continue;
-        state.used.add(index,);
+        used.add(index,);
         isExempt = true;
         break;
       }
@@ -373,17 +417,17 @@ export async function rustForeignReadFindingsOf({
         candidate: candidate.path,
         isFolder: candidate.isFolder,
       },)) continue;
-      state.findings.add(`${testFile} reads ${candidate.path}${candidate.isFolder ? '/' : ''} outside ${folder}, which no declaration names; ${declarationLineOf({
+      findings.add(`${testFile} reads ${candidate.path}${candidate.isFolder ? '/' : ''} outside ${folder}, which no declaration names; ${declarationLineOf({
         folder,
         path: candidate.isFolder ? `${candidate.path}/**` : candidate.path,
       },)}`,);
     }
   }
   return {
-    findings: [...state.findings,],
-    usedExemptions: state.used,
-    testsPresent: state.testsPresent,
-    foldersPresent: state.foldersPresent,
+    findings: [...findings,],
+    usedExemptions: used,
+    testsPresent,
+    foldersPresent,
   };
 }
 
