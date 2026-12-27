@@ -5817,10 +5817,10 @@ so the package is installed without what its hooks make,
 such as its system user.
 
 The Podman CachyOS dev-tools image therefore sets `DisableSandboxNetwork` in `/etc/pacman.conf`,
-before its build installs anything.
-In a real call on 2026-12-23 (pacman 7.1.0,
-`sudo pacman --sync --refresh --noconfirm dnsmasq`),
-the `dnsmasq` user existed afterwards with the line and was missing without it.
+before its build installs anything,
+so its hooks make the users they declare.
+The [troubleshooting record](../../../doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md#fix-for-an-image-whose-containers-install-packages)
+holds the verified call.
 It is the narrowest setting pacman(5) has for this:
 `DisableSandbox` also drops the filesystem and system call restrictions of the download process.
 
