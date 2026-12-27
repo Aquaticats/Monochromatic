@@ -445,7 +445,13 @@ pub fn all(
             commit,
         } = &outcome
         {
-            let _promoted = crate::the_background_commit_helper::landing_commits::held_commit_push_release::promote_push_of(&held, commit.as_str());
+            let promoted: bool = crate::the_background_commit_helper::landing_commits::held_commit_push_release::promote_push_of(&held, commit.as_str());
+            if promoted {
+                let _answered = crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::held_push_release_wakes_the_service::WakeTheService::wake(
+                    &crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::held_push_release_wakes_the_service::AskTheService { context: git },
+                    held.git_dir.as_path(),
+                );
+            }
         }
         settled.push((held, outcome));
     }

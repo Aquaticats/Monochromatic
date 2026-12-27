@@ -229,12 +229,12 @@ fn the_walk_over_open_batches_keeps_held_commits_in_order() {
         .expect("the earlier commit's own side reference lock");
     file.set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(120))
         .expect("the lock's age");
-    let walk = |context: &crate::the_background_commit_helper::landing_commits::service_land_context::LandContext,
-                repo: &std::path::Path| {
+    let walk = |land_context: &crate::the_background_commit_helper::landing_commits::service_land_context::LandContext,
+                repo_path: &std::path::Path| {
         let _reports = crate::the_background_commit_helper::settling_the_batches_an_earlier_service_left_open::service_server_land_group_the_batches_left_open::settle_open_batches(
-            context,
+            land_context,
             None,
-            Some(repo.join(".git").as_path()),
+            Some(repo_path.join(".git").as_path()),
         );
     };
     walk(&context, repo.as_path());

@@ -97,11 +97,11 @@ pub struct ARefusedBatch<'a> {
     /// The outcomes of the attempt,
     /// one per request,
     /// with `RetryPrepare` at every place the batch left out.
-    pub outcomes: Vec<Outcome>,
+    pub(crate) outcomes: Vec<Outcome>,
     /// The places of the requests whose commits this batch built,
     /// each with the commit it became,
     /// which are the only ones that become `Held`.
-    pub held_places: Vec<(usize, String)>,
+    pub(crate) held_places: Vec<(usize, String)>,
     /// Whether an earlier held commit of this branch waits for a lock,
     /// so this commit lands after that one.
     pub(crate) behind_earlier: bool,
