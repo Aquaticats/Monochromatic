@@ -90,9 +90,7 @@ export function iamStsReadOf({
     return {
       kind: 'run',
       run: async function run(): Promise<unknown> {
-        return await getAwsCallerIdentity({
-          ...((signal === undefined) ? {} : { signal, }),
-        },);
+        return await getAwsCallerIdentity((signal === undefined) ? {} : { signal, },);
       },
     };
   }

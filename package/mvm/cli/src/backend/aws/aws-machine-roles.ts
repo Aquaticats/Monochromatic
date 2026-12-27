@@ -6,9 +6,18 @@
  */
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { isRefusedWith, } from './aws-call-refusals.ts';
+import {
+  MACHINE_MAY,
+  SCHEDULER_MAY,
+  trustOf,
+} from './aws-role-policies.ts';
+import {
+  afterUncertain,
+  roleStanding,
+  unlessThere,
+} from './aws-role-follow-up.ts';
 import { AWS_ACCOUNT_REGION, } from './config.ts';
 import {
   AwsCallError,
@@ -19,159 +28,12 @@ import {
   AWS_BOUNDARY_POLICY,
   AWS_MACHINE_POLICY,
   AWS_MACHINE_ROLE,
-  AWS_MARK_TAG,
-  AWS_MARK_VALUE,
   AWS_SCHEDULER_POLICY,
   AWS_SCHEDULER_ROLE,
 } from './machine-settings.ts';
 import { readAws, } from './read-aws.ts';
 import { at, } from './records.ts';
 import { tellWriteAws, } from './write-aws.ts';
-
-/**
- Logger root for mvm after removing the package log shim.
- */
-const l = tagged({ tag: 'mvm', },);
-
-/**
- Makes something, taking "it is there already" as done: a create that was ended
- halfway, or another one running beside this, leaves parts standing.
-
- @param make - the call that makes it
-
- @example
- ```ts
- await unlessThere(async () => { await tellWriteAws({ args: ['iam', 'create-role'], region: AWS_ACCOUNT_REGION }); });
- ```
- */
-export async function unlessThere(make: () => Promise<void>,): Promise<void> {
-  try {
-    await make();
-  }
-  catch (error: unknown) {
-    if ((!isRefusedWith({
-      code: 'EntityAlreadyExists',
-      error,
-    },)) && (!isRefusedWith({
-      code: 'LimitExceeded',
-      error,
-    },))) {
-      throw error;
-    }
-    l.debug(`already there: ${Error.isError(error,) ? error.name : 'a refusal'}`,);
-  }
-}
-
-/**
- The policy naming who may take a role.
-
- @param service - Amazon service that takes it
-
- @returns the policy's JSON text
- */
-function trustOf(service: string,): string {
-  return JSON.stringify({
-    Statement: [{
-      Action: 'sts:AssumeRole',
-      Effect: 'Allow',
-      Principal: { Service: service, },
-    },],
-    Version: '2012-10-17',
-  },);
-}
-
-/**
- What a machine's role lets it do: Amazon's smallest Session Manager role.
- */
-const MACHINE_MAY = JSON.stringify({
-  Statement: [{
-    Action: [
-      'ssm:UpdateInstanceInformation',
-      'ssmmessages:CreateControlChannel',
-      'ssmmessages:CreateDataChannel',
-      'ssmmessages:OpenControlChannel',
-      'ssmmessages:OpenDataChannel',
-    ],
-    Effect: 'Allow',
-    Resource: '*',
-  },],
-  Version: '2012-10-17',
-},);
-
-/**
- What the scheduler's role lets it do: end a machine mvm marked.
- */
-const SCHEDULER_MAY = JSON.stringify({
-  Statement: [{
-    Action: 'ec2:TerminateInstances',
-    Condition: { StringEquals: { [`aws:ResourceTag/${AWS_MARK_TAG}`]: AWS_MARK_VALUE, }, },
-    Effect: 'Allow',
-    Resource: 'arn:aws:ec2:*:*:instance/*',
-  },],
-  Version: '2012-10-17',
-},);
-
-/**
- Runs a look after an uncertain change, keeping the change's own failure when
- the look fails too.
-
- @param look - the look at what stands
-
- @param originalError - uncertain failure the change ended with
-
- @param what - the change, as messages name it
-
- @returns the look's value
-
- @throws the original uncertain failure when the look fails
- */
-async function afterUncertain<T>({
-  look,
-  originalError,
-  what,
-}: {
-  readonly look: () => Promise<T>;
-  readonly originalError: unknown;
-  readonly what: string;
-},): Promise<T> {
-  try {
-    return await look();
-  }
-  catch (lookError: unknown) {
-    l.debug(`aws ${what}: the look after an uncertain answer failed: ${Error.isError(lookError,) ? lookError.name : 'look failure'}`,);
-    throw originalError;
-  }
-}
-
-/**
- Whether a role stands in the account now.
-
- @param role - role name
-
- @returns whether Amazon has the role
- */
-async function roleStanding(role: string,): Promise<boolean> {
-  try {
-    await readAws({
-      args: [
-        'iam',
-        'get-role',
-        '--role-name',
-        role,
-      ],
-      region: AWS_ACCOUNT_REGION,
-    },);
-    return true;
-  }
-  catch (error: unknown) {
-    if (!isRefusedWith({
-      code: 'NoSuchEntity',
-      error,
-    },))
-      throw error;
-    return false;
-  }
-}
 
 /**
  Makes a role under the boundary and writes its inline policy.

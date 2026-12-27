@@ -1,8 +1,7 @@
 {
  "operations": {
   "AddRoleToInstanceProfile": {
-   "root": "AddRoleToInstanceProfileResponse",
-   "shape": null
+   "root": "AddRoleToInstanceProfileResponse"
   },
   "CreateInstanceProfile": {
    "resultWrapper": "CreateInstanceProfileResult",
@@ -30,8 +29,7 @@
    "shape": "GetRolePolicyResponse"
   },
   "PutRolePolicy": {
-   "root": "PutRolePolicyResponse",
-   "shape": null
+   "root": "PutRolePolicyResponse"
   }
  },
  "shapes": {

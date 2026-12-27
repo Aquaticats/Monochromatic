@@ -393,13 +393,13 @@ function queryXmlOf({
   const table = (service === 'iam'
     ? iamAnswerShapes
     : ((service === 'sts') ? stsAnswerShapes : ec2AnswerShapes)) as unknown as {
-    readonly operations: Readonly<Record<string, {
-      readonly resultWrapper?: string;
-      readonly root: string;
-      readonly shape: string | null
-    }>>;
-    readonly shapes: Readonly<Record<string, unknown>>;
-  };
+      readonly operations: Readonly<Record<string, {
+        readonly resultWrapper?: string;
+        readonly root: string;
+        readonly shape?: string;
+      }>>;
+      readonly shapes: Readonly<Record<string, unknown>>;
+    };
   /**
    Operation definition.
    */
@@ -500,7 +500,7 @@ function queryXmlOf({
   /**
    XML inside the root, wrapped in the result element when the service uses one.
    */
-  const inner = (definition.shape === null)
+  const inner = (definition.shape === undefined)
     ? ''
     : bodyOf({
       item: value,
@@ -1121,9 +1121,6 @@ async function machineAnswer({
   };
   delete machines.loses;
   /**
-   What the stand-in answered.
-   */
-  /**
    Form body of an EC2, IAM or STS request.
    */
   const form = new URLSearchParams(request.body,);
@@ -1131,6 +1128,9 @@ async function machineAnswer({
    Whether the request is an IAM or STS Query call.
    */
   const query = (request.service === 'iam') || (request.service === 'sts');
+  /**
+   What the stand-in answered.
+   */
   const answered = await answerMachineCall({
     argv: scheduler
       ? schedulerArgvOf(request,)

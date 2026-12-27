@@ -21,7 +21,10 @@
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
-import { queryBody, } from './aws-direct-read-helpers.ts';
+import {
+  askQuery,
+  queryBody,
+} from './aws-direct-read-helpers.ts';
 import type { AwsDirectReadOptions, } from './aws-direct-read-types.ts';
 import {
   awsRetryPauseMs,
@@ -112,7 +115,10 @@ export async function getAwsInstanceProfile(
     action: 'GetInstanceProfile',
     operation: 'GetInstanceProfile',
     options,
-    params: [['InstanceProfileName', options.instanceProfileName,],],
+    params: [[
+      'InstanceProfileName',
+      options.instanceProfileName,
+    ],],
     region: IAM_STS_REGION,
     service: 'iam',
     version: IAM_API_VERSION,
@@ -144,8 +150,14 @@ export async function getAwsRolePolicy(
     operation: 'GetRolePolicy',
     options,
     params: [
-      ['RoleName', options.roleName,],
-      ['PolicyName', options.policyName,],
+      [
+        'RoleName',
+        options.roleName,
+      ],
+      [
+        'PolicyName',
+        options.policyName,
+      ],
     ],
     region: IAM_STS_REGION,
     service: 'iam',
@@ -173,7 +185,10 @@ export async function getAwsRole(
     action: 'GetRole',
     operation: 'GetRole',
     options,
-    params: [['RoleName', options.roleName,],],
+    params: [[
+      'RoleName',
+      options.roleName,
+    ],],
     region: IAM_STS_REGION,
     service: 'iam',
     version: IAM_API_VERSION,
@@ -312,9 +327,18 @@ export async function createAwsRole(options: {
     action: 'CreateRole',
     operation: 'CreateRole',
     params: [
-      ['RoleName', options.roleName,],
-      ['AssumeRolePolicyDocument', options.assumeRolePolicyDocument,],
-      ['PermissionsBoundary', options.permissionsBoundary,],
+      [
+        'RoleName',
+        options.roleName,
+      ],
+      [
+        'AssumeRolePolicyDocument',
+        options.assumeRolePolicyDocument,
+      ],
+      [
+        'PermissionsBoundary',
+        options.permissionsBoundary,
+      ],
     ],
     retryWrite: false,
     ...((options.signal === undefined) ? {} : { signal: options.signal, }),
@@ -353,9 +377,18 @@ export async function putAwsRolePolicy(options: {
     action: 'PutRolePolicy',
     operation: 'PutRolePolicy',
     params: [
-      ['RoleName', options.roleName,],
-      ['PolicyName', options.policyName,],
-      ['PolicyDocument', options.policyDocument,],
+      [
+        'RoleName',
+        options.roleName,
+      ],
+      [
+        'PolicyName',
+        options.policyName,
+      ],
+      [
+        'PolicyDocument',
+        options.policyDocument,
+      ],
     ],
     retryWrite: true,
     ...((options.signal === undefined) ? {} : { signal: options.signal, }),
@@ -393,7 +426,10 @@ export async function createAwsInstanceProfile(options: {
   return await iamChange({
     action: 'CreateInstanceProfile',
     operation: 'CreateInstanceProfile',
-    params: [['InstanceProfileName', options.instanceProfileName,],],
+    params: [[
+      'InstanceProfileName',
+      options.instanceProfileName,
+    ],],
     retryWrite: false,
     ...((options.signal === undefined) ? {} : { signal: options.signal, }),
     what: `iam create-instance-profile in ${IAM_STS_REGION}`,
@@ -432,8 +468,14 @@ export async function addAwsRoleToInstanceProfile(options: {
     action: 'AddRoleToInstanceProfile',
     operation: 'AddRoleToInstanceProfile',
     params: [
-      ['InstanceProfileName', options.instanceProfileName,],
-      ['RoleName', options.roleName,],
+      [
+        'InstanceProfileName',
+        options.instanceProfileName,
+      ],
+      [
+        'RoleName',
+        options.roleName,
+      ],
     ],
     retryWrite: false,
     ...((options.signal === undefined) ? {} : { signal: options.signal, }),

@@ -10,118 +10,22 @@
  @module
  */
 
-import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
-
-import ec2AnswerShapes from './ec2-answer-shapes.json' with { type: 'json' };
-import iamAnswerShapes from './iam-answer-shapes.json' with { type: 'json' };
-import stsAnswerShapes from './sts-answer-shapes.json' with { type: 'json' };
-
 import {
   parseXmlRoot,
   type ParsedXmlElement,
 } from './aws-answer-text.ts';
 import { AwsCallError, } from './failure.ts';
+import {
+  isScalarKind,
+  MODELS,
+  type QueryAnswerService,
+  type QueryModel,
+  type QueryScalarKind,
+} from './query-answer-models.ts';
 
-//region Types
-
-/**
- Amazon services whose Query answers mvm reads directly.
- */
-export type QueryAnswerService = 'ec2' | 'iam' | 'sts';
-
-/**
- Scalar kinds of a Query model.
- */
-type QueryScalarKind =
-  | 'blob'
-    | 'boolean'
-    | 'double'
-    | 'float'
-    | 'integer'
-    | 'long'
-    | 'string'
-    | 'timestamp';
-
-/**
- One structure member in the model table.
- */
-type QueryMemberModel = {
-  readonly shape: string;
-  readonly tag: string;
-};
-
-/**
- One shape in the model table.
- */
-type QueryShapeModel =
-  | { readonly kind: QueryScalarKind }
-    | {
-      readonly kind: 'list';
-      readonly member: string;
-      readonly tag: string;
-    }
-    | {
-      readonly kind: 'structure';
-      readonly members: Readonly<Record<string, QueryMemberModel>>;
-    };
-
-/**
- One operation's root element, result wrapper and output shape.
- */
-type QueryOperationModel = {
-  readonly root: string;
-  readonly shape: string | null;
-  readonly resultWrapper?: string;
-};
-
-/**
- The model table shape.
- */
-type QueryModel = {
-  readonly operations: Readonly<Record<string, QueryOperationModel>>;
-  readonly shapes: Readonly<Record<string, QueryShapeModel>>;
-};
-
-//endregion Types
+export type { QueryAnswerService, } from './query-answer-models.ts';
 
 //region Constants
-
-/**
- Whether an imported value has the two top-level maps the model table needs.
-
- @param value - imported JSON value
-
- @returns whether it has the shape of the model table
- */
-function isQueryModel(value: unknown,): value is QueryModel {
-  return isRecord(value,)
-    && isRecord(value.operations,)
-    && isRecord(value.shapes,);
-}
-
-/**
- Model table of each service, taken from `aws-cli/2.37.9` botocore
- `ec2/2016-11-15`, `iam/2010-05-08` and `sts/2011-06-15`.
- */
-const MODELS: Readonly<Record<QueryAnswerService, QueryModel>> = {
-  ec2: isQueryModel(ec2AnswerShapes,) ? ec2AnswerShapes : { operations: {}, shapes: {}, },
-  iam: isQueryModel(iamAnswerShapes,) ? iamAnswerShapes : { operations: {}, shapes: {}, },
-  sts: isQueryModel(stsAnswerShapes,) ? stsAnswerShapes : { operations: {}, shapes: {}, },
-};
-
-/**
- Scalar kind names the model table uses in place of a shape reference.
- */
-const SCALAR_KINDS: ReadonlySet<string> = new Set([
-  'blob',
-  'boolean',
-  'double',
-  'float',
-  'integer',
-  'long',
-  'string',
-  'timestamp',
-],);
 
 /**
  Fractional digits the CLI prints for a timestamp.
@@ -141,17 +45,6 @@ const ISO_UTC_END_INDEX = 19;
 //endregion Constants
 
 //region Helpers
-
-/**
- Whether a shape reference names a scalar kind.
-
- @param name - shape reference from the table
-
- @returns whether it is a scalar kind
- */
-function isScalarKind(name: string,): name is QueryScalarKind {
-  return SCALAR_KINDS.has(name,);
-}
 
 /**
  The refusal for a scalar value that does not fit its kind.
@@ -550,7 +443,7 @@ export function parseQueryAnswer({
   if (start === undefined) {
     throw new AwsCallError(`aws ${what} printed something that is not XML`,);
   }
-  if (definition.shape === null) {
+  if (definition.shape === undefined) {
     return {};
   }
   return parseShape({
