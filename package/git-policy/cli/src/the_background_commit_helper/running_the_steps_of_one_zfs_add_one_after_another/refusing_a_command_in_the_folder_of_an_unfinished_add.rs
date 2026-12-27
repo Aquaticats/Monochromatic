@@ -391,9 +391,16 @@ fn standing_of_a_slot(
     if a_worktree_list {
         return Standing::Usual;
     }
-    // The repair is taken out to show its controls red on a commit of its own.
+    // A finished clone whose mount is gone asks for the mount back before Git sees the bare folder.
     if record.phase == Phase::Filled {
-        return Standing::Usual;
+        return standing_at_an_unmounted_clone(
+            common_dir,
+            slot,
+            record,
+            slot_path,
+            process_start,
+            &LiveTheUnmountedClone,
+        );
     }
     // `claim_prefix(slot).as_os_str()` lends the claim's file-name start.
     let holder: Option<BusyOwner> = match live_owner_of(
