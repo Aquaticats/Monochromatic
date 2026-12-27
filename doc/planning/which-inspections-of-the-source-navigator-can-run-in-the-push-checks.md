@@ -922,10 +922,12 @@ The mended cases are `overflow-rereads` and `limit-left` of `inspect.watch-guard
 and `same-file-focus` of `inspect.search-guards`.
 Their anchors now match the current source or name the repeated occurrence,
 and `overflow-rereads` names its renamed test `recovery::a_queue_overflow_event_requests_a_full_reread`.
-After them 68 stale cases are left in `bin/inspect-guard-cases.stale.data.ts`:
-23 of `inspect.annotation-guards`,
-14 of `inspect.language-guards`,
-and 31 of `inspect.source-guards`.
+The 23 stale cases of `inspect.annotation-guards` found their safeguards again the same day:
+all 23 were still there,
+in files the source had been split into,
+and each test turned red without its safeguard on a rented machine with no graphics card.
+The cases still stale stand in `bin/inspect-guard-cases.stale.data.ts`,
+all of `inspect.language-guards` and `inspect.source-guards`.
 The check holds the line and test of every remaining case while those mends continue,
 and a new stale case fails `//package/ide/app:test.bin` at once instead of waiting for the hours-long inspection.
 
@@ -968,9 +970,8 @@ which changes nothing about the shipped application:
 the shared runner now does this where no card exists,
 as the 2026-12-27 section records,
 and `inspect.theme-guards` ran whole green while six other first window cases ran green.
-`inspect.annotation-guards` still stops at stale mutation anchors;
-`inspect.watch-guards` no longer does,
-since its two stale cases are mended,
+`inspect.annotation-guards` and `inspect.watch-guards` no longer stop at stale mutation anchors,
+since their stale cases are mended,
 and `bin/inspect-guard-cases.test.ts` checks every case's anchor and test on every push.
 The non-window checks of `inspect.bundle` already pass on this machine,
 and the release workflow already runs them against the release artifact.
@@ -1017,9 +1018,7 @@ the task and its `BUILD` target can be removed.
   and `inspect.watch-guards` run their tests in Podman with the shared runner;
   where no `/dev/dri` exists it builds `cpu-vulkan-for-tests` and passes Mesa's CPU Vulkan driver,
   and with a card it keeps `--device /dev/dri` and the Radeon driver.
-  They stay by hand until the remaining stale cases are mended (68 left:
-  23 of `inspect.annotation-guards`,
-  14 of `inspect.language-guards` and 31 of `inspect.source-guards`),
+  They stay by hand until the cases in `bin/inspect-guard-cases.stale.data.ts` are mended,
   and because the push checks call none of them yet.
   Their cases are checked for line and test on every push by `bin/inspect-guard-cases.test.ts`.
 - `inspect.bundle` and `inspect.bundle-guards`

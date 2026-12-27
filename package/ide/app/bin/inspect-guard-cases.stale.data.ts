@@ -4,31 +4,6 @@
  Cases whose source anchor or named test no longer exists, grouped by the inspection script that owns them.
  */
 export const staleCasesByScript: Readonly<Record<string, readonly string[]>> = {
-  'inspect-annotation-guards.ts': [
-    'hint-stamp',
-    'hint-stamp-native',
-    'hint-range-replaced',
-    'hint-revision-dropped',
-    'held-text-only',
-    'hint-space-released',
-    'hold-expiry',
-    'message-cap',
-    'rebase-frame',
-    'blocks-take-their-height',
-    'hint-broken-line',
-    'hint-width-repack',
-    'message-break',
-    'message-rebreak',
-    'message-measured-once',
-    'message-cap-broken',
-    'discarded-tile-asked-again',
-    'repack-in-focus-only',
-    'refit-in-focus-only',
-    'stale-packing-dropped',
-    'stale-flag-in-key',
-    'message-line-rejoined',
-    'cut-word-joined-whole'
-  ],
   'inspect-language-guards.ts': [
     'hint-timeout-first',
     'hint-timeout-reload',
