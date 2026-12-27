@@ -1171,6 +1171,7 @@ await describe({
         expect(recipe.script,).toContain('core.longpaths true',);
         expect(recipe.script,).toContain('LongPathsEnabled /t REG_DWORD /d 1',);
         expect(recipe.script,).toContain('--retry-all-errors',);
+        expect(recipe.script,).toContain('--output $Destination $Url 2>&1',);
       },
       timeout: 60_000,
     },),
