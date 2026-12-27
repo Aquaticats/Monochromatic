@@ -1232,8 +1232,7 @@ Install the runtime packages as root,
 then extract the archive and run `bin/music-player`:
 
 ```sh
-apk add fontconfig font-dejavu pipewire-libs libgcc wayland-libs-client wayland-libs-egl libxkbcommon \
-  mesa-egl mesa-gles mesa-dri-gallium alsa-lib
+apk add fontconfig font-dejavu pipewire-libs libgcc wayland-libs-client wayland-libs-egl libxkbcommon mesa-egl mesa-gles mesa-dri-gallium alsa-lib
 ```
 
 `INSTALL.txt` inside the archive shows the runtime directory a plain Alpine install lacks and how to add a menu entry.
@@ -1340,7 +1339,7 @@ pants --no-pantsd export-codegen //:prepare.android
 
 # Install a separate debug copy on a development device or emulator.
 # Pants's generated target receives only the variables it declares, so set the suffix in the target's declared environment.
-ORG_GRADLE_PROJECT_debugApplicationIdSuffix=.duck pants --no-pantsd export-codegen //package/music-player/android-app:install
+env ORG_GRADLE_PROJECT_debugApplicationIdSuffix=.duck pants --no-pantsd export-codegen //package/music-player/android-app:install
 
 # Run pure Kotlin unit tests.
 pants --no-pantsd export-codegen //package/music-player/android-app:test.unit

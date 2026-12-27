@@ -803,8 +803,7 @@ xkbcommon and EGL libraries a window needs.
 ### Install the runtime packages
 
 ```sh
-apk add fontconfig font-dejavu pipewire-libs libgcc wayland-libs-client wayland-libs-egl libxkbcommon \
-  mesa-egl mesa-gles mesa-dri-gallium alsa-lib
+apk add fontconfig font-dejavu pipewire-libs libgcc wayland-libs-client wayland-libs-egl libxkbcommon mesa-egl mesa-gles mesa-dri-gallium alsa-lib
 ```
 
 - `fontconfig` and a font:
@@ -845,9 +844,7 @@ Wayland and PipeWire need it,
 so create it by hand when it is unset:
 
 ```sh
-export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/runtime-$(id -u)}"
-mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
-music-player path/to/music-folder
+sh -c 'export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/runtime-$(id -u)}"; mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"; music-player path/to/music-folder'
 ```
 
 ### What to expect
@@ -879,10 +876,9 @@ music-player path/to/music-folder
 ### Build from source on Alpine
 
 ```sh
-apk add rust cargo build-base cmake samurai pkgconf linux-headers clang21-libclang \
-  pipewire-dev alsa-lib-dev fontconfig-dev freetype-dev
+apk add rust cargo build-base cmake samurai pkgconf linux-headers clang21-libclang pipewire-dev alsa-lib-dev fontconfig-dev freetype-dev
 cd package/music-player/desktop-app
-SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo build --release --locked --features alsa-fallback
+env SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo build --release --locked --features alsa-fallback
 ```
 
 Unit tests also need `cargo-nextest dbus font-dejavu nodejs`.
@@ -894,7 +890,7 @@ counters and session file,
 and fail where nothing is wrong with the player.
 
 ```sh
-SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo nextest run --locked --features alsa-fallback
+env SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo nextest run --locked --features alsa-fallback
 ```
 
 ### Checking the Alpine build
@@ -2106,12 +2102,9 @@ or a position that is none (`negative`,
 
 ```sh
 # on a Mac, from this package's folder, after cargo build; music.flac is a silent file
-clang -fobjc-arc -dynamiclib -framework AppKit -framework MediaPlayer \
-  -o target/press.dylib test-of-media-controls-on-mac/press_the_commands_inside_the_player.m
+clang -fobjc-arc -dynamiclib -framework AppKit -framework MediaPlayer -o target/press.dylib test-of-media-controls-on-mac/press_the_commands_inside_the_player.m
 mkdir target/home-of-the-trial
-HOME="$PWD/target/home-of-the-trial" CFFIXED_USER_HOME="$PWD/target/home-of-the-trial" \
-  MP_PRESS=commands DYLD_INSERT_LIBRARIES="$PWD/target/press.dylib" \
-  target/debug/music-player "$PWD/music.flac"
+env HOME="$PWD/target/home-of-the-trial" CFFIXED_USER_HOME="$PWD/target/home-of-the-trial" MP_PRESS=commands DYLD_INSERT_LIBRARIES="$PWD/target/press.dylib" target/debug/music-player "$PWD/music.flac"
 ```
 
 A binary signed with the hardened runtime (as `sign:macos` signs) ignores `DYLD_INSERT_LIBRARIES`,
@@ -2790,9 +2783,7 @@ Run the limits by hand from this folder:
 
 ```bash
 # package/music-player/desktop-app
-CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
-  SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types \
-  cargo nextest run --profile limits --release --locked --no-capture
+env CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo nextest run --profile limits --release --locked --no-capture
 ```
 
 ## Speed
@@ -2830,9 +2821,7 @@ Run it by hand in a release build with the other player's path in `MUSIC_PLAYER_
 
 ```sh
 # package/music-player/desktop-app
-MUSIC_PLAYER_SPEED_BASELINE=/path/to/older/music-player \
-  cargo nextest run --release --locked --run-ignored only --no-fail-fast --no-capture \
-  --test how_fast_the_desktop_player_is
+env MUSIC_PLAYER_SPEED_BASELINE=/path/to/older/music-player cargo nextest run --release --locked --run-ignored only --no-fail-fast --no-capture --test how_fast_the_desktop_player_is
 ```
 
 The test needs the nested compositor built at `package/nested-wayland-session/cli/target/release/`,
