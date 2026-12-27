@@ -118,10 +118,18 @@ function isAsciiDigit(character: string,): boolean {
 
  @example
  ```ts
- const end = digitsEnd('12x', 0,); // 2
+ const end = digitsEnd({ text: '12x', start: 0, },); // 2
  ```
  */
-function digitsEnd(text: string, start: number,): number {
+function digitsEnd(
+  {
+    text,
+    start,
+  }: {
+    readonly text: string;
+    readonly start: number;
+  },
+): number {
   for (let index = start; index < text.length; index += 1) {
     if (!isAsciiDigit(text[index] ?? '',))
       return index;
@@ -143,34 +151,61 @@ function digitsEnd(text: string, start: number,): number {
  ```
  */
 function isReleaseVersion(version: string,): boolean {
-  const firstEnd = digitsEnd(
-    version,
-    0,
-  );
+  /**
+   Index just past the first run of digits.
+   */
+  const firstEnd = digitsEnd({
+    text: version,
+    start: 0,
+  },);
   if ((firstEnd === 0) || (version[firstEnd] !== '.'))
     return false;
+  /**
+   Index the second run of digits starts at.
+   */
   const secondStart = firstEnd + 1;
-  const secondEnd = digitsEnd(
-    version,
-    secondStart,
-  );
+  /**
+   Index just past the second run of digits.
+   */
+  const secondEnd = digitsEnd({
+    text: version,
+    start: secondStart,
+  },);
   if ((secondEnd === secondStart) || (version[secondEnd] !== '.'))
     return false;
+  /**
+   Index the third run of digits starts at.
+   */
   const thirdStart = secondEnd + 1;
-  const thirdEnd = digitsEnd(
-    version,
-    thirdStart,
-  );
+  /**
+   Index just past the third run of digits.
+   */
+  const thirdEnd = digitsEnd({
+    text: version,
+    start: thirdStart,
+  },);
   if ((thirdEnd === thirdStart) || (version[thirdEnd] !== '-'))
     return false;
+  /**
+   Index the `alpha.` label starts at, just after the hyphen.
+   */
   const labelStart = thirdEnd + 1;
-  if (!version.startsWith(ALPHA_LABEL, labelStart,))
+  if (!version.startsWith(
+    ALPHA_LABEL,
+    labelStart,
+  ))
     return false;
+  /**
+   Index the final run of digits starts at.
+   */
   const fourthStart = labelStart + ALPHA_LABEL.length;
-  const fourthEnd = digitsEnd(
-    version,
-    fourthStart,
-  );
+  /**
+   Index just past the final run of digits.
+   */
+  const fourthEnd = digitsEnd({
+    text: version,
+    start: fourthStart,
+  },);
   return (fourthEnd > fourthStart) && (fourthEnd === version.length);
 }
 
@@ -247,7 +282,13 @@ async function testRelease(): Promise<void> {
  ```
  */
 async function exportArchive(): Promise<void> {
+  /**
+   The runner temporary folder.
+   */
   const runnerTemp = requiredEnvironment('RUNNER_TEMP',);
+  /**
+   The folder the archive and its checksums file go into.
+   */
   const publish = join(
     runnerTemp,
     'publish',
@@ -256,6 +297,9 @@ async function exportArchive(): Promise<void> {
     publish,
     { recursive: true, },
   );
+  /**
+   The file the container's version line is copied to.
+   */
   const versionFile = join(
     runnerTemp,
     VERSION_FILE_NAME,
@@ -286,6 +330,9 @@ async function exportArchive(): Promise<void> {
     ],
     cwd: process.cwd(),
   },);
+  /**
+   What `sed` printed from the version file.
+   */
   const printed = await runProgram({
     file: 'sed',
     args: [
@@ -298,6 +345,9 @@ async function exportArchive(): Promise<void> {
   },);
   if (printed.status !== 0)
     throw new StepExitError(printed.status,);
+  /**
+   The version text without trailing line feeds, as a shell command substitution gives it.
+   */
   const version = withoutTrailingNewlines(printed.stdout,);
   if (!isReleaseVersion(version,)) {
     failWith({
@@ -353,10 +403,25 @@ function publishNotes(guide: string,): string {
  ```
  */
 async function publishRelease(): Promise<void> {
+  /**
+   The version the archive job exported.
+   */
   const version = requiredEnvironment('VERSION',);
+  /**
+   Owner and repository name of the release.
+   */
   const repository = requiredEnvironment('GITHUB_REPOSITORY',);
+  /**
+   The GitHub server's URL, without a trailing slash.
+   */
   const serverUrl = requiredEnvironment('GITHUB_SERVER_URL',);
+  /**
+   The commit the release's archive was tested at.
+   */
   const sha = requiredEnvironment('GITHUB_SHA',);
+  /**
+   The link to this commit's `package/agent-wall/cli` folder that the notes carry.
+   */
   const guide = `${serverUrl}/${repository}/tree/${sha}/package/agent-wall/cli`;
   await runProgramOrEnd({
     file: 'gh',
@@ -399,8 +464,14 @@ const STEPS: Readonly<Record<string, () => Promise<void>>> = {
 };
 
 await runStep(async function agentWallReleaseStep(): Promise<void> {
+  /**
+   The subcommand the workflow passes.
+   */
   const name = process.argv[2]
     ?? '';
+  /**
+   The work of that subcommand, when the name is one of the steps.
+   */
   const work = Object.hasOwn(
     STEPS,
     name,
