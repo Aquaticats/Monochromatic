@@ -13,10 +13,11 @@ Pi's dependency hygiene and code quality have not been cleared for high trust.
 ## Why
 
 The pi extension `@monochromatic-dev/search-fetch-pi-plugin` serves pi hosts.
-This server serves every other MCP host with the identical behavior:
-DeepSeek-first search (maximum results with page content) with Exa and Linkup fallback,
-`gh` CLI routing for mapped GitHub URLs,
-DeepSeek fetch before Linkup and Exa,
+This server serves every other MCP host with the identical behavior of the [shared core](../core/README.md):
+the same [provider routing](../core/README.md#provider-routing)
+(DeepSeek first,
+then Exa and Linkup,
+and `gh` for mapped GitHub URLs),
 the global host blocklist,
 base64 data-URL image stripping,
 and the same tool names and descriptions.
@@ -28,14 +29,15 @@ a host that loads this server should not also load the pi extension.
 
 ## Tools
 
-- `web_search` searches with DeepSeek first (up to 50 results with page content),
-  then Exa fast search,
-  then Linkup standard fallback.
-- `web_fetch` fetches one page,
-  routing mapped GitHub URLs through the local `gh` CLI,
-  then using DeepSeek fetch,
-  Linkup renderJs,
-  and Exa contents.
+- `web_search` searches with DeepSeek first (up to 50 results with page content)
+  and falls back to Exa and then Linkup.
+- `web_fetch` fetches one page:
+  a mapped GitHub URL through the local `gh` CLI,
+  any other through DeepSeek,
+  then Linkup,
+  then Exa.
+
+[Provider routing](../core/README.md#provider-routing) has the details.
 
 Both keep the shared open parameter schema,
 so unsupported keys produce a warning instead of a rejection.
@@ -116,28 +118,23 @@ ocr config set mcp_servers.search-fetch.tools '["web_search", "web_fetch"]'
 Loads the same global config file as the pi extension
 (`~/.pi/agent/extensions/pi-search-fetch.json`),
 which now holds only the blocklist.
-Provider keys come from `EXA_API_KEY` and `LINKUP_API_KEY` in the process environment,
+Provider keys come from `EXA_API_KEY`,
+`LINKUP_API_KEY`,
+and `DEEPSEEK_API_KEY` in the process environment,
 or from the repo's sops/age-encrypted `.env.local.json` through `@monochromatic-dev/env-local-json-core`.
 
-The reader locates the store in this order:
-
-1. an explicit path,
-   from `ENV_LOCAL_JSON_PATH` or a caller-supplied path,
-2. `.env.local.json` at the nearest repository root,
-3. a bounded walk from the working directory,
-   stopping at the home directory,
-   the containing repository,
-   or the filesystem root.
-
-Decryption needs `sops` on `PATH` and the age identity from the shared reader chain,
-which reads `~/.config/monochromatic-dev/age.txt` and falls back to the legacy
-the legacy mise directory's `age.txt` when the new file is missing.
+The reader finds the store by `ENV_LOCAL_JSON_PATH` or a caller-supplied path first,
+then by the nearest repository root and a bounded walk from the working directory
+([Discovery](../../env-local-json/core/README.md#discovery)).
+Decryption needs `sops` on `PATH` and an age identity from the shared reader chain
+([Identity resolution](../../env-local-json/core/README.md#identity-resolution)).
 The reader returns only keys the environment did not supply,
 and it never mutates `process.env`.
 
 When the store is unavailable,
-the server still starts with the blocklist and GitHub-routed `web_fetch` through `gh`.
-Calls that need a missing provider key fail with a value-free store diagnostic.
+the server still starts with the blocklist and GitHub-routed `web_fetch` through `gh`,
+and only calls that need a missing provider key fail
+([Credentials](../pi-plugin/README.md#credentials)).
 
 The old `exaApiKey` and `linkupApiKey` fields are rejected.
 A config still carrying them raises `SearchFetchMigrationRequiredError` naming `pants --no-pantsd export-codegen //:secrets.migrate`.

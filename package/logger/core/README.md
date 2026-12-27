@@ -206,7 +206,8 @@ and once every sink has answered one `warn` record naming the dropped count is w
    keeps a `FileSystemWritableFileStream` open for the session,
    and `logger.flush()` settles every issued batch write;
    staged stream content only becomes the file on a close a crash never performs,
-   which is why the IndexedDB sink holds the default persistent-browser slot instead (see `DECISIONS.md`)
+   which is why the IndexedDB sink holds the default persistent-browser slot instead
+   ([the decision](DECISIONS.md#indexeddb-takes-the-default-persistent-browser-slot-from-opfs-2026-07-22) has the measurements)
 - **sessionStorage**:
    available wherever `globalThis.sessionStorage` exists (browsers,
    Node,

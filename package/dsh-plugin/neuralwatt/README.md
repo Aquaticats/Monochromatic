@@ -51,10 +51,9 @@ Activation is one settings write plus one bounded async fetch:
     `install_bundle`,
     or `set_bundle` re-trigger still lands the full route.
 
-The plugin never applies a second pi-ai adapter.
-The shipped `llm-pi-ai` instance owns every route,
-and its activation re-declares the whole configurable provider catalog,
-which a second instance cannot survive.
+The plugin never applies a second pi-ai adapter:
+the [dsh-llm-pi-ai note](../../../doc/troubleshooting/dsh-llm-pi-ai-duplicate-configurable-provider.md#root-cause)
+explains why the shipped `llm-pi-ai` instance cannot survive one.
 The loader merges `providers` per provider key instead,
 so hand-declared routes beside `neuralwatt` keep standing untouched.
 

@@ -73,17 +73,12 @@ so this is a direct build-time versus per-hit-speed trade.
 
 ### Cache-tighten the transition tables: TRIED (u16 done, no speed gain)
 
-Narrowing state ids to `u16` is DONE (see "Shrink the serialized matcher" above):
-it halved the table width and the serialized blob (42% smaller).
-Measured outcome:
-NO throughput change on either arch (x86 95.65M -> 95.99M;
-m1 55.74M -> 56.30M,
-both within noise).
-So the inner-keyword DFA tables were not actually cache-thrashing;
-the per-line cost is dominated by the gate's aho-corasick DFA prefilter,
-not the per-rule transition-table reads.
-Packing the byte-class rows further is unlikely to pay off for the same reason;
-the kept win from u16 is purely size/memory.
+Narrowing state ids to `u16` is DONE
+(see [Shrink the serialized matcher](#shrink-the-serialized-matcher-done-via-u16-state-ids)):
+it gave no throughput change on either arch,
+so the inner-keyword DFA tables were not cache-thrashing,
+and the kept win from u16 is purely size and memory.
+Packing the byte-class rows further is unlikely to pay off for the same reason.
 
 ### Intra-line skip with the prefilter
 
@@ -198,19 +193,13 @@ The hot per-line cost is the gate's aho-corasick DFA prefilter (already SIMD via
 So the match-loop SIMD levers below (vectorized byte-class mapping,
 SWAR per-byte work) are CONTRAINDICATED for this ruleset:
 speeding up work that is not on the critical path will not move throughput.
-The batched across-lines API was built and measured (see "Batch API across lines" below).
-A vertical SIMD gather across lines LOSES on both arches,
-but the Sheng in-register transition kernel (`vpermb`/`vqtbl4q`) WINS for a single full-scan DFA up to 64 states,
-at every match rate,
-now the default for a table-backed pattern with no required literal over a large batch.
-One-byte:
-x86 1.45 to 2.19x,
-arm64 1.13 to 1.64x.
-Two-byte composed (one permute per two bytes,
-position- independent acceptance):
-x86 2.23 to 3.35x,
-arm64 1.49 to 2.19x.
-A length-bucketed branchless kernel is a smaller opt-in win for over-64-state DFAs.
+The batched across-lines API was built and measured;
+[Batch API across lines](#batch-api-across-lines-measured-the-sheng-permute-wins-big-gather-loses)
+below records that a vertical SIMD gather loses on both arches,
+that the Sheng in-register transition kernel wins for a single full-scan DFA up to 64 states
+at every match rate and is the default for a table-backed pattern with no required literal over a large batch,
+the one-byte and two-byte speedups,
+and the smaller length-bucketed opt-in kernel for over-64-state DFAs.
 None of these help the gate-dominated `RegexSet` path (seedless groups empty,
 prefilter carries the load);
 they pay off for single-pattern scanning and any future ruleset with literal-free full-scan rules.
