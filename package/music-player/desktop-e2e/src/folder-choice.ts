@@ -193,9 +193,7 @@ async function ringAfterStep(
      */
     const moved = await session.waitState({
       after,
-      predicate: function keyState(state,): boolean {
-        return state.reason === 'key';
-      },
+      predicate: keyStateLine,
       timeoutMs: FOLDER_WALK_STEP_TIMEOUT_MS,
       what: 'the folder ring moving',
     },);
@@ -206,6 +204,38 @@ async function ringAfterStep(
       throw error;
     return (await session.last()).ring_folder;
   }
+}
+
+/**
+ Condition: a state line carries the key press that caused it.
+
+ @param state - a state of the app
+
+ @returns whether the line is a key line
+
+ @example
+ ```ts
+ keyStateLine(state,);
+ ```
+ */
+function keyStateLine(state: UiState,): boolean {
+  return state.reason === 'key';
+}
+
+/**
+ Condition: the folder list has the keyboard.
+
+ @param state - a state of the app
+
+ @returns whether the keyboard is on the folder list
+
+ @example
+ ```ts
+ folderListHasKeyboard(state,);
+ ```
+ */
+function folderListHasKeyboard(state: UiState,): boolean {
+  return state.focus === 'folder-list';
 }
 
 /**
@@ -328,9 +358,7 @@ export async function selectFolderByName(
   await sendTolerantly({
     act: altDigit('1',),
     session,
-    until: function folderListHasKeyboard(state,): boolean {
-      return state.focus === 'folder-list';
-    },
+    until: folderListHasKeyboard,
     what: 'Alt+1 to the folder list',
   },);
   /**
@@ -347,9 +375,7 @@ export async function selectFolderByName(
   await sendTolerantly({
     act: keyStep(letter,),
     session,
-    until: function keyState(state,): boolean {
-      return state.reason === 'key';
-    },
+    until: keyStateLine,
     what: `the letter ${letter} key line`,
   },);
   for (const _step of numbersBelow(stepLimit,)) {

@@ -90,16 +90,19 @@ export async function runReadOnlyFolderStep(
    Effective user id of the process, or undefined where the runtime has none.
    */
   const effectiveUid = process.geteuid?.() ?? process.getuid?.();
-  context.recorder.setGroup('music-folder-cache',);
+  context.recorder
+    .setGroup('music-folder-cache',);
   if (effectiveUid === 0) {
-    context.recorder.skip({
-      ...READ_ONLY_LIST_CHECK,
-      reason: ROOT_SKIP_REASON,
-    },);
-    context.recorder.skip({
-      ...READ_ONLY_SETTINGS_LINE_CHECK,
-      reason: ROOT_SKIP_REASON,
-    },);
+    context.recorder
+      .skip({
+        ...READ_ONLY_LIST_CHECK,
+        reason: ROOT_SKIP_REASON,
+      },);
+    context.recorder
+      .skip({
+        ...READ_ONLY_SETTINGS_LINE_CHECK,
+        reason: ROOT_SKIP_REASON,
+      },);
     return;
   }
   /**

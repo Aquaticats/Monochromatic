@@ -66,6 +66,11 @@ const BASE_FIELDS = {
 } as const;
 
 /**
+ Marker returned when no state line matched a wait.
+ */
+const NO_STATE_MATCH = Symbol('no state match');
+
+/**
  Builds a stand-in player whose track list holds the titles and whose Down key either moves the ring after a badge line
  or stays on the first row.
  
@@ -90,7 +95,7 @@ function standIn(
   },
 ): Session {
   const states: UiState[] = [decodeUiState({ ...BASE_FIELDS, },),];
-  const pending: Array<() => void> = [];
+  const pending: (() => void)[] = [];
 
   /**
    The latest state in the log.
@@ -152,7 +157,7 @@ function standIn(
         );
       else if (key === 'down') {
         const next = current().ring_track + 1;
-        if ((stuckAtFirst === false) && (next < titles.length)) {
+        if ((!stuckAtFirst) && (next < titles.length)) {
           pending.push(function ringMovesLater(): void {
             logRing(
               next,
@@ -169,22 +174,33 @@ function standIn(
       }
     },
     async waitState({ after, predicate, what, }: WaitForState,) {
-      const match = function newerAndWanted(): UiState | undefined {
+      /**
+       The first state newer than the press that matches the wait, or the marker.
+       
+       @returns that state or the marker
+       */
+      function findWanted(): UiState | typeof NO_STATE_MATCH {
         return states.find(function matches(state,): boolean {
           return ((after ?? 0) < state.seq) && predicate(state,);
-        },);
-      };
-      const settle = function settlePending(): UiState | undefined {
-        const found = match();
-        if ((found !== undefined) || (pending.length === 0))
+        },) ?? NO_STATE_MATCH;
+      }
+      /**
+       Looks again after letting one pending async state line arrive.
+       
+       @returns the matched state
+       
+       @throws CheckFailureError when no state matches
+       */
+      function settlePending(): UiState {
+        const found = findWanted();
+        if (found !== NO_STATE_MATCH)
           return found;
+        if (pending.length === 0)
+          throw new CheckFailureError(`timed out waiting for ${what}`,);
         pending.shift()?.();
         return settlePending();
-      };
-      const found = settle();
-      if (found !== undefined)
-        return found;
-      throw new CheckFailureError(`timed out waiting for ${what}`,);
+      }
+      return settlePending();
     },
   };
   return session as unknown as Session;

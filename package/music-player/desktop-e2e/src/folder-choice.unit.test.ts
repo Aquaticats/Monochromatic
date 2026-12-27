@@ -69,6 +69,11 @@ const BASE_FIELDS = {
 } as const;
 
 /**
+ Marker returned when no state line matched a wait.
+ */
+const NO_STATE_MATCH = Symbol('no state match');
+
+/**
  The keys the walk sends, as a string, so a test can prove which ones the app got and in what order.
  */
 type Key = string;
@@ -135,7 +140,7 @@ function standIn(
   /**
    State changes that arrive after the first look at the log, as the app's async lines do.
    */
-  const pending: Array<() => void> = [];
+  const pending: (() => void)[] = [];
   const keys: Key[] = [];
   /**
    The state the app is in, which is the last one it logged.
@@ -241,24 +246,35 @@ function standIn(
       }
     },
     async waitState({ after, predicate, what, },) {
-      const match = function newerAndWanted(): UiState | undefined {
+      /**
+       The first state newer than the press that matches the wait, or the marker.
+       
+       @returns that state or the marker
+       */
+      function findWanted(): UiState | typeof NO_STATE_MATCH {
         return states.find(function matches(state,): boolean {
           return ((after ?? 0) < state.seq) && predicate(state,);
-        },);
-      };
-      const settle = function settlePending(): UiState | undefined {
-        const found = match();
-        if ((found !== undefined) || (pending.length === 0))
+        },) ?? NO_STATE_MATCH;
+      }
+      /**
+       Looks again after letting one pending async state line arrive.
+       
+       @returns the matched state
+       
+       @throws CheckFailureError when no state matches
+       */
+      function settlePending(): UiState {
+        const found = findWanted();
+        if (found !== NO_STATE_MATCH)
           return found;
+        if (pending.length === 0)
+          throw new CheckFailureError(
+            `timed out after ${String(FOLDER_WALK_STEP_TIMEOUT_MS,)} ms waiting for ${what}`,
+          );
         pending.shift()?.();
         return settlePending();
-      };
-      const found = settle();
-      if (found !== undefined)
-        return found;
-      throw new CheckFailureError(
-        `timed out after ${String(FOLDER_WALK_STEP_TIMEOUT_MS,)} ms waiting for ${what}`,
-      );
+      }
+      return settlePending();
     },
   };
   return {
