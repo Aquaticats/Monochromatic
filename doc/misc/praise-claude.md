@@ -72,16 +72,16 @@ This completely sidestepped the SAN policy.
 - **Download truncation** (7.7 MB instead of 5.6 GB):
    unawaited `writer.write()` dropping data in Bun's streaming API.
   Replaced with `Bun.write()` atomic writes plus parallel file-size polling for progress.
-- **VirtIO driver signing dialogs**:
+- VirtIO driver signing dialogs:
    `pnputil /add-driver` triggered GUI consent prompts.
   Fixed by importing Red Hat certificates into TrustedPublisher store before driver installation.
-- **Guest agent not connecting**:
+- Guest agent not connecting:
    `vioserial` driver wasn't installed,
    cutting the communication channel.
-- **Background process dying after 2 minutes**:
+- Background process dying after 2 minutes:
    bash tool's parent shell sending SIGHUP.
   Fixed with `setsid nohup` to properly detach.
-- **Metadata ordering bug**:
+- Metadata ordering bug:
    `setWindowsHostname` called `exec` which needed `meta.json`,
   but metadata was written after hostname setting.
 
