@@ -14,7 +14,7 @@ import { scratchRoot } from '../../../test-harness/core/src/scratch-root.ts';
 const script = join(import.meta.dirname, 'inspect-idle-cost.ts');
 
 function isResultsFile(value: unknown): value is { readonly results: readonly unknown[] } {
-  return (typeof value === 'object') && (value !== null) && ('results' in value)
+  return ((typeof value) === 'object') && (value !== null) && ('results' in value)
     && Array.isArray(value.results);
 }
 
