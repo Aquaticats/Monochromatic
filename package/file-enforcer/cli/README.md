@@ -93,9 +93,8 @@ and `wholeFile`:
   (such as `concat`,
   `mirror`,
   `split-lines`,
-  `shell-path`,
-  `browserslist`,
-  `package-licenses` or `directory-path-list`).
+  `browserslist`
+  or `package-licenses`).
 - `wholeFile` is `false` when the rule only owns some keys,
   lines or the mode of a file somebody else writes
   (such as `json-keys`,
@@ -229,82 +228,18 @@ What a `check` run says about one manifest:
 `tests/binary/rule_kinds.rs` runs the built binary over a manifest carrying the pre-transfer URL and over one whose
 `repository` is a string.
 
-## The `shell-path` kind
+## The removed `shell-path` and `directory-path-list` kinds
 
-`shell-path` is built into the engine and writes the two files an interactive shell loads
-to place the checkout's tool directories on `PATH`:
-
-- `declaration` is the repo-relative path of a JSON file whose `pathEntries` are the fixed folders.
-  Its `pathEntries` are the fixed folders such as `.cache/chromapm-bin`,
-  read from that declaration through the view so the declaration has one owner and watch follows it,
-  and never copied into the file-enforcer config.
-  Its optional `shellPathPrepend` array names entries from `pathEntries` that must stand
-  ahead of the inherited `PATH` in agent shells,
-  such as the checkout's shadow folders;
-  in a person's shell they stand behind the inherited `PATH`.
-- `directories` names package bin globs such as `package/*/*/node_modules/.bin`.
-- `bashOutput` and `fishOutput` name the repo-relative bash and fish output files,
-  and must differ.
-
-Example config (the project's `file-enforcer.config.jsonc` gains the rule after a release that carries the kind):
-
-```jsonc
-// file-enforcer.config.jsonc
-{
-  "kind": "shell-path",
-  "id": "shell-path",
-  "declaration": "path/to/repository-declaration.json",
-  "directories": ["package/*/*/node_modules/.bin"],
-  "bashOutput": ".cache/path.bash",
-  "fishOutput": ".cache/path.fish"
-}
-```
-
-The rule lists every declaration folder first in declaration order,
-then the package bin folders derived from the committed `package.json` manifests
-of the package folders matching `directories`,
-in the sorted order `directory-path-list` uses.
-A package bin folder is listed whether or not pnpm created its `node_modules/.bin`,
-so two checkouts of one commit generate the same content.
-Every entry is repo-relative and quoted for its shell where it is written;
-each file finds the checkout root from its own location when sourced
-(bash from `${BASH_SOURCE[0]}`,
-fish from `status dirname` and `path resolve`),
-so the generated files hold no checkout path.
-Bash puts each existing folder on `PATH` once with a `[ -d ]` test and a `case ":$PATH:" in`
-guard,
-then exports `PATH`;
-fish calls `fish_add_path`,
-which skips missing folders.
-In an agent shell (one carrying `CLAUDECODE`,
-`CLAUDE_CODE_ENTRYPOINT`,
-`MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING`,
-`PI_CODING_AGENT` or `CODEX_THREAD_ID`),
-the entries named in `shellPathPrepend` stand ahead of the current `PATH` and appear once,
-then the remaining declaration entries,
-then the sorted package bin folders;
-Bash filters an existing copy from the rest of `PATH` and fish uses `--move --prepend`.
-In a person's shell those entries and the remaining declaration entries stand behind the current `PATH`,
-in declaration order,
-followed by the sorted package bin folders.
-No generated line holds a regular expression or calls another program.
-A folder name holding `:` or a line break is refused with `path-entry-unrepresentable` naming it;
-a missing or malformed declaration fails with `input-missing` or `declaration-invalid`.
-
-A shell loads the generated files by sourcing them:
-
-```bash
-# ~/.bashrc
-. <checkout>/.cache/path.bash
-```
-
-```fish
-# ~/.config/fish/config.fish
-source <checkout>/.cache/path.fish
-```
-
-The generated files are the same in every checkout of a commit,
-and sourcing a file again adds no folder twice.
+`shell-path` and `directory-path-list` are gone.
+chromapm's shell hook now adds a checkout's folders to `PATH` after `cd`,
+and a checkout names them under `environment.folders` in its `chromapm.plan.jsonc`
+([Folders a checkout adds to PATH](../../chromapm/cli/README.md#folders-a-checkout-adds-to-path)).
+`file-enforcer` no longer writes `.cache/path.bash`,
+`.cache/path.fish`
+or `.cache/package-bin-dirs.json`,
+and it leaves any of those files an older run left in a checkout.
+A config that still names either kind fails with a message saying the kind is gone
+and that chromapm's plan holds its folders now.
 
 ## Output
 
