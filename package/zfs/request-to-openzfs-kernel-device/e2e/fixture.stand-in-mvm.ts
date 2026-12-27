@@ -881,15 +881,25 @@ if (verb === 'create') {
   if (milliseconds > 0)
     await wait(milliseconds,);
   if (records) {
+    /**
+     The machines the store holds now, after any other create wrote while this one waited.
+     */
+    const currentMachines = await readStore();
     await writeStore({
-      machines: building.map(function reachedState(machine: Machine,): Machine {
-        return (machine.name === name)
-          ? {
-            ...machine,
-            state: reached,
-          }
-          : machine;
-      },),
+      machines: [
+        ...currentMachines.filter(function anotherName(machine: Machine,): boolean {
+          return machine.name !== name;
+        },),
+        ...building.filter(function thisName(machine: Machine,): boolean {
+          return machine.name === name;
+        },)
+          .map(function reachedState(machine: Machine,): Machine {
+            return {
+              ...machine,
+              state: reached,
+            };
+          },),
+      ],
     },);
   }
   /**
