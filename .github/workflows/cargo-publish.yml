@@ -555,7 +555,7 @@ jobs:
   # publish of one crate therefore does not stop another crate's release.
   create-release:
     needs: [detect, test-crate, publish-crate, publish-crate-stage-2, publish-crate-stage-3, build-binary, attest-binary, async-prompt-speed]
-    if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.releases != '[]' && (inputs.dry-run || needs.detect.outputs.build_binaries == '[]') }}
+    if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.releases != '[]' && (inputs.dry-run || needs.detect.outputs.build_binaries == '[]' || needs.attest-binary.result == 'success') }}
     strategy:
       fail-fast: false
       matrix:
