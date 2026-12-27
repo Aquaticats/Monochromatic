@@ -3,7 +3,6 @@
 //!     how many neighbours each place takes,
 //!     the lowest similarity a candidate pair needs,
 //!     how many search threads and request workers run,
-//!     the threshold for the second reranker,
 //!     the equal-text score,
 //!     and how long one commit batch gathers answers.
 //! Why:
@@ -16,7 +15,6 @@
 //! export const NEAREST_NEIGHBOURS_PER_PLACE = 10;
 //! export const MINIMUM_CANDIDATE_SIMILARITY = 0.5;
 //! export const DEFAULT_SEARCH_THREADS = 4;
-//! export const SECOND_MODEL_THRESHOLD = PLACE_RULE_FIRST_PASS_LITE_AT_LEAST;
 //! ```
 
 /// Import `Duration` for the commit batch wait.
@@ -68,19 +66,6 @@ pub const MINIMUM_CANDIDATE_SIMILARITY: f32 = 0.5;
 /// const DEFAULT_SEARCH_THREADS = 4;
 /// ```
 pub const DEFAULT_SEARCH_THREADS: usize = 4;
-
-/// What:
-///     The higher step 3 score from which a pair is asked by the second model.
-/// Why:
-///     "The method for places" steps 3 and 4 keep pairs whose higher `rerank-3-lite` score reaches 0.62,
-///     which `place_rule.rs` names;
-///     this name keeps report and check compiling until they compare through the pair evaluator.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const SECOND_MODEL_THRESHOLD = PLACE_RULE_FIRST_PASS_LITE_AT_LEAST;
-/// ```
-pub const SECOND_MODEL_THRESHOLD: f64 = crate::place_rule::PLACE_RULE_FIRST_PASS_LITE_AT_LEAST;
 
 /// What:
 ///     The score of two places with the same text in different files.

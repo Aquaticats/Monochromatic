@@ -53,7 +53,7 @@ const SHORT_STATEMENT_WORDS: usize = 6;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Statement = { text: string; wordCount: number };
+/// type Statement = { text: string; wordCount: number; paragraphIndex: number };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Statement {
@@ -62,6 +62,9 @@ pub struct Statement {
     /// Number of non-whitespace words in `text`,
     /// the same count JavaScript gets by splitting on whitespace and dropping empty pieces.
     pub word_count: usize,
+    /// Zero-based index of the paragraph line of the place text that holds this statement,
+    /// so the report can print the line of the paragraph a shown statement stands in.
+    pub paragraph_index: usize,
 }
 
 /// What:
@@ -95,7 +98,7 @@ fn word_count(text: &str) -> usize {
 /// function statementsOfPlace(text: string): Statement[] {
 ///   const started = new Intl.Segmenter('en', { granularity: 'sentence' });
 ///   const out: Statement[] = [];
-///   for (const paragraph of text.split('\n')) {
+///   for (const [paragraphIndex, paragraph] of text.split('\n').entries()) {
 ///     const own: Statement[] = [];
 ///     for (const { segment } of started.segment(paragraph)) {
 ///       const sentence = segment.trim();
@@ -106,7 +109,7 @@ fn word_count(text: &str) -> usize {
 ///         last.text += ' ' + sentence;
 ///         last.wordCount += count;
 ///       } else {
-///         own.push({ text: sentence, wordCount: count });
+///         own.push({ text: sentence, wordCount: count, paragraphIndex });
 ///       }
 ///     }
 ///     out.push(...own);
@@ -120,7 +123,7 @@ pub fn statements_of_place(text: &str) -> Vec<Statement> {
     // `Vec::new()` makes the empty list of finished statements from every paragraph.
     let mut statements: Vec<Statement> = Vec::new();
     // `lines()` yields each line without its line break, so every line is one paragraph.
-    for paragraph in text.lines() {
+    for (paragraph_index, paragraph) in text.lines().enumerate() {
         // `Vec::new()` makes the statements of this paragraph before they join the finished list.
         let mut own: Vec<Statement> = Vec::new();
         // `usize` tracks where the previous sentence ended in this paragraph.
@@ -154,6 +157,7 @@ pub fn statements_of_place(text: &str) -> Vec<Statement> {
                 own.push(Statement {
                     text: sentence.to_string(),
                     word_count: count,
+                    paragraph_index,
                 });
             }
         }

@@ -119,10 +119,6 @@ fn the_score_settings_match_the_accepted_plan() {
     assert_eq!(crate::scoring_settings::NEAREST_NEIGHBOURS_PER_PLACE, 10);
     assert_eq!(crate::scoring_settings::MINIMUM_CANDIDATE_SIMILARITY, 0.5);
     assert_eq!(crate::scoring_settings::DEFAULT_SEARCH_THREADS, 4);
-    assert_eq!(
-        crate::scoring_settings::SECOND_MODEL_THRESHOLD,
-        crate::place_rule::PLACE_RULE_FIRST_PASS_LITE_AT_LEAST
-    );
     assert_eq!(crate::place_rule::PLACE_RULE_FIRST_PASS_LITE_AT_LEAST, 0.62);
     assert_eq!(crate::place_rule::PLACE_RULE_SECOND_PASS_AT_LEAST, 0.54);
     assert_eq!(crate::scoring_settings::DEFAULT_REQUESTS_AT_ONCE, 12);

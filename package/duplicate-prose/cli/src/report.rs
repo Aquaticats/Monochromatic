@@ -39,6 +39,19 @@ use std::collections::HashSet;
 /// ```
 use std::io::Write;
 
+/// Import the shared place-rule cut-off.
+/// What:
+///     `PLACE_RULE_SHOW_CUTOFF` holds the rule result from which a pair is shown
+///     and the people-facing score that result stands for;
+///     its siblings are the folder bonus and text length.
+/// Why:
+///     The report's default `--from` is the score people see for the shared cut-off.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PLACE_RULE_SHOW_CUTOFF } from './placeRule.ts';
+/// ```
+use crate::place_rule::PLACE_RULE_SHOW_CUTOFF;
 /// Import the report formatting helpers.
 /// What:
 ///     `write_report` prints the summary and groups,
@@ -107,7 +120,7 @@ use crate::report_paths::{
 };
 /// Import the current-place scan.
 /// What:
-///     `scan_current_places` reads the listed places.
+///     `scan_current_places` reads the listed places and their heading and paragraph details.
 /// Why:
 ///     The report covers every listed place as it is now.
 ///
@@ -115,7 +128,10 @@ use crate::report_paths::{
 /// ```ts
 /// import { scanCurrentPlaces } from './reportPlaces.ts';
 /// ```
-use crate::report_places::scan_current_places;
+use crate::report_places::{
+    ScannedPlaces,
+    scan_current_places,
+};
 /// Import the step that finds the pairs in the stored scores.
 /// What:
 ///     `stored_pairs` answers with a `StoredPairs`:
@@ -131,18 +147,6 @@ use crate::report_scores::{
     StoredPairs,
     stored_pairs,
 };
-/// Import the named report text length and setting exports.
-/// What:
-///     `REPORT_THRESHOLD` is the default score cut-off;
-///     its siblings are the folder bonus and text length.
-/// Why:
-///     The command's default and tests read the same named setting.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { REPORT_THRESHOLD } from './reportSettings.ts';
-/// ```
-use crate::report_settings::REPORT_THRESHOLD;
 
 /// What:
 ///     Runs `duplicate-prose report`,
@@ -179,13 +183,20 @@ pub fn report_places<W: Write>(
                 .to_string(),
         );
     }
-    // `scan_current_places` scans exactly the places the other commands see.
-    let current = scan_current_places()?;
+    if !from.is_finite() || !(0.0..=1.0).contains(&from) {
+        return Err(
+            "--from must be a score between 0 and 1 as duplicate-prose report prints it; pass a number from 0 to 1, then run duplicate-prose report again"
+                .to_string(),
+        );
+    }
+    // `scan_current_places` scans exactly the places the other commands see plus their display details.
+    let scanned: ScannedPlaces = scan_current_places()?;
+    let current = &scanned.current;
     // `build_path_selector` resolves optional file or folder arguments before the scores are read.
     let path_selector = build_path_selector(current.root.as_path(), paths)?;
     // `read_dismissals` checks the dismissal file before the scores are read.
     let dismissals: Vec<String> = read_dismissals(current.root.as_path())?;
-    let found: StoredPairs = stored_pairs(&current, from)?;
+    let found: StoredPairs = stored_pairs(current, from)?;
     // `build_groups` joins qualifying pairs and orders the groups.
     let all_groups = build_groups(current.places.as_slice(), found.pairs.as_slice());
     // `HashSet::new()` collects every found group identifier for the unmatched check.
@@ -231,6 +242,7 @@ pub fn report_places<W: Write>(
     write_report(
         output,
         current.places.as_slice(),
+        scanned.details.as_slice(),
         visible.as_slice(),
         &ReportNotes {
             dismissed: dismissed_count,
@@ -238,6 +250,7 @@ pub fn report_places<W: Write>(
             places_not_scored: found.places_not_scored,
             pairs_not_scored: found.pairs_not_scored,
         },
+        &found.statement_hits,
         json,
         effective_limit,
     )?;
@@ -245,12 +258,12 @@ pub fn report_places<W: Write>(
 }
 
 /// What:
-///     The default threshold exported beside the command entry point.
+///     The default score exported beside the command entry point.
 /// Why:
-///     The binary's option default and tests read the one named setting.
+///     The binary's option default and tests read the people-facing score of the shared cut-off.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const DEFAULT_REPORT_FROM = REPORT_THRESHOLD;
+/// export const DEFAULT_REPORT_FROM = PLACE_RULE_SHOW_CUTOFF.people_score;
 /// ```
-pub const DEFAULT_REPORT_FROM: f64 = REPORT_THRESHOLD;
+pub const DEFAULT_REPORT_FROM: f64 = PLACE_RULE_SHOW_CUTOFF.people_score;

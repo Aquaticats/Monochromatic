@@ -133,6 +133,12 @@ pub mod place_result;
 /// // export * as placeRule from './placeRule.ts';
 /// ```
 pub mod place_rule;
+/// Declare the module that loads the three score-step tables in one pass.
+/// What:
+///     `mod place_scores;` links `src/place_scores.rs` into this crate as a private module.
+/// Why:
+///     The report evaluates every candidate pair from one loaded score table rather than one query per statement.
+mod place_scores;
 /// Declare the module that runs the report command.
 /// What:
 ///     `mod report;` links `src/report.rs` as a private module.
@@ -418,8 +424,7 @@ pub use report::{
 };
 /// Re-export the named report settings.
 /// What:
-///     The threshold,
-///     folder bonus,
+///     The folder bonus,
 ///     readable text length,
 ///     identifier width and ignore file name are public constants.
 /// Why:
@@ -430,7 +435,6 @@ pub use report_settings::{
     GROUP_ID_HEX_DIGITS,
     IGNORE_FILE_NAME,
     REPORT_PASSAGE_TEXT_CHARS,
-    REPORT_THRESHOLD,
 };
 /// Re-export the rerank constants that tests and callers name directly.
 /// What:
@@ -473,7 +477,6 @@ pub use scoring_settings::{
     MINIMUM_CANDIDATE_SIMILARITY,
     NEAREST_NEIGHBOURS_PER_PLACE,
     SCORE_COMMIT_BATCH_WAIT,
-    SECOND_MODEL_THRESHOLD,
 };
 /// Re-export the rerank score store module at the crate root for the scoring modules.
 /// What:

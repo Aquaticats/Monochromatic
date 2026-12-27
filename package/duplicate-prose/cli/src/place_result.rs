@@ -137,7 +137,7 @@ use std::path::Path;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type StatementHit = { text: string; wordCount: number; score: number };
+/// type StatementHit = { text: string; wordCount: number; paragraphIndex: number; score: number };
 /// ```
 #[derive(Clone, Debug)]
 pub struct StatementHit {
@@ -145,6 +145,9 @@ pub struct StatementHit {
     pub text: String,
     /// Number of non-whitespace words in `text`.
     pub word_count: usize,
+    /// Zero-based paragraph index of the place text that holds this statement,
+    /// so a caller can print the line of the paragraph it stands in.
+    pub paragraph_index: usize,
     /// The statement's rerank-3-lite score with the `says` instruction.
     pub score: f64,
 }
@@ -246,6 +249,69 @@ impl PlacePairAnswer {
 }
 
 /// What:
+///     Answers one stored directional score from any in-memory or SQLite source,
+///     so the same pair rule can read a single pair or a whole report pass.
+/// Why:
+///     Report loads the whole score table in one pass,
+///     and the evaluator must read that table through the same lookup shape as a single SQLite query.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface ScoreSource {
+///   storedScore(model: string, instruction: string, querySha256: Uint8Array, documentSha256: Uint8Array): number | undefined;
+/// }
+/// ```
+pub(crate) trait ScoreSource {
+    /// What:
+    ///     Returns one stored directional score or `None` when the key is absent.
+    /// Why:
+    ///     The pair evaluator must tell a missing score apart from a low score.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// storedScore(model: string, instruction: string, querySha256: Uint8Array, documentSha256: Uint8Array): number | undefined;
+    /// ```
+    fn stored_score(
+        &mut self,
+        model: &str,
+        instruction: &str,
+        query_sha256: &[u8; 32],
+        document_sha256: &[u8; 32],
+    ) -> Result<Option<f64>, String>;
+}
+
+/// What:
+///     Adapts the SQLite prepared lookup to the score source the pair evaluator takes.
+/// Why:
+///     Single-pair callers still read one row at a time without changing their public entry point.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class SqliteScoreSource implements ScoreSource { ... }
+/// ```
+impl ScoreSource for ScoreLookup<'_> {
+    /// What:
+    ///     Runs the prepared score query through the shared score source method.
+    /// Why:
+    ///     The evaluator takes one trait object whether scores came from SQLite or from memory.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// storedScore(model, instruction, querySha256, documentSha256) { return this.score(...); }
+    /// ```
+    fn stored_score(
+        &mut self,
+        model: &str,
+        instruction: &str,
+        query_sha256: &[u8; 32],
+        document_sha256: &[u8; 32],
+    ) -> Result<Option<f64>, String> {
+        // The inherent score method runs the prepared SQLite query.
+        return ScoreLookup::score(self, model, instruction, query_sha256, document_sha256);
+    }
+}
+
+/// What:
 ///     Reads one pair's stored scores from one database file and answers its result or that a score is missing.
 /// Why:
 ///     Integration tests and later report and check code can evaluate a pair by path without preparing a lookup themselves.
@@ -269,7 +335,11 @@ pub fn evaluate_stored_place_pair(
     match store.as_ref() {
         Some(open) => {
             let mut lookup = open.prepare_score_lookup()?;
-            return evaluate_place_pair(first_text, second_text, lookup.as_mut());
+            let source: Option<&mut dyn ScoreSource> = match lookup.as_mut() {
+                Some(active) => Some(active),
+                None => None,
+            };
+            return evaluate_place_pair(first_text, second_text, source);
         }
         None => {
             return evaluate_place_pair(first_text, second_text, None);
@@ -301,6 +371,7 @@ fn best_statement_hit(
         // `.clone()` copies the chosen statement's text into the answer.
         text: statements[best_index].text.clone(),
         word_count: statements[best_index].word_count,
+        paragraph_index: statements[best_index].paragraph_index,
         score: scores[best_index],
     });
 }
@@ -330,7 +401,7 @@ fn best_statement_hit(
 pub(crate) fn evaluate_place_pair(
     first_text: &str,
     second_text: &str,
-    mut lookup: Option<&mut ScoreLookup<'_>>,
+    mut lookup: Option<&mut dyn ScoreSource>,
 ) -> Result<PlacePairAnswer, String> {
     if first_text == second_text {
         // Equal texts count as equal without reading any stored score.
@@ -342,25 +413,25 @@ pub(crate) fn evaluate_place_pair(
     };
     let first_hash: [u8; 32] = hash_of_text(first_text);
     let second_hash: [u8; 32] = hash_of_text(second_text);
-    let lite_forward: Option<f64> = active.score(
+    let lite_forward: Option<f64> = active.stored_score(
         RERANK_LITE_MODEL,
         RERANK_INSTRUCTION_ONCE,
         &first_hash,
         &second_hash,
     )?;
-    let lite_backward: Option<f64> = active.score(
+    let lite_backward: Option<f64> = active.stored_score(
         RERANK_LITE_MODEL,
         RERANK_INSTRUCTION_ONCE,
         &second_hash,
         &first_hash,
     )?;
-    let second_forward: Option<f64> = active.score(
+    let second_forward: Option<f64> = active.stored_score(
         RERANK_INSTRUCTED_MODEL,
         RERANK_INSTRUCTION_ONCE,
         &first_hash,
         &second_hash,
     )?;
-    let second_backward: Option<f64> = active.score(
+    let second_backward: Option<f64> = active.stored_score(
         RERANK_INSTRUCTED_MODEL,
         RERANK_INSTRUCTION_ONCE,
         &second_hash,
@@ -399,7 +470,7 @@ pub(crate) fn evaluate_place_pair(
     let mut second_best: Option<usize> = None;
     for (index, statement) in first_statements.iter().enumerate() {
         let statement_hash: [u8; 32] = hash_of_text(statement.text.as_str());
-        let score: Option<f64> = active.score(
+        let score: Option<f64> = active.stored_score(
             RERANK_LITE_MODEL,
             RERANK_INSTRUCTION_SAYS,
             &statement_hash,
@@ -421,7 +492,7 @@ pub(crate) fn evaluate_place_pair(
     }
     for (index, statement) in second_statements.iter().enumerate() {
         let statement_hash: [u8; 32] = hash_of_text(statement.text.as_str());
-        let score: Option<f64> = active.score(
+        let score: Option<f64> = active.stored_score(
             RERANK_LITE_MODEL,
             RERANK_INSTRUCTION_SAYS,
             &statement_hash,

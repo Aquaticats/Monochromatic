@@ -320,6 +320,70 @@ where
 }
 
 /// What:
+///     Receives each place the scan visits with its repository path.
+/// Why:
+///     A named visitor trait lets report collect places without a closure that the lint flags.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface PlaceVisitor { visitPlace(path: string, place: Place): void; }
+/// ```
+pub(crate) trait PlaceVisitor {
+    /// Handles one visited place or returns an error that stops the scan.
+    fn visit_place(
+        &mut self,
+        path: &str,
+        place: &Place,
+    ) -> Result<(), String>;
+}
+
+/// What:
+///     Adapts a closure visitor to the named place visitor trait.
+/// Why:
+///     Calls that still pass a closure keep their existing inline signature.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ClosurePlaceVisitor { constructor(private visit: (path, place) => void) {} }
+/// ```
+struct ClosurePlaceVisitor<F> {
+    /// The closure this adapter calls for each place.
+    closure: F,
+}
+
+/// What:
+///     Implements the named visitor trait by calling the wrapped closure.
+/// Why:
+///     Existing closure callers keep working unchanged while report uses a named visitor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ClosurePlaceVisitor implements PlaceVisitor { visitPlace(path, place) { return this.visit(path, place); } }
+/// ```
+impl<F> PlaceVisitor for ClosurePlaceVisitor<F>
+where
+    // The closure may change state between places and returns an error to stop the scan.
+    F: FnMut(&str, &Place) -> Result<(), String>,
+{
+    /// What:
+    ///     Calls the wrapped closure for one visited place.
+    /// Why:
+    ///     The scan stops when the closure returns an error.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// visitPlace(path: string, place: Place): void { this.visit(path, place); }
+    /// ```
+    fn visit_place(
+        &mut self,
+        path: &str,
+        place: &Place,
+    ) -> Result<(), String> {
+        return (self.closure)(path, place);
+    }
+}
+
+/// What:
 ///     Scans every listed place and returns the checkout facts the score command needs later.
 /// Why:
 ///     The score command must read texts on demand and skip never-compared pairs,
@@ -329,11 +393,28 @@ where
 /// ```ts
 /// function scanPlaces<F>(visit: F): ScanEnvironment
 /// ```
-pub(crate) fn scan_places<F>(mut visit: F) -> Result<ScanEnvironment, String>
+pub(crate) fn scan_places<F>(visit: F) -> Result<ScanEnvironment, String>
 where
     // The same visitor bound as `visit_places`; this inner function receives it directly.
     F: FnMut(&str, &Place) -> Result<(), String>,
 {
+    // `ClosurePlaceVisitor` wraps the closure in the named visitor trait.
+    let mut visitor: ClosurePlaceVisitor<F> = ClosurePlaceVisitor {
+        closure: visit,
+    };
+    return scan_places_with(&mut visitor);
+}
+
+/// What:
+///     Scans every listed place and hands each one to a named place visitor.
+/// Why:
+///     Report collects places through a named visitor struct instead of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function scanPlacesWith(visit: PlaceVisitor): ScanEnvironment
+/// ```
+pub(crate) fn scan_places_with(visit: &mut dyn PlaceVisitor) -> Result<ScanEnvironment, String> {
     // `repository_root` finds the checkout root from whatever folder the command starts in.
     let repository_root: PathBuf = repository_root()?;
     // Reading the settings first refuses a broken config before any other command runs.
@@ -399,7 +480,7 @@ where
         let places: Vec<Place> = places_of_markdown(source.as_str());
         for place in places {
             // Call the caller's visitor with a borrowed path and place; its error stops the scan.
-            visit(path.as_str(), &place)?;
+            visit.visit_place(path.as_str(), &place)?;
         }
     }
     return Ok(ScanEnvironment {

@@ -158,22 +158,18 @@ fn a_batch_stores_each_score_key_once_and_reads_its_scores_back() {
             .expect("read the equal-text score"),
         Some(equal_score)
     );
-    let queries: std::collections::HashSet<[u8; 32]> = store
-        .queries_of(lite_model, "")
-        .expect("read the lite query hashes");
-    assert_eq!(queries.len(), 2);
-    assert!(queries.contains(&query_hash));
-    assert!(queries.contains(&document_hash));
-    let mut visited: usize = 0;
-    store
-        .visit_average_scores(lite_model, "", |first, second, average| {
-            assert_eq!(first, query_hash);
-            assert_eq!(second, document_hash);
-            assert_eq!(average, (forward_score + backward_score) / 2.0);
-            visited += 1;
-        })
-        .expect("visit the averaged lite scores");
-    assert_eq!(visited, 1);
+    let lite_scores: HashMap<([u8; 32], [u8; 32]), f64> = store
+        .load_scores(lite_model, "")
+        .expect("load the lite directional scores");
+    assert_eq!(lite_scores.len(), 2);
+    assert_eq!(
+        lite_scores.get(&(query_hash, document_hash)),
+        Some(&forward_score)
+    );
+    assert_eq!(
+        lite_scores.get(&(document_hash, query_hash)),
+        Some(&backward_score)
+    );
     // `drop(lookup)` ends the immutable borrow so the store can write the second batch.
     drop(lookup);
     store

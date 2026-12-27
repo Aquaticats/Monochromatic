@@ -13,6 +13,18 @@
 //! // report-command.test.ts: build a fixture repo, insert vectors and scores, run the command.
 //! ```
 
+/// Import the statement cutter for planting step 5 statement scores.
+/// What:
+///     `statements_of_place` cuts a place text into statements with paragraph indices;
+///     its sibling is the place rule in the crate root.
+/// Why:
+///     Fixture score rows must key the same statement texts the report asks about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { statementsOfPlace } from '../src/statements.ts';
+/// ```
+use monochromatic_duplicate_prose::statements::statements_of_place;
 /// Import the crate's public names and settings.
 /// What:
 ///     These are the database names,
@@ -24,15 +36,17 @@
 use monochromatic_duplicate_prose::{
     DATABASE_DIRECTORY,
     DATABASE_FILE_NAME,
+    DEFAULT_REPORT_FROM,
     IGNORE_FILE_NAME,
     MINIMUM_PASSAGE_WORDS,
+    PLACE_RULE_FIRST_PASS_LITE_AT_LEAST,
+    PLACE_RULE_SHOW_CUTOFF,
     REPORT_PASSAGE_TEXT_CHARS,
-    REPORT_THRESHOLD,
     RERANK_INSTRUCTED_MODEL,
     RERANK_INSTRUCTION_ONCE,
+    RERANK_INSTRUCTION_SAYS,
     RERANK_LITE_MODEL,
     SCHEMA_VERSION,
-    SECOND_MODEL_THRESHOLD,
     VOYAGE_MODEL,
     VOYAGE_VECTOR_WIDTH,
 };
@@ -413,15 +427,69 @@ impl Fixture {
         );
     }
 
-    /// Stores first-model scores above the second-model threshold and the instructed score.
+    /// Stores step 3 and step 4 scores above their cut-offs and one statement score for every statement.
     fn insert_scored_pair(
         &self,
         first_text: &str,
         second_text: &str,
         instructed_score: f64,
     ) {
-        self.insert_lite_pair(first_text, second_text, SECOND_MODEL_THRESHOLD + 0.05);
+        self.insert_scored_pair_with_statement_score(
+            first_text,
+            second_text,
+            instructed_score,
+            HIGH_STATEMENT_SCORE,
+        );
+    }
+
+    /// Stores one complete scored pair with the same step 5 statement score on every statement.
+    fn insert_scored_pair_with_statement_score(
+        &self,
+        first_text: &str,
+        second_text: &str,
+        instructed_score: f64,
+        statement_score: f64,
+    ) {
+        self.insert_lite_pair(
+            first_text,
+            second_text,
+            PLACE_RULE_FIRST_PASS_LITE_AT_LEAST + 0.05,
+        );
         self.insert_instructed_pair(first_text, second_text, instructed_score);
+        for statement in statements_of_place(first_text) {
+            self.insert_score(
+                statement.text.as_str(),
+                second_text,
+                RERANK_LITE_MODEL,
+                RERANK_INSTRUCTION_SAYS,
+                statement_score,
+            );
+        }
+        for statement in statements_of_place(second_text) {
+            self.insert_score(
+                statement.text.as_str(),
+                first_text,
+                RERANK_LITE_MODEL,
+                RERANK_INSTRUCTION_SAYS,
+                statement_score,
+            );
+        }
+    }
+
+    /// Stores one directional step 5 statement score.
+    fn insert_says_score(
+        &self,
+        statement_text: &str,
+        document_text: &str,
+        score: f64,
+    ) {
+        self.insert_score(
+            statement_text,
+            document_text,
+            RERANK_LITE_MODEL,
+            RERANK_INSTRUCTION_SAYS,
+            score,
+        );
     }
 
     /// Stores many first-model pairs in one transaction for large report fixtures.
@@ -500,9 +568,27 @@ fn json_lines(output: &Output) -> Vec<Value> {
 }
 
 /// What:
+///     The step 5 statement score planted on every statement unless a test asks for another.
+/// Why:
+///     A high statement score keeps a fixture pair above the report cut-off
+///     while the test varies step 3 or step 4 scores.
+const HIGH_STATEMENT_SCORE: f64 = 0.8;
+
+/// What:
 ///     Builds a passage of enough distinct words for a test file.
 fn passage_text(label: &str) -> String {
-    return (0..MINIMUM_PASSAGE_WORDS)
+    return words_text(label, MINIMUM_PASSAGE_WORDS);
+}
+
+/// What:
+///     Builds a space-separated text of the requested number of distinct words.
+/// Why:
+///     Tests need paragraphs just over the 12-word place minimum and statements short enough to print whole.
+fn words_text(
+    label: &str,
+    count: usize,
+) -> String {
+    return (0..count)
         .map(|index| return format!("{label}{index}"))
         .collect::<Vec<String>>()
         .join(" ");
@@ -604,12 +690,13 @@ fn three_passages_joined_through_one_form_one_group() {
     expect_success(&output);
     let text: String = stdout_text(&output);
     assert!(
-        text.starts_with("groups: 1, passages: 3, files: 3, dismissed: 0\n"),
+        text.starts_with("groups: 1, places: 3, files: 3, dismissed: 0\n"),
         "first line differs:\n{text}"
     );
     assert!(
-        text.contains("score 0.8000"),
-        "group keeps its highest score:\n{text}"
+        text.lines()
+            .any(|line| return line.starts_with("group ") && line.contains(" score ")),
+        "group keeps its score line:\n{text}"
     );
     assert!(
         text.contains("  a.md:1: "),
@@ -668,11 +755,13 @@ fn groups_with_nearly_the_same_score_put_far_apart_files_first() {
     expect_success(&output);
     let text: String = stdout_text(&output);
     assert!(
-        text.starts_with("groups: 2, passages: 4, files: 4, dismissed: 0\n"),
+        text.starts_with("groups: 2, places: 4, files: 4, dismissed: 0\n"),
         "first line differs:\n{text}"
     );
-    let far_position: usize = text.find("score 0.7990").expect("far-apart group appears");
-    let near_position: usize = text.find("score 0.8000").expect("near group appears");
+    let far_position: usize = text
+        .find("deep/x/y/far.md")
+        .expect("far-apart group appears");
+    let near_position: usize = text.find("near/one.md").expect("near group appears");
     assert!(
         far_position < near_position,
         "far-apart group must come before near group:\n{text}"
@@ -707,7 +796,7 @@ fn dismissed_group_stays_hidden_when_lines_move_and_returns_when_text_changes() 
     expect_success(&dismissed);
     let dismissed_text: String = stdout_text(&dismissed);
     assert!(
-        dismissed_text.starts_with("groups: 0, passages: 0, files: 0, dismissed: 1\n"),
+        dismissed_text.starts_with("groups: 0, places: 0, files: 0, dismissed: 1\n"),
         "dismissed summary differs:\n{dismissed_text}"
     );
     assert!(
@@ -723,7 +812,7 @@ fn dismissed_group_stays_hidden_when_lines_move_and_returns_when_text_changes() 
     expect_success(&moved);
     let moved_text: String = stdout_text(&moved);
     assert!(
-        moved_text.starts_with("groups: 0, passages: 0, files: 0, dismissed: 1\n"),
+        moved_text.starts_with("groups: 0, places: 0, files: 0, dismissed: 1\n"),
         "moving lines must not bring the group back:\n{moved_text}"
     );
     let changed: String = passage_text("changed");
@@ -734,7 +823,7 @@ fn dismissed_group_stays_hidden_when_lines_move_and_returns_when_text_changes() 
     expect_success(&returned);
     let returned_text: String = stdout_text(&returned);
     assert!(
-        returned_text.starts_with("groups: 1, passages: 2, files: 2, dismissed: 0\n"),
+        returned_text.starts_with("groups: 1, places: 2, files: 2, dismissed: 0\n"),
         "changed text must bring a new group back:\n{returned_text}"
     );
     let returned_identifier: String = first_group_id(&returned);
@@ -770,16 +859,14 @@ fn dismissed_group_returns_when_a_file_path_changes() {
     );
     let dismissed: Output = fixture.run_report(&[]);
     expect_success(&dismissed);
-    assert!(
-        stdout_text(&dismissed).starts_with("groups: 0, passages: 0, files: 0, dismissed: 1\n")
-    );
+    assert!(stdout_text(&dismissed).starts_with("groups: 0, places: 0, files: 0, dismissed: 1\n"));
     fs::create_dir_all(fixture.repo.join("deep")).expect("make destination folder");
     fixture.git(&["mv", "--", "two.md", "deep/two.md"]);
     let moved: Output = fixture.run_report(&[]);
     expect_success(&moved);
     let moved_text: String = stdout_text(&moved);
     assert!(
-        moved_text.starts_with("groups: 1, passages: 2, files: 2, dismissed: 0\n"),
+        moved_text.starts_with("groups: 1, places: 2, files: 2, dismissed: 0\n"),
         "path change must bring the group back:\n{moved_text}"
     );
     assert_ne!(first_group_id(&moved), identifier);
@@ -841,7 +928,7 @@ fn a_dismissal_that_matches_nothing_is_named() {
     let output: Output = fixture.run_report(&[]);
     expect_success(&output);
     let text: String = stdout_text(&output);
-    assert!(text.starts_with("groups: 1, passages: 2, files: 2, dismissed: 0\n"));
+    assert!(text.starts_with("groups: 1, places: 2, files: 2, dismissed: 0\n"));
     assert!(
         text.contains(format!("{IGNORE_FILE_NAME}: deadbeefcafe matches no group").as_str()),
         "unmatched dismissal must be named:\n{text}"
@@ -878,25 +965,29 @@ fn what_has_no_score_yet_is_counted_and_the_rest_is_shown() {
     expect_success(&without_database);
     let empty: String = stdout_text(&without_database);
     assert!(
-        empty.contains("not compared yet: passages: 4, pairs: 0; run duplicate-prose score"),
-        "every passage waits:\n{empty}"
+        empty.contains("not compared yet: places: 4, pairs: 0; run duplicate-prose score"),
+        "every place waits:\n{empty}"
     );
     fixture.create_database();
     fixture.insert_scored_pair(text_a.as_str(), text_b.as_str(), 0.80);
-    fixture.insert_lite_pair(text_a.as_str(), text_c.as_str(), SECOND_MODEL_THRESHOLD);
+    fixture.insert_lite_pair(
+        text_a.as_str(),
+        text_c.as_str(),
+        PLACE_RULE_FIRST_PASS_LITE_AT_LEAST,
+    );
     let output: Output = fixture.run_report(&[]);
     expect_success(&output);
     let text: String = stdout_text(&output);
     assert!(
         text.starts_with(
-            "groups: 1, passages: 2, files: 2, dismissed: 0\nnot compared yet: passages: 1, pairs: 1; run duplicate-prose score"
+            "groups: 1, places: 2, files: 2, dismissed: 0\nnot compared yet: places: 1, pairs: 1; run duplicate-prose score"
         ),
         "first lines differ:\n{text}"
     );
     let as_json: Output = fixture.run_report(&["--json"]);
     expect_success(&as_json);
     let lines: Vec<Value> = json_lines(&as_json);
-    assert_eq!(lines[0]["passagesNotScored"], 1);
+    assert_eq!(lines[0]["placesNotScored"], 1);
     assert_eq!(lines[0]["pairsNotScored"], 1);
     fixture.insert_instructed_pair(text_a.as_str(), text_c.as_str(), 0.10);
     fixture.insert_lite_pair(text_a.as_str(), text_d.as_str(), 0.10);
@@ -942,11 +1033,11 @@ fn an_equal_text_is_printed_once() {
         .0;
     assert_eq!(text.matches(start).count(), 1, "printed again:\n{text}");
     assert!(
-        text.contains("  b.md:1: the same text as a.md:1\n"),
+        text.contains("  b.md:1: (top)\n    the same text as a.md:1\n"),
         "{text}"
     );
     assert!(
-        text.contains("  c.md:1: the same text as a.md:1\n"),
+        text.contains("  c.md:1: (top)\n    the same text as a.md:1\n"),
         "{text}"
     );
 }
@@ -986,14 +1077,14 @@ fn a_pair_that_joins_no_larger_group_is_still_shown() {
     expect_success(&output);
     let lines: Vec<Value> = json_lines(&output);
     assert_eq!(lines[0]["groups"], 2);
-    // The third passage stands in both groups and is counted once.
-    assert_eq!(lines[0]["passages"], 4);
+    // The third place stands in both groups and is counted once.
+    assert_eq!(lines[0]["places"], 4);
     let paths_of = |group: &Value| -> Vec<String> {
-        return group["passages"]
+        return group["places"]
             .as_array()
-            .expect("a group lists its passages")
+            .expect("a group lists its places")
             .iter()
-            .map(|passage| return passage["path"].as_str().unwrap_or_default().to_string())
+            .map(|place| return place["path"].as_str().unwrap_or_default().to_string())
             .collect();
     };
     assert_eq!(paths_of(&lines[1]), ["a.md", "b.md", "c.md"]);
@@ -1025,7 +1116,7 @@ fn plain_text_cuts_non_ascii_safely_and_json_keeps_whole_texts() {
     expect_success(&plain);
     let plain_text: String = stdout_text(&plain);
     assert!(
-        plain_text.starts_with("groups: 1, passages: 2, files: 2, dismissed: 0\n"),
+        plain_text.starts_with("groups: 1, places: 2, files: 2, dismissed: 0\n"),
         "equal texts make one group:\n{plain_text}"
     );
     let expected_prefix: String = long_text
@@ -1033,20 +1124,22 @@ fn plain_text_cuts_non_ascii_safely_and_json_keeps_whole_texts() {
         .take(REPORT_PASSAGE_TEXT_CHARS)
         .collect::<String>()
         + "...";
-    let passage_lines: Vec<&str> = plain_text
+    let place_lines: Vec<&str> = plain_text
         .lines()
-        .filter(|line| return line.starts_with("  "))
+        .filter(|line| return line.starts_with("  ") && !line.starts_with("    "))
+        .collect();
+    assert_eq!(place_lines.len(), 2, "both places appear:\n{plain_text}");
+    // The first place shows its statement; the second names the first place because both texts are equal.
+    let statement_lines: Vec<&str> = plain_text
+        .lines()
+        .filter(|line| return line.starts_with("    \""))
         .collect();
     assert_eq!(
-        passage_lines.len(),
-        2,
-        "both passages appear:\n{plain_text}"
+        statement_lines.len(),
+        1,
+        "only the first place shows its statement:\n{plain_text}"
     );
-    // The second line only names the first place, because both texts are equal.
-    let displayed: &str = passage_lines[0]
-        .split_once(": ")
-        .expect("passage line has path:line: text")
-        .1;
+    let displayed: &str = statement_lines[0].trim().trim_matches('"');
     assert_eq!(displayed, expected_prefix, "cut keeps whole characters");
     assert!(
         !displayed.contains('\u{fffd}'),
@@ -1057,21 +1150,30 @@ fn plain_text_cuts_non_ascii_safely_and_json_keeps_whole_texts() {
     let lines: Vec<Value> = json_lines(&json);
     assert_eq!(lines.len(), 2, "summary line and one group line");
     assert_eq!(lines[0]["groups"], 1);
-    assert_eq!(lines[0]["passages"], 2);
+    assert_eq!(lines[0]["places"], 2);
     assert_eq!(lines[0]["files"], 2);
     assert_eq!(lines[0]["dismissed"], 0);
     assert_eq!(lines[1]["score"], 1.0);
     assert_group_id(lines[1]["id"].as_str().expect("group id is text"));
-    let passages: &Vec<Value> = lines[1]["passages"]
+    let places: &Vec<Value> = lines[1]["places"]
         .as_array()
-        .expect("group passages is an array");
-    assert_eq!(passages.len(), 2);
-    for passage in passages {
+        .expect("group places is an array");
+    assert_eq!(places.len(), 2);
+    for place in places {
         assert_eq!(
-            passage["text"].as_str().expect("passage text is text"),
+            place["text"].as_str().expect("place text is text"),
             long_text,
             "JSON keeps the whole text"
         );
+        assert_eq!(
+            place["statement"]
+                .as_str()
+                .expect("place statement is text"),
+            long_text,
+            "JSON keeps the whole chosen statement"
+        );
+        assert_eq!(place["titles"], "(top)");
+        assert_eq!(place["line"], 1);
     }
 }
 
@@ -1097,8 +1199,8 @@ fn the_default_cut_off_reports_at_or_above_and_from_changes_it() {
     for text in [&high_a, &high_b, &low_a, &low_b] {
         fixture.insert_vector(text.as_str());
     }
-    fixture.insert_scored_pair(high_a.as_str(), high_b.as_str(), REPORT_THRESHOLD);
-    fixture.insert_scored_pair(low_a.as_str(), low_b.as_str(), REPORT_THRESHOLD - 0.01);
+    fixture.insert_scored_pair(high_a.as_str(), high_b.as_str(), 0.80);
+    fixture.insert_scored_pair_with_statement_score(low_a.as_str(), low_b.as_str(), 0.80, 0.10);
     for (left, right) in [
         (&high_a, &low_a),
         (&high_a, &low_b),
@@ -1107,28 +1209,24 @@ fn the_default_cut_off_reports_at_or_above_and_from_changes_it() {
     ] {
         fixture.insert_lite_pair(left.as_str(), right.as_str(), 0.10);
     }
+    assert_eq!(DEFAULT_REPORT_FROM, PLACE_RULE_SHOW_CUTOFF.people_score);
     let default_run: Output = fixture.run_report(&[]);
     expect_success(&default_run);
     let default_text: String = stdout_text(&default_run);
     assert!(
-        default_text.starts_with("groups: 1, passages: 2, files: 2, dismissed: 0\n"),
-        "default threshold reports only the 0.72 group:\n{default_text}"
+        default_text.starts_with("groups: 1, places: 2, files: 2, dismissed: 0\n"),
+        "default cut-off reports only the high group:\n{default_text}"
     );
-    assert!(
-        default_text.contains("score 0.7200"),
-        "boundary pair reported:\n{default_text}"
-    );
-    let from_lower: Output = fixture.run_report(&["--from", "0.70"]);
+    let from_lower: Output = fixture.run_report(&["--from", "0.01"]);
     expect_success(&from_lower);
     let from_lower_text: String = stdout_text(&from_lower);
     assert!(
-        from_lower_text.starts_with("groups: 2, passages: 4, files: 4, dismissed: 0\n"),
-        "--from 0.70 reports both groups:\n{from_lower_text}"
+        from_lower_text.starts_with("groups: 2, places: 4, files: 4, dismissed: 0\n"),
+        "--from 0.01 reports both groups:\n{from_lower_text}"
     );
-    assert!(
-        from_lower_text.contains("score 0.7100"),
-        "lower group reported:\n{from_lower_text}"
-    );
+    let invalid: Output = fixture.run_report(&["--from", "1.2"]);
+    assert!(!invalid.status.success(), "--from above 1 must fail");
+    assert!(stderr_text(&invalid).contains("--from"));
 }
 
 /// What:
@@ -1155,7 +1253,7 @@ fn a_chain_of_neighbours_does_not_become_one_group_of_four() {
     }
     fixture.insert_scored_pair(text_a.as_str(), text_b.as_str(), 0.90);
     fixture.insert_scored_pair(text_b.as_str(), text_c.as_str(), 0.80);
-    fixture.insert_scored_pair(text_c.as_str(), text_d.as_str(), 0.70);
+    fixture.insert_scored_pair_with_statement_score(text_c.as_str(), text_d.as_str(), 0.70, 0.10);
     for (left, right) in [(&text_a, &text_c), (&text_a, &text_d), (&text_b, &text_d)] {
         fixture.insert_lite_pair(left.as_str(), right.as_str(), 0.10);
     }
@@ -1163,7 +1261,7 @@ fn a_chain_of_neighbours_does_not_become_one_group_of_four() {
     expect_success(&output);
     let text: String = stdout_text(&output);
     assert!(
-        text.starts_with("groups: 1, passages: 3, files: 3, dismissed: 0\n"),
+        text.starts_with("groups: 1, places: 3, files: 3, dismissed: 0\n"),
         "the chain must stop at three passages:\n{text}"
     );
     assert!(
@@ -1206,21 +1304,25 @@ fn paths_limit_the_report_to_groups_with_a_passage_in_them() {
     }
     let all: Output = fixture.run_report(&[]);
     expect_success(&all);
-    assert!(stdout_text(&all).starts_with("groups: 2, passages: 4, files: 4, dismissed: 0\n"));
+    assert!(stdout_text(&all).starts_with("groups: 2, places: 4, files: 4, dismissed: 0\n"));
     let folder: Output = fixture.run_report(&["package/alpha"]);
     expect_success(&folder);
     let folder_text: String = stdout_text(&folder);
-    assert!(folder_text.starts_with("groups: 1, passages: 2, files: 2, dismissed: 0\n"));
+    assert!(folder_text.starts_with("groups: 1, places: 2, files: 2, dismissed: 0\n"));
     assert!(folder_text.contains("package/alpha/one.md:1"));
     assert!(!folder_text.contains("package/beta/"));
     let file: Output = fixture.run_report(&["package/beta/two.md"]);
     expect_success(&file);
     let file_text: String = stdout_text(&file);
-    assert!(file_text.starts_with("groups: 1, passages: 2, files: 2, dismissed: 0\n"));
-    assert!(file_text.contains("score 0.8000"));
+    assert!(file_text.starts_with("groups: 1, places: 2, files: 2, dismissed: 0\n"));
+    assert!(
+        file_text
+            .lines()
+            .any(|line| return line.starts_with("group ") && line.contains(" score "))
+    );
     let both: Output = fixture.run_report(&["package/alpha", "package/beta/two.md"]);
     expect_success(&both);
-    assert!(stdout_text(&both).starts_with("groups: 2, passages: 4, files: 4, dismissed: 0\n"));
+    assert!(stdout_text(&both).starts_with("groups: 2, places: 4, files: 4, dismissed: 0\n"));
     let missing: Output = fixture.run_report(&["package/missing.md"]);
     assert!(!missing.status.success(), "missing path must fail");
     assert!(stderr_text(&missing).contains("package/missing.md"));
@@ -1279,7 +1381,7 @@ fn the_default_report_prints_twenty_groups_and_says_how_many_more() {
     expect_success(&default_run);
     let default_text: String = stdout_text(&default_run);
     assert!(
-        default_text.starts_with("groups: 21, passages: 42, files: 42, dismissed: 0\n"),
+        default_text.starts_with("groups: 21, places: 42, files: 42, dismissed: 0\n"),
         "default summary differs:\n{default_text}"
     );
     let default_group_lines: usize = default_text
@@ -1311,4 +1413,120 @@ fn the_default_report_prints_twenty_groups_and_says_how_many_more() {
         .count();
     assert_eq!(limited_group_lines, 2);
     assert!(limited_text.contains("more groups: 19;"));
+}
+
+/// What:
+///     Checks the text and JSON reports show each place's innermost heading,
+///     chosen statement,
+///     statement paragraph line and whole text,
+///     and keep the identifier when only the chosen statement changes.
+/// Why:
+///     The project decided a report hit shows the statement of each place that another place repeats
+///     and names the paragraph the statement stands in.
+#[test]
+fn a_report_shows_the_heading_statement_and_statement_line() {
+    let a_first: String = words_text("a", 20);
+    let a_second: String = words_text("c", 20);
+    let b_text: String = words_text("b", 40);
+    let a_source: String = format!("# Outer\n\n## Inner\n\n{a_first}\n\n{a_second}");
+    let b_source: String = format!("# Other\n\n{b_text}");
+    let a_place_text: String = format!("{a_first}\n{a_second}");
+    let fixture: Fixture = fixture_with(
+        "statement",
+        &[("a.md", a_source.as_str()), ("b.md", b_source.as_str())],
+        "{\"excludedPatterns\": [], \"neverComparedPairs\": []}\n",
+    );
+    fixture.create_database();
+    fixture.insert_scored_pair_with_statement_score(
+        a_place_text.as_str(),
+        b_text.as_str(),
+        0.80,
+        0.80,
+    );
+    fixture.insert_says_score(a_second.as_str(), b_text.as_str(), 0.95);
+    fixture.insert_says_score(a_first.as_str(), b_text.as_str(), 0.60);
+    fixture.insert_says_score(b_text.as_str(), a_place_text.as_str(), 0.75);
+    let plain: Output = fixture.run_report(&[]);
+    expect_success(&plain);
+    let plain_text: String = stdout_text(&plain);
+    assert!(
+        plain_text.starts_with("groups: 1, places: 2, files: 2, dismissed: 0\n"),
+        "summary differs:\n{plain_text}"
+    );
+    assert!(
+        plain_text.contains(format!("  a.md:7: Inner\n    \"{a_second}\"\n").as_str()),
+        "the first place shows its inner heading and best statement on its paragraph line:\n{plain_text}"
+    );
+    assert!(
+        plain_text.contains(format!("  b.md:3: Other\n    \"{b_text}\"\n").as_str()),
+        "the second place shows its heading and statement on its paragraph line:\n{plain_text}"
+    );
+    let first_identifier: String = first_group_id(&plain);
+    let as_json: Output = fixture.run_report(&["--json"]);
+    expect_success(&as_json);
+    let lines: Vec<Value> = json_lines(&as_json);
+    assert_eq!(lines[0]["places"], 2);
+    assert!(lines[0].get("passages").is_none());
+    let places: &Vec<Value> = lines[1]["places"]
+        .as_array()
+        .expect("group places is an array");
+    assert_eq!(places.len(), 2);
+    assert_eq!(places[0]["path"], "a.md");
+    assert_eq!(places[0]["line"], 7);
+    assert_eq!(places[0]["titles"], "Outer > Inner");
+    assert_eq!(places[0]["statement"], a_second.as_str());
+    assert_eq!(places[0]["text"], a_place_text.as_str());
+    assert_eq!(places[1]["path"], "b.md");
+    assert_eq!(places[1]["line"], 3);
+    assert_eq!(places[1]["titles"], "Other");
+    assert_eq!(places[1]["statement"], b_text.as_str());
+    assert_eq!(places[1]["text"], b_text.as_str());
+    fixture.insert_says_score(a_first.as_str(), b_text.as_str(), 0.99);
+    fixture.insert_says_score(a_second.as_str(), b_text.as_str(), 0.10);
+    let changed: Output = fixture.run_report(&[]);
+    expect_success(&changed);
+    let changed_text: String = stdout_text(&changed);
+    assert!(
+        changed_text.contains(format!("  a.md:5: Inner\n    \"{a_first}\"\n").as_str()),
+        "the newly best statement shows its own paragraph line:\n{changed_text}"
+    );
+    assert_eq!(
+        first_group_id(&changed),
+        first_identifier,
+        "changing only the shown statement must keep the group identifier"
+    );
+}
+
+/// What:
+///     Checks a pair with a missing statement score counts as not compared yet.
+/// Why:
+///     The method for places has three scoring steps,
+///     and a missing answer of any step is missing rather than ruled out.
+#[test]
+fn a_missing_statement_step_counts_the_pair_not_compared_yet() {
+    let text_a: String = passage_text("stepsonlyleft");
+    let text_b: String = passage_text("stepsonlyright");
+    let text_c: String = passage_text("stepsonlywaiting");
+    let fixture: Fixture = fixture_with(
+        "missingstatement",
+        &[
+            ("a.md", text_a.as_str()),
+            ("b.md", text_b.as_str()),
+            ("c.md", text_c.as_str()),
+        ],
+        "{\"excludedPatterns\": [], \"neverComparedPairs\": []}\n",
+    );
+    fixture.create_database();
+    fixture.insert_scored_pair(text_a.as_str(), text_b.as_str(), 0.80);
+    fixture.insert_lite_pair(text_a.as_str(), text_c.as_str(), 0.80);
+    fixture.insert_instructed_pair(text_a.as_str(), text_c.as_str(), 0.80);
+    let output: Output = fixture.run_report(&[]);
+    expect_success(&output);
+    let text: String = stdout_text(&output);
+    assert!(
+        text.starts_with(
+            "groups: 1, places: 2, files: 2, dismissed: 0\nnot compared yet: places: 0, pairs: 1; run duplicate-prose score"
+        ),
+        "the missing statement step waits:\n{text}"
+    );
 }

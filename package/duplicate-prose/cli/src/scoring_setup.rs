@@ -68,7 +68,7 @@ use crate::scoring_requests::{
 /// Import the equal-text score.
 /// What:
 ///     `IDENTICAL_TEXT_SCORE` is 1;
-///     its sibling `SECOND_MODEL_THRESHOLD` is the same 0.62 setting.
+///     its sibling is the three-step rule's people-facing score.
 /// Why:
 ///     Equal texts in different files get this score without asking Voyage.
 ///

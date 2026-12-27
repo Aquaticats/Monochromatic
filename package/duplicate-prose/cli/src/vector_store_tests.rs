@@ -618,18 +618,10 @@ fn a_read_only_older_database_finds_no_scores_and_fails_nothing() {
                 .expect("prepare the read-only score lookup")
                 .is_none()
         );
-        open.visit_average_scores(
-            "old-model",
-            "old instruction",
-            |_first, _second, _average| {
-                panic!("an older read-only database has no version 3 scores to visit");
-            },
-        )
-        .expect("visit older score averages without failing");
-        let queries: std::collections::HashSet<[u8; 32]> = open
-            .queries_of("old-model", "old instruction")
-            .expect("read older query hashes without failing");
-        assert!(queries.is_empty());
+        let old_scores = open
+            .load_scores("old-model", "old instruction")
+            .expect("load older scores without failing");
+        assert!(old_scores.is_empty());
         drop(open);
         let after: Vec<u8> = fs::read(path).expect("read the fixture bytes after opening");
         assert_eq!(before, after);

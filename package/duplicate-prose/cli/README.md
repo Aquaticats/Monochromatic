@@ -158,7 +158,8 @@ How the models and cut-offs were chosen is in
   then scores the ten nearest places in other files with similarity 0.5 or more
   with the three steps of "The method for places".
 - `duplicate-prose check` does the same for the places a change touches and shows them.
-- `duplicate-prose report` prints the groups whose stored `rerank-2.5` average says they state the same idea.
+- `duplicate-prose report` prints the groups whose stored scores pass the three steps of "The method for places",
+  each place with the statement that another place of its group repeats most clearly.
 
 `--estimate` works with `embed`,
 `score` and `check`.
@@ -493,11 +494,13 @@ and the rest is shown:
 in a repository that several people edit there is nearly always a new paragraph without a score.
 It never changes a file and exits with success however many groups it finds.
 
-The deciding score is the averaged `rerank-2.5` score with the `once` instruction.
-A pair is reported from `0.72` up
-(`REPORT_THRESHOLD` in `src/report_settings.rs`,
-from the plan's "Which score decides" section);
-`--from` changes it for one run.
+The deciding score is the people-facing score of the rule result in step 6:
+`1 / (1 + e^-result)`.
+A pair is reported from the shared cut-off up
+(`PLACE_RULE_SHOW_CUTOFF` in `src/place_rule.rs`,
+where result `-0.25` stands for score about `0.4378`);
+`--from` takes a score between `0` and `1` as the report prints it
+and changes the cut-off for one run.
 Two places with the same text in different files are reported with score `1` without asking Voyage.
 A place joins a group only when its pairs with at least half of the places already in the group are reported ones,
 so a chain of neighbouring pairs cannot chain unrelated places into one group.
@@ -532,6 +535,8 @@ The identifier is twelve hexadecimal digits hashed from the group's paths and te
 (`GROUP_ID_HEX_DIGITS` in `src/report_settings.rs`);
 moving a place within its file keeps it dismissed,
 while changing its text or path brings the group back.
+The identifier does not include the shown statement,
+so changing only which statement a place shows keeps the group dismissed.
 Dismissed identifiers that match no group any more are named so the file can be cleaned.
 
 Optional path arguments,
@@ -539,16 +544,27 @@ a file or a folder or several of either,
 limit the report to groups with a place in one of those paths.
 A path outside the checkout or missing stops the run with an error naming it.
 
+The second line counts places and pairs whose answers of any of the three scoring steps are missing,
+and says `places` for them.
 For people the report prints a first line with the group,
 place and file counts and the dismissed group count,
 then each visible group's identifier and score,
-and each place as `path:line` with at most 300 characters of text
+and for each place one line with `path:line` and its innermost heading,
+where the line is that of the paragraph the shown statement stands in.
+A second indented line quotes that place's statement that another place of the group repeats most clearly,
+at most 300 characters
 (`REPORT_PASSAGE_TEXT_CHARS` in `src/report_settings.rs`).
+A place with exactly the text of one printed before it prints `the same text as` with that earlier `path:line` instead.
 By default it prints the twenty highest groups
 (`DEFAULT_REPORT_LIMIT` in `src/report_settings.rs`)
 and then one line saying how many groups remain and how to see them with `--all` or `--limit <n>`.
-`--json` prints the same summary and groups as JSON lines with the whole place texts;
-when groups remain,
+`--json` prints the same summary and groups as JSON lines:
+summary lines say `places` and `placesNotScored`,
+and each place has `path`,
+`line`,
+`titles`,
+`statement` and the whole `text`.
+When groups remain,
 its last line gives the remaining count and options.
 The summary counts the visible groups in the report scope,
 places and distinct files,
@@ -718,14 +734,19 @@ The report tests cover:
   and returns after its text or a path changes;
 - a dismissal without a reason fails,
   and a dismissal matching no group is named;
-- places and pairs without a score are counted and the rest is shown;
-- grouping time grows linearly with the number of pairs;
+- places and pairs without an answer of any of the three steps are counted and the rest is shown;
+- grouping time and one-pass statement score reading grow linearly with their inputs;
 - a text that stands in several files is printed once,
   and its other places name the first one;
-- the default `0.72` cut-off and `--from`;
+- each place shows its innermost heading,
+  the chosen statement and the paragraph line the statement stands in,
+  in plain text and JSON,
+  and changing only the shown statement keeps the group identifier;
+- the shared cut-off as the default `--from`,
+  and `--from` refusing scores outside `0` to `1`;
 - equal texts in different files are reported;
 - plain text cuts long non-ASCII text without breaking a character,
-  and `--json` keeps whole texts.
+  and `--json` keeps whole texts and whole statements.
 
 ## Build and record
 
