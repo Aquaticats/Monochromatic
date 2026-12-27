@@ -1233,6 +1233,7 @@ private fun variableWidthModeSegment(
     shuffleWidth: ShuffleSegmentWidth,
     onSelectMode: (PlaybackMode) -> Unit,
 ) {
+    modeControlSegmentComposeCount += 1
     /** True when this segment is the playback mode in effect. */
     val isSelected: Boolean = mode == selectedMode
     /** Selected segments take the secondary container fill, others stay transparent. */
@@ -1490,6 +1491,12 @@ private enum class ModeControlProbe {
 //   return draw(modeControlLayoutFor(width, oneRow > width, 2 * widestCell + overlap > width));
 // }
 // ```
+/** Number of times the mode control composed; tests compare it with the handful of a settled screen. */
+internal var modeControlComposeCount: Int = 0
+
+/** Number of times one mode segment composed, including hidden arrangement probes. */
+internal var modeControlSegmentComposeCount: Int = 0
+
 /** Chooses the mode-control arrangement from the available width and what each arrangement measures. */
 @Composable
 private fun modeControl(
@@ -1500,6 +1507,7 @@ private fun modeControl(
 ) {
     /** Standard padding that keeps each segment at its minimum horizontal content width. */
     val contentPadding: PaddingValues = SegmentedButtonDefaults.ContentPadding
+    modeControlComposeCount += 1
     SubcomposeLayout(modifier = modifier) { constraints ->
         /** Width the control is given, which its arrangement fills. */
         val widthPx: Int = constraints.maxWidth
