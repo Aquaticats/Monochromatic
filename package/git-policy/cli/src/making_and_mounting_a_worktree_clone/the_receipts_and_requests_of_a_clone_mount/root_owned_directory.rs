@@ -86,7 +86,7 @@ pub(crate) fn make_and_prove(
 ) -> Result<std::fs::File, RootDirectoryRefusal> {
     if let Err(error) = std::fs::create_dir_all(path) {
         return Err(RootDirectoryRefusal::Open {
-            reason: error.to_string(),
+            reason: format!("create {}: {error}", path.display()),
         });
     }
     let text: CString = match CString::new(path.as_os_str().as_encoded_bytes()) {

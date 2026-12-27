@@ -69,6 +69,10 @@ pub(crate) struct OriginSnapshotMountPlaces {
     pub(crate) root_owner: u32,
     /// The receipts folder.
     pub(crate) receipts: ReceiptsFolder,
+    /// The clone mount results folder that already stands and may be written,
+    /// where a refusal is filed under an origin-snapshot name when the origin snapshot
+    /// results folder cannot be made.
+    pub(crate) fallback_receipts: ReceiptsFolder,
 }
 
 impl OriginSnapshotMountPlaces {
@@ -78,6 +82,7 @@ impl OriginSnapshotMountPlaces {
             base: PathBuf::from(ORIGIN_SNAPSHOT_MOUNTS_FOLDER),
             root_owner: 0,
             receipts: ReceiptsFolder::at(PathBuf::from(ORIGIN_SNAPSHOT_RECEIPTS_FOLDER), 0),
+            fallback_receipts: ReceiptsFolder::live(),
         };
     }
 
@@ -87,11 +92,13 @@ impl OriginSnapshotMountPlaces {
         base: PathBuf,
         root_owner: u32,
         receipts: ReceiptsFolder,
+        fallback_receipts: ReceiptsFolder,
     ) -> Self {
         return OriginSnapshotMountPlaces {
             base,
             root_owner,
             receipts,
+            fallback_receipts,
         };
     }
 
