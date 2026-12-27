@@ -22,6 +22,7 @@ use super::{
     replaced_answers,
     untracked_paths_queries,
     with_ancestors,
+    without_stale_untracked_folders,
 };
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::{
     byte_argument,
@@ -471,4 +472,45 @@ fn the_question_names_every_directory_the_tree_needs() {
         )
         .is_empty()
     );
+}
+
+/// What:
+///  Only `?? <folder>/` entries can be stale,
+///  and one `ls-files` question keeps those that still hold a file.
+/// Why:
+///  A real tracked change or untracked file must keep its refusal;
+///  a folder entry with no live file behind it is dropped;
+///  a failed question keeps the first answer unchanged.
+#[test]
+fn a_stale_folder_entry_is_dropped_and_a_real_file_keeps_its_answer() {
+    let listing = b"?? pkg/b/\n M tracked.txt\n";
+    let cleaned = without_stale_untracked_folders(listing, false, |arguments| {
+        assert_eq!(
+            arguments,
+            os_arguments(&[
+                "--no-optional-locks",
+                "--no-literal-pathspecs",
+                "ls-files",
+                "--others",
+                "--exclude-standard",
+                "-z",
+                "--full-name",
+                "--",
+                ":(top,literal)pkg/b"
+            ])
+        );
+        return Some(Vec::new());
+    });
+    assert_eq!(cleaned, b" M tracked.txt\n");
+    let with_file = b"?? pkg/b/\n";
+    let kept = without_stale_untracked_folders(with_file, false, |_| {
+        return Some(vec![b"pkg/b/new.txt".to_vec()]);
+    });
+    assert_eq!(kept, b"?? pkg/b/\n");
+    let failed = without_stale_untracked_folders(listing, false, |_| return None);
+    assert_eq!(failed, listing);
+    let no_folders = b"?? plain.txt\n";
+    let untouched =
+        without_stale_untracked_folders(no_folders, false, |_| panic!("no question is asked"));
+    assert_eq!(untouched, no_folders);
 }

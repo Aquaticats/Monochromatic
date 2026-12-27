@@ -33349,3 +33349,39 @@ Before release readiness:
 
 The crate is published to crates.io by `.github/workflows/cargo-publish.yml`;
 no step uploads to npm.
+
+
+### A stale untracked cache never decides a refusal or a keeping
+
+Git's untracked cache can keep a folder listed as `?? pkg/b/` after its last
+non-ignored file was deleted while ignored files remain.
+A status answer that
+would refuse or keep is cleaned by one shared function:
+it takes only the
+entries `?? <folder>/` ending in a slash,
+asks one
+`git ls-files --others --exclude-standard -z --` with literal pathspecs over
+those folders,
+and drops the folders holding no real untracked file.
+No folder
+entry costs no second question,
+and a question that fails keeps the first
+answer.
+This covers the removal of a worktree and its resume
+(`reported_outside`),
+the copy of an add (`changed_paths`) and the dirty check
+policy (`worktree_dirty`).
+A real new file in that folder still refuses and
+keeps.
+A merge asks with `--untracked-files=all`,
+which cannot meet the stale
+line,
+so no second look is taken there.
+The service's real
+`git worktree remove` runs as before and retries with
+`GIT_DISABLE_UNTRACKED_CACHE=1` only when Git refused because of modified or
+untracked files and the shared function finds only stale folders were listed.
+The sweep's own cleanliness scan uses `ls-files --others --exclude-standard`
+and an ignored-directory listing,
+neither of which met the stale line;
+`doctor` asks no status and does not meet it either.

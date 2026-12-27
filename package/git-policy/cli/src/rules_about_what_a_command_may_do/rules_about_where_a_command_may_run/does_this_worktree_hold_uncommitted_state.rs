@@ -492,6 +492,96 @@ pub fn index_file_is_absent(
     };
 }
 
+/// What:
+///  The status listing with stale `?? <folder>/` entries dropped.
+///  `nul_separated` says whether the listing uses `-z` separators.
+///  `ask` runs one `ls-files --others --exclude-standard -z` argument list
+///  and answers the paths it printed,
+///  or nothing when the question failed.
+/// Why:
+///  Git's untracked cache can keep a folder listed as untracked after its last
+///  non-ignored file was deleted while ignored files remain.
+///  Only those folder
+///  entries can be stale:
+///  a real untracked file is listed individually.
+///  One
+///  question over the listed folders tells which still hold a new file;
+///  the
+///  others are dropped.
+///  A folder entry-free answer and a failed question keep
+///  the first answer,
+///  so a refusal is never weakened.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const cleaned = withoutStaleUntrackedFolders(listing, true, ask);
+/// ```
+pub fn without_stale_untracked_folders<Ask>(
+    listing: &[u8],
+    nul_separated: bool,
+    mut ask: Ask,
+) -> Vec<u8>
+where
+    Ask: FnMut(&[OsString]) -> Option<Vec<Vec<u8>>>,
+{
+    let separator: u8 = if nul_separated { 0 } else { b'\n' };
+    let mut stale_candidates: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
+    for entry in listing.split(|byte| return *byte == separator) {
+        if entry.len() >= 5
+            && entry.get(..3) == Some(b"?? ".as_slice())
+            && entry.last() == Some(&b'/')
+        {
+            stale_candidates.push(entry[3..entry.len() - 1].to_vec());
+        }
+    }
+    if stale_candidates.is_empty() {
+        return listing.to_vec();
+    }
+    let mut live: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
+    for query in untracked_paths_queries(&[], stale_candidates.as_slice()) {
+        let Some(paths) = ask(query.as_slice()) else {
+            return listing.to_vec();
+        };
+        live.extend(paths);
+    }
+    let mut stale: Vec<Vec<u8>> = Vec::<Vec<u8>>::new();
+    for folder in &stale_candidates {
+        let holds_a_file: bool = live.iter().any(|path| {
+            return path.starts_with(folder.as_slice())
+                && (path.len() == folder.len() || path.get(folder.len()) == Some(&b'/'));
+        });
+        if !holds_a_file && !stale.contains(folder) {
+            stale.push(folder.clone());
+        }
+    }
+    if stale.is_empty() {
+        return listing.to_vec();
+    }
+    let mut kept: Vec<&[u8]> = Vec::<&[u8]>::new();
+    for entry in listing.split(|byte| return *byte == separator) {
+        let is_stale: bool = entry.len() >= 5
+            && entry.get(..3) == Some(b"?? ".as_slice())
+            && entry.last() == Some(&b'/')
+            && stale
+                .iter()
+                .any(|folder| return &entry[3..entry.len() - 1] == folder.as_slice());
+        if !entry.is_empty() && !is_stale {
+            kept.push(entry);
+        }
+    }
+    let mut answer: Vec<u8> = Vec::<u8>::new();
+    for (index, entry) in kept.iter().enumerate() {
+        if index > 0 {
+            answer.push(separator);
+        }
+        answer.extend_from_slice(entry);
+    }
+    if listing.last() == Some(&separator) && !kept.is_empty() {
+        answer.push(separator);
+    }
+    return answer;
+}
+
 /// Arguments of each scope and the reading of a successful,
 /// empty,
 /// non-empty and failed status.
