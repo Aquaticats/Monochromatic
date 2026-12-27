@@ -4244,8 +4244,10 @@ measured 2026-11-10 on this machine:
   and 193 s,
   6 s and 1,944 s in the one before it.
 
-A pass over the profile directories is therefore about ten hours today,
-so no bound a person would accept makes one run cover it.
+A pass over the profile directories is therefore about ten hours today when every one is read,
+so no bound a person would accept makes one run cover it;
+the memory filter of the units step skips every profile directory whose key and due time say its answer cannot differ,
+and reads all of them again after `FULL_PASS_INTERVAL_SECONDS` (six hours) or when room is short or the pins changed.
 
 
 `RUN_DEADLINE_SECONDS` is 5 h (`src/lean_policy.rs`),

@@ -323,7 +323,7 @@ pub fn sweep_and_cap_with(
     let verb: &str = if dry_run { "would remove" } else { "removed" };
     let mut lines: Vec<String> = vec![
         format!(
-            "older-compiler sweep: {judged} of {} profile directories read ({remembered} unchanged from memory); {verb} {sweep_units} units and {sweep_incremental} incremental directories ({})",
+            "older-compiler sweep: {judged} of {} profile directories read; {verb} {sweep_units} units and {sweep_incremental} incremental directories ({}); {remembered} unchanged from memory",
             profiles.len(),
             gib(sweep_bytes)
         ),
