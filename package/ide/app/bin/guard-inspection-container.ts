@@ -8,7 +8,8 @@ import {
   cp,
   mkdir,
   realpath,
-  stat
+  stat,
+  writeFile
 } from 'node:fs/promises';
 import {
   join,
@@ -16,6 +17,7 @@ import {
   sep
 } from 'node:path';
 import { pathDependencyVolumeArguments } from '../../../container-limit/core/src/crate-path-dependency-mounts.ts';
+import { spawnProcess } from './async-child-process.ts';
 import { pathExists } from './async-file-system.ts';
 import type { BoundedContainerLimits } from './run-bounded.ts';
 import { gpuArguments } from './gpu-arguments.ts';
@@ -35,6 +37,16 @@ const HARDWARE_RENDER_NODE = '/dev/dri/renderD128';
  The cache folder the default cache uses under the package's `target` folder.
  */
 const DEFAULT_CACHE_FOLDER = 'guard-inspection-cache';
+
+/**
+ Bytes of one kibibyte.
+ */
+const BYTES_PER_KIBIBYTE = 1_024;
+
+/**
+ Bytes of the scripted-server build log kept for a failed build.
+ */
+const SERVER_BUILD_LOG_MAX_BYTES = 16 * BYTES_PER_KIBIBYTE * BYTES_PER_KIBIBYTE;
 
 /**
  Which driver a guard inspection renders through.
@@ -254,6 +266,63 @@ export function guardPodmanArguments({
     image,
     ...command,
   ];
+}
+
+/**
+ The cargo command that builds the scripted language server the native window tests start from beside their test binary.
+
+ @returns program and arguments that run in a container's `/work` directory
+
+ @internal
+ */
+export function guardScriptedServerBuildCommand(): readonly string[] {
+  return [
+    'cargo',
+    'build',
+    '--offline',
+    '--bin',
+    'ide-scripted-lsp',
+  ];
+}
+
+/**
+ Build the scripted language server in one guard container and write its log into the artifact folder.
+ Why: the native window tests start the server from beside the test binary, and no case's cargo command
+ builds it, so a machine whose cache holds no integration test build yet failed every language window test.
+
+ @param input - artifact folder for the log and podman arguments of the build container
+
+ @throws when the build exits nonzero; the message names the artifact folder holding its log
+
+ @internal
+ */
+export async function buildGuardScriptedServer({
+  artifact,
+  arguments: podmanArguments
+}: {
+  readonly artifact: string;
+  readonly arguments: readonly string[];
+}): Promise< void > {
+  /**
+   The finished build container.
+   */
+  const build = await spawnProcess({
+    program: 'podman',
+    args: podmanArguments,
+    options: {
+      encoding: 'utf8',
+      maxBuffer: SERVER_BUILD_LOG_MAX_BYTES,
+    }
+  });
+  await writeFile(
+    join(
+      artifact,
+      'scripted-server-build.log'
+    ),
+    (build.stdout ?? '') + (build.stderr ?? '')
+  );
+  if (build.error) throw build.error;
+  if (build.status !== 0) throw new Error(`Cannot build the scripted server; inspect ${  artifact}`);
 }
 
 /**
