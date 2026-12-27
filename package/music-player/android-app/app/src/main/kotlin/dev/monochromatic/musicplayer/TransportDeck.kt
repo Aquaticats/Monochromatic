@@ -33,6 +33,7 @@ import dev.monochromatic.musicplayer.core.TabletopRowHop
 // ```ts
 // import { verticalScroll } from "compose/foundation";
 // ```
+import android.util.Log
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -1234,6 +1235,9 @@ private fun variableWidthModeSegment(
     onSelectMode: (PlaybackMode) -> Unit,
 ) {
     modeControlSegmentComposeCount += 1
+    if (modeControlSegmentComposeCount % 100 == 0) {
+        Log.d("DeckProbe", "modeControl body=$modeControlComposeCount segments=$modeControlSegmentComposeCount")
+    }
     /** True when this segment is the playback mode in effect. */
     val isSelected: Boolean = mode == selectedMode
     /** Selected segments take the secondary container fill, others stay transparent. */
@@ -1508,6 +1512,9 @@ private fun modeControl(
     /** Standard padding that keeps each segment at its minimum horizontal content width. */
     val contentPadding: PaddingValues = SegmentedButtonDefaults.ContentPadding
     modeControlComposeCount += 1
+    if (modeControlComposeCount % 100 == 0) {
+        Log.d("DeckProbe", "modeControl body=$modeControlComposeCount segments=$modeControlSegmentComposeCount")
+    }
     SubcomposeLayout(modifier = modifier) { constraints ->
         /** Width the control is given, which its arrangement fills. */
         val widthPx: Int = constraints.maxWidth
