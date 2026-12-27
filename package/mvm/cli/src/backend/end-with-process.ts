@@ -132,6 +132,11 @@ export function endWithProcessArgOfCreate(args: {
    Checked process number.
    */
   const pid = wholePositiveProcessNumber(args.endWithProcess,);
+  if (args.from !== undefined) {
+    throw new Error(
+      `--end-with-process ends a machine with a process, and --from clones ${args.from} into a machine of its own: drop --end-with-process, or create a fresh machine to end with this process; nothing was created`,
+    );
+  }
   return { endWithProcess: pid, };
 }
 
@@ -164,6 +169,12 @@ export function refusingEndWithProcessOnBackend({
   return {
     ...backend,
     create: async function createUnlessEndWithProcess(args,): ReturnType<Backend['create']> {
+      if (args.endWithProcess !== undefined) {
+        wholePositiveProcessNumber(args.endWithProcess,);
+        throw new Error(
+          `--end-with-process needs a provider record and a sweep that ends a machine after its process, and the ${kind} backend keeps neither, so nothing was created: drop --end-with-process`,
+        );
+      }
       return await backend.create(args,);
     },
   };
@@ -222,11 +233,13 @@ export function processOwnedBackend({
         providerName: `${VM_PREFIX}${args.name}`,
         state: 'creating',
       },);
+      await records.writeCreating(creating,);
+      // A failed create may have left a machine behind, so the record stays for
+      // the sweep of a later command of this provider.
       /**
        What the provider create answered.
        */
       const created = await backend.create(args,);
-      await records.writeCreating(creating,);
       /**
        The record marked ready with what the provider reported.
        */
@@ -247,7 +260,7 @@ export function processOwnedBackend({
        Record of the machine the destroy just ended, when one stands.
        */
       const existing = await records.read(target.word,);
-      if (existing === NO_PROVIDER_RECORD)
+      if ((existing !== NO_PROVIDER_RECORD) && (existing.provider === kind))
         await records.remove(target.word,);
     },
   };

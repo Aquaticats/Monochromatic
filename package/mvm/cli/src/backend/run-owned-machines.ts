@@ -269,7 +269,7 @@ export async function sweepEndedRunMachines({
   const state = { hasEndedOwner: false, };
   for (const record of onThisComputer) {
     // oxlint-disable-next-line no-await-in-loop -- check owners before any provider is asked
-    if (!(await records.ownerIsAlive(record,)))
+    if (await records.ownerIsAlive(record,))
       continue;
     state.hasEndedOwner = true;
     break;
@@ -385,7 +385,7 @@ export async function workOnEndedRunMachines({
   const state = { hasEndedOwner: false, };
   for (const record of onThisComputer) {
     // oxlint-disable-next-line no-await-in-loop -- check owners before any provider is asked
-    if (!(await records.ownerIsAlive(record,)))
+    if (await records.ownerIsAlive(record,))
       continue;
     state.hasEndedOwner = true;
     break;
@@ -442,7 +442,7 @@ export async function workOnEndedRunMachines({
   const { machines, } = listing;
   for (const record of onThisComputer) {
     // oxlint-disable-next-line no-await-in-loop -- one machine at a time, each confirmed gone
-    if (!(await records.ownerIsAlive(record,)))
+    if (await records.ownerIsAlive(record,))
       continue;
     /**
      Whether a row of the provider's listing still names the machine.
