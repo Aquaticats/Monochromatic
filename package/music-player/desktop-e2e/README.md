@@ -25,6 +25,14 @@ or in the directory named by `--app-dir`:
 node package/music-player/desktop-e2e/src/cli.ts --app-dir package/music-player/desktop-app
 ```
 
+`--program` names the program itself,
+for bytes unpacked from a packed release file rather than a build under the app directory:
+
+```sh
+# shell, from the repository root
+node package/music-player/desktop-e2e/src/cli.ts --program /tmp/unpacked/music-player-0.2.0-linux-x64/bin/music-player
+```
+
 The run is headless:
 the compositor renders without any display,
 so nothing appears on the desktop.
@@ -47,7 +55,8 @@ it refuses to start while another run of this suite is active.
 
 - With `--visible` only,
   a graphical session (`WAYLAND_DISPLAY`) for the nested compositor to open its window in.
-  A headless run needs no display and a GPU render node (see "Headless by default").
+  A headless run needs no display and a GPU render node,
+  or `E2E_GPU=software` (see "Headless by default").
 - PipeWire with `pw-dump` and `pactl`,
    a systemd user session with `systemd-run` and `systemctl`,
    `pgrep`,
@@ -57,6 +66,56 @@ it refuses to start while another run of this suite is active.
    and an ordinary user for the read-only folder checks:
    as root those two checks are skipped,
    because root can write into a folder whose bits forbid writes.
+
+### On a GitHub runner
+
+The release job `desktop-e2e` runs the suite on `ubuntu-24.04` as the runner's ordinary user,
+against the Linux x64 program unpacked from the packed release file that job built.
+`package/monorepo-task/core-exec/src/music-player-desktop-e2e-job.ts` makes what it needs there:
+
+- Ubuntu packages the suite reads:
+  PipeWire,
+  its Pulse bridge and WirePlumber,
+  the PipeWire,
+  ALSA,
+  Wayland,
+  xkbcommon,
+  Fontconfig,
+  FreeType,
+  EGL and GL libraries,
+  `dbus` and `dbus-user-session`,
+  `fonts-noto-cjk`,
+  `imagemagick`,
+  `tesseract-ocr`,
+  `wl-clipboard`,
+  `procps`,
+  `ffmpeg`,
+  `zenity` and `xdg-user-dirs`.
+  Ubuntu's ImageMagick package ships `convert` and `identify` without `magick`,
+  so the job puts a `magick` wrapper first on the suite's `PATH`.
+- A systemd user session:
+  GitHub's Ubuntu runner starts a job with no logind session,
+  so the step enables linger for its own user and waits for `/run/user/<uid>/bus`,
+  then probes `systemd-run --user`.
+- The nested compositor `monochromatic-nested-wayland-session`,
+  downloaded from its `cargo:monochromatic-nested-wayland-session` row of `chromapm.lock.json`:
+  the row gives the version,
+  address and SHA-256,
+  which are checked;
+  no version is typed in the job.
+- PipeWire with a null sink that is made the default,
+  whose presence is read back from `pactl list short sinks`.
+- Software rendering:
+  the suite runs with `E2E_GPU=software`,
+  because a GitHub runner has no render node the suite may use.
+
+Anything that does not come up ends the step red with a `SETUP FAILED:` line,
+never as a skipped suite.
+The full suite took 298 s (4 min 58 s) on a rented machine (152 passed,
+0 failed,
+1 not injectable);
+the measured minutes and the trial runs are in
+[the release decision](../../../doc/decision/music-player-release-runs-the-desktop-app-through-its-checks.md).
 - The nested compositor `monochromatic-nested-wayland-session`,
   installed by `pants --no-pantsd run //:chromapm.install` (`cargo:monochromatic-nested-wayland-session` in `chromapm.lock.json`),
   or any executable named by `E2E_COMPOSITOR`.
@@ -325,6 +384,7 @@ nothing repeats a storage to show their spread.
 
 - `src/cli.ts` is the command:
   it reads `--app-dir`,
+  `--program`,
   `--visible` and the environment,
   runs the suite,
   and fails the command when checks fail.
@@ -453,7 +513,8 @@ nothing repeats a storage to show their spread.
    Run as root,
    both checks are skipped with the reason that root can write into a read-only folder,
    so they need an ordinary user.
-  Step 6 kills the app with SIGKILL while it measures a 2,000-track hard-linked library:
+  Step 6 kills the app with SIGKILL while it measures a hard-linked library large enough
+   that the measuring outlasts the first write of the levels:
    it waits until the facts file holds a measured level,
    with a bound only against a hang,
    and kills then,

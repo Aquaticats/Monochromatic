@@ -376,10 +376,9 @@ Red there was `picture_room_tests::a_film_stops_at_its_stretch`,
 and the test was at fault:
 the whole fixture was read before its header lowered the room to the film's stretch.
 It decides by state since f58f99bf0e2 (2026-12-27T10:26-05:00).
-That mend has run on x86_64,
-Windows,
-macOS and Android,
-and not yet on ARM64 Linux.
+With it both legs passed whole in dry run [52131326378](https://github.com/Aquaticats/Monochromatic/actions/runs/52131326378):
+2,620 desktop tests on ARM64 in 22 min 24 s,
+and x64 in 22 min 36 s.
 An alpha does not run these legs.
 
 ## What the push checks pass, and what nobody runs

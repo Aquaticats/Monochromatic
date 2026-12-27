@@ -17,8 +17,11 @@
 
 import {
   desktopHosts,
+  desktopLegs,
   type DesktopHost,
+  type DesktopLeg,
   embedsDesktopNotices,
+  LINUX_X64_PLATFORM_ID,
   PLATFORMS,
   type Platform,
   platformsOf,
@@ -291,6 +294,10 @@ export type ReleasePlan = {
    */
   readonly matrices: {
     readonly desktop: readonly MatrixLeg[];
+    /**
+     The Linux x64 glibc leg of the job of its own, which the desktop end-to-end job waits for alone.
+     */
+    readonly linuxX64: DesktopLeg;
   };
   /**
    Whether each job runs, which is the `if` condition of every job this selection decides.
@@ -515,6 +522,12 @@ export function decide(
    The platforms this run builds, as records.
    */
   const chosen = platformsOf(selected,);
+  /**
+   The Linux x64 glibc leg from the platform table.
+   */
+  const [linuxX64Leg,] = desktopLegs(platformsOf([LINUX_X64_PLATFORM_ID,],),);
+  if (linuxX64Leg === undefined)
+    throw new Error('the platform table holds no linux-x64 leg for the desktop end-to-end job.',);
   return {
     version,
     dryRun,
@@ -529,6 +542,7 @@ export function decide(
     unclaimed: changedPaths.filter(unclaimedPath,),
     matrices: {
       desktop: legsOrPlaceholder(desktopHosts(chosen,),),
+      linuxX64: linuxX64Leg,
     },
     jobs: Object.fromEntries(RELEASE_JOBS.map(function runsOf(job: ReleaseJob,) {
       return [

@@ -17,24 +17,13 @@ import { readFile, } from 'node:fs/promises';
 import {
   chordKeys,
   focusIs,
+  tapKey,
 } from './actions.ts';
-import { keyStateLine, } from './conditions.ts';
-import { CheckFailureError, } from './errors.ts';
 import { numbersBelow, } from './numbers-below.ts';
 import { pollUntilDeadline, } from './poll.ts';
 import { press, } from './press.ts';
 import type { Session, } from './session.ts';
 import { stateJsonOf, } from './ui-state.ts';
-
-/**
- How long one key that may change nothing waits for a state line.
- */
-const TOLERANT_STEP_MS = 400;
-
-/**
- Largest track list the session walks when reading row titles.
- */
-const MAX_LISTED_TRACKS = 64;
 
 /**
  Pause between two reads of the trace or the log while waiting, in milliseconds.
@@ -76,14 +65,45 @@ export async function measuredTrackCount(session: Session,): Promise<number> {
 }
 
 /**
- Reads the titles of the track list on screen by focusing the list and stepping the ring down its rows.
- 
+ Reads how many rows the track list has now, from the line the app writes each time it lays the list out.
+
+ @param session - running session
+
+ @returns number of rows of the newest layout, zero before the first one
+
+ @example
+ ```ts
+ await shownTrackRows(session);
+ ```
+ */
+export async function shownTrackRows(session: Session,): Promise<number> {
+  /**
+   Newest layout line of the log.
+   */
+  const newest = (await session.lines()).findLast(function saysTheLayout(line,): boolean {
+    return line.includes('the track layout was published',);
+  },);
+  /**
+   Rows field of that line.
+   */
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- Short fixed count pattern over one bounded log line.
+  const matched = /\brows=(\d+)/u.exec(newest ?? '',);
+  return Number(matched?.[1] ?? 0,);
+}
+
+/**
+ Reads the titles of the track list on screen by focusing the list and stepping the ring down to its last row.
+
+ The app writes two lines for one Down key: first that a key came, with the ring still on the old row, then the ring on
+ the new one. So each step waits for the row it wants and not for any line, and the number of rows says where the list
+ ends.
+
  @param session - running session on the player page
- 
+
  @returns the row titles in screen order
- 
- @throws CheckFailureError when the track list does not take the keyboard
- 
+
+ @throws CheckFailureError when the track list does not take the keyboard, or the ring does not reach a row
+
  @example
  ```ts
  const titles = await visibleTrackTitles(session);
@@ -100,55 +120,30 @@ export async function visibleTrackTitles(session: Session,): Promise<readonly st
     what: 'the track list',
   },);
   /**
-   Sends one key and returns the state line the key itself caused, or the latest state when the key wrote none.
-   
-   @param key - compositor key name
-   
-   @returns the state after the key
-   */
-  async function stateAfterKey(key: string,): Promise<Awaited<ReturnType<Session['last']>>> {
-    /**
-     Sequence number before the key, so an old state cannot count as its effect.
-     */
-    const after = await session.seq();
-    await session.tap(key,);
-    try {
-      return await session.waitState({
-        after,
-        predicate: keyStateLine,
-        what: `the state line of ${key}`,
-        timeoutMs: TOLERANT_STEP_MS,
-      },);
-    }
-    catch (error: unknown) {
-      if (error instanceof CheckFailureError)
-        return await session.last();
-      throw error;
-    }
-  }
-  /**
-   State with the ring on the first row after Home.
-   */
-  const first = await stateAfterKey('home',);
-  /**
    Titles collected so far.
    */
   const titles: string[] = [];
-  if (first.ring_track_title !== '')
-    titles.push(first.ring_track_title,);
-  for (const _step of numbersBelow(MAX_LISTED_TRACKS,)) {
+  for (const row of numbersBelow(await shownTrackRows(session,),)) {
     /**
-     State after stepping the ring down one row.
+     State before this step. The ring can stand on the first row already, and then Home writes no line.
      */
-    // oxlint-disable-next-line eslint/no-await-in-loop -- Each Down press depends on the row the previous one reached.
-    const next = await stateAfterKey('down',);
+    // oxlint-disable-next-line eslint/no-await-in-loop -- Each step depends on the row the previous one reached.
+    const before = await session.last();
     /**
-     Title now under the ring.
+     State with the ring on this row.
      */
-    const title = next.ring_track_title;
-    if ((title === '') || titles.includes(title,))
-      break;
-    titles.push(title,);
+    const reached = before.ring_track === row
+      ? before
+      // oxlint-disable-next-line eslint/no-await-in-loop -- Each step depends on the row the previous one reached.
+      : await press({
+        session,
+        act: tapKey(row === 0 ? 'home' : 'down',),
+        until: function ringIsOnTheRow(state,): boolean {
+          return state.ring_track === row;
+        },
+        what: `the ring on row ${row} of the track list`,
+      },);
+    titles.push(reached.ring_track_title,);
   }
   return titles;
 }

@@ -23,6 +23,7 @@ import {
 import { readClipboard, } from './clipboard.ts';
 import {
   isMenuClosed,
+  menuHasFirstRow,
   ringIsOnTrashFile,
 } from './conditions.ts';
 import type { RunContext, } from './context.ts';
@@ -36,10 +37,7 @@ import {
 } from './press.ts';
 import type { Session, } from './session.ts';
 import { EFFECT_SETTLE_MS, } from './timing.ts';
-import {
-  indexText,
-  type UiState,
-} from './ui-state.ts';
+import { indexText, } from './ui-state.ts';
 
 /**
  How many times the file manager stub's record is read.
@@ -50,22 +48,6 @@ const RECORD_LOOKS = 20;
  Pause between two reads of the record.
  */
 const RECORD_PAUSE_MS = 200;
-
-/**
- Condition: the track menu is open with its first row highlighted, as the keyboard opens it.
- 
- @param state - a state of the app
- 
- @returns whether the menu is open and its ring is on the first row
- 
- @example
- ```ts
- menuHasFirstRow(state,);
- ```
- */
-function menuHasFirstRow(state: UiState,): boolean {
-  return state.menu_open && (state.menu_ring === 0);
-}
 
 /**
  Records the copy, file-manager and menu-key checks of the wide session, with the ring in the last folder.

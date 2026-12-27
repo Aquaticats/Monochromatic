@@ -57,10 +57,18 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 name = "monochromatic-putting-a-hook-into-every-shell"
 version = "0.1.0-alpha.1"
 dependencies = [
+ "monochromatic-time-growth-with-input-size",
  "rustix",
  "tempfile",
  "windows",
  "zeroize",
+]
+
+[[package]]
+name = "monochromatic-time-growth-with-input-size"
+version = "0.1.0"
+dependencies = [
+ "rustix",
 ]
 
 [[package]]
