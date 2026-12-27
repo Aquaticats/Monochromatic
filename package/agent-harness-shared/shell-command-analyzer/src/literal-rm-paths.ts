@@ -32,7 +32,10 @@ import {
   type SourceRead,
 } from './deletion-source-read.ts';
 import { readOneSource, } from './literal-rm-command-reads.ts';
+import { fishScriptDeletionFindings, } from './literal-rm-paths-in-fish-script.ts';
+import { powerShellScriptDeletionFindings, } from './literal-rm-paths-in-powershell-script.ts';
 import type { LiteralRmPathFinding, } from './literal-rm-path-finding.ts';
+import { shellScriptLanguageOf, } from './shell-script-language.ts';
 
 //region Source walks
 
@@ -147,6 +150,27 @@ function findLiteralRmPathsInScriptFile({
   readonly source: string;
   readonly homeFolder?: string;
 },): readonly LiteralRmPathFinding[] {
+  /**
+   Shell language the file's ending or first line names.
+   */
+  const language = shellScriptLanguageOf({
+    path,
+    text: source,
+  },);
+  if (language === 'fish') {
+    return fishScriptDeletionFindings({
+      path,
+      source,
+      homeFolder,
+    },);
+  }
+  if (language === 'powershell') {
+    return powerShellScriptDeletionFindings({
+      path,
+      source,
+      homeFolder,
+    },);
+  }
   return readSources([{
     source,
     file: path,

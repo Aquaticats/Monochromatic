@@ -148,7 +148,8 @@ secret init
 ```
 
 It shows fish,
-bash and zsh,
+bash,
+zsh and PowerShell 7,
 if they are on your computer,
 and you tick the ones that should have stand-ins in every new terminal.
 All of them are ticked at first,
@@ -158,7 +159,7 @@ The installation shows the same list.
 A tick adds one line at the end of the file that the shell reads,
 and taking the tick away removes it again.
 To see that line,
-type `secret init fish`.
+type `secret init fish` or `secret init pwsh`.
 `secret init --every-shell` puts the line into every shell without a question,
 for scripts and agents,
 and `secret init --no-shell` takes every line out again.
@@ -169,7 +170,7 @@ and `secret init --no-shell` takes every line out again.
 - A rule with `inFolders` counts in these folders and in everything inside them.
   Its variables are there after `cd` into one,
   and gone after `cd` out of it.
-  In bash that counts from the next prompt,
+  In bash and PowerShell that counts from the next command,
   and not yet in `cd project && program`.
 - A program that needs `secret run` is typed as usual too,
   if its rule names one path.
@@ -209,6 +210,14 @@ end
 ```sh
 # ~/.bashrc, at the end
 PS1='${SECRET_SHELL:+(secret) }'"$PS1"
+```
+
+```powershell
+# $PROFILE, at the end
+if ($env:SECRET_SHELL) {
+    $global:__own_prompt = $function:prompt
+    function prompt { '(secret) ' + (& $global:__own_prompt) }
+}
 ```
 
 ## Rules
@@ -359,6 +368,12 @@ and it closes when the container ends.
 It uses the names and hosts files of the container and leaves no file of its own.
 A container with a network of its own has a folder of certificates for itself,
 and that folder is removed when the container ends.
+No two containers share a folder:
+a name that is already taken is passed over for the next free one.
+If a container never starts,
+or its door is killed,
+its folder stays until the next container is prepared;
+that preparation removes folders older than an hour that no door holds.
 A container on the host's network mounts the installed certificate folder instead.
 When the terminal with stand-ins ends while a container still runs,
 the stand-in in it is no longer worth anything:

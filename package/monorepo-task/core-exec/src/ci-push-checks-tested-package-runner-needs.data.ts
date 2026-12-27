@@ -78,6 +78,15 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests wrap a caption document with monochromatic-lint',
   },
   {
+    folder: 'package/pi-plugin/bash-poke',
+    needs: [
+      'apt:fish',
+      'apt:zsh',
+      'tool:pwsh',
+    ],
+    reason: 'its tests start bash, fish, zsh and pwsh',
+  },
+  {
     folder: 'package/plasma/systemtray-two-rows',
     needs: [
       'apt:qml-qt6',
@@ -94,11 +103,14 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'user-namespaces',
       'system-node',
       'image:docker.io/library/node:26-slim',
+      'apt:fish',
+      'apt:zsh',
       'tool:age',
+      'tool:pwsh',
       'tool:sops',
       'env:PI_SUBAGENT_GIT_WRAPPER_ABSENT_ACKNOWLEDGED=1',
     ],
-    reason: 'its tests ask the user manager about the units and scopes a run starts, give a run a mount namespace of its own, start stand-ins with `#!/usr/bin/env node` under a PATH of the system folders, start a container of an image no test pulls, and its test target runs age and sops; one test of one file needs this repository\'s git wrapper as the git on PATH, which a hosted runner\'s is not, and the variable states that, so that the test is skipped and counted as skipped',
+    reason: 'its tests ask the user manager about the units and scopes a run starts, give a run a mount namespace of its own, start stand-ins with `#!/usr/bin/env node` under a PATH of the system folders, start a container of an image no test pulls, start fish, zsh and pwsh to check start-file values, and its test target runs age and sops; one test of one file needs this repository\'s git wrapper as the git on PATH, which a hosted runner\'s is not, and the variable states that, so that the test is skipped and counted as skipped',
   },
   {
     folder: 'package/pnpm-override/shim-proper-lockfile',

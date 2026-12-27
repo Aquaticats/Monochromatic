@@ -109,7 +109,7 @@ use crate::speaking_with_the_service::questions_and_answers::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Shell = 'fish' | 'bash' | 'zsh';
+/// type Shell = 'fish' | 'bash' | 'zsh' | 'pwsh';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
 pub enum Shell {
@@ -119,6 +119,8 @@ pub enum Shell {
     Bash,
     /// <https://www.zsh.org>
     Zsh,
+    /// <https://github.com/PowerShell/PowerShell>
+    Pwsh,
 }
 
 /// What:
@@ -133,7 +135,7 @@ pub enum Shell {
 impl Shell {
     /// All of them,
     /// in the order in which they are offered.
-    pub const ALL: [Shell; 3] = [Shell::Fish, Shell::Bash, Shell::Zsh];
+    pub const ALL: [Shell; 4] = [Shell::Fish, Shell::Bash, Shell::Zsh, Shell::Pwsh];
 
     /// The name of its program.
     pub fn name(self) -> &'static str {
@@ -141,6 +143,7 @@ impl Shell {
             Shell::Fish => "fish",
             Shell::Bash => "bash",
             Shell::Zsh => "zsh",
+            Shell::Pwsh => "pwsh",
         };
     }
 
@@ -159,6 +162,7 @@ impl Shell {
             Shell::Fish => include_str!("texts/for_fish.fish"),
             Shell::Bash => include_str!("texts/for_bash.bash"),
             Shell::Zsh => include_str!("texts/for_zsh.zsh"),
+            Shell::Pwsh => include_str!("texts/for_pwsh.ps1"),
         };
     }
 }
@@ -199,10 +203,12 @@ pub fn script_for(
         ));
     }
     if shell != Shell::Fish {
-        script.push_str(&format!(
-            "__secret_commands={}\n",
-            quoted(shell, &names.join(" "))
-        ));
+        // PowerShell reads a variable only with a dollar sign in front of its name.
+        let variable: &str = match shell {
+            Shell::Pwsh => "$global:__secret_commands",
+            Shell::Fish | Shell::Bash | Shell::Zsh => "__secret_commands",
+        };
+        script.push_str(&format!("{variable}={}\n", quoted(shell, &names.join(" "))));
     }
     return script;
 }
@@ -291,6 +297,7 @@ fn lines_for(
         lines.push(String::from(match shell {
             Shell::Fish => "set --global __secret_by_folder 1",
             Shell::Bash | Shell::Zsh => "__secret_by_folder=1",
+            Shell::Pwsh => "$global:__secret_by_folder = 1",
         }));
     }
     return Ok(lines);
@@ -302,10 +309,14 @@ fn lines_for(
 /// Between single quotes only the quote and the backslash mean something to fish.
 /// In bash and zsh only the quote does,
 /// and it cannot stand between them at all.
+/// PowerShell takes a text between double quotes,
+/// where a backtick,
+/// a dollar sign and every kind of double quote mean something,
+/// and a line break is written as an escape so one value stays on one line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const quoted = (shell: Shell, text: string) => `'${text.replaceAll("'", shell === 'fish' ? "\\'" : "'\\''")}'`;
+/// const quoted = (shell: Shell, text: string) => shell === 'pwsh' ? `"${escapePowerShell(text)}"` : `'${text.replaceAll("'", shell === 'fish' ? "\\'" : "'\\''")}'`;
 /// ```
 fn quoted(
     shell: Shell,
@@ -314,8 +325,75 @@ fn quoted(
     let safe: String = match shell {
         Shell::Fish => text.replace('\\', r"\\").replace('\'', r"\'"),
         Shell::Bash | Shell::Zsh => text.replace('\'', r"'\''"),
+        // PowerShell ends line breaks and carriage returns with an escape of its own.
+        // A line break would otherwise be taken as two lines by the program that prints the lines.
+        Shell::Pwsh => escape_powershell(text),
     };
-    return format!("'{safe}'");
+    // PowerShell reads a double-quoted text,
+    // and the other shells read a single-quoted one.
+    return match shell {
+        Shell::Pwsh => format!("\"{safe}\""),
+        Shell::Fish | Shell::Bash | Shell::Zsh => format!("'{safe}'"),
+    };
+}
+
+/// What:
+/// The signs that end a text between double quotes in PowerShell.
+/// Why:
+/// The typographic ones count there as much as the plain one.
+/// A value with one of them would end early,
+/// and what follows it would run as a command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DOUBLE_QUOTES_OF_POWERSHELL = ['"', '\u201c', '\u201d', '\u201e'];
+/// ```
+const DOUBLE_QUOTES_OF_POWERSHELL: [char; 4] = ['"', '\u{201c}', '\u{201d}', '\u{201e}'];
+
+/// What:
+/// A text with every sign escaped that PowerShell would act on between double quotes.
+/// A backtick in front of a sign makes it stand for itself.
+/// Why:
+/// Those signs are the backtick,
+/// the dollar sign and four kinds of double quotes.
+/// A line break is written as a backtick and a letter,
+/// because each line that this program prints is one command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function escapePowerShell(text: string): string {
+///   return [...text].map((sign) => {
+///     if (sign === '\n') return '`n';
+///     if (sign === '\r') return '`r';
+///     return sign === '`' || sign === '$' || DOUBLE_QUOTES_OF_POWERSHELL.includes(sign) ? '`' + sign : sign;
+///   }).join('');
+/// }
+/// ```
+fn escape_powershell(text: &str) -> String {
+    let mut safe: String = String::with_capacity(text.len());
+    // What: `text.chars()` gives whole characters and not bytes.
+    // Why: one pass over the text cannot escape its own backticks a second time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const sign of text) { /* ... */ }
+    // ```
+    for sign in text.chars() {
+        match sign {
+            '\n' => safe.push_str("`n"),
+            '\r' => safe.push_str("`r"),
+            '`' | '$' => {
+                safe.push('`');
+                safe.push(sign);
+            }
+            quote if DOUBLE_QUOTES_OF_POWERSHELL.contains(&quote) => {
+                safe.push('`');
+                safe.push(quote);
+            }
+            plain => safe.push(plain),
+        }
+    }
+    return safe;
 }
 
 /// What:
@@ -331,3 +409,16 @@ fn quoted(
 #[cfg(test)]
 #[path = "settling_into_a_terminal_tests.rs"]
 mod tests;
+
+/// What:
+/// The tests that type into a real PowerShell on a pseudo-terminal.
+/// Why:
+/// They need a terminal of their own and a fixture beside them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // settling_into_a_terminal_pwsh.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "settling_into_a_terminal_pwsh_tests.rs"]
+mod pwsh_tests;
