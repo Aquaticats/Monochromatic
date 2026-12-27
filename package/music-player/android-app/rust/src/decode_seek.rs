@@ -23,10 +23,6 @@ use crate::error::PlayerError;
 /// ```ts
 /// // Built in: stream.seek(0)
 /// ```
-use std::io::{
-    Seek,
-    SeekFrom,
-};
 /// What:
 ///     `Hint` tells the prober what to expect.
 /// Why:
@@ -37,7 +33,6 @@ use std::io::{
 /// ```ts
 /// import { Hint } from "symphonia/formats/probe";
 /// ```
-use symphonia::core::formats::probe::Hint;
 /// What:
 ///     The demuxer types:
 ///     its options,
@@ -51,7 +46,6 @@ use symphonia::core::formats::probe::Hint;
 /// import { FormatOptions, FormatReader, SeekMode, SeekTo } from "symphonia/formats";
 /// ```
 use symphonia::core::formats::{
-    FormatOptions,
     FormatReader,
     SeekMode,
     SeekTo,
@@ -66,7 +60,6 @@ use symphonia::core::formats::{
 /// ```ts
 /// import { MetadataOptions } from "symphonia/meta";
 /// ```
-use symphonia::core::meta::MetadataOptions;
 /// What:
 ///     `Duration` is a span of frames and `Timestamp` a frame number,
 ///     each a wrapper around a plain number.
@@ -92,6 +85,10 @@ use symphonia::core::units::{
 /// ```ts
 /// import { SeeksByFrame, seekToBeforeThePlace } from "truepeak-core/seek-to-the-place";
 /// ```
+use truepeak_core::held_container::{
+    frames_from_ticks,
+    ticks_from_frames,
+};
 use truepeak_core::seek_to_the_place::{
     SeeksByFrame,
     seek_to_before_the_place,
@@ -182,44 +179,6 @@ pub(crate) fn place_of(
     return Ok((origin.unwrap_or(0).saturating_add(frames), known));
 }
 
-/// Frames at `sample_rate` covered by `ticks` of a track with `time_base`.
-/// Without a time base a tick is one frame.
-pub(crate) fn frames_from_ticks(
-    time_base: Option<TimeBase>,
-    sample_rate: u32,
-    ticks: i64,
-) -> i64 {
-    let Some(time_base) = time_base else {
-        return ticks;
-    };
-    if sample_rate == 0 {
-        return ticks;
-    }
-    let numer = i128::from(time_base.numer.get());
-    let denom = i128::from(time_base.denom.get());
-    let value = i128::from(ticks) * numer * i128::from(sample_rate) / denom;
-    return i64::try_from(value).unwrap_or(if value < 0 { i64::MIN } else { i64::MAX });
-}
-
-/// Ticks of a track with `time_base` at `frames` frames per `sample_rate`.
-/// Without a time base a tick is one frame.
-pub(crate) fn ticks_from_frames(
-    time_base: Option<TimeBase>,
-    sample_rate: u32,
-    frames: i64,
-) -> i64 {
-    let Some(time_base) = time_base else {
-        return frames;
-    };
-    if sample_rate == 0 {
-        return frames;
-    }
-    let numer = i128::from(time_base.numer.get());
-    let denom = i128::from(time_base.denom.get());
-    let value = i128::from(frames) * denom / (numer * i128::from(sample_rate));
-    return i64::try_from(value).unwrap_or(if value < 0 { i64::MIN } else { i64::MAX });
-}
-
 /// What:
 ///     `struct ByFrame` pairs the demuxer with the track to seek in.
 ///     `<'reader>` (a lifetime) says the loan of the demuxer must outlive the record.
@@ -302,7 +261,7 @@ pub(crate) fn seek_format(
     format: &mut dyn FormatReader,
     track_id: u32,
     place: i64,
-) -> Result<(), PlayerError> {
+) -> Result<Option<Packet>, PlayerError> {
     let (_, rate) = place_of(format, track_id, 0.0, None)?;
     // Where the track's frame numbers begin, how long it says it is, and its time base.
     let mut start: i64 = 0;
@@ -323,6 +282,26 @@ pub(crate) fn seek_format(
             }
         }
     }
+    if format.format_info().short_name == "matroska" {
+        // Symphonia 0.6.1's Matroska cue seek sets the cluster timestamp from a cue time
+        // divided by nanoseconds per tick, which is zero for ordinary files, and a retry
+        // leaves stale packets in its queue. Read from the start to just before the place,
+        // and hand the last packet before it to the decoder.
+        let mut previous: Option<Packet> = None;
+        loop {
+            let Some(packet) = format.next_packet()? else {
+                return Ok(previous);
+            };
+            if packet.track_id != track_id {
+                continue;
+            }
+            let pts_frames = frames_from_ticks(time_base, rate, packet.pts.get());
+            if pts_frames >= place {
+                return Ok(previous.or(Some(packet)));
+            }
+            previous = Some(packet);
+        }
+    }
     // `&mut ByFrame { ... }` lends a freshly built record; `?` hands a refusal on.
     seek_to_before_the_place(
         place,
@@ -336,46 +315,18 @@ pub(crate) fn seek_format(
             time_base,
         },
     )?;
-    return Ok(());
+    return Ok(None);
 }
 
-/// What:
-///     `reopen_after_the_end` replaces an MP4 reader that reached the end by a new one on the same bytes.
-///     `&mut Option<Box<dyn FormatReader>>` is a changeable loan of the holder,
-///     so the old reader can be taken out.
-/// Why:
-///     symphonia 0.6.1 cannot read an MP4 packet again once it has answered that there are none left:
-///     every later read fails with "isomp4:
-///     no atom pending read".
-///     See `doc/troubleshooting/symphonia-mp4-cannot-read-again-after-its-end.md`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function reopenAfterTheEnd(holder: { format?: FormatReader }): void
-/// ```
+/// Reopens an MP4 or Matroska reader that reached its end.
 pub(crate) fn reopen_after_the_end(
     holder: &mut Option<Box<dyn FormatReader>>
 ) -> Result<(), PlayerError> {
-    // Other containers can seek after their end.
-    let short = format_of(holder)?.format_info().short_name;
-    if !matches!(short, "isomp4" | "mp4" | "matroska") {
-        return Ok(());
-    }
+    let reopened = truepeak_core::held_container::reopen_after_the_end(holder)?;
     #[cfg(test)]
-    REOPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    // `take()` moves the reader out and leaves nothing behind.
-    let Some(old) = holder.take() else {
-        return Ok(());
-    };
-    // `into_inner()` ends the reader and gives back the byte stream it read, which is rewound.
-    let mut stream = old.into_inner();
-    stream.seek(SeekFrom::Start(0))?;
-    // The same call that first opened the file. `Some(...)` puts the new reader in place.
-    *holder = Some(symphonia::default::get_probe().probe(
-        &Hint::new(),
-        stream,
-        FormatOptions::default(),
-        MetadataOptions::default(),
-    )?);
+    if reopened {
+        REOPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
+    let _ = reopened;
     return Ok(());
 }

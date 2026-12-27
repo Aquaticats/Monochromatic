@@ -134,6 +134,16 @@ mod bones;
 /// Probe inputs (provenance and bones) derived from the file itself.
 mod inputs;
 
+/// Container helpers for files held in memory in both apps,
+/// behind the `held-container` feature.
+#[cfg(feature = "held-container")]
+pub mod held_container;
+
+/// Tests of the shared held-container helpers.
+#[cfg(all(test, feature = "held-container"))]
+#[path = "held_container_tests.rs"]
+mod held_container_tests;
+
 /// The gain decision types the resolver produces.
 mod decision;
 

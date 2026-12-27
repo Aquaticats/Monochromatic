@@ -54,6 +54,8 @@ use symphonia::core::formats::{
     FormatReader,
     Track,
 };
+/// Import the packet type for the Matroska seek hand-off.
+use symphonia::core::packet::Packet;
 /// Import the time base type for packet timestamps.
 use symphonia::core::units::TimeBase;
 
@@ -327,6 +329,9 @@ pub struct OpusSource {
     /// The track's time base,
     /// for packet timestamps.
     time_base: Option<TimeBase>,
+    /// A packet read while stepping to a Matroska place,
+    /// for the decoder to take first.
+    pending_packet: Option<Packet>,
     /// What:
     ///     `place: Option<i64>` is the frame still to be reached after a seek.
     /// Why:
@@ -407,57 +412,62 @@ impl OpusSource {
             // ```ts
             // const p = format.nextPacket(); // null at EOF
             // ```
-            let Some(format) = self.format.as_mut() else {
-                return Err(PlayerError::Unsupported(
-                    "opus: the file is not open".to_string(),
-                ));
-            };
-            let packet = match format.next_packet() {
-                // What:     `Ok(Some(p)) => p`. Nested patterns: `Ok` (success) wrapping
-                //           `Some` (present), binding the inner `Packet` to `p`; the arm
-                //           yields `p` as the `match` result.
-                // Why:      We have something to decode.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // packet = p;
-                // ```
-                Ok(Some(p)) => p,
-                // What:     `Ok(None) => return Ok(Vec::new())`. Success-but-absent means
-                //           end-of-stream. `Vec::new()` is the associated constructor for an
-                //           EMPTY `Vec<f32>` (no allocation); `Ok(...)` wraps it; `return`
-                //           exits `next_chunk`. An empty Vec is our agreed EOF signal.
-                // Why:      End of file -> stop cleanly.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return [];
-                // ```
-                Ok(None) => {
-                    self.ended = true;
-                    return Ok(Vec::new());
+            let packet = match self.pending_packet.take() {
+                Some(packet) => packet,
+                None => {
+                    let Some(format) = self.format.as_mut() else {
+                        return Err(PlayerError::Unsupported(
+                            "opus: the file is not open".to_string(),
+                        ));
+                    };
+                    match format.next_packet() {
+                        // What:     `Ok(Some(p)) => p`. Nested patterns: `Ok` (success) wrapping
+                        //           `Some` (present), binding the inner `Packet` to `p`; the arm
+                        //           yields `p` as the `match` result.
+                        // Why:      We have something to decode.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // packet = p;
+                        // ```
+                        Ok(Some(p)) => p,
+                        // What:     `Ok(None) => return Ok(Vec::new())`. Success-but-absent means
+                        //           end-of-stream. `Vec::new()` is the associated constructor for an
+                        //           EMPTY `Vec<f32>` (no allocation); `Ok(...)` wraps it; `return`
+                        //           exits `next_chunk`. An empty Vec is our agreed EOF signal.
+                        // Why:      End of file -> stop cleanly.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // return [];
+                        // ```
+                        Ok(None) => {
+                            self.ended = true;
+                            return Ok(Vec::new());
+                        }
+                        // What:     `Err(Error::ResetRequired) => return Ok(Vec::new())`. Matches the
+                        //           specific `ResetRequired` variant inside the `Err`; we treat it as
+                        //           end-of-track and return the empty-Vec EOF signal.
+                        // Why:      Simple player: end instead of resetting.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // if (e.kind === "ResetRequired") return [];
+                        // ```
+                        Err(Error::ResetRequired) => return Ok(Vec::new()),
+                        // What:     `Err(e) => return Err(e.into())`. Any other error binds to `e`;
+                        //           `.into()` calls the `From`/`Into` conversion that turns a
+                        //           `symphonia` `Error` into our `PlayerError`; `Err(...)` re-wraps it
+                        //           and `return` propagates it.
+                        // Why:      Surface genuine demux failures.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // throw toPlayerError(e);
+                        // ```
+                        Err(e) => return Err(e.into()),
+                    }
                 }
-                // What:     `Err(Error::ResetRequired) => return Ok(Vec::new())`. Matches the
-                //           specific `ResetRequired` variant inside the `Err`; we treat it as
-                //           end-of-track and return the empty-Vec EOF signal.
-                // Why:      Simple player: end instead of resetting.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (e.kind === "ResetRequired") return [];
-                // ```
-                Err(Error::ResetRequired) => return Ok(Vec::new()),
-                // What:     `Err(e) => return Err(e.into())`. Any other error binds to `e`;
-                //           `.into()` calls the `From`/`Into` conversion that turns a
-                //           `symphonia` `Error` into our `PlayerError`; `Err(...)` re-wraps it
-                //           and `return` propagates it.
-                // Why:      Surface genuine demux failures.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // throw toPlayerError(e);
-                // ```
-                Err(e) => return Err(e.into()),
             };
 
             // What:     `if packet.track_id != self.track_id { continue; }`. Compares the
@@ -817,6 +827,7 @@ impl OpusSource {
             scratch,
             pre_skip,
             time_base,
+            pending_packet: None,
             origin: None,
             ended: false,
             place: None,
@@ -954,7 +965,8 @@ impl Source for OpusSource {
         // const tail = this.last.from(place, rate);
         // if (tail) { this.place = tail.length ? undefined : place; this.pending = tail.length ? tail : undefined; return; }
         // ```
-        if self.ended {
+        let is_matroska = format_of(&self.format)?.format_info().short_name == "matroska";
+        if self.ended || is_matroska {
             reopen_after_the_end(&mut self.format)?;
             self.ended = false;
         }
@@ -973,7 +985,7 @@ impl Source for OpusSource {
         // ```ts
         // seekFormat(this.format, this.trackId, place);
         // ```
-        seek_format(format_mut_of(&mut self.format)?, self.track_id, place)?;
+        self.pending_packet = seek_format(format_mut_of(&mut self.format)?, self.track_id, place)?;
         self.place = Some(place);
         // The chunk decoded by `new` belongs to the start of the track.
         self.pending = None;

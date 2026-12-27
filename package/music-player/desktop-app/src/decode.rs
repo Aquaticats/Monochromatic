@@ -134,6 +134,8 @@ use symphonia::core::formats::{
     FormatReader,
     Track,
 };
+/// Import the packet type for the Matroska seek hand-off.
+use symphonia::core::packet::Packet;
 /// Import the time base type for packet timestamps.
 use symphonia::core::units::TimeBase;
 
@@ -234,10 +236,14 @@ pub(crate) use seeking::reopens;
 pub(crate) use seeking::{
     format_mut_of,
     format_of,
-    frames_from_ticks,
     place_of,
     reopen_after_the_end,
     seek_format,
+};
+/// The shared container helpers used by the decoder and Opus source.
+pub(crate) use truepeak_core::held_container::{
+    container_duration_secs,
+    frames_from_ticks,
 };
 
 /// What:
@@ -331,24 +337,6 @@ pub trait Source: Send {
         &mut self,
         secs: f64,
     ) -> Result<(), PlayerError>;
-}
-
-/// Nanoseconds in one second,
-/// as the float used to turn container time into seconds.
-const NANOS_PER_SECOND: f64 = 1_000_000_000.0;
-
-/// Length in seconds from the container's media info,
-/// for containers such as Matroska whose track carries no frame count.
-pub(crate) fn container_duration_secs(format: &dyn FormatReader) -> Option<f64> {
-    let info = format.media_info();
-    let duration = info.duration?;
-    let time_base = info.time_base?;
-    let time = time_base.calc_duration(duration)?;
-    let seconds = time.as_nanos() as f64 / NANOS_PER_SECOND;
-    if !seconds.is_finite() || seconds <= 0.0 {
-        return None;
-    }
-    return Some(seconds);
 }
 
 /// Test counter of audio file opens,
@@ -452,6 +440,9 @@ struct SymphoniaSource {
     /// The track's time base,
     /// for packet timestamps.
     time_base: Option<TimeBase>,
+    /// A packet read while stepping to a Matroska place,
+    /// for the decoder to take first.
+    pending_packet: Option<Packet>,
     /// What:
     ///      `decoder: Box<dyn AudioDecoder>`.
     ///  Owning,
@@ -712,6 +703,7 @@ impl SymphoniaSource {
             pending: None,
             n_frames,
             time_base,
+            pending_packet: None,
             origin: None,
             place: None,
             ended: false,
@@ -847,48 +839,53 @@ impl SymphoniaSource {
             // ```ts
             // if (!this.format) return [];
             // ```
-            let Some(format) = self.format.as_mut() else {
-                return Ok(Vec::new());
-            };
-            let packet = match format.next_packet() {
-                // What:     `Ok(Some(p)) => p`. A packet was produced; unwrap it.
-                // Why:      Something to consider.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // packet = p;
-                // ```
-                Ok(Some(p)) => p,
-                // What:     `Ok(None) => return Ok(Vec::new())`. End of stream -> empty Vec
-                //           (our EOF signal to callers).
-                // Why:      Normal end of file.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return [];
-                // ```
-                Ok(None) => {
-                    // Remembered, because a seek from here may need the reader opened again.
-                    self.ended = true;
-                    return Ok(Vec::new());
+            let packet = match self.pending_packet.take() {
+                Some(packet) => packet,
+                None => {
+                    let Some(format) = self.format.as_mut() else {
+                        return Ok(Vec::new());
+                    };
+                    match format.next_packet() {
+                        // What:     `Ok(Some(p)) => p`. A packet was produced; unwrap it.
+                        // Why:      Something to consider.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // packet = p;
+                        // ```
+                        Ok(Some(p)) => p,
+                        // What:     `Ok(None) => return Ok(Vec::new())`. End of stream -> empty Vec
+                        //           (our EOF signal to callers).
+                        // Why:      Normal end of file.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // return [];
+                        // ```
+                        Ok(None) => {
+                            // Remembered, because a seek from here may need the reader opened again.
+                            self.ended = true;
+                            return Ok(Vec::new());
+                        }
+                        // What:     `Err(Error::ResetRequired) => return Ok(Vec::new())`. Treat
+                        //           reset-required (e.g. chained Ogg) as end-of-track.
+                        // Why:      End cleanly instead of resetting.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // if (e.kind === "ResetRequired") return [];
+                        // ```
+                        Err(Error::ResetRequired) => return Ok(Vec::new()),
+                        // What:     `Err(e) => return Err(e.into())`. `.into()` converts and propagates.
+                        // Why:      Surface genuine demux failures.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // throw toPlayerError(e);
+                        // ```
+                        Err(e) => return Err(e.into()),
+                    }
                 }
-                // What:     `Err(Error::ResetRequired) => return Ok(Vec::new())`. Treat
-                //           reset-required (e.g. chained Ogg) as end-of-track.
-                // Why:      End cleanly instead of resetting.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (e.kind === "ResetRequired") return [];
-                // ```
-                Err(Error::ResetRequired) => return Ok(Vec::new()),
-                // What:     `Err(e) => return Err(e.into())`. `.into()` converts and propagates.
-                // Why:      Surface genuine demux failures.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // throw toPlayerError(e);
-                // ```
-                Err(e) => return Err(e.into()),
             };
 
             // What:     `if packet.track_id != self.track_id { continue; }`. Skip packets from
@@ -1220,7 +1217,8 @@ impl Source for SymphoniaSource {
         // ```ts
         // if (this.ended) this.reopen();
         // ```
-        if self.ended {
+        let is_matroska = format_of(&self.format)?.format_info().short_name == "matroska";
+        if self.ended || is_matroska {
             reopen_after_the_end(&mut self.format)?;
             self.ended = false;
         }
@@ -1244,7 +1242,7 @@ impl Source for SymphoniaSource {
         // ```ts
         // seekFormat(this.format, this.trackId, place); this.place = place;
         // ```
-        seek_format(format.as_mut(), self.track_id, place)?;
+        self.pending_packet = seek_format(format.as_mut(), self.track_id, place)?;
         self.place = Some(place);
 
         // What:     `self.decoder.reset();`. Clears the decoder's internal state so it does

@@ -12,9 +12,7 @@ use super::{
 };
 /// Import the audio codec parameter reader and its unsupported error helper.
 use super::{
-    audio_params_of,
     audio_params_or_unsupported,
-    container_duration_secs,
     recognise,
 };
 /// Import the player's error type.
@@ -51,74 +49,6 @@ use symphonia::core::io::{
 /// Import the metadata options.
 use symphonia::core::meta::MetadataOptions;
 
-/// Sample rate of `track`,
-/// when the header states a nonzero one.
-fn audio_sample_rate(track: &Track) -> Option<u32> {
-    let params = audio_params_of(track)?;
-    return params.sample_rate;
-}
-
-/// Length of `track` in seconds,
-/// from its frame count when that and its rate are known,
-/// else from the container.
-fn track_duration_secs(
-    format: &dyn FormatReader,
-    track: &Track,
-) -> Option<f64> {
-    let sample_rate = match audio_sample_rate(track) {
-        Some(rate) if rate > 0 => Some(rate),
-        _ => None,
-    };
-    if let (Some(frames), Some(used_rate)) = (track.num_frames, sample_rate) {
-        return Some(frames as f64 / f64::from(used_rate));
-    }
-    return container_duration_secs(format);
-}
-
-/// Whether `track` is a video track that shows a moving picture.
-/// A still cover is container metadata,
-/// an attachment,
-/// or a video track of a still-picture codec.
-fn track_shows_moving_picture(track: &Track) -> bool {
-    if track.track_type() != Some(TrackType::Video) {
-        return false;
-    }
-    let Some(CodecParameters::Video(video)) = track.codec_params.as_ref() else {
-        return false;
-    };
-    let still_codes = [
-        CODEC_ID_MJPEG,
-        VideoCodecId::new(FourCc::new(*b"png ")),
-        VideoCodecId::new(FourCc::new(*b"jpeg")),
-        VideoCodecId::new(FourCc::new(*b"jpe ")),
-        VideoCodecId::new(FourCc::new(*b"webp")),
-        VideoCodecId::new(FourCc::new(*b"gif ")),
-    ];
-    return !still_codes.contains(&video.codec);
-}
-
-/// Gives a held file with a moving picture only a stretch ahead of its place.
-fn limit_held_picture(
-    held: Option<&monochromatic_file_read_ahead::HeldFile>,
-    format: &dyn FormatReader,
-    track: &Track,
-) {
-    let Some(file) = held else {
-        return;
-    };
-    let has_picture = format.tracks().iter().any(track_shows_moving_picture);
-    let full_room = file.full_room_bytes();
-    let length_secs = track_duration_secs(format, track);
-    let stamp = file.stamp();
-    let room = match (has_picture, length_secs, stamp) {
-        (true, Some(length), Some(opened)) => {
-            monochromatic_file_read_ahead::picture_room(opened.size, length, full_room)
-        }
-        _ => full_room,
-    };
-    file.allow(room, true);
-}
-
 /// Reads only the header of a held file,
 /// and gives it the stretch room when it has a moving picture.
 pub(crate) fn limit_picture_room_of_held(
@@ -129,38 +59,10 @@ pub(crate) fn limit_picture_room_of_held(
     if let Some(extension) = path.extension().and_then(std::ffi::OsStr::to_str) {
         hint.with_extension(extension);
     }
-    // Only the header is wanted, so the held room stays at its start until it is known.
-    held.allow(
-        monochromatic_file_read_ahead::FEWEST_PIECES * monochromatic_file_read_ahead::PIECE_BYTES,
-        true,
-    );
     let media = recognise::no_look_at_the_end(Box::new(crate::read_ahead::HeldMedia(
         held.reader_that_can_be_interrupted(),
     )));
-    let mss = MediaSourceStream::new(media, Default::default());
-    let format = match symphonia::default::get_probe().probe(
-        &hint,
-        mss,
-        FormatOptions::default(),
-        MetadataOptions::default(),
-    ) {
-        Ok(format) => format,
-        Err(error) => {
-            let ended =
-                matches!(&error, Error::IoError(io) if io.kind() == std::io::ErrorKind::WouldBlock);
-            if ended || held.is_spent() {
-                return;
-            }
-            tracing::debug!(path = %path.display(), error = %error, "the next track's header could not be read");
-            held.allow(held.full_room_bytes(), true);
-            return;
-        }
-    };
-    if let Some(track) = format.first_track_known_codec(TrackType::Audio).cloned() {
-        limit_held_picture(Some(held), format.as_ref(), &track);
-        return;
-    }
-    held.allow(held.full_room_bytes(), true);
+    truepeak_core::held_container::limit_picture_room_of_held(held, hint, media);
 }
 
 /// Probes the stream and picks the decoder.
@@ -307,7 +209,7 @@ pub(super) fn open_from(
         // ```
         (track.id, audio_params.codec == CODEC_ID_OPUS, track.clone())
     };
-    limit_held_picture(held, format.as_ref(), &track);
+    truepeak_core::held_container::limit_held_picture(held, format.as_ref(), &track);
 
     if is_opus {
         return Ok(Box::new(OpusSource::new(format, track, track_id)?));

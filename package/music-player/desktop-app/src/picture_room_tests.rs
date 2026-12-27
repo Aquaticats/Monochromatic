@@ -159,7 +159,7 @@ fn a_film_on_a_slow_drive_plays_without_a_gap() {
     let channels = usize::from(spec.channels.max(1));
     let start = Instant::now();
     let mut frames = 0_u64;
-    let played = |frames: u64| return Duration::from_secs_f64(frames as f64 / rate);
+    let played = |heard: u64| return Duration::from_secs_f64(heard as f64 / rate);
     while played(frames) < Duration::from_secs(8) {
         assert_eq!(
             source.readiness(),
