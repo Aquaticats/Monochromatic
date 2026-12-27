@@ -69,7 +69,7 @@ async function writeWaitingSuiteChild(scriptPath: string,): Promise<void> {
       'const machines = suiteMachines();',
       'machines.add({ name: process.argv[2], backendKind: "gcloud" });',
       'machines.add({ name: process.argv[3], backendKind: "beam" });',
-      'using _stopping = keepTheSuiteEndingItsMachines({ machines, logDir: process.argv[4] });',
+      'const _stopping = keepTheSuiteEndingItsMachines({ machines, logDir: process.argv[4] });',
       'console.log("READY");',
       'setInterval(function () {}, 1000);',
     ].join('\n',),
@@ -345,7 +345,6 @@ export async function holdTheAddSuiteStopSignalClaims({
       world,
       signal,
     },);
-    console.log('zfs stop claim answer', signal, JSON.stringify(answer),);
     hold({
       claim: `${signal} ends each remembered machine once, leaves none, and the suite ends by ${signal}`,
       holds: (destroyCallCount({
