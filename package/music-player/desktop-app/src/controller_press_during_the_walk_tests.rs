@@ -147,7 +147,7 @@ impl Rig {
         assert_eq!(
             self.controller.queue.len(),
             1,
-            "the press waited for the walk's list"
+            "the press did not load the row in a one-file stand-in list"
         );
     }
 

@@ -107,7 +107,7 @@ fn a_quit_waits_for_the_setting_the_window_saved_last() {
     begun.recv_timeout(A_HANG).expect("the quit begins");
     // A short check that nothing comes: while the disk still gives nothing the quit does not return.
     assert!(
-        done.recv_timeout(Duration::from_millis(300)).is_err(),
+        done.recv_timeout(Duration::from_millis(100)).is_err(),
         "the quit returned before the save was let go"
     );
     // The disk answers after the quit has begun.

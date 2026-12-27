@@ -15,6 +15,8 @@ use crate::engine::Engine;
 use crate::peakcache::CacheHandle;
 /// Import the session record.
 use crate::session::Session;
+/// Import the hang limit a wait for another thread gives up after.
+use crate::time_limits_for_tests::A_HANG;
 /// Import what a look finds.
 use crate::waiting_for_a_folder::Looked;
 /// Import the owned path type.
@@ -412,13 +414,16 @@ fn a_folder_that_does_not_answer_is_said_to_be_not_answering() {
     let update = wait_for(&updates, |update| {
         return matches!(update, Update::FolderAway { .. });
     });
-    assert!(matches!(
-        update,
-        Update::FolderAway {
-            answering: false,
-            ..
-        }
-    ));
+    assert!(
+        matches!(
+            update,
+            Update::FolderAway {
+                answering: false,
+                ..
+            }
+        ),
+        "the folder that does not answer was told as answering"
+    );
     engine.quit();
     assert!(
         !DEFAULT_FOLDER_FIND_RETURNED.load(Ordering::Acquire),
@@ -440,7 +445,8 @@ static DEFAULT_FOLDER_FIND_RETURNED: AtomicBool = AtomicBool::new(false);
 /// as a drive that does not answer does.
 fn a_default_folder_found_never_answers_until_let_go() -> Option<std::path::PathBuf> {
     if let Some(waited) = DEFAULT_FOLDER_FINDS_UPON.lock().expect("the gate").take() {
-        let _ = waited.recv();
+        // A quit that waits for this look ends at A_HANG instead of hanging the test for ever.
+        let _ = waited.recv_timeout(A_HANG);
     }
     DEFAULT_FOLDER_FIND_RETURNED.store(true, Ordering::Release);
     return None;

@@ -75,10 +75,12 @@ impl monochromatic_file_read_ahead::Drive for BlockingDrive {
             .released
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
+        // The drive lets go at half the hang limit, before a test's wait on it gives up,
+        // so a read that nobody woke answers and the test reports the answer it got.
         let _waited = self
             .state
             .bell
-            .wait_timeout_while(released, A_HANG, |done| return !*done);
+            .wait_timeout_while(released, A_HANG / 2, |done| return !*done);
         into.fill(1);
         return Ok(into.len());
     }

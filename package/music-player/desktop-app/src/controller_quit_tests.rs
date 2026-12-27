@@ -528,7 +528,9 @@ fn a_close_does_not_wait_for_the_worker_to_free_what_it_held() {
         .library
         .take()
         .expect("the folder is open");
-    library.close_within(A_HANG);
+    // The gate lets the worker go at A_HANG, so a close that does wait for it
+    // ends only after the worker has freed what it held.
+    library.close_within(A_HANG * 2);
     assert!(
         !freed.load(Ordering::Acquire),
         "the close waited for the worker to free what it held"
