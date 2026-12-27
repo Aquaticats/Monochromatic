@@ -11,6 +11,7 @@ import {
 } from './constants.ts';
 import type { CrateRegistry, } from './crate-registry.ts';
 import { CrateReleaseError, } from './error.ts';
+import type { RepositoryReleaseFiles, } from './repository-release-files.ts';
 
 /**
  The crates each crate of the registry builds on, directly or through another: a crate builds on every crate whose pin
@@ -18,16 +19,24 @@ import { CrateReleaseError, } from './error.ts';
 
  @param registry - validated registry
 
+ @param repositoryFiles - repository snapshot whose pin files name each dependency
+
  @returns the crates each crate builds on, keyed by crate name
 
  @throws CrateReleaseError when a crate builds on itself through others, because no upload order exists then
 
  @example
  ```ts
- crateDependencies(registry).get('monochromatic-file-enforcer-cli');
+ crateDependencies({ registry, repositoryFiles }).get('monochromatic-file-enforcer-cli');
  ```
  */
-export function crateDependencies(registry: CrateRegistry): ReadonlyMap<string, ReadonlySet<string>> {
+export function crateDependencies({
+  registry,
+  repositoryFiles,
+}: {
+  readonly registry: CrateRegistry;
+  readonly repositoryFiles: RepositoryReleaseFiles;
+}): ReadonlyMap<string, ReadonlySet<string>> {
   /**
    The crate each manifest path belongs to.
    */
@@ -47,7 +56,11 @@ export function crateDependencies(registry: CrateRegistry): ReadonlyMap<string, 
     );
   }
   for (const [dependency, entry] of registry) {
-    for (const pinning of entry.pinFiles) {
+    const { pinFiles } = repositoryFiles.filesOf({
+      crateName: dependency,
+      crateDirectory: entry.crateDirectory
+    });
+    for (const pinning of pinFiles) {
       /**
        The crate of the registry that pins the dependency; a fuzz or bench manifest is none.
        */

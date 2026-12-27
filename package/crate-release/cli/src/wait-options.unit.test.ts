@@ -38,8 +38,8 @@ const sha = 'abcdef0';
  @param argv - arguments after the script path
  @returns the parsed options
  */
-function parse(argv: readonly string[]) {
-  return parseWaitArguments({ argv, root: '/repo' });
+async function parse(argv: readonly string[]) {
+  return await parseWaitArguments({ argv, root: '/repo' });
 }
 
 /**
@@ -48,9 +48,9 @@ function parse(argv: readonly string[]) {
  @param argv - arguments after the script path
  @returns the thrown value
  */
-function thrownBy(argv: readonly string[]): unknown {
+async function thrownBy(argv: readonly string[]): Promise<unknown> {
   try {
-    parse(argv);
+    await parse(argv);
   }
   catch (error) {
     return error;
@@ -64,14 +64,14 @@ function thrownBy(argv: readonly string[]): unknown {
  @param argv - arguments after the script path
  @param mention - text the message must hold
  */
-function expectRefusal({
+async function expectRefusal({
   argv,
   mention,
 }: {
   readonly argv: readonly string[];
   readonly mention: string;
-}): void {
-  const caught = thrownBy(argv);
+}): Promise<void> {
+  const caught = await thrownBy(argv);
   expect(caught).toBeInstanceOf(CrateReleaseError);
   expect((caught as Error).message).toContain(mention);
 }
@@ -91,7 +91,7 @@ await describe({
         it({
           name: 'reads the crate name and the two positional arguments with the defaults',
           fn: async () => {
-            expect(parse([...requiredOptions, sha, '0.4.10'])).toEqual({
+            expect(await parse([...requiredOptions, sha, '0.4.10'])).toEqual({
               root: '/repo',
               crateName: 'monochromatic-git-policy-cli',
               sha,
@@ -113,7 +113,7 @@ await describe({
         it({
           name: 'looks once a minute unless told otherwise, and follows a run no longer than before',
           fn: async () => {
-            const options = parse([...requiredOptions, sha, '0.4.10']);
+            const options = await parse([...requiredOptions, sha, '0.4.10']);
             expect(options.pollIntervalSeconds).toBe(secondsPerMinute);
             expect(options.attempts * options.pollIntervalSeconds).toBe(minutesToFindARun * secondsPerMinute);
             expect(options.followAttempts * options.pollIntervalSeconds).toBe(minutesToFollowARun * secondsPerMinute);
@@ -134,22 +134,22 @@ await describe({
                 githubRelease: { sourcePackage: true, builds: { 'x86_64-unknown-linux-gnu': 'ubuntu-24.04' } },
               },
             }));
-            expect(parseWaitArguments({
+            expect(await parseWaitArguments({
               argv: ['--crate-name', 'monochromatic-file-enforcer', sha, '0.1.3-alpha.1'],
               root: '/repo',
               registry: () => registry,
             }).shipsReleaseArchives).toBe(false);
-            expect(parseWaitArguments({
+            expect(await parseWaitArguments({
               argv: ['--crate-name', 'forbidden-strings', sha, '0.6.1'],
               root: '/repo',
               registry: () => registry,
             }).shipsReleaseArchives).toBe(true);
-            expect(parseWaitArguments({
+            expect(await parseWaitArguments({
               argv: ['--crate-name', 'forbidden-strings', sha, '0.6.1'],
               root: '/repo',
               registry: () => registry,
             }).assetTemplates).toEqual([...defaultAssetTemplates, sourcePackageAssetTemplate]);
-            expect(parseWaitArguments({
+            expect(await parseWaitArguments({
               argv: ['--crate-name', 'unlisted-crate', sha, '1.0.0'],
               root: '/repo',
               registry: () => registry,
@@ -168,7 +168,7 @@ await describe({
         it({
           name: 'reads every optional option and keeps repeated asset templates in order',
           fn: async () => {
-            expect(parse([
+            expect(await parse([
               ...requiredOptions,
               '--root',
               '/other',
@@ -217,85 +217,85 @@ await describe({
         it({
           name: 'lowercases an upper-case hash',
           fn: async () => {
-            expect(parse([...requiredOptions, 'ABCDEF0', '1.0.0']).sha).toBe('abcdef0');
+            expect((await parse([...requiredOptions, 'ABCDEF0', '1.0.0'])).sha).toBe('abcdef0');
           },
         }),
         it({
           name: 'refuses a missing crate name',
           fn: async () => {
-            expectRefusal({ argv: [sha, '1.0.0'], mention: '--crate-name' });
+            await expectRefusal({ argv: [sha, '1.0.0'], mention: '--crate-name' });
           },
         }),
         it({
           name: 'refuses the wrong number of positional arguments and says what they are',
           fn: async () => {
-            expectRefusal({ argv: [...requiredOptions, sha], mention: '<sha> <version>' });
-            expectRefusal({ argv: [...requiredOptions, sha, '1.0.0', 'extra'], mention: '<sha> <version>' });
+            await expectRefusal({ argv: [...requiredOptions, sha], mention: '<sha> <version>' });
+            await expectRefusal({ argv: [...requiredOptions, sha, '1.0.0', 'extra'], mention: '<sha> <version>' });
           },
         }),
         it({
           name: 'refuses a hash that would change the meaning of a query',
           fn: async () => {
-            expectRefusal({ argv: [...requiredOptions, '")) | .databaseId, ("', '1.0.0'], mention: '<sha>' });
+            await expectRefusal({ argv: [...requiredOptions, '")) | .databaseId, ("', '1.0.0'], mention: '<sha>' });
           },
         }),
         it({
           name: 'refuses a hash that is too short to identify a commit',
           fn: async () => {
-            expectRefusal({ argv: [...requiredOptions, 'abc', '1.0.0'], mention: '<sha>' });
+            await expectRefusal({ argv: [...requiredOptions, 'abc', '1.0.0'], mention: '<sha>' });
           },
         }),
         it({
           name: 'refuses a version that would change the meaning of a URL',
           fn: async () => {
-            expectRefusal({ argv: [...requiredOptions, sha, '1.0.0/../../x'], mention: '<version>' });
+            await expectRefusal({ argv: [...requiredOptions, sha, '1.0.0/../../x'], mention: '<version>' });
           },
         }),
         it({
           name: 'refuses a workflow name that gh would read as an option',
           fn: async () => {
-            expectRefusal({ argv: [...requiredOptions, '--workflow=-x', sha, '1.0.0'], mention: '--workflow' });
+            await expectRefusal({ argv: [...requiredOptions, '--workflow=-x', sha, '1.0.0'], mention: '--workflow' });
           },
         }),
         it({
           name: 'refuses a repository that is not owner/name',
           fn: async () => {
-            expectRefusal({ argv: [...requiredOptions, '--repo', 'owner', sha, '1.0.0'], mention: '--repo' });
-            expectRefusal({ argv: [...requiredOptions, '--repo', 'a/b/c', sha, '1.0.0'], mention: '--repo' });
-            expectRefusal({ argv: [...requiredOptions, '--repo', 'a b/c', sha, '1.0.0'], mention: '--repo' });
+            await expectRefusal({ argv: [...requiredOptions, '--repo', 'owner', sha, '1.0.0'], mention: '--repo' });
+            await expectRefusal({ argv: [...requiredOptions, '--repo', 'a/b/c', sha, '1.0.0'], mention: '--repo' });
+            await expectRefusal({ argv: [...requiredOptions, '--repo', 'a b/c', sha, '1.0.0'], mention: '--repo' });
           },
         }),
         it({
           name: 'refuses attempts, interval, limit and time that are not positive whole numbers',
           fn: async () => {
-            expectRefusal({ argv: [...requiredOptions, '--attempts', '0', sha, '1.0.0'], mention: '--attempts' });
-            expectRefusal({ argv: [...requiredOptions, '--poll-interval', '1.5', sha, '1.0.0'], mention: '--poll-interval' });
-            expectRefusal({ argv: [...requiredOptions, '--run-limit', '-1', sha, '1.0.0'], mention: '--run-limit' });
-            expectRefusal({ argv: [...requiredOptions, '--max-time', 'x', sha, '1.0.0'], mention: '--max-time' });
+            await expectRefusal({ argv: [...requiredOptions, '--attempts', '0', sha, '1.0.0'], mention: '--attempts' });
+            await expectRefusal({ argv: [...requiredOptions, '--poll-interval', '1.5', sha, '1.0.0'], mention: '--poll-interval' });
+            await expectRefusal({ argv: [...requiredOptions, '--run-limit', '-1', sha, '1.0.0'], mention: '--run-limit' });
+            await expectRefusal({ argv: [...requiredOptions, '--max-time', 'x', sha, '1.0.0'], mention: '--max-time' });
           },
         }),
         it({
           name: 'refuses a tag template without the version placeholder',
           fn: async () => {
-            expectRefusal({ argv: [...requiredOptions, '--tag-template', 'release', sha, '1.0.0'], mention: '--tag-template' });
+            await expectRefusal({ argv: [...requiredOptions, '--tag-template', 'release', sha, '1.0.0'], mention: '--tag-template' });
           },
         }),
         it({
           name: 'refuses an asset template without the version placeholder',
           fn: async () => {
-            expectRefusal({ argv: [...requiredOptions, '--asset-template', 'a.tar.gz', sha, '1.0.0'], mention: '--asset-template' });
+            await expectRefusal({ argv: [...requiredOptions, '--asset-template', 'a.tar.gz', sha, '1.0.0'], mention: '--asset-template' });
           },
         }),
         it({
           name: 'refuses a user agent with a line break',
           fn: async () => {
-            expectRefusal({ argv: [...requiredOptions, '--user-agent', 'a\nb', sha, '1.0.0'], mention: '--user-agent' });
+            await expectRefusal({ argv: [...requiredOptions, '--user-agent', 'a\nb', sha, '1.0.0'], mention: '--user-agent' });
           },
         }),
         it({
           name: 'refuses an unknown option and names it',
           fn: async () => {
-            expectRefusal({ argv: [...requiredOptions, '--bogus', sha, '1.0.0'], mention: '--bogus' });
+            await expectRefusal({ argv: [...requiredOptions, '--bogus', sha, '1.0.0'], mention: '--bogus' });
           },
         }),
       ],

@@ -25,6 +25,7 @@ import {
   type Lookup,
   missingValue,
 } from './lookup.ts';
+import type { RepositoryReleaseFiles, } from './repository-release-files.ts';
 import { isReleaseVersion, } from './version.ts';
 
 //region Whether a crate's older versions are yanked
@@ -58,19 +59,23 @@ export type OlderVersionsRule =
 
  @param crateName - crate being released
 
+ @param repositoryFiles - repository snapshot whose pin files name the dependents
+
  @returns whether they are yanked, with the crates that build on this one or the reason they stay
 
  @example
  ```ts
- olderVersionsRuleOf({ registry, crateName: 'monochromatic-jsonc-edit' });
+ olderVersionsRuleOf({ registry, crateName: 'monochromatic-jsonc-edit', repositoryFiles });
  ```
  */
 export function olderVersionsRuleOf({
   registry,
   crateName,
+  repositoryFiles,
 }: {
   readonly registry?: CrateRegistry;
   readonly crateName: string;
+  readonly repositoryFiles?: RepositoryReleaseFiles;
 }): OlderVersionsRule {
   /**
    The crate's entry.
@@ -88,12 +93,18 @@ export function olderVersionsRuleOf({
       reason: `the crate's entry of ${registryFileName} says "keepsOlderVersions"`,
     };
   /**
+   Manifests that pin this crate, which name the crates of the registry that build on it.
+   */
+  const pinFiles = repositoryFiles?.filesOf({
+    crateName,
+    crateDirectory: entry.crateDirectory
+  }).pinFiles ?? [];
+  /**
    Crates of the registry whose manifest is among those that pin this one.
    */
   const dependents: string[] = [];
   for (const [name, other] of registry) {
-    if (entry.pinFiles
-      .includes(manifestOf(other)))
+    if (pinFiles.includes(manifestOf(other)))
       dependents.push(name);
   }
   return {
