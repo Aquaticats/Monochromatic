@@ -192,14 +192,14 @@ pub(crate) fn merge_base_for(
     );
     update.index = Some(index.clone());
     update.input = Some(records);
-    let output = match run_git(git, &update) {
+    let update_output = match run_git(git, &update) {
         Ok(answer) => answer,
         Err(error) => return Err(git_did_not_start(error)),
     };
-    if !output.succeeded() {
+    if !update_output.succeeded() {
         return Err(format!(
             "the base of the held commit {prepared} cannot be written: {}",
-            String::from_utf8_lossy(output.stderr.as_slice()).trim()
+            String::from_utf8_lossy(update_output.stderr.as_slice()).trim()
         ));
     }
     let mut write: GitRequest = GitRequest::new(held.repository.as_path(), &["write-tree"]);

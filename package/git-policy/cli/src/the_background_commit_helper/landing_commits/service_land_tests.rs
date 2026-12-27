@@ -4998,34 +4998,33 @@ fn write_kept_merge_record(
     )
     .trim()
     .to_string();
-    let other: String = git_text(
-        world.repo.as_path(),
-        &[
-            "commit-tree",
-            tree.as_str(),
-            "-p",
-            old,
-            "-m",
-            "other parent",
-        ],
-    )
-    .trim()
-    .to_string();
-    let merge: String = git_text(
-        world.repo.as_path(),
-        &[
-            "commit-tree",
-            tree.as_str(),
-            "-p",
-            old,
-            "-p",
-            other.as_str(),
-            "-m",
-            "kept merge",
-        ],
-    )
-    .trim()
-    .to_string();
+    let mut others: Vec<String> = Vec::new();
+    for name in ["other parent one", "other parent two"] {
+        others.push(
+            git_text(
+                world.repo.as_path(),
+                &["commit-tree", tree.as_str(), "-p", old, "-m", name],
+            )
+            .trim()
+            .to_string(),
+        );
+    }
+    // Three parents keep the record from ever being carried, so it stays a kept record while this control runs.
+    let mut arguments: Vec<&str> = vec![
+        "commit-tree",
+        tree.as_str(),
+        "-p",
+        old,
+        "-p",
+        others[0].as_str(),
+        "-p",
+        others[1].as_str(),
+        "-m",
+        "kept merge",
+    ];
+    let merge: String = git_text(world.repo.as_path(), arguments.as_slice())
+        .trim()
+        .to_string();
     let git_dir: PathBuf = world.repo.join(".git");
     let record = crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held {
         seq,
@@ -5201,8 +5200,14 @@ fn a_kept_record_at_an_older_detached_position_does_not_block_a_later_held_commi
         crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing::Never,
     );
     assert!(
-        settled.iter().any(|(record, outcome)| record.seq == 2 && matches!(outcome, crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::Landed { .. } | crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::LandedTheIndexWaits { .. })),
+        settled.iter().any(|(record, outcome)| {
+            return record.seq == 2 && matches!(outcome, crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::Landed { .. } | crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::LandedTheIndexWaits { .. });
+        }),
         "the later detached commit lands: {settled:?}"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "HEAD^{commit}"]),
+        second_position
     );
     assert_eq!(
         git_text(world.repo.as_path(), &["show", "HEAD:g.txt"]),
@@ -5248,7 +5253,9 @@ fn a_kept_record_at_the_same_detached_position_does_not_block_a_later_held_commi
         crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing::Never,
     );
     assert!(
-        settled.iter().any(|(record, outcome)| record.seq == 2 && matches!(outcome, crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::Landed { .. } | crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::LandedTheIndexWaits { .. })),
+        settled.iter().any(|(record, outcome)| {
+            return record.seq == 2 && matches!(outcome, crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::Landed { .. } | crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::LandedTheIndexWaits { .. });
+        }),
         "the later detached commit lands: {settled:?}"
     );
     assert_eq!(
@@ -5363,6 +5370,364 @@ fn a_held_commit_writing_a_file_the_earlier_held_commit_deleted_lands() {
         git_text(world.repo.as_path(), &["show", "HEAD:k.txt"]),
         "second k"
     );
+    remove(world.root.as_path());
+}
+
+/// What:
+///  A merge conclusion held behind an earlier commit of the same file,
+///  written after it,
+///  keeps both changes.
+/// Why:
+///  The conclusion read the file holding the earlier change,
+///  so its named path uses the earlier held commit as base.
+#[test]
+fn a_merge_conclusion_held_behind_earlier_same_file_written_after_keeps_both() {
+    let world: World = world("service-land-conclusion-after-earlier");
+    std::fs::write(
+        world.repo.join("f.txt"),
+        b"base one\nsame middle\nbase two\n",
+    )
+    .expect("f");
+    git(world.repo.as_path(), &["add", "--", "f.txt"]);
+    git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_string();
+    git(
+        world.repo.as_path(),
+        &["switch", "--quiet", "--create", "side"],
+    );
+    std::fs::write(
+        world.repo.join("f.txt"),
+        b"base one\nsame middle\nside two\n",
+    )
+    .expect("side f");
+    git(world.repo.as_path(), &["add", "--", "f.txt"]);
+    git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=side work"],
+    );
+    let side: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_string();
+    git(world.repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(world.repo.join("f.txt"), b"held f\nsame middle\nside two\n").expect("merged f");
+    git(world.repo.as_path(), &["add", "--", "f.txt"]);
+    let tree: String = git_text(world.repo.as_path(), &["write-tree"]);
+    git(world.repo.as_path(), &["reset", "--quiet"]);
+    let merge_commit: String = git_text(
+        world.repo.as_path(),
+        &[
+            "commit-tree",
+            tree.trim(),
+            "-p",
+            base.as_str(),
+            "-p",
+            side.as_str(),
+            "-m",
+            "conclusion after",
+        ],
+    )
+    .trim()
+    .to_string();
+    let lock: PathBuf = world.repo.join(".git/refs/heads/main.lock");
+    plant_lock(lock.as_path());
+    let mut first: CommitRequest =
+        request(&world, "first", "f.txt", "held f\nsame middle\nbase two\n");
+    first.captured = 10;
+    let _held = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
+    let mut conclusion: CommitRequest = request(
+        &world,
+        "conclude",
+        "f.txt",
+        "held f\nsame middle\nside two\n",
+    );
+    conclusion.base = base.clone();
+    conclusion.changes = Vec::new();
+    conclusion.commit = Some(merge_commit);
+    conclusion.captured = 20;
+    let held_ahead: Option<Vec<PathBuf>> = locks_held_ahead(&world, conclusion.reference.bytes());
+    let outcomes = crate::the_background_commit_helper::landing_commits::service_land::land_batch_with_held_ahead(&world.context, 2, std::slice::from_ref(&conclusion), held_ahead).expect("held");
+    assert!(
+        matches!(outcomes.as_slice(), [Outcome::Held { .. }]),
+        "{outcomes:?}"
+    );
+    std::fs::remove_file(lock.as_path()).expect("lock goes");
+    settle_all(&world);
+    assert_eq!(
+        git_text(world.repo.as_path(), &["log", "--format=%s", "-3"]),
+        "conclusion after\nmessage of first\nbase"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["show", "HEAD:f.txt"]),
+        "held f\nsame middle\nside two"
+    );
+    let parents: Vec<String> = git_text(
+        world.repo.as_path(),
+        &["rev-list", "--parents", "--max-count=1", "HEAD"],
+    )
+    .split_whitespace()
+    .map(str::to_string)
+    .collect();
+    assert_eq!(parents.len(), 3, "{parents:?}");
+    assert_eq!(parents[2], side);
+    remove(world.root.as_path());
+}
+
+/// What:
+///  A merge conclusion held behind an earlier commit of the same file,
+///  written before it,
+///  keeps the earlier change.
+/// Why:
+///  The conclusion read the file before the earlier change,
+///  so the old tip stays its base and the earlier change is not taken back.
+#[test]
+fn a_merge_conclusion_held_behind_earlier_same_file_written_before_keeps_earlier() {
+    let world: World = world("service-land-conclusion-before-earlier");
+    std::fs::write(
+        world.repo.join("f.txt"),
+        b"base one\nsame middle\nbase two\n",
+    )
+    .expect("f");
+    git(world.repo.as_path(), &["add", "--", "f.txt"]);
+    git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_string();
+    git(
+        world.repo.as_path(),
+        &["switch", "--quiet", "--create", "side"],
+    );
+    std::fs::write(
+        world.repo.join("f.txt"),
+        b"base one\nsame middle\nside two\n",
+    )
+    .expect("side f");
+    git(world.repo.as_path(), &["add", "--", "f.txt"]);
+    git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=side work"],
+    );
+    let side: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_string();
+    git(world.repo.as_path(), &["switch", "--quiet", "main"]);
+    let tree: String = git_text(
+        world.repo.as_path(),
+        &["rev-parse", format!("{side}^{{tree}}").as_str()],
+    );
+    let merge_commit: String = git_text(
+        world.repo.as_path(),
+        &[
+            "commit-tree",
+            tree.trim(),
+            "-p",
+            base.as_str(),
+            "-p",
+            side.as_str(),
+            "-m",
+            "conclusion before",
+        ],
+    )
+    .trim()
+    .to_string();
+    let lock: PathBuf = world.repo.join(".git/refs/heads/main.lock");
+    plant_lock(lock.as_path());
+    let mut first: CommitRequest =
+        request(&world, "first", "f.txt", "held f\nsame middle\nbase two\n");
+    first.captured = 20;
+    let _held = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
+    let mut conclusion: CommitRequest = request(
+        &world,
+        "conclude",
+        "f.txt",
+        "base one\nsame middle\nside two\n",
+    );
+    conclusion.base = base.clone();
+    conclusion.changes = Vec::new();
+    conclusion.commit = Some(merge_commit);
+    conclusion.captured = 10;
+    let held_ahead: Option<Vec<PathBuf>> = locks_held_ahead(&world, conclusion.reference.bytes());
+    let outcomes = crate::the_background_commit_helper::landing_commits::service_land::land_batch_with_held_ahead(&world.context, 2, std::slice::from_ref(&conclusion), held_ahead).expect("held");
+    assert!(
+        matches!(outcomes.as_slice(), [Outcome::Held { .. }]),
+        "{outcomes:?}"
+    );
+    std::fs::remove_file(lock.as_path()).expect("lock goes");
+    settle_all(&world);
+    assert_eq!(
+        git_text(world.repo.as_path(), &["show", "HEAD:f.txt"]),
+        "held f\nsame middle\nside two"
+    );
+    let parents: Vec<String> = git_text(
+        world.repo.as_path(),
+        &["rev-list", "--parents", "--max-count=1", "HEAD"],
+    )
+    .split_whitespace()
+    .map(str::to_string)
+    .collect();
+    assert_eq!(parents.len(), 3, "{parents:?}");
+    assert_eq!(parents[2], side);
+    remove(world.root.as_path());
+}
+
+/// What:
+///  A batch whose first member is a merge conclusion and whose second is an ordinary commit carries both in order.
+/// Why:
+///  The join sends a merge conclusion through the same base rule as every member and keeps its second parent.
+#[test]
+fn a_batch_of_a_merge_conclusion_and_an_ordinary_commit_carries_both() {
+    let world: World = world("service-land-batch-conclusion-ordinary");
+    std::fs::write(
+        world.repo.join("f.txt"),
+        b"base one\nsame middle\nbase two\n",
+    )
+    .expect("f");
+    std::fs::write(world.repo.join("g.txt"), b"base g\n").expect("g");
+    git(world.repo.as_path(), &["add", "--", "f.txt", "g.txt"]);
+    git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_string();
+    git(
+        world.repo.as_path(),
+        &["switch", "--quiet", "--create", "side"],
+    );
+    std::fs::write(world.repo.join("side.txt"), b"side\n").expect("side");
+    git(world.repo.as_path(), &["add", "--", "side.txt"]);
+    git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=side work"],
+    );
+    let side: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_string();
+    git(world.repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(world.repo.join("f.txt"), b"held f\nsame middle\nbase two\n").expect("held f");
+    git(world.repo.as_path(), &["add", "--", "f.txt"]);
+    git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=held change"],
+    );
+    let earlier: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_string();
+    std::fs::write(world.repo.join("side.txt"), b"side\n").expect("side in tree");
+    git(world.repo.as_path(), &["add", "--", "side.txt"]);
+    let conclusion_tree: String = git_text(world.repo.as_path(), &["write-tree"]);
+    git(world.repo.as_path(), &["reset", "--quiet"]);
+    let conclusion: String = git_text(
+        world.repo.as_path(),
+        &[
+            "commit-tree",
+            conclusion_tree.trim(),
+            "-p",
+            base.as_str(),
+            "-p",
+            side.as_str(),
+            "-m",
+            "conclusion of merge",
+        ],
+    )
+    .trim()
+    .to_string();
+    std::fs::write(world.repo.join("g.txt"), b"first g\n").expect("g changed");
+    git(world.repo.as_path(), &["add", "--", "g.txt"]);
+    let ordinary_tree: String = git_text(world.repo.as_path(), &["write-tree"]);
+    git(world.repo.as_path(), &["reset", "--quiet"]);
+    let ordinary: String = git_text(
+        world.repo.as_path(),
+        &[
+            "commit-tree",
+            ordinary_tree.trim(),
+            "-p",
+            conclusion.as_str(),
+            "-m",
+            "ordinary member",
+        ],
+    )
+    .trim()
+    .to_string();
+    let git_dir: PathBuf = world.repo.join(".git");
+    let held = crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held {
+        seq: 2,
+        journal: world.context.journal.clone(),
+        repository: world.repo.clone(),
+        common_dir: git_dir.clone(),
+        git_dir: git_dir.clone(),
+        reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+        old: base.clone(),
+        new: ordinary.clone(),
+        commits: vec![conclusion.clone(), ordinary.clone()],
+        index: git_dir.join("index"),
+        reflog: b"commit: batch\n".to_vec(),
+        locks: Vec::new(),
+        behind: vec![earlier.clone()],
+        behind_seqs: vec![1],
+        behind_captures: vec![10],
+        captures: vec![20, 30],
+        created: String::from("2026-01-01T00:00:00+00:00"),
+    };
+    let replayed = crate::the_background_commit_helper::landing_commits::held_commit_replay::onto(
+        &world.context.git,
+        &held,
+        earlier.as_str(),
+        git_dir.as_path(),
+    );
+    let crate::the_background_commit_helper::landing_commits::held_commit_replay::Replay::Replayed { commits } = replayed else { panic!("both members carry: {replayed:?}") };
+    assert_eq!(commits.len(), 2);
+    let first_parents: Vec<String> = git_text(
+        world.repo.as_path(),
+        &[
+            "rev-list",
+            "--parents",
+            "--max-count=1",
+            commits[0].as_str(),
+        ],
+    )
+    .split_whitespace()
+    .map(str::to_string)
+    .collect();
+    assert_eq!(first_parents.len(), 3, "{first_parents:?}");
+    assert_eq!(first_parents[1], earlier);
+    assert_eq!(first_parents[2], side);
+    assert_eq!(
+        git_text(
+            world.repo.as_path(),
+            &["show", format!("{}:f.txt", commits[0]).as_str()]
+        ),
+        "held f\nsame middle\nbase two"
+    );
+    assert_eq!(
+        git_text(
+            world.repo.as_path(),
+            &["show", format!("{}:g.txt", commits[1]).as_str()]
+        ),
+        "first g"
+    );
+    let second_parents: Vec<String> = git_text(
+        world.repo.as_path(),
+        &[
+            "rev-list",
+            "--parents",
+            "--max-count=1",
+            commits[1].as_str(),
+        ],
+    )
+    .split_whitespace()
+    .map(str::to_string)
+    .collect();
+    assert_eq!(second_parents.len(), 2, "{second_parents:?}");
+    assert_eq!(second_parents[1], commits[0]);
     remove(world.root.as_path());
 }
 
