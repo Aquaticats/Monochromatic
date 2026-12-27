@@ -171,6 +171,9 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
       recipeDigest: recipe.digest,
     },);
     if (choice.kind === 'fresh') {
+      /**
+       Chosen fresh base.
+       */
       const { base: freshChoice, } = choice;
       /**
        Folder of the fresh base this call uses.
@@ -192,6 +195,9 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
         alias,
         rl,
       },);
+      /**
+       Chosen old base.
+       */
       const { base: oldChoice, } = choice;
       /**
        Folder of the old base this call uses.
@@ -207,6 +213,9 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
     if (choice.kind === 'other-recipe') {
       /**
        Folder of the old-recipe base that stands.
+       */
+      /**
+       Chosen old base.
        */
       const { base: oldChoice, } = choice;
       /**

@@ -227,6 +227,9 @@ export async function bakeUtmBase({
         recipeDigest: recipe.digest,
       },);
       if (nowChoice.kind === 'fresh') {
+        /**
+         Chosen fresh base.
+         */
         const { base: freshChoice, } = nowChoice;
         /**
          Folder of the fresh base that already stands.

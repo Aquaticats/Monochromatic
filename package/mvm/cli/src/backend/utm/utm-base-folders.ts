@@ -283,11 +283,22 @@ export async function removeOldBases({
       /**
        What UTM printed on standard error.
        */
-      const stderr = deleted.stderr.trim();
+      const { stderr: rawStderr, } = deleted;
+      /**
+       Standard output before trimming.
+       */
+      const { stdout: rawStdout, } = deleted;
+      /**
+       Standard error text, trimmed.
+       */
+      const stderr = rawStderr.trim();
       /**
        What UTM printed on standard output.
        */
-      const stdout = deleted.stdout.trim();
+      /**
+       Standard output text, trimmed.
+       */
+      const stdout = rawStdout.trim();
       /**
        What UTM printed for its refusal.
        */
