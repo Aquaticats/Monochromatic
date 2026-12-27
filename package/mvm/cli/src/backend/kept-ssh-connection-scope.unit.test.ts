@@ -86,6 +86,30 @@ await describe({
       },
     },),
     it({
+      name: 'asks the scope question once in a process however many calls follow',
+      fn: async () => {
+        await using folder = await usingTempDirectory({ prefix: 'mvm-scope-once-', },);
+        const log = join(folder.path, 'calls',);
+        const { path, } = await writeScopeMaker({
+          body: 'exit 0',
+          folder: folder.path,
+          log,
+        },);
+        const environment = { PATH: path, };
+        for (let call = 0; call < 5; call += 1) {
+          // oxlint-disable-next-line no-await-in-loop -- calls follow one another to count the starts
+          expect(await ownScopeWords({
+            environment,
+            unitPrefix: 'mvm-host-ssh',
+          },),).toContain('--scope',);
+        }
+        const lines = (await readFile(log, 'utf8',))
+          .split('\n',)
+          .filter(Boolean,);
+        expect(lines,).toHaveLength(1,);
+      },
+    },),
+    it({
       name: 'returns no words when systemd-run refuses the scope',
       fn: async () => {
         await using folder = await usingTempDirectory({ prefix: 'mvm-scope-refused-', },);
