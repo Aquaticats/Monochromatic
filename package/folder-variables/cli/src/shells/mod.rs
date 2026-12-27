@@ -6,7 +6,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export const hookText = (shell: Shell): string => shell === 'bash' ? BASH : shell === 'zsh' ? ZSH : FISH;
+//! export const hookText = (shell: Shell): string => shell === 'bash' ? BASH : shell === 'zsh' ? ZSH : shell === 'fish' ? FISH : PWSH;
 //! ```
 
 /// The bash hook,
@@ -18,16 +18,19 @@ const ZSH_HOOK: &str = include_str!("../hooks/hook_for_zsh.zsh");
 /// The fish hook,
 /// loaded at build time.
 const FISH_HOOK: &str = include_str!("../hooks/hook_for_fish.fish");
+/// The PowerShell hook,
+/// loaded at build time.
+const PWSH_HOOK: &str = include_str!("../hooks/hook_for_pwsh.ps1");
 
 /// What:
-/// The three shells that load a hook.
+/// The four shells that load a hook.
 /// Why:
 /// Each has its own start file,
 /// prompt hook and quoting.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Shell = 'bash' | 'zsh' | 'fish';
+/// type Shell = 'bash' | 'zsh' | 'fish' | 'pwsh';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Shell {
@@ -37,6 +40,8 @@ pub enum Shell {
     Zsh,
     /// The friendly interactive shell.
     Fish,
+    /// PowerShell 7 and newer.
+    Pwsh,
 }
 
 /// What:
@@ -46,13 +51,14 @@ pub enum Shell {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const shellFromName = (name: string): Shell | undefined => ({ bash: 'bash', zsh: 'zsh', fish: 'fish' } as const)[name];
+/// const shellFromName = (name: string): Shell | undefined => ({ bash: 'bash', zsh: 'zsh', fish: 'fish', pwsh: 'pwsh' } as const)[name];
 /// ```
 pub fn shell_from_name(name: &str) -> Option<Shell> {
     return match name {
         "bash" => Some(Shell::Bash),
         "zsh" => Some(Shell::Zsh),
         "fish" => Some(Shell::Fish),
+        "pwsh" => Some(Shell::Pwsh),
         _ => None,
     };
 }
@@ -72,6 +78,7 @@ pub fn hook_text(shell: Shell) -> &'static str {
         Shell::Bash => BASH_HOOK,
         Shell::Zsh => ZSH_HOOK,
         Shell::Fish => FISH_HOOK,
+        Shell::Pwsh => PWSH_HOOK,
     };
 }
 
@@ -107,6 +114,10 @@ pub fn quote(
             }
             format!("'{escaped}'")
         }
+        Shell::Pwsh => {
+            let escaped: String = text.replace('\'', "''");
+            format!("'{escaped}'")
+        }
     };
 }
 
@@ -119,7 +130,9 @@ pub fn quote(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const exportLine = (shell: Shell, name: string, value: string) =>
-///   shell === 'fish' ? `set -gx ${name} ${quote(shell, value)}\n` : `export ${name}=${quote(shell, value)}\n`;
+///   shell === 'fish' ? `set -gx ${name} ${quote(shell, value)}\n` :
+///   shell === 'pwsh' ? `$env:${name} = ${quote(shell, value)}\n` :
+///   `export ${name}=${quote(shell, value)}\n`;
 /// ```
 pub fn export_variable_line(
     shell: Shell,
@@ -129,6 +142,7 @@ pub fn export_variable_line(
     return match shell {
         Shell::Bash | Shell::Zsh => format!("export {name}={}\n", quote(shell, value)),
         Shell::Fish => format!("set -gx {name} {}\n", quote(shell, value)),
+        Shell::Pwsh => format!("$env:{name} = {}\n", quote(shell, value)),
     };
 }
 
@@ -140,7 +154,10 @@ pub fn export_variable_line(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const unsetLine = (shell: Shell, name: string) => shell === 'fish' ? `set -e ${name}\n` : `unset ${name}\n`;
+/// const unsetLine = (shell: Shell, name: string) =>
+///   shell === 'fish' ? `set -e ${name}\n` :
+///   shell === 'pwsh' ? `$env:${name} = $null\n` :
+///   `unset ${name}\n`;
 /// ```
 pub fn unset_variable_line(
     shell: Shell,
@@ -149,5 +166,7 @@ pub fn unset_variable_line(
     return match shell {
         Shell::Bash | Shell::Zsh => format!("unset {name}\n"),
         Shell::Fish => format!("set -e {name}\n"),
+        // In PowerShell an empty value is a variable that is there; assigning $null removes it.
+        Shell::Pwsh => format!("$env:{name} = $null\n"),
     };
 }
