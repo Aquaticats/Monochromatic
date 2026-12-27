@@ -303,10 +303,12 @@ even when the process that runs `init` already has them.
 A file at `~/.local/bin/chromapm` that is not this link is never replaced;
 it is named instead.
 Running it a second time changes nothing.
-The start-file line puts `~/.local/bin` at the front of `PATH` when the shell starts
-if that folder is not already there,
-so when `~/.local/bin` is not among the folders a new terminal begins with,
-the answer says so and names the start files that add it in each shell.
+When `~/.local/bin` is not among the folders a new terminal begins with either,
+the start-file line puts it at the end of `PATH`,
+so no program in it takes the place of one you have already,
+and the answer names the start files that add it.
+Where the folder is on `PATH`,
+the line stays without that part.
 `chromapm init --no-shell` leaves the link in place,
 because the program may be used without the hook,
 and says so when the link is there.
@@ -314,7 +316,8 @@ On Windows this link is not built yet;
 the code names that place.
 
 `chromapm doctor` also reports a shell whose start file has `chromapm`'s line
-while `chromapm` is not found on the `PATH` that shell begins with.
+while `chromapm` is not found on the `PATH` that shell begins with,
+and says what to type.
 
 `chromapm doctor` also names a start-file line that loads `.cache/path.bash`
 or `.cache/path.fish`,

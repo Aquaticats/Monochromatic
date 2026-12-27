@@ -75,15 +75,17 @@ pub fn start_command(
 /// The program the line starts may stand in that folder,
 /// and the line's own check looks for the program on `PATH`.
 /// Each shell has its own variable syntax and its own list test.
+/// The folder goes to the end,
+/// so no program in it takes the place of one the person has already.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function putsFolderOnPathBeforeLine(tool: Tool, shell: Shell): string {
 ///   const folder = tool.folderToPutOnPath;
 ///   if (!folder) return '';
-///   if (shell === 'fish') return `if not contains -- "${folder}" $PATH; set --global --export PATH "${folder}" $PATH; end; `;
-///   if (shell === 'bash' || shell === 'zsh') return `if [[ ":$PATH:" != *":${folder}:"* ]]; then PATH="${folder}:$PATH"; export PATH; fi; `;
-///   return `if (-not ($env:PATH.Split([System.IO.Path]::PathSeparator) -contains "${folder}")) { $env:PATH = "${folder}" + [System.IO.Path]::PathSeparator + $env:PATH }; `;
+///   if (shell === 'fish') return `if not contains -- "${folder}" $PATH; set --global --export PATH $PATH "${folder}"; end; `;
+///   if (shell === 'bash' || shell === 'zsh') return `if [[ ":$PATH:" != *":${folder}:"* ]]; then PATH="\${PATH:+$PATH:}${folder}"; export PATH; fi; `;
+///   return `if (-not ($env:PATH.Split([System.IO.Path]::PathSeparator) -contains "${folder}")) { $env:PATH = $env:PATH + [System.IO.Path]::PathSeparator + "${folder}" }; `;
 /// }
 /// ```
 fn puts_folder_on_path_before_line(
@@ -102,13 +104,13 @@ fn puts_folder_on_path_before_line(
     };
     return match shell {
         Shell::Fish => format!(
-            "if not contains -- \"{folder}\" $PATH; set --global --export PATH \"{folder}\" $PATH; end; "
+            "if not contains -- \"{folder}\" $PATH; set --global --export PATH $PATH \"{folder}\"; end; "
         ),
         Shell::Bash | Shell::Zsh => format!(
-            "if [[ \":$PATH:\" != *\":{folder}:\"* ]]; then PATH=\"{folder}:$PATH\"; export PATH; fi; "
+            "if [[ \":$PATH:\" != *\":{folder}:\"* ]]; then PATH=\"${{PATH:+$PATH:}}{folder}\"; export PATH; fi; "
         ),
         Shell::Pwsh => format!(
-            "if (-not ($env:PATH.Split([System.IO.Path]::PathSeparator) -contains \"{folder}\")) {{ $env:PATH = \"{folder}\" + [System.IO.Path]::PathSeparator + $env:PATH }}; "
+            "if (-not ($env:PATH.Split([System.IO.Path]::PathSeparator) -contains \"{folder}\")) {{ $env:PATH = $env:PATH + [System.IO.Path]::PathSeparator + \"{folder}\" }}; "
         ),
     };
 }

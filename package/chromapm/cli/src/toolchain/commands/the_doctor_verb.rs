@@ -93,6 +93,7 @@ use super::super::offering_to_every_shell::{
 /// import { chromapmIsFoundIn, pathFoldersANewTerminalBeginsWith } from '../the_link_that_puts_chromapm_on_a_new_terminals_path.ts';
 /// ```
 use super::super::the_link_that_puts_chromapm_on_a_new_terminals_path::{
+    THE_PERSONS_BIN_FOLDER_IN_A_START_FILE,
     chromapm_is_found_in,
     path_folders_a_new_terminal_begins_with,
     person_bin_dir,
@@ -170,6 +171,29 @@ pub(super) fn doctor_verb(
 }
 
 /// What:
+/// Whether the line of `chromapm` in a start file puts the person's bin folder on `PATH` itself.
+/// A file that cannot be read counts as one that does not.
+/// Why:
+/// `init` leaves that part out where the folder is on `PATH` already,
+/// and such a line finds nothing when the folder is gone from `PATH` later.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lineAddsThePersonsBinFolder = (path: string): boolean =>
+///   readFileSync(path, 'utf8').split('\n').some((line) => line.includes('chromapm init ') && line.includes('$HOME/.local/bin'));
+/// ```
+fn line_adds_the_persons_bin_folder(path: &Path) -> bool {
+    let Ok(text) = fs::read_to_string(path) else {
+        return false;
+    };
+    return text.lines().any(|line| {
+        return !line.trim_start().starts_with('#')
+            && line.contains("chromapm init ")
+            && line.contains(THE_PERSONS_BIN_FOLDER_IN_A_START_FILE);
+    });
+}
+
+/// What:
 /// Names every shell whose start file has the line of `chromapm`
 /// while no folder on the `PATH` a new terminal begins with holds the program.
 /// Why:
@@ -192,11 +216,11 @@ fn chromapm_not_found_findings(
     home: &Path,
     variable: &impl Fn(&str) -> Option<OsString>,
 ) -> Vec<String> {
-    let mut folders: Vec<std::path::PathBuf> = path_folders_a_new_terminal_begins_with(variable);
-    folders.push(person_bin_dir(home));
-    if chromapm_is_found_in(&folders) {
+    if chromapm_is_found_in(&path_folders_a_new_terminal_begins_with(variable)) {
         return Vec::new();
     }
+    // The link of `init` helps only a line that puts the person's bin folder on `PATH` itself.
+    let is_in_the_persons_bin: bool = chromapm_is_found_in(&[person_bin_dir(home)]);
     let mut findings: Vec<String> = Vec::new();
     let described = tool();
     let files = match monochromatic_putting_a_hook_into_every_shell::installed_shells_and_their_offers::files_of_installed_shells(&described, home, variable) {
@@ -208,13 +232,19 @@ fn chromapm_not_found_findings(
             Ok(answer) => answer,
             Err(_) => continue,
         };
-        if has_it {
-            findings.push(format!(
-                "{}: {} has chromapm's line, but chromapm is not found on the PATH a new terminal begins with; put a link at ~/.local/bin/chromapm to the newest installed copy, or run chromapm init",
-                file.shell.name(),
-                file.shown(home)
-            ));
+        if !has_it || (is_in_the_persons_bin && line_adds_the_persons_bin_folder(&file.path)) {
+            continue;
         }
+        let way_out: &str = if is_in_the_persons_bin {
+            "it is in ~/.local/bin, which is not on that PATH; type: chromapm init --no-shell, and then: chromapm init --every-shell"
+        } else {
+            "put a link at ~/.local/bin/chromapm to the newest installed copy, or run chromapm init"
+        };
+        findings.push(format!(
+            "{}: {} has chromapm's line, but chromapm is not found on the PATH a new terminal begins with; {way_out}",
+            file.shell.name(),
+            file.shown(home)
+        ));
     }
     return findings;
 }

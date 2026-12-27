@@ -488,6 +488,30 @@ pub(crate) fn person_bin_is_on_path(
 }
 
 /// What:
+/// Whether a new terminal finds `chromapm` only when its start-file line adds the person's bin folder.
+/// Why:
+/// The line names that folder in this case alone,
+/// and the answer of `init` speaks of it in this case alone.
+/// On Windows nothing of this is built,
+/// so the line stays as it is there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aNewTerminalNeedsThePersonsBinFolder(home: string, variable): boolean {
+///   const folders = pathFoldersANewTerminalBeginsWith(variable);
+///   return process.platform !== 'win32' && !personBinIsOnPath(home, folders) && !chromapmIsFoundIn(folders);
+/// }
+/// ```
+pub(crate) fn a_new_terminal_needs_the_persons_bin_folder(
+    home: &Path,
+    variable: &impl Fn(&str) -> Option<OsString>,
+) -> bool {
+    let folders: Vec<PathBuf> = path_folders_a_new_terminal_begins_with(variable);
+    // `cfg!(unix)` is known while the program is built: `true` on Linux and macOS.
+    return cfg!(unix) && !person_bin_is_on_path(home, &folders) && !chromapm_is_found_in(&folders);
+}
+
+/// What:
 /// Whether the entry at `link` is this program's link to `newest`.
 /// Why:
 /// A file or link that is not ours is never replaced;

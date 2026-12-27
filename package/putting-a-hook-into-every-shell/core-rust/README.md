@@ -78,7 +78,7 @@ In `chromapm` a line with the old `hook` command is replaced by the new line.
 One comment that says what the line does and which command changes it,
 and one line.
 When a tool names a folder,
-its line first puts that folder on `PATH` unless it is already there.
+its line first puts that folder at the end of `PATH` unless it is already there.
 
 - The line does nothing when the tool is not there any more,
   and nothing in a shell that is not interactive,

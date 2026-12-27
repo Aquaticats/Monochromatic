@@ -242,6 +242,23 @@ fn run_chromapm(
     fixture: &shell_hooks::Fixture,
     arguments: &[&str],
 ) -> Output {
+    return run_chromapm_with_path(fixture, arguments, &search_path(fixture));
+}
+
+/// What:
+/// Runs the built `chromapm` with a `PATH` of the test's own.
+/// Why:
+/// What `init` writes depends on the folders a new terminal begins with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runChromapmWithPath(fixture: Fixture, args: string[], path: string): SpawnResult
+/// ```
+fn run_chromapm_with_path(
+    fixture: &shell_hooks::Fixture,
+    arguments: &[&str],
+    path: &str,
+) -> Output {
     return Command::new(env!("CARGO_BIN_EXE_chromapm"))
         .args(arguments)
         .current_dir(&fixture.outside)
@@ -250,7 +267,7 @@ fn run_chromapm(
         .env("XDG_STATE_HOME", &fixture.state)
         .env("XDG_CONFIG_HOME", fixture.home.join(".config"))
         .env("ZDOTDIR", &fixture.home)
-        .env("PATH", search_path(fixture))
+        .env("PATH", path)
         .env("TERM", "dumb")
         .env("LANG", "C.UTF-8")
         .stdin(Stdio::null())
@@ -314,6 +331,24 @@ fn run_without_a_prompt(
     fixture: &shell_hooks::Fixture,
     shell: &str,
 ) -> Output {
+    return run_a_command_without_a_prompt(fixture, shell, "project-tool");
+}
+
+/// What:
+/// Loads the start file in a real shell without a prompt,
+/// goes into the fixture's project and runs one command there.
+/// Why:
+/// Which program a name finds shows the order of the folders on `PATH`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runACommandWithoutAPrompt(fixture: Fixture, shell: string, typed: string): SpawnResult
+/// ```
+fn run_a_command_without_a_prompt(
+    fixture: &shell_hooks::Fixture,
+    shell: &str,
+    typed: &str,
+) -> Output {
     let project: String = fixture.project.display().to_string();
     if shell == "pwsh" {
         let profile: String = start_file(fixture, shell)
@@ -325,7 +360,7 @@ fn run_without_a_prompt(
             "-NoLogo",
             "-NoProfile",
             "-Command",
-            &format!(". '{profile}'; Set-Location -LiteralPath '{project}'; project-tool"),
+            &format!(". '{profile}'; Set-Location -LiteralPath '{project}'; {typed}"),
         ]);
         return command
             .env_clear()
@@ -350,7 +385,7 @@ fn run_without_a_prompt(
                 "--noprofile",
                 "--norc",
                 "-c",
-                &format!(". \"$HOME/.bashrc\"; cd {project} && project-tool"),
+                &format!(". \"$HOME/.bashrc\"; cd {project} && {typed}"),
             ]);
             command
         }
@@ -359,13 +394,13 @@ fn run_without_a_prompt(
             command.args([
                 "-f",
                 "-c",
-                &format!(". \"$HOME/.zshrc\"; cd {project} && project-tool"),
+                &format!(". \"$HOME/.zshrc\"; cd {project} && {typed}"),
             ]);
             command
         }
         "fish" => {
             let mut command = Command::new(program);
-            command.args(["-c", &format!("cd {project}; project-tool")]);
+            command.args(["-c", &format!("cd {project}; {typed}")]);
             command
         }
         _ => panic!("no shell without a prompt for {shell}"),
@@ -586,6 +621,129 @@ fn init_every_shell_links_the_newest_copy_and_each_real_shell_loads_its_hook() {
         "{}",
         String::from_utf8_lossy(&clean.stdout)
     );
+}
+
+/// What:
+/// The search path of the fixture with the person's bin folder at its end.
+/// Why:
+/// Most people have `~/.local/bin` on `PATH`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const searchPathWithThePersonsBin = (fixture: Fixture) => `${searchPath(fixture)}:${dirname(personBinLink(fixture))}`;
+/// ```
+fn search_path_with_the_persons_bin(fixture: &shell_hooks::Fixture) -> String {
+    return format!(
+        "{}:{}",
+        search_path(fixture),
+        fixture.home.join(".local").join("bin").display()
+    );
+}
+
+/// What:
+/// A program in `~/.local/bin` does not take the place of the system's program of the same name
+/// in a shell whose line adds that folder.
+/// Why:
+/// The line adds the folder to find one program,
+/// and everything else has to stay as the person had it.
+#[test]
+fn the_added_folder_takes_no_name_away_from_the_folders_that_were_there() {
+    let fixture = shell_hooks::fixture("scripts\n", true);
+    put_newest_chromapm_copy(&fixture);
+    let done = run_chromapm(&fixture, &["init", "--every-shell"]);
+    assert!(done.status.success(), "{}", both_streams(&done));
+    let other: PathBuf = person_bin_link(&fixture).with_file_name("uname");
+    fs::write(&other, "#!/bin/sh\necho from-the-added-folder\n").expect("write the other uname");
+    fs::set_permissions(&other, std::os::unix::fs::PermissionsExt::from_mode(0o755))
+        .expect("make the other uname a program");
+    for shell in SHELLS {
+        let printed: String =
+            both_streams(&run_a_command_without_a_prompt(&fixture, shell, "uname"));
+        assert!(
+            printed.contains("Linux") || printed.contains("Darwin"),
+            "{shell}: {printed}"
+        );
+        assert!(
+            !printed.contains("from-the-added-folder"),
+            "{shell}: {printed}"
+        );
+    }
+}
+
+/// What:
+/// The line names `~/.local/bin` only where a new terminal does not have that folder,
+/// and a second run from a terminal that has it leaves the longer line alone.
+/// Why:
+/// Most people need the short line,
+/// and a run inside of a terminal that got the folder from the line must not take it away.
+#[test]
+fn the_line_names_the_persons_bin_folder_only_where_it_is_needed() {
+    let needed = shell_hooks::fixture("scripts\n", true);
+    put_newest_chromapm_copy(&needed);
+    let there = shell_hooks::fixture("scripts\n", true);
+    put_newest_chromapm_copy(&there);
+    let long = run_chromapm(&needed, &["init", "--every-shell"]);
+    assert!(long.status.success(), "{}", both_streams(&long));
+    let short = run_chromapm_with_path(
+        &there,
+        &["init", "--every-shell"],
+        &search_path_with_the_persons_bin(&there),
+    );
+    assert!(short.status.success(), "{}", both_streams(&short));
+    assert!(!both_streams(&short).contains("is not on PATH"));
+    for shell in SHELLS {
+        let with_folder: PathBuf = start_file(&needed, shell);
+        let text: String = fs::read_to_string(&with_folder).expect("read the longer line");
+        assert!(text.contains("$HOME/.local/bin"), "{shell}: {text}");
+        let without: String =
+            fs::read_to_string(start_file(&there, shell)).expect("read the short line");
+        assert!(!without.contains(".local/bin"), "{shell}: {without}");
+        let again = run_chromapm_with_path(
+            &needed,
+            &["init", "--every-shell"],
+            &search_path_with_the_persons_bin(&needed),
+        );
+        assert!(again.status.success(), "{}", both_streams(&again));
+        assert_eq!(
+            fs::read_to_string(&with_folder).expect("read it again"),
+            text,
+            "{shell}"
+        );
+    }
+}
+
+/// What:
+/// `doctor` reports a short line whose folder is gone from `PATH`,
+/// and typing what it says repairs that.
+/// Why:
+/// The line then does nothing and says nothing,
+/// and a way out that does not work would be worse than none.
+#[test]
+fn doctor_finds_a_short_line_without_its_folder_and_its_way_out_works() {
+    let fixture = shell_hooks::fixture("scripts\n", true);
+    put_newest_chromapm_copy(&fixture);
+    let with_folder: String = search_path_with_the_persons_bin(&fixture);
+    let done = run_chromapm_with_path(&fixture, &["init", "--every-shell"], &with_folder);
+    assert!(done.status.success(), "{}", both_streams(&done));
+    let there = run_chromapm_with_path(&fixture, &["doctor"], &with_folder);
+    assert!(there.status.success(), "{}", both_streams(&there));
+    let gone = run_chromapm(&fixture, &["doctor"]);
+    let words: String = both_streams(&gone);
+    assert_eq!(gone.status.code(), Some(1), "{words}");
+    assert!(
+        words.contains("type: chromapm init --no-shell, and then: chromapm init --every-shell"),
+        "{words}"
+    );
+    for arguments in [["init", "--no-shell"], ["init", "--every-shell"]] {
+        let step = run_chromapm(&fixture, &arguments);
+        assert!(step.status.success(), "{}", both_streams(&step));
+    }
+    let repaired = run_chromapm(&fixture, &["doctor"]);
+    assert!(repaired.status.success(), "{}", both_streams(&repaired));
+    for shell in SHELLS {
+        let printed: String = both_streams(&run_without_a_prompt(&fixture, shell));
+        assert!(printed.contains("@@TOOL:project"), "{shell}: {printed}");
+    }
 }
 
 /// What:

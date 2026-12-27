@@ -123,11 +123,10 @@ use super::super::offering_to_every_shell::tool;
 /// ```
 use super::super::the_link_that_puts_chromapm_on_a_new_terminals_path::{
     LinkOutcome,
+    a_new_terminal_needs_the_persons_bin_folder,
     link_the_newest_copy_into_the_persons_bin_folder,
     newest_copy_path,
-    path_folders_a_new_terminal_begins_with,
     person_bin_dir,
-    person_bin_is_on_path,
     shown_under_home,
 };
 
@@ -302,8 +301,7 @@ fn make_the_link(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function sayWhereThePersonBinFolderComesFrom(home: Path, variable): void {
-///   const folders = pathFoldersANewTerminalBeginsWith(variable);
-///   if (personBinIsOnPath(home, folders)) return;
+///   if (!aNewTerminalNeedsThePersonsBinFolder(home, variable)) return;
 ///   const shells = shellsWithTheLine(home, variable);
 ///   say(`~/.local/bin is not on PATH; the line in ... puts $HOME/.local/bin on PATH when a new terminal starts in ...`);
 /// }
@@ -312,8 +310,7 @@ fn say_where_the_person_bin_folder_comes_from(
     home: &Path,
     variable: &impl Fn(&str) -> Option<OsString>,
 ) {
-    let folders: Vec<PathBuf> = path_folders_a_new_terminal_begins_with(variable);
-    if person_bin_is_on_path(home, &folders) {
+    if !a_new_terminal_needs_the_persons_bin_folder(home, variable) {
         return;
     }
     let mut parts: Vec<String> = Vec::new();
