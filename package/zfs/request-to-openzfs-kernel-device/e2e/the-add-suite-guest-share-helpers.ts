@@ -71,7 +71,11 @@ export function backendForShareOf({
 }: {
   readonly options: Pick<Options, 'backend' | 'name'>;
 },): GuestBackend {
-  if ((options.backend.kind === 'auto') && options.name.endsWith('-account',))
+  if ((options.backend
+    .kind
+    === 'auto')
+    && options.name
+      .endsWith('-account',))
     return GUEST_BACKENDS.gcloud;
   return options.backend;
 }

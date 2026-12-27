@@ -59,7 +59,7 @@ export function suiteOwnerPid(): number {
 /**
  Child programs this process started that are still running, so a signal ends them too.
  */
-const runningChildren: Set<ChildProcess> = new Set();
+const runningChildren = new Set<ChildProcess>();
 
 /**
  Remembers a child program so a signal ends it before the suite goes.
@@ -235,7 +235,10 @@ export function keepTheSuiteEndingItsMachines({
     console.error(`zfs add suite: ${signal}: ending every machine of this suite before it goes`,);
     killTrackedChildren();
     machines.all()
-      .forEach(function endIt(machine: SuiteMachine, index: number,): void {
+      .forEach(function endIt(
+        machine: SuiteMachine,
+        index: number,
+      ): void {
         endOneMachine({
           machine,
           logDir,

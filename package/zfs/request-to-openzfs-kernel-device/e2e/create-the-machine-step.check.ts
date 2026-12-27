@@ -35,7 +35,10 @@ import {
   hold,
 } from './the-claims-a-check-holds.ts';
 import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
-import { theRecipesOwnText, textHoldsCode, } from './the-recipe-files-a-check-reads.ts';
+import {
+  theRecipesOwnText,
+  textHoldsCode,
+} from './the-recipe-files-a-check-reads.ts';
 import {
   NOTHING_IS_LEFT_WORDS,
   REMOVED_WORDS,
@@ -155,7 +158,12 @@ const SIZED: Scenario = {
   backend: 'beam',
   bounds: SHORT_BOUNDS,
   controls: { 'create-records-machine': 'yes', },
-  sizeWords: ['--vcpus', '8', '--memory', '16',],
+  sizeWords: [
+    '--vcpus',
+    '8',
+    '--memory',
+    '16',
+  ],
 };
 
 //endregion The scenarios
@@ -329,7 +337,8 @@ hold({
 const sizedRun = await runTheCreateStep({ scenario: SIZED, },);
 hold({
   claim: 'a create forwards the size words its caller gave after the image word and before the name',
-  holds: sizedRun.calls.includes(`--backend beam create --needs-vm kernel-modules --end-with-process ${String(process.pid,)} --image Ubuntu 24.04 --vcpus 8 --memory 16 guest-a`,),
+  holds: sizedRun.calls
+    .includes(`--backend beam create --needs-vm kernel-modules --end-with-process ${String(process.pid,)} --image Ubuntu 24.04 --vcpus 8 --memory 16 guest-a`,),
 },);
 
 /**
@@ -343,14 +352,22 @@ const endedRun = await runTheGuestRecipe({
     controls: { 'create-records-machine': 'yes', },
   },
   step: 'create',
-  extraArguments: ['--vcpus', '8', '--memory', '32', '--delete-after', '27840s',],
+  extraArguments: [
+    '--vcpus',
+    '8',
+    '--memory',
+    '32',
+    '--delete-after',
+    '27840s',
+  ],
 },);
 hold({
   claim: `the recipe's create hands --delete-after to mvm create, before the machine's name`,
-  holds: endedRun.calls.some(function isTheCreate(call: string,): boolean {
-    return call.startsWith('--backend gcloud create ',)
-      && call.endsWith(' --vcpus 8 --memory 32 --delete-after 27840s guest-a',);
-  },),
+  holds: endedRun.calls
+    .some(function isTheCreate(call: string,): boolean {
+      return call.startsWith('--backend gcloud create ',)
+        && call.endsWith(' --vcpus 8 --memory 32 --delete-after 27840s guest-a',);
+    },),
 },);
 
 /**
@@ -366,15 +383,25 @@ const needingRun = await runTheGuestRecipe({
     controls: { 'create-records-machine': 'yes', },
   },
   step: 'create',
-  extraArguments: ['--needs-vm', 'kernel-modules', '--needs-vm', 'another-need', '--vcpus', '8',],
+  extraArguments: [
+    '--needs-vm',
+    'kernel-modules',
+    '--needs-vm',
+    'another-need',
+    '--vcpus',
+    '8',
+  ],
 },);
 hold({
   claim: `the recipe's create takes the need the gate names, asks mvm for it once, and hands on another one`,
-  holds: needingRun.calls.some(function isTheCreate(call: string,): boolean {
-    return call.startsWith('--backend gcloud create ',)
-      && (call.split('--needs-vm kernel-modules',).length === 2)
-      && call.endsWith(' --vcpus 8 --needs-vm another-need guest-a',);
-  },),
+  holds: needingRun.calls
+    .some(function isTheCreate(call: string,): boolean {
+      return call.startsWith('--backend gcloud create ',)
+        && (call.split('--needs-vm kernel-modules',)
+          .length
+          === 2)
+        && call.endsWith(' --vcpus 8 --needs-vm another-need guest-a',);
+    },),
 },);
 
 /**
@@ -387,11 +414,18 @@ const unknownOptionRun = await runTheGuestRecipe({
     controls: { 'create-records-machine': 'yes', },
   },
   step: 'create',
-  extraArguments: ['--an-option-nobody-knows', '1',],
+  extraArguments: [
+    '--an-option-nobody-knows',
+    '1',
+  ],
 },);
 hold({
   claim: 'the recipe names an option it does not know and asks mvm for nothing',
-  holds: unknownOptionRun.said.includes('--an-option-nobody-knows',) && (unknownOptionRun.calls.length === 0),
+  holds: unknownOptionRun.said
+    .includes('--an-option-nobody-knows',)
+    && (unknownOptionRun.calls
+      .length
+      === 0),
 },);
 
 //endregion A create that works
@@ -404,7 +438,8 @@ hold({
 const refusedRun = await runTheCreateStep({ scenario: REFUSED_WITH_REASON, },);
 hold({
   claim: 'a create mvm refuses repeats the last lines mvm wrote',
-  holds: refusedRun.said.includes(REAL_ACCOUNT_QUOTA_REFUSAL,),
+  holds: refusedRun.said
+    .includes(REAL_ACCOUNT_QUOTA_REFUSAL,),
 },);
 
 //endregion A create the provider refuses with a reason
@@ -452,8 +487,14 @@ const recipeText = await theRecipesOwnText({
 
 hold({
   claim: 'the recipe\'s create step is the one this check drove',
-  holds: textHoldsCode({ text: recipeText, fragment: 'createTheMachine({', },)
-    && textHoldsCode({ text: recipeText, fragment: 'const imageWord = options.guestImage ?? options.image ?? options.backend.defaultGuestImage;', },),
+  holds: textHoldsCode({
+    text: recipeText,
+    fragment: 'createTheMachine({',
+  },)
+    && textHoldsCode({
+      text: recipeText,
+      fragment: 'const imageWord = options.guestImage ?? options.image ?? options.backend.defaultGuestImage;',
+    },),
 },);
 hold({
   claim: 'no sentence of the recipe names a backend of its own, so a run on the cloud backend is told the cloud words',

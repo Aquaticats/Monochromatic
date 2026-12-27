@@ -289,7 +289,8 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
           ...options,
           name: share.name,
         },
-      },).kind,
+      },)
+        .kind,
     },);
   /**
    The suite's own process number, which every create names in `--end-with-process`, so a machine ends when this
@@ -343,7 +344,8 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
   for (const result of results) {
     timings.push(...result.timings,);
     if ((result.standingMachines ?? []).length === 0)
-      machines.remove(result.log.label,);
+      machines.remove(result.log
+        .label,);
   }
   /**
    The index of the guest that ran the delegated account arm.

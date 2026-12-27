@@ -94,9 +94,10 @@ export async function holdTheAddSuiteStopAndBackendClaims({
   },);
   hold({
     claim: 'the delegated account share under auto asks Google Cloud through mvm, never auto or Beam',
-    holds: accountShare.calls.some(function asksGoogle(call: string,): boolean {
-      return call.startsWith('--backend gcloud create ',);
-    },),
+    holds: accountShare.calls
+      .some(function asksGoogle(call: string,): boolean {
+        return call.startsWith('--backend gcloud create ',);
+      },),
   },);
   /**
    The world of the archive-first run.
@@ -146,20 +147,23 @@ export async function holdTheAddSuiteStopAndBackendClaims({
   /**
    Position of the archive run-commit call in the stand-in's log, or -1 when none.
    */
-  const runCommitAt = suiteRun.calls.findIndex(function isRunCommit(call: string,): boolean {
-    return call.includes(' run-commit ');
-  },);
+  const runCommitAt = suiteRun.calls
+    .findIndex(function isRunCommit(call: string,): boolean {
+      return call.includes(' run-commit ');
+    },);
   /**
    Position of the first guest create call, or -1 when none.
    */
-  const firstCreateAt = suiteRun.calls.findIndex(function isCreate(call: string,): boolean {
-    return call.includes(' create ') && (!call.includes(' run-commit '));
-  },);
+  const firstCreateAt = suiteRun.calls
+    .findIndex(function isCreate(call: string,): boolean {
+      return call.includes(' create ') && (!call.includes(' run-commit '));
+    },);
   hold({
     claim: 'the suite asks for the archive first and asks for no guest before the archive machine is listed',
     holds: (runCommitAt !== (-1))
       && (firstCreateAt > runCommitAt)
-      && (!suiteRun.said.includes('asked for before the archive machine',)),
+      && (!suiteRun.said
+        .includes('asked for before the archive machine',)),
   },);
   /**
    The world of the child create step.
@@ -182,7 +186,8 @@ export async function holdTheAddSuiteStopAndBackendClaims({
       'create-state': 'active',
     },
   },);
-  childSetup.env.ZFS_SUITE_OWNER_PID = SUITE_PROCESS_NUMBER;
+  childSetup.env
+    .ZFS_SUITE_OWNER_PID = SUITE_PROCESS_NUMBER;
   /**
    The create step run as a child program of the suite.
    */
@@ -204,9 +209,10 @@ export async function holdTheAddSuiteStopAndBackendClaims({
   },);
   hold({
     claim: 'a create run as a child step carries the suite\'s process number in --end-with-process',
-    holds: childRun.calls.some(function namesSuite(call: string,): boolean {
-      return call.includes(`--end-with-process ${SUITE_PROCESS_NUMBER} `,);
-    },),
+    holds: childRun.calls
+      .some(function namesSuite(call: string,): boolean {
+        return call.includes(`--end-with-process ${SUITE_PROCESS_NUMBER} `,);
+      },),
   },);
   await holdTheAddSuiteStopSignalClaims({ folder, },);
 }

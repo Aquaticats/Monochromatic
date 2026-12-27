@@ -65,7 +65,10 @@ async function writeWaitingSuiteChild(scriptPath: string,): Promise<void> {
   await writeFile(
     scriptPath,
     [
-      `import { suiteMachines, keepTheSuiteEndingItsMachines } from ${JSON.stringify(join(import.meta.dirname, 'the-suite-ends-its-machines-when-stopped.ts'),)};`,
+      `import { suiteMachines, keepTheSuiteEndingItsMachines } from ${JSON.stringify(join(
+        import.meta.dirname,
+        'the-suite-ends-its-machines-when-stopped.ts'
+      ),)};`,
       'const machines = suiteMachines();',
       'machines.add({ name: process.argv[2], backendKind: "gcloud" });',
       'machines.add({ name: process.argv[3], backendKind: "beam" });',
@@ -91,7 +94,10 @@ async function waitForReady({
   readonly child: ReturnType<typeof spawn>;
   readonly state: { output: string };
 },): Promise<void> {
-  await new Promise<void>(function waitReady(resolve, reject) {
+  await new Promise<void>(function waitReady(
+    resolve,
+    reject
+  ) {
     /**
      The timer that fails a child that never prints READY.
      */
@@ -103,20 +109,22 @@ async function waitForReady({
     );
     child.stdout
       ?.on(
-        'data',
-        function chunk(bytes: Buffer,) {
-          state.output += bytes.toString('utf8',);
-          if (state.output.includes('READY',)) {
-            clearTimeout(timer,);
-            resolve();
-          }
-        },
+      'data',
+      function chunk(bytes: Buffer,) {
+        state.output += bytes.toString('utf8',);
+        if (state.output
+          .includes('READY',)) {
+          clearTimeout(timer,);
+          resolve();
+        }
+      },
       );
     child.once(
       'close',
       function ended(code,) {
         clearTimeout(timer,);
-        if (!state.output.includes('READY',))
+        if (!state.output
+          .includes('READY',))
           reject(new Error(`the waiting child ended ${String(code,)} before READY`,),);
       },
     );
@@ -195,7 +203,9 @@ async function runStoppedChild({
    */
   const childEnv = environmentRecord();
   childEnv.MVM_STAND_IN_ROOT = state;
-  childEnv.PATH = `${world}:${process.env.PATH ?? ''}`;
+  childEnv.PATH = `${world}:${process.env
+    .PATH
+    ?? ''}`;
   delete childEnv.MVM_BACKEND;
   /**
    The waiting child program.
@@ -303,7 +313,8 @@ function destroyCallCount({
 },): number {
   return calls.filter(function isIt(call: string,): boolean {
     return call === expected;
-  },).length;
+  },)
+    .length;
 }
 
 //endregion Helpers
@@ -325,7 +336,10 @@ export async function holdTheAddSuiteStopSignalClaims({
 }: {
   readonly folder: string;
 },): Promise<void> {
-  for (const signal of ['SIGTERM', 'SIGINT',] as const) {
+  for (const signal of [
+    'SIGTERM',
+    'SIGINT',
+  ] as const) {
     /**
      The stand-in world of this signal's run.
      */
@@ -355,7 +369,9 @@ export async function holdTheAddSuiteStopSignalClaims({
           calls: answer.calls,
           expected: '--backend beam destroy stop-beam',
         },) === 1)
-        && (answer.machines.length === 0)
+        && (answer.machines
+          .length
+          === 0)
         && (answer.endedBy === signal),
     },);
   }

@@ -49,7 +49,8 @@ function isArchiveMachineName({
   readonly listed: string;
   readonly machineName: string;
 },): boolean {
-  return (listed === machineName) || (listed === `mvm-${machineName}`) || listed.endsWith(`-${machineName}`,);
+  return (listed === machineName) || (listed === `mvm-${machineName}`)
+    || listed.endsWith(`-${machineName}`,);
 }
 
 /**

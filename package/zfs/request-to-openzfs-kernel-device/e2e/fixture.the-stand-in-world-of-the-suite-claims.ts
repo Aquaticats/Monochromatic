@@ -132,7 +132,10 @@ export async function makeWorld({
   );
   await Promise.all(
     Object.entries(controls,)
-      .map(async function writeOne(entry: readonly [string, string,],): Promise<void> {
+      .map(async function writeOne(entry: readonly [
+        string,
+        string,
+      ],): Promise<void> {
         await writeFile(
           join(
             state,

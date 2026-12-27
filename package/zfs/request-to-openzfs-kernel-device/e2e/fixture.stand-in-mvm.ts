@@ -131,11 +131,15 @@ function ownerIsStillAlive(pid: number,): boolean {
   if (pid === 0)
     return true;
   try {
-    process.kill(pid, 0);
+    process.kill(
+      pid,
+      0
+    );
     return true;
   }
   catch (error: unknown) {
-    return Error.isError(error,) && ('code' in error) && (error.code === 'EPERM');
+    return Error.isError(error,) && ('code' in error)
+      && (error.code === 'EPERM');
   }
 }
 
@@ -239,7 +243,8 @@ async function control({ controlName, }: { readonly controlName: string },): Pro
     )).trim();
   }
   catch (error: unknown) {
-    if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT'))
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT'))
       return '';
     throw error;
   }
@@ -425,9 +430,10 @@ await sweepMachinesWhoseOwnerIsGone();
 /**
  The machine this call is about, or nothing when the store holds none of that name.
  */
-const held = storeState.machines.find(function sameName(machine: Machine,): boolean {
-  return machine.name === name;
-},);
+const held = storeState.machines
+  .find(function sameName(machine: Machine,): boolean {
+    return machine.name === name;
+  },);
 
 /**
  Ends every machine whose `--end-with-process` owner process is gone, as a real mvm does on its next command.
@@ -443,7 +449,9 @@ async function sweepMachinesWhoseOwnerIsGone(): Promise<void> {
     else
       console.error(`[info] ended ${machine.name} on the ${backendWord} backend, whose asking process is gone`);
   }
-  if (kept.length !== storeState.machines.length) {
+  if (kept.length
+    !== storeState.machines
+      .length) {
     storeState.machines = kept;
     await writeStore({ machines: storeState.machines, },);
   }
@@ -465,9 +473,10 @@ if (verb === 'run-commit') {
      */
     const madeName = args[at + 1] ?? '';
     storeState.machines = [
-      ...storeState.machines.filter(function anotherName(machine: Machine,): boolean {
-        return machine.name !== madeName;
-      },),
+      ...storeState.machines
+        .filter(function anotherName(machine: Machine,): boolean {
+          return machine.name !== madeName;
+        },),
       {
         name: madeName,
         state: 'active',
@@ -610,9 +619,10 @@ if (verb === 'create') {
      Name of the archive machine a scenario says must stand before any guest is asked for.
      */
     const archiveName = await control({ controlName: 'archive-name', },);
-    if (!storeState.machines.some(function isArchive(machine: Machine,): boolean {
-      return machine.name === archiveName;
-    },)) {
+    if (!storeState.machines
+      .some(function isArchive(machine: Machine,): boolean {
+        return machine.name === archiveName;
+      },)) {
       console.error(`stand-in mvm: guest ${name} asked for before the archive machine ${archiveName} was listed`);
       process.exit(1,);
     }
@@ -637,9 +647,10 @@ if (verb === 'create') {
    */
   const building: readonly Machine[] = (records)
     ? [
-      ...storeState.machines.filter(function anotherName(machine: Machine,): boolean {
-        return machine.name !== name;
-      },),
+      ...storeState.machines
+        .filter(function anotherName(machine: Machine,): boolean {
+          return machine.name !== name;
+        },),
       {
         name,
         state: 'building',
@@ -741,9 +752,10 @@ if (verb === 'destroy') {
     process.exit(1,);
   }
   await writeStore({
-    machines: storeState.machines.filter(function anotherName(machine: Machine,): boolean {
-      return machine.name !== name;
-    },),
+    machines: storeState.machines
+      .filter(function anotherName(machine: Machine,): boolean {
+        return machine.name !== name;
+      },),
   },);
   // A real `mvm destroy` of a local machine takes the machine's whole folder with it (`package/mvm/cli/src/destroy.ts`,
   // `rm(vmDir, { recursive: true })`), so a check that reads a store sees the machine gone rather than its folders left.
