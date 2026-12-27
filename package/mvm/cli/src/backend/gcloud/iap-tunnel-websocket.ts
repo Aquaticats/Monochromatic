@@ -177,9 +177,14 @@ export async function openIapWebSocket({
   /**
    Called once when an open connection ends.
 
-   @param closed - why it ended and the WebSocket close code the server sent
+   @param closeCode - WebSocket close code the server sent, or 0 when none came
+
+   @param reason - why it ended
    */
-  function finish({ closeCode, reason, }: {
+  function finish({
+    closeCode,
+    reason,
+  }: {
     readonly closeCode: number;
     readonly reason: string;
   },): void {

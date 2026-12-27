@@ -5,6 +5,10 @@
  @module
  */
 
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
+
+import { isIapLookupFailedError, } from './iap-tunnel-types.ts';
+
 //region Constants
 
 /**
@@ -88,3 +92,57 @@ export function iapNotKnownPauseMs(): number {
 }
 
 //endregion Readers
+
+//region Asking
+
+/**
+ Asks IAP for a tunnel, asking again after the pause while it answers close
+ 4047 that it does not know the instance yet, until the bound passes.
+
+ @param ask - one connect ask
+
+ @param boundMs - longest all asks may last
+
+ @param pauseMs - pause before asking again
+
+ @example
+ ```ts
+ await askUntilKnown({ ask: async () => {}, boundMs: 60_000, pauseMs: 1_000 });
+ ```
+ */
+export async function askUntilKnown({
+  ask,
+  boundMs,
+  pauseMs,
+}: {
+  readonly ask: () => Promise<void>;
+  readonly boundMs: number;
+  readonly pauseMs: number;
+},): Promise<void> {
+  /**
+   When this wait for IAP to know the instance began.
+   */
+  const startedAt = Date.now();
+  for (;;) {
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- one ask at a time so a lookup failure can be waited out
+      await ask();
+      return;
+    }
+    catch (error: unknown) {
+      /**
+       Milliseconds this wait has spent asking.
+       */
+      const elapsedMs = Date.now() - startedAt;
+      if ((!isIapLookupFailedError(error,)) || (elapsedMs >= boundMs))
+        throw error;
+      // oxlint-disable-next-line no-await-in-loop -- deliberate pause before asking again
+      await wait(Math.min(
+        pauseMs,
+        boundMs - elapsedMs,
+      ),);
+    }
+  }
+}
+
+//endregion Asking

@@ -35,10 +35,10 @@ import {
   IapTunnelRefusedError,
   type IapTunnel,
   type IapTunnelOptions,
-  isIapLookupFailedError,
   type TunnelState,
 } from './iap-tunnel-types.ts';
 import {
+  askUntilKnown,
   iapNotKnownBoundMs,
   iapNotKnownPauseMs,
 } from './iap-tunnel-not-known.ts';
@@ -239,9 +239,14 @@ export function createIapTunnel(options: IapTunnelOptions,): IapTunnel {
   /**
    Handles a socket that ended.
 
-   @param ended - why it ended and the WebSocket close code the server sent
+   @param closeCode - WebSocket close code the server sent, or 0 when none came
+
+   @param reason - why it ended
    */
-  function onSocketEnd({ closeCode, reason, }: {
+  function onSocketEnd({
+    closeCode,
+    reason,
+  }: {
     readonly closeCode: number;
     readonly reason: string;
   },): void {
@@ -318,7 +323,10 @@ export function createIapTunnel(options: IapTunnelOptions,): IapTunnel {
           Authorization: `Bearer ${token}`,
           Origin: 'bot:iap-tunneler',
         },
-        onClose: function closed({ closeCode, reason, }: {
+        onClose: function closed({
+          closeCode,
+          reason,
+        }: {
           readonly closeCode: number;
           readonly reason: string;
         },): void {
@@ -405,52 +413,28 @@ export function createIapTunnel(options: IapTunnelOptions,): IapTunnel {
         project: options.project,
         zone: options.zone,
       },);
-      /**
-       When this wait for IAP to know the instance began.
-       */
-      const startedAt = Date.now();
-      /**
-       Longest all asks may last while IAP does not know the instance yet.
-       */
-      const boundMs = options.notKnownRetryBoundMs ?? iapNotKnownBoundMs();
-      /**
-       Pause before asking again while IAP does not know the instance yet.
-       */
-      const pauseMs = options.notKnownRetryPauseMs ?? iapNotKnownPauseMs();
-      for (;;) {
-        try {
-          // oxlint-disable-next-line no-await-in-loop -- one ask at a time so a lookup failure can be waited out
-          await openSocket({
+      try {
+        await askUntilKnown({
+          ask: async () => await openSocket({
             kind: 'connect',
             url,
-          },);
-          return;
+          },),
+          boundMs: options.notKnownRetryBoundMs ?? iapNotKnownBoundMs(),
+          pauseMs: options.notKnownRetryPauseMs ?? iapNotKnownPauseMs(),
+        },);
+      }
+      catch (error: unknown) {
+        state.closed = true;
+        state.socket
+          ?.close();
+        delete state.socket;
+        if (error instanceof IapWebSocketHandshakeError) {
+          throw new IapTunnelRefusedError(
+            `the tunnel handshake failed (${error.message})`,
+            { cause: error, },
+          );
         }
-        catch (error: unknown) {
-          /**
-           Milliseconds this wait has spent asking.
-           */
-          const elapsedMs = Date.now() - startedAt;
-          if (isIapLookupFailedError(error,) && (elapsedMs < boundMs)) {
-            // oxlint-disable-next-line no-await-in-loop -- deliberate pause before asking again
-            await wait(Math.min(
-              pauseMs,
-              boundMs - elapsedMs,
-            ),);
-            continue;
-          }
-          state.closed = true;
-          state.socket
-            ?.close();
-          delete state.socket;
-          if (error instanceof IapWebSocketHandshakeError) {
-            throw new IapTunnelRefusedError(
-              `the tunnel handshake failed (${error.message})`,
-              { cause: error, },
-            );
-          }
-          throw error;
-        }
+        throw error;
       }
     },
     whenFailed(): Promise<unknown> {
