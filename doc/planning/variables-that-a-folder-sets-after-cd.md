@@ -121,7 +121,7 @@ and after leaving it is what it was before.
 {
   "HCLOUD_LOCATION": "nbg1",
   "TEST_DATABASE": "app_${USER}",
-  "KUBECONFIG": "${PROJECT}/kubeconfig.yaml",
+  "KUBECONFIG": "${configDir}/kubeconfig.yaml",
   "NODE_OPTIONS": { "append": "--max-old-space-size=4096", "separator": " " }
 }
 ```
@@ -131,7 +131,12 @@ and after leaving it is what it was before.
 A file that several people or worktrees share cannot know who uses it and where it is.
 
 - `${NAME}` is a variable as it was before the project,
-  and `${PROJECT}` is always the folder of the project's file.
+  and `${configDir}` is always the folder that holds the project's file.
+  The owner chose that name,
+  as it "avoids mistaking it for a PROJECT or some other env var",
+  and TypeScript has
+  [the same one](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-5.html)
+  for the folder of a `tsconfig.json`.
   Other variables of the same file are not seen,
   and nothing carries over from one project into the next.
 - There are no commands,
@@ -144,6 +149,12 @@ A file that several people or worktrees share cannot know who uses it and where 
   nothing is set and the terminal says which one is missing.
 - Messages show the text of the file and never what was inserted,
   except for the folder of the project.
+- The line that would allow a value has a gap for each inserted variable,
+  such as `app_<what USER may be>`,
+  and never `.*`.
+  Copied as it is,
+  it allows nothing,
+  so the person has to think about what belongs there.
 - A value is worked out on entering.
   A later change of the inserted variable counts after the next `cd` into the project.
 
@@ -172,7 +183,12 @@ and Claude agreed).
   so an appended one takes effect.
   In a list of folders the first one counts,
   so the person's own stay in front.
-  Who needs the front writes `"${PROJECT}/lib:${PKG_CONFIG_PATH}"`.
+- Who needs the front inserts the variable,
+  as in `"${configDir}/lib:${PKG_CONFIG_PATH}"`,
+  and then has to write a pattern for the whole value.
+  The owner wants that effort:
+  "because prepending is arguably more risky here
+  and this would make writing more intentional and knowledge-driven."
 
 ## What `folder-variables doctor` says
 
