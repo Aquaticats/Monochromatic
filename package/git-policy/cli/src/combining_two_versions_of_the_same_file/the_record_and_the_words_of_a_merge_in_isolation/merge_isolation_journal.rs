@@ -70,14 +70,7 @@ use std::path::Path;
 use std::path::PathBuf;
 
 /// The sibling marker that says an install of this record began.
-pub(crate) use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::{
-    clear_install_marker,
-    install_marker,
-    install_marker_exists,
-    mark_install_started,
-    record_uses_install_marker,
-    worktree_file_may_be_evidence,
-};
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::install_marker;
 
 /// Directory,
 /// inside the worktree's Git directory,

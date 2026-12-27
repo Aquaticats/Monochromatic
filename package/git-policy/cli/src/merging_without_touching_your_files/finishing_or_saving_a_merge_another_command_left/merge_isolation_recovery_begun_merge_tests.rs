@@ -90,7 +90,7 @@ fn a_worktree_file_over_the_branchs_old_entry_is_not_an_install() {
     );
     assert!(record.exists(), "the record stays whole");
     assert!(
-        !crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::install_marker_exists(record.as_path()),
+        !crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::install_marker_exists(record.as_path()),
         "the marker goes with the files put back"
     );
     assert_eq!(

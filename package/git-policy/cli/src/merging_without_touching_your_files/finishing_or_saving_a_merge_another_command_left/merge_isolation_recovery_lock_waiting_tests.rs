@@ -784,7 +784,7 @@ fn a_marked_merged_file_over_the_old_index_refuses_while_the_index_is_held() {
         "41414141-0000-4000-8000-000000000041",
         "refs/cli-git/kept/41",
     );
-    crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::mark_install_started(record.as_path())
+    crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::mark_install_started(record.as_path())
         .expect("the install marker stands before the write");
     std::fs::write(world.repo.join("f.txt"), b"f.txt feature\n")
         .expect("the merged bytes of one path");
@@ -806,7 +806,7 @@ fn a_marked_merged_file_over_the_old_index_refuses_while_the_index_is_held() {
     );
     assert!(record.exists(), "the record is kept");
     assert!(
-        crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::install_marker_exists(record.as_path()),
+        crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::install_marker_exists(record.as_path()),
         "the marker stays while the install is not put back"
     );
     assert_eq!(
@@ -885,7 +885,7 @@ fn a_marker_with_nothing_written_yet_leaves_the_saved_merge_whole() {
         "43434343-0000-4000-8000-000000000043",
         "refs/cli-git/kept/43",
     );
-    crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::mark_install_started(record.as_path())
+    crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::mark_install_started(record.as_path())
         .expect("the marker stands");
     let lock: PathBuf = world.git_dir.join("index.lock");
     std::fs::write(lock.as_path(), b"").expect("a live holder's lock");
@@ -931,7 +931,7 @@ fn a_real_git_killed_between_its_files_and_its_index_leaves_a_refused_half_insta
         "44444444-0000-4000-8000-000000000044",
         "refs/cli-git/kept/44",
     );
-    crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::mark_install_started(record.as_path())
+    crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::mark_install_started(record.as_path())
         .expect("the marker stands before Git starts");
     let before_stage: String = git_text(world.repo.as_path(), &["ls-files", "--stage"]);
     let filter: PathBuf = world.parent.join("killer-filter");

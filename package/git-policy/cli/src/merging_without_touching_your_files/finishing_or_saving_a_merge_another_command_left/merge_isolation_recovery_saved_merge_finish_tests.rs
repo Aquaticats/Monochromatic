@@ -547,6 +547,7 @@ fn a_staged_edit_of_a_merge_path_stops_the_moved_branch_settling() {
         dead_owner("22222222-0000-4000-8000-000000000022"),
         Some("refs/heads/main"),
     );
+    crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::mark_install_started(_record.as_path()).expect("the install marker stands");
     let mut said: Vec<u8> = Vec::new();
     let refused = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
         .expect_err("a staged edit of a merge path stops the settling");

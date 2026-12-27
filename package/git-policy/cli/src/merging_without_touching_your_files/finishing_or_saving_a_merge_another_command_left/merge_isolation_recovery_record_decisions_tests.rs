@@ -280,6 +280,7 @@ fn a_branch_that_moved_after_the_install_puts_the_merged_paths_back() {
         dead_owner("77777777-0000-4000-8000-000000000007"),
         Some("refs/heads/main"),
     );
+    crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::mark_install_started(record.as_path()).expect("the install marker stands");
     let outcomes =
         recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut Vec::new())
             .expect("recovery");
