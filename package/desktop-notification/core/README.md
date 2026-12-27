@@ -70,8 +70,7 @@ node package/desktop-notification/core/src/bin/post-notification.ts \
 `--help` lists the options,
 those of a channel among them.
 It posts as the account that runs it,
-so root names the person first (`runuser -u <name> --`)
-and gives the person's `HOME`,
+so root names the person first (`runuser -u <name> --`) and gives the person's `HOME`,
 `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS`.
 [`package/config/mount-860`](../../config/mount-860/README.md) does it.
 It ends with 0 once the desktop has the notification,
