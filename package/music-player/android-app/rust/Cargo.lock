@@ -822,6 +822,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a"
 
 [[package]]
+name = "monochromatic-audio-file-facts"
+version = "0.1.0"
+dependencies = [
+ "symphonia",
+ "uniffi",
+]
+
+[[package]]
 name = "monochromatic-file-read-ahead"
 version = "0.1.0"
 dependencies = [
@@ -848,6 +856,7 @@ version = "0.2.1-alpha.3"
 dependencies = [
  "jni",
  "libc",
+ "monochromatic-audio-file-facts",
  "monochromatic-file-read-ahead",
  "monochromatic-sound-engine",
  "monochromatic-waiting-in-tests",
