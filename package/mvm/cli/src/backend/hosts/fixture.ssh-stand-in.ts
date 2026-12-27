@@ -2079,7 +2079,7 @@ async function runWindowsGuestInner({
       recipeScript,
     );
     if (toolsWorld.toolsBakeFailAt === 'native-stderr') {
-      if (recipeScript.includes('Invoke-MvmNative',))
+      if (recipeScript.includes('function Invoke-MvmNative {',))
         return {
           status: 0,
           stderr: '',
@@ -2092,7 +2092,7 @@ async function runWindowsGuestInner({
       };
     }
     if (toolsWorld.toolsBakeFailAt === 'native-exit-3') {
-      if (recipeScript.includes('Invoke-MvmNative',))
+      if (recipeScript.includes('function Invoke-MvmNative {',))
         return {
           status: 0,
           stderr: '',
@@ -3908,7 +3908,7 @@ async function runPowerShellScript({
         ?? '',
       root: state,
     },);
-    if ((world.windowsNativeStderr === 'iso') && (!script.includes('Invoke-MvmNative',)))
+    if ((world.windowsNativeStderr === 'iso') && (!script.includes('function Invoke-MvmNative {',)))
       return {
         status: 1,
         stderr: 'curl.exe: info: lookup failed\n',
@@ -3965,7 +3965,7 @@ async function runPowerShellScript({
         stdout: '',
       };
     }
-    if ((world.windowsNativeStderr === 'rights') && (!script.includes('Invoke-MvmNative',)))
+    if ((world.windowsNativeStderr === 'rights') && (!script.includes('function Invoke-MvmNative {',)))
       return {
         status: 1,
         stderr: 'dism.exe: info: image info written to standard error\n',
@@ -4679,7 +4679,7 @@ async function runPowerShellScript({
         ?? '',
       root: state,
     },);
-    if ((credentialsWorld.windowsNativeStderr === 'credentials') && (!script.includes('Invoke-MvmNative',)))
+    if ((credentialsWorld.windowsNativeStderr === 'credentials') && (!script.includes('function Invoke-MvmNative {',)))
       return {
         status: 1,
         stderr: 'icacls.exe: info: access rule written to standard error\n',
