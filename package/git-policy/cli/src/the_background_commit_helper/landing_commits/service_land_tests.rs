@@ -4387,9 +4387,10 @@ fn an_index_lock_refused_for_a_storage_reason_whose_keep_is_refused_leaves_the_c
 ///  A new commit asked for while an earlier commit of its branch is held never passes it,
 ///  even when the lock goes while the new commit is being tried.
 /// Why:
-///  The second commit changes another line of the same file:
-///  a change that repeated the earlier one over the branch's old content would conflict when it is carried onto the
-///  landed earlier commit,
+///  The second commit changes a line far enough from the first that Git's merge carries it cleanly onto the first:
+///  a change on the same line,
+///  or next to it,
+///  conflicts when it is carried onto the landed earlier commit,
 ///  and a held commit that conflicts stays held,
 ///  so the history would show only the first commit and prove nothing about the order.
 ///
@@ -4401,7 +4402,7 @@ fn an_index_lock_refused_for_a_storage_reason_whose_keep_is_refused_leaves_the_c
 fn a_new_commit_never_passes_a_held_one_of_its_branch() {
     let world: World = world("service-land-new-behind-held");
     let file: &str = "same.txt";
-    std::fs::write(world.repo.join(file), b"base\n").expect("the base file");
+    std::fs::write(world.repo.join(file), b"base\nkeep\nend\n").expect("the base file");
     git(world.repo.as_path(), &["add", "--", file]);
     git(
         world.repo.as_path(),
@@ -4414,13 +4415,13 @@ fn a_new_commit_never_passes_a_held_one_of_its_branch() {
     lock_file
         .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(120))
         .expect("the lock's age");
-    let first: CommitRequest = request(&world, "first", file, "first\n");
+    let first: CommitRequest = request(&world, "first", file, "first\nkeep\nend\n");
     let held = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
     assert!(
         matches!(held.as_slice(), [Outcome::Held { .. }]),
         "the first commit is held behind the lock: {held:?}"
     );
-    let second: CommitRequest = request(&world, "second", file, "base\nsecond\n");
+    let second: CommitRequest = request(&world, "second", file, "base\nkeep\nsecond\n");
     let (settled_ahead, _damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
         &world.context.git,
         first.git_dir.as_path(),
@@ -4455,7 +4456,7 @@ fn a_new_commit_never_passes_a_held_one_of_its_branch() {
             world.repo.as_path(),
             &["show", format!("HEAD~1:{file}").as_str()]
         ),
-        "first",
+        "first\nkeep\nend",
         "the first commit keeps its own content"
     );
     assert_eq!(
@@ -4463,7 +4464,7 @@ fn a_new_commit_never_passes_a_held_one_of_its_branch() {
             world.repo.as_path(),
             &["show", format!("HEAD:{file}").as_str()]
         ),
-        "first\nsecond",
+        "first\nkeep\nsecond",
         "the second commit keeps its own content"
     );
     remove(world.root.as_path());
