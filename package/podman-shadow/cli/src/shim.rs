@@ -38,6 +38,7 @@ use crate::constants::{
     HTTP_PROXY_FALSE_OPTION,
     NOT_FOUND_EXIT_CODE,
     OWN_NAME,
+    REFUSED_EXIT_CODE,
     RUNTIME_OPTION,
     SECRET_SHELL_VARIABLE,
     SHADOWED_NAME,
@@ -71,8 +72,11 @@ use crate::podman_words::{
     ScannedCommand,
     read_command,
 };
+/// Import the agent refusal of account-wide system commands.
+use crate::system_commands::refusal_for_system_command;
 /// Import the runtime layout and account facts.
 use crate::this_account::{
+    agent_is_running,
     containers_run_dir,
     own_uid,
     runtime_dir,
@@ -103,6 +107,17 @@ fn print_notices(notices: &[String]) {
         return;
     }
     eprintln!("{OWN_NAME}: {}", notices.join("; "));
+}
+
+/// Prints one refusal line with any earlier notice,
+/// and answers the refusal exit status.
+fn refuse(
+    notices: &[String],
+    message: &str,
+) -> i32 {
+    print_notices(notices);
+    eprintln!("{OWN_NAME}: {message}");
+    return REFUSED_EXIT_CODE;
 }
 
 /// What:
@@ -173,6 +188,18 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         }
         Ok(_) => {}
         Err(why) => notices.push(format!("could not check the conmon pid files: {why}")),
+    }
+    if let (Some(found), Some(words)) = (&scanned, &text_refs) {
+        match refusal_for_system_command(words, found, &real, agent_is_running()) {
+            Ok(Some(message)) => return refuse(&notices, &message),
+            Ok(None) => {}
+            Err(why) => {
+                let message: String = format!(
+                    "refused podman system command because podman could not say whether containers run: {why}"
+                );
+                return refuse(&notices, &message);
+            }
+        }
     }
     let mut final_arguments: Vec<OsString> = arguments;
     if let (Some(found), Some(words)) = (&scanned, &text_refs) {
