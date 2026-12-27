@@ -68,12 +68,10 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   then start one script for everything that needs it.
 - **`podman-lean`** `0.1.0-alpha.2` runs each hour by its own user timer,
   enabled 2026-12-24 at 20:05.
-  **`cargo-shadow`** `0.1.5-alpha.68` is installed,
+  **`cargo-shadow`** `0.1.5-alpha.69` is installed since 2026-12-26 23:14,
   without its Podman part and with the working `cargo fetch` of issue 7213.
   Issues 7277 and 7213 close when both have been seen in use.
-  On `main` since then:
-  a refusal counts only its findings (task 279).
-  It goes out with the next release.
+  A refusal counts only its findings (task 279).
   One of its fault tests turned `main` red in about one push of three until 2026-12-26 18:04 (task 299):
   the kernel can empty the scope before the stop first looks,
   so the fault the test plants in the inspection was not always reached.
@@ -89,9 +87,8 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   so the cause is unknown;
   since 2026-12-26 23:01 (`c45738c797b`) every such failure on `main` prints the program's last lines,
   and the next red names it.
-  The release `0.1.5-alpha.69` with all of this was started at 23:02
-  (unit `release-cargo-shadow-69-6360`);
-  it is there when `gh release view monochromatic-cargo-shadow-v0.1.5-alpha.69` answers.
+  All of this is in `0.1.5-alpha.69`,
+  and words with a dollar sign arrived unchanged in a real run after the install.
 - **`mvm`.**
   `auto` is the combined provider of this computer,
   Beam,
@@ -248,9 +245,10 @@ the others that of 2026-12-25 13:20.
     the next unforced removal destroyed that work
     (`fix/git-policy-cli-files-below-an-unmounted-worktree-are-kept`,
     with the refusal that did not say where moved files are).
-    Mended and shown red without its lines;
-    back at its author since 23:00,
-    because a removal cut off while it destroyed would have needed `--force` to finish;
+    Mended,
+    read and joined at 23:19 (`4d34576df4e`):
+    a clone mounted at its slot is read again,
+    and an unmounted one goes on only while its last request is still the unmount of that removal;
   - the copy on the plain way refuses for ever when a file already stands:
     mended,
     read and joined at 23:07 (`e4ef6112623`);
@@ -285,7 +283,10 @@ the others that of 2026-12-25 13:20.
   lets `auto` choose the provider,
   and ends the machines with the suite
   (`feat/zfs-the-add-suite-takes-another-cloud-and-ends-its-machines`).
-  `mvm create --end-with-process` (task 312) ends a machine once its process is gone.
+  `mvm create --end-with-process` (task 312) ends a machine once its process is gone;
+  it lands by itself since 23:29 (unit `land-ends-with-process-6360`).
+  Then the suite's change is merged into the next release's branch,
+  whose one ZFS run on `auto` is the real try of both.
 - **A version with a guard taken out is made only inside a rented machine.**
   On 2026-12-26 from 22:27 to 22:37 a worktree of task 312 held one for a red proof
   and used that `mvm` for real:
