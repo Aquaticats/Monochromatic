@@ -1,6 +1,8 @@
 package dev.monochromatic.musicplayer
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -16,23 +18,27 @@ import java.io.File
 class PlayerLibraryLoadsOneCopyTest {
     @Test(timeout = 30_000)
     fun repeatedCallsLoadNoExtraCopy() {
-        /** Path of the host artifact Gradle built; set for the host test task. */
-        val host = requireNotNull(System.getProperty("musicplayer.test.headingLibrary")) {
-            "musicplayer.test.headingLibrary must be set for host tests"
-        }
-        /** Folder holding the host artifact and the loader's copies. */
-        val folder = File(host).parentFile
+        assumeTrue("the loaded files of a process are read on Linux", MAPPED_FILES.exists())
         loadPlayerLibrary()
-        /** Copies present after the first load in this class loader. */
-        val afterFirst = copyCount(folder)
+        /** Copies this process holds after the first load in this class loader. */
+        val afterFirst = loadedCopies()
+        assertTrue("the first call loads a copy", afterFirst.isNotEmpty())
         repeat(10) { loadPlayerLibrary() }
-        assertEquals("loadPlayerLibrary() must not create another library copy", afterFirst, copyCount(folder))
+        assertEquals("loadPlayerLibrary() must not load another library copy", afterFirst, loadedCopies())
     }
 
-    /** Counts the loader's copies of the host library in a folder. */
-    private fun copyCount(folder: File): Int {
-        /** Names matching the loader's copy prefix. */
-        val names = folder.list() ?: return 0
-        return names.count { name -> name.startsWith("heading-") }
+    /**
+     * Paths of the loader's copies this process has loaded.
+     * The folder of the copies is shared with the other test processes, which add their own at any moment,
+     * so what this process holds is asked and not the folder.
+     */
+    private fun loadedCopies(): Set<String> = MAPPED_FILES.readLines()
+        .map { line -> line.substringAfter('/', "") }
+        .filter { path -> path.substringAfterLast('/').startsWith("heading-") }
+        .toSet()
+
+    private companion object {
+        /** What the system says this process has loaded, one line for each part of a file. */
+        val MAPPED_FILES: File = File("/proc/self/maps")
     }
 }

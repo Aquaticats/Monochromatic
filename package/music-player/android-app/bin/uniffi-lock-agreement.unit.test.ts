@@ -1,11 +1,12 @@
 /**
- Guards the three UniFFI lock files against disagreeing on the Git revision.
+ Guards every lock file that names a UniFFI crate against disagreeing on the Git revision.
 
  The generated Kotlin and the generated Rust scaffolding call each other by name, so one lock file moving the
  `uniffi`, `uniffi-bindgen-kotlin-jni` or `uniffi-bindgen-kotlin-jni-runtime` package to another commit breaks
  the app even when every other package still matches.
  */
 import assert from 'node:assert/strict';
+import { execFileSync, } from 'node:child_process';
 import { readFileSync, } from 'node:fs';
 import { join, } from 'node:path';
 import test, { afterEach, } from 'node:test';
@@ -43,13 +44,32 @@ const UNIFFI_PACKAGES = [
 ] as const;
 
 /**
- Every lock file that names a UniFFI package.
+ Every lock file Git tracks that names a UniFFI package, asked of Git and not listed by hand: a package that began to use
+ UniFFI stayed at another commit because a list did not know it.
+
+ @returns repository-relative paths
  */
-const LOCK_FILES = [
-  'package/music-player/search-core/Cargo.lock',
-  'package/music-player/android-app/rust/Cargo.lock',
-  'package/music-player/android-app/uniffi-bindgen/Cargo.lock',
-] as const;
+function lockFiles(): readonly string[] {
+  return execFileSync(
+    'git',
+    [
+      'grep',
+      '--files-with-matches',
+      '--fixed-strings',
+      'name = "uniffi',
+      '--',
+      '*Cargo.lock',
+    ],
+    {
+      cwd: REPOSITORY_ROOT,
+      encoding: 'utf8',
+    },
+  )
+    .split('\n',)
+    .filter(function isPath(line,) {
+      return line !== '';
+    },);
+}
 
 /**
  The exact commit each UniFFI crate is pinned to in `rust-catalog.toml`.
@@ -86,7 +106,12 @@ function lockRevisions(lockText: string,): Map<string, string> {
 
 test('every Cargo.lock names the same UniFFI commit as rust-catalog.toml', () => {
   const catalog = catalogRevisions();
-  for (const lockFile of LOCK_FILES) {
+  const found = lockFiles();
+  assert.ok(
+    found.includes('package/music-player/android-app/rust/Cargo.lock',),
+    `the search for lock files must find the app's own; it found ${JSON.stringify(found,)}`,
+  );
+  for (const lockFile of found) {
     const revisions = lockRevisions(readFileSync(join(REPOSITORY_ROOT, lockFile,), 'utf8',),);
     assert.ok(revisions.size > 0, `${lockFile} must name at least one UniFFI package`,);
     for (const [packageName, revision] of revisions) {
