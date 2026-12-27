@@ -261,13 +261,13 @@ impl HeldService {
             service_fault::reach("held-after-a-settlement-answered");
             match &settled {
                 Settled::Landed {
-                    commit,
+                    ..
                 }
                 | Settled::LandedTheIndexWaits {
-                    commit,
+                    ..
                 }
                 | Settled::AlreadyThere {
-                    commit,
+                    ..
                 } => {
                     if same {
                         log(settled_words(held.seq, held, &settled).as_str());
