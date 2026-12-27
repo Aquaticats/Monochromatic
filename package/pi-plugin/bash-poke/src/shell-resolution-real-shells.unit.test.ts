@@ -46,8 +46,12 @@ const POLL_INTERVAL_MS = 20;
 
 /**
  Milliseconds a poke is given to arrive before a case fails.
+
+ It only ends a case whose poke never comes, and a case goes on at the poll after its poke.
+ PowerShell took more than five seconds to start on a loaded computer on 2026-12-27,
+ which was the bound then.
  */
-const POKE_DEADLINE_MS = 5_000;
+const POKE_DEADLINE_MS = 60_000;
 
 /**
  One real shell and the commands that identify it and wait in its syntax.

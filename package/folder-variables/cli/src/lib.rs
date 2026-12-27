@@ -55,7 +55,7 @@ pub fn run_cli(cli: Cli) -> Result<i32, String> {
         } => {
             let Some(shell) = shells::shell_from_name(&shell_name) else {
                 return Err(format!(
-                    "there is no hook for shell \"{shell_name}\"; use bash, zsh or fish"
+                    "there is no hook for shell \"{shell_name}\"; use bash, zsh, fish or pwsh"
                 ));
             };
             print!("{}", shells::hook_text(shell));
@@ -68,7 +68,7 @@ pub fn run_cli(cli: Cli) -> Result<i32, String> {
         } => {
             let Some(shell_kind) = shells::shell_from_name(&shell) else {
                 return Err(format!(
-                    "there is no shell code for \"{shell}\"; use bash, zsh or fish"
+                    "there is no shell code for \"{shell}\"; use bash, zsh, fish or pwsh"
                 ));
             };
             doing_what_is_asked::apply::apply(shell_kind, &folder)

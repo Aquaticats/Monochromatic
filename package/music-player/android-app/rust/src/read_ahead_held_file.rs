@@ -96,26 +96,30 @@ use std::sync::{
     Mutex,
     PoisonError,
 };
+/// Import the prober hint.
+use symphonia::core::formats::probe::Hint;
 /// Import the shared probe inputs and the reader interface.
 /// What:
+///     `probe_inputs_from_read_at` reads only a short prefix of a non-FLAC file,
 ///     `probe_inputs_from_bytes` turns whole bytes into provenance and bones,
 ///     `ReadAt` is a file read at chosen offsets,
 ///     `Policy` holds the shipped seed count,
 ///     and `TrackProvenance` names the probe bucket;
 ///     siblings are `probe_inputs_from_file` and `std::io::Read`.
 /// Why:
-///     A file that is not held is still read whole as before,
+///     A file that is not held must not be read whole for its estimate,
 ///     and a held file gives the same provenance from its first pieces.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { probeInputsFromBytes, type Policy, type ReadAt, TrackProvenance } from "truepeak-core";
+/// import { probeInputsFromReadAt, probeInputsFromBytes, type Policy, type ReadAt, TrackProvenance } from "truepeak-core";
 /// ```
 use truepeak_core::{
     Policy,
     ReadAt,
     TrackProvenance,
     probe_inputs_from_bytes,
+    probe_inputs_from_read_at,
 };
 
 /// The identity of one open file:
@@ -369,13 +373,13 @@ pub(crate) fn joined_for_file(file: &File) -> Option<HeldFile> {
 
 /// The probe inputs of a file's bytes:
 /// from `held` when the engine holds the file,
-/// else read whole through `reader` as before.
+/// else from the descriptor's short prefix (whole only for FLAC).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function probeInputsFromReader(reader: ReadAt, held: HeldFile | undefined, policy: Policy) {
 ///   if (held !== undefined) return probeInputsFromHeld(held, policy);
-///   return probeInputsFromWholeReader(reader, policy);
+///   return probeInputsFromReadAt(reader, policy);
 /// }
 /// ```
 pub(crate) fn probe_inputs_from_reader(
@@ -394,70 +398,15 @@ pub(crate) fn probe_inputs_from_reader(
     if let Some(held_file) = held {
         return probe_inputs_from_held(held_file, policy);
     }
-    // What:     `usize::try_from(reader.size())` converts the file size to the memory-size type,
-    //           which the sibling `u64` does not fit into a vector on every target.
-    // Why:      A whole buffer of the file's bytes is allocated for the fallback read.
+    // What:     `probe_inputs_from_read_at(reader, policy)` reads a short prefix for every format
+    //           but FLAC and returns bare provenance for a non-FLAC file.
+    // Why:      Listing or estimating a long film must not read it whole into memory.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const length = Number(reader.size());
+    // return probeInputsFromReadAt(reader, policy);
     // ```
-    let length = match usize::try_from(reader.size()) {
-        Ok(length) => length,
-        Err(_) => {
-            tracing::warn!("file too large for probe inputs; using bare bucket");
-            // What:     `(TrackProvenance::unknown(), None)` is the bare bucket with no bones.
-            // Why:      The degradation contract turns a failure into the safest bucket.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return [TrackProvenance.unknown(), undefined];
-            // ```
-            return (TrackProvenance::unknown(), None);
-        }
-    };
-    // What:     `vec![0_u8; length]` allocates a zeroed growable byte array of the file's length.
-    // Why:      The whole file is read into it, as the path reader does.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const bytes = new Uint8Array(length);
-    // ```
-    let mut bytes: Vec<u8> = vec![0_u8; length];
-    let mut offset: usize = 0;
-    while offset < length {
-        // What:     `(length - offset).min(64 * 1024)` takes the smaller of the remaining bytes and
-        //           one 64 KiB chunk.
-        // Why:      A single read stays small for the descriptor and the provider.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const chunk = Math.min(length - offset, 65536);
-        // ```
-        let chunk = (length - offset).min(64 * 1024);
-        // What:     `reader.read_at(offset as u64, &mut bytes[offset..offset + chunk])` reads that
-        //           chunk into the slice; `&mut bytes[..]` lends the array for writing.
-        // Why:      The content-ID reader fills the buffer one bounded chunk at a time.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // reader.readAt(offset, bytes.subarray(offset, offset + chunk));
-        // ```
-        if let Err(error) = reader.read_at(offset as u64, &mut bytes[offset..offset + chunk]) {
-            tracing::warn!(cause = %error, "could not read fd for probe inputs; using bare bucket");
-            return (TrackProvenance::unknown(), None);
-        }
-        offset += chunk;
-    }
-    // What:     `probe_inputs_from_bytes(&bytes, policy)` sniffs and walks the whole bytes through
-    //           the shared parser; `&bytes` lends them read-only.
-    // Why:      A file the engine does not hold keeps the exact inputs it gave before.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return probeInputsFromBytes(bytes, policy);
-    // ```
-    return probe_inputs_from_bytes(&bytes, policy);
+    return probe_inputs_from_read_at(reader, policy);
 }
 
 /// The probe inputs of a held file,
@@ -741,3 +690,13 @@ fn lossless_without_bones() -> (TrackProvenance, Option<Vec<usize>>) {
 #[cfg(test)]
 #[path = "read_ahead_held_file_tests.rs"]
 mod tests;
+
+/// Reads only the header of a held file,
+/// and gives it the stretch room when it has a moving picture.
+pub(crate) fn limit_picture_room_of_held(
+    held: &monochromatic_file_read_ahead::HeldFile,
+    length: Option<u64>,
+) {
+    let source = crate::read_ahead::reader_source_that_can_be_interrupted(held, length);
+    truepeak_core::held_container::limit_picture_room_of_held(held, Hint::new(), Box::new(source));
+}

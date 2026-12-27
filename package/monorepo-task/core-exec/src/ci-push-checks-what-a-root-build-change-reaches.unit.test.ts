@@ -595,7 +595,7 @@ await describe({
           name: 'answers nothing for a text it cannot follow',
           fn: async () => {
             for (const text of [
-              'x = 1',
+              'for x in y:',
               'files(name="a"',
               'files(name="a)',
               'files(name="""a")',
@@ -605,17 +605,139 @@ await describe({
           },
         },),
         it({
+          name: 'reads a variable whose value is a list, a dictionary, a string, a number or another name',
+          fn: async () => {
+            const read = buildDeclarationsOf([
+              '_list = ["a", "b"]',
+              '_dict = {"k": 1}',
+              '_text = "hello"',
+              '_number = 900',
+              '_same = _list',
+              'adhoc_tool(name="t", args=_list, tags=_dict, note=_text, timeout=_number, extra=_same)',
+            ].join('\n',),);
+            expect(read.present,).toBe(true,);
+            if (!read.present) return;
+            const text = read.value[0]?.text ?? '';
+            expect(text,).toContain('args = [ "a" , "b" ]',);
+            expect(text,).toContain('tags = { "k" : 1 }',);
+            expect(text,).toContain('note = "hello"',);
+            expect(text,).toContain('timeout = 900',);
+            expect(text,).toContain('extra = [ "a" , "b" ]',);
+          },
+        },),
+        it({
+          name: 'reads a variable whose value names another variable',
+          fn: async () => {
+            const read = buildDeclarationsOf([
+              '_base = ["run"]',
+              '_container = _base + ["--rm"]',
+              '_env = "work" + "space"',
+              'adhoc_tool(name="t", args=_container, environment=_env)',
+            ].join('\n',),);
+            expect(read.present,).toBe(true,);
+            if (!read.present) return;
+            const [declaration,] = read.value;
+            expect(declaration?.text,).toContain('"run"',);
+            expect(declaration?.text,).toContain('"--rm"',);
+            expect(declaration?.references,).toStrictEqual(['//:workspace',],);
+          },
+        },),
+        it({
+          name: 'changes exactly the declarations that use a changed variable',
+          fn: async () => {
+            const before = buildDeclarationsOf([
+              '_value = ["a"]',
+              '_dep = ":a"',
+              'files(name="uses", sources=_value + [_dep])',
+              'files(name="other", sources=["b"])',
+            ].join('\n',),);
+            const after = buildDeclarationsOf([
+              '_value = ["z"]',
+              '_dep = ":b"',
+              'files(name="uses", sources=_value + [_dep])',
+              'files(name="other", sources=["b"])',
+            ].join('\n',),);
+            expect(before.present && after.present,).toBe(true,);
+            if ((!before.present) || (!after.present)) return;
+            expect(before.value[0]?.text,).not.toBe(after.value[0]?.text,);
+            expect(before.value[0]?.references,).toStrictEqual([':a',],);
+            expect(after.value[0]?.references,).toStrictEqual([':b',],);
+            expect(before.value[1]?.text,).toBe(after.value[1]?.text,);
+            expect(before.value[1]?.references,).toStrictEqual(after.value[1]?.references,);
+          },
+        },),
+        it({
+          name: 'does not read a variable name inside a string or as an argument name',
+          fn: async () => {
+            const read = buildDeclarationsOf([
+              '_tool = "//:node"',
+              'args = ["v"]',
+              'adhoc_tool(name="_tool", description="_tool", args=["_tool"], runnable="//:cargo")',
+              'files(name="b", args=args)',
+            ].join('\n',),);
+            expect(read.present,).toBe(true,);
+            if (!read.present) return;
+            expect(read.value[0]?.name,).toBe('_tool',);
+            expect(read.value[0]?.text,).toContain('"_tool"',);
+            expect(read.value[0]?.references,).toStrictEqual(['//:cargo',],);
+            expect(read.value[1]?.text,).toContain('args = [ "v" ]',);
+            expect(read.value[1]?.text,).not.toContain('[ "v" ] =',);
+          },
+        },),
+        it({
+          name: 'answers the line and word of an unreadable statement, and leaves a comprehension unread',
+          fn: async () => {
+            for (const [text, line, word,] of [
+              ['# comment\nfiles(name="a")\nfor name in names:\n    pass\n', 3, 'for',],
+              ['files(name="a")\nif True:\n    pass\n', 2, 'if',],
+              ['files(name="a")\nif (True):\n    pass\n', 2, 'if',],
+              ['files(name="a")\n\ndef helper():\n    pass\n', 3, 'def',],
+              ['files(name="a")\nvalues = [name for name in names]\n', 2, 'for',],
+            ] as const) {
+              const read = buildDeclarationsOf(text,);
+              expect(read.present,).toBe(false,);
+              if (read.present) continue;
+              expect({
+                line: read.line,
+                word: read.word,
+              },).toStrictEqual({
+                line,
+                word,
+              },);
+            }
+            expect(buildDeclarationsOf('files(name="a")\n[name for name in names]\n',).present,).toBe(false,);
+          },
+        },),
+        it({
+          name: 'keeps quotes, brackets and hashes inside strings from ending a value, and rejects an unclosed bracket',
+          fn: async () => {
+            const read = buildDeclarationsOf([
+              String.raw`_value = "a ] # \" b ("`,
+              String.raw`adhoc_tool(name="t", args=[_value, "(", "[", "{", "]", "}", "#", "'"])`,
+            ].join('\n',),);
+            expect(read.present,).toBe(true,);
+            if (!read.present) return;
+            const text = read.value[0]?.text ?? '';
+            expect(text,).toContain('a ] #',);
+            expect(text,).toContain('"["',);
+            expect(text,).toContain('"{"',);
+            expect(text,).toContain('"}"',);
+            expect(buildDeclarationsOf('_value = ["a"',).present,).toBe(false,);
+            expect(buildDeclarationsOf('_value = ["a"\nadhoc_tool(name="t")',).present,).toBe(false,);
+          },
+        },),
+        it({
           name: 'reads every BUILD file of this repository, none of them naming a target twice',
           fn: async () => {
             /**
-             Each file that the reader cannot follow or that names a target twice.
+             Each file that the reader cannot follow, with its line and word, or that names a target twice.
              */
             const unread = TRACKED.filter(function isBuild(path: string,): boolean {
               return (path === 'BUILD') || path.endsWith('/BUILD',);
             },)
-              .filter(function fails(path: string,): boolean {
+              .flatMap(function fails(path: string,): readonly string[] {
                 const read = buildDeclarationsOf(blobOf(path,),);
-                if (!read.present) return true;
+                if (!read.present) return [`${path}:${String(read.line,)}: ${read.word}`,];
                 /**
                  The names the file gives.
                  */
@@ -626,7 +748,7 @@ await describe({
                   .filter(function isNamed(name: string,): boolean {
                     return name !== '';
                   },);
-                return new Set(names,).size !== names.length;
+                return new Set(names,).size !== names.length ? [`${path}: a target name stands twice`,] : [];
               },);
             expect(unread,).toStrictEqual([],);
           },
@@ -811,7 +933,7 @@ await describe({
               ],
               [
                 ROOT,
-                `${ROOT}x = 1\n`,
+                `${ROOT}for x in y:\n`,
               ],
               [
                 ROOT,

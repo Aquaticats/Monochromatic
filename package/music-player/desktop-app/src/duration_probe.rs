@@ -101,7 +101,11 @@ pub fn probe_duration_secs(path: &Path) -> Option<f64> {
         Some(0) | None => return None,
         Some(rate) => rate,
     };
-    return frames_to_secs(track.num_frames?, sample_rate);
+    // Matroska and WebM state their length in the container rather than a frame count.
+    return match track.num_frames {
+        Some(frames) => frames_to_secs(frames, sample_rate),
+        None => crate::decode::container_duration_secs(format.as_ref()),
+    };
 }
 
 /// What:

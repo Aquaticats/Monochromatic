@@ -2,14 +2,22 @@
 //! including real service restart and PID lookup.
 
 use std::path::Path;
-use std::process::{Child, Command, Output, Stdio};
-use std::time::{Duration, Instant};
+use std::process::{
+    Child,
+    Command,
+    Output,
+    Stdio,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 use serde_json::Value;
 use tempfile::TempDir;
 
 const AW: &str = env!("CARGO_BIN_EXE_aw");
-// Give a forgotten sleeper a finite lifetime even if the test process is killed.
+// Limit the time a single client call may take in the sleeping recipient test.
 const RECIPIENT_LIFETIME: Duration = Duration::from_secs(60);
 
 struct Wall {
@@ -28,7 +36,10 @@ impl Wall {
         };
     }
 
-    fn command(&self, args: &[&str]) -> Command {
+    fn command(
+        &self,
+        args: &[&str],
+    ) -> Command {
         let root = self.home.path();
         let mut command = Command::new(AW);
         command
@@ -42,13 +53,19 @@ impl Wall {
         return command;
     }
 
-    fn run(&self, args: &[&str]) -> String {
+    fn run(
+        &self,
+        args: &[&str],
+    ) -> String {
         let output = self.command(args).output().expect("run aw");
         assert!(output.status.success(), "aw {args:?} failed: {output:?}");
         return String::from_utf8(output.stdout).expect("UTF-8 terminal output");
     }
 
-    fn reject(&self, args: &[&str]) -> Output {
+    fn reject(
+        &self,
+        args: &[&str],
+    ) -> Output {
         let output = self.command(args).output().expect("run aw");
         assert!(
             !output.status.success(),
@@ -57,7 +74,10 @@ impl Wall {
         return output;
     }
 
-    fn rows(&self, args: &[&str]) -> Vec<Value> {
+    fn rows(
+        &self,
+        args: &[&str],
+    ) -> Vec<Value> {
         return serde_json::from_str(&self.run(args)).expect("aw returned a JSON array");
     }
 
@@ -65,7 +85,13 @@ impl Wall {
         return self.rows(&["read", "--json"]);
     }
 
-    fn register(&self, family: &str, id: &str, name: &str, pid: u32) {
+    fn register(
+        &self,
+        family: &str,
+        id: &str,
+        name: &str,
+        pid: u32,
+    ) {
         let signal = self.run(&[
             "register",
             family,
@@ -80,10 +106,17 @@ impl Wall {
         assert!(Path::new(signal.trim()).is_absolute(), "{signal}");
     }
 
-    fn peer(&mut self, family: &str, id: &str, name: &str) {
-        let child = Command::new("sleep")
-            .arg(RECIPIENT_LIFETIME.as_secs().to_string())
-            .stdin(Stdio::null())
+    fn peer(
+        &mut self,
+        family: &str,
+        id: &str,
+        name: &str,
+    ) {
+        // A reader stays alive until the parent closes its pipe, including on a crash.
+        // The first release runner waited for every sleep process to time out after kill.
+        let child = Command::new("cat")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
             .spawn()
             .expect("start an idle recipient outside the sender's ancestry");
         let pid = child.id();
@@ -91,11 +124,21 @@ impl Wall {
         self.register(family, id, name, pid);
     }
 
-    fn pending(&self, family: &str, id: &str) -> Vec<Value> {
+    fn pending(
+        &self,
+        family: &str,
+        id: &str,
+    ) -> Vec<Value> {
         return self.rows(&["pending", family, id, "--json"]);
     }
 
-    fn receive(&self, family: &str, id: &str, post: &Value, wake: bool) {
+    fn receive(
+        &self,
+        family: &str,
+        id: &str,
+        post: &Value,
+        wake: bool,
+    ) {
         let notices = self.pending(family, id);
         let [notice] = notices.as_slice() else {
             panic!("expected one notice for {family} {id}, got {notices:?}");
@@ -112,7 +155,7 @@ impl Drop for Wall {
         // Even a failing assertion must release the listener and reap the children it started.
         let shutdown = self.command(&["shutdown"]).output();
         for peer in &mut self.peers {
-            let _ = peer.kill();
+            drop(peer.stdin.take());
             let _ = peer.wait();
         }
         if !std::thread::panicking() {
@@ -303,7 +346,10 @@ fn sending_and_reading_finish_while_the_recipient_is_still_asleep() {
     assert!(wall.peers[0].try_wait().expect("check sleeper").is_none());
     wall.receive("claude", "fern-id", &wall.inbox()[0], true);
 }
-fn assert_retry(post: &Value, wall: &Wall) {
+fn assert_retry(
+    post: &Value,
+    wall: &Wall,
+) {
     let updated = wall.inbox();
     assert_eq!(updated.len(), 1);
     assert_eq!(updated[0]["id"], post["id"]);

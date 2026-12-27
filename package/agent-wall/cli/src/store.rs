@@ -2,11 +2,27 @@
 //! Routing is independent of message text and signal delivery.
 use crate::{
     command::Response,
-    sessions::{self, Sender, Session},
+    sessions::{
+        self,
+        Sender,
+        Session,
+    },
 };
-use anyhow::{Context, Result, ensure};
-use rusqlite::{Connection, OptionalExtension, Transaction, params};
-use std::collections::{BTreeMap, BTreeSet};
+use anyhow::{
+    Context,
+    Result,
+    ensure,
+};
+use rusqlite::{
+    Connection,
+    OptionalExtension,
+    Transaction,
+    params,
+};
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 
 pub fn init(db: &Connection) -> Result<()> {
     db.execute_batch("PRAGMA foreign_keys=ON;
@@ -45,7 +61,10 @@ struct Outcome {
     skipped: bool,
 }
 
-fn direct_match(s: &Session, target: &str) -> bool {
+fn direct_match(
+    s: &Session,
+    target: &str,
+) -> bool {
     return s.id == target || (!s.name.is_empty() && s.name == target);
 }
 

@@ -107,10 +107,13 @@ export type { DeletionFindingDraft, } from './deletion-target-findings.ts';
 export { shellWordCarriesExpansion, } from './shell-word-carries-expansion.ts';
 export {
   fileExtensionOf,
-  isShellScriptFile,
   NO_SHEBANG_PROGRAM,
   shellShebangProgramName,
 } from './shell-script-file.ts';
+export {
+  isShellScriptFile,
+  shellScriptLanguageOf,
+} from './shell-script-language.ts';
 export {
   NO_SCRIPT_FILE_OPERAND,
   scriptFilesACommandRuns,

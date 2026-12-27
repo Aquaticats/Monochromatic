@@ -48,8 +48,7 @@ This flow published `monochromatic-search-shadow` on 2026-10-29.
 
 A crate release's tag names the commit the `cargo-publish.yml` run was dispatched on,
 `github.sha`,
-which is the version bump on the release branch `release/<crate>-<version>`.
-Every job of that run checks out that commit,
+which is the version bump on the release branch `release/<crate>-<version>`,
 so following the tag reaches the source the archives and the `.crate` were built from.
 The bump reaches `main` by a merge after the publish.
 [How a release runs](../../package/crate-release/cli/README.md#how-a-release-runs) has the rest,

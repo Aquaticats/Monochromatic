@@ -23,6 +23,7 @@ import {
   type ChangedPaths,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 import {
+  CLOSURE_CUT_FAMILY_SHARED_BUILD_MILLISECONDS,
   CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
   CLOSURE_MEASURED_PACKAGE_MILLISECONDS_BY_FOLDER,
   CLOSURE_MEASURED_SETUP_MILLISECONDS,
@@ -439,29 +440,32 @@ await describe({
           },
         },),
         it({
-          name: 'starts no more shards than there are families, so no leg is left without a package',
+          name: 'starts no more shards than there are parts, so no leg is left without a package',
           fn: async () => {
             /**
-             Packages of one family whose times together are past what one shard aims for.
+             Packages of one family whose times together are past what one leg aims for, so the cut divides them.
              */
             const oneFamily = Array.from({ length: PACKAGES_PAST_ONE_SHARD, }, function folderOf(_, at) {
               return `package/one-family/crate-${String(at,)}`;
             },)
               .join(' ',);
-            expect(closureShardCountOf({ packages: oneFamily, },),).toBe(1,);
+            const shards = closureShardCountOf({ packages: oneFamily, },);
+            expect(shards,).toBe(2,);
+            for (let at = 1; at <= shards; at += 1) {
+              expect(closureShardFoldersOf({ packages: oneFamily, shard: { index: at, total: shards, }, },)
+                .length,).toBeGreaterThan(0,);
+            }
           },
         },),
         it({
-          name: 'keeps the packages of one folder below package/ in one shard, which compile much the same dependencies',
+          name: 'keeps a short family together, which compiles much the same dependencies',
           fn: async () => {
             /**
-             The crates of one family, among enough other packages that the selection needs several shards.
+             The crates of one short family, among enough other packages that the selection needs several shards.
              */
             const family: readonly string[] = [
-              'package/git-policy/cli',
-              'package/git-policy/cli.container-tests',
-              'package/git-policy/cli.e2e',
-              'package/git-policy/cli.mutation',
+              'package/forbidden-strings/cli',
+              'package/forbidden-strings/core',
             ];
             /**
              The whole selection.
@@ -490,6 +494,66 @@ await describe({
               },);
             expect(holding,).toHaveLength(1,);
             for (const folder of family) expect(holding[0],).toContain(folder,);
+          },
+        },),
+        it({
+          name: 'cuts a long family over two legs and places every crate once',
+          fn: async () => {
+            /**
+             The crates of run 52077064578: one crate of another family and the four of `package/git-policy`.
+             */
+            const selection: readonly string[] = [
+              'package/forbidden-strings/cli',
+              'package/git-policy/cli',
+              'package/git-policy/cli.container-tests',
+              'package/git-policy/cli.e2e',
+              'package/git-policy/cli.mutation',
+            ];
+            /**
+             The crates of the long family.
+             */
+            const family = new Set(selection.filter(function isGitPolicy(folder: string,): boolean {
+              return closureFamilyOf(folder,) === 'package/git-policy';
+            },),);
+            const packages = selection.join(' ',);
+            const shards = closureShardCountOf({ packages, },);
+            expect(shards,).toBe(2,);
+            const parts = Array.from({ length: shards, }, function partAt(_value: unknown, at: number,) {
+              return closureShardFoldersOf({ packages, shard: { index: at + 1, total: shards, }, },);
+            },);
+            const placed = parts.flat();
+            expect(placed.length,).toBe(selection.length,);
+            expect([...placed,].toSorted(),).toStrictEqual([...selection,].toSorted(),);
+            /**
+             Each leg that holds a crate of the long family.
+             */
+            const holding = parts.filter(function holdsSome(part: readonly string[],) {
+              return part.some(function ofFamily(folder: string,): boolean {
+                return family.has(folder,);
+              },);
+            },);
+            expect(holding,).toHaveLength(2,);
+            expect(holding.some(function isLargestAlone(part: readonly string[],): boolean {
+              return (part.includes('package/git-policy/cli.mutation',))
+                && (part.filter(function isFamily(folder: string,): boolean {
+                  return family.has(folder,);
+                },).length === 1);
+            },),).toBe(true,);
+            /**
+             Each leg's expected check time, with the shared build the cut repeats counted on the leg that holds the
+             family's shared crate.
+             */
+            const estimates = parts.map(function estimateOf(part: readonly string[],) {
+              /**
+               The listed time of this leg's crates.
+               */
+              const listed = part.reduce(function addFolder(sum: number, folder: string,): number {
+                return sum + closurePackageMillisecondsOf({ folder, },);
+              }, 0,);
+              if (!part.includes('package/git-policy/cli',)) return listed;
+              return listed + CLOSURE_CUT_FAMILY_SHARED_BUILD_MILLISECONDS;
+            },);
+            expect(Math.max(...estimates,) - Math.min(...estimates,),).toBeLessThanOrEqual(120_000,);
           },
         },),
         it({

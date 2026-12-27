@@ -2093,12 +2093,6 @@ User-facing lines:
 
 - Backslash continuation only,
   failing in pwsh:
-  `package/music-player/desktop-app/README.md:805`,
-  `881`,
-  `2003`,
-  `2006` to `2007`,
-  `2649` to `2650`,
-  `2689` to `2690`,
   `package/mvm/cli/README.md:1457`,
   `6460`,
   `6698`,
@@ -2108,9 +2102,6 @@ User-facing lines:
   and in fish for standalone assignment and for `${VAR:-default}`:
   `package/environment/launcher/README.md:88` and `120` to `121`,
   `package/file-enforcer/cli/README.md:296` to `303`,
-  `package/music-player/desktop-app/README.md:847`,
-  `884`,
-  `896`,
   `package/mvm/cli/README.md:4282` to `4283`,
   `4292` to `4293`,
   `6443`,
@@ -2130,8 +2121,7 @@ They share F24's syntax results and mend.
 
 - Backslash continuation,
   failing in pwsh:
-  `package/git-policy/cli/README.md:11722`,
-  `package/music-player/search-core/README.md:145` to `153`.
+  `package/git-policy/cli/README.md:11722`.
 - Mend:
   put each command on one line,
   or add a pwsh and fish line where the assignment carries meaning.

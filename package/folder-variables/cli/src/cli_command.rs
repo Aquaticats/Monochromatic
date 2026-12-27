@@ -62,7 +62,8 @@ pub enum Command {
     Hook {
         /// The shell whose hook is printed:
         /// bash,
-        /// zsh or fish.
+        /// zsh,
+        /// fish or pwsh.
         shell: String,
     },
     /// Says what is not in order and what the project gets and why.
