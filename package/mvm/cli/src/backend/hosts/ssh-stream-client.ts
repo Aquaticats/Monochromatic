@@ -34,6 +34,7 @@ const NO_EXIT_STATUS: unique symbol = Symbol('ssh exited without a numeric statu
 
 //endregion Constants
 
+/**
  What one streaming `ssh` call answered.
  */
 export type HostSshStreamAnswer = {

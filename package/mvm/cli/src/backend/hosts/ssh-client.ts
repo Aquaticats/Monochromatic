@@ -137,6 +137,12 @@ export async function runHostSsh({
 }
 
 /**
+ What `ssh -E` wrote, empty when it wrote no file.
+
+ @param log - file the messages went to
+
+ @returns the messages
+ */
 export async function messagesIn(log: string,): Promise<string> {
   try {
     return await readFile(
