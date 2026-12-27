@@ -12,7 +12,8 @@
 /// What:
 /// Which shell a line belongs to:
 /// bash,
-/// zsh or fish.
+/// zsh,
+/// fish or pwsh.
 /// Why:
 /// The caller knows which shell it is,
 /// and every rule needs it.
@@ -180,6 +181,18 @@ use crate::applying_rules_to_a_line::writing_changes_into_a_line::changes_that_c
 use crate::applying_rules_to_a_line::taking_a_line_apart::take_apart;
 
 /// What:
+/// A function that says whether a line could be read with certainty.
+/// Why:
+/// A PowerShell line the reader could not follow must run as typed,
+/// with no hold and no rewrite.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { lineIsReadSafely } from '../reading_shell_text/commands_in_a_line.ts';
+/// ```
+use crate::reading_shell_text::commands_in_a_line::line_is_read_safely;
+
+/// What:
 /// A function that gives one rule its turn.
 /// Why:
 /// Does the work when a member is a rule.
@@ -249,6 +262,17 @@ pub fn evaluate(
     shell: Shell,
     edit_floor: Option<usize>,
 ) -> EvalResult {
+    // When the line cannot be read with certainty,
+    // no rule acts on it and the person keeps what they typed.
+    if !line_is_read_safely(shell, line) {
+        return EvalResult {
+            offers: Vec::new(),
+            line: line.to_string(),
+            hold: false,
+            warnings: Vec::new(),
+            reports: Vec::new(),
+        };
+    }
     let context: EvalContext = EvalContext {
         shell,
         edit_floor,

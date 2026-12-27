@@ -268,11 +268,13 @@ so these two names stand outside the pnpm-named verbs.
 This does not protect against a program that already runs as the person,
 which can change the list or the allowed copy itself.
 
-## Hooks in fish, bash and zsh
+## Hooks in fish, bash, zsh and PowerShell
 
 `chromapm hook bash`,
-`chromapm hook zsh` and `chromapm hook fish` print the shell text that
+`chromapm hook zsh`,
+`chromapm hook fish` and `chromapm hook pwsh` print the shell text that
 puts a checkout's folders on `PATH` while the shell is inside that checkout.
+PowerShell means version 7 or newer.
 Load it in the shell's start file:
 
 ```bash
@@ -288,6 +290,11 @@ eval "$(chromapm hook zsh)"
 ```fish
 # ~/.config/fish/config.fish
 chromapm hook fish | source
+```
+
+```powershell
+# the file PowerShell calls $PROFILE
+. (chromapm hook pwsh | Out-String)
 ```
 
 The hook walks up from the current folder to the nearest folder that holds
@@ -313,15 +320,17 @@ and adds what its own folder needs;
 a recorded folder no longer on `PATH` is ignored,
 and nothing outside the record is taken away.
 `cd project && command`,
-`pushd` and `popd` work in all three shells,
+`pushd` and `popd` work in all four shells,
 and the next command after `chromapm allow`,
 `chromapm forbid` or `chromapm install` sees the change
 without another `cd`.
 The hook works with `set -e`,
 `set -u` and `pipefail` in bash,
-keeps a person's own `PROMPT_COMMAND` and `fish_prompt`,
+keeps a person's own `PROMPT_COMMAND`,
+`fish_prompt` and PowerShell prompt function,
 keeps the person's own `cd`,
 `pushd` and `popd` functions in bash,
+keeps PowerShell's own location handlers and key bindings,
 and leaves the exit status of the last command unchanged.
 
 A list that is not allowed adds no folder,
@@ -347,6 +356,8 @@ or pass its functions with `export -f` from a shell that loaded the hook.
 For a zsh that is not interactive,
 load the hook from `~/.zshenv` instead of `~/.zshrc`.
 fish reads `~/.config/fish/config.fish` in a shell that is not interactive too.
+A PowerShell that is not interactive loads no profile;
+a script that needs the hook loads the text with `. (chromapm hook pwsh | Out-String)`.
 
 The hook runs no program on an ordinary prompt or `cd`,
 and the package's speed test compares a shell with the hook against one without it in alternating turns.
@@ -3745,15 +3756,14 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   the version that runs,
   and the path of the lock file it compared,
   which is the lock its own record names.
-  The launcher also rewrites its own record to name the program it started (atomically,
+  The launcher also rewrites its own record to name the program it started
+  (atomically,
   only that field),
-  because the shadows behind it (`cargo-shadow`,
+  so the shadows behind it (`cargo-shadow`,
   `pnpm-shadow`,
-  `search-shadow`) skip a `PATH` candidate only when its record leads back to them,
-  and a record that names a deleted folder cannot be resolved:
-  without the rewrite `cargo-shadow` took the launcher for the real `cargo`,
-  started it again,
-  and its recursion guard stopped the run.
+  `search-shadow`) skip a `PATH` candidate whose record leads back to them;
+  a record that names a deleted folder cannot be resolved
+  ([the defect that needed it](../../../doc/troubleshooting/chromapm-launcher-names-a-deleted-release-folder-after-a-newer-install.md#third-layer-the-shadow-behind-the-launcher-took-the-launcher-for-the-real-tool)).
   A record that cannot be rewritten is one warning line on standard error and the program still runs.
 - A launcher never starts itself.
   Before it replaces itself with the program it chose,
@@ -4419,9 +4429,8 @@ from one list in the code.
   the mount table does not name a file system there,
   and the record names no lock below it,
   so the fifth question above answers "not empty" and the rule says the lock names nothing.
-  The owner chose the smaller of two answers on 2026-11-30
-  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-  "How `chromapm` closes the state of a mounted config folder that is away"):
+  On 2026-11-30 the owner chose this answer
+  ([the owner's answer](../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#how-mpm-shadow-closes-the-state-of-a-mounted-config-folder-that-is-away-the-owners-answer)):
   `install --global` records the lock it writes,
   as one line in the record that already exists,
   so the third question above finds that line and every install the lock may name stays,
@@ -4443,10 +4452,12 @@ from one list in the code.
     and no longer that it has read one,
     because the run that wrote this lock never read it.
     Those words are the owner's to veto.
-- The answer the owner did not take is a record of seen mounts,
+- The other answer was a record of seen mounts,
   as `cargo-shadow` keeps for its build folder:
   a file of its own listing the mount points this tool has seen a file system at,
   so that a folder the mount table does not name and that file does would be read as a file system that is away.
+  The owner chose to record the lock instead
+  ([the owner's answer](../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#how-mpm-shadow-closes-the-state-of-a-mounted-config-folder-that-is-away-the-owners-answer)).
   This tool keeps no such file;
   the record it keeps names the locks a run read or wrote,
   and the run that writes the machine-wide lock is the one that adds it.
@@ -5340,9 +5351,9 @@ which of them was this tool's and which was a person's is exactly what the missi
 
 ### Old copies of this repository's tools
 
-The rule,
-in the owner's words:
-"No older repo-maintained tools should ever exist when newer is present."
+Only the newest copy of a repository-maintained tool is kept:
+no older copy of one of this repository's tools exists while a newer one is present
+([the owner's rule and decision](../../../doc/decision/file-enforcer-rust-rewrite.md#toolchain-mpm-shadow)).
 An old copy is a regular file in the shared cargo bin directory (`$CARGO_HOME/bin`,
 default `~/.cargo/bin`) that is named like a bin the scope's lock declares for a repository-published tool and that chromapm did not install.
 Repository-published has the meaning of the section "Cargo tool installs":
@@ -5368,15 +5379,13 @@ as the headings of this section describe.
 
 #### The order
 
-The owner chose "Re-point,
-then remove":
-"After its own newest copy is installed:
-links in known places (~/.local/bin,
-every checkout's .cache/*-bin,
-the global farm) that target an old copy are re-pointed to the managed copy;
-then the old copy and its cargo record are removed,
-each action printed."
-The cost the owner accepted:
+After its own newest copy is installed,
+`install` re-points links in known places (`~/.local/bin`,
+every checkout's `.cache/*-bin` and the global farm) that target an old copy to the managed copy,
+then removes the old copy and its cargo record,
+printing each action
+([the owner's choice and cost](../../../doc/decision/file-enforcer-rust-rewrite.md#toolchain-mpm-shadow)).
+The cost accepted:
 chromapm edits links it did not create,
 but only links that resolve to an old copy of this repository's own tool.
 Every `install`,

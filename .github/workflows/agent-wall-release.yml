@@ -1,0 +1,102 @@
+name: agent-wall-release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish this tested Linux archive as a GitHub prerelease
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: agent-wall-release
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          sparse-checkout: package/agent-wall/cli
+      - name: Install fresh clients and locked dependencies
+        working-directory: package/agent-wall/cli
+        run: |
+          # Use the baseline x86_64 image for the distributed executable.
+          cp .containerignore .dockerignore
+          docker build --pull --file Containerfile --tag agent-wall-release .
+      - name: Check the TypeScript clients in isolation
+        run: |
+          docker run --rm --network=none --cap-drop=ALL --security-opt=no-new-privileges \
+            agent-wall-release bash -ec '
+              tsc --noEmit --strict --skipLibCheck --target esnext --module preserve \
+                --moduleResolution bundler --allowImportingTsExtensions --types node hosts/*/*.ts tests/*.ts
+            '
+      - name: Test the release and extracted adapters with loopback providers
+        # Allow the four two-minute client deadlines and the build and Rust suite
+        # measured in the first run. Also bound a child that cannot be signalled.
+        timeout-minutes: 13
+        run: |
+          docker run --init --name wall --network=none --cap-drop=ALL \
+            --security-opt=no-new-privileges agent-wall-release bash -ec '
+              node tests/isolated.ts --release
+              /build/release/aw --version > /build/version
+            '
+      - name: Export the tested archive and checksum
+        id: release
+        run: |
+          set -euo pipefail
+          mkdir --parents "$RUNNER_TEMP/publish"
+          docker cp wall:/build/version "$RUNNER_TEMP/version"
+          docker cp wall:/build/agent-wall-linux-x86_64.tar.gz "$RUNNER_TEMP/publish/"
+          docker rm wall
+          version=$(sed -n 's/^aw //p' "$RUNNER_TEMP/version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          cd -- "$RUNNER_TEMP/publish"
+          sha256sum agent-wall-linux-x86_64.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: verified-agent-wall
+          path: ${{ runner.temp }}/publish
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    needs: archive
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: verified-agent-wall
+      - run: sha256sum --check --strict SHA256SUMS
+      - uses: actions/attest-build-provenance@a2bbfa25375fe432b6a289bc6b6cd05ecd0c4c32
+        with:
+          subject-path: agent-wall-linux-x86_64.tar.gz
+      - name: Publish the archive tested at this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.archive.outputs.version }}
+        run: |
+          guide="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$GITHUB_SHA/package/agent-wall/cli"
+          gh release create "agent-wall-v$VERSION" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Agent wall $VERSION" --prerelease --latest=false \
+            --notes "A newest-first Linux inbox for Claude Code, Codex, Pi and Antigravity CLI.
+
+          Extract the archive and put its \`bin\` directory on PATH. See the [recordings and commands]($guide) and [adapter setup]($guide/hosts).
+
+          Only a direct mention requests a wake. Codex needs the owning app server socket. Antigravity checks at its next model call. Journal collection is opt-in." \
+            agent-wall-linux-x86_64.tar.gz SHA256SUMS

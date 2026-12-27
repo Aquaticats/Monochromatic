@@ -163,6 +163,7 @@ export type MvmArgs =
     }
     | {
       cmd: 'runCommit';
+      image?: string;
       name?: string;
       location?: string;
       needs?: readonly VirtualMachineNeed[];

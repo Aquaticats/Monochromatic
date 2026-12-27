@@ -197,6 +197,13 @@ pub(super) enum Typed {
     Init {
         /// Print the script for this shell instead
         shell: Option<Shell>,
+        /// Give every shell the line,
+        /// without a question
+        #[arg(long, conflicts_with_all = ["shell", "no_shell"])]
+        every_shell: bool,
+        /// Take every line out
+        #[arg(long, conflicts_with_all = ["shell", "every_shell"])]
+        no_shell: bool,
         /// The number of the shell that is already running
         #[arg(long = "for", hide = true)]
         process: Option<u32>,

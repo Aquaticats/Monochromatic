@@ -71,6 +71,49 @@ fn missing_parts_are_asked_for() {
     }
 }
 
+/// `secret init` takes its two modes without a question,
+/// and neither combines with the other or with a shell name.
+#[test]
+fn init_takes_every_shell_and_no_shell() {
+    let every =
+        CommandLine::try_parse_from(["secret", "init", "--every-shell"]).expect("is understood");
+    match every.command {
+        Typed::Init {
+            shell,
+            every_shell,
+            no_shell,
+            ..
+        } => {
+            assert!(shell.is_none());
+            assert!(every_shell);
+            assert!(!no_shell);
+        }
+        _ => panic!("is another command"),
+    }
+    let none =
+        CommandLine::try_parse_from(["secret", "init", "--no-shell"]).expect("is understood");
+    match none.command {
+        Typed::Init {
+            shell,
+            every_shell,
+            no_shell,
+            ..
+        } => {
+            assert!(shell.is_none());
+            assert!(!every_shell);
+            assert!(no_shell);
+        }
+        _ => panic!("is another command"),
+    }
+    for line in [
+        vec!["secret", "init", "--every-shell", "--no-shell"],
+        vec!["secret", "init", "--every-shell", "fish"],
+        vec!["secret", "init", "--no-shell", "bash"],
+    ] {
+        CommandLine::try_parse_from(line).expect_err("is refused");
+    }
+}
+
 /// The help text is for whoever uses the command.
 /// Comments for programmers must not get into it.
 #[test]

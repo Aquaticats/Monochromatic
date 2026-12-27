@@ -300,18 +300,13 @@ through the real `dprint` binary on a multi-line TOML 1.1 inline table and on a
 single-line inline table with a trailing comma,
 and keeps a doubled-comma case as the rejected control.
 
-`src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts` was removed on 2026-12-19.
-The owner called the premise that unit tests reading their package's build must run after it "invalid under our model"
-and chose "Remove guard and build steps (Recommended)"
-(`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
-section "Unit tests read the build,
-and a test task builds nothing").
-The packages named in its `GUARDED_PACKAGES` list no longer declare a build step on any test task.
+`src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts` was removed on 2026-12-19,
+and the packages named in its `GUARDED_PACKAGES` list no longer declare a build step on any test task
+([the owner's answer](../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md#unit-tests-read-the-build-and-a-test-task-builds-nothing)).
 Unit tests import the built `dist`,
 `//:buildAndTest` builds and then tests,
 and a test task builds nothing
-(`.agents/skills/testing-practices/SKILL.md`,
-section "Test framework").
+([the testing skill](../../../.agents/skills/testing-practices/SKILL.md#test-framework)).
 A package that reads its own built output is built before its tests by the caller or by `//:buildAndTest`.
 The guard's report of how many tasks outside its list read built files without building first went with the guard.
 
@@ -4048,6 +4043,10 @@ Each crate test puts this package's `cargo-nextest` link first on `PATH`,
 and `CARGO_HOME/bin` on `PATH` after it,
 which adds `--no-fail-fast` to a `nextest run` that names no fail-fast option,
 so every red test of a red crate is named.
+It also hands nextest `src/cargo-nextest-wrapper-ends-a-hanging-test.toml`,
+which ends a test after five minutes and names it,
+unless the crate's own `.config/nextest.toml` says otherwise:
+a crate whose task is stopped as a whole prints no test's name.
 Each matrix leg is one shard,
 which fetches each of its crates' locked dependencies and runs the target through Pants.
 `ci-push-checks-rust-tests-run.ts` runs up to the machine's share of crates at once,
@@ -4781,14 +4780,16 @@ which `src/ci-push-checks-closure-package-times.data.ts` loads from
 `src/ci-push-checks-closure-package-times.data.json` with where it comes from.
 The packages of one folder below `package/`,
 such as the crates of `package/git-policy`,
-go to one shard:
+go to one shard while the family fits a leg beside the shared build a cut would repeat:
 they depend on much the same,
 and a shard compiles a dependency they build alike once.
-Each such family goes,
+A family past what a leg aims for is cut into its largest crate against the rest,
+with that shared build counted again on the rest's part.
+Each such family or part goes,
 longest first,
 onto the lightest shard,
 so every selected package is in exactly one shard
-and no run starts more shards than it has families;
+and no run starts more shards than it has parts;
 `src/ci-push-checks-closure-rust.unit.test.ts` controls those properties.
 A shard aims for twenty minutes.
 A run that one shard would hold for longer than ten takes a second one,
