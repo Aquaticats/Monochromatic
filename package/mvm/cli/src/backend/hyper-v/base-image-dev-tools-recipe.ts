@@ -70,13 +70,10 @@ export async function hyperVBaseDigestFrom({
 },): Promise<string | typeof NO_LOCK_ROOT> {
   if (root === NO_LOCK_ROOT)
     return NO_LOCK_ROOT;
-  return withVirtualizationTools({
-    recipe: await devToolsRecipeOf({
-      root,
-      system: 'ubuntu',
-    },),
+  return (await devToolsRecipeOf({
+    root,
     system: 'ubuntu',
-  },)
+  },))
     .digest;
 }
 
@@ -180,7 +177,7 @@ export async function hyperVBaseRecipeOf(): Promise<HyperVBaseRecipe | typeof NO
   }
   return {
     compiledFiles,
-    digest: virtualized.digest,
+    digest: compiledRecipe.digest,
     recipe: {
       digest: baseRecipe.digest,
       script: virtualized.script,
