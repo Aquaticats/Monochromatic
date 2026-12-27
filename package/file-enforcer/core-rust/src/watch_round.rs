@@ -171,13 +171,6 @@ pub(crate) fn sync_watches(
         .cloned()
         .collect::<Vec<PathBuf>>()
     {
-        let folder_still_there = match std::fs::symlink_metadata(&stale) {
-            Ok(metadata) => metadata.file_type().is_dir(),
-            Err(_) => false,
-        };
-        if !folder_still_there {
-            continue;
-        }
         let _ = watcher.unwatch(&stale);
         current.remove(&stale);
     }
