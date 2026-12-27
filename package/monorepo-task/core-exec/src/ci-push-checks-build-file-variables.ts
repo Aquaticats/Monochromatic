@@ -272,6 +272,9 @@ function expressionAt({
       .pieces,);
     references.push(...term.value
       .references,);
+    /**
+     The piece's text when it is one string.
+     */
     const termStringValue = term.value
       .stringValue;
     if (held.first) {
