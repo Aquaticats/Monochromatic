@@ -513,7 +513,7 @@ internal fun longTextChunks(
                         chunks.add(text.substring(chunkStart, space))
                         chunkStart = space + 1
                     } else {
-                        /** End of the cut inside a word, stepped back before a surrogate pair's low half or taking it whole. */
+                        /** End of the cut inside a word: step before a surrogate pair's low half, or take the pair whole. */
                         var end: Int = maxEnd
                         if (end < lineEnd && text[end].isLowSurrogate()) {
                             if (end - 1 > chunkStart) {

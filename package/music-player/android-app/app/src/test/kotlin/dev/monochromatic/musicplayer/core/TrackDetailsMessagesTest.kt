@@ -135,7 +135,7 @@ class TrackDetailsMessagesTest {
             listOf(
                 FileFactRow(label = "Title", value = "Song", standsBelowItsLabel = false),
                 FileFactRow(label = "Lyrics", value = firstChunk, standsBelowItsLabel = true),
-                FileFactRow(label = "", value = "second line", standsBelowItsLabel = true),
+                FileFactRow(label = "", value = "second line", standsBelowItsLabel = true, continuesAbove = true),
                 FileFactRow(label = "Comment", value = "note", standsBelowItsLabel = false),
             ),
             split.single().rows,
