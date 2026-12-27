@@ -3995,7 +3995,7 @@ as the `Crate inspections` heading describes.
 A crate whose needs name `runs-alone` waits for the others to end and runs while no other crate runs:
 `package/nested-wayland-session/cli`,
 whose Orca test of a Slint window heard nothing within 30 seconds beside others,
-and `package/podman/lean` and `package/nearest-vectors/core-rust`,
+and `package/podman-shadow/cli` and `package/nearest-vectors/core-rust`,
 whose speed tests say nothing or fail there.
 The reason beside each need gives its measurement.
 The measured-time line is printed only when one crate ran at a time,

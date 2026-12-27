@@ -43,7 +43,6 @@ on:
         - monochromatic-browserslist
         - monochromatic-xml-edit
         - monochromatic-podman-shadow
-        - monochromatic-podman-lean
         - monochromatic-duplicate-prose
         - monochromatic-search-shadow
         - monochromatic-nested-wayland-session

@@ -218,12 +218,12 @@ Three endings are told apart
   and the session runs,
   however long that took.
   The wait for one answer is three minutes
-  (`GIT_WRAPPER_PREFLIGHT_ANSWER_MILLISECONDS`),
-  which is 155 times the slowest real answer measured on this machine:
-  1163.3 ms on 2026-11-29 at a load average of 46 to 68 with the disk busy two thirds of the time.
-  Plain Git's own `--help` took 3.2 ms in the same rounds,
-  and the wrapper's answer paid a walk over the repository's Git directories the answer does not need,
-  which the wrapper now skips for this question alone.
+  (`GIT_WRAPPER_PREFLIGHT_ANSWER_MILLISECONDS`);
+  the measurement behind that bound,
+  Plain Git's own `--help` time,
+  and the walk over the repository's Git directories the wrapper now skips for this question alone
+  are under
+  [A start refused because the wrapper answered slowly](../../../doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md#a-start-refused-because-the-wrapper-answered-slowly).
 - It answered something else,
   or could not be run at all,
   and it is not this wrapper,
@@ -1524,10 +1524,8 @@ A start happens inside the environment of the run that made it,
 so the `PATH` a new run is handed has the arming run's guard first,
 and the search for a real tool leaves out every path that names a guard's folder,
 as it stands or as its link resolves.
-Without that it took the arming run's `systemctl` link for the real tool,
-and the two guards passed each call between them until the caller's deadline ended it,
-each reading the other's link from the real-tool variable:
-the two `cargo-shadow` tests of 2026-11-30 saw `systemctl did not answer within 10s` from a host that answers in 69 ms.
+What the search met before it left every guard's folder out is in
+[A start inside another run's environment](../../../doc/troubleshooting/a-merge-changed-the-guard-of-the-rounds-it-was-starting.md#a-start-inside-another-runs-environment).
 
 A run that resumes another's session is armed afresh:
 a resumed run gets a run folder of its own (`nextRunNumber` in `src/start-pi-run-in-a-worktree.ts`)
@@ -2371,18 +2369,12 @@ the files the branch has checked out,
 and the checkout's ignored files copied in,
 `node_modules`,
 the build folders and the toolchain launchers among them
-(`package/git-policy/cli/README.md`,
-"Package-manager state in a new worktree").
+([Repairing package-manager state in a new worktree](../../git-policy/cli/README.md#repairing-package-manager-state-in-a-new-worktree)).
 That copy keeps the checkout's own links,
-which name the folder they were made in:
-pnpm's links climb out of the tree by a fixed number of levels,
-Cargo's build state records the paths it was built at,
-and the toolchain launchers name the source's `chromapm.lock.json`.
-So the wrapper's add repairs those links in the new worktree:
-where a commit service answers,
-it hands `pnpm install --offline --frozen-lockfile` and `chromapm install --frozen-lockfile` over
-in a record the service runs after the add returns,
-and where none answers it runs them itself.
+which name the folder they were made in.
+So the wrapper's add repairs those links in the new worktree,
+through the commit service where one answers and itself otherwise
+([what the repair runs](../../git-policy/cli/README.md#repairing-package-manager-state-in-a-new-worktree)).
 pnpm's relink runs where `pnpm-lock.yaml` and `node_modules` are both there;
 a worktree whose copy ended before it reached them is filled by the next command run in it;
 and a checkout that held no `node_modules` at all has none to copy,
