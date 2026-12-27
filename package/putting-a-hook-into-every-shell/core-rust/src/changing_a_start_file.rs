@@ -158,6 +158,7 @@ pub fn remove_the_line(
     let mut kept: Vec<&str> = Vec::new();
     let mut removed_any: bool = false;
     let mut removed_at_end: bool = false;
+    let mut last_popped_a_comment: bool = false;
     let mut last_popped_a_blank: bool = false;
     for line in &lines {
         if !is_a_line_of_tool(tool, shell, line) {
@@ -169,13 +170,16 @@ pub fn remove_the_line(
         }
         removed_any = true;
         removed_at_end = true;
+        last_popped_a_comment = false;
         last_popped_a_blank = false;
         if let Some(above) = kept.last()
             && above.trim_end() == tool.comment
         {
             kept.pop();
+            last_popped_a_comment = true;
         }
-        if let Some(above) = kept.last()
+        if last_popped_a_comment
+            && let Some(above) = kept.last()
             && above.trim().is_empty()
         {
             kept.pop();
@@ -188,6 +192,7 @@ pub fn remove_the_line(
     let mut result: String = kept.concat();
     // A file that ended without a line break got one from the added block, so it goes again.
     if removed_at_end
+        && last_popped_a_comment
         && !last_popped_a_blank
         && let Some(above) = kept.last()
         && !above.trim().is_empty()
