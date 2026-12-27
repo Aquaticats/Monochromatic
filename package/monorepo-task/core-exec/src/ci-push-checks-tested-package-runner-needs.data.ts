@@ -147,7 +147,10 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   },
   {
     folder: 'package/pnpm-override/shim-proper-lockfile',
-    needs: ['user-namespaces', 'mount-proc',],
+    needs: [
+      'user-namespaces',
+      'mount-proc',
+    ],
     reason: 'its tests start a lock holder in a PID namespace of its own with unshare and mount a proc filesystem in it',
   },
   {
