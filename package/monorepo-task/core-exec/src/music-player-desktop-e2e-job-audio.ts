@@ -29,6 +29,50 @@ import {
 const AUDIO_WAIT_MILLISECONDS = 30_000;
 
 /**
+ What {@link startAudio} returns: the running daemons and the cleanup that ends them.
+ */
+export type RunningAudio = {
+  /**
+   The daemons started, in start order.
+   */
+  readonly daemons: readonly BackgroundProgram[];
+  /**
+   Ends the daemons in reverse start order.
+   */
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ Whether a daemon has ended.
+
+ @param daemon - One started daemon
+
+ @returns True once the daemon ended
+
+ @example
+ ```ts
+ daemonHasEnded(daemon,); // false while it runs
+ ```
+ */
+function daemonHasEnded(daemon: BackgroundProgram,): boolean {
+  return daemon.hasEnded();
+}
+
+/**
+ Ends a wait for a condition that never ends by itself.
+
+ @returns False always
+
+ @example
+ ```ts
+ neverEnded(); // false
+ ```
+ */
+function neverEnded(): boolean {
+  return false;
+}
+
+/**
  The null sink this step creates before the suite starts, under a name no other step reuses.
  */
 const RELEASE_SINK_NAME = 'music_player_e2e_release';
@@ -57,7 +101,7 @@ export async function startAudio(
     readonly env: Readonly<Record<string, string>>;
     readonly out: string;
   },
-): Promise<readonly BackgroundProgram[]> {
+): Promise<RunningAudio> {
   /**
    The daemons, in the order their sockets appear.
    */
@@ -72,7 +116,9 @@ export async function startAudio(
   const started: BackgroundProgram[] = [];
   try {
     for (const [program, logName,] of daemons) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- one daemon at a time, so a start that fails names the daemon that failed
+      /**
+       The daemon started in this pass.
+       */
       const daemon = await startInBackground({
         command: [program,],
         env,
@@ -82,12 +128,17 @@ export async function startAudio(
     }
   }
   catch (error) {
-    for (const daemon of [...started,].reverse())
-      // oxlint-disable-next-line eslint/no-await-in-loop -- ended one at a time, in reverse start order
+    for (const daemon of started.toReversed())
       await daemon[Symbol.asyncDispose]();
     throw error;
   }
-  return started;
+  return {
+    daemons: started,
+    [Symbol.asyncDispose]: async function dispose(): Promise<void> {
+      for (const daemon of started.toReversed())
+        await daemon[Symbol.asyncDispose]();
+    },
+  };
 }
 
 /**
@@ -116,11 +167,9 @@ export async function waitForAudio(
   /**
    Whether one of the daemons already ended, which ends the wait early.
    */
-  const ended = function ended(): boolean {
-    return daemons.some(function isOver(daemon: BackgroundProgram,): boolean {
-      return daemon.hasEnded();
-    },);
-  };
+  function ended(): boolean {
+    return daemons.some(daemonHasEnded,);
+  }
   /**
    Whether `pactl info` answered with status 0.
    */
@@ -215,9 +264,7 @@ export async function createReleaseSink(env: Readonly<Record<string, string>>,):
       finalDefault.detail = attempt.stderr.trim() || `exit ${String(attempt.status,)}`;
       return attempt.status === 0;
     },
-    ended: function neverEnded(): boolean {
-      return false;
-    },
+    ended: neverEnded,
     deadline: 20_000,
   },);
   if (!madeDefault) {

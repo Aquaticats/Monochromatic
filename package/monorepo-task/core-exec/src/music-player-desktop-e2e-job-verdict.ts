@@ -39,27 +39,55 @@ export function failedCheckLines(output: string,): readonly string[] {
  const line = summaryLineOf('152 passed, 0 failed, 1 not injectable; 298.0 s\n',);
  ```
  */
-export function summaryLineOf(output: string,): string {
+/**
+ Whether a line opens with one run of ASCII digits and the passed marker.
+
+ @param line - One line of the suite's output
+
+ @returns True when the line starts with a count and the passed marker
+
+ @example
+ ```ts
+ opensWithPassedCount('152 passed, 0 failed, 1 not injectable; 298.0 s',); // true
+ ```
+ */
+function opensWithPassedCount(line: string,): boolean {
   /**
-   Whether a line opens with one run of ASCII digits and the passed marker.
+   Where the first space sits, separating the count from the words.
    */
-  const opensWithDigits = function opensWithDigits(line: string,): boolean {
-    /**
-     Where the digits end.
-     */
-    let end = 0;
-    while ((end < line.length) && ('0' <= (line[end] ?? '')) && ((line[end] ?? '') <= '9'))
-      end += 1;
-    if (end === 0)
-      return false;
-    return line.slice(end,).startsWith(' passed, ',);
-  };
+  const space = line.indexOf(' ',);
+  if (space <= 0)
+    return false;
+  /**
+   The count before the first space.
+   */
+  const digits = line.slice(0, space,);
+  if (![...digits,].every(function isDigit(character: string,): boolean {
+    return ('0' <= character) && (character <= '9');
+  },))
+    return false;
+  return line.slice(space,).startsWith(' passed, ',);
+}
+
+/**
+ The suite's closing summary line, when it printed one.
+
+ @param output - The suite's combined output
+
+ @returns The summary line such as `152 passed, 0 failed, 1 not injectable; 298.0 s`, or the empty string
+
+ @example
+ ```ts
+ const line = summaryLineOf('152 passed, 0 failed, 1 not injectable; 298.0 s\n',);
+ ```
+ */
+export function summaryLineOf(output: string,): string {
   /**
    The summary line the suite's report prints.
    */
   const line = output.split('\n',)
     .find(function isSummary(candidate: string,): boolean {
-      return opensWithDigits(candidate,)
+      return opensWithPassedCount(candidate,)
         && candidate.includes(' failed, ',)
         && candidate.includes(' not injectable; ',);
     },);

@@ -39,13 +39,11 @@ import {
 import {
   archiveNameOf,
   compositorRowOf,
-  programPathOf,
-} from './music-player-desktop-e2e-job-lock.ts';
-import {
   failedCheckLines,
+  programPathOf,
   summaryLineOf,
   verdictOf,
-} from './music-player-desktop-e2e-job-verdict.ts';
+} from '../dist/final/node/testing-music-player-release.mjs';
 
 /**
  The step program under test.
@@ -341,7 +339,7 @@ await describe({
         it({
           name: 'refuses a lock with no row or no Linux x64 archive, naming the update command',
           fn: async ({ expect, }) => {
-            expect(() => compositorRowOf({ tools: {}, },),).toThrow(/chromapm update cargo:monochromatic-nested-wayland-session/,);
+            expect(() => compositorRowOf({ tools: {}, },),).toThrow('chromapm update cargo:monochromatic-nested-wayland-session',);
             const noArchive: LockRow = {
               tools: {
                 'cargo:monochromatic-nested-wayland-session': {
@@ -350,7 +348,7 @@ await describe({
                 },
               },
             };
-            expect(() => compositorRowOf(noArchive,),).toThrow(/no complete cargo:monochromatic-nested-wayland-session row/);
+            expect(() => compositorRowOf(noArchive,),).toThrow('no complete cargo:monochromatic-nested-wayland-session row',);
           },
         },),
       ],

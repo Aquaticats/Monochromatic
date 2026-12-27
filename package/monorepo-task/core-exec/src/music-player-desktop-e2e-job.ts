@@ -62,9 +62,6 @@ import {
 } from './music-player-desktop-e2e-job-packages.ts';
 import { bringUpUserSession, } from './music-player-desktop-e2e-job-session.ts';
 import { verdictOf, } from './music-player-desktop-e2e-job-verdict.ts';
-import {
-  type BackgroundProgram,
-} from './music-player-flatpak-job-background.ts';
 
 /**
  Everything of one step under the runner's temporary folder.
@@ -85,43 +82,46 @@ type StepFolders = {
 };
 
 /**
- Runs the whole step: unpack, bring up, run the suite, and print the verdict last.
+ What one attempt of the step leaves: whether it passed and the lines to print last.
+ */
+type AttemptResult = {
+  /**
+   Whether the setup came up and every check passed.
+   */
+  readonly ok: boolean;
+  /**
+   The verdict lines printed last.
+   */
+  readonly lines: readonly string[];
+};
 
- @throws {@link StepExitError} With status 1 when a setup stage failed or a check is red, after its lines were printed
+/**
+ Runs the step up to its verdict, ending the audio daemons before returning.
+
+ @param version - Product version the packed file publishes
+
+ @param runnerTemp - The runner's temporary folder
+
+ @param folders - Where the run unpacks, writes output and keeps scratch files
+
+ @returns Whether it passed and the lines to print last
 
  @example
  ```ts
- await runDesktopE2e();
+ const result = await attemptStep({ version, runnerTemp, folders, });
  ```
  */
-async function runDesktopE2e(): Promise<void> {
-  /**
-   Product version the packed file publishes.
-   */
-  const version = requiredEnvironment('VERSION',);
-  /**
-   The runner's temporary folder.
-   */
-  const runnerTemp = requiredEnvironment('RUNNER_TEMP',);
-  /**
-   The three folders of this step.
-   */
-  const folders: StepFolders = {
-    extracted: join(runnerTemp, 'desktop-e2e-unpacked',),
-    output: join(runnerTemp, 'desktop-e2e-out',),
-    scratch: join(runnerTemp, 'desktop-e2e-tmp',),
-  };
-  await Promise.all([folders.output, folders.scratch,].map(async function make(folder: string,): Promise<void> {
-    await mkdir(folder, { recursive: true, },);
-  },),);
-  /**
-   The audio daemons this step started, ended before the verdict lines print.
-   */
-  let audio: readonly BackgroundProgram[] = [];
-  /**
-   The verdict lines, printed last whatever stage ended the run.
-   */
-  let verdictLines: readonly string[] = [];
+async function attemptStep(
+  {
+    folders,
+    runnerTemp,
+    version,
+  }: {
+    readonly folders: StepFolders;
+    readonly runnerTemp: string;
+    readonly version: string;
+  },
+): Promise<AttemptResult> {
   try {
     /**
      The packed file, asked for before anything is installed.
@@ -131,18 +131,33 @@ async function runDesktopE2e(): Promise<void> {
     /**
      The unpacked program, from the packed file.
      */
-    const program = await unpackPackedProgram({ archive, version, extracted: folders.extracted, },);
+    const program = await unpackPackedProgram({
+      archive,
+      version,
+      extracted: folders.extracted,
+    },);
     say(`testing the packed program ${program} from ${archiveNameOf(version,)}`);
     /**
      The locked compositor, by absolute path.
      */
-    const compositor = await compositorPathOf({ folder: join(runnerTemp, 'desktop-e2e-compositor',), },);
+    const compositor = await compositorPathOf({
+      folder: join(
+        runnerTemp,
+        'desktop-e2e-compositor',
+      ),
+    },);
     /**
      The job user's session environment.
      */
     const sessionEnv = await bringUpUserSession();
-    audio = await startAudio({ out: folders.output, env: sessionEnv, },);
-    await waitForAudio({ daemons: audio, env: sessionEnv, },);
+    await using audio = await startAudio({
+      out: folders.output,
+      env: sessionEnv,
+    },);
+    await waitForAudio({
+      daemons: audio.daemons,
+      env: sessionEnv,
+    },);
     /**
      The null sink, created and listed.
      */
@@ -185,60 +200,112 @@ async function runDesktopE2e(): Promise<void> {
      */
     const combined = `${run.stdout}${run.stderr}`;
     await writeFile(
-      join(folders.output, 'run.log',),
+      join(
+        folders.output,
+        'run.log',
+      ),
       combined,
       'utf8',
     );
     /**
      The run's verdict, from its own summary and FAILED lines.
      */
-    const verdict = verdictOf({ status: run.status, output: combined, },);
-    verdictLines = verdict.lines;
-    if (!verdict.ok)
-      throw new StepExitError(1,);
-    return;
+    const verdict = verdictOf({
+      status: run.status,
+      output: combined,
+    },);
+    return {
+      ok: verdict.ok,
+      lines: verdict.lines,
+    };
   }
   catch (error) {
-    if (error instanceof StepExitError)
-      throw error;
-    if (error instanceof SetupFailedError) {
-      verdictLines = [error.message,];
-      throw new StepExitError(1,);
-    }
-    verdictLines = [setupLineOf({
-      stage: 'the desktop end-to-end step',
-      reason: String(error,),
-    },),];
+    if (error instanceof SetupFailedError)
+      return {
+        ok: false,
+        lines: [error.message,],
+      };
+    return {
+      ok: false,
+      lines: [setupLineOf({
+        stage: 'the desktop end-to-end step',
+        reason: String(error,),
+      },),],
+    };
+  }
+}
+
+/**
+ Runs the whole step: unpack, bring up, run the suite, and print the verdict last.
+
+ @throws {@link StepExitError} With status 1 when a setup stage failed or a check is red, after its lines were printed
+
+ @example
+ ```ts
+ await runDesktopE2e();
+ ```
+ */
+async function runDesktopE2e(): Promise<void> {
+  /**
+   Product version the packed file publishes.
+   */
+  const version = requiredEnvironment('VERSION',);
+  /**
+   The runner's temporary folder.
+   */
+  const runnerTemp = requiredEnvironment('RUNNER_TEMP',);
+  /**
+   The three folders of this step.
+   */
+  const folders: StepFolders = {
+    extracted: join(
+      runnerTemp,
+      'desktop-e2e-unpacked',
+    ),
+    output: join(
+      runnerTemp,
+      'desktop-e2e-out',
+    ),
+    scratch: join(
+      runnerTemp,
+      'desktop-e2e-tmp',
+    ),
+  };
+  await mkdir(
+    folders.output,
+    { recursive: true, },
+  );
+  await mkdir(
+    folders.scratch,
+    { recursive: true, },
+  );
+  /**
+   The verdict of this step's attempt.
+   */
+  const result = await attemptStep({
+    folders,
+    runnerTemp,
+    version,
+  },);
+  for (const line of result.lines)
+    say(line,);
+  if (process.env.GITHUB_STEP_SUMMARY !== undefined) {
+    await appendToRunnerFile({
+      variable: 'GITHUB_STEP_SUMMARY',
+      text: [
+        '### Music player desktop end-to-end checks',
+        '',
+        ...result.lines.map(function bullet(line: string,): string {
+          return `- ${line}`;
+        },),
+        '',
+        `Output kept in ${folders.output}.`,
+        '',
+      ].join('\n',),
+    },);
+  }
+  if (!result.ok)
     throw new StepExitError(1,);
-  }
-  finally {
-    /**
-     The audio daemons, ended in reverse start order.
-     */
-    for (const daemon of [...audio,].reverse()) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- ended one at a time, in reverse start order
-      await daemon[Symbol.asyncDispose]();
-    }
-    if (verdictLines.length > 0) {
-      for (const line of verdictLines)
-        say(line,);
-      if (process.env.GITHUB_STEP_SUMMARY !== undefined) {
-        await appendToRunnerFile({
-          variable: 'GITHUB_STEP_SUMMARY',
-          text: [
-            '### Music player desktop end-to-end checks',
-            '',
-            ...verdictLines.map(function bullet(line: string,): string {
-              return `- ${line}`;
-            },),
-            '',
-            `Output kept in ${folders.output}.`,
-            '',
-          ].join('\n',),
-        },);
-      }
-    }
-  }
 }
 
 await runStep(runDesktopE2e,);

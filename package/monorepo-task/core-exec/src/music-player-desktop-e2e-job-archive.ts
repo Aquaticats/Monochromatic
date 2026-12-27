@@ -40,6 +40,11 @@ import {
 export const COMPOSITOR_PROGRAM = 'monochromatic-nested-wayland-session';
 
 /**
+ Suffix of the compositor's release archive name.
+ */
+const COMPOSITOR_ARCHIVE_SUFFIX = '.tar.gz';
+
+/**
  A setup stage that did not come up, told as such.
 
  The step catches it, prints its line last and ends red: a setup failure is never a green step that skipped the suite.
@@ -301,9 +306,19 @@ export async function compositorPathOf({ folder, }: { readonly folder: string; }
   /**
    The program inside the unpacked tree.
    */
+  /**
+   The downloaded archive's file name.
+   */
+  const archiveName = basename(promised.url,);
+  /**
+   The archive's top folder, without the suffix.
+   */
+  const topFolder = archiveName.endsWith(COMPOSITOR_ARCHIVE_SUFFIX,)
+    ? archiveName.slice(0, archiveName.length - COMPOSITOR_ARCHIVE_SUFFIX.length,)
+    : archiveName;
   const program = join(
     extracted,
-    basename(promised.url,).replace(/\.tar\.gz$/, '',),
+    topFolder,
     COMPOSITOR_PROGRAM,
   );
   if (!(await isExecutable(program,))) {
