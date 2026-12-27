@@ -244,9 +244,13 @@ pub fn retire(db: &Connection, runtime: &Path, run: i64) -> Result<()> {
     return Ok(());
 }
 
-pub fn prune(db: &Connection, runtime: &Path) -> Result<()> {
+/// Remove stale registrations and report whether any clients are still connected.
+pub fn prune(db: &Connection, runtime: &Path) -> Result<bool> {
+    let mut connected = false;
     for s in roster(db)? {
-        if !alive(s.pid, &s.birth) {
+        if alive(s.pid, &s.birth) {
+            connected = true;
+        } else {
             retire(db, runtime, s.run)?;
         }
     }
@@ -255,5 +259,5 @@ pub fn prune(db: &Connection, runtime: &Path) -> Result<()> {
         AND NOT EXISTS(SELECT 1 FROM sessions WHERE sessions.run=deliveries.run)",
         [],
     )?;
-    return Ok(());
+    return Ok(connected);
 }

@@ -16,6 +16,7 @@ import {
 import { join, } from 'node:path';
 
 import {
+  hostFileReadFailureDetail,
   runOnHost,
 } from '../hosts/index.ts';
 import { utmDataDir, } from './config.ts';
@@ -294,7 +295,7 @@ async function ensureBaseSecret({
     ],
   },);
   if (answer.status !== 0) {
-    throw new Error(`reading the ${kind} base's ${fileName} on host ${alias} failed with status ${String(answer.status,)}`,);
+    throw new Error(`reading the ${kind} base's ${fileName} on host ${alias} failed with status ${String(answer.status,)}${hostFileReadFailureDetail(answer,)}`,);
   }
   await writeFile(
     localPath,
