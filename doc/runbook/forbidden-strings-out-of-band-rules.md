@@ -26,8 +26,9 @@ and only one of them is a checked-in rules file:
    politically charged strings).
 
 There is no rules file at the repository root anymore.
-The [scanner](../../package/forbidden-strings/cli/README.md) finds both appendixes at the repository root
-when neither `--rules` nor `FORBIDDEN_STRINGS_RULES` overrides them.
+The [scanner](../../package/forbidden-strings/cli/README.md) reads both appendixes at the repository root;
+its [setup for this monorepo](../../package/forbidden-strings/cli/README.md#with-file-enforcer-this-monorepos-workflow)
+gives the precedence of `--rules` and `FORBIDDEN_STRINGS_RULES` over them.
 `monochromatic-git-policy-cli.config.jsonc` lists the same files and marks the local one optional.
 Nothing is generated from them.
 The design decision is recorded in `doc/decision/gitignore-negations.md`,

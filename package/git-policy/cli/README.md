@@ -334,15 +334,15 @@ run the real Git unchanged.
   so a commit lands there as it does with plain Git.
   A kill between the two steps leaves a lock without its marker,
   as plain Git leaves one:
-  and it is judged like any other empty `index.lock` without a marker (the removal described under this list's
-  entry about locks that cannot be proven stale):
+  it is judged like any other empty `index.lock` without a marker
+  (`SPEC.md`,
+  [Placement and its refusals](SPEC.md#placement-and-its-refusals)),
   a commit,
   a merge or a `git add` in the computer's first process and user namespaces that finds no living record naming it and
   no live Git using this index holding it removes it and goes on,
   and one it may not remove is waited for until the lock ceiling,
   where a commit is held and not withdrawn,
-  and the words name the file and the command that removes it (`SPEC.md`,
-  "Placement and its refusals").
+  and the words name the file and the command that removes it.
   A killed service's lock with its whole marker is removed by the next landing only where a claim file can be placed;
   on such a file system the notice names the file to remove.
   A marker carries the machine ID of its host:
@@ -373,58 +373,18 @@ run the real Git unchanged.
   `git add` and the rest) ask the same removal once,
   before they wait or start Git;
   a merge that finds the lock already gone goes on whoever removed it.
-  Only a live Git that uses this very index keeps the lock:
-  one whose nearest `.git` entry upwards from its working directory or path options resolves to this Git directory,
-  or that holds the lock or a file directly in this Git directory open;
-  a Git of a linked worktree does not,
-  and neither does the commit service itself.
-  A descriptor keeps a lock only when it was opened for writing:
-  whoever makes a lock has it open for writing,
-  a reader of the lock is no holder,
-  and a descriptor record that cannot be read keeps nothing.
-  The look for a live Git is bounded like the holder scan and compares paths outside this worktree by the text
-  `/proc` reports,
-  without walking them;
-  a descriptor's link text and record are read through the bounded descriptor reader.
-  A lock placed between the last look and the move is compared with the judged file after it is moved:
-  another file is linked back whole when its name is free,
-  and when a third Git's lock took the name meanwhile the moved lock stays at its set-aside path,
-  so the third lock and nobody's index are written over.
-  On a filesystem that refuses a rename that never replaces
-  (`EINVAL`,
-  `ENOSYS` or `EOPNOTSUPP`) the file is hard-linked to its set-aside name,
-  checked again,
-  and the old name is unlinked;
-  a path that sets no file aside removes its empty set-aside folder.
-  Identity comparisons include the birth time where the filesystem reports one,
-  so a new file that reused a freed inode number is never moved or removed.
-  A command that is already waiting does not ask again,
-  because the proof reads every process's open files.
-  The scan runs on Linux only,
-  and its bound is `HOLDER_SCAN_TIME_BUDGET`;
-  a scan that did not finish removes nothing.
-  What cannot be read keeps nothing:
-  a process whose descriptors the scan may not read is counted as unreadable in the proof and does not keep the lock,
-  while a descriptor whose record names the lock and which the scan cannot identify still keeps it.
-  The removed lock and any PID file that named nobody are set aside in the common Git directory's
-  `monochromatic-git-policy-cli/discarded/<stamp>` folder as `index.lock-inode-<inode>`,
-  and the removal is journaled with the lock's device,
-  inode and size,
-  and the person is told in the waiting notices,
-  or by a forwarded command on its standard error.
-  Limit:
-  a process in another user namespace,
+  The removed lock is set aside in the common Git directory's
+  `monochromatic-git-policy-cli/discarded/<stamp>` folder.
+  A process in another user namespace,
   or one the scan may not read,
-  cannot be seen.
-  A forwarded command removes such a lock only when it runs in the computer's first process namespace
-  and its first user namespace.
-  In a process namespace of its own it cannot list the processes outside,
-  and from a user namespace of its own the kernel refuses it their open files,
-  so in a sandbox or a container,
-  and where it cannot read which namespaces it runs in,
-  it leaves the lock.
+  cannot be seen,
+  so in a sandbox or a container a forwarded command leaves the lock.
   The service's removal for a commit does not ask this,
   so a service inside a container can remove the empty lock of a Git outside it that wrote no PID file naming a living process.
+  A command that is already waiting does not ask again,
+  because the proof reads every process's open files.
+  The specification's [empty-lock bullet](SPEC.md#windows-that-need-another-process)
+  and [its wait section](SPEC.md#every-wait-has-a-bound) have the exact proof.
   A lock with content is left,
   because a native `git commit --all`,
   `--only` or with paths keeps `index.lock` with the index written into it through its editor,
@@ -13387,14 +13347,12 @@ Each file unit of `native.mutation.parallel` runs the image `localhost/git-polic
 (the shared launcher's default `--tag-template`,
 one tag per file).
 Those tags do not exist after a gate,
-so before it starts any unit the launcher makes them
+so before it starts any unit the launcher makes every unit's tag from the gate image
 (`package/git-policy/cli.mutation/src/bin/launch_git_workers.rs` over `run_parallel_git_commands_shared_launcher.rs`,
 whose `ensure_unit_images` is the shared launcher's;
 its README,
-"Image tags",
-has the rules):
-it runs `podman tag <full ID of the gate image> localhost/git-policy-native-test:<label><index>` for every unit,
-reads every tag back,
+[Image tags](../../mutation-test/cli-cargo-mutants/README.md#image-tags),
+has the rules),
 and starts nothing if one does not name the gate image.
 A plain `native.mutation.parallel -- <label> <files>` therefore works right after `native.test.container`,
 with no `podman tag` by hand.
@@ -13411,19 +13369,21 @@ To make the tags from another gate image,
 pass `--from-tag <tag>` after the `--`:
 the person's flag comes after the launcher's own,
 and the later one wins.
-A relaunch of a label after a new gate moves that label's tags to the new image and prints a line for each
-(the old image stays in storage).
-A running unit keeps the image it started with,
-and a resumed campaign over a new image is another campaign directory.
+A relaunch of a label after a new gate moves that label's tags to the new image,
+and a running unit keeps the image it started with
+(the shared launcher's README,
+[Image tags](../../mutation-test/cli-cargo-mutants/README.md#image-tags),
+has what the move prints and what it leaves in storage).
+A resumed campaign over a new image is another campaign directory.
 If the gate image does not exist,
 nothing starts and the message names the image and `--from-tag`.
-The launcher exits 0 only when every file unit started:
-a unit that `systemd-run` refuses is named with its error and the launcher exits 1,
-while the other units keep running
+A unit that `systemd-run` refuses is named with its error and the launcher exits 1,
+while the other units keep running,
+and a refused launch prints only the plain message,
+with no stack trace
 (the shared launcher's README,
-"Exit status and errors").
-A refused launch prints only the plain message,
-with no stack trace.
+[Exit status and errors](../../mutation-test/cli-cargo-mutants/README.md#exit-status-and-errors),
+has the exit rules).
 Before this change the launcher started units whose tags did not exist,
 every one died at once with "image not known",
 and the launcher exited 0 (2026-11-07).
@@ -13438,12 +13398,13 @@ While a campaign runs,
 `missed.txt`,
 `timeout.txt` and `unviable.txt`.
 When it ends,
-`mutants.out/` holds the same four files as the union of every attempt,
+the campaign's `mutants.out/` holds those four lists as the union of every attempt,
 with `outcomes.json`,
-`log/`
-and `diff/`,
-and `exit.json` records the status of the whole campaign (`attempt` and `skippedMutants` say how many
-earlier mutants the last run left out).
+`log`,
+`diff` and `mutants.json`,
+and `exit.json` records the status of the whole campaign
+([What a finished campaign leaves](../../mutation-test/cli-cargo-mutants/README.md#what-a-finished-campaign-leaves)
+has what each file holds and the `attempt` and `skippedMutants` fields).
 To score everything again,
 delete that directory;
 a rebuilt gate image gets a new one by itself.
