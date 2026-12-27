@@ -32,6 +32,11 @@ const args = process.argv
  */
 const command = args.at(-1) ?? '';
 
+/**
+ Smallest whole PNG: one pixel, with an end chunk.
+ */
+const TINY_PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
 await appendFile(
   join(
     state,
@@ -75,6 +80,53 @@ else if (command.includes('shutdown',))
 else if (command.includes('base64 <'))
   process.stdout
     .write('cHVsbGVk\n',);
+else if (command.includes('MVM_GUEST_SCREENSHOT')) {
+  /**
+   Mode naming what the guest screenshot command answers.
+   */
+  let mode = 'ok';
+  try {
+    /**
+     Mode file text.
+     */
+    const text = await readFile(
+      join(
+        state,
+        'guest-screenshot-mode',
+      ),
+      'utf8',
+    );
+    mode = text.trim();
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+  }
+  if (mode === 'nofb') {
+    process.stdout
+      .write('NOFB\n',);
+  }
+  else if (mode === 'failed') {
+    process.stderr
+      .write('python3: no such file\n',);
+    process.exitCode = 1;
+  }
+  else if (mode === 'badpng') {
+    /**
+     First characters of the base64 PNG, so the decoded bytes are cut off.
+     */
+    const cut = TINY_PNG_BASE64.slice(
+      0,
+      20,
+    );
+    process.stdout
+      .write(`PICTURE\n${cut}\n`,);
+  }
+  else {
+    process.stdout
+      .write(`PICTURE\n${TINY_PNG_BASE64}\n`,);
+  }
+}
 else if (command.includes('echo'))
   process.stdout
     .write('hello\n',);
