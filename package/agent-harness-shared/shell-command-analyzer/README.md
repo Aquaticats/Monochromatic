@@ -96,6 +96,52 @@ an alias or function defined by the script,
 and a nested `fish -c` or `pwsh -Command` script string are not followed.
 PowerShell commands written inside an expression the tokenizer does not split are left alone,
 because refusing useful work is worse than missing a finding there.
+## PowerShell 7 reading and checks
+
+For Claude Code's `PowerShell` tool the package also exports
+`readPowerShellCommands` and `checkPowerShellCommand`.
+The reader tokenizes a PowerShell 7 subset into words and operators,
+keeping each word's source spelling,
+quoted value,
+literal characters,
+and whether a variable,
+subexpression,
+or splatting expression computes it.
+It walks statements,
+loops,
+script blocks,
+parenthesized expressions,
+here-strings,
+and literal nested `pwsh -Command` or `Invoke-Expression` scripts.
+Commands it cannot follow (an unterminated quote,
+here-string,
+block comment or group,
+a computed command name,
+and unread keywords or .NET type-member calls)
+come back as unread reasons rather than a silent allow.
+
+`checkPowerShellCommand` applies the Bun test ban,
+process-name wait loops,
+real-Git mutations,
+and the literal deletion path rule to those commands.
+The deletion check covers `Remove-Item` and its aliases,
+`rm`,
+`rmdir`,
+`unlink`,
+`shred`,
+and `find -delete`,
+including paths another command supplies through a pipeline,
+variable paths,
+and collapsed targets such as `/`,
+a Windows drive root,
+the home folder,
+a top-level folder,
+a doubled separator,
+or `undefined` and `null` segments.
+PowerShell has no here-document syntax;
+its here-strings are string literals and are not refused.
+An unread construct leaves the caller free to allow the call with a sentence for the agent.
+The reader is a subset of PowerShell 7 grammar and does not execute PowerShell.
 
 ## Every word and expression form
 
