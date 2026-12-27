@@ -104,7 +104,8 @@ async function executableFile(path: string,): Promise<boolean> {
       constants.X_OK,
     );
   }
-  catch {
+  catch (error) {
+    if (!(Error.isError(error,))) throw error;
     return false;
   }
   return (await stat(path,)).isFile();
