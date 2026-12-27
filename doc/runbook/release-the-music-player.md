@@ -227,7 +227,7 @@ In its first run,
 played a clicked song after 9 ms instead of 19,
 and closed in 39 ms instead of 17,
 which the job refuses.
-**Written by Claude:**
+This is **written by Claude**:
 that stays as it is,
 because closing takes the window off the screen first and then saves.
 
@@ -1507,7 +1507,7 @@ The automatic insertion has yet to run on a new production version.
 ### Published Music Player 0.2.0 (2026-12-26T08:58:43-05:00)
 
 The [production workflow][platforms-0200] published [0.2.0][release-0200] from `f160018bb95`.
-**Written by Claude:**
+This is **written by Claude**:
 the coordinating Claude session started the run,
 checked the files and wrote this record.
 
@@ -1558,7 +1558,7 @@ The first alpha of the player,
 [0.2.1-alpha.1][release-021a1],
 came out by the push of its version (`a033c35d17d`,
 [run][platforms-021a1]).
-**Written by Claude:**
+This is **written by Claude**:
 the coordinating Claude session started it under the owner's standing permission for alphas,
 checked the files and wrote this record.
 
@@ -1594,7 +1594,7 @@ because the player's repository still serves 0.2.0.
 [0.2.1-alpha.2][release-021a2] came out by the merge of its version (`82226990491`,
 [run][platforms-021a2]),
 32 minutes after the push.
-**Written by Claude:**
+This is **written by Claude**:
 the coordinating Claude session started it under the owner's standing permission for alphas,
 checked the files and wrote this record.
 
@@ -1637,7 +1637,7 @@ its packaging and the release workflow are those of the first alpha.
 [0.2.1-alpha.3][release-021a3] came out by the merge of its version (`1be360180f6`,
 [run][platforms-021a3]),
 33 minutes after the push.
-**Written by Claude:**
+This is **written by Claude**:
 the coordinating Claude session started it under the owner's standing permission for alphas,
 checked the files and wrote this record.
 
@@ -1681,7 +1681,7 @@ its packaging and the release workflow are those of the first alpha.
 [0.2.1-alpha.4][release-021a4] came out by the merge of its version (`d0683413d8f`,
 [run][platforms-021a4]),
 36 minutes after the push.
-**Written by Claude:**
+This is **written by Claude**:
 the coordinating Claude session started it under the owner's standing permission for alphas,
 checked the files and wrote this record.
 

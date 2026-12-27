@@ -1,6 +1,6 @@
 //! What:
 //! Types appended values,
-//! edits and folder lists into the three real shells.
+//! edits and folder lists into the four real shells.
 //! Why:
 //! Taking an append back as plain text would cut an edited value apart or leave an empty item behind.
 
@@ -12,10 +12,12 @@ use common::{
     Session,
     World,
     folder,
+    print_var_command,
+    set_var_command,
+    unset_var_command,
     world,
     write_project,
 };
-use folder_variables::shells::Shell;
 
 const ALLOWED: &str = r#"{
   "allowed": [
@@ -24,13 +26,9 @@ const ALLOWED: &str = r#"{
   ]
 }"#;
 
-fn shells() -> [Shell; 3] {
-    return [Shell::Bash, Shell::Zsh, Shell::Fish];
-}
-
 #[test]
 fn an_edited_appended_value_is_left_as_the_person_left_it() {
-    for shell in shells() {
+    for shell in common::shells() {
         let world: World = world(Some(ALLOWED));
         let project: PathBuf = folder(&world, "work/proj");
         write_project(
@@ -38,9 +36,9 @@ fn an_edited_appended_value_is_left_as_the_person_left_it() {
             r#"{ "NODE_OPTIONS": { "append": "--max-old-space-size=40", "separator": " " } }"#,
         );
         let mut session: Session = Session::start(shell, &world, &[], &[]);
-        session.type_line("export NODE_OPTIONS=--require=old.js");
+        session.type_line(&set_var_command(shell, "NODE_OPTIONS", "--require=old.js"));
         session.type_line(&format!("cd {}", project.display()));
-        let answer_1 = session.type_line("printf 'VAL=<%s>\\n' \"$NODE_OPTIONS\"");
+        let answer_1 = session.type_line(&print_var_command(shell, "NODE_OPTIONS"));
         assert!(
             answer_1
                 .text
@@ -48,9 +46,13 @@ fn an_edited_appended_value_is_left_as_the_person_left_it() {
             "{shell:?}: {}",
             answer_1.text
         );
-        session.type_line("export NODE_OPTIONS=--require=old.js\\ --max-old-space-size=4096");
+        session.type_line(&set_var_command(
+            shell,
+            "NODE_OPTIONS",
+            "--require=old.js --max-old-space-size=4096",
+        ));
         session.type_line("cd /");
-        let answer_2 = session.type_line("printf 'VAL=<%s>\\n' \"$NODE_OPTIONS\"");
+        let answer_2 = session.type_line(&print_var_command(shell, "NODE_OPTIONS"));
         assert!(
             answer_2
                 .text
@@ -63,7 +65,7 @@ fn an_edited_appended_value_is_left_as_the_person_left_it() {
 
 #[test]
 fn a_folder_list_the_person_added_to_in_front_and_behind_loses_only_the_appended_item() {
-    for shell in shells() {
+    for shell in common::shells() {
         let world: World = world(Some(ALLOWED));
         let project: PathBuf = folder(&world, "work/proj");
         write_project(
@@ -71,25 +73,22 @@ fn a_folder_list_the_person_added_to_in_front_and_behind_loses_only_the_appended
             r#"{ "BASE": { "append": "added", "separator": ":" } }"#,
         );
         let mut session: Session = Session::start(shell, &world, &[], &[]);
-        let unset_base: &str = match shell {
-            Shell::Fish => "set -e -g BASE",
-            Shell::Bash | Shell::Zsh => "unset BASE",
-        };
-        session.type_line(unset_base);
+        let unset_base: String = unset_var_command(shell, "BASE");
+        session.type_line(&unset_base);
         session.type_line(&format!("cd {}", project.display()));
-        session.type_line("export BASE=\"front:$BASE:back\"");
+        session.type_line(&set_var_command(shell, "BASE", "front:added:back"));
         session.type_line("cd /");
-        let answer_1 = session.type_line("printf 'VAL=<%s>\\n' \"$BASE\"");
+        let answer_1 = session.type_line(&print_var_command(shell, "BASE"));
         assert!(
             answer_1.text.contains("VAL=<front:back>"),
             "{shell:?}: {}",
             answer_1.text
         );
-        session.type_line(unset_base);
+        session.type_line(&unset_base);
         session.type_line(&format!("cd {}", project.display()));
-        session.type_line("export BASE=\"$BASE:back\"");
+        session.type_line(&set_var_command(shell, "BASE", "added:back"));
         session.type_line("cd /");
-        let answer_2 = session.type_line("printf 'VAL=<%s>\\n' \"$BASE\"");
+        let answer_2 = session.type_line(&print_var_command(shell, "BASE"));
         assert!(
             answer_2.text.contains("VAL=<back>"),
             "{shell:?}: {}",
@@ -113,7 +112,7 @@ fn a_folder_list_the_person_added_to_in_front_and_behind_loses_only_the_appended
 /// ```
 #[test]
 fn several_options_appended_at_once_are_all_taken_out_on_every_visit() {
-    for shell in shells() {
+    for shell in common::shells() {
         let world: World = world(Some(ALLOWED));
         let project: PathBuf = folder(&world, "work/proj");
         write_project(
@@ -121,10 +120,10 @@ fn several_options_appended_at_once_are_all_taken_out_on_every_visit() {
             r#"{ "NODE_OPTIONS": { "append": "--max-old-space-size=40 --trace-warnings", "separator": " " } }"#,
         );
         let mut session: Session = Session::start(shell, &world, &[], &[]);
-        session.type_line("export NODE_OPTIONS=--require=old.js");
+        session.type_line(&set_var_command(shell, "NODE_OPTIONS", "--require=old.js"));
         for _visit in ["first", "second"] {
             session.type_line(&format!("cd {}", project.display()));
-            let inside = session.type_line("printf 'VAL=<%s>\\n' \"$NODE_OPTIONS\"");
+            let inside = session.type_line(&print_var_command(shell, "NODE_OPTIONS"));
             assert!(
                 inside
                     .text
@@ -133,7 +132,7 @@ fn several_options_appended_at_once_are_all_taken_out_on_every_visit() {
                 inside.text
             );
             session.type_line("cd /");
-            let outside = session.type_line("printf 'VAL=<%s>\\n' \"$NODE_OPTIONS\"");
+            let outside = session.type_line(&print_var_command(shell, "NODE_OPTIONS"));
             assert!(
                 outside.text.contains("VAL=<--require=old.js>"),
                 "{shell:?}: {}",
@@ -156,7 +155,7 @@ fn several_options_appended_at_once_are_all_taken_out_on_every_visit() {
 /// ```
 #[test]
 fn an_option_the_person_had_already_keeps_its_place() {
-    for shell in shells() {
+    for shell in common::shells() {
         let world: World = world(Some(ALLOWED));
         let project: PathBuf = folder(&world, "work/proj");
         write_project(
@@ -164,10 +163,22 @@ fn an_option_the_person_had_already_keeps_its_place() {
             r#"{ "NODE_OPTIONS": { "append": "--trace-warnings", "separator": " " } }"#,
         );
         let mut session: Session = Session::start(shell, &world, &[], &[]);
-        session.type_line("export NODE_OPTIONS='--trace-warnings --no-deprecation'");
+        session.type_line(&set_var_command(
+            shell,
+            "NODE_OPTIONS",
+            "--trace-warnings --no-deprecation",
+        ));
         session.type_line(&format!("cd {}", project.display()));
+        let inside = session.type_line(&print_var_command(shell, "NODE_OPTIONS"));
+        assert!(
+            inside
+                .text
+                .contains("VAL=<--trace-warnings --no-deprecation --trace-warnings>"),
+            "{shell:?}: {}",
+            inside.text
+        );
         session.type_line("cd /");
-        let outside = session.type_line("printf 'VAL=<%s>\\n' \"$NODE_OPTIONS\"");
+        let outside = session.type_line(&print_var_command(shell, "NODE_OPTIONS"));
         assert!(
             outside
                 .text

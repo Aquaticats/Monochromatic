@@ -6,6 +6,7 @@
  */
 
 import type { HostOs, } from './config.ts';
+import { hostCommandFailureDetail, } from './host-command-failure-detail.ts';
 import { runOnHost, } from './ssh-command-run.ts';
 
 //region Constants
@@ -98,7 +99,7 @@ export async function hostAvailableMemoryBytes({
     words,
   },);
   if (answer.status !== 0) {
-    throw new Error(`reading the memory of host ${alias} failed with status ${String(answer.status,)}`,);
+    throw new Error(`reading the memory of host ${alias} failed with status ${String(answer.status,)}${hostCommandFailureDetail(answer,)}`,);
   }
   return (os === 'macos')
     ? parseMacVmStat(answer.stdout,)

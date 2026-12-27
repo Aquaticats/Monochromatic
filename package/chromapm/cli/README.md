@@ -268,11 +268,13 @@ so these two names stand outside the pnpm-named verbs.
 This does not protect against a program that already runs as the person,
 which can change the list or the allowed copy itself.
 
-## Hooks in fish, bash and zsh
+## Hooks in fish, bash, zsh and PowerShell
 
 `chromapm hook bash`,
-`chromapm hook zsh` and `chromapm hook fish` print the shell text that
+`chromapm hook zsh`,
+`chromapm hook fish` and `chromapm hook pwsh` print the shell text that
 puts a checkout's folders on `PATH` while the shell is inside that checkout.
+PowerShell means version 7 or newer.
 Load it in the shell's start file:
 
 ```bash
@@ -288,6 +290,11 @@ eval "$(chromapm hook zsh)"
 ```fish
 # ~/.config/fish/config.fish
 chromapm hook fish | source
+```
+
+```powershell
+# the file PowerShell calls $PROFILE
+. (chromapm hook pwsh | Out-String)
 ```
 
 The hook walks up from the current folder to the nearest folder that holds
@@ -313,15 +320,17 @@ and adds what its own folder needs;
 a recorded folder no longer on `PATH` is ignored,
 and nothing outside the record is taken away.
 `cd project && command`,
-`pushd` and `popd` work in all three shells,
+`pushd` and `popd` work in all four shells,
 and the next command after `chromapm allow`,
 `chromapm forbid` or `chromapm install` sees the change
 without another `cd`.
 The hook works with `set -e`,
 `set -u` and `pipefail` in bash,
-keeps a person's own `PROMPT_COMMAND` and `fish_prompt`,
+keeps a person's own `PROMPT_COMMAND`,
+`fish_prompt` and PowerShell prompt function,
 keeps the person's own `cd`,
 `pushd` and `popd` functions in bash,
+keeps PowerShell's own location handlers and key bindings,
 and leaves the exit status of the last command unchanged.
 
 A list that is not allowed adds no folder,
@@ -347,6 +356,8 @@ or pass its functions with `export -f` from a shell that loaded the hook.
 For a zsh that is not interactive,
 load the hook from `~/.zshenv` instead of `~/.zshrc`.
 fish reads `~/.config/fish/config.fish` in a shell that is not interactive too.
+A PowerShell that is not interactive loads no profile;
+a script that needs the hook loads the text with `. (chromapm hook pwsh | Out-String)`.
 
 The hook runs no program on an ordinary prompt or `cd`,
 and the package's speed test compares a shell with the hook against one without it in alternating turns.

@@ -26,7 +26,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 // ```ts
 // import { Column, Row, Spacer } from "compose/foundation/layout";
 // ```
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -174,6 +173,15 @@ import androidx.compose.ui.layout.onSizeChanged
 // ```
 import androidx.compose.ui.platform.LocalDensity
 
+// What:     `import androidx.compose.ui.platform.LocalViewConfiguration` tells how far a finger moves before it drags.
+// Why:      the slider's handle stays that much behind the finger, and the way differs from device to device.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // the threshold a drag library calls "activation distance"
+// ```
+import androidx.compose.ui.platform.LocalViewConfiguration
+
 // What:     `import androidx.compose.ui.platform.testTag` names nodes for the wiring tests.
 // Why:      tests find the row, slider and icon without matching text.
 //
@@ -201,6 +209,7 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.monochromatic.musicplayer.core.APP_VOLUME_FINGER_ZONE_DP
 import dev.monochromatic.musicplayer.core.APP_VOLUME_TITLE
 import dev.monochromatic.musicplayer.core.FULL_APP_VOLUME_PERCENT
 import dev.monochromatic.musicplayer.core.SETTINGS_ICON_TITLE_GAP_DP
@@ -310,13 +319,15 @@ internal fun appVolumeSettingRow(
     val density: Float = LocalDensity.current.density
     /** Measured width of the slider's target in dp, used by the zero end and even percentages. */
     var trackWidthDp: Float by remember { mutableFloatStateOf(0f) }
+    /** Width in dp of each end that means 0% or 100%: a finger's part, and the way a drag starts late here. */
+    val endZoneDp: Float = APP_VOLUME_FINGER_ZONE_DP + LocalViewConfiguration.current.touchSlop / density
     /** Raw slider state with no steps; the row rounds to whole percentages itself. */
     val sliderState = rememberSliderState(
-        appVolumeSliderPositionForPercent(percent, trackWidthDp),
+        appVolumeSliderPositionForPercent(percent, trackWidthDp, endZoneDp),
         0,
         0f..FULL_APP_VOLUME_PERCENT.toFloat(),
     )
-    sliderState.value = appVolumeSliderPositionForPercent(percent, trackWidthDp)
+    sliderState.value = appVolumeSliderPositionForPercent(percent, trackWidthDp, endZoneDp)
     /** Source the slider and its thumb share, so the thumb shows the focus ring (D117). */
     val sliderSource: MutableInteractionSource = remember { MutableInteractionSource() }
     Row(
@@ -353,7 +364,17 @@ internal fun appVolumeSettingRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(SETTINGS_ROW_TEXT_FOLLOWING_GAP))
-            Box(
+            // What:     `Slider(...)` with a `semantics` block of its own on the same element.
+            // Why:      a screen reader stops at the slider, so the name and the shown percentage belong on it;
+            //           around it they made a second, nameless stop. The outer block wins over what `Slider` says of
+            //           itself, which is the place of the handle and not the percentage. With `mergeDescendants` the
+            //           stop is as large as this element; without it, only as large as the bar inside.
+            Slider(
+                state = sliderState,
+                onValueChange = { raw ->
+                    onVolumeChange(appVolumePercentForSlider(raw, trackWidthDp, endZoneDp))
+                },
+                onValueChangeFinished = onVolumeCommit,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(VOLUME_TOUCH_TARGET)
@@ -377,25 +398,15 @@ internal fun appVolumeSettingRow(
                             true
                         }
                     },
-                contentAlignment = Alignment.Center,
-            ) {
-                Slider(
-                    state = sliderState,
-                    onValueChange = { raw ->
-                        onVolumeChange(appVolumePercentForSlider(rawPercent = raw, trackWidthDp = trackWidthDp))
-                    },
-                    onValueChangeFinished = onVolumeCommit,
-                    modifier = Modifier.fillMaxWidth().height(VOLUME_TOUCH_TARGET),
-                    interactionSource = sliderSource,
-                    thumb = {
-                        SliderDefaults.Thumb(
-                            interactionSource = sliderSource,
-                            enabled = true,
-                            modifier = Modifier.focusRingOf(sliderSource, CircleShape),
-                        )
-                    },
-                )
-            }
+                interactionSource = sliderSource,
+                thumb = {
+                    SliderDefaults.Thumb(
+                        interactionSource = sliderSource,
+                        enabled = true,
+                        modifier = Modifier.focusRingOf(sliderSource, CircleShape),
+                    )
+                },
+            )
         }
     }
 }
