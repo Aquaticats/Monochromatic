@@ -309,10 +309,19 @@ the others that of 2026-12-25 13:20.
   is written since 02:47 on `fix/git-policy-cli-a-killed-removal-finishes-after-a-reboot`,
   and a file written below it meanwhile and the kernel gate of its absence proof follow (task 321),
   for the release after.
-  The gate runs since 02:58 (unit `gate-release-149-6360`);
-  the first try ended after 456 seconds,
-  because a new machine in Asia took more than the 120 seconds the gate gives its first copy of a file.
-  The ZFS suite runs since 02:40 (`zfs-149-6360`),
+  The gate failed four times between 02:47 and 03:13 and was right:
+  the ZFS suite's single `create` step,
+  through which the gate makes its machines,
+  named itself as the process its machine ends with (task 308),
+  so the next `mvm` command deleted the machine under the gate.
+  Mended on the release branch (`62a1fcfd102`);
+  the suite's own checks had set the number themselves and so never saw it.
+  The ZFS suite of 02:40 gave 143 of 145:
+  the leave-out list's own test,
+  which goes with the next release,
+  and one held try that never came,
+  after about 25 green suites (task 325).
+  Since 03:18 the gate (`gate-release-149-6360`) and the ZFS suite (`zfs-149-6360`) run on the mended commit,
   and `release-149-6360` lands and publishes when both are green.
   Then the install for the account
   and the owner's touch for root's half.
