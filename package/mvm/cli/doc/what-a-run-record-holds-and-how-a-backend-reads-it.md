@@ -20,8 +20,7 @@ both numbers and each alone,
 and containers and local machines (podman,
 libvirt,
 beam-container,
-gcloud-run)
-keep their defaults because nothing is rented there.
+gcloud-run) keep their defaults because nothing is rented there.
 With no record of the job the default floors of 4 vCPUs and 8 GiB stay as they were.
 
 ## The file
@@ -116,8 +115,7 @@ The package folder is relative to the checkout top,
 
 ## How a rented run reads it
 
-Both shared run helpers read
-`~/.local/share/mvm/run-records/` (or `runRecordsDir()`),
+Both shared run helpers read `~/.local/share/mvm/run-records/` (or `runRecordsDir()`),
 compute the job key with `jobKeyOf` from the job's repository,
 package folder and normalized command,
 and read `<job key>.json`.
@@ -145,8 +143,7 @@ when the cheapest count had `highestProcessors` at or below half its processors
 (`SMALLER_SIZE_HIGHEST_SHARE`,
 0.5) the next run asks for half,
 never below `MINIMUM_CHOSEN_VCPUS` (2);
-when its `averageProcessors` reached `LARGER_SIZE_AVERAGE_SHARE` (0.8) of its processors
-the next run asks for double,
+when its `averageProcessors` reached `LARGER_SIZE_AVERAGE_SHARE` (0.8) of its processors the next run asks for double,
 never above the largest processor count the provider's own list offers.
 A neighbour with records that cost more than the cheapest,
 or no less and no faster,

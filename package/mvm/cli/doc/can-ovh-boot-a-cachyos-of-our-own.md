@@ -32,7 +32,7 @@ listed under "What only a real machine can show".
 
 ## The answer
 
-- **The OVHcloud API login mvm has cannot upload or import an image.**
+- The OVHcloud API login mvm has cannot upload or import an image.
    mvm signs requests to OVHcloud's own API with the three script keys it already holds.
    That API's image routes are reads.
    OVHcloud's own schema has no image create,
@@ -42,29 +42,29 @@ listed under "What only a real machine can show".
    mvm holds no OpenStack user credential.
    The same OVHcloud login can still boot an image by identifier,
    and can snapshot an instance and delete the snapshot.
-- **Import by address is available in Glance and is not promised by OVHcloud's Public Cloud pages.**
+- Import by address is available in Glance and is not promised by OVHcloud's Public Cloud pages.
    Glance has a `web-download` import workflow that takes a URL and downloads server-side.
    Whether a cloud enables it is per cloud,
    and a cloud answers `GET /v2/info/import` with its `import-methods`.
    OVHcloud's Public Cloud guide documents only a local file upload or Horizon,
    and OVHcloud's hosted private cloud guide says `web_download` is disabled there.
    What the Public Cloud Glance endpoint answers is for a real OpenStack user to read.
-- **The baseline `.qcow2` fits the route OVHcloud documents.**
+- The baseline `.qcow2` fits the route OVHcloud documents.
    OVHcloud accepts `raw` or `qcow2` and creates a private image from a local file with the OpenStack CLI,
    whose example passes `raw`.
    The CachyOS release publishes an OpenStack-targeted `qcow2` for each x86-64 level.
    That disk is hybrid BIOS and UEFI with GRUB,
    has virtio drivers and GPT auto-discovery in its initramfs,
    and ships cloud-init configured with the `OpenStack` datasource and a default user named `cachyos`.
-- **Storage costs CA$0.0158 per GB-month,
+- Storage costs CA$0.0158 per GB-month,
    or CA$0.000022 per GB-hour,
-   in the Canada price list.**
+   in the Canada price list.
    The price page bills the Private Image Catalog by space used with a granularity of one GB.
    It lists the same monthly figure for Instance Backup.
    OVHcloud's billing page says images and snapshots are billed per GB per month regardless of source.
    The size OVHcloud reads is not stated,
    so the baseline image costs between CA$0.0158 and CA$0.0474 a month depending on the size and unit it bills.
-- **OVHcloud gives an image no deletion time and no writable label through the OVHcloud API.**
+- OVHcloud gives an image no deletion time and no writable label through the OVHcloud API.
    The image schema has `creationDate`,
    `name` and a read-only `tags` field,
    and the API schema has no image update route.
@@ -75,7 +75,7 @@ listed under "What only a real machine can show".
    A clean-up that reads that label from a Glance image needs an OpenStack credential,
    not the OVHcloud API login mvm has.
    mvm's OVHcloud backend has no such stored-image clean-up today.
-- **No OVHcloud flavor states an x86-64 level.**
+- No OVHcloud flavor states an x86-64 level.
    The flavor schema lists vCPUs,
    RAM,
    disk and capabilities,
@@ -84,7 +84,7 @@ listed under "What only a real machine can show".
    An OVHcloud roadmap answer names AMD EPYC Milan for some ranges.
    The safe choice is the baseline `x86-64` file;
    a `v3` or `v4` file needs a probe inside a real OVHcloud machine first.
-- **mvm has no CachyOS support on OVHcloud today.**
+- mvm has no CachyOS support on OVHcloud today.
    Its OVHcloud backend reads images and snapshots,
    creates machines from an image identifier,
    snapshots during clone,
