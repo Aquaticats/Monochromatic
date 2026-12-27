@@ -72,6 +72,16 @@ pub const EXEC_FAILED_EXIT_CODE: i32 = 126;
 pub const NOT_FOUND_EXIT_CODE: i32 = 127;
 
 /// What:
+/// `PODMAN_GENERIC_ERROR_EXIT_CODE: i32 = 125` is the status Podman itself answers when it cannot make a pause
+/// process,
+/// such as a call from a user namespace of its own.
+/// Why:
+/// The shadow uses Podman's own status when it refuses a call that would make Podman delete the account's pause
+/// note (`libpod/define/exec_codes.go` of Podman 6.2.1,
+/// `ExecErrorCodeGeneric = 125`).
+pub const PODMAN_GENERIC_ERROR_EXIT_CODE: i32 = 125;
+
+/// What:
 /// `REFUSED_EXIT_CODE: i32 = 78` is sysexits' `EX_CONFIG`,
 /// which no podman status uses.
 /// Why:
