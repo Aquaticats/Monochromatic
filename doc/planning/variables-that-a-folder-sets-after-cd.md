@@ -245,8 +245,10 @@ It changes nothing.
 
 ## What must hold
 
-- `cd project && command` works in fish,
-  bash and zsh.
+- The hook asks before each prompt and when the folder changes,
+  so `cd project && command` works in fish,
+  bash,
+  zsh and PowerShell 7.
 - A variable that the person changed meanwhile stays as they left it.
 - It works beside the hooks of chromapm and of `secret`,
   whatever order they are loaded in.
