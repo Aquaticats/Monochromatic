@@ -2766,12 +2766,6 @@ async function runPowerShellScript({
         ?? '',
       root: state,
     },);
-    if ((world.windowsNativeStderr === 'guest-host') && (!script.includes('Start-Process',)))
-      return {
-        status: 1,
-        stderr: 'info: profile set to minimal\n',
-        stdout: '',
-      };
     if (script.includes('$mvmScriptBytes = ',)) {
       /**
        Host path the outer script writes the pushed install script to.

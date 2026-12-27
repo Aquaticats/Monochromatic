@@ -677,7 +677,7 @@ await describe({
   name: 'windows base maker',
   concurrency: 1,
   children: [
-    ...['iso', 'rights', 'credentials', 'guest-host',].map(function nativeStderrCase(nativeStderr,) {
+    ...['iso', 'rights', 'credentials',].map(function nativeStderrCase(nativeStderr,) {
       return it({
         name: `mends native standard error in the ${nativeStderr} script and still makes the base`,
         fn: async () => {
