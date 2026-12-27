@@ -634,9 +634,9 @@ await describe({
             expect(desktop,).toContain("needs.detect.outputs.build_linux_x64 == 'true'");
             expect(desktop,).toContain('name: asset-linux-x64');
             expect(desktop,).toContain('run: node package/monorepo-task/core-exec/src/music-player-desktop-e2e-job.ts',);
-            expect(desktop,).toContain('if: ${{ failure() }}');
-            expect(desktop,).toContain('path: ${{ runner.temp }}/desktop-e2e-out');
-            expect(flattened('build-linux-x64',),).toContain('platform: ${{ needs.detect.outputs.linux_x64_leg }}',);
+            expect(desktop,).toContain(`if: \${{ failure() }}`,);
+            expect(desktop,).toContain(`path: \${{ runner.temp }}/desktop-e2e-out`,);
+            expect(flattened('build-linux-x64',),).toContain(`platform: \${{ needs.detect.outputs.linux_x64_leg }}`,);
             expect(flattened('build-linux-x64',),).toContain("needs.detect.outputs.build_linux_x64 == 'true'");
           },
         },),

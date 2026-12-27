@@ -522,6 +522,12 @@ export function decide(
    The platforms this run builds, as records.
    */
   const chosen = platformsOf(selected,);
+  /**
+   The Linux x64 glibc leg from the platform table.
+   */
+  const [linuxX64Leg,] = desktopLegs(platformsOf([LINUX_X64_PLATFORM_ID,],),);
+  if (linuxX64Leg === undefined)
+    throw new Error('the platform table holds no linux-x64 leg for the desktop end-to-end job.',);
   return {
     version,
     dryRun,
@@ -536,7 +542,7 @@ export function decide(
     unclaimed: changedPaths.filter(unclaimedPath,),
     matrices: {
       desktop: legsOrPlaceholder(desktopHosts(chosen,),),
-      linuxX64: desktopLegs(platformsOf([LINUX_X64_PLATFORM_ID,],),)[0] as DesktopLeg,
+      linuxX64: linuxX64Leg,
     },
     jobs: Object.fromEntries(RELEASE_JOBS.map(function runsOf(job: ReleaseJob,) {
       return [
