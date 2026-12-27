@@ -4,7 +4,10 @@
  @module
  */
 
-import { AwsCallError, } from './failure.ts';
+import {
+  AwsCallError,
+  AwsUncertainError,
+} from './failure.ts';
 import { amazonCodeOf, } from './refusal-kinds.ts';
 
 /**
@@ -28,5 +31,6 @@ export function isRefusedWith({
   readonly code: string;
   readonly error: unknown;
 },): boolean {
-  return (error instanceof AwsCallError) && (amazonCodeOf(error.message,) === code);
+  return (error instanceof AwsCallError) && (!(error instanceof AwsUncertainError))
+    && (amazonCodeOf(error.message,) === code);
 }

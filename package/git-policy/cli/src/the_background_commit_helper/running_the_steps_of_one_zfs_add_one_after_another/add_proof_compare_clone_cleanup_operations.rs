@@ -15,6 +15,7 @@
 use super::add_proof_recovery_slot_cleanup::wait_for_the_handler_slot_record_to_end;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_pool_answers::ObjectIdentity;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs_pool_answers::ObjectIdentityReading;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder::{
@@ -126,14 +127,10 @@ impl TheCompareCloneCleanup for LiveCompareCloneCleanup<'_> {
         &self,
         clone: &str,
     ) -> Result<Option<ObjectIdentity>, String> {
-        return match self.device.identity_of(clone) {
-            Ok(identity) => Ok(Some(identity)),
-            Err(reason)
-                if reason.contains("ENOENT") || reason.contains("No such file or directory") =>
-            {
-                Ok(None)
-            }
-            Err(reason) => Err(reason),
+        return match self.device.identity_reading(clone) {
+            ObjectIdentityReading::Present(identity) => Ok(Some(identity)),
+            ObjectIdentityReading::Absent(_) => Ok(None),
+            ObjectIdentityReading::Refused(reason) => Err(reason),
         };
     }
     fn origin_of(

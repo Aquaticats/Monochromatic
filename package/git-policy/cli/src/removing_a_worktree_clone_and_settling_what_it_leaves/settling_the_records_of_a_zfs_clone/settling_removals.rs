@@ -453,6 +453,9 @@ pub fn make_the_removals(
                     _ => binding_name(to.slot),
                 };
                 remove_and_prove(home.join(name.as_str()).as_path())?;
+                if matches!(step, SettlingStep::TheBinding) {
+                    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::remove_lists_for_slot(home.as_path(), to.slot);
+                }
                 gone.files.push(name);
             }
             SettlingStep::TheOriginSnapshot => {

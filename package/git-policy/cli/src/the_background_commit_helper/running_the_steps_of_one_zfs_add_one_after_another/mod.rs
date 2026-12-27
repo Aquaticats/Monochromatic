@@ -104,11 +104,6 @@
 //!   setting up the private recovery slot.
 //! - `add_proof_fresh_clone_cleanup_outcome.rs`:
 //!   clearing what a comparison left before the kept-tree shortcut and naming both answers.
-//! - `add_proof_when_a_clone_was_made.rs`:
-//!   the time a clone was made,
-//!   and whether change times can still be compared with it.
-//! - `add_proof_clone_written_record.rs`:
-//!   the record of what a new clone counted as written and when it was made.
 //! - `add_proof_shared_by_the_settle_and_the_comparison.rs`:
 //!   writing a clone's pages out and the name of the timing note about a comparison.
 //! - `add_proof_fresh_clone.rs`:
@@ -135,6 +130,8 @@
 //!   before and after its unmount.
 //! - `add_proof_untouched_clone.rs`:
 //!   telling a copy nobody wrote into from its written space and change times since it was made.
+//! - `add_proof_gone_clone.rs`:
+//!   whether a clone whose worktree is gone needs no proof of its tree.
 //! - `add_route_steps_waiting.rs`:
 //!   waiting for the clone's mount and recording the verified mount.
 //! - `add_route_steps.rs`:
@@ -155,6 +152,11 @@
 //! - `add_proof_kept_clone.rs`:
 //!   finishing the worktree from the clone another mount namespace held,
 //!   using Git's own checkout in place.
+//! - `add_proof_fallback_safe_checkout.rs`:
+//!   finishing an interrupted checkout without overwriting the files already standing in the slot.
+//! - `add_proof_fallback_checkout.rs`:
+//!   the fallback's checkout half:
+//!   releasing the lock and removing the add's records.
 //! - `add_proof_fallback.rs`:
 //!   the fallback that releases the lock,
 //!   runs Git's own checkout and removes the add's records.
@@ -169,6 +171,8 @@
 //! - `add_route_run_chosen_route.rs`:
 //!   the route one add runs with its gathered facts,
 //!   and the managed-lock check the route makes.
+//! - `add_route_run_start.rs`:
+//!   the checks before the route runs and the reason the ordinary path takes the add.
 //! - `add_route_run.rs`:
 //!   the entry point,
 //!   the claim and the phase machine.
@@ -180,8 +184,14 @@
 //!   unmount,
 //!   destroy,
 //!   clear and remove records.
+//! - `unfinished_add_recovery_result.rs`:
+//!   the two endings of a settle and the one line each prints.
 //! - `unfinished_add_recovery_slots.rs`:
 //!   finding the slots whose records a command meets and naming one by two spellings.
+//! - `unfinished_add_recovery_refusals.rs`:
+//!   the two refusals of a command that would work in a folder settling an add can take away.
+//! - `unfinished_add_settling_one_slot.rs`:
+//!   settling the unfinished add of one slot under that slot's claim.
 //! - `refusing_a_command_in_the_folder_of_an_unfinished_add.rs`:
 //!   ending a command typed in the folder of an add that is still at work or did not finish.
 //! - `unfinished_add_notices.rs`:
@@ -189,6 +199,12 @@
 //!   and the one request of the commit service.
 //! - `unfinished_add_recovery.rs`:
 //!   the scan a wrapper command runs before Git when it meets an unfinished add.
+//! - `sweeping_the_cut_off_adds_with_nothing_left_record_folder.rs`:
+//!   the file names one add leaves in the record folder,
+//!   and the slots that folder names for a sweep.
+//! - `sweeping_the_cut_off_adds_with_nothing_left_pool.rs`:
+//!   the two questions the sweep asks the pool before a cut-off add's records may go,
+//!   and the release's answer through the kernel's ZFS device.
 //! - `sweeping_the_cut_off_adds_with_nothing_left.rs`:
 //!   what sweeps the records of cut-off adds whose clone,
 //!   snapshot,
@@ -287,15 +303,8 @@ pub(crate) mod add_proof_writes_after_the_comparison;
 /// mounted again with its kept-tree sentence.
 pub(crate) mod add_proof_keep_tree_after_a_late_write;
 
-/// The time a clone was made,
-/// and whether change times can still be compared with it.
-pub(crate) mod add_proof_when_a_clone_was_made;
-
 /// The walk that watches every folder of a clone and reads every entry's change time.
 mod add_proof_watching_every_folder;
-
-/// The record of what a new clone counted as written and when it was made.
-pub(crate) mod add_proof_clone_written_record;
 
 /// What the settle of an untouched clone and the comparison of the trees both use.
 pub(crate) mod add_proof_shared_by_the_settle_and_the_comparison;
@@ -322,6 +331,9 @@ pub(crate) mod add_proof_left_over_comparison_clone;
 
 /// Telling a copy nobody wrote into by the written space and the change times since it was made.
 pub(crate) mod add_proof_untouched_clone;
+
+/// Whether a clone whose worktree is gone needs no proof of its tree.
+pub(crate) mod add_proof_gone_clone;
 
 /// Letting the add's own trash folders pass the fresh-copy comparison.
 pub(crate) mod add_proof_origin_trash_folder;
@@ -376,6 +388,13 @@ mod add_proof_set_the_refused_clone_aside;
 /// Finishing the worktree from the clone another mount namespace held.
 pub(crate) mod add_proof_kept_clone;
 
+/// Finishing an interrupted checkout without overwriting the files already standing in the slot.
+pub(crate) mod add_proof_fallback_safe_checkout;
+
+/// The fallback's checkout half:
+/// releasing the lock and removing the add's records.
+pub(crate) mod add_proof_fallback_checkout;
+
 /// The fallback that releases the lock and finishes with Git's own checkout.
 pub(crate) mod add_proof_fallback;
 
@@ -398,6 +417,9 @@ pub(crate) mod add_route_claim;
 pub mod add_route_run_chosen_route;
 
 /// The route's entry point and runner.
+pub(super) mod add_route_run_start;
+
+/// The entry point and path of one ZFS add.
 pub mod add_route_run;
 
 /// Finishing the exchange of an unfinished add whose restore already ran.
@@ -422,8 +444,17 @@ mod unfinished_add_rollback_checks;
 /// clear and remove records.
 mod unfinished_add_rollback;
 
+/// The two endings of a settle and the one line each prints.
+mod unfinished_add_recovery_result;
+
 /// Finding the slots whose records a command meets and naming one by two spellings.
 mod unfinished_add_recovery_slots;
+
+/// The two refusals of a command that would work in a folder settling an add can take away.
+mod unfinished_add_recovery_refusals;
+
+/// Settling the unfinished add of one slot under that slot's claim.
+mod unfinished_add_settling_one_slot;
 
 /// The scan a wrapper command runs before Git when it meets an unfinished add.
 pub(crate) mod unfinished_add_recovery;
@@ -433,6 +464,14 @@ mod unfinished_add_notices;
 
 /// The commit service's one try to settle each unfinished add.
 pub(crate) mod unfinished_add_attempts;
+
+/// The file names one add leaves in the record folder,
+/// and the slots that folder names for a sweep.
+pub(crate) mod sweeping_the_cut_off_adds_with_nothing_left_record_folder;
+
+/// The two questions the sweep asks the pool before a cut-off add's records may go,
+/// and the release's answer through the kernel's ZFS device.
+pub(crate) mod sweeping_the_cut_off_adds_with_nothing_left_pool;
 
 /// Removing the records of a cut-off add that left nothing behind.
 pub(crate) mod sweeping_the_cut_off_adds_with_nothing_left;

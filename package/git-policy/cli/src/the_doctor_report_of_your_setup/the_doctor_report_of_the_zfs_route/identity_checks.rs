@@ -282,6 +282,19 @@ pub(crate) const GONE_AFTER_A_FINISHED_REMOVAL: &str =
 pub(crate) const GONE_AFTER_A_CUT_OFF_ADD: &str =
     "The recorded folder is missing after an add that was cut off";
 
+/// What:
+///  The words that say a cut-off add left nothing and its records were swept.
+/// Why:
+///  Doctor tells a person why the recorded folder is gone without asserting
+///  that work a person deleted was lost.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SWEPT_CUT_OFF_ADD_SAYS = 'The cut-off add left no clone, no snapshot, no registration, no mount and no folder';
+/// ```
+pub(crate) const SWEPT_CUT_OFF_ADD_SAYS: &str =
+    "The cut-off add left no clone, no snapshot, no registration, no mount and no folder";
+
 /// The words of the line for a slot whose own mounted clone covers its recorded folder.
 pub(crate) const HIDDEN_BY_ITS_OWN_MOUNTED_CLONE: &str =
     "It hides the underlying folder, so its recorded identity cannot be checked while mounted.";
@@ -304,6 +317,8 @@ pub(crate) struct RecordsLeft {
     /// Slots whose add was cut off and left its `<slot>.capture`,
     /// with no clone bound.
     pub(crate) cut_off_adds: BTreeSet<String>,
+    /// Slots whose cut-off add was proved to have left nothing and whose records the sweep replaced with `<slot>.swept`.
+    pub(crate) swept_cut_off_adds: BTreeSet<String>,
 }
 
 /// What:
@@ -369,6 +384,12 @@ pub(super) fn recorded_slot_explanation(
                     slot.slot
                 ),
             ));
+        }
+        if records_left.swept_cut_off_adds.contains(&slot.slot) {
+            return Some(pass(format!(
+                "{SWEPT_CUT_OFF_ADD_SAYS}, so its records were swept (`{}.swept` stands). Keep the record. Nothing needs doing.",
+                slot.slot
+            )));
         }
         if records_left.finished_removals.contains(&slot.slot) {
             return Some(finding(

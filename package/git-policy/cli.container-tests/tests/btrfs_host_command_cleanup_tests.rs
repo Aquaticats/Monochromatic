@@ -486,18 +486,22 @@ fn broken_output_pipe_ends_and_reaps_the_child() {
     let (scratch, mut command) = wrapper_command("broken-pipe", scenario);
     let pid_path: PathBuf = scratch.path().join("child.pid");
     command.env("BTRFS_HOST_COMMAND_STAND_IN_PID", pid_path.as_os_str());
-    command.stdout(Stdio::piped()).stderr(Stdio::piped());
-    // What: start the wrapper and immediately close its standard output reader.
-    // Why:  its next tee write receives EPIPE and must clean the child up.
+    // What: make the wrapper's standard output a pipe whose reader is closed before the wrapper starts.
+    // Why:  the child's one early line must already meet the closed reader.
+    //       A reader closed after the start loses that race on a busy machine:
+    //       the line goes through, and the next write comes only after the child's sleep.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const child = spawn(wrapper, ...); child.stdout.destroy();
+    // const [reader, writer] = pipe(); reader.close(); const child = spawn(wrapper, { stdout: writer });
     // ```
+    let (reader, writer) =
+        std::io::pipe().expect("the pipe the wrapper writes its output into opens");
+    drop(reader);
+    command.stdout(writer).stderr(Stdio::piped());
     let mut child = command
         .spawn()
         .expect("the wrapper starts for the broken pipe control");
-    drop(child.stdout.take());
     // What: wait within a bound for the wrapper to fail and end.
     // Why:  a wrapper that kept waiting for the sleeping child would hang here.
     //

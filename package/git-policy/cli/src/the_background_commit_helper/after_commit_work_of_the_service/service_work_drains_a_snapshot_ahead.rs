@@ -32,6 +32,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
 };
 use std::path::Path;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::worktree_turn::hold_the_worktrees_turn;
 
 /// What:
 ///  Run the snapshots ahead a round claimed,
@@ -70,6 +71,7 @@ pub(crate) async fn drain_a_snapshot_ahead<H: WorkHandlers + Sync + ?Sized>(
             back = settle(back, work_dir, item, FAILED, None).await?;
             continue;
         }
+        let _turn = hold_the_worktrees_turn(item.item.repository.as_path()).await;
         let verdict: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict =
             handlers.snapshot_ahead_awaiting(&item.item).await;
         let mut failure_reason: Option<String> = None;

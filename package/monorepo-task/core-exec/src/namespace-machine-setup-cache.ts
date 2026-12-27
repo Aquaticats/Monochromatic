@@ -11,8 +11,6 @@
 
 import {
   mkdir,
-  readdir,
-  rm,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -26,6 +24,13 @@ import {
   runProgramOrEnd,
   say,
 } from './github-actions-step-support.ts';
+import {
+  clearCacheWithoutList,
+  keepOneToolchainGeneration,
+  WORKSPACE_CACHE_FOLDERS,
+} from './namespace-machine-setup-cache-folders.ts';
+import { syncCheckoutFileTimes, } from './namespace-machine-setup-checkout-file-times.ts';
+import { FILE_TIMES_FILE_PATH, } from './namespace-machine-setup-file-times-list.ts';
 import {
   LOCK_PATH,
   RUST_TOOLCHAIN_KEYS,
@@ -49,14 +54,12 @@ const CACHE_FOLDERS: readonly string[] = [
 ];
 
 /**
- The cache folder whose contents are one toolchain generation's Cargo build artifacts.
+ What makes a folder of the cache volume, whose root belongs to the machine's administrator.
  */
-const BUILD_FOLDER = '.cargo/build';
-
-/**
- File inside the build folder that records the Rust toolchain its contents were built with.
- */
-const TOOLCHAIN_MARKER = '.namespace-toolchain';
+const MAKE_FOLDER: readonly string[] = [
+  'mkdir',
+  '--parents',
+];
 
 /**
  Free space below which the cache volume is not used: a Rust build cache of the crates this action prepares holds several
@@ -168,8 +171,84 @@ function sayWhyNoCache(volume: CacheVolume,): void {
 //region Keeping what the cache volume holds
 
 /**
- Binds each cache folder below `/cache` into the runner's home folder, making both folders first and giving the cache
- folder to the runner.
+ A folder the cache volume keeps and the place the job's programs use for it.
+ */
+type KeptFolder = {
+  /**
+   Path below `/cache` that Namespace keeps between jobs.
+   */
+  readonly kept: string;
+  /**
+   Path the job's programs use.
+   */
+  readonly place: string;
+};
+
+/**
+ Binds one folder or file of the cache volume over the place the job's programs use, giving it to the runner first.
+
+ @param kept - Path below `/cache` that Namespace keeps between jobs
+
+ @param place - Path the job's programs use, which exists already
+
+ @param make - Program and options that make `kept` when the volume does not hold it
+
+ @param owner - The runner's numeric user and group, as `chown` takes them
+
+ @param cwd - The checkout the step runs in
+
+ @throws {@link StepExitError} With the status of a failed command
+
+ @example
+ ```ts
+ await bindKept({ kept: '/cache/.cargo/git', place: '/home/runner/.cargo/git', make: MAKE_FOLDER, owner, cwd, });
+ ```
+ */
+async function bindKept({
+  kept,
+  place,
+  make,
+  owner,
+  cwd,
+}: {
+  readonly kept: string;
+  readonly place: string;
+  readonly make: readonly string[];
+  readonly owner: string;
+  readonly cwd: string;
+},): Promise<void> {
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      ...make,
+      kept,
+    ],
+    cwd,
+  },);
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      'chown',
+      owner,
+      kept,
+    ],
+    cwd,
+  },);
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      'mount',
+      '--bind',
+      kept,
+      place,
+    ],
+    cwd,
+  },);
+}
+
+/**
+ Binds what the cache volume keeps into the job: the cache folders and the file-time list below the runner's home
+ folder, and the target folders inside the checkout.
 
  @param home - The runner's home folder
 
@@ -177,7 +256,7 @@ function sayWhyNoCache(volume: CacheVolume,): void {
 
  @param cwd - The checkout the step runs in
 
- @throws {@link StepExitError} With the status of a failed `mkdir`, `chown` or `mount`
+ @throws {@link StepExitError} With the status of a failed `mkdir`, `touch`, `chown` or `mount`
 
  @example
  ```ts
@@ -193,125 +272,74 @@ async function bindCacheFolders({
   readonly owner: string;
   readonly cwd: string;
 },): Promise<void> {
-  await Promise.all(CACHE_FOLDERS.map(async function bindOne(folder: string,) {
-    /**
-     Folder below `/cache` kept between jobs.
-     */
-    const cacheFolder = join(
-      CACHE_ROOT,
-      folder,
-    );
-    /**
-     Where the checkout's programs look for that cache, below the runner's home folder.
-     */
-    const homeFolder = join(
-      home,
-      folder,
-    );
+  /**
+   Every kept folder with the place it is bound to.
+   */
+  const folders: readonly KeptFolder[] = [
+    ...CACHE_FOLDERS.map(function belowHome(folder: string,) {
+      return {
+        kept: join(
+          CACHE_ROOT,
+          folder,
+        ),
+        place: join(
+          home,
+          folder,
+        ),
+      };
+    },),
+    ...WORKSPACE_CACHE_FOLDERS.map(function insideCheckout(folder: string,) {
+      return {
+        kept: join(
+          CACHE_ROOT,
+          'workspace',
+          folder,
+        ),
+        place: join(
+          cwd,
+          folder,
+        ),
+      };
+    },),
+  ];
+  await Promise.all(folders.map(async function bindFolder({
+    kept,
+    place,
+  }: KeptFolder,): Promise<void> {
     await mkdir(
-      homeFolder,
+      place,
       { recursive: true, },
     );
-    await runProgramOrEnd({
-      file: 'sudo',
-      args: [
-        'mkdir',
-        '--parents',
-        cacheFolder,
-      ],
-      cwd,
-    },);
-    await runProgramOrEnd({
-      file: 'sudo',
-      args: [
-        'chown',
-        owner,
-        cacheFolder,
-      ],
-      cwd,
-    },);
-    await runProgramOrEnd({
-      file: 'sudo',
-      args: [
-        'mount',
-        '--bind',
-        cacheFolder,
-        homeFolder,
-      ],
+    await bindKept({
+      kept,
+      place,
+      make: MAKE_FOLDER,
+      owner,
       cwd,
     },);
   },),);
-}
-
-/**
- Keeps only the Cargo build cache of the locked Rust toolchain: when the marker in the build folder names another
- toolchain, every entry of the build folder is removed before the marker is written. The toolchain moves nearly every
- day, so older generations would only fill the volume.
-
- @param home - The runner's home folder
-
- @param toolchain - The Rust toolchain `chromapm.lock.json` records
-
- @example
- ```ts
- await keepOneToolchainGeneration({ home, toolchain: 'nightly-2026-12-26', },);
- ```
- */
-async function keepOneToolchainGeneration({
-  home,
-  toolchain,
-}: {
-  readonly home: string;
-  readonly toolchain: string;
-},): Promise<void> {
   /**
-   The build folder root that the bind mount keeps between jobs.
+   The file-time list's path below the runner's home folder, whose folder holds the folders bound before it.
    */
-  const buildRoot = join(
+  const list = join(
     home,
-    BUILD_FOLDER,
+    FILE_TIMES_FILE_PATH,
   );
-  await mkdir(
-    buildRoot,
-    { recursive: true, },
-  );
-  /**
-   File that records which toolchain the build cache belongs to.
-   */
-  const markerPath = join(
-    buildRoot,
-    TOOLCHAIN_MARKER,
-  );
-  /**
-   What the marker holds, or the empty string when it is absent.
-   */
-  const recorded = (await readTextIfPresent(markerPath,)).trim();
-  if (recorded === toolchain) {
-    say(`namespace-machine-setup: kept the Cargo build cache of the locked toolchain ${toolchain}`,);
-    return;
-  }
-  /**
-   Everything currently in the build folder, old hash folders and the old marker included.
-   */
-  const entries = await readdir(buildRoot,);
-  await Promise.all(entries.map(async function remove(entry: string,) {
-    await rm(
-      join(
-        buildRoot,
-        entry,
-      ),
-      {
-        recursive: true,
-        force: true,
-      },
-    );
-  },),);
   await writeFile(
-    markerPath,
-    `${toolchain}\n`,
-    'utf8',
+    list,
+    '',
+    { flag: 'a', },
   );
-  say(`namespace-machine-setup: removed the Cargo build cache of ${recorded === '' ? 'an unknown toolchain' : `toolchain ${recorded}`} and will keep only ${toolchain}`,);
+  await bindKept({
+    kept: join(
+      CACHE_ROOT,
+      FILE_TIMES_FILE_PATH,
+    ),
+    place: list,
+    make: ['touch',],
+    owner,
+    cwd,
+  },);
 }
 
 /**
@@ -362,7 +390,7 @@ export async function writeCargoConfig({
   );
   await writeFile(
     configPath,
-    `[build]\nbuild-dir = ${JSON.stringify(buildDir,)}\n[unstable]\nchecksum-freshness = true\n`,
+    `[build]\nbuild-dir = ${JSON.stringify(buildDir,)}\nfingerprint = "content"\n[unstable]\nchecksum-freshness = true\n`,
     'utf8',
   );
   say(`namespace-machine-setup: wrote ${configPath} so Cargo below this checkout builds in ${join(
@@ -433,6 +461,15 @@ export async function prepareCache({
   await keepOneToolchainGeneration({
     home,
     toolchain: recorded,
+    cwd,
+  },);
+  await clearCacheWithoutList({
+    home,
+    cwd,
+  },);
+  await syncCheckoutFileTimes({
+    cwd,
+    home,
   },);
   say(`namespace-machine-setup: ${CACHE_ROOT} has ${String(volume.freeBytes,)} bytes free and now keeps this job's caches`,);
 }

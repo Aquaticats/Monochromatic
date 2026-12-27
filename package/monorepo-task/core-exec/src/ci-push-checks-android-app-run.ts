@@ -14,6 +14,7 @@ import type {
 } from 'node:stream';
 
 import type { CapturedRun, } from './ci-push-checks-android-app-file-evidence.ts';
+import { gradleBuildCacheEntryNamesOf, } from './ci-push-checks-android-app-gradle-build-cache-logic.ts';
 import {
   librarySiteNoticesOf,
   REFUSED_DOWNLOAD_RECORD,
@@ -183,6 +184,10 @@ export type AndroidAppResult = {
    The annotations for downloads one library site did not serve, which a passing task has too.
    */
   readonly notices: readonly string[];
+  /**
+   The names of the Gradle build cache entries the task's run loaded or stored.
+   */
+  readonly gradleBuildCacheEntryNames: readonly string[];
 };
 
 /**
@@ -319,6 +324,7 @@ export async function checkTask({
       name: task.task,
       lines,
     },),
+    gradleBuildCacheEntryNames: gradleBuildCacheEntryNamesOf({ lines, },),
   };
 }
 

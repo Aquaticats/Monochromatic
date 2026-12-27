@@ -39,7 +39,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     GONE_AFTER_A_FINISHED_REMOVAL,
     HIDDEN_BY_ITS_OWN_MOUNTED_CLONE,
 };
-use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks::CloneFacts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_checks_facts::CloneFacts;
 
 /// What a person can do about a namespace that holds a clone.
 const WHAT_TO_DO_ABOUT_HOLDERS: &str = " What to do: end or restart each program named before removing this worktree, because a removal stops or waits while one holds a private copy of its mount.";
@@ -199,6 +199,14 @@ pub(crate) fn the_short_route_section(
                 if report.check == Check::Holders {
                     advice = WHAT_TO_DO_ABOUT_HOLDERS;
                 }
+            }
+            CheckOutcome::Hint {
+                ..
+            } => {
+                // What:     a hint advises on an optional improvement and is not a finding
+                //           that needs a person; `--every-line` prints it.
+                // Why:      the short report lists only what needs a person and counts the rest.
+                continue;
             }
             CheckOutcome::Unknown {
                 reason,

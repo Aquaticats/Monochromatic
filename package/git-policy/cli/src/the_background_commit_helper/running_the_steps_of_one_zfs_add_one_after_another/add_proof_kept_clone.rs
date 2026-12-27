@@ -26,6 +26,7 @@
 //! await keepTheCloneAndFinishTheWorktree(steps, record, reason, attempt, tree);
 //! ```
 
+use super::add_proof_keep_tree_after_a_late_write::refuse_if_written_after_the_comparison;
 use super::add_proof_objects::keep_a_tree_the_add_did_not_write;
 use super::add_proof_who_holds_the_copy::the_holders_of_the_copy;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at;
@@ -37,6 +38,7 @@ use super::add_proof_retry::{
     write_settle_marker,
 };
 use super::add_route_steps::step_fill;
+use super::unfinished_add_finish::fill_is_ready_to_exchange;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::{
     StepRefusal,
     Steps,
@@ -200,7 +202,14 @@ pub(crate) fn keep_the_clone_and_finish_the_worktree(
     attempt: u32,
     tree: Option<&str>,
 ) -> Result<Option<PendingTrash>, StepRefusal> {
-    let _writes = keep_a_tree_the_add_did_not_write(steps, record, tree)?;
+    let writes = keep_a_tree_the_add_did_not_write(steps, record, tree)?;
+    refuse_if_written_after_the_comparison(
+        writes,
+        steps.route.slot.as_str(),
+        steps.route.destination.as_path(),
+        record,
+    )
+    .map_err(StepRefusal::refused)?;
     return keep_the_clone_after_its_tree(steps, record, reason, attempt, tree);
 }
 
@@ -256,11 +265,25 @@ fn keep_the_clone_after_its_tree(
 pub(crate) fn resume_the_kept_clone(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
+    tree: Option<&str>,
 ) -> Result<KeptCloneFill, StepRefusal> {
     if record.phase == Phase::Filled {
         remove_settle_marker(steps.home_path, steps.route.slot.as_str())
             .map_err(StepRefusal::refused)?;
         return Ok(KeptCloneFill::AlreadyFilled);
+    }
+    // A prepared exchange already changed the tree: its saved `.git` and its pointer stand in no fresh copy,
+    //  so the comparison would call a whole worktree changed, and what is left writes over no file of it.
+    if !fill_is_ready_to_exchange(record) {
+        let writes: Option<super::add_proof_writes_after_the_comparison::WritesAfterTheComparison> =
+            keep_a_tree_the_add_did_not_write(steps, record, tree)?;
+        refuse_if_written_after_the_comparison(
+            writes,
+            steps.route.slot.as_str(),
+            steps.route.destination.as_path(),
+            record,
+        )
+        .map_err(StepRefusal::refused)?;
     }
     let trash: Option<PendingTrash> = fill_the_kept_clone(steps, record)?;
     remove_settle_marker(steps.home_path, steps.route.slot.as_str())

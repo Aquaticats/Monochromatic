@@ -1,7 +1,7 @@
 //! What:
 //!  Who is trying to settle one unfinished ZFS add,
 //!  what the last try came to,
-//!  and the word a person's removal leaves to make a running try let go.
+//!  and the word a person's add or removal leaves to make a running try let go.
 //! Why:
 //!  A try reads every file of the clone,
 //!  so a command elsewhere must not make one,
@@ -159,7 +159,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// ```ts
 /// // Built in: a `let` variable.
 /// ```
-use std::cell::RefCell;
+use std::cell::{
+    Cell,
+    RefCell,
+};
 /// Import borrowed and owned paths.
 /// What:
 ///  `Path` is a borrowed path and `PathBuf` an owned one.
@@ -185,7 +188,7 @@ pub(crate) const GIVEN_UP_CLONE_LOOK_LIMIT: u32 = 3;
 
 /// The words a try that lets go answers with.
 pub(crate) const GAVE_WAY: &str =
-    "a removal of this worktree was asked for, so this try to settle the add let go";
+    "a command of this worktree was asked for, so this try to settle the add let go";
 
 /// The words a try that lets go because the service is stopping answers with.
 pub(crate) const SERVICE_STOPPED: &str =
@@ -460,10 +463,10 @@ pub(crate) fn what_the_records_say(
 }
 
 /// What:
-///  A removal's word that a running try is to let go.
+///  A command's word that a running try is to let go.
 /// Why:
 ///  The try holds the slot's claim and reads files of the clone,
-///  and the removal can have neither while it does.
+///  and an add or a removal can have neither while it does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -477,8 +480,8 @@ pub(crate) fn ask_to_give_way(
     return replace_private_file(home.join(give_way_name(slot)).as_path(), text.as_bytes());
 }
 
-/// Take a removal's word away,
-/// once the removal holds the slot.
+/// Take a command's word away,
+/// once the command holds the slot.
 pub(crate) fn withdraw_the_word_to_give_way(
     home: &Path,
     slot: &str,
@@ -502,8 +505,7 @@ pub(crate) fn a_process_runs(pid: u32) -> bool {
 /// What:
 ///  Whether the claim owner `owner` is the commit service's running try to settle `slot`.
 /// Why:
-///  A live claim on a slot is either an add still being made or the service's try
-///  to settle an add that was cut off,
+///  A live claim on a slot is either an add still being made or the service's try to settle an add that was cut off,
 ///  and only the attempt record tells the two apart.
 ///
 /// In TS you'd write (pseudocode):
@@ -524,8 +526,8 @@ pub(crate) fn the_live_owner_is_a_try_to_settle(
         && a_process_runs(attempt.pid);
 }
 
-/// Whether the word at `marker` is one of a removal that still runs.
-pub(crate) fn a_removal_asks(marker: &Path) -> bool {
+/// Whether the word at `marker` is one of a command that still runs.
+pub(crate) fn a_command_asks(marker: &Path) -> bool {
     let Ok(bytes) = read_regular_file(marker, ATTEMPT_LIMIT) else {
         return false;
     };
@@ -551,14 +553,21 @@ pub(crate) fn a_removal_asks(marker: &Path) -> bool {
 thread_local! {
     /// The file whose presence ends the try this thread makes.
     static WATCHED_WORD: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
+    /// Whether this thread's try was asked to let go during the work it ran.
+    static LET_GO: Cell<bool> = const { Cell::new(false) };
 }
 
-/// The file a removal of one slot leaves its word in.
+/// Whether this thread's try let go because a command asked or the service stopped.
+pub(crate) fn the_try_let_go() -> bool {
+    return LET_GO.get();
+}
+
+/// The file a command of one slot leaves its word in.
 fn the_word_of(watched: (&Path, &str)) -> PathBuf {
     return watched.0.join(give_way_name(watched.1));
 }
 
-/// Make this thread watch for the word of a removal of `slot`,
+/// Make this thread watch for the word of a command on `slot`,
 /// or watch for nothing.
 pub(crate) fn watch_for_the_word(watched: Option<(&Path, &str)>) {
     // `.map` hands a present value to a named function and leaves "none" as it is.
@@ -571,16 +580,19 @@ pub(crate) fn watch_for_the_word(watched: Option<(&Path, &str)>) {
     // watchedWord = marker;
     // ```
     WATCHED_WORD.set(marker);
+    if watched.is_some() {
+        LET_GO.set(false);
+    }
 }
 
 /// What:
-///  Stop here when this thread makes a try and a removal asked it to let go.
+///  Stop here when this thread makes a try and a command asked it to let go.
 /// Why:
 ///  The walks of a clone ask it between one folder and the next,
-///  so a removal waits for one folder and not for the whole tree.
+///  so an add or a removal waits for one folder and not for the whole tree.
 ///
 /// # Errors
-/// A removal asked,
+/// A command asked,
 /// in the words of `GAVE_WAY`.
 ///
 /// In TS you'd write (pseudocode):
@@ -590,19 +602,21 @@ pub(crate) fn watch_for_the_word(watched: Option<(&Path, &str)>) {
 pub(crate) fn give_way_if_asked() -> Result<(), String> {
     // `.with_borrow` lends the boxed value to a named function and answers what it answers.
     if WATCHED_WORD.with_borrow(the_word_stands) {
+        LET_GO.set(true);
         return Err(String::from(GAVE_WAY));
     }
-    // A service that was told to stop lets its looks end between two folders as a removal asks it to.
+    // A service that was told to stop lets its looks end between two folders as a command asks it to.
     if monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::is_stopping() {
+        LET_GO.set(true);
         return Err(String::from(SERVICE_STOPPED));
     }
     return Ok(());
 }
 
-/// Whether a removal's word stands at the watched file.
+/// Whether a command's word stands at the watched file.
 fn the_word_stands(watched: &Option<PathBuf>) -> bool {
     return match watched {
-        Some(marker) => a_removal_asks(marker.as_path()),
+        Some(marker) => a_command_asks(marker.as_path()),
         None => false,
     };
 }

@@ -227,6 +227,18 @@ async function tryHoldOnce({
       path,
       text: existing,
     },);
+    // Nobody holds the host now, so this look takes it: on a slow host the wait can be over before another look.
+    if (await createHostFileExclusively({
+      alias,
+      os,
+      path,
+      text,
+    },))
+      return {
+        held: true,
+        text,
+      };
+    // Another maker was quicker; the next look reads which.
     return {
       held: false,
       holder: NO_HOLDER,

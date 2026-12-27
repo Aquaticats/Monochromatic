@@ -24,6 +24,10 @@ use crate::support_fixture_service::{
 use crate::support_fixture_services_of_the_worktrees::start_fixture_service_in;
 use crate::support_resource_limits::ServiceLaunch;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use std::os::fd::{
+    AsRawFd as _,
+    FromRawFd as _,
+};
 use std::path::PathBuf;
 use std::process::{
     Child,
@@ -98,6 +102,61 @@ pub fn service_executable() -> &'static str {
 ///  end it on every path").
 pub fn the_stream_a_fixture_service_writes_to() -> Stdio {
     return Stdio::null();
+}
+
+/// What:
+///  A service log that stands in memory,
+///  read by its path in this process.
+/// Why:
+///  The line that ends a stop is given `WARNING_WRITE_CEILING` to be written and is lost after it,
+///  so that no slow disk holds the end of a service,
+///  and a control that asks for that line cannot read it from a file of a busy disk:
+///  on 2026-12-26 a run of 1,838 tests beside each other lost it on a rented machine.
+///  A person's service writes to the journal's socket,
+///  which waits for no disk either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const log = new LogInMemory(); spawnService({ log: log.path() }); // log lives until the end of the control
+/// ```
+pub struct LogInMemory {
+    /// The memory file,
+    /// open as long as its path is read.
+    kept: std::fs::File,
+}
+
+/// What:
+///  Making a log in memory,
+///  and the path another open of it takes.
+/// Why:
+///  A control opens its service's log by a path,
+///  and `/proc/self/fd` gives the memory file one.
+impl LogInMemory {
+    /// An empty log.
+    ///
+    /// # Panics
+    /// The kernel gives no memory file.
+    pub fn new() -> LogInMemory {
+        // SAFETY: the name is a literal with its end, and the call takes nothing else of this process.
+        let raw: libc::c_int =
+            unsafe { libc::memfd_create(c"service-log".as_ptr(), libc::MFD_CLOEXEC) };
+        assert!(
+            raw >= 0,
+            "a log in memory: {}",
+            std::io::Error::last_os_error()
+        );
+        // SAFETY: `memfd_create` returned this descriptor, and nothing else owns it.
+        let kept: std::fs::File = unsafe { std::fs::File::from_raw_fd(raw) };
+        return LogInMemory {
+            kept,
+        };
+    }
+
+    /// The path that opens this log again,
+    /// in this process alone.
+    pub fn path(&self) -> PathBuf {
+        return PathBuf::from(format!("/proc/self/fd/{}", self.kept.as_raw_fd()));
+    }
 }
 
 /// What:

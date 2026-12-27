@@ -39,7 +39,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_
     ADD_STANDING_NOTICE_REPEAT,
     add_standing_notice_after,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice_step_words::STEP_SENTENCES;
 use std::io::Write;
+
 use std::sync::atomic::{
     AtomicBool,
     Ordering,
@@ -492,7 +494,37 @@ fn notice_line_on_route(
         waited.as_secs()
     );
 }
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice_step_words::step_sentence;
+/// What:
+///  The step of the add a person reads,
+/// in the words of what it does.
+/// Why:
+///   The step names are the timing record's,
+/// so each is said from the one table that holds the names and their words;
+/// a step of a later release that this table does not name is said as the add's own work rather than left unnamed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sentenceOf = (step) => step === undefined ? 'it is between two of its steps' : (STEP_SENTENCES.get(step) ?? 'the add is working in a step its timing record names');
+/// ```
+pub(crate) fn step_sentence(step: Option<&str>) -> String {
+    let Some(name) = step else {
+        return String::from("it is between two of its steps");
+    };
+    // A Git run is named by its own subcommand (`git read-tree`), so the name is the words: a name that
+    // starts with `git ` says which run it is without a sentence of its own in the table.
+    if let Some(run) = name.strip_prefix("git ")
+        && !run.is_empty()
+    {
+        return format!("it is in Git's own `{name}`");
+    }
+    for (stepped, sentence) in STEP_SENTENCES {
+        if *stepped == name {
+            return (*sentence).to_string();
+        }
+    }
+    return String::from("the add is working in a step its timing record names");
+}
+
 /// The notice's words and its thread.
 #[cfg(test)]
 #[path = "add_standing_notice_tests.rs"]

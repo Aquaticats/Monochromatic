@@ -439,6 +439,8 @@ function passes({
   const accepted = values.split(',',);
   if (name === 'instance-state-name')
     return accepted.includes(machine.state,);
+  if (name === 'instance-id')
+    return accepted.includes(machine.id,);
   if (name.startsWith('tag:',)) {
     return machine.tags
       .some(function carries(tag,) {

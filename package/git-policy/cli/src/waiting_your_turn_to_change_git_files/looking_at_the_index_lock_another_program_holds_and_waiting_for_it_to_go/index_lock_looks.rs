@@ -20,6 +20,10 @@
 
 /// The place of the lock.
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
+/// The wait for a removal event on the lock's folder.
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::Watch;
+/// Whether a process's command name is Git's.
+use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::git_command_name::names_git_command;
 /// The bounded scan of open descriptors.
 use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_only_a_writer_counts;
 /// Evidence about the holder of a lock:
@@ -114,16 +118,25 @@ pub(crate) fn write_then_flush<W: Write + ?Sized>(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type IndexLook = { kind: 'free' } | { kind: 'held' } | { kind: 'left-by-a-gone-process'; pid: number };
+/// type IndexLook = { kind: 'free' } | { kind: 'held-by-a-live-holder-other-than-git' } | { kind: 'held-by-a-live-git-command' } | { kind: 'held-by-an-unproven-holder' } | { kind: 'left-by-a-gone-process'; pid: number };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum IndexLook {
     /// Nobody holds it.
     Free,
-    /// A program holds it,
-    /// or nothing proves which:
-    /// either way a merge with nothing of itself in the checkout does not wait.
-    Held,
+    /// A live program that is not Git holds it:
+    /// waiting gains nothing,
+    /// so a merge with nothing of itself in the checkout leaves it to the next command.
+    HeldByALiveHolderOtherThanGit,
+    /// A live Git command holds it:
+    /// a short hold of Git's own reads or writes can go in a moment,
+    /// so a merge with nothing installed looks again within a short bound.
+    HeldByALiveGitCommand,
+    /// The lock still stands and nothing proved who holds it:
+    /// the file may have gone and come back while the holder was read,
+    /// or a Git may have closed its descriptor before renaming the file,
+    /// so it gets the same single bounded look again as a live Git command.
+    HeldByAnUnprovenHolder,
     /// The PID file names a process that no longer runs,
     /// so nothing will release it.
     LeftByAGoneProcess(
@@ -146,16 +159,122 @@ pub enum IndexLook {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const look = lookAtTheIndexLockOnce(realIndex); // 'free' | 'held' | { leftByAGoneProcess: pid }
+/// const look = lookAtTheIndexLockOnce(realIndex); // 'free' | 'held-by-a-live-holder-other-than-git' | 'held-by-a-live-git-command' | 'held-by-an-unproven-holder' | { leftByAGoneProcess: pid }
 /// ```
 pub fn look_at_the_index_lock_once(real_index: &Path) -> IndexLook {
+    return look_at_the_index_lock_once_with(real_index, &gather_here);
+}
+
+/// What:
+///  `look_at_the_index_lock_once` with the evidence gatherer a control hands in.
+/// Why:
+///  The control of a lock that goes while its holder is read needs a gatherer that removes the lock and
+///  answers as the production gatherer does when it finds none,
+///  without racing a real file system.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const look = lookAtTheIndexLockOnceWith(realIndex, gather);
+/// ```
+pub(crate) fn look_at_the_index_lock_once_with(
+    real_index: &Path,
+    gather: &dyn Fn(&Path) -> std::io::Result<Option<Evidence>>,
+) -> IndexLook {
     if std::fs::symlink_metadata(lock_path_of(real_index)).is_err() {
         return IndexLook::Free;
     }
-    return match look_at(real_index, &gather_here) {
+    return match look_at(real_index, gather) {
         Proof::Dead(pid) => IndexLook::LeftByAGoneProcess(pid),
-        Proof::Alive(..) | Proof::Nothing(_) => IndexLook::Held,
+        // A holder whose command is Git's can release the lock in a moment, which the caller may look again for.
+        Proof::Alive(_, _, _, Some(command)) if names_git_command(command.as_str()) => {
+            IndexLook::HeldByALiveGitCommand
+        }
+        // A live holder that is not Git's is another program's command, and waiting on it gains nothing.
+        Proof::Alive(..) => IndexLook::HeldByALiveHolderOtherThanGit,
+        // Nothing proved a holder: the lock may have gone between the first metadata read and the gather, so the file is
+        //  looked at once more; gone means free, and still there is the unproven holder the caller gives a bounded second look.
+        Proof::Nothing(_) => {
+            if std::fs::symlink_metadata(lock_path_of(real_index)).is_err() {
+                IndexLook::Free
+            } else {
+                IndexLook::HeldByAnUnprovenHolder
+            }
+        }
     };
+}
+
+/// What:
+///  The index lock after a live Git command or an unproven holder was given up to `bound` to release it,
+///  watching the lock's folder so a release wakes the look at once.
+/// Why:
+///  A live Git command's own short lock holds `index.lock` for a few milliseconds,
+///  and a saved merge that met it would otherwise be left for the next command with neither of two commands finishing it.
+///  The wait is bounded by `bound`,
+///  so a lock that stays leaves the merge for the next command as before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const look = lookAtTheIndexLockAgainWithin(index, bound);
+/// ```
+pub(crate) fn look_at_the_index_lock_again_within(
+    real_index: &Path,
+    bound: Duration,
+) -> IndexLook {
+    return look_at_the_index_lock_again_within_watching(
+        real_index,
+        bound,
+        &nothing_before_the_wait,
+    );
+}
+
+/// What:
+///  Does nothing before the wait blocks.
+/// Why:
+///  Production has no callback to run there,
+///  and a named function keeps the closure rule satisfied.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nothingBeforeTheWait = () => {};
+/// ```
+fn nothing_before_the_wait() {}
+
+/// What:
+///  `look_at_the_index_lock_again_within` with a callback run after the watch is set and the lock is still there,
+///  before the wait blocks.
+/// Why:
+///  The control of a release during the wait removes the lock in that callback,
+///  so the wait is woken by the removal event and not by the bound or by the host's timing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const look = lookAtTheIndexLockAgainWithinWatching(index, bound, beforeWait);
+/// ```
+pub(crate) fn look_at_the_index_lock_again_within_watching(
+    real_index: &Path,
+    bound: Duration,
+    before_wait: &dyn Fn(),
+) -> IndexLook {
+    let lock: std::path::PathBuf = lock_path_of(real_index);
+    let lock_name: std::ffi::OsString = lock
+        .file_name()
+        .map(std::ffi::OsStr::to_os_string)
+        .unwrap_or_default();
+    // The watch comes before the look: a release between the two is then seen as an event.
+    let watch: Option<Watch> = lock.parent().and_then(Watch::on);
+    if !lock.exists() {
+        return IndexLook::Free;
+    }
+    before_wait();
+    match watch.as_ref() {
+        Some(active) => {
+            let _still_watching: bool = active.wait(bound, lock_name.as_os_str());
+        }
+        None => {
+            std::thread::sleep(bound);
+        }
+    }
+    return look_at_the_index_lock_once(real_index);
 }
 
 /// What:

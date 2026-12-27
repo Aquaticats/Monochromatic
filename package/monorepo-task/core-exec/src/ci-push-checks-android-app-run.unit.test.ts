@@ -299,6 +299,27 @@ await describe({
           },
         },),
         it({
+          name: 'keeps the Gradle build cache entry names the task logged as loaded or stored',
+          fn: async () => {
+            /**
+             The entry names the task printed.
+             */
+            const result = await resultOf({
+              status: 0,
+              lines: [
+                "Loaded cache entry for task ':app:generateUniffiKotlin' with cache key 0123456789abcdef0123456789abcdef",
+                "Stored cache entry for task ':app:buildHeadingHost' with cache key fedcba9876543210fedcba9876543210",
+              ],
+              found: true,
+              testsFailed: false,
+            },);
+            expect(result.gradleBuildCacheEntryNames,).toStrictEqual([
+              '0123456789abcdef0123456789abcdef',
+              'fedcba9876543210fedcba9876543210',
+            ].toSorted(),);
+          },
+        },),
+        it({
           name: 'passes a task that exits 0 and shows its work',
           fn: async () => {
             expect((await resultOf({ status: 0, lines: [], found: true, testsFailed: false, },)).verdict,).toBe('passed',);

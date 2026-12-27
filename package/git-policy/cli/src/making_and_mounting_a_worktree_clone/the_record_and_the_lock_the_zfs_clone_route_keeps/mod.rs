@@ -102,9 +102,15 @@
 //!   reading one binding's bytes,
 //!   field by field and in order.
 //!
+//! - `the_worktrees_folder_under_the_checkout.rs`:
+//!   the names of the wrapper's worktrees folder below the checkout.
+//!
 //! - `registration_home.rs`:
 //!   the folder,
 //!   the four name forms and the plan folder.
+//!
+//! - `leave_out_list_names.rs`:
+//!   the name scheme and removal of the leave-out lists kept beside a slot's binding.
 //!
 //! - `add_state_commands.rs`:
 //!   the command each state names.
@@ -239,7 +245,11 @@ pub mod record_refusal;
 
 pub mod registration_finder;
 
+pub mod the_worktrees_folder_under_the_checkout;
+
 pub mod registration_home;
+
+pub mod leave_out_list_names;
 
 pub mod registration_recipe;
 

@@ -61,6 +61,7 @@ No package is held.
 `package/pi-shared/subagent-driver`,
 `package/nested-wayland-session/cli`,
 `package/pi-plugin/spawn`,
+`package/duplicate-prose/cli`,
 `package/mvm/cli`,
 `package/git-policy/cli` and,
 with videos,

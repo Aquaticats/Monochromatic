@@ -69,10 +69,23 @@ type Ec2Model = {
  The four EC2 reads whose answers mvm reads directly.
  */
 export type Ec2AnswerOperation =
-  | 'DescribeInstanceTypes'
+  | 'CreateDefaultVpc'
+    | 'CreateFleet'
+    | 'CreateImage'
+    | 'CreateLaunchTemplate'
+    | 'CreateSecurityGroup'
+    | 'DeregisterImage'
+    | 'DeleteLaunchTemplate'
+    | 'DeleteSnapshot'
+    | 'DescribeImages'
     | 'DescribeInstances'
+    | 'DescribeInstanceTypes'
+    | 'DescribeLaunchTemplates'
     | 'DescribeRegions'
-    | 'DescribeSpotPriceHistory';
+    | 'DescribeSecurityGroups'
+    | 'DescribeSpotPriceHistory'
+    | 'DescribeVpcs'
+    | 'TerminateInstances';
 
 //endregion Types
 

@@ -208,6 +208,20 @@
       "platforms": "Linux only (x86_64 and aarch64, gnu and static musl)."
     }
   },
+  "monochromatic-duplicate-prose": {
+    "crateDir": "package/duplicate-prose/cli",
+    "scope": "duplicate-prose/cli",
+    "pinFiles": [],
+    "checkBins": ["duplicate-prose"],
+    "lockDirs": [],
+    "githubRelease": {
+      "builds": {
+        "x86_64-unknown-linux-gnu": "ubuntu-24.04",
+        "aarch64-unknown-linux-gnu": "ubuntu-24.04-arm"
+      },
+      "platforms": "Linux only (x86_64 and aarch64 gnu)."
+    }
+  },
   "monochromatic-search-shadow": {
     "crateDir": "package/search-shadow/cli",
     "scope": "search-shadow/cli",

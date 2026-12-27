@@ -15,7 +15,7 @@ import { MS_PER_MINUTE, } from '@monochromatic-dev/const-core/ts';
 import { AwsCallError, } from './failure.ts';
 import { awsRetryMs, } from './machine-settings.ts';
 import { at, } from './records.ts';
-import { runAws, } from './runner.ts';
+import { writeAws, } from './write-aws.ts';
 import {
   describeAwsStoredImage,
   NO_AWS_STORED_IMAGE,
@@ -113,7 +113,7 @@ export async function createAwsStoredImage({
   /**
    What `ec2 create-image` answered.
    */
-  const answer = await runAws({
+  const answer = await writeAws({
     args: [
       'ec2',
       'create-image',

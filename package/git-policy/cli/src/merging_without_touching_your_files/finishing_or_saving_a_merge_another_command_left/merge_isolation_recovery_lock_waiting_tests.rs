@@ -28,7 +28,17 @@ use super::readings::{
 };
 use crate::waiting_your_turn_to_change_git_files::which_commands_write_the_index_and_what_came_of_a_wait::index_wait_outcome::IndexWait;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::parse_merge_intent;
-use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_index_lock::may_install;
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_index_lock::{
+    LIVE_GIT_LOCK_LOOK_AGAIN_BOUND,
+    may_install,
+};
+use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_lock_looks::{
+    IndexLook,
+    look_at_the_index_lock_again_within_watching,
+    look_at_the_index_lock_once_with,
+};
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::wakes_by_the_timer_on_this_thread;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 /// The three facts that decide what a command says about an index it cannot write.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::IndexHeldAt;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::MergeRecoveryAction;
@@ -40,6 +50,10 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use std::path::{
     Path,
     PathBuf,
+};
+use std::time::{
+    Duration,
+    Instant,
 };
 
 /// What:
@@ -475,4 +489,101 @@ fn a_saved_merge_behind_a_live_lock_is_left_for_the_next_command_at_once() {
         "the line says this command goes on: {text}"
     );
     remove(world.parent.as_path());
+}
+
+/// How long a busy machine may add to a measured wait before the control calls it late.
+/// Why:
+///  The bound is the wait's own;
+/// a host that holds the thread asleep past the wake or the timer is not a defect of the wait.
+///  Thirty seconds is the slack the repository's other timing controls state for a busy host.
+const BUSY_MACHINE_ALLOWANCE: Duration = Duration::from_secs(30);
+
+/// What:
+///  A lock that goes while its holder is read is free,
+///  and one whose holder nothing proved while the file still stands is the unproven holder that gets the bounded second look.
+/// Why:
+///  A hold of a few milliseconds can end between the first metadata read and the gather,
+///  and a Git closes its lock descriptor before it renames the file;
+///  both would otherwise read as a lock that defers the saved merge at once,
+///  and neither command would finish it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const gone = lookAtTheIndexLockOnceWith(index, (path) => { rm(lock); return undefined; }); expect(gone).toBe('free');
+/// ```
+#[test]
+fn a_lock_that_goes_during_the_look_is_free_and_a_standing_unproven_one_is_named_unproven() {
+    let root: PathBuf = fixture("merge-recovery-lock-goes-in-look");
+    let index: PathBuf = root.join("index");
+    let lock: PathBuf = root.join("index.lock");
+    std::fs::write(lock.as_path(), b"").expect("the brief lock");
+    let removing_lock: PathBuf = lock.clone();
+    let gone: IndexLook = look_at_the_index_lock_once_with(index.as_path(), &|_path| {
+        std::fs::remove_file(removing_lock.as_path()).expect("the lock goes during the gather");
+        return Ok(None);
+    });
+    assert_eq!(
+        gone,
+        IndexLook::Free,
+        "a lock that went while its holder was read is free, not held"
+    );
+    assert!(!lock.exists(), "the control removed the lock");
+    // The same answer from the gather with the file still standing leaves the lock named unproven, never a live holder.
+    std::fs::write(lock.as_path(), b"").expect("the standing lock");
+    let unproven: IndexLook = look_at_the_index_lock_once_with(index.as_path(), &|_path| {
+        return Ok(None);
+    });
+    assert_eq!(
+        unproven,
+        IndexLook::HeldByAnUnprovenHolder,
+        "a standing lock no gather proved is unproven, not held by a live holder"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  When the lock goes during the bounded look-again wait,
+///  the removal event ends the look well before the bound,
+///  not the wait's timer.
+/// Why:
+///  The saved merge does wait on purpose for a short bound,
+///  and the event-driven wake is what makes a brief Git hold finish the merge instead of waiting the bound out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const began = performance.now(); const look = lookAtTheIndexLockAgainWithinWatching(index, BOUND, () => rm(lock));
+/// expect(look).toBe('free'); expect(wakesByTimer()).toBe(0); expect(performance.now() - began).toBeLessThan(BOUND + ALLOWANCE);
+/// ```
+#[test]
+fn the_lock_going_during_the_wait_ends_it_by_the_removal_event_before_the_bound() {
+    let root: PathBuf = fixture("merge-recovery-lock-wait-event");
+    let index: PathBuf = root.join("index");
+    let lock: PathBuf = root.join("index.lock");
+    std::fs::write(lock.as_path(), b"").expect("the brief lock");
+    let timer_wakes_before: usize = wakes_by_the_timer_on_this_thread();
+    let removing_lock: PathBuf = lock.clone();
+    let began: Instant = Instant::now();
+    let look: IndexLook = look_at_the_index_lock_again_within_watching(
+        index.as_path(),
+        LIVE_GIT_LOCK_LOOK_AGAIN_BOUND,
+        &|| {
+            std::fs::remove_file(removing_lock.as_path()).expect("the lock goes during the wait");
+        },
+    );
+    let took: Duration = began.elapsed();
+    assert_eq!(
+        look,
+        IndexLook::Free,
+        "the merge may write once the lock is gone"
+    );
+    assert_eq!(
+        wakes_by_the_timer_on_this_thread(),
+        timer_wakes_before,
+        "the removal event ended the wait, not its timer"
+    );
+    assert!(
+        took < LIVE_GIT_LOCK_LOOK_AGAIN_BOUND + BUSY_MACHINE_ALLOWANCE,
+        "the look ended by the event well before the bound plus the busy-machine allowance: {took:?}"
+    );
+    remove(root.as_path());
 }

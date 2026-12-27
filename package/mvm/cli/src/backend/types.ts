@@ -722,6 +722,11 @@ export type Backend = {
   readonly screenshot?: (args: {
     readonly file: string;
     readonly name: string;
+    /**
+     SSH alias of the host computer the machine stands on, when a follow-up
+     call routes through it.
+     */
+    readonly host?: string;
   },) => Promise<string>;
 };
 

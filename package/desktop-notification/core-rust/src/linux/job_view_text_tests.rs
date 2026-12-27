@@ -107,7 +107,7 @@ fn view(
     };
 }
 
-/// The texts of the job's three messages:
+/// The texts of the job's three messages after its request:
 /// the first update,
 /// the second and the end.
 fn read_texts(handed: &mpsc::Receiver<Handed>) -> Texts {
@@ -115,6 +115,12 @@ fn read_texts(handed: &mpsc::Receiver<Handed>) -> Texts {
         return handed
             .recv_timeout(METHOD_TIMEOUT)
             .expect("the job view is handed a message");
+    };
+    let Handed::Requested {
+        ..
+    } = next()
+    else {
+        panic!("the job view is requested before it is handed a text");
     };
     let Handed::Update {
         title: Some(title),
@@ -173,6 +179,30 @@ fn job_of(
     // The stand-in lasts as long as its connection is kept.
     let (_server, handed) = serve_jobs(&bus, says);
     return run_a_job(&bus, &handed, title, count, reason);
+}
+
+/// Plasma sends the progress of a job that names a desktop entry to that app's taskbar button,
+/// in turn with what the app shows there itself.
+#[test]
+fn a_job_names_the_app_in_its_hints_and_no_desktop_entry() {
+    let bus = PrivateBus::start();
+    let (_server, handed) = serve_jobs(&bus, SaysItIs::Plasma);
+    let mut shown = indicator(&bus, TITLE_WITHOUT);
+    shown.open(&view(10, COUNT_WITHOUT)).expect("opened");
+    let first = handed
+        .recv_timeout(METHOD_TIMEOUT)
+        .expect("the job view is requested");
+    let Handed::Requested {
+        desktop_entry,
+        name,
+        icon,
+    } = first
+    else {
+        panic!("the first message is the request, not {first:?}");
+    };
+    assert_eq!(desktop_entry, "", "the taskbar button stays the app's own");
+    assert_eq!(name.as_deref(), Some("Example"));
+    assert_eq!(icon.as_deref(), Some("example-icon"));
 }
 
 #[test]
