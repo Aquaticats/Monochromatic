@@ -160,12 +160,14 @@ export async function startPrivateBus(
     layout,
     rl,
     runtimeParent,
+    waylandSocketSource,
   }: {
     readonly dbusDaemon: string;
     readonly environment: Readonly<Record<PrivateAddressVariable, string>>;
     readonly layout: CaptureEnvironmentLayout;
     readonly rl: ReturnType<typeof tagged>;
     readonly runtimeParent: string;
+    readonly waylandSocketSource?: string;
   },
 ): Promise<PrivateBus> {
   await rm(
@@ -226,6 +228,16 @@ export async function startPrivateBus(
     ),
     what: 'Pulse',
   },);
+  if (waylandSocketSource !== undefined)
+    await linkSocket({
+      from: waylandSocketSource,
+      rl,
+      to: join(
+        layout.runtimeDirectory,
+        layout.waylandDisplay,
+      ),
+      what: 'Wayland',
+    },);
   /**
    Where the service-free bus configuration sits.
    */

@@ -13,6 +13,7 @@
 
 import {
   mkdir,
+  readdir,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -28,6 +29,7 @@ import {
 import { runCommand, } from '@monochromatic-dev/music-player-desktop-e2e/ts/command.ts';
 import { CheckFailureError, } from '@monochromatic-dev/music-player-desktop-e2e/ts/errors.ts';
 
+import { startCaptureEnvironment, } from '../capture-environment.ts';
 import { bytesOf, } from '../capture-files.ts';
 import { androidRecordImages, } from '../capture-record-images.ts';
 import {
@@ -36,12 +38,69 @@ import {
 } from '../capture-run.ts';
 import { writeCaptureList, } from '../captures-document.ts';
 import { galleryPaths, } from '../gallery-paths.ts';
+import {
+  missingPrograms,
+  PROGRAMS,
+} from '../programs.ts';
 import type { AndroidCapturesRecord, } from '../records.ts';
 import { shortCommit, } from '../short-commit.ts';
-import { emulatorSdkRoot, } from './avd.ts';
+import {
+  emulatorSdkRoot,
+  ownedAvdHome,
+} from './avd.ts';
 import { captureAndroidGallery, } from './capture.ts';
 import type { CapturedAndroidPng, } from './capture-types.ts';
 import { expectedAndroidImages, } from './sessions.ts';
+
+/**
+ Finds the Wayland socket of the host session in its runtime directory.
+
+ @param rl - logger naming the lookup
+
+ @param runtimeParent - per-user runtime directory of the account
+
+ @returns the socket path, or the empty string when the host has no Wayland socket
+ */
+async function findWaylandSocket(
+  {
+    rl,
+    runtimeParent,
+  }: {
+    readonly rl: ReturnType<typeof tagged>;
+    readonly runtimeParent: string;
+  },
+): Promise<string> {
+  /**
+   The display name the session named, when the environment names one.
+   */
+  const named = process.env
+    .WAYLAND_DISPLAY;
+  if ((named !== undefined) && (named !== ''))
+    return join(
+      runtimeParent,
+      named,
+    );
+  try {
+    /**
+     Entries of the runtime directory.
+     */
+    const entries = await readdir(runtimeParent,);
+    /**
+     The first Wayland socket entry.
+     */
+    const entry = entries.find(function isWayland(name,) {
+      return name.startsWith('wayland-',);
+    },);
+    return entry === undefined ? '' : join(
+      runtimeParent,
+      entry,
+    );
+  }
+  catch (error: unknown) {
+    rl.debug(`could not list the Wayland sockets under ${runtimeParent}: ${String(error,)}`,);
+    return '';
+  }
+}
 
 /**
  The version line of the emulator the Android sessions were hosted by.
@@ -103,6 +162,52 @@ export async function runAndroidCapture({ only, }: { readonly only: string },): 
    The paths this command uses.
    */
   const paths = galleryPaths();
+  /**
+   The SDK the tools and emulator come from, read before the private home replaces the account home.
+   */
+  const sdk = await emulatorSdkRoot();
+  process.env
+    .ANDROID_HOME = sdk;
+  process.env
+    .ANDROID_SDK_ROOT = sdk;
+  /**
+   The owned AVD home, read before the private home replaces the account home.
+   */
+  process.env
+    .ANDROID_AVD_HOME = ownedAvdHome();
+  /**
+   The owner's runtime directory, where the headful emulator finds the Wayland socket it draws on.
+   */
+  const runtimeParent = `/run/user/${String(process.getuid?.() ?? 0,)}`;
+  /**
+   The Wayland socket of the host session, when it has one.
+   */
+  const waylandSocketSource = await findWaylandSocket({
+    rl,
+    runtimeParent,
+  },);
+  /**
+   The private addresses of every program this command starts; only the emulator unit links the host Wayland socket.
+   */
+  await using environment = await startCaptureEnvironment({
+    scratchRoot: paths.scratchRoot,
+    ...(waylandSocketSource === '') ? {} : { waylandSocketSource, },
+  },);
+  environment.apply();
+  /**
+   The programs this command cannot start.
+   */
+  const missing = await missingPrograms([
+    PROGRAMS.magick,
+    PROGRAMS.adb,
+    PROGRAMS.monochromaticLint,
+  ],);
+  if (missing.length > 0)
+    throw new CheckFailureError(
+      `this machine cannot start ${missing.join(', ',)}. Install ImageMagick with the system package manager, the Android SDK `
+        + `with "pants --no-pantsd export-codegen //:prepare.android", and ${PROGRAMS.monochromaticLint} with `
+        + '"pants --no-pantsd run //:chromapm.install".',
+    );
   /**
    The PNGs the capture wrote.
    */

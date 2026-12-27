@@ -101,10 +101,12 @@ export async function startCaptureEnvironment(
       ?? 'dbus-daemon',
     runtimeParent = `/run/user/${String(process.getuid?.() ?? 0,)}`,
     scratchRoot,
+    waylandSocketSource,
   }: {
     readonly dbusDaemon?: string;
     readonly runtimeParent?: string;
     readonly scratchRoot: string;
+    readonly waylandSocketSource?: string;
   },
 ): Promise<CaptureEnvironment> {
   /**
@@ -156,6 +158,7 @@ export async function startCaptureEnvironment(
     layout,
     rl,
     runtimeParent,
+    ...(waylandSocketSource === undefined) ? {} : { waylandSocketSource, },
   },);
   await mkdir(
     layout.home,
