@@ -457,13 +457,41 @@ the checkout rules and the result pull,
 while the syntax,
 paths and quoting stay native.
 
-#### What the owner decides
+#### What settled answers give
 
-- Whether the Windows base carries a dev-tools recipe at all,
-  and which tools and versions it holds besides Git and Node.
-- Whether a Defender exclusion for the run folder or a warm repository cache is acceptable
-  to bring a run's start under two minutes.
-- Whether `run-commit` takes `--image windows` as its public spelling or a separate command.
+Nothing here waits for the owner:
+
+- The Windows base carries the dev tools:
+  the owner asked on 2026-12-25 to "Make mvm default images come pre-baked with common dev tools this repo needs"
+  and added "Plus Windows".
+  The list is that of the [Windows dev tools layer][windows-layer] of the local Windows images,
+  with Git LFS from Git for Windows,
+  long paths for Windows and Git,
+  and PowerShell 7,
+  so one recipe serves both.
+- `run-commit --image windows` is the spelling,
+  because `create --image windows` has it already.
+- What brings a second run's start under two minutes is measured before it is built:
+  a kept prepared checkout comes first,
+  as the providers with a template do it,
+  and a Defender exclusion inside our own throwaway machine second.
+  Neither changes a setting of the Windows computer.
+
+[windows-layer]: ../../package/mvm/cli/README.md#windows-dev-tools-layer
+
+#### Order of the work
+
+1.  A command in a Windows machine runs to its end:
+    today `exec` gives the host call no deadline of its own,
+    so the general 15 seconds of `backend/hosts/ssh-command.ts` cut it off.
+    Its output comes while it runs,
+    and its words arrive unchanged,
+    double quotes included.
+2.  The dev tools in the Hyper-V Windows base,
+    beside step 1.
+3.  `run-commit --image windows` on both,
+    as described here.
+4.  A kept prepared checkout for the second run.
 
 #### Controls that would show it
 
