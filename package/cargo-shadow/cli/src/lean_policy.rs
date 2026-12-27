@@ -179,7 +179,7 @@ pub fn pause_after_pass_seconds(
     if room_short {
         return PAUSE_BETWEEN_PASSES_SECONDS;
     }
-    return PAUSE_BETWEEN_PASSES_SECONDS;
+    return PAUSE_BETWEEN_PASSES_SECONDS.max(pass_seconds.saturating_mul(9));
 }
 
 /// What:
