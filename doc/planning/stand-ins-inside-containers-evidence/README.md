@@ -12,4 +12,7 @@ Nobody has accepted them.
   It says "Written by Claude" in two places,
   which is wrong.
 
-The paths in them that begin with `keep/` were in scratch folders that are gone.
+`trial-of-the-precreate-hook-2026-12-27.txt` is by Claude and came a day later.
+`review-of-the-design-by-muse-ember-2026-12-27.txt` is what Muse Ember found when it attacked that prototype.
+
+The paths in the reports that begin with `keep/` were in scratch folders that are gone.

@@ -1,24 +1,13 @@
 # Publish every importable workspace package to pnpr
 
-> Moved 2026-12-20 by the advisor package move into `package/advisor`
-> (`doc/planning/claude-code-mcp-advisor.md`);
-> paths and names below this note are historical:
-> `package/agent-harness-shared/advisor` is now `package/advisor/core`;
-> `@monochromatic-dev/agent-harness-shared-advisor` is now `@monochromatic-dev/advisor-core`;
-> `package/pi-plugin/advisor` is now `package/advisor/pi-plugin`;
-> `@monochromatic-dev/pi-plugin-advisor` is now `@monochromatic-dev/advisor-pi-plugin`;
-> `package/dsh-plugin/advisor` is now `package/advisor/dsh-plugin`;
-> `@monochromatic-dev/dsh-plugin-advisor` is now `@monochromatic-dev/advisor-dsh-plugin`.
+> Moved 2026-12-20:
+> the advisor packages are now under `package/advisor`,
+> and paths and names below this note are historical.
+> [The move](../planning/claude-code-mcp-advisor.md) lists each old and new name.
 
 Note 2026-11-04T22:23:58-05:00:
-the program `cli-git-native` is renamed `monochromatic-git-policy-cli`,
-the command word `git cli-git` becomes `git monochromatic-git-policy-cli`,
-the settings file `cli-git.config.jsonc` becomes `monochromatic-git-policy-cli.config.jsonc`,
-and the folders,
-logs and service units that carry `cli-git` carry `monochromatic-git-policy-cli`
-(the list is in `doc/planning/git-policy-cli-program-rename.md`).
-The new names arrive with the first release after this date;
-this repository switches its installed program and its settings file when it installs that release.
+`cli-git-native` and `git cli-git` are now `monochromatic-git-policy-cli` and `git monochromatic-git-policy-cli`;
+[the rename](../planning/git-policy-cli-program-rename.md) lists the other new names.
 This record keeps the names of its time.
 
 > Moved 2026-10-29 by the generic package category elimination

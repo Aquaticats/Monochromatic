@@ -16,7 +16,6 @@
 import { dirname, } from 'node:path';
 
 import {
-  CARGO_LOCKS,
   DEPENDENCY_FILES,
   DEPENDENCY_HOLDS_FILE,
   GLOBAL_PLAN_FILE_NAME,
@@ -31,6 +30,8 @@ import {
   TOOLCHAIN_LOCK,
   WORKSPACE_FILE,
 } from './daily-update-plan-paths.ts';
+
+import { cargoUpdateCommands, } from './daily-update-cargo-update-commands.ts';
 
 import {
   GRADLE_CHECKSUMS_STEP_PROGRAM,
@@ -254,15 +255,9 @@ export function dailyUpdateGroups({
         },
         {
           name: 'update the Cargo locks',
-          commands: [launcherExec({
-            words: [
-              'cargo-shadow',
-              'update',
-            ],
-            timeoutMs: INSTALL_TIMEOUT_MS,
-          },),],
+          commands: cargoUpdateCommands(),
           soft: true,
-          touches: CARGO_LOCKS,
+          touches: RUST_DEPENDENCY_FILES,
         },
         {
           name: 'tighten the catalogs, render the manifests, make every lock satisfy them',

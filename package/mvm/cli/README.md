@@ -234,6 +234,32 @@ with both streams apart,
 the exit status,
 every byte including the last newline,
 and `push` and `pull` compare the content by its SHA-256 hash.
+`exec` streams both streams while the command runs,
+through the kept SSH session to the host and PowerShell Direct into the machine:
+each chunk travels as a base64 progress line from the guest through the host's
+standard output,
+so UTF-8 and long lines arrive unchanged.
+A command has no time limit;
+only the wait for its session to open and its command to start is bounded.
+A connection that breaks,
+a machine that is gone or a host that stops answering ends the wait with words
+saying the result is unknown and a nonzero status,
+never status 0;
+Ctrl-C ends the command in the machine and leaves 130.
+One transient `New-PSSession` failure saying the Hyper-V socket target process
+has ended is tried once more only when the command had not started;
+a command that started is never run twice.
+Several words after `--` become literal arguments to the first,
+and a native program receives them unchanged,
+including double quotes,
+trailing backslashes and empty words;
+one word stays a whole PowerShell line.
+Standard input still arrives with `--stdin`.
+The transport gives up a scheduled-task-and-growing-file fallback:
+if this computer's SSH connection breaks,
+the command may still be running in
+the machine and its result is unknown,
+as it is for a Linux machine under Hyper-V.
 The password is read from the base's credentials file on the Windows computer
 and handed to the guest script on standard input:
 never on a command line,
@@ -283,6 +309,11 @@ makes a child machine in about 34 s,
 `push` and `pull` compare content by SHA-256,
 and `destroy` leaves no machine,
 disk or note behind.
+`mvm --backend hyper-v exec <name> -- 'Write-Output hi'` streams both streams
+while it runs and ends with the command's own exit status;
+it has no command time limit,
+no result status 0 when the connection or machine is lost,
+and Ctrl-C ends the command in the machine.
 A destroy switches the machine off with `Stop-VM -TurnOff` rather than waiting for Windows to shut down;
 a freshly made machine still in its first start was destroyed in 3.2 s on 2026-12-26,
 where the earlier shutdown took 56.6 s.

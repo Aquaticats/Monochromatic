@@ -2158,3 +2158,23 @@ What such a release leaves out is a rule of its own,
 older than this one,
 in `package/crate-release/cli/README.md`,
 "What an alpha release leaves out".
+
+## A README shows its program
+
+On 2026-12-26 the owner asked about the system monitor:
+"why don't I see gh releases (workflow) and screenshots in this package's readme?"
+The program had a release and a workflow,
+and pictures lay in its design folder,
+but no rule asked for them where a visitor looks first.
+The owner accepted the rule `SHW` for that in the question tool on 2026-12-27,
+where it spoke of programs with a window only,
+and widened it the same hour:
+"On "pictures" - .cast,
+raster pic,
+vector pic,
+and so on,
+all count,
+depending on the type of the program."
+So a program for the terminal shows a recording of itself.
+Light and dark both,
+because GitHub shows a page in the visitor's own colours.

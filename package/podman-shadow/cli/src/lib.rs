@@ -1,0 +1,64 @@
+//! What:
+//! The `podman-shadow` crate root:
+//! every part of the program that sits in front of `podman`.
+//! Why:
+//! Keeping the work in a library lets unit tests call each decision without starting a process.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export * from './cli.ts';
+//! // ...one line per module...
+//! ```
+
+/// What:
+/// `compile_error!` on any system other than Linux stops the build loudly.
+/// Why:
+/// The faults this shadow repairs are Podman's on Linux,
+/// read from `/proc`;
+/// another system would compile against files that are not there.
+#[cfg(not(target_os = "linux"))]
+compile_error!("podman-shadow supports Linux only; other systems are a later change");
+
+/// Runs one program requested by a quirk under a deadline and keeps its answer.
+pub mod bounded_program;
+/// The build stand-in decision and where its global option goes.
+pub mod build_stand_in;
+/// The command-line grammar under the name `podman-shadow`.
+pub mod cli;
+/// The fixed names,
+/// variables and status numbers.
+pub mod constants;
+/// Replaces this process with the real podman.
+pub mod execute;
+/// The loop guard that keeps a launcher from starting this shadow forever.
+pub mod guard;
+/// The identity every shadow carries,
+/// and the launcher records that lead to one.
+pub mod identity;
+/// Says when Podman's pause process cannot see the working folder of a build or a start.
+pub mod invisible_folder;
+/// Decides when to add `--http-proxy=false` and reads Podman's proxy configuration.
+pub mod local_proxy;
+/// Finds the real podman on PATH and passes over shadows.
+pub mod lookup;
+/// Puts back a running container's missing conmon pid file.
+pub mod lost_conmon_pid;
+/// Reads Linux mountinfo lines and compares mounts between two namespaces.
+pub mod mountinfo;
+/// The option table of Podman 6.2.1 this shadow reads.
+pub mod options;
+/// Reads the options of `run`,
+/// `create` and `build`.
+pub mod podman_option_scans;
+/// Reads the words of a podman call up to its command.
+pub mod podman_words;
+/// The shadow mode that applies the quirks and starts podman.
+pub mod shim;
+/// Refuses account-wide system commands for an agent while a container runs.
+pub mod system_commands;
+/// This account's runtime folders and the agent variables.
+pub mod this_account;
+
+/// The unit tests of the loop guard.
+#[cfg(test)]
+mod guard_tests;

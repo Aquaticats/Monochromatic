@@ -1450,14 +1450,23 @@ await describe({
           fn: async () => {
             const packages = Object.keys(RUST_UBUNTU_PACKAGES,).join(' ',);
             const total = 3;
-            const legs = Array.from({ length: total, }, function legAt(_value: unknown, at: number,) {
-              return systemLibrariesFor({
-                packages: closureShardFoldersOf({ packages, shard: { index: at + 1, total, }, },),
-              },);
+            // How many packages a leg gets follows the measured times, so the test asks what each library is there for.
+            const legFolders = Array.from({ length: total, }, function foldersAt(_value: unknown, at: number,) {
+              return closureShardFoldersOf({ packages, shard: { index: at + 1, total, }, },);
+            },);
+            const legs = legFolders.map(function librariesOf(folders,) {
+              return systemLibrariesFor({ packages: folders, },);
             },);
             const everything = systemLibrariesFor({ packages: Object.keys(RUST_UBUNTU_PACKAGES,), },);
             expect([...new Set(legs.flat(),),].toSorted(),).toStrictEqual([...everything,].toSorted(),);
-            for (const leg of legs) expect(leg.length,).toBeLessThan(everything.length,);
+            for (const [at, leg,] of legs.entries()) {
+              const needed = new Set((legFolders[at] ?? []).flatMap(function needsOf(folder: string,) {
+                return RUST_UBUNTU_PACKAGES[folder] ?? [];
+              },),);
+              expect(leg.filter(function isNotNeeded(library: string,) {
+                return !needed.has(library,);
+              },),).toStrictEqual([],);
+            }
           },
         },),
         it({
