@@ -1246,7 +1246,8 @@ fn a_manager_that_does_not_answer_ends_the_discovery_at_its_deadline() {
 
 /// Contract boundary test (STB) for the launcher:
 /// arguments with the characters `systemd-run` reads as a grammar of its own
-/// (`$$`,
+/// (`$@`,
+/// `$$`,
 /// `${NAME}`,
 /// `%`,
 /// backslashes,
@@ -1264,6 +1265,8 @@ fn arguments_that_systemd_run_reads_as_a_grammar_reach_the_program_unchanged() {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
     let arguments: Vec<&[u8]> = vec![
         b"a$$b",
+        b"$$",
+        b"$@",
         b"${HOME}",
         b"$HOME",
         b"$",
