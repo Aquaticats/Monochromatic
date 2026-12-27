@@ -135,8 +135,7 @@ export const cases: Guard[] = [
     before: '    tail.lines.push_back(line);\n',
     after: '    let _mutant_drops = line;\n',
     failure: [
-      'the ended-server record lacks the server\'s last lines',
-      'was_ready=true\n'
+      'timed out waiting for the crash state to carry the server\'s last lines'
     ]
   },
   // The crash record is written at once instead of waiting for the end of the server's standard error.

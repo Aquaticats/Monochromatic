@@ -162,6 +162,8 @@ export {
   type ReachedTarget,
   type TargetAddress,
 } from './ci-push-checks-build-targets.ts';
+export { scriptGroupsOf, } from './package-test-kinds-given.ts';
+export { givenByBlock, } from './package-test-kinds-tasks.ts';
 export { pantsTargetAddressOf, } from './pants-task-invocation.ts';
 export {
   ownBuildsOf,

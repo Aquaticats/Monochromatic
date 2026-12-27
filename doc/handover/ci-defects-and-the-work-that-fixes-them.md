@@ -104,43 +104,48 @@ Being worked on:
   and no daily update has yet taken the plugin bundles GitHub built
   or renewed the five lists of measured times from the nightly run,
   which starts at 04:17 UTC.
-- **`main` passed every push check again at 04:27 on 2026-12-27** (run 52086901771).
-  One test is known to turn it red now and then:
-  `watch_does_not_copy_conflict_markers_and_names_the_source` of `file-enforcer/core-rust`,
-  because the watch really copies a source that is still being written;
-  `fix/file-enforcer-core-rust-a-source-is-read-once-its-writer-has-closed-it` mends the watch.
-- **The Rust tests and Clippy take two Namespace machines above ten expected minutes**
-  on `perf/monorepo-task-core-exec-two-namespace-machines-for-a-long-rust-job`:
-  1,215 seconds became 813 and 974 became 408 (run 52087038391).
-  Before it lands,
-  each machine has to answer for itself,
-  so that both keep their caches when a crate is red.
-- **Both product releases ship ARM64 Linux files that no test ran on.**
-  `feat/a-product-release-runs-its-tests-on-arm64-linux-too` gives their tests a second machine;
-  it lands only after a green dry run of both,
-  because the player's next alpha starts by itself.
+- **`main` passed every push check last at 04:27 on 2026-12-27** (run 52086901771).
+  Run 52116756598 (13:37 UTC) took 17.5 minutes,
+  run 52107348207 before it 57.
+  Red after the mends of that day,
+  each with a session that has it:
+  the Hyper-V tests of `mvm`,
+  which take several times as long since the merges between 05:18 and 06:41 of that day
+  (`perf/mvm-cli-the-hyper-v-commands-are-as-quick-as-before`),
+  `automatic_cleaning_in_a_real_manager` of `podman-shadow`,
+  the speed test of `putting-a-hook-into-every-shell/core-rust`,
+  and the owner's new lint rules.
+- **The Rust tests and Clippy take two Namespace machines above ten expected minutes** since 2026-12-27T08:26-05:00.
+  What is open:
+  the time of the first long run of `main` against the 813 and 408 seconds measured in run 52087038391.
+- **Both product releases test on ARM64 Linux too** since 2026-12-27T09:09-05:00.
+  One desktop test of the player is red there and is itself at fault;
+  the player's session mends it before the next release that is no alpha
+  (`fix/music-player-the-film-stretch-test-decides-by-state`).
 - **The guard inspections of the source navigator run at night** since 2026-12-27T05:47-05:00,
   for the cases whose code or test changed.
-  The first nightly run (52099269565) goes over all 580 cases.
-  Its first leg judged 139 of them:
-  118 passed,
-  17 have a test that is red with the safeguard in place,
-  and four name a test that fits several.
-  Those are to be mended when all legs have ended,
-  and issue 1023 gets the answer.
-  The Rust tests of a push started them too,
-  without a container and all red (run 52099016973);
-  `fix/monorepo-task-core-exec-the-rust-tests-leave-the-guard-inspections-to-the-night` ends that.
-- **The nightly run takes nearly all of GitHub's machines**:
-  19 of 20 on 2026-12-27,
-  while branch checks and releases waited.
-  `perf/push-checks-the-nightly-run-leaves-machines-to-who-waits` bounds it to 12.
-- **`package/agent-wall/cli` lacks what the checks of its kind need**
-  (run 52099016973):
-  `fix/agent-wall-cli-its-type-check-follows-the-repository` brings its type check,
-  Clippy and format targets,
-  `fix/monorepo-task-core-exec-a-build-file-with-a-variable-is-read` reads its `BUILD` file,
-  and its speed test is open.
+  The first nightly run (52099269565) went over all 580 cases in 40 to 72 minutes a leg and found 53 red.
+  Their mends are on `main` since 2026-12-27T09:41-05:00:
+  the script counted a test twice that starts itself again (33 cases),
+  the scripts did not build a server their window tests start (17),
+  two texts were old,
+  and one safeguard had no test that noticed its absence.
+  What is open:
+  the nightly run of 2026-12-28 has to pass them,
+  then issue 1023 gets its answer.
+- **The nightly run holds at most 12 of GitHub's 20 machines** since 2026-12-27T09:31-05:00;
+  before that it held 19 while branch checks and releases waited.
+  What is open:
+  the peak and the length of its first run,
+  on 2026-12-28 at about 11:07 UTC.
+  The simulation says 12 machines and 200 minutes.
+- **`package/agent-wall/cli` lacks a speed test.**
+  Its type check,
+  Clippy,
+  format and the bounds of its containers and release jobs are on `main` since 2026-12-27T09:49-05:00.
+  The speed test waits for three writers of another session that split its files.
+  A Codex session of the owner writes the package,
+  and messages do not reach it.
 ## Main is red and does not say why
 
 - **Two container tests have no measured time**:
@@ -199,15 +204,15 @@ On 2026-12-27 the package test kinds check judged 285 packages and found none mi
   and nobody has followed each through a run.
   Written one package at a time.
 - **`no-arrow-function` reads a file again for arrow functions inside each other.**
-  Three rules like it were mended since 2026-12-25;
-  this one is known and held by its test,
-  and is to be rewritten to one pass.
+  Its test holds the known behavior.
+  Decided by Claude on 2026-12-27:
+  not rewritten,
+  because no file here nests them deep enough to cost time.
 - **Nested phrases of `i18n-compose/core` take the square of their depth**,
   because the joined text is copied whole at each level to read its last character.
-  Its test of 2026-12-25 measures a depth no page reaches
-  and holds the known behavior,
-  so it says when that changes;
-  the next step is to join each level without copying the text below it.
+  Its test measures a depth no page reaches and says when that changes.
+  Decided by Claude on 2026-12-27:
+  not rewritten before a page needs it.
 - **`music-player/desktop-e2e` loads every session's code at each start**
   (about 15 times an empty Node program,
   by its test of 2026-12-25).

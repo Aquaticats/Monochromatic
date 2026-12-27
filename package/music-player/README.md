@@ -196,7 +196,7 @@ names the query and tells the reader what to try instead.
 The Track rows template is selected when Settings opens,
 and its editor,
 a preview from the open library and the list of insertable fields fill the second pane.
-Under Playback you can turn off **Auto-play on select**.
+Under Playback you can turn off **Auto-play on select** and set the app's own **Volume** slider.
 Under Appearance you can invert the theme or open **Text size** to adjust pane titles,
 group heading letters,
 folder names and track titles.
@@ -440,7 +440,7 @@ with the query in its headline.
 Settings shows a preview of each template.
 The list opens with the notice that the player reads Android's media library,
 with its **Learn more** action.
-Playback holds **Auto-play on select**,
+Playback holds **Auto-play on select** and the **Volume** slider,
 Appearance holds **Invert theme** and Memory holds **Memory for track levels**.
 The Memory row shows Automatic and its limit in MB,
 with minus,
@@ -752,7 +752,9 @@ Android reserves the second line so the controls stay in place as tracks change.
 Use the deck to play,
 pause,
 skip tracks or seek within a track.
-Use the system mixer for volume.
+Use the system mixer for the device's volume,
+or the **Volume** slider under Settings,
+Playback for the volume of the app itself.
 
 **Auto-play on select** is on by default.
 Click or tap a new track,
@@ -883,7 +885,12 @@ The tables of keys are in [`desktop-app/README.md`](desktop-app/README.md#keyboa
   The preview favours tracks inside folders.
   If all files sit at the library root,
   the Folder field reads **None for this track**.
-- **Playback** controls [whether choosing a track starts it](#playback).
+- **Playback** controls [whether choosing a track starts it](#playback)
+  and holds **Volume**,
+  a slider for the volume of the app itself from 0% to 100% (D194).
+  A change is heard while the slider moves,
+  and at 0% the app is silent and plays on.
+  The setting stays on this device.
 - **Appearance** holds **Invert theme** on both platforms.
   On desktop,
   open **Text size** to change pane titles,
@@ -983,7 +990,9 @@ It measures other tracks in a background sweep.
 For a selected track,
 the desktop normally samples long audio and scans short audio in full.
 If Symphonia cannot play HE-AAC in MP4,
-the desktop can use [an installed FFmpeg](desktop-app/README.md#play-an-he-aac-file).
+or refuses a listed Matroska or WebM file for an element no player needs,
+the desktop can use
+[an installed FFmpeg](desktop-app/README.md#play-an-he-aac-file-or-a-file-symphonia-refuses-without-good-reason).
 That decoder streams the track once to measure its peak and leaves the original file unchanged.
 Linux remembers accepted "Cannot play a file" notifications across restarts
 until the file changes or decodes successfully.
@@ -1223,8 +1232,7 @@ Install the runtime packages as root,
 then extract the archive and run `bin/music-player`:
 
 ```sh
-apk add fontconfig font-dejavu pipewire-libs libgcc wayland-libs-client wayland-libs-egl libxkbcommon \
-  mesa-egl mesa-gles mesa-dri-gallium alsa-lib
+apk add fontconfig font-dejavu pipewire-libs libgcc wayland-libs-client wayland-libs-egl libxkbcommon mesa-egl mesa-gles mesa-dri-gallium alsa-lib
 ```
 
 `INSTALL.txt` inside the archive shows the runtime directory a plain Alpine install lacks and how to add a menu entry.
@@ -1331,7 +1339,7 @@ pants --no-pantsd export-codegen //:prepare.android
 
 # Install a separate debug copy on a development device or emulator.
 # Pants's generated target receives only the variables it declares, so set the suffix in the target's declared environment.
-ORG_GRADLE_PROJECT_debugApplicationIdSuffix=.duck pants --no-pantsd export-codegen //package/music-player/android-app:install
+env ORG_GRADLE_PROJECT_debugApplicationIdSuffix=.duck pants --no-pantsd export-codegen //package/music-player/android-app:install
 
 # Run pure Kotlin unit tests.
 pants --no-pantsd export-codegen //package/music-player/android-app:test.unit
@@ -1614,6 +1622,9 @@ from `symbols/web/<name>/materialsymbolsoutlined/<name>_24px.svg` at commit `49d
   for the Auto-play on select row,
   and `check` and `close`,
   for the marks in the switch thumb.
+- `volume_up` and `volume_off`,
+  for the Volume row of both apps,
+  the second at 0%.
 - `memory`,
   for the Memory for track levels row of both apps.
 - `license`,

@@ -640,6 +640,8 @@ await describe({
                 folder: need.folder,
                 needs: [need,],
               },)) {
+                // An image or a file a crate needs stands in no `BUILD` file.
+                if (step.kind !== 'task') continue;
                 /**
                  The task's folder and target name.
                  */

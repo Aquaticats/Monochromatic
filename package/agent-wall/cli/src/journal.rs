@@ -9,13 +9,28 @@ mod reader;
 mod tests;
 
 use std::collections::HashMap;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{
+    SystemTime,
+    UNIX_EPOCH,
+};
 
-use anyhow::{Context, Result, bail, ensure};
-use rusqlite::{Connection, OptionalExtension, params};
+use anyhow::{
+    Context,
+    Result,
+    bail,
+    ensure,
+};
+use rusqlite::{
+    Connection,
+    OptionalExtension,
+    params,
+};
 use serde_json::Value;
 
-use reader::{Follower, Query};
+use reader::{
+    Follower,
+    Query,
+};
 
 // syslog priorities run from the most to the least urgent.
 const LEVELS: &[&str] = &[
@@ -82,7 +97,10 @@ impl Unit {
         return format!("{flag}={}", self.name);
     }
 
-    fn matches(&self, row: &Value) -> bool {
+    fn matches(
+        &self,
+        row: &Value,
+    ) -> bool {
         let key = if self.user {
             "_SYSTEMD_USER_UNIT"
         } else {
@@ -104,14 +122,22 @@ struct Source {
 }
 
 impl Source {
-    fn routing(&self, time: i64, live_since: i64) -> &[String] {
+    fn routing(
+        &self,
+        time: i64,
+        live_since: i64,
+    ) -> &[String] {
         if time < live_since {
             return &[];
         }
         return &self.targets;
     }
 
-    fn resume(&self, db: &Connection, result: &[Value]) -> Result<Query> {
+    fn resume(
+        &self,
+        db: &Connection,
+        result: &[Value],
+    ) -> Result<Query> {
         let found = result
             .first()
             .and_then(|row| return row["__CURSOR"].as_str());
@@ -156,7 +182,10 @@ fn sources(db: &Connection) -> Result<Vec<Source>> {
     return Ok(found);
 }
 
-fn resolve(db: &Connection, selector: &str) -> Result<Source> {
+fn resolve(
+    db: &Connection,
+    selector: &str,
+) -> Result<Source> {
     let exact = selector.starts_with("--");
     let mut matches = sources(db)?.into_iter().filter(|source| {
         return if exact {
@@ -217,7 +246,10 @@ fn selection(args: &[String]) -> Result<(Unit, usize)> {
     return Ok((Unit::parse(name)?, priority));
 }
 
-pub fn command(db: &mut Connection, args: &[String]) -> Result<String> {
+pub fn command(
+    db: &mut Connection,
+    args: &[String],
+) -> Result<String> {
     return match args {
         [] => status(db),
         [verb] if verb == "status" => status(db),
@@ -291,7 +323,12 @@ fn severity(row: &Value) -> Result<usize> {
         .context("journalctl returned an unknown priority");
 }
 
-fn save(db: &mut Connection, source: &Source, live_since: i64, batch: &[Value]) -> Result<()> {
+fn save(
+    db: &mut Connection,
+    source: &Source,
+    live_since: i64,
+    batch: &[Value],
+) -> Result<()> {
     let tx = db.transaction()?;
     for row in batch {
         if !source.unit.matches(row) {
@@ -346,7 +383,10 @@ pub struct Journal {
 }
 
 impl Journal {
-    pub fn tick(&mut self, db: &mut Connection) -> Result<()> {
+    pub fn tick(
+        &mut self,
+        db: &mut Connection,
+    ) -> Result<()> {
         let current = sources(db)?;
         self.active
             .retain(|id, _| return current.iter().any(|source| return source.id == *id));
@@ -374,7 +414,11 @@ impl Journal {
         return Ok(());
     }
 
-    fn advance(&mut self, db: &mut Connection, source: &Source) -> Result<()> {
+    fn advance(
+        &mut self,
+        db: &mut Connection,
+        source: &Source,
+    ) -> Result<()> {
         let Some(follower) = self.active.get_mut(&source.id) else {
             let query = if source.cursor.is_some() {
                 Query::Check

@@ -12,7 +12,8 @@
 /// What:
 /// Which shell a line belongs to:
 /// bash,
-/// zsh or fish.
+/// zsh,
+/// fish or pwsh.
 /// Why:
 /// The value after `=` is quoted by the rules of the shell it was typed in.
 ///
@@ -44,6 +45,17 @@ pub fn parse_assignment(
     shell: Shell,
     raw: &str,
 ) -> Option<(String, String)> {
+    // PowerShell puts an `env` argument for one variable in quotes,
+    // so the word is read before its `=` is looked for.
+    if shell == Shell::Pwsh {
+        let decoded: String = decode_shell_word(shell, raw);
+        let equals: usize = decoded.find('=')?;
+        let name: &str = &decoded[..equals];
+        if !is_variable_name(name) {
+            return None;
+        }
+        return Some((name.to_string(), decoded[equals + 1..].to_string()));
+    }
     // What:
     // `find` gives the position of the first `=`.
     // The `?` ends this function with `None` when there is none.

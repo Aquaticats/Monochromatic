@@ -45,6 +45,44 @@ release variants.
 
 ## Songs opened from another app
 
+The player lists `.flac`,
+`.wav`,
+`.wave`,
+`.mp3`,
+`.ogg`,
+`.oga`,
+`.opus`,
+`.m4a`,
+`.m4b`,
+`.mp4`,
+`.webm`,
+`.mkv`,
+`.mka`,
+`.aac`,
+`.aiff`,
+`.aif` and `.aifc` files,
+in either letter case.
+A WebM,
+Matroska or MP4 file with a picture plays as sound:
+its first audio track plays,
+and a picture-only file is refused as having no audio track.
+An Ogg file joined from several streams (`cat a.ogg b.ogg > c.ogg`) plays only its first one
+([issue 7331](https://github.com/Aquaticats/Monochromatic/issues/7331)).
+The phone's own library (MediaStore) lists no films:
+that would need the permission to see videos and would put every camera video among the songs,
+so films are listed only from a chosen folder (D193).
+Seeking in a WebM or Matroska file retries from further back and opens the reader again before each retry after the first,
+because Symphonia 0.6.1's cue seek with a relative position lands late and keeps stale frames in its queue;
+see [Matroska cue seek](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md).
+On a 9,988,371,110-byte film on an imitated 2 MB/s drive with 20 ms per read,
+a jump to its middle took 451 reads,
+15,041,536 bytes and 16,882 ms until sound from the file,
+and 116 reads,
+15,204,352 bytes and 9,963 ms from the held file;
+opening the reader again cost 7 reads,
+17,285 bytes and 153 ms,
+while one `next_packet` drain cost nothing but leaves frames of a laced block behind.
+
 A file manager or another app can hand one song or several to the player
 ([D171](../design/decisions.md),
 [the plan](../design/plan-songs-opened-from-a-file-manager.md)):
@@ -263,6 +301,12 @@ and about two thirds of a second lie between its announcement and that.
   The playing track has the room first,
   the next track's file is opened only once the playing one is whole in memory,
   so a card holds no second open file while the first is read;
+  a file with a moving picture in its container gets at most a stretch of 6.5 seconds ahead of the place heard,
+  never more than the room (the largest measured slow-drive wait,
+  the desktop README's
+  `A folder being read for the first time`),
+  and the next film gets the same bound,
+  while a song with a still cover keeps the whole room;
   the next track takes the room the playing one leaves and is refused when memory is short,
   and a track being measured shares what remains;
   a track of a cloud app's folder is thereby downloaded one song early.
@@ -277,7 +321,7 @@ and about two thirds of a second lie between its announcement and that.
   and 4.6,
   4.6 and 5.6 ms with it,
   three runs each (medians 7.6 ms to 4.6 ms).
-- **Written by Claude:
+- This is **written by Claude:
   the estimate and the measuring take the held bytes:**
   a second open of the same unchanged file finds the playing or next held file by device,
   inode,
@@ -525,7 +569,7 @@ and already holds the hidden `.monochromatic-music-player` folder,
 or the opened folder itself;
 grants of other providers are never compared as paths,
 and the chosen folder is read from `LibraryRoot.rememberedRoot` rather than inferred from the grant list.
-**Written by Claude:**
+This is **written by Claude**:
 each read or append asks the provider for one detached descriptor and keeps it in the returned record-file handle until that handle drops,
 so one append of levels opens the file once and closes it once however many records it holds,
 and the shared logic keeps no handle for the folder's life.
@@ -1027,7 +1071,8 @@ locked for now,
 or unusable because an unlocked cache has no secret opening the bytes.
 `SessionStore.read` keeps the sealed selection bytes apart from the plain values,
 and `SessionStore.save` captures the values on the calling thread and returns at once;
-it keeps a stored sealed selection when the cache stayed locked or sealing failed.
+it keeps a stored sealed selection only when the cache stayed locked and the save names no track,
+while a track whose seal fails drops the older stored selection and saves its own place.
 A locked selection waits off the main thread in `SavedSessionResume.answerAsync`,
 which logs `play request waits for the cached selection to unlock`,
 and ends when the cache unlocks or when the keystore's final answer or shared retry schedule ends it.
@@ -1057,7 +1102,7 @@ Other keys and other start commands post nothing.
 so the library load finishes and `sessionRestored` flips even when the cache stays locked for the retry window or
 the keystore call never returns.
 When the selection is still locked at that moment,
-`SessionStore.save` keeps both the stored sealed selection and its saved position across saves.
+`SessionStore.save` keeps both the stored sealed selection and its saved position across saves that name no track.
 After unlock,
 the saved selection is restored paused at its saved second unless a newer choice or playback exists,
 which logs `library load restored the saved track after the cache unlocked` or
@@ -1265,6 +1310,47 @@ Turn it on to use the light palette while the system is dark and the dark palett
 The player remembers the switch in its session preferences and follows subsequent system changes.
 Text stays at the system size.
 
+## Volume in Settings
+
+The Playback group holds a **Volume** row below **Auto-play on select**.
+It shows the speaker in the group's pink circle,
+the title,
+the percentage as text,
+and a slider over the width of the text column.
+At **0%** the text reads **0%,
+silent** and the speaker is crossed out.
+The slider moves in whole percentages from 0 to 100 and starts at 100.
+A piece at each end counts as that end,
+0% or 100%:
+a quarter of a 48 dp touch target,
+and the way a finger moves on this device before a drag starts,
+because the handle stays that much behind the finger.
+Between the two pieces the percentages are even,
+so both ends are easy to reach and every percentage is reachable.
+The arrow keys move by one percentage and Page Up and Page Down by ten,
+counted in percentages and not in places on the bar,
+so they leave both ends as well.
+The change is heard while the slider moves through a ramp only long enough not to click,
+and the percentage is written to the session preferences under `app_volume_percent` when the drag ends.
+A kept value that is missing or unreadable counts as 100%,
+a value below zero counts as 100%,
+and a value over 100 counts as 100.
+The app's own factor is the third power of the fraction from the shared
+`truepeak_core::app_volume::gain_of_app_volume` function through `NativeBridge.nativeGainOfAppVolume`,
+and a message duck multiplies it;
+ending a duck returns to the app's volume.
+The engine applies the factor to every sample:
+100% leaves them bit for bit as without the slider,
+0% writes only zeros while the place and the track crossing go on,
+and a song's level and measurement are the same at every percentage.
+A play started without the app open,
+by a headset,
+notification or another app,
+reads the kept value before its first sample.
+Every target is at least 48 dp high;
+a vertical scroll of the page over the slider scrolls the page and leaves the volume alone;
+TalkBack reads it as a slider named **Volume** with its percentage.
+
 ## Memory for track levels in Settings
 
 A Memory group holds the **Memory for track levels** row.
@@ -1368,6 +1454,7 @@ Invert theme has a half-filled circle.
 The Settings rows carry the Material Symbols `queue_music`,
 `play_circle`,
 `autoplay`,
+`volume_up` for the Volume row and `volume_off` at 0%,
 `memory`,
 `license`,
 `shield`,
