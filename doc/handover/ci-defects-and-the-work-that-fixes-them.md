@@ -126,13 +126,8 @@ Being worked on:
     above its limit of 8,
     and its cause is not known;
     `fix/forbidden-strings-cli-the-long-line-speed-test-judges-the-scan-alone` looks for it;
-  - a test of `pi-shared/subagent-driver` ("starts a fast brief beside a slow one while the slow start is still going",
-    run 52069167487)
-    stops listening at the slow start's line,
-    which can come before the fast one's;
-    the Git session has it;
   - a test of `music-player/desktop-app` (`a_deleted_file_leaves_the_list_and_nothing_is_decoded`,
-    the same run)
+    run 52069167487)
     waits for the third of three songs alone before it counts what was measured;
     the player's session has it.
 
