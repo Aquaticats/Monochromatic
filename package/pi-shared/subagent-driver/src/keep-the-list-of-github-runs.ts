@@ -350,7 +350,7 @@ async function oneAsk(): Promise<void> {
         left: GithubRunEntry,
         right: GithubRunEntry,
       ) {
-        return left[0] - right[0];
+        return right[0] - left[0];
       },)
       .slice(
       0,
