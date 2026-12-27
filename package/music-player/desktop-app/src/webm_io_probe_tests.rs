@@ -46,6 +46,41 @@ fn path() -> PathBuf {
     return PathBuf::from(std::env::var("PROBE_PATH").expect("PROBE_PATH"));
 }
 
+fn hash_frames(
+    source: &mut Box<dyn Source>,
+    skip_frames: u64,
+    take_frames: u64,
+) -> u64 {
+    let channels = usize::from(source.spec().channels.max(1));
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut skipped: u64 = 0;
+    let mut taken: u64 = 0;
+    'chunks: while taken < take_frames {
+        let chunk = match source.next_chunk() {
+            Ok(chunk) if chunk.is_empty() => break,
+            Ok(chunk) => chunk,
+            Err(error) => panic!("decode after seek failed: {error}"),
+        };
+        let frames = (chunk.len() / channels) as u64;
+        let mut first_frame = 0_usize;
+        if skipped < skip_frames {
+            let drop_frames = (skip_frames - skipped).min(frames);
+            skipped += drop_frames;
+            first_frame = drop_frames as usize;
+        }
+        if first_frame >= frames as usize {
+            continue 'chunks;
+        }
+        let use_frames = (take_frames - taken).min(frames - first_frame as u64) as usize;
+        for sample in &chunk[first_frame * channels..(first_frame + use_frames) * channels] {
+            hash ^= u64::from(sample.to_bits());
+            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        taken += use_frames as u64;
+    }
+    return hash;
+}
+
 fn decode_seconds(
     source: &mut Box<dyn Source>,
     seconds: f64,
@@ -129,6 +164,40 @@ fn webm_io_probe() {
             decode_seconds(&mut source, 10.0);
             report("play_plain", before);
         }
+        "seek_check" => {
+            let p = path();
+            let mut first = crate::decode::open(&p).expect("open");
+            let duration = first.spec().duration_secs;
+            let middle = if duration.is_finite() && duration > 2.0 {
+                duration / 2.0
+            } else {
+                1.0
+            };
+            let rate = f64::from(first.spec().rate);
+            let channels = usize::from(first.spec().channels.max(1));
+            let target_frame = (middle * rate) as u64;
+            let take = rate as u64;
+            let before = rchar();
+            first.seek(middle).expect("seek first");
+            let hash_a = hash_frames(&mut first, 0, take);
+            let mut second = crate::decode::open(&p).expect("open second");
+            let (skip_b, label) = match std::env::var("PROBE_REPEAT_SECS") {
+                Ok(text) => {
+                    let repeat: f64 = text.parse().expect("repeat secs");
+                    let within = middle % repeat;
+                    (within, format!("repeat within={within}"))
+                }
+                Err(_) => (middle, "from start".to_owned()),
+            };
+            let hash_b = hash_frames(&mut second, (skip_b * rate) as u64, take);
+            report(
+                &format!(
+                    "seek_check middle={middle} frames_target={target_frame} channels={channels} {label} landed={} hash_a={hash_a:016x} hash_b={hash_b:016x}",
+                    hash_a == hash_b
+                ),
+                before,
+            );
+        }
         "seek_plain" => {
             let p = path();
             let before = rchar();
@@ -165,9 +234,11 @@ fn webm_io_probe() {
             decode_seconds(&mut source, 10.0);
             report(
                 &format!(
-                    "play_held immediate whole={} held={}",
+                    "play_held immediate whole={} held={} room={} full_room={}",
                     held.is_whole(),
-                    held.held_bytes()
+                    held.held_bytes(),
+                    held.room_bytes(),
+                    held.full_room_bytes()
                 ),
                 before,
             );
@@ -189,9 +260,11 @@ fn webm_io_probe() {
             }
             report(
                 &format!(
-                    "play_held settled whole={} held={}",
+                    "play_held settled whole={} held={} room={} full_room={}",
                     held.is_whole(),
-                    held.held_bytes()
+                    held.held_bytes(),
+                    held.room_bytes(),
+                    held.full_room_bytes()
                 ),
                 before,
             );
@@ -220,13 +293,19 @@ fn webm_io_probe() {
                 }
                 let next_file = player.held_file_of(&next);
                 eprintln!(
-                    "PROBE next whole={} held={}",
+                    "PROBE next whole={} held={} room={} full_room={}",
                     next_file
                         .as_ref()
                         .is_some_and(|file| return file.is_whole()),
                     next_file
                         .as_ref()
-                        .map_or(0, |file| return file.held_bytes())
+                        .map_or(0, |file| return file.held_bytes()),
+                    next_file
+                        .as_ref()
+                        .map_or(0, |file| return file.room_bytes()),
+                    next_file
+                        .as_ref()
+                        .map_or(0, |file| return file.full_room_bytes())
                 );
                 report("next_after_play_held", before_next);
             }

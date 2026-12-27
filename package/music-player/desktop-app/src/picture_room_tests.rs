@@ -4,9 +4,24 @@
 use crate::decode;
 use crate::read_ahead::ReadAhead;
 use crate::test_fixture::fixture;
-use monochromatic_file_read_ahead::PIECE_BYTES;
+use monochromatic_file_read_ahead::{
+    Drive,
+    HeldFile,
+    PIECE_BYTES,
+    Readiness,
+    Stamp,
+};
 use monochromatic_waiting_in_tests::wait_until;
-use std::time::Duration;
+use std::fs::File;
+use std::io::{
+    Read,
+    Seek,
+    SeekFrom,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// Opens the held file through the player's own path and decoder open.
 fn played_to_open(
@@ -81,4 +96,83 @@ fn a_song_with_a_cover_is_held_whole() {
     wait_until("the song with its cover is whole", || {
         return held.is_whole();
     });
+}
+
+/// A drive that serves at 2 MB/s and takes 20 ms for each read.
+struct SlowDrive {
+    file: File,
+    stamp: Stamp,
+    per_read: Duration,
+    byte_nanos: u128,
+}
+
+impl Drive for SlowDrive {
+    fn stamp(&mut self) -> std::io::Result<Stamp> {
+        return Ok(self.stamp);
+    }
+
+    fn read_at(
+        &mut self,
+        offset: u64,
+        into: &mut [u8],
+    ) -> std::io::Result<usize> {
+        let bytes = into.len();
+        let nanos = self.per_read.as_nanos() + bytes as u128 * self.byte_nanos;
+        std::thread::sleep(Duration::from_nanos(nanos as u64));
+        self.file.seek(SeekFrom::Start(offset))?;
+        let mut filled = 0;
+        while filled < bytes {
+            let got = self.file.read(&mut into[filled..])?;
+            if got == 0 {
+                break;
+            }
+            filled += got;
+        }
+        return Ok(filled);
+    }
+}
+
+/// A film on a 2 MB/s drive with 20 ms per read plays past its 6.5 s stretch without a gap.
+#[test]
+fn a_film_on_a_slow_drive_plays_without_a_gap() {
+    let path = fixture("stretch.webm");
+    let file = File::open(&path).expect("the film opens");
+    let stamp = Stamp::of(&file.metadata().expect("the film's metadata"));
+    let drive = SlowDrive {
+        file,
+        stamp,
+        per_read: Duration::from_millis(20),
+        byte_nanos: 500,
+    };
+    let full_room = 16 * PIECE_BYTES;
+    let held = HeldFile::start(
+        Box::new(move || return Ok(Box::new(drive) as Box<dyn Drive>)),
+        3 * PIECE_BYTES,
+        Box::new(|| return Box::new(())),
+    );
+    held.set_full_room_bytes(full_room);
+    let mut source = decode::open_heard(&path, held.clone()).expect("the film opens");
+    let spec = source.spec();
+    let rate = f64::from(spec.rate);
+    let channels = usize::from(spec.channels.max(1));
+    let start = Instant::now();
+    let mut frames = 0_u64;
+    let played = |frames: u64| return Duration::from_secs_f64(frames as f64 / rate);
+    while played(frames) < Duration::from_secs(8) {
+        assert_eq!(
+            source.readiness(),
+            Readiness::Ready,
+            "the film waits for the drive after {:?}",
+            start.elapsed()
+        );
+        let chunk = source.next_chunk().expect("sound of the film");
+        assert!(!chunk.is_empty(), "the film ended early");
+        frames += (chunk.len() / channels) as u64;
+        let target = played(frames);
+        if let Some(wait) = target.checked_sub(start.elapsed()) {
+            std::thread::sleep(wait);
+        }
+    }
+    assert!(!held.is_whole(), "the film stays bounded while it plays");
+    assert!(held.held_bytes() <= held.room_bytes());
 }
