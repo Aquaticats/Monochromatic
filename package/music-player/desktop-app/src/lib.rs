@@ -1633,5 +1633,3 @@ pub mod windows_version_resource;
 #[cfg(test)]
 #[path = "picture_room_tests.rs"]
 mod picture_room_tests;
-
-#[cfg(test)]
