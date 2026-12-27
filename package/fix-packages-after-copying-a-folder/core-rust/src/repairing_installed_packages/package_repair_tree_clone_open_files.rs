@@ -38,7 +38,55 @@ const SHARE_OF_THE_SOFT_LIMIT: u64 = 2;
 /// Why:
 ///  A process whose hard limit was raised at the service's start has a limit far above what clones need,
 ///  and the bound states what this work may hold together apart from that limit.
+///  A probe on a rented machine on 2026-12-27 (commits `4465a189110` and `79d9f7fc5eb`)
+///  cloned a 5,000-file tree with four clones at once and sampled `/proc/self/fd`:
+/// the peak was 15 open files,
+///  so 256 leaves room for several times the clones a service runs while keeping the rest of the process's descriptors
+///  for its sockets,
+/// background sync records and commits.
 pub const MOST_OPEN_FILES_HELD_BY_CLONES: usize = 256;
+
+/// How long a copy or a filling that met the process out of open files waits and tries again before its error goes up.
+/// Why:
+///  Another filling,
+/// a commit or a background sync closes its files within moments;
+///  the bound keeps the wait from ending without end.
+pub const WAIT_FOR_OPEN_FILES: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// The first pause between two tries after an open met the open-file limit.
+pub const FIRST_OPEN_FILE_PAUSE: std::time::Duration = std::time::Duration::from_millis(100);
+
+/// The longest pause between two tries after an open met the open-file limit;
+/// the pauses double until they reach it.
+pub const LONGEST_OPEN_FILE_PAUSE: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// What:
+///  Wait one growing pause before another try of an open that met the open-file limit,
+///  and answer whether the wait bound still has room for another try.
+/// Why:
+///  A copy that met `EMFILE` closes its first file and gives its room back,
+///  then waits here before it takes the room and opens both files again;
+///  the same growing pauses bound the wait of a filling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitBeforeAnotherOpenFileTry(waited, pause, total, longest) { if (waited >= total) return false; const thisPause = Math.min(pause, total - waited); sleep(thisPause); return { waited: waited + thisPause, pause: Math.min(pause * 2, longest), more: true }; }
+/// ```
+pub fn wait_before_another_open_file_try(
+    waited: &mut std::time::Duration,
+    pause: &mut std::time::Duration,
+    total: std::time::Duration,
+    longest: std::time::Duration,
+) -> bool {
+    if *waited >= total {
+        return false;
+    }
+    let this: std::time::Duration = (*pause).min(total - *waited);
+    std::thread::sleep(this);
+    *waited += this;
+    *pause = (*pause * 2).min(longest);
+    return true;
+}
 
 /// The descriptors every clone of this process holds together now.
 static HELD: Mutex<usize> = Mutex::new(0);

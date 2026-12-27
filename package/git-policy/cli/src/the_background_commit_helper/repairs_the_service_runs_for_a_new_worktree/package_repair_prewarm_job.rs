@@ -68,8 +68,14 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
     Filled,
     fill_one_with_stats,
 };
-/// Import the test for an out-of-open-files error in the words a filling failed with.
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_open_files::said_out_of_open_files;
+/// Import the test for an out-of-open-files error in the words a filling failed with,
+/// and the bound and pauses its wait takes.
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_open_files::{
+    FIRST_OPEN_FILE_PAUSE,
+    LONGEST_OPEN_FILE_PAUSE,
+    WAIT_FOR_OPEN_FILES,
+    said_out_of_open_files,
+};
 /// Import what one refusal of a worktree's registration settles this item as.
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job_worktree_proof::verdict_for_a_refusal;
 /// Import what the process offers a filling.
@@ -96,16 +102,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// How long a filling that met the process out of open files waits and tries again before its record stays pending.
-/// Why:
-///  Another filling,
-/// a commit or a background sync closes its files within moments;
-///  the bound keeps the filling from waiting without end.
-const WAIT_FOR_OPEN_FILES: std::time::Duration = std::time::Duration::from_secs(30);
-
-/// The longest pause between two tries of a filling that met the open-file limit.
-const WAIT_FOR_OPEN_FILES_PAUSE_CEILING: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// The program the filling resolves,
 /// as the repair does.
@@ -324,14 +320,14 @@ pub(crate) async fn prewarm_awaiting_with(
         let mut outcome: Result<(Filled, monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::FillingStats), String> =
             fill_one_with_stats(&fill, entry).await;
         let mut waited: std::time::Duration = std::time::Duration::ZERO;
-        let mut pause: std::time::Duration = std::time::Duration::from_millis(100);
+        let mut pause: std::time::Duration = FIRST_OPEN_FILE_PAUSE;
         while let Err(reason) = &outcome
             && said_out_of_open_files(reason.as_str())
             && waited < WAIT_FOR_OPEN_FILES
         {
             tokio::time::sleep(pause).await;
             waited += pause;
-            pause = (pause * 2).min(WAIT_FOR_OPEN_FILES_PAUSE_CEILING);
+            pause = (pause * 2).min(LONGEST_OPEN_FILE_PAUSE);
             outcome = fill_one_with_stats(&fill, entry).await;
         }
         match outcome {
