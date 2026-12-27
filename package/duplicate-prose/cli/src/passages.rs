@@ -165,7 +165,7 @@ enum Frame {
 ///   | Options.ENABLE_TASKLISTS | Options.ENABLE_FOOTNOTES
 ///   | Options.ENABLE_YAML_STYLE_METADATA_BLOCKS | Options.ENABLE_PLUSES_DELIMITED_METADATA_BLOCKS;
 /// ```
-fn parser_options() -> Options {
+pub(crate) fn parser_options() -> Options {
     // `|` combines the bit flags into one option set.
     return Options::ENABLE_GFM
         | Options::ENABLE_TABLES
@@ -214,7 +214,7 @@ fn tag_is_ignored(tag: &Tag<'_>) -> bool {
 /// ```ts
 /// function lineStartsOf(source: string): number[]
 /// ```
-fn line_starts_of(source: &str) -> Vec<usize> {
+pub(crate) fn line_starts_of(source: &str) -> Vec<usize> {
     // Starting at byte 0 makes line 1 exist even for an empty file.
     let mut starts: Vec<usize> = vec![0];
     // `bytes().enumerate()` gives each byte with its offset.
@@ -238,7 +238,7 @@ fn line_starts_of(source: &str) -> Vec<usize> {
 /// ```ts
 /// function lineNumberAt(starts: number[], offset: number): number
 /// ```
-fn line_number_at(
+pub(crate) fn line_number_at(
     starts: &[usize],
     offset: usize,
 ) -> usize {
@@ -258,7 +258,7 @@ fn line_number_at(
 ///   return raw.split(/\s+/).filter((word) => word.length > 0).join(' ');
 /// }
 /// ```
-fn normalized_text(raw: &str) -> String {
+pub(crate) fn normalized_text(raw: &str) -> String {
     // `split_whitespace` yields every non-whitespace word and drops empty pieces.
     let words: Vec<&str> = raw.split_whitespace().collect();
     // `join` puts one space between the words.
@@ -273,17 +273,18 @@ fn normalized_text(raw: &str) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function finishPassage(passage: OpenPassage, source: string, starts: number[]): Passage | undefined
+/// function finishPassage(passage: OpenPassage, source: string, starts: number[], minimumWords: number): Passage | undefined
 /// ```
 fn finish_passage(
     passage: OpenPassage,
     source: &str,
     starts: &[usize],
+    minimum_words: usize,
 ) -> Option<Passage> {
     let text: String = without_addresses(normalized_text(passage.text.as_str()).as_str());
     // `split_whitespace().count()` counts the words of the already normalized text.
     let word_count: usize = text.split_whitespace().count();
-    if text.is_empty() || word_count < MINIMUM_PASSAGE_WORDS {
+    if text.is_empty() || word_count < minimum_words {
         return None;
     }
     let start_line: usize = line_number_at(starts, passage.start_offset);
@@ -397,15 +398,47 @@ fn take_text_so_far(frames: &mut [Frame]) -> Option<OpenPassage> {
 }
 
 /// What:
-///     Extracts every passage of one Markdown document.
+///     Extracts every passage of one Markdown document that holds at least `MINIMUM_PASSAGE_WORDS` words.
 /// Why:
-///     The passage list and the later comparison both need the same paragraphs and list items in source order.
+///     The passage list and the later comparison both need the same paragraphs and list items in source order,
+///     and their filter keeps the owner's threshold of 40 words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function passagesOfMarkdown(source: string): Passage[]
+/// function passagesOfMarkdown(source: string): Passage[] {
+///   return passagesOfMarkdownWithMinimumWords(source, MINIMUM_PASSAGE_WORDS);
+/// }
 /// ```
 pub fn passages_of_markdown(source: &str) -> Vec<Passage> {
+    // What:     `passages_of_markdown_with_minimum_words` is the sibling extractor that takes the minimum as a parameter.
+    // Why:      Calling it with the named default keeps this caller's behavior unchanged while places can ask for 12 words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return passagesOfMarkdownWithMinimumWords(source, MINIMUM_PASSAGE_WORDS);
+    // ```
+    return passages_of_markdown_with_minimum_words(source, MINIMUM_PASSAGE_WORDS);
+}
+
+/// What:
+///     Extracts every passage of one Markdown document that holds at least `minimum_words` words.
+///     `minimum_words` is a `usize`,
+///     the pointer-sized unsigned integer,
+///     the sibling of `u32` and `u64`,
+///     and it matches the count returned by `split_whitespace().count()`.
+/// Why:
+///     Places need paragraphs from 12 words up,
+///     while the existing passage list keeps the 40-word default;
+///     one body serves both callers so their extraction rules cannot drift apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function passagesOfMarkdownWithMinimumWords(source: string, minimumWords: number): Passage[]
+/// ```
+pub fn passages_of_markdown_with_minimum_words(
+    source: &str,
+    minimum_words: usize,
+) -> Vec<Passage> {
     let starts: Vec<usize> = line_starts_of(source);
     // `Vec::new()` makes an empty growable list of passages paired with their source start offsets.
     let mut found: Vec<(usize, Passage)> = Vec::new();
@@ -425,7 +458,9 @@ pub fn passages_of_markdown(source: &str) -> Vec<Passage> {
                     && let Some(earlier) = take_text_so_far(frames.as_mut_slice())
                 {
                     let start_offset: usize = earlier.start_offset;
-                    if let Some(finished) = finish_passage(earlier, source, starts.as_slice()) {
+                    if let Some(finished) =
+                        finish_passage(earlier, source, starts.as_slice(), minimum_words)
+                    {
                         found.push((start_offset, finished));
                     }
                 }
@@ -476,7 +511,9 @@ pub fn passages_of_markdown(source: &str) -> Vec<Passage> {
                 {
                     // A parent list item ends after its nested items, so keep its start offset to restore source order.
                     let start_offset: usize = passage.start_offset;
-                    if let Some(finished) = finish_passage(passage, source, starts.as_slice()) {
+                    if let Some(finished) =
+                        finish_passage(passage, source, starts.as_slice(), minimum_words)
+                    {
                         found.push((start_offset, finished));
                     }
                 }

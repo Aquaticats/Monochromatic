@@ -1,8 +1,7 @@
 //! What:
 //!     The named settings of the `report` command:
-//!     the rerank score a pair must reach,
 //!     the small folder-distance bonus,
-//!     the readable passage length,
+//!     the readable place length,
 //!     the identifier width and the dismissal file name.
 //! Why:
 //!     The accepted plan,
@@ -12,21 +11,8 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // reportSettings.ts
-//! export const REPORT_THRESHOLD = 0.72;
+//! export const FOLDER_DISTANCE_BONUS = 0.001;
 //! ```
-
-/// What:
-///     The averaged `rerank-2.5` score from which a pair is reported.
-/// Why:
-///     The accepted plan's "Which score decides" section says
-///     the report on everything shows pairs from 0.72 up,
-///     and `--from` changes this one setting for a single run.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const REPORT_THRESHOLD = 0.72;
-/// ```
-pub const REPORT_THRESHOLD: f64 = 0.72;
 
 /// What:
 ///     The score added for each folder step between two files of a group.
@@ -41,10 +27,10 @@ pub const REPORT_THRESHOLD: f64 = 0.72;
 pub const FOLDER_DISTANCE_BONUS: f64 = 0.001;
 
 /// What:
-///     The most characters of one passage that the plain-text report shows.
+///     The most characters of one place that the plain-text report shows.
 /// Why:
 ///     The brief suggests showing 300 characters for a person,
-///     long enough to know the passage and short enough to read a line at a time;
+///     long enough to know the place and short enough to read a line at a time;
 ///     `--json` keeps the whole text.
 ///
 /// In TS you'd write (pseudocode):
