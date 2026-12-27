@@ -1,0 +1,216 @@
+//! The words and number formats the apps already use,
+//! written once for this package.
+
+/// Import the audio codec id type used to name codecs.
+use symphonia::core::codecs::audio::AudioCodecId;
+/// Import the audio codec ids the players already know.
+use symphonia::core::codecs::audio::well_known::{
+    CODEC_ID_AAC,
+    CODEC_ID_AC3,
+    CODEC_ID_ALAC,
+    CODEC_ID_EAC3,
+    CODEC_ID_FLAC,
+    CODEC_ID_MP1,
+    CODEC_ID_MP2,
+    CODEC_ID_MP3,
+    CODEC_ID_OPUS,
+    CODEC_ID_VORBIS,
+    CODEC_ID_WMA,
+};
+/// Import the raw tag value type this module turns into display text.
+use symphonia::core::meta::RawValue;
+
+/// Bytes in a kibibyte,
+/// the step of the app's size words.
+const KIB: f64 = 1024.0;
+/// Milliseconds in a second,
+/// for the average bit rate.
+const MILLIS_PER_SECOND: f64 = 1000.0;
+/// Bits in a byte.
+const BITS_PER_BYTE: f64 = 8.0;
+
+/// Writes a byte count with one decimal in KB,
+/// MB or GB,
+/// as both apps do today.
+pub(crate) fn human_size(bytes: u64) -> String {
+    let value = bytes as f64;
+    if value >= KIB * KIB * KIB {
+        return format!("{:.1} GB", value / (KIB * KIB * KIB));
+    }
+    if value >= KIB * KIB {
+        return format!("{:.1} MB", value / (KIB * KIB));
+    }
+    return format!("{:.1} KB", value / KIB);
+}
+
+/// Writes seconds as m:ss,
+/// as the desktop app's format_time does today.
+pub(crate) fn format_time(secs: f64) -> String {
+    let whole = if secs > 0.0 { secs as u64 } else { 0 };
+    return format!("{}:{:02}", whole / 60, whole % 60);
+}
+
+/// Writes the average bit rate in kbit/s from bytes and seconds.
+pub(crate) fn average_bit_rate(bytes: u64, seconds: f64) -> Option<String> {
+    if !seconds.is_finite() || seconds <= 0.0 {
+        return None;
+    }
+    let bits = bytes as f64 * BITS_PER_BYTE;
+    let rate = (bits / seconds / MILLIS_PER_SECOND).round();
+    if !rate.is_finite() || rate < 0.0 {
+        return None;
+    }
+    return Some(format!("{rate:.0} kbit/s"));
+}
+
+/// Writes the channel count with a word for one and for two.
+pub(crate) fn channels_text(channels: usize) -> String {
+    return match channels {
+        1 => "1 (mono)".to_string(),
+        2 => "2 (stereo)".to_string(),
+        other => other.to_string(),
+    };
+}
+
+/// Keeps line breaks and drops every other control character from text shown in a dialog.
+pub(crate) fn clean_text(text: &str) -> String {
+    let mut cleaned = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == '\r' {
+            if chars.peek() == Some(&'\n') {
+                chars.next();
+            }
+            cleaned.push('\n');
+            continue;
+        }
+        if ch == '\n' || !ch.is_control() {
+            cleaned.push(ch);
+        }
+    }
+    return cleaned;
+}
+
+/// Turns a raw tag value into text;
+/// data that is no text says only how much of it there is.
+pub(crate) fn raw_value_text(value: &RawValue) -> String {
+    return match value {
+        RawValue::Binary(data) => return format!("{} bytes", data.len()),
+        RawValue::Boolean(flag) => return yes_or_no(*flag),
+        RawValue::Flag => return "Yes".to_string(),
+        RawValue::Float(number) => return clean_text(&format!("{number}")),
+        RawValue::SignedInt(number) => return number.to_string(),
+        RawValue::UnsignedInt(number) => return number.to_string(),
+        RawValue::String(text) => return clean_text(text),
+        RawValue::StringList(list) => {
+            let parts: Vec<String> = list
+                .iter()
+                .map(|item| clean_text(item))
+                .filter(|item| !item.is_empty())
+                .collect();
+            return parts.join("; ");
+        }
+        _ => return clean_text(&value.to_string()),
+    };
+}
+
+/// Writes a flag value as Yes or No.
+fn yes_or_no(value: bool) -> String {
+    if value {
+        return "Yes".to_string();
+    }
+    return "No".to_string();
+}
+
+/// Names a container and codec as people know them.
+pub(crate) fn format_display_name(container_short: &str, codec_name: Option<&str>) -> String {
+    let container = container_name(container_short);
+    return match container_short {
+        "wave" | "wav" => "WAV".to_string(),
+        "aiff" => "AIFF".to_string(),
+        "flac" => "FLAC".to_string(),
+        "mp1" => "MP1".to_string(),
+        "mp2" => "MP2".to_string(),
+        "mp3" => "MP3".to_string(),
+        "ogg" => match codec_name {
+            Some("Opus") => "Opus".to_string(),
+            Some("Vorbis") => "Vorbis".to_string(),
+            Some(codec) => format!("{codec} in Ogg"),
+            None => "Ogg".to_string(),
+        },
+        "matroska" | "mkv" => match codec_name {
+            Some(codec) => format!("{codec} in Matroska"),
+            None => "Matroska".to_string(),
+        },
+        "isomp4" | "mp4" => match codec_name {
+            Some(codec) => format!("{codec} in MP4"),
+            None => "MP4".to_string(),
+        },
+        _ => match codec_name {
+            Some(codec) if !codec.is_empty() => format!("{codec} in {container}"),
+            _ => container.to_string(),
+        },
+    };
+}
+
+/// Names a container alone.
+fn container_name(container_short: &str) -> String {
+    return match container_short {
+        "ogg" => "Ogg".to_string(),
+        "isomp4" | "mp4" => "MP4".to_string(),
+        "matroska" | "mkv" => "Matroska".to_string(),
+        "caf" => "CAF".to_string(),
+        "aac" => "AAC".to_string(),
+        "ape" => "APE".to_string(),
+        other => other.to_string(),
+    };
+}
+
+/// Names an audio codec as people know it;
+/// empty when nothing is known.
+pub(crate) fn codec_display_name(codec: AudioCodecId) -> String {
+    if codec == CODEC_ID_FLAC {
+        return "FLAC".to_string();
+    }
+    if codec == CODEC_ID_MP1 {
+        return "MP1".to_string();
+    }
+    if codec == CODEC_ID_MP2 {
+        return "MP2".to_string();
+    }
+    if codec == CODEC_ID_MP3 {
+        return "MP3".to_string();
+    }
+    if codec == CODEC_ID_AAC {
+        return "AAC".to_string();
+    }
+    if codec == CODEC_ID_VORBIS {
+        return "Vorbis".to_string();
+    }
+    if codec == CODEC_ID_OPUS {
+        return "Opus".to_string();
+    }
+    if codec == CODEC_ID_ALAC {
+        return "ALAC".to_string();
+    }
+    if codec == CODEC_ID_AC3 {
+        return "AC-3".to_string();
+    }
+    if codec == CODEC_ID_EAC3 {
+        return "E-AC-3".to_string();
+    }
+    if codec == CODEC_ID_WMA {
+        return "WMA".to_string();
+    }
+    if let Some(registered) = symphonia::default::get_codecs().get_audio_decoder(codec) {
+        let short = registered.codec.info.short_name;
+        if short.starts_with("pcm") {
+            return "PCM".to_string();
+        }
+        if short == "adpcm" {
+            return "ADPCM".to_string();
+        }
+        return short.to_ascii_uppercase();
+    }
+    return String::new();
+}
