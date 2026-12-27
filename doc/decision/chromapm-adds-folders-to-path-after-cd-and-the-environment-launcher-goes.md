@@ -75,15 +75,38 @@ No `BUILD` file changes.
   "Sometimes changing the actual application or the config in the actual app is the correct answer - for env vars."
 - A terminal of the owner had none of the four on 2026-12-27.
 
-## Chosen by Claude, open to a veto
+## Two more answers of the owner
 
+Given on 2026-12-27,
+after the first.
+
+- Asked whether the commands of the main checkout should still be found everywhere,
+  the owner chose "Only inside of the checkout",
+  against Claude's recommendation.
+  The text of the option:
+  "That file goes,
+  and only the hook of chromapm adds folders.
+  For:
+  one thing does it all,
+  and a folder outside has only your own commands.
+  Against:
+  `mvm` in your home folder is then unknown."
+  The file is what file-enforcer writes for the shells,
+  `.cache/path.fish` and `.cache/path.bash`.
+- Asked whether the folders of a checkout count without another question
+  when the owner ran `chromapm install` there,
+  the owner chose "They count (Recommended)".
+
+## What follows from that
+
+- That file also puts the folders of `cargo-shadow`,
+  `pnpm-shadow` and `search-shadow` in front for agents.
+  The hook of chromapm has to do that for agents,
+  also in the shells of agents that have no prompt,
+  before the file goes.
 - A project is allowed by the content of its list and not by its place,
-  so a change is asked about again.
-- The files that file-enforcer writes for the shells stay,
-  so the commands of the main checkout are found everywhere,
-  as today.
-  In a worktree its own commands come before those.
-- A checkout in which the person ran `chromapm install` counts as allowed.
+  so a change is asked about again,
+  as the first answer says.
 
 ## What was compared
 
