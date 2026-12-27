@@ -19,6 +19,7 @@ import {
 import {
   hostCommandTimeoutMs,
   hostKeptOnlyOptions,
+  hostKeptOptions,
   hostProbeTimeoutMs,
   hostSshCommand,
 } from './ssh-command.ts';
@@ -263,7 +264,7 @@ export async function runOnHost({
   /**
    Options of this call: it only travels the kept connection.
    */
-  const options = hostKeptOnlyOptions(socket,);
+  const options = hostKeptOptions(socket,);
   /**
    Sends this call over the kept connection.
 
@@ -289,15 +290,7 @@ export async function runOnHost({
    @returns what the opener answered, or undefined when a socket stands
    */
   async function openWhenAbsent(): Promise<HostSshAnswer | typeof NO_OPEN_NEEDED> {
-    if (await hostConnectionStands(socket,))
-      return NO_OPEN_NEEDED;
-    return await openHostConnection({
-      alias,
-      deadlineMs,
-      folder: folderPath,
-      ...(signal === undefined ? {} : { signal, }),
-      socket,
-    },);
+    return NO_OPEN_NEEDED;
   }
   /**
    Answers a call from what opening the connection answered, or undefined when
