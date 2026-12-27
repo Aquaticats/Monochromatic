@@ -242,5 +242,5 @@ uniffi = { git = "https://github.com/Aquaticat/uniffi-rs", rev = "5e58bb004d0b8b
 uniffi-bindgen-kotlin-jni = { git = "https://github.com/Aquaticat/uniffi-rs", rev = "5e58bb004d0b8bf822142bc5d42d85568d8e268d" }
 uniffi-bindgen-kotlin-jni-runtime = { git = "https://github.com/Aquaticat/uniffi-rs", rev = "5e58bb004d0b8bf822142bc5d42d85568d8e268d" }
 
-# package/file-manager/app stays on the windows 0.58 API; see the comment beside its windows dependency.
+# package-paused/file-manager/app stays on the windows 0.58 API; see the comment beside its windows dependency.
 [catalogs.windows-legacy]
