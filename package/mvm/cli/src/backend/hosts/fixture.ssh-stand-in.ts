@@ -36,7 +36,7 @@ import {
   WINDOWS_DEV_TOOLS_MANIFEST_PATH,
   WINDOWS_RUN_COMMIT_COMMAND_PATH,
   WINDOWS_RUN_COMMIT_SETUP_PATH,
-} from '../../windows-guest-paths.ts';
+} from '../../../dist/final/node/index.mjs';
 /* oxlint-enable test-import/require-eventual-artifact */
 
 /**
